@@ -1,4 +1,4 @@
-"""What people ask about the cards of Finance while they play. `tests/wiki/about/test_about_finance.py` plays it.
+"""What people ask about the cards of Finance while they play.
 
 The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
 from __future__ import annotations
@@ -229,7 +229,7 @@ RULES: tuple[Row, ...] = (
     ("#cards", "What is the difference between an order and a fixture?", "An order does its work once and is gone. A fixture stays on your side and works every turn. Gear stays too, but on one of your Traders, and is gone with it.", "order or fixture", "which cards stay on the table", "what kinds of cards are there",
      "difference between gear and fixture", "why is my card gone after i played it", "does an order stay"),
 )
-"""What follows from the rules when two things meet. The test plays each."""
+"""What follows from the rules when two things meet."""
 
 
 ADVICE: tuple[Row, ...] = (

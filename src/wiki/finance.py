@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/finance_core.py`) and the cards and decks (`src/cards/finance/floor.py`). Every number
 comes through a `{NAME}` slot out of `constants()`. The sentences of `GLOSSARY` are the ones the board shows on hover
-(`frontend/src/table/games/finance/terms.json`); `tests/finance/test_wiki.py` holds the two together and plays what the
+(`frontend/src/table/games/finance/terms.json`); `tests/table/test_finance_rules.py` holds the two together and plays what the
 manual says.
 """
 
@@ -19,7 +19,7 @@ from src.table.games.finance import drawing
 from . import render, schema
 
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-_TOLD = "tests/finance/test_wiki.py::"
+_TOLD = "tests/table/test_finance_rules.py::"
 _KIND = {C.TRADER: "Trader", C.ORDER: "Order", C.HIDDEN: "Face-down order", C.FIXTURE: "Fixture", C.GEAR: "Gear"}
 #: What the cards of a house are for: the decks that are built from them are named after it.
 HOUSES = {"": "Anyone's", floor.BULL: "Bull Run", floor.BEAR: "Bear Raid", floor.CAT: "Old Money", floor.VULTURE: "Vulture Fund",
@@ -62,7 +62,7 @@ MANUAL = (
          "it wont let me borrow more on this one", "cannot borrow", "no more credit", "cant borrow any more on the same animal"),
         ("How do I make a Trader hit harder?", "Borrow on it: each Debt is {ONE} more Attack while it hangs there. Or play a card that raises its Attack.",
          "how do i make my trader hit harder", "more attack", "make my trader stronger", "how do i make my trader stronger", "how do i get more attack", "make a trader bigger"),
-    ), "test_borrowing_as_the_wiki_tells_it"),
+    ), "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
     ("rate", "The Rate and the bill", (
         "The Rate is what one Debt costs you when you end your turn: {RATE_LEAST} in the sun, {RATE_MOST} in a storm. Your bill is your Debts "
         "times today's Rate, and it is paid in Capital.",
@@ -80,7 +80,7 @@ MANUAL = (
         ("What are the sun and the clouds for?", "They show the Rate, day by day: what each Debt costs you when you end your turn. Sun is cheap, a storm is dear.",
          "what is the weather for", "sun and rain clouds at the top with numbers", "what happens on a day with a storm", "what are the clouds",
          "the weather", "the weather signs at the top"),
-    ), "test_the_bill_as_the_wiki_tells_it"),
+    ), "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
     ("death", "When a Trader dies", (
         "A Trader with no Health left dies. Every Debt on it falls due at once: {ONE} Capital each, whatever the Rate.",
         "So a Trader that is blown up to the brim hits hard, and is worth bursting.",
@@ -95,7 +95,7 @@ MANUAL = (
         ("Why did I lose Capital when my Trader died?", "It had Debt: when a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone. A Grizzly of theirs takes {THREE} more, and a Weasel that bet on it {FOUR}.",
          "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
          "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies", "lost capital when my <trader> died why", "why did i lose so much when my <trader> died"),
-    ), "test_a_death_as_the_wiki_tells_it"),
+    ), "test_what_a_death_costs"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
         "after it came.",
@@ -128,7 +128,7 @@ MANUAL = (
          "i lost points and nobody attacked me", "my number went down", "why is my flag lower now", "lost 3 at the end of my turn and nobody even attacked", "why did my money go down at the start of my turn", "my capital went down", "i lose life every turn", "why is my flag number smaller"),
         ("What do the two numbers on a Trader mean?", "The black ball is its Attack, what it hits for. The white patch is its Health, how much it can take in one turn before it dies.",
          "black ball and white patch", "numbers on the balloon animals", "which number is which", "what is the green number and the red number", "what do the numbers on the animals mean"),
-    ), "test_an_attack_as_the_wiki_tells_it"),
+    ), "test_an_attack"),
     ("turn", "A turn", (
         "Your Cash fills up: {FIRST_CASH} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
         "attack, in any order.",
@@ -144,7 +144,7 @@ MANUAL = (
          "does cash carry over", "where did my left over cash go", "can i save cash", "keep my money", "do i lose cash i dont use", "is unused cash lost", "keep cash for later", "leftover cash", "what happens to cash i dont spend", "save up cash for a big turn", "do i keep my coins for next turn", "do my coins stay", "should i spend all my cash", "is it bad to leave cash"),
         ("How do I draw more cards?", "You draw one each turn. More come only from cards that say so, such as Night Owl or Hot Tip.",
          "how do i draw more cards", "get more cards", "my hand is empty", "how do i get more cards", "i have no cards left in my hand", "which cards let me draw"),
-    ), "test_a_turn_as_the_wiki_tells_it"),
+    ), "test_what_a_turn_brings"),
     ("cards", "The kinds of cards", (
         "A Trader stays on the street, attacks, blocks and borrows. There is room for {FLOOR} on a side. An order happens and is gone. A fixture stays "
         "and works all the time, up to {FIXTURES} of them. Gear is put on one of your Traders, and its numbers and Credit become the Trader's.",
@@ -173,7 +173,7 @@ MANUAL = (
          "black swan killed everything", "everything died", "all my traders are gone", "everything died at once", "they killed my whole side"),
         ("How do I put gear on a Trader?", "Drag it from your hand onto one of your Traders. Its numbers and its Credit become the Trader’s, for as long as the Trader is there.",
          "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader", "how to put the umbrella on the calf"),
-    ), "test_the_kinds_of_cards_as_the_wiki_tells_it"),
+    ), "test_every_card_does_what_it_prints"),
     ("start", "The start and the end", (
         "Both sides have {CAPITAL} Capital and a deck of {DECK} cards. Whoever begins draws {HAND}, the other side {MORE} more. Before the first turn "
         "you may swap any of your cards, once.",
@@ -190,7 +190,7 @@ MANUAL = (
          "is it bad to go second", "is it better to go first", "do i want to start", "advantage of going first", "does the second player get something extra", "is starting good", "should i go first or second", "why did i get an extra card", "why do i have more cards than they do", "why did they start with more cards"),
         ("How do I win?", "Bring their Capital from {CAPITAL} to {ZERO}. Attack with your Traders: what nobody blocks comes off it. Their own Debts cost them Capital too, "
          "and yours cost you.", "goal of finance", "when have i won", "whats the goal", "what do i have to do to win", "how does the match end", "how do i beat them", "when is the match over"),
-    ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
+    ), "test_what_a_turn_brings"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",
         "On a Trader: {{pin:{THREE}}}its Attack, {{patch:{THREE}}}its Health, {{slip}}a Debt, {{slip:{SIX}}}many of them, {{locked}}one that cannot be paid back "
@@ -206,19 +206,19 @@ MANUAL = (
     ), (
         ("What is red?", "Debt, and what it costs. Nothing else in the street is.", "what does red mean", "why is it red", "red number", "what do the colors mean", "what does the color of the card mean", "why are cards different colors", "why is this card blue", "color of the frame", "what do the different borders mean"),
         ("What is dashed?", "What is not there yet: a Debt you could take, or a loss that a block can still stop.", "dashed line", "dotted number", "what does the dashed outline mean"),
-    ), "test_the_signs_as_the_wiki_tells_it"),
+    ), "test_the_wiki_and_the_page_have_the_same_words"),
 )
 
 GLOSSARY = (
-    ("Capital", "What you live on. At {ZERO} you are out.", "test_the_start_and_the_end_as_the_wiki_tells_it"),
-    ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_a_turn_as_the_wiki_tells_it"),
-    ("Debt", "Each one is {ONE} more Attack, and costs the Rate at the end of its side's turn.", "test_borrowing_as_the_wiki_tells_it"),
-    ("Credit", "How much Debt a Trader can carry.", "test_borrowing_as_the_wiki_tells_it"),
-    ("Rate", "What each Debt costs at the end of its side's turn. The next {AHEAD} days are known.", "test_the_bill_as_the_wiki_tells_it"),
-    ("Attack", "What it hits for. Every Debt on it is {ONE} more.", "test_an_attack_as_the_wiki_tells_it"),
-    ("Health", "What it can take in one turn before it dies.", "test_a_death_as_the_wiki_tells_it"),
-    ("Spent", "It has attacked, and cannot block until its side's next turn.", "test_an_attack_as_the_wiki_tells_it"),
-    *((name, said, "test_the_words_on_traders_as_the_wiki_tells_it") for name, said in C.KEYWORDS.values()),
+    ("Capital", "What you live on. At {ZERO} you are out.", "test_what_a_turn_brings"),
+    ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_what_a_turn_brings"),
+    ("Debt", "Each one is {ONE} more Attack, and costs the Rate at the end of its side's turn.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
+    ("Credit", "How much Debt a Trader can carry.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
+    ("Rate", "What each Debt costs at the end of its side's turn. The next {AHEAD} days are known.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
+    ("Attack", "What it hits for. Every Debt on it is {ONE} more.", "test_an_attack"),
+    ("Health", "What it can take in one turn before it dies.", "test_what_a_death_costs"),
+    ("Spent", "It has attacked, and cannot block until its side's next turn.", "test_an_attack"),
+    *((name, said, "test_every_card_does_what_it_prints") for name, said in C.KEYWORDS.values()),
 )
 
 

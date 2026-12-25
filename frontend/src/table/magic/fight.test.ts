@@ -57,10 +57,11 @@ it('the second way to use a card stands in the window, on no button, and never o
   const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, width: right - left, height: bottom - top });
   const phone: Laid = { card: box(115, 420, 275, 643), label: { width: 272, height: 42 }, hand: box(6, 546, 384, 716), row: box(0, 306, 390, 450), fights: false, buttons: [box(6, 795, 76, 838), box(232, 780, 290, 838), box(300, 756, 382, 838)], window: { width: 390, height: 844 } };
   const desk: Laid = { card: box(740, 690, 940, 934), label: { width: 314, height: 43 }, hand: box(200, 691, 1478, 931), row: box(0, 382, 1728, 564), fights: false, buttons: [box(1482, 750, 1714, 786), box(1586, 794, 1714, 922)], window: { width: 1728, height: 934 } };
-  const lying: Laid = { ...phone, card: box(300, 180, 440, 376), hand: box(195, 285, 600, 390), row: box(0, 188, 844, 246), buttons: [box(702, 250, 830, 378)], window: { width: 844, height: 390 } };
+  const lying: Laid = { ...phone, card: box(300, 180, 440, 376), hand: box(195, 285, 600, 390), row: box(0, 188, 844, 246), buttons: [box(608, 294, 692, 378), box(702, 250, 830, 378)], window: { width: 844, height: 390 } };
   const warp = (l: Laid, rests: Laid['card']): Laid => ({ ...l, card: box(20, 71, 200, 320), rests, label: { width: 121, height: 54 }, row: box(0, 422, l.window.width, l.window.height), hand: box(0, rests.top, l.window.width, l.window.height + 60), buttons: [] });
+  const held = { ...warp(lying, box(370, 300, 450, 412)), label: { width: 314, height: 44 }, buttons: lying.buttons }; // 2026-12-25: on a phone on its side "Evoke" lay over Undo and over the middle of the big button
   const free = (l: Laid, ...boxes: Laid['card'][]): [Laid, Laid['card'][]] => [l, boxes];
-  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card),
+  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card, ...lying.buttons), free(held, held.rests!, ...held.buttons),
     ...[box(150, 680, 240, 860), box(290, 680, 380, 860)].map((rests) => free(warp(phone, rests), rests))];
   for (const [l, boxes] of laid) {
     const p = standsBeside(l), meets = (b: Laid['card']) => p.left < b.left + b.width && p.left + l.label.width > b.left && p.top < b.top + b.height && p.top + l.label.height > b.top;

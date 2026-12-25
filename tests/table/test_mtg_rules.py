@@ -30,6 +30,7 @@ def test_the_start_as_the_wiki_tells_it():
     for first in (0, 1):
         match = dealt(first)
         assert (side(match)["life"], len(side(match)["hand"]), side(match)["library"]) == (20, 7, 53)
+        assert match.board()["active"] == ("you", "foe")[first], "who begins is seen before the first hand is kept (it always said you, 2026-12-23)"
         do(match, "Keep")
         while match.board()["ask"]["kind"] != "main" or match.board()["active"] != "you":
             do(match, next(l for l in labels(match) if l.startswith(("Let", "No blocks"))))

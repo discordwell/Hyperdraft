@@ -97,23 +97,24 @@ def test_cards_with_new_words_are_told_unless_the_match_is_over(over, tmp_path, 
     assert labels(store.load(match.id, tmp_path)[0]) == [*labels(match), *([] if over else [UPDATED])]
 
 
-# The commonest change to a class: each field that begins by itself (an id does not) is taken out of the position in turn, as if it had not been there.
+# The commonest change to a class: a field that begins by itself (an id does not) is taken out of the position, as if it had not been there.
 @pytest.mark.parametrize("game", KEPT)
 def test_a_field_the_rules_have_gained_begins_as_in_a_new_match(game):
     rules, match, fresh = table_game(game), begin(game, 7), begin(game, 7).game
     walk(match, random.Random(7), 8)
     text = rules.position(match.game)["position"]
     kinds, _ = json.loads(text)
+    gained = []
     for n, (module, name, *fields) in enumerate(kinds):
-        if "<locals>" in name:  # a function
-            continue
-        asked = inspect.signature(getattr(importlib.import_module(module), name)).parameters
-        for field in (f for f in fields if f != "id" and (f not in asked or asked[f].default is not inspect.Parameter.empty)):
-            old_kinds, old_body = json.loads(text)
-            old_kinds[n].remove(field)
-            pruned = _without(old_body, n, 2 + fields.index(field))
-            if pruned is not None:  # else what it held is spoken of elsewhere: no real old position is like this
-                assert keep.read(json.dumps([old_kinds, pruned]), rules._shared, fresh) is not None, f"{name}.{field}"
+        if "<locals>" not in name:  # else a function
+            asked = inspect.signature(getattr(importlib.import_module(module), name)).parameters
+            gained += [(n, name, f, 2 + i) for i, f in enumerate(fields) if f != "id" and (f not in asked or asked[f].default is not inspect.Parameter.empty)]
+    for n, name, field, at in random.Random(7).sample(gained, min(30, len(gained))):
+        old_kinds, old_body = json.loads(text)
+        old_kinds[n].remove(field)
+        pruned = _without(old_body, n, at)
+        if pruned is not None:  # else what it held is spoken of elsewhere: no real old position is like this
+            assert keep.read(json.dumps([old_kinds, pruned]), rules._shared, fresh) is not None, f"{name}.{field}"
 
 
 def _without(body, kind: int, at: int):

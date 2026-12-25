@@ -312,6 +312,24 @@ def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
     assert "Knight" in cast("Selesnya Charm", mode=2) and "exile" not in cast("Selesnya Charm", mode=2).lower()
 
 
+# 2026-12-23: Mana Leak could not be laid on their spell, which lies on the table as its card; and an ability did not say whom it is aimed at.
+def test_what_waits_can_be_aimed_at_and_says_what_it_is_aimed_at():
+    s = Scene(hand=["Mana Leak"], mine=["Kor Skyfisher"], theirs=["Goblin Bombardment", "Mogg Fanatic"], their_hand=["Soul Warden"], their_lands=1, colours="U")
+    t, told = Table(lands(s, "Plains").their_turn()), []
+    assert they(t, "cast", "Soul Warden") == "stack"
+    assert [list(a.targets) for a in t.moves().values() if a.source == t.named("Mana Leak")] == [[t.board["stack"][0]["id"]]]
+    t.do('["pass"]')
+    t.game.g.witness = lambda kind, source, facts: told.append(view.happening(t.game, 0, kind, source, facts, t.board).label) if kind == "act" else None
+    they(t, "act", "Goblin Bombardment", "Kor Skyfisher")
+    D.apply(t.game.g, ("pick", t.named("Mogg Fanatic")))
+    assert told == ["Goblin Bombardment: use its ability → your Kor Skyfisher"]
+
+
+def test_a_creature_that_will_not_stand_up_again_says_so():     # Glorybringer, 2026-12-23
+    t = Table(Scene(mine=["Glorybringer"], theirs=["Vorstclaw"], colours="R").attack("Glorybringer").pick("Vorstclaw"))
+    assert "stays tapped" in t.board["cards"][t.named("Glorybringer")]["keywords"]
+
+
 # Reported 2026-12-24 (in Magic, whose steps the draft shares): what a spell brought in stood there unread.
 def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     t = Table(Scene(hand=["Reanimate", "Phyrexian Rager"], grave=["Vorstclaw"], colours="B"))

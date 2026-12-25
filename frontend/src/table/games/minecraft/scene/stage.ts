@@ -164,7 +164,7 @@ function coloursOf(f: Fig, n: number): number[] {
 }
 
 /** What a Bed of this side flies into: its own cloth and wood, the other's never. */
-export const bedPieces = (who: Who, n: number) => coloursOf(thing('Bed', who === 'foe' ? 1 : 0), n);
+const bedPieces = (who: Who, n: number) => coloursOf(thing('Bed', who === 'foe' ? 1 : 0), n);
 
 export const shot = (() => {
   const made = new Map<string, Fig>();
