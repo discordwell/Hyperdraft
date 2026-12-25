@@ -136,7 +136,7 @@ export function sight(f, later = null, ahead = []) {
   if (!over) {
     const warm = (id, bays) => { for (const k of keysOf(id, bays)) if (!heat.has(k)) heat.set(k, 'later') }
     for (const w of later?.ways ?? []) if (!w.needs?.length) for (const q of w.who ?? []) if (sum(w.who.filter((o) => o.side === q.side), (o) => o.hull) > 0) warm(q.id, q.bays)
-    if (top?.card) for (const q of top.who) if (q.hull > 0) warm(q.id, q.bays)
+    for (const q of top?.who ?? []) if (q.hull > 0) warm(q.id, q.bays) // whoever is counted in the number is red, also when he needs a card or his Throttle for it: his guns stood in "up to −8" and had no rim (24 December 2026)
     if (second) for (const b of walk(second).blows) if (b.hurts) warm(b.id === 'him' && b.bay != null ? 'guns' : b.how === 'ram' ? 'ram' : b.how === 'arm' ? 'arm' : b.id, [b.bay]) // (an arm: which of the two is not known before he has gone)
     if (f.turns[2]) for (const b of walk(f.turns[2]).blows) if (b.hurts && b.to === 'me' && bay(b.bay) === null && b.id !== 'him') warm(b.id)
   }
