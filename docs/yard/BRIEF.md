@@ -6213,3 +6213,20 @@ the private copy of his words and in no file of this repository.)
 - **Santa Claude:** the streets are the ways, and there are no others. A snowman stands before every hard house; no
   word explains him. The present left at an act's last house comes out of that act's sack.
 - **The Basket** has 6 health and no more: when they are gone the top thing falls out and it has 6 again.
+
+### 5.179 Santa Claude: skipped turns, big hits, what lies in plain sight (2026-12-25)
+
+> an artifact that skips a foe's turn is already really powerful! anything that skips enemy turns is really good by default!
+
+> weaker resets become brutal unless you have Sonnet reindeer
+
+> and I don't understand Squash--deal 8 damage and "your later attacks join it"
+
+> are there synergies here? something that wants big combo damage?
+
+- **All games:** whatever takes a foe's turn away is rare or used up, once a fight, and it costs.
+- **A card in the middle of a combo** (Squash gathers all hits into one) needs its two ends: something that makes the
+  one hit larger, and something that wants a large one.
+- **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
+  given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
+- More than one answer to resets that shrink.

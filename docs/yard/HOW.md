@@ -68,6 +68,13 @@ Words first, then a toy, then the simulation.
    a use of its own. It may cost something. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by
    rarity, act, a hard fight or a price. In Act 1 a player finds the first half of several, or the run is settled before it has begun.
 6. **Each foe asks one question,** and shows its plan as an icon on its body. A boss shows from the first second what wins it.
+7. **A card says what happens, in the order it happens,** in one or two sentences one could say aloud across a table. If it needs three, the
+   card gets simpler, not the sentence shorter. What a card costs has a name one can count (tokens, hands; never "1 of your limit"). At most
+   eight keywords, for what this game is about; the wiki explains each with one worked example and without any other keyword. **How to know:**
+   three fresh readers read every text once, at low effort, in one set situation, and write down what they take it to do. What they guess or get
+   wrong is worded anew, or the card is changed, and three others read it again.
+8. **A combo piece comes with its two ends:** what feeds it and what wants it. Whatever takes a foe's turn away is strong by itself: rare or
+   used up, once a fight, and it costs.
 
 As a guide: a third of the pool plain at most, half of its commons at most; half the upgrades change what multiplies.
 The pool is as large as its jobs.
@@ -93,6 +100,12 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.
 - **Answer with foes and rivals.** Foes hit harder before they get more health. A weak card gets its own idea raised, or goes. It never
   gets a plain number added.
+- **A way of building that is too strong gets a notch itself,** one at a time, and the foes stay. A deck made to take exactly that way is counted
+  before and after. A card that is offered often and never taken is weak, or our player is blind: a deck forced to take it tells which.
+- **A last fight that is long needs several ways to grow damage** in the pool, and a boss is no heap of health beside the others.
+- **"Too long" and "too hard" are first a question of what was seen.** In Santa Claude's last fight the presents given away come back. They stood
+  in the landscape as small houses: who does not find them fights for twenty turns, who does for five. What decides a fight stands where the
+  player has pressed for it all game, and is found by somebody who points at nothing. Our players at the interface never notice such a fault.
 
 ## 4. The look
 
@@ -115,6 +128,10 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   comes here when it stands.
 - **A blow has a wind-up, a contact and a consequence,** in picture and in sound; a fast setting makes the three shorter and drops none. Each
   card's is its own: the figure goes there and does that thing.
+- **Ordinary light, in every order and on every page:** nobody and nothing glows, shines or throws a beam because it matters. A lamp is there where
+  the scene has one. A figure wears what such a figure wears, and carries one thing, not five.
+- **A map's ways are seen without pointing at anything:** every road drawn is a way, and every way a road. A harder stop has one sign that is seen
+  from afar, and no word explains it. Pointing at a stop shows the way there and all it can still reach. A click marks; it never goes in.
 
 ## 5. What lies underneath
 
