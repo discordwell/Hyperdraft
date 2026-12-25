@@ -3,8 +3,7 @@
 // `PAGES`), the likeliest first. In the game and on the hosted wiki they stand under that page's lines, and the ask box
 // gives the answer to one asked in other words at once.
 //
-// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, through the game's own `step`, and
-//   fails for a question with none. Change an answer and its proof together.
+// - Play an answer before you write it, and again when the rule it tells of changes: no test reads these sentences.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them.
 // - "You" is the player, "she" the great ship, "he" the captain. Every number is read from the tables the rules read.
@@ -19,36 +18,36 @@ import * as table from "../play/run/table.mjs";
 
 /** A card's numbers. One that a card has not is missing, and `num` throws at it. */
 type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "far" | "boards" | "turns" | "fly", number>>>;
-export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
-export const RULES = core.RULES as unknown as {
+const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
+const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
   readonly armor: Readonly<Record<"port" | "starboard" | "bow" | "stern", number>>;
   /** The last turn of a match against one who leaves, and of a small fight; and so many spaces apart a match is over before that. */
   readonly lasts: number; readonly long: number; readonly apart: number;
 };
-export const PARTS = core.PARTS as unknown as { readonly bunkers: { readonly go: number }; readonly patrol: { readonly fuel: number }; readonly rail: { readonly hits: number } };
-export const { FOES } = core;
+const PARTS = core.PARTS as unknown as { readonly bunkers: { readonly go: number }; readonly patrol: { readonly fuel: number }; readonly rail: { readonly hits: number } };
+const { FOES } = core;
 /** To change the stop she is under way to; and what a ship that was taken brings after a fight that is won. */
-export const { TURNED, TAKEN } = table as unknown as { readonly TURNED: { readonly hull: number }; readonly TAKEN: { readonly steel: number } };
+const { TURNED, TAKEN } = table as unknown as { readonly TURNED: { readonly hull: number }; readonly TAKEN: { readonly steel: number } };
 /** So many ships can be out, with no part that adds to it (play/grid/shadow/ships.mjs `mayOut`). */
-export const OUT = 5;
+const OUT = 5;
 /** How long and how wide a great ship is, in spaces: so many small ones find room along a side of it and at an end. */
-export const LONG = 7;
-export const WIDE = 3;
+const LONG = 7;
+const WIDE = 3;
 /** So many turns it takes his back to run, once it has a way (play/grid/shadow/ends/halves.mjs `aims`). */
-export const RUNS = 2;
+const RUNS = 2;
 /** The flights as Scramble looks for them: all cost the same, so by name (core.mjs `flights`). */
-export const FLIGHTS = Object.keys(WORDS.cards).filter((id) => CARDS[id]?.fly === 1 && id !== "claw" && !id.endsWith("2")).sort();
+const FLIGHTS = Object.keys(WORDS.cards).filter((id) => CARDS[id]?.fly === 1 && id !== "claw" && !id.endsWith("2")).sort();
 
 type Begins = { readonly him: { readonly crew: number; readonly bound: { readonly armor: number; readonly until: number } } };
 const begins = (id: string, hard: "hard" | "regular"): Begins => fight.start(1, id, hard, { deck: [] }) as unknown as Begins;
 /** How many orders a captain gives in a turn. */
-export const HIS_ORDERS = { hard: begins("match.headlong", "hard").him.crew, regular: begins("match.headlong", "regular").him.crew };
+const HIS_ORDERS = { hard: begins("match.headlong", "hard").him.crew, regular: begins("match.headlong", "regular").him.crew };
 /** Cold Start as he begins: so much more armor on every side, until this turn. */
-export const SLEEPS = begins("match.coldstart", "hard").him.bound;
+const SLEEPS = begins("match.coldstart", "hard").him.bound;
 
 /** A card's number, by the card's id. */
-export const num = (id: string, of: keyof Card): number => { const n = CARDS[id]?.[of]; if (n === undefined) throw new Error(`wiki/questions.ts: ${id} has no ${of}`); return n; };
+const num = (id: string, of: keyof Card): number => { const n = CARDS[id]?.[of]; if (n === undefined) throw new Error(`wiki/questions.ts: ${id} has no ${of}`); return n; };
 
 const { CAPTAIN, END, JAM, QUIET, REGULAR, SIGNALS, WRECK, YARD } = table;
 if (JAM.at !== 0.5 || JAM.brings !== 1) throw new Error("wiki/questions.ts: a hold jams at another share of her hull than half, or brings more than one card");

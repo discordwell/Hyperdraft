@@ -278,7 +278,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; p.open = opens(b); if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, quiet); if (b.id === 'him' || b.great) ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
+    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; p.open = opens(b); if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, quiet); if (b.id === 'him' || b.great) ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
     if (eye.new) { stood = false; slides = null; comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
@@ -552,10 +552,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     /** He who waits comes before her, and then the eye rises to where the board has it (entrance.js). last: he holds the end of an act. Gives how long that takes (PACE), or null where there is nobody or nothing should move. */
     meets(last, ends) { const her = on.get('me'), him = on.get('him'); if (!him || calm || !B?.open) return null; const pace = PACE[+last]; flies = { ...entrance({ him, her, aspect: W / H, reach: ship.reach(him.kind), ...pace, pose, with: [...on.values()].filter((p) => p !== him && p !== her && p.side === 'them'), shows: (k) => { ridges.sinks(500 * (1 - k)); B.seen.value = k; for (const q of [low, high, deck]) q.material.opacity = k }, lights: (p, q) => { for (let i = 0; i < 6; i++) if (q > 0.22 + 0.07 * i) ship.lights(p, i) } }), ends }; return pace },
     /** How that begins, as it lies from her: for the map, whose eye comes down to there. */
-    lit: ship.lit, first: (me, him, last) => first(lies(me, him).him, W / H, last, ship.reach(ship.shipOf(him.great))), /** What of the glass her hull lies on, or his, as points in pixels: his bow plates lie before the cells he has. */ hull: (id) => { const p = on.get(id); if (!p) return [] /* the page is drawn once before anybody is set */; const c = Math.cos(p.at0.turn) * S, n = Math.sin(p.at0.turn) * S; return Array.from({ length: 42 }, (_, i) => { const u = -3.7 + 0.61 * Math.floor(i / 3), v = (i % 3 - 1) * 1.3; return px([p.at0.x + u * c - v * n, p.at0.z + u * n + v * c], UP) }) },
+    first: (me, him, last) => first(lies(me, him).him, W / H, last, ship.reach(ship.shipOf(him.great))), /** What of the glass her hull lies on, or his, as points in pixels: his bow plates lie before the cells he has. */ hull: (id) => { const p = on.get(id); if (!p) return [] /* the page is drawn once before anybody is set */; const c = Math.cos(p.at0.turn) * S, n = Math.sin(p.at0.turn) * S; return Array.from({ length: 42 }, (_, i) => { const u = -3.7 + 0.61 * Math.floor(i / 3), v = (i % 3 - 1) * 1.3; return px([p.at0.x + u * c - v * n, p.at0.z + u * n + v * c], UP) }) },
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); boats.rushed(); eye.new = !!(B?.open || B?.turns) },
-    pale: shows, /** for held.check.mjs: who lies pale, and who strikes her (2 now, 1 the turn after) */ get pales() { return pale.all }, get heats() { return Object.fromEntries([...on].filter(([, p]) => p.boat).map(([id, p]) => [id, p.heat ?? 0])) }, heat, stays, slides: slide1, rehearses, backs, hops, calm, get unit() { return PIXEL.value }, get stood() { return stood },
+    pale: shows, heat, stays, slides: slide1, rehearses, backs, hops, calm, get unit() { return PIXEL.value }, get stood() { return stood },
     lift, leads, lays, drops, tries, tows, cast: ship.cast,
     /** This stays open from now on: of a great ship the side that is named (what stays open there already stays), of a small one its hole. */
     tears: (id, open) => { const p = on.get(id); if (p) p.open = typeof open === 'object' ? { ...p.open, ...open } : open },
@@ -573,10 +573,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
-    sideOf: (id) => on.get(id)?.side, // in whose colors is it drawn? For held.check.mjs
-    broken: (id) => !!on.get(id)?.end, // does it lie there in pieces? For held.check.mjs
-    plates: (id) => ship.platesOn(on.get(id)), // how many are seen on its bow, and the next:
-    great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship? For shadow/open.check.mjs
+    great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship?
     arrived, cellUnder, bodyUnder, outside, framed, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
     info: () => R.info.render, TAU, get still() { return flies ? false : guest ? !!guest.still : !goes && eye.k === 1 && !waits.size && !blows.busy() && !ridges.busy() && !hauler.busy() }, // the picture has come to where it is going, and nobody waits for the clock

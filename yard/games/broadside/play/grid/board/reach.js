@@ -1,7 +1,7 @@
 // reach.js: where a hand goes next for an order, told to whoever plays this page from outside with a real mouse (../../../client/window.ts `handAt`; the shell calls it `HandHook`).
 // It says places and gives no order, and it says them by the page's own word: a button where it can be hit, a card where it lies now, and of the board only a point of which `under` says that this order is there. What it cannot find by that a player cannot find either.
 
-const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000, COMES = 1500 // milliseconds: until she has come to rest, and until what comes up then is there
+const LOT = '[data-road^="lot:"]', wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000, COMES = 1500 // milliseconds: until she has come to rest, and until what comes up then is there
 
 /** A point of it that a press meets, its middle first, or null. */
 function met(e) {
@@ -12,7 +12,7 @@ function met(e) {
 /** t: what table.js knows of itself. Gives reach(key): what a hand does next for this order, in the page's pixels, once all has come to rest: { press: [x, y] }, or { drag: [from, to] }; null where there is nothing. A card or a ship is taken up with one press and put down with the next, so whoever asks asks again until the order is given. A space behind the hand of cards, or behind anything else, is out of a press's way, and a thing that is carried is let go there all the same. */
 export function reach(t) {
   const { root, canvas, scene: sc } = t, rings = [[0, 0], ...[8, 16, 28, 42].flatMap((r) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]))]
-  const button = (...of) => { for (const sel of of) for (const e of root.querySelectorAll(sel)) { const p = !e.disabled && !e.matches('.early') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && met(e); if (p) return p } return null }
+  const button = (...of) => { for (const sel of of) for (const e of root.querySelectorAll(sel)) { const p = !e.disabled && !e.matches('.early:not([data-road])') /* a Go that waits is pressed all the same */ && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && met(e); if (p) return p } return null }
   /** The first point of the bare picture that is right, near these first and then anywhere. */
   function point(near, right) {
     const is = ([x, y]) => document.elementFromPoint(x, y) === canvas && right(x, y)
@@ -36,7 +36,7 @@ export function reach(t) {
   /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. late: what is there and not yet seen is no longer waited for. */
   function page(key, late) {
     const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`, own = button(at(key)); if (!own && !late && root.querySelector(at(key))) return null
-    return press(own ?? button(at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+    return press(own ?? button(...(what === 'place' ? [`${LOT}.on:has(small)`, `${LOT}:has(small)`] : []) /* the tab with what has come, pressed once more, shows all her places */, at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:'), `${LOT}.on+${LOT}`, `${LOT}:not(.on)` /* on a phone one lot of what lies there is open, and the others have a tab each */))
   }
   function next(key, late) {
     if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))

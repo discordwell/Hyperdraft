@@ -111,7 +111,6 @@ export function plates(p, { of = SLABS, plates: left = of } = {}) {
   while (on().length > left) p.slabs[way.find((i) => p.slabs[i].on)].on = false
   while (on().length < left) Object.assign(p.slabs[way.findLast((i) => !p.slabs[i].on)], { on: true, t0: null })
 }
-export const platesOn = (p) => p.slots.filter((i) => p.slabs[i].on).length
 /** The blow at this place costs its bow a plate: the nearest one holds it, tears at one corner, swings out and is gone for good */
 export function strip(p, at) {
   const [x, z] = own(p, at), far = (v) => Math.hypot(v.x - x, v.z - z), i = p.slots.filter((k) => p.slabs[k].on).sort((a, b) => far(p.bow[a].mid) - far(p.bow[b].mid))[0]; if (i == null) return
@@ -244,7 +243,7 @@ export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
 /** Whose sky it is: 0 to 2, the act of a run (sky.js). */
 export const heavens = (act) => { voice.world(act); return sky.world(act) }
 /** What belongs to the great ships and is not in their groups: what burns and shines. Whoever shows them alone on another stage keeps it (../board/title.js, chart.js) */
-export const stays = () => [light, ...lives.stays()], lit = lives.lit, walled = lives.walled
+export const stays = () => [light, ...lives.stays()], walled = lives.walled
 /** p breaks in two: q is the half that has its bays and what lies in them, r the other one. Both give way to the blow, away from each other, and there is one flash across the seam. */
 export function parts(p, q, r) {
   for (const b of q.bays) { const { what, ...had } = p.bays[b.i]; Object.assign(b, had); if (what && (!q.build.only || q.build.only.includes(b.i))) { b.what = what; q.sway.add(what) } else b.has = 'null null' }

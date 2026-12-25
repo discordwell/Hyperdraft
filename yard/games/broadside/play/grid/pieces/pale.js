@@ -80,6 +80,5 @@ export function makePale(R, { phone = false, barrels }) {
       const now = `${sign(cam)}|${stirs}`; if (now === drawn) return; drawn = now
       for (const g of made.values()) { const { p, x, z, turn } = g.b; if (p) { for (const m of g.children) { m.geometry = m.of.geometry /* a part is bolted on, a shell breaks off */; m.visible = m.of.visible; m.matrix.copy(lies(m.of, p)) } g.scale.copy(p.scale); g.position.y = p.boat ? -(p.it.swarm ? (p.it.swarm.high + 2.2) * p.k : 0) : 0 } g.position.x = x; g.position.z = z; g.rotation.y = -turn } paint(cam)
     },
-    /** who lies pale, and where, in the units of the board: for held.check.mjs. own: it has the shape of the one that lies there now */ get all() { return list.filter((b) => !b.stays).map(({ id, x, z, turn, can, then, p }) => ({ id, x, z, turn, can, then, own: !p || !!p.parent && (made.get(id)?.children ?? []).every((m) => m.geometry === m.of.geometry) })) },
   }
 }
