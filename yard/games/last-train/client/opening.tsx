@@ -35,12 +35,12 @@ const STOOD = 400;
 export class Standing {
   private from = Infinity;
   private cut = false;
-  /** Another painting is asked for; it is on the glass from `drawn`, and takes `ms` to come. */
-  comes(): void {
-    [this.from, this.cut] = [Infinity, false];
+  /** Another painting is asked for; it is on the glass from `drawn`, and takes `ms` to come. `stood`: he has it before him already (the shell's `IntroDrawn.stood`). */
+  comes(stood: boolean): void {
+    [this.from, this.cut] = [stood ? -Infinity : Infinity, false];
   }
   drawn(at: number, ms: number): void {
-    this.from = at + (this.cut ? STOOD : Math.max(ms, STOOD));
+    if (this.from === Infinity) this.from = at + (this.cut ? STOOD : Math.max(ms, STOOD));
   }
   /** Whether a press at `at` goes on; the first that does not cuts the coming short. */
   goesOn(at: number): boolean {
@@ -235,7 +235,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   /** The page whose coming a press has ended. */
   const [ended, setEnded] = useState(-1);
   useLayoutEffect(() => {
-    standing.comes();
+    standing.comes(props.stood === true);
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => standing.drawn(performance.now(), TURNS.leaves * k))));
     return () => cancelAnimationFrame(frame);
   }, [n]);

@@ -3,7 +3,7 @@
 // game served, at a phone's size held sideways, in both browsers; the loss is the browser's own (`WEBGL_lose_context`).
 
 import { expect, test } from "@playwright/test";
-import { opened, fightWhere } from "./finger.ts";
+import { DEEP, opened, fightWhere } from "./finger.ts";
 import { photo } from "../plants.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
@@ -37,7 +37,7 @@ test("the stage stands as it did once the browser gives the page its graphics ba
       return gl;
     } as typeof get;
   });
-  await opened(page);
+  await opened(page, DEEP);
   const stage = await fightWhere(page, () => {
     const c = [...document.querySelectorAll<HTMLCanvasElement>('[data-region="stage"] canvas, canvas[data-cinema]')].find((c) => c.getBoundingClientRect().width > 0);
     if (c === undefined) return null;

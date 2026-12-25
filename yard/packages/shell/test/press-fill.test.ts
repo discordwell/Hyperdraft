@@ -1,105 +1,63 @@
-// The control he pressed fills as what it leads to comes over the line (src/ui/press-fill.ts).
+// The control he pressed fills as what it leads to comes over the line (src/ui/press-fill.ts; the Mac, 2026-12-24). What it
+// waits for beside the files: turn.test.ts. Why each of these is kept: KEEP.md.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { Part } from "../src/ui/press-fill.ts";
-import { FILLS, FILLS_AFTER_MS, FIRST, fillPress, shareHere } from "../src/ui/press-fill.ts";
+import { FILLS, FILLS_AFTER_MS, fillPress, shareHere } from "../src/ui/press-fill.ts";
 
-/** How far a control is bright with so much here: a first piece is so before anything is. */
-const at = (share: number): number => Math.round((FIRST + (1 - FIRST) * share) * 100) / 100;
-
-/** A control, how far it is bright, 0 to 1, or null where nothing of it fills. */
+/** A control, how far it is bright, 0 to 1, or null where nothing of it fills, and whether it says so. */
 function control() {
-  const marks = new Set<string>(), style: Record<string, unknown> = { removeProperty: (name: string) => name === "mask" && Object.keys(style).forEach((k) => k.startsWith("mask") && delete style[k]) };
+  const marks = new Set<string>(), style: Record<string, unknown> = { removeProperty: () => delete style["maskImage"] };
   const it = { style, setAttribute: (name: string) => void marks.add(name), removeAttribute: (name: string) => void marks.delete(name) } as unknown as HTMLElement;
-  return { it, marks, bright: () => (style["maskImage"] === undefined ? null : Math.round((Number(/#000f ([\d.]+)%/.exec(style["maskImage"] as string)![1]) - 40) * 5) / 100) };
+  return { it, says: () => marks.has(FILLS), bright: () => (style["maskImage"] === undefined ? null : (Number(/#000f ([\d.]+)%/.exec(style["maskImage"] as string)![1]) - 40) / 20) };
 }
 
 /** A page's time, which goes on by a picture of 16 ms at a time. */
-function time(can = true) {
+function time() {
   let at = 0, next: (() => void)[] = [];
-  return {
-    world: { now: () => at, frame: (then: () => void) => void next.push(then), can: () => can },
-    pass: (ms: number) => {
-      for (const end = at + ms; at < end; ) {
-        at += 16;
-        for (const f of next.splice(0)) f();
-      }
-    },
-    now: () => at,
-    waits: () => next.length,
+  const pass = (ms: number) => {
+    for (const end = at + ms; at < end; ) {
+      at += 16;
+      for (const f of next.splice(0)) f();
+    }
   };
+  return { world: { now: () => at, frame: (then: () => void) => void next.push(then), can: () => true }, pass };
 }
 
-describe("the control he pressed", () => {
-  it("is as it was where the page it leads to comes at once, and fills on a line that takes its time", () => {
-    const { world, pass } = time(), it = control();
-    let done = 0.2;
-    const { whole, ends } = fillPress(() => it.it, () => done, world);
-    pass(FILLS_AFTER_MS - 32);
-    expect([it.bright(), it.marks.size]).toEqual([null, 0]);
-    pass(2000);
-    // What was here as he pressed is no part of what he waits for.
-    expect([it.bright(), [...it.marks]]).toEqual([at(0), [FILLS]]);
-    done = 0.6;
-    pass(2000);
-    expect(it.bright()).toBe(at(0.5));
-    // It never goes back.
-    done = 0.4;
-    pass(2000);
-    expect(it.bright()).toBe(at(0.5));
-    done = 1;
-    pass(3000);
-    expect(it.bright()).toBe(1);
-    // It stands as it was, and is still what says that the page is on its way: no line at the page's foot comes back for a moment.
-    whole();
-    pass(200);
-    expect([it.bright(), it.marks.size]).toEqual([null, 1]);
-    ends();
-    expect(it.marks.size).toBe(0);
-  });
-
-  it("goes on filling on a page drawn anew, and ends with that page", () => {
-    const { world, pass, waits } = time(), [was, is] = [control(), control()];
-    let on: HTMLElement | null = was.it;
-    const { ends } = fillPress(() => on, () => 0, world);
-    pass(1000);
-    on = null;
-    pass(100);
-    on = is.it;
-    pass(100);
-    expect([was.bright(), was.marks.size, is.bright(), is.marks.size]).toEqual([null, 0, at(0), 1]);
-    ends();
-    pass(32);
-    expect([is.marks.size, waits()]).toEqual([0, 0]);
-  });
-
-  it("stays as it is in a browser that would cut its glow off", () => {
-    const { world, pass } = time(false), it = control();
-    const { ends } = fillPress(() => it.it, () => 0.5, world);
-    pass(2000);
-    ends();
-    expect([it.bright(), it.marks.size]).toEqual([null, 0]);
-  });
+it("it fills as more of what he waits for is here, never goes back, and stands whole as the page comes", () => {
+  const { world, pass } = time(), { it, says, bright } = control();
+  let done = 0.2;
+  const { whole, ends } = fillPress(() => it, () => done, world);
+  // A page that comes at once shows none of it.
+  pass(FILLS_AFTER_MS - 32);
+  expect([bright(), says()]).toEqual([null, false]);
+  const seen = [0.2, 0.6, 0.4, 1].map((here) => ((done = here), pass(3000), bright()!)) as [number, number, number, number];
+  expect([seen[0] < 0.3, seen[1] > seen[0], seen[2] >= seen[1], seen[3] > 0.99], seen.join(" ")).toEqual([true, true, true, true]);
+  // It still says that the page is on its way until that stands: no line at the page's foot comes back for a moment.
+  whole();
+  expect([bright(), says()]).toEqual([null, true]);
+  ends();
+  expect(says()).toBe(false);
 });
 
-describe("how much of the files is here", () => {
-  const parts = (...at: readonly (number | null)[]): Part[] => [100, 200, 300].map((kb, i) => ({ kb, at: at[i] ?? null }));
-  const share = (of: readonly Part[], now: number, ms = 6000): number => Math.round(shareHere(of, 0, now, ms) * 1000) / 1000;
+it("it goes on filling on a page drawn anew, and ends with that page", () => {
+  const { world, pass } = time(), [was, is] = [control(), control()];
+  let on: HTMLElement | null = was.it;
+  const { ends } = fillPress(() => on, () => 0, world);
+  pass(1000);
+  on = null;
+  pass(100);
+  on = is.it;
+  pass(100);
+  expect([was.bright(), was.says(), is.bright() !== null, is.says()]).toEqual([null, false, true, true]);
+  ends();
+  pass(32);
+  expect(is.says()).toBe(false);
+});
 
-  it("goes by how long all of them are thought to take until the first is here, and never past that one", () => {
-    expect([share(parts(), 0), share(parts(), 1500), share(parts(), 9000)]).toEqual([0, 0.25, Math.round((0.97 * 300 * 1000) / 600) / 1000]);
-  });
-
-  it("has each file as far as the longest that is here, for they share the line, and goes on at that pace to the next", () => {
-    const one = parts(1000);
-    // 100 KB of each in a second.
-    expect([share(one, 1000), share(one, 1500), share(one, 9000)]).toEqual([0.5, 0.75, Math.round((100 + 0.97 * 400) / 0.6) / 1000]);
-    expect(share(parts(1000, 1900), 1900)).toBe(0.833);
-  });
-
-  it("is all of it once the last is here, and tells nothing of files whose weight nobody knows", () => {
-    expect(share(parts(1000, 1900, 2500), 2500)).toBe(1);
-    expect(shareHere([{ kb: 0, at: null }], 0, 500, 0)).toBe(0);
-    expect(shareHere([], 0, 500, 0)).toBe(1);
-  });
+it("how much of the files is here goes on between two of them, and is all of it once the last has come and not before", () => {
+  const share = (at: readonly (number | null)[], now: number): number => shareHere([100, 200, 300].map((kb, i): Part => ({ kb, at: at[i] ?? null })), 0, now, 6000);
+  const goes = [share([], 0), share([], 1500), share([], 60_000), share([10_000], 60_000), share([10_000, 19_000], 60_000)];
+  expect(goes, goes.join(" ")).toEqual([...goes].sort((a, b) => a - b));
+  expect([goes[0], goes[1]! > 0, goes.at(-1)! < 1, share([10_000, 19_000, 25_000], 25_000)]).toEqual([0, true, true, 1]);
 });

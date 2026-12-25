@@ -1985,6 +1985,12 @@ export type IntroDrawn = {
   readonly dots: ReactNode;
   /** CONTINUE, which holds the focus. */
   readonly go: ReactNode;
+  /**
+   * True: he was on this screen before the script came, which goes on with it as it stood: a game that asks how long a screen
+   * has been seen before a press goes on from it has its answer. Regression (filmed on a phone, 2026-12-25): a press on CONTINUE
+   * made just as the script came did nothing, for by the game's own count the painting he had read had only just come.
+   */
+  readonly stood?: boolean;
 };
 
 /**

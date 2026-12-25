@@ -323,7 +323,7 @@ export type OwnSheet = { readonly id: string; readonly css: string; readonly at:
 /** What the build puts in the page for it. `named`: the files its run's first page needs besides (game.ts `GameClient.firstFiles`), by their addresses here. `sheets`: those of the game's own its pages need besides the skin's. `shows`: the pictures the title itself draws in the largest window of its first form, by their addresses here. */
 export type EarlyTitle = { readonly named: readonly string[]; readonly shows: readonly string[]; readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
 /** The same before its script is written: that names the files of the opening story and of the sounds, which the build has yet to put beside the page. */
-export type DrawnTitle = Omit<EarlyTitle, "script"> & { readonly story: Story | null; readonly sounds: Sounds | null; readonly scriptWith: (story: EarlyStory | null, sounds: string | null) => Promise<string> };
+type DrawnTitle = Omit<EarlyTitle, "script"> & { readonly story: Story | null; readonly sounds: Sounds | null; readonly scriptWith: (story: EarlyStory | null, sounds: string | null) => Promise<string> };
 /** What its buttons are heard by, and the file that is in. */
 export type Sounds = Omit<EarlySounds, "src"> & { readonly file: Uint8Array };
 

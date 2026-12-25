@@ -28,7 +28,7 @@ const FOLLOWS_MS = 300;
 
 /** What fills: the control, or the browser's picture of it (app/his-press.ts). */
 export type Fills = { readonly style: { removeProperty(name: string): unknown }; setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
-export type FillWorld = { readonly now: () => number; readonly frame: (then: () => void) => void; readonly can: (on: Fills) => boolean };
+type FillWorld = { readonly now: () => number; readonly frame: (then: () => void) => void; readonly can: (on: Fills) => boolean };
 const BROWSER: FillWorld = {
   now: () => performance.now(),
   frame: (then) => void requestAnimationFrame(then),

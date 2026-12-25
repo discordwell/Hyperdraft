@@ -7,7 +7,8 @@ Rulings carry their number in `docs/yard/BRIEF.md`. A test that shows none of th
 ## The shell's stage and drawing (`packages/shell`)
 
 The fight on the stage (`test/stage/`)
-- Ruling 5.4: a blow reaches the one it hits, on the frame its number shows, from every place in the row: `stage.test.ts`
+- Ruling 5.4: a blow reaches the one it hits, on the frame its number shows, from every place in the row, at Fast too (2026-12-03): `stage.test.ts`
+- One who strikes past others goes before them and comes home behind them, not through them (a stranger's film, 2026-12-23): `stage.test.ts`
 - Ruling 5.16: a figure idles, reacts when it is struck and moves as it strikes; with motion off nothing moves: `stage.test.ts`
 - Ruling 5.99: a card's own move goes to the one it strikes, is there as the blow lands and is home before the page rests: `acts.test.ts`
 - Ruling 5.13: a new size of the window is no restaging: `relayout.test.ts`
@@ -22,8 +23,11 @@ The fight on the stage (`test/stage/`)
 - One who rides on another goes wherever that one goes, and climbs there, never appears there (2026-12-21): `train.test.ts`
 - The light of the stage is no flicker in a row of blows, three times a second at the most (2026-12-24): `glow.test.ts`
 - A card played is seen from the hand to its pile, and its blow lands as it gets there (2026-12-23); one drawn comes from its pile (2026-12-08, twice: with no flight on a slow machine): `cards.test.ts`
+- A hand put away goes card by card, each from where it stood, and a turn taken back shows one hand go and the other come (filmed, 2026-12-23): `cards.test.ts`
 - A number stands by the one it is about and says what was taken: no "-0", none over the player for a foe (2026-12-21, 23 and 24): `numbers.test.ts`
+- What one figure takes from another flies to where he stands, not to his empty place (filmed, 2026-12-24): `numbers.test.ts`
 - What a replay shows ends on what the engine says, at every speed, by a press, a skip and with motion off: `timeline.test.ts`
+- A pause that waits for the page's own control is as long at Fast as at Normal (Last Train's lead, 2026-12-23): `timeline.test.ts`
 - The last blow of a fight is seen before the page turns, with motion off too (2026-12-11): `timeline.test.ts`
 - Every attack is told its own blows (2026-12-24, a foe that throws and then steps in): `timeline.test.ts`
 - A browser that gives no graphics, or takes them away, has the scene's still pictures (2026-12-22): `no-graphics.test.ts`
@@ -50,6 +54,7 @@ Sound (`test/audio*.test.ts`)
 - A phone's browser that refuses a track has it on the next press: `audio.test.ts`
 - The first press does not freeze the page (2026-12-23 and 24), and a press made before the script stood is heard (2026-12-24): `audio.test.ts`
 - The sounds are drawn in moments the page has to spare, never under a finger (2026-12-23, 271 takes held a dragged card): `audio-takes.test.ts`
+- No take of a sound is heard as a harder blow than its others (Last Train's lead, 2026-12-23), and only those played last stay laid out (2026-12-24, 25 to 39 MB a page): `audio-takes.test.ts`
 - A drawing laid over several tasks is heard whole (2026-12-24, a loop silent from its first note on): `audio-takes.test.ts`
 - The beds are those of what the page shows, not of where the step has got to (2026-12-22 and 24): `audio-beds.test.ts`
 - A boss's tune begins at its beginning (2026-12-22); the last page's goes with its page, and on until the next can be heard (2026-12-23): `audio-beds.test.ts`
@@ -57,6 +62,7 @@ Sound (`test/audio*.test.ts`)
 - Quiet that a page asks for lasts as long as it asks (2026-12-23): `audio-beds.test.ts`
 - Music comes over the line behind what one sees, one track at a time, and never waits for good (2026-12-22 and 24): `audio-line.test.ts`
 - A sound falls with what is seen, at Fast, on a press and where it is drawn late (2026-12-23): `audio-press.test.ts`
+- A beat's own sound comes in the place of its event's where it says so (Delve!'s lead, 2026-12-23: what burned tore as well): `audio-press.test.ts`
 - Nothing passes the ceiling, and one sound does not pile up on itself: `audio-press.test.ts`
 - A game with no sound of its own has the shared ones: `audio-press.test.ts`
 
@@ -81,10 +87,13 @@ The page (`test/`)
 - The box is whole inside every window (ruling 5.12, "the side button was clipped"), fills the owner's (2026-12-22), and asks nobody to turn a phone who holds it on its side (2026-12-20): `layout.test.ts`
 - Every choice a game's engine can wait on has an answer on the page (a run waited for good): `choice-screens.test.ts`
 - What goes on from a picture stands there with it (2026-12-23, a press on CONTINUE was lost): `scene.test.tsx`
+- A scene's long lines on a phone can be scrolled to, from the first to the last (2026-12-20): `scene.test.tsx`
+- A lesson's first words wait until everybody in the fight stands there (played, 2026-12-23): `later-stage.test.tsx`
 - A page of the game's own keeps every way on that the shell's has, under one name (2026-12-24): `own-pages.test.tsx`
 - The faces are here before the first layout, and one that fails holds nothing up (2026-12-07): `fonts.test.ts`
 - No component calls a hook after a return (2026-12-03, a blank page): `lints.test.ts`
 - No component reads a colour the skin does not define: `lints.test.ts`
+- A control that cannot be pressed looks so (ask T7-undo-look, 2026-12-11): `lints.test.ts`
 - The shell names no game: `no-game.test.ts`
 
 The build (`test/`)
@@ -94,11 +103,16 @@ The build (`test/`)
 - A client with a style sheet in it is read (2026-12-24, a title was missing before the script): `built.test.ts`
 - A game's files from the second place (ruling 5.155): each has a way back here, and none is named before it is proved to lie there: `elsewhere.test.ts`
 - The client template plays a run through the shell on the engine's numbers, and draws nothing of a fight before it begins (2026-12-08): `template.test.ts`
+- The template's hand is clear of UNDO and END TURN at 1024 by 768 (2026-12-08): `template.test.ts`
 - What the template's fight looks like: who strikes winds up, a hit that Block takes is seen as blocked, a boss falls as one: `bench/template-beats.test.ts`
 
 The graphics checks (`gfx/test/`)
 - A check of pages does not say that all is well of what it could not look at (2026-12-24), names a legal action no page offers, and names a figure that moves with no cue: `checks.test.ts`
 - A card under a bar counts as covered (2026-12-09): `checks.test.ts`
+- A drag to a place the page has not fails at once and names it (2026-12-23, two minutes of waiting for each card): `checks.test.ts`
+
+Left out on purpose: options that no game would miss (`goesAfter`, `groundUnder`, `waits`, `strikes`, a time of its own for a card or a status, how long a status stands with
+motion off), and how a thing looks (one who grows as the row closes up, the light of a blow, a hand built out of sight above a figure).
 
 ## The harness
 
