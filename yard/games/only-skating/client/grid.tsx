@@ -558,8 +558,8 @@ export function ZineMap(props: ZineMapProps) {
   const swept = byId.get(sweptOf(map, way !== null) ?? "");
   // The trick whose small sign hangs at a stop: where hers came off, and at the places she chooses between.
   const tagOf = (s: MapStopFacts): string | null => {
-    const came = reads.came?.includes(s.id) === true;
-    return s.lifted !== undefined || (s.kind === LAST_STOP && !came) || (!came && !(next.has(s.id) && s.been === undefined)) ? null : trickOf(s as Stop);
+    const came = reads.came?.includes(s.id) === true, key = trickOf(s as Stop);
+    return s.lifted !== undefined || (s.kind === LAST_STOP && !came) || (!came && !(next.has(s.id) && s.been === undefined && key !== null && hasOwn(key, reads.hard))) ? null : key;
   };
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
@@ -628,8 +628,9 @@ export function ZineMap(props: ZineMapProps) {
           ...(s.left === undefined ? [] : [<StopMark key={`${s.id}:left`} stop={s.id} mark="left" glyph={MARKS.left} n={null} says={s.left.says} x={p.x} y={p.y} size={size} />]),
           // On whom it touches, from the moment she has it; on the boss it is beside his own sign (`DoesTag`).
           ...(s.kind === LAST_STOP ? [] : [<LeftTag key={`${s.id}:on-him`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.3} y={p.y - size * 0.8} px={LEFT_PX(size)} />]),
-          // What its tricks cost there, by kind, for as long as it is ahead of her: a road is chosen by it.
-          ...(s.been !== undefined || s.kind === LAST_STOP ? [] : [<PricesTag key={`${s.id}:prices`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.24} y={p.y - size * (phone ? 0.66 : 0.86)} px={LEFT_PX(size)} />]),
+          // What its tricks cost there, by kind, for as long as it is ahead of her: a road is chosen by it. Lower on a phone, where
+          // it reaches whoever stands at the next stop and would lie on his face.
+          ...(s.been !== undefined || s.kind === LAST_STOP ? [] : [<PricesTag key={`${s.id}:prices`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.24} y={p.y - size * (phone ? 0.52 : 0.86)} px={LEFT_PX(size)} />]),
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={MARKS.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={size} />]),
         ];
       })}
@@ -968,6 +969,9 @@ function LeftTag(props: SignOf & { readonly shade: Shade; readonly x: number; re
     </span>
   );
 }
+
+/** Whether a place's own sign has something to say at its stop: at Attendants on Hard the price tag is all there is. */
+const hasOwn = (key: string, hard: boolean): boolean => ((sign) => sign === null || sign.figure.priced === undefined || sign.figure.n !== null || sign.figure.marks.length > 0 || sign.pays.length > 0)(spotSign(key, hard));
 
 /** The price tag of a room of Act 3 (mechanics/line/priced.ts) at the shoulder of whoever stands there, as its fight's sign has it: the kind that costs nothing there, or so much health. */
 function PricesTag(props: SignOf & { readonly shade: Shade; readonly x: number; readonly y: number; readonly px: number }) {
