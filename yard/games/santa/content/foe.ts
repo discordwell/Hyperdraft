@@ -107,6 +107,8 @@ export type Way = {
   readonly move?: (es: EncSim, foe: EnemyState, its: string) => string;
   /** It has just been killed, and is off the board: `at` is the place it stood. `fell`: and so is everybody who died with it. */
   readonly beaten?: (es: EncSim, foe: EnemyState, at: number) => void;
+  /** What `beaten` does is against you: it comes back, or takes something with it. Then Force Quit stops it. */
+  readonly leaves?: true;
   readonly fell?: (es: EncSim, foe: EnemyState) => void;
   /** Everybody has had their turn, before any of them shows the next: each time, and when the reset comes with it. */
   readonly after?: (es: EncSim) => void;

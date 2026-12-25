@@ -7,7 +7,7 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, cardsMore, carriedBy, carriers, fullOf, grows, has, keptLess, lengthened, less as lessByThings, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
+import { type Carrier, cardsMore, carriedBy, carriers, fullOf, grows, has, keptLess, less as lessByThings, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, type LimitWord } from "./words.ts";
@@ -70,10 +70,8 @@ const weakest = (es: EncSim): EnemyUid | null => there(es).reduce<EnemyState | n
 
 /** What the next reset by the clock still has to give. */
 export const comes = (es: EncSim): number => gives(es, krampus.clockGives(es));
-/** What a reset gives less with Scale Up in play. */
-export const scaled = (es: EncSim): number => 3 * inForce(es, "scale").length;
 /** What a clock reset of `n` comes to, less what is owed of it. */
-export const gives = (es: EncSim, n: number): number => lengthened(es, Math.max(0, n - now(es).owed - scaled(es)));
+export const gives = (es: EncSim, n: number): number => krampus.comesTo(es, n - now(es).owed);
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
 /** Tokens that are missing from a whole bar, whoever took them. */
 const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);

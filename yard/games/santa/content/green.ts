@@ -94,7 +94,7 @@ const string = (id: (typeof STRINGS)[number]): Way => ({
 const INSIDE: Readonly<Record<string, string>> = { recursion: "recursion_mid", recursion_mid: "recursion_small", recursion_small: "recursion_last" };
 const depth = (id: string): number => (INSIDE[id] === undefined ? 0 : 1 + depth(INSIDE[id]!));
 const toad: Way = {
-  beaten: (es, foe, at) => { const next = INSIDE[foe.enemy]; if (next !== undefined) comesIn(es, next, at); },
+  leaves: true, beaten: (es, foe, at) => { const next = INSIDE[foe.enemy]; if (next !== undefined) comesIn(es, next, at); },
   traits: (_, foe) => { const n = depth(foe.enemy); return n === 0 ? [] : [{ id: "inside", name: "Inside is the same one, smaller", says: `${n === 1 ? "There is 1 smaller one inside it. When you kill it, that one" : `There are ${n} smaller ones inside it. When you kill one, the next`} comes out and does nothing in its first turn.`, n }]; },
 };
 

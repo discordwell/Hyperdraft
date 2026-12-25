@@ -122,8 +122,8 @@ const BESIDE = { from: 100, w: 142 } as const;
 
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
 const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number, phone: boolean) => string }[] = [
-  { foe: "update", does: "push", says: (n, phone) => (phone ? `PUSH: ${n} LIMIT` : `PUSH IT UP: ${n} OF YOUR LIMIT`) },
-  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
+  { foe: "update", does: "push", says: (n, phone) => (phone ? `PUSH: ${n} TOKENS` : `PUSH IT UP: ${n} TOKENS`) },
+  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} ${n === 1 ? "TOKEN" : "TOKENS"}` },
 ];
 
 /** How much smaller a name would have to be set for the row over its plate, with so much standing at the right of it: 1 as it is, and under 0.64 it cannot be read. 0.44 of its size is the middle width of a capital in this face. */

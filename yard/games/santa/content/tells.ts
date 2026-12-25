@@ -20,7 +20,7 @@ const all = (names: readonly string[]): string => names.join(", ");
 function lastLines(last: LastSeen, gave: readonly string[], name: (card: number) => string): string[] {
   const lit = gave.filter((id) => !last.back.includes(id)), [top, ...under] = [...last.things].reverse();
   return [
-    ...(lit.length === 0 ? [] : [`In the sack from ${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit")}`]),
+    ...(lit.length === 0 ? [] : [`In the sack from ${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit", last.full)}`]),
     ...(last.back.length === 0 ? [] : [`${all(last.back.map(nameOf))}: ${windowSays("spent")}`]),
     // What a name on it does stands with him, and what the things do with the basket.
     ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}`] : []),

@@ -89,12 +89,12 @@ const WAYS: Readonly<Record<string, Way>> = {
   },
   zombie: {
     // On the dry turn it gets up at once.
-    beaten: (es, _, at) => comesIn(es, "body", at, { acts: true }),
+    leaves: true, beaten: (es, _, at) => comesIn(es, "body", at, { acts: true }),
   },
   body: { traits: (es) => [{ id: "up", name: "Gets up at the reset", says: "Kill it before the clock resets, or it gets up again.", n: now(es).left }] },
   cookie: {
     follows: true,
-    beaten: (es, foe) => leaves(es, foe),
+    leaves: true, beaten: (es, foe) => leaves(es, foe),
     reset: (es) => {
       const hp = now(es).banner ?? 0;
       if (hp <= 0 || es.enc.enemies.length === 0) return;
@@ -132,7 +132,7 @@ const WAYS: Readonly<Record<string, Way>> = {
       },
     },
   },
-  daemon: { follows: true, beaten: (es) => set(es, { owed: now(es).owed + COLD }) },
+  daemon: { follows: true, leaves: true, beaten: (es) => set(es, { owed: now(es).owed + COLD }) },
   firewall: {
     turn: doors,
     takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(sizeOf(es, source.card)) === now(es).doors?.[0] ? amount : 0),
@@ -191,7 +191,7 @@ export const foes: FoeRules<Fight> = {
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
     const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
-    if (!forGood(es)) WAYS[was.enemy]?.beaten?.(es, was, place === -1 ? es.enc.enemies.length : place);
+    if (WAYS[was.enemy]?.leaves !== true || !forGood(es)) WAYS[was.enemy]?.beaten?.(es, was, place === -1 ? es.enc.enemies.length : place);
     if (es.enc.enemies.every((e) => WAYS[e.enemy]?.follows === true)) for (const e of [...es.enc.enemies]) defeatEnemy(es, e.uid, "fled");
   },
 };
@@ -211,7 +211,7 @@ export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, 
   keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1, ...(yourDoing(source) ? { looked: true as const } : {}) });
   WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe), lost);
 };
-export const fell = (es: EncSim, foe: EnemyState): void => { if (!forGood(es)) WAYS[foe.enemy]?.fell?.(es, foe); };
+export const fell = (es: EncSim, foe: EnemyState): void => WAYS[foe.enemy]?.fell?.(es, foe);
 export const turnStarts = (es: EncSim, fresh: boolean): void => {
   // Letters go by themselves with the reset, whoever's they were.
   if (fresh) dropLetters(es);
