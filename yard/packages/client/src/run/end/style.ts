@@ -41,7 +41,14 @@ export const END_CSS = `
 .end-block { flex: none; width: 205px; height: 137px; }
 .end-relics { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; width: 250px; gap: 4px; padding-bottom: 2px; }
 .end-way { position: absolute; right: 26px; bottom: 26px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 20px; }
-.end-others { display: flex; gap: 8px; }
+.end-others { position: relative; display: flex; gap: 8px; }
+/* What a finger's first press on one of them says (../ToldFirst.tsx), over the faces; at the bench, over their own paper. */
+.end .told-first { --told-bar: max(64px, var(--tap)); background: var(--slip); color: var(--slip-ink); font-size: calc(var(--small) * 1.25); }
+.end .told-begins { background: var(--form-bar); color: var(--form-ink); }
+.end-others > .told-first { left: 0; bottom: calc(100% + 14px); width: 21em; }
+.end-others > [data-lit] { border-color: var(--form-bar) !important; outline: 4px solid var(--form-bar); }
+.called-at { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
+.called-at > .told-first { left: -14px; right: -14px; bottom: -14px; }
 .end-beside { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .end .end-other { width: max(68px, var(--tap)); height: max(68px, var(--tap)); min-height: 0; padding: 0; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end .end-other:is(:hover, :focus-visible) { border-color: var(--spot); }

@@ -452,7 +452,10 @@ function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
       const { landed: _landed, landedBy: _by, ...combat } = tc.combat;
       if (opText(tc, op) !== opText({ ...tc, combat }, op)) return null;
     }
-    return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
+    // Where the card misses and a miss hits the whole room twice, so do these: "deal 6 damage to all enemies 4 times more".
+    const sweeps = tc.combat?.ctx.sweeps ?? 1, n = op.times * sweeps;
+    const one = sweeps === 1 ? tc : { ...tc, combat: { ...tc.combat!, ctx: { ...tc.combat!.ctx, sweeps: 1 as const } } };
+    return `${opText(one, { ...op, times: 1 })} ${n === 1 ? "again" : `${times(n)} more`}${rest}`;
   }
   const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
   return typeof n === "number" ? `${opText(tc, op).replace(` ${n} `, ` ${n} more `)}${rest}` : null;

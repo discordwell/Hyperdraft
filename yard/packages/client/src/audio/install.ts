@@ -141,8 +141,11 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   let settings = store.getSnapshot().settings;
   let rate = 1;
   let page = pageOf(store.getSnapshot());
+  // What is heard is the page on the glass, and while that one waits for the next (shared/app/hold.ts) the next one's music has not begun:
+  // its 190 KB lay before the pictures it was to be heard under.
+  let drawn = store.drawn;
   const follow = () => {
-    const s = store.getSnapshot();
+    const s = drawn.getSnapshot();
     if (s.settings !== settings) {
       settings = s.settings;
       engine.setSettings(settings);
@@ -157,7 +160,14 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
     if (r > rate) engine.skip();
     rate = r;
   };
-  store.subscribe(follow);
+  let leaves = drawn.subscribe(follow);
+  store.subscribe(() => {
+    if (store.drawn === drawn) return;
+    leaves();
+    drawn = store.drawn;
+    leaves = drawn.subscribe(follow);
+    follow();
+  });
   follow();
   // A page may open on a fight (a door its address names, a run begun on a newer build), and its first press lift a card: its
   // sounds are drawn while the hand is dealt, once nothing the page shows is still on its way.

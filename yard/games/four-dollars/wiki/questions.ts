@@ -13,7 +13,7 @@
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, ON_HIM, REST, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
+import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, ON_HIM, POURS, REST, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, ERRAND_PAYS, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
@@ -194,7 +194,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:come_on_in": [
     { id: "come-act", q: `Do the ones I let in with ${card("come_on_in")} hit me this turn?`, a: "No. Whoever comes in on your turn does nothing in the enemy turn after it. If they were due next turn anyway, calling them costs you nothing.", also: ["does come on in make them attack sooner", "when do the enemies I call in attack", "when is come on in free"] },
-    { id: "come-none", q: `Why can't I play ${card("come_on_in")}?`, a: "Nobody is left to come in this case. You can still put it on the case for its symbols.", also: ["come on in can't be played", "come on in when there are no more enemies"] },
+    { id: "come-none", q: `Why can't I play ${card("come_on_in")}?`, a: "Nobody is left to come in this case. Once a case it calls the last ones in a second time; after that, or where nobody ever comes, you can still put it on the case for its symbols.", also: ["come on in can't be played", "come on in when there are no more enemies", "does come on in bring the same enemies again"] },
   ],
   "c:every_man_has_his_price": [
     { id: "price-own", q: `If an enemy asks for a key and I give him one, does that use up ${card("every_man_has_his_price")}?`, a: "No. His own slot takes the cards he asks for, and the envelope beside it takes every other card. Only the envelope is counted. Somebody who takes any card already has no envelope.", also: ["every man has his price and an enemy who asks for a symbol", "two slots over an enemy", "what is the envelope over an enemy"] },
@@ -203,7 +203,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "price-late", q: `Can I pay off an enemy who came in later with ${card("every_man_has_his_price")}?`, a: "Yes, from his first turn to act. Everybody has a count of his own, whenever he comes in.", also: ["every man has his price and a new wave", "does every man has his price work on someone who just came in"] },
   ],
   "c:sleep_on_it": [
-    { id: "sleep-both", q: `Can I still put anything on the case the turn I play ${card("sleep_on_it")}?`, a: "Yes, with a Fill or a card with Both: neither uses your spend limit. A card you spend at the end of the turn does, and so does one you give to an enemy. Then nothing counts twice next turn.", also: ["what breaks sleep on it", "does both count as spending for sleep on it", "sleep on it and fill"] },
+    { id: "sleep-both", q: `Can I still put anything on the case the turn I play ${card("sleep_on_it")}?`, a: `Yes, with a Fill, a card with Both or the card ${card("the_old_one_two")} asks for: none of them uses your spend limit. A card you spend at the end of the turn does, and so does one you give to an enemy. Then nothing counts twice next turn.`, also: ["what breaks sleep on it", "does both count as spending for sleep on it", "sleep on it and fill", "sleep on it and the old one-two"] },
     { id: "sleep-two", q: `Do two ${card("sleep_on_it")} count four times?`, a: "No, twice is the most. Play the second one next turn or the turn after.", also: ["sleep on it twice", "do two sleep on it stack"] },
     { id: "sleep-fill", q: `Does ${card("sleep_on_it")} double my Fill cards next turn?`, a: "Only the upgraded one. It doubles the wild of a Hunch and of two cards that fit nothing as well. The plain one doubles only the symbols on the cards you spend.", also: ["sleep on it and hunch", "what does the upgrade of sleep on it do", "does fill count twice"] },
   ],
@@ -212,12 +212,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pin-leaves", q: `Do I get anything from ${card("pin_it_on_him")} if he walks out by himself?`, a: "No, and not if a step you fill sends him off either. He has to be beaten, or made to flee by a card, a relic or somebody who owes you. If he is beaten in the enemy turn, that counts too.", also: ["pin it on him and he fled", "pin it on him when a step makes him run", "does talk him down work with pin it on him"] },
   ],
   "c:crack_wise": [
-    { id: "crack-who", q: `Which enemies does ${card("crack_wise")} make attack me?`, a: "Everybody about to do anything else: block, drink, call for more people, spoil the case. What he meant to do is lost. One who has just come in, who Hesitates or who never attacks keeps his move.", also: ["what does crack wise do", "does crack wise work on an enemy that blocks", "crack wise on someone who just came in"] },
+    { id: "crack-who", q: `Which enemies does ${card("crack_wise")} make attack me?`, a: "Everybody about to do anything else: block, drink, call for more people, spoil the case. What he meant to do is lost. One who shows what he does if you hit him does that. One who has just come in, who Hesitates or who never attacks keeps his move.", also: ["what does crack wise do", "does crack wise work on an enemy that blocks", "crack wise on someone who just came in", "crack wise on someone who only hits back"] },
     { id: "crack-next", q: `What does an enemy do the turn after ${card("crack_wise")}?`, a: "The attack that came next for him anyway. So he can hit you with the same one twice running.", also: ["does crack wise use up his next attack", "what comes after crack wise"] },
   ],
   "c:drunk_and_disorderly": [
     { id: "disorderly-miss", q: `Does an Attack that hits everybody with ${card("drunk_and_disorderly")} still count as a miss?`, a: `Yes. ${relic("bootleggers_truck")} and ${card("ricochet")} still go off. Only the damage is another: it hits every enemy.`, also: ["drunk and disorderly with ricochet", "is it still a miss for bootlegger's truck", "what happens to a miss with drunk and disorderly"] },
-    { id: "disorderly-sober", q: `Is ${card("drunk_and_disorderly")} any use when I am sober?`, a: `No. Nothing misses below ${MISS_FROM} Drunk, and with ${relic("iron_liver")} nothing misses at all.`, also: ["drunk and disorderly without drinks", "does drunk and disorderly work with iron liver", "when is drunk and disorderly bad"] },
+    { id: "disorderly-sober", q: `Is ${card("drunk_and_disorderly")} any use when I am sober?`, a: `Yes, it pours for you. At ${POURS} Drunk each Attack you draw next turn has a ${missAt(POURS)} chance to miss, and so to hit everybody, and after that you sober up by 1 a turn. With ${relic("iron_liver")} nothing misses at all.`, also: ["drunk and disorderly without drinks", "does drunk and disorderly work with iron liver", "when is drunk and disorderly bad"] },
   ],
   "c:the_murder_weapon": [
     { id: "murder-back", q: "Do I get the symbols back after The Murder Weapon?", a: "Only with the upgraded card, and only if the hit defeats him. Otherwise you have to find them again. Where his fall ends the case, it ends all the same.", also: ["what happens to the symbols I take off", "does the murder weapon undo my case", "is it worth taking symbols off the case"] },
