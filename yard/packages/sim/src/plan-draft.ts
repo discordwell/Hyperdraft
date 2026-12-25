@@ -141,7 +141,8 @@ export class PlanDraftBot implements Bot {
         const had = deck.get(id) ?? 0;
         if (had < (way.plan.cards[id] ?? 0)) part = Math.max(part, partOf(way.plan, new Map([...deck, [id, had + 1]]), size + 1, coming));
       }
-      const worth = (way.won * part) / Math.max(1e-9, this.begun[i]!);
+      // A plan of no cards is as whole at the end as when the run began.
+      const worth = this.begun[i]! > 0 ? (way.won * part) / this.begun[i]! : way.won;
       if (best === null || worth > best.worth) best = { way, worth };
     }
     return best!.way;

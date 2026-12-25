@@ -123,9 +123,9 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
     const its = ranked.filter((r) => c in r.set.cards).map((r) => r.acts - middle);
     by.set(c, its.reduce((a, b) => a + b, 0) / (its.length + 1));
   }
-  const best = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c), made: Set_[] = [];
-  for (let k = 0; made.length < n && k < 3 * n; k++) {
-    const { set } = ranked[k % Math.min(3, ranked.length)]!, turn = Math.floor(k / 3);
+  const best = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c), of = ranked.filter((r) => Object.keys(r.set.cards).length > 0), made: Set_[] = [];
+  for (let k = 0; of.length > 0 && made.length < n && k < 3 * n; k++) {
+    const { set } = of[k % Math.min(3, of.length)]!, turn = Math.floor(k / 3);
     const mine = Object.keys(set.cards).sort((a, b) => by.get(a)! - by.get(b)!), gone = mine[turn % 2]!, comes = best.filter((c) => !(c in set.cards))[Math.floor(turn / 2)];
     if (comes === undefined) break;
     const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, game.content.cards[comes as CardId]!.rarity === "common" ? 2 : 1] : [c, m])));

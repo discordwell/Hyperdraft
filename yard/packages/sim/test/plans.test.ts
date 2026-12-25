@@ -47,6 +47,12 @@ it("goes for the plan whose cards come, stays with one it has come far with, and
   expect(answers(offered(holding(A, A, B), E, A), [PAIR])).toBe("skipCard");
 });
 
+it("may have no card at all, and goes by that until the cards of another have come", () => {
+  const none = plan("none", {}, 24);
+  expect(answers(offered(begun, E, C), [none, OTHER])).toBe("skipCard");
+  expect(answers(offered(holding(C), E, D), [none, OTHER])).toBe(`takeCard:${D}`);
+});
+
 it("plays on by what is left of a plan on a build that has lost a card of it", () => {
   const { [A]: _, ...cards } = stubMap.content.cards, less = { ...stubMap, content: { ...stubMap.content, cards } } as Game;
   expect(answers(offered(begun, E, B), [plan("three", { [A]: 1, [B]: 1, [C]: 1 }, 10, [A, B])], { game: less })).toBe(`takeCard:${B}`);

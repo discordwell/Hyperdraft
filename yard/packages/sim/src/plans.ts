@@ -34,11 +34,12 @@ export function readPlans(text: string, game?: string): Plans {
   return its;
 }
 
-/** The plan without the cards this build does not have; null where fewer than two of its cards are left. */
+/** The plan without the cards this build does not have; null where that leaves fewer than two of its cards. A plan may have none from the first: the start deck, made thin. */
 export function onBuild<P extends Plan>(p: P, game: Game): P | null {
   const has = (id: string): boolean => Object.hasOwn(game.content.cards, id);
   const cards = Object.fromEntries(Object.entries(p.cards).filter(([id]) => has(id)));
-  return Object.keys(cards).length < 2 ? null : { ...p, cards, out: p.out.filter(has), better: p.better.filter(has) };
+  const left = Object.keys(cards).length;
+  return left < Math.min(2, Object.keys(p.cards).length) ? null : { ...p, cards, out: p.out.filter(has), better: p.better.filter(has) };
 }
 
 /** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others unless the plan says so (`others`), the cards to make better and to put out wherever that is open. */
@@ -70,5 +71,5 @@ export function alike(a: Plan, b: Plan): number {
     both += Math.min(a.cards[id] ?? 0, b.cards[id] ?? 0);
     all += Math.max(a.cards[id] ?? 0, b.cards[id] ?? 0);
   }
-  return both / Math.max(1, all);
+  return all === 0 ? 1 : both / all;
 }
