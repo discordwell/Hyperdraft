@@ -12,7 +12,7 @@ export const ACT2_FIGHTS = {
   // The Fence is in your train's way, and each hit it takes costs you 2. Through it with one big hit, or past it by hand?
   a2_wire: { kind: "plain", trouble: "ahead", scene: "a2-wire", room: ["wire_stringer"], onHard: [{ foe: "fence_rider", hp: 28 }] },
   // One takes your third carriage, the other your money whenever he gets through. What is your Block for this turn?
-  a2_repo: { kind: "plain", trouble: "aboard", scene: "a2-paper", room: ["bailiff", "repo_man"], onHard: [{ foe: "rustler", hp: 32 }] },
+  a2_repo: { kind: "plain", trouble: "aboard", scene: "a2-paper", room: ["bailiff", "repo_man"], onHard: [{ foe: "rustler", hp: 20 }] },
   // Your best carriage is on fire: twice the work next turn, and then it is gone. What do you do with the last of it?
   a2_slag: { kind: "plain", trouble: "ahead", scene: "a2-slag", room: ["slag_ladle", "slag_ladle"], onHard: [{ foe: "brand_hand", hp: 30 }] },
   // One on each end. The Drum is the soft one and makes both worse; the Tuba plays before a Highball. Which one first, and
