@@ -1,0 +1,12 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at now (~/lab/mcoff/play-off.mjs:34:24)
+    at mine (~/lab/mcoff/play-off.mjs:36:76)
+    at async file://~/lab/mcoff/play-off.mjs:104:7 {
+  log: []
+}
+
+Node.js v24.24.0

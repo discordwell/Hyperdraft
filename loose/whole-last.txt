@@ -1,1 +1,9 @@
 05:09:50
+1979 tests dealt:
+1975 passed, 4 skipped in 116.58s (0:01:56)
+05:11:57
+the same files passed 04:58, not run again:
+type check: exit 0
+      Tests  681 passed (681)
+05:11:58
+ended
