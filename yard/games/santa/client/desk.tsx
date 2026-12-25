@@ -16,7 +16,7 @@ import type { Model } from "./engine.tsx";
 import type { Size } from "./ink.tsx";
 import { Fir, Ink, Page, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 import { Parcel } from "./presents.tsx";
 import { faceOf } from "./table.tsx";
 
@@ -27,6 +27,11 @@ export function deskOf(m: Pick<Model, "obs" | "shown">): DeskAt | null {
   const keep = hub.find((h) => h.key.endsWith("desk:keep")), at = sleeperOf(m);
   return keep === undefined || at === null ? null : { who: at.who, keep, leave: hub.find((h) => h.key.endsWith("desk:leave")) ?? null, sack: at.sack };
 }
+/** Min-jun's card for every first hand, chosen after the present: each kind in the deck by its action. */
+export function firstOf(m: Pick<Model, "obs" | "shown">): ReadonlyMap<number, ActionKey> | null {
+  const o = m.shown ?? m.obs, hub = o?.screen.view === "board" ? o.screen.hub ?? [] : [], all = hub.filter((h) => h.key.includes("desk:first:"));
+  return all.length === 0 ? null : new Map(all.map((h) => [Number(h.key.slice(h.key.lastIndexOf(":") + 1)), h.key as unknown as ActionKey]));
+}
 /** Who sleeps at the desk of the fight just won, from the moment it is won. */
 export function sleeperOf(m: Pick<Model, "obs" | "shown">): { readonly who: Developer; readonly sack: number } | null {
   const at = (m.shown ?? m.obs) as unknown as { readonly desk?: string; readonly sack?: number } | null, who = DEVELOPERS.find((d) => d.id === at?.desk);
@@ -34,8 +39,8 @@ export function sleeperOf(m: Pick<Model, "obs" | "shown">): { readonly who: Deve
 }
 
 export type Phase =
-  | { readonly at: "notes"; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null }
-  | { readonly at: "drawer"; readonly things: readonly { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null }
+  | { readonly at: "notes"; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; /** They come for a present that lies there already. */ readonly lit?: boolean }
+  | { readonly at: "drawer"; readonly things: readonly { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; readonly lit?: boolean }
   | { readonly at: "ask"; readonly leave: string | null; readonly keep: string; readonly gives: string }
   | { readonly at: "left"; readonly gives: string; readonly moves: boolean; readonly onGo: () => void };
 
@@ -52,7 +57,7 @@ const CSS = `
 @keyframes d-press { 0%, 100% { transform: none; } 50% { transform: translateY(5px); } }
 .i-page .d-note { transition: transform 110ms; }
 .i-page button.d-note:hover:not(:disabled) { transform: translateY(6px) rotate(0deg) !important; }
-.d-tape { position: absolute; left: 50%; top: -9px; width: 34%; height: 20px; margin-left: -17%; background: var(--sheet-2); border: 2px solid var(--k); opacity: .92; z-index: 2; pointer-events: none; }
+.d-tape { position: absolute; left: 50%; top: -13px; width: 34%; height: 18px; margin-left: -17%; background: var(--sheet-2); border: 2px solid var(--k); opacity: .92; z-index: 2; pointer-events: none; }
 .i-page .i-press { white-space: nowrap; flex: none; }
 .d-words { font-family: var(--font-body); line-height: 1.25; margin: 0; }
 `;
@@ -92,7 +97,7 @@ const FALLS = [[560, 562], [1112, 562], [1300, 803], [330, 803]] as const;
 
 /** The desk as drawn until somebody's own is painted. */
 function DrawnDesk(props: { readonly who: Developer }) {
-  const krampus = painted("krampus-small");
+  const krampus = painted("krampus.small");
   return (
     <svg viewBox={`0 0 ${PICTURE.w} ${PICTURE.h}`} width="100%" height="100%" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
       <rect width="1672" height="941" fill="var(--board-2)" />
@@ -122,7 +127,7 @@ function DrawnDesk(props: { readonly who: Developer }) {
 
 /** Somebody's room and desk, from over the empty chair. Lit: the light of their screen lies on the desk, flat, and everything in it is yellow and black. */
 function Room(props: { readonly size: Size; readonly l: typeof DESK | typeof PHONE; readonly who: Developer; readonly lit: boolean; readonly runs: boolean }) {
-  const { l, who, lit, runs } = props, { k, left, top } = coverOf(props.size, l), url = painted(`desk-${who.id}`), [sx, sy, sw, sh] = PICTURE.screen;
+  const { l, who, lit, runs } = props, { k, left, top } = coverOf(props.size, l), url = painted(`desk.${who.id}`), [sx, sy, sw, sh] = PICTURE.screen;
   const [on10, setOn] = useState(lit && !runs);
   useEffect(() => { if (!runs) return; const t = setTimeout(() => setOn(true), T.lamps); return () => clearTimeout(t); }, [runs]);
   const picture = url === null ? <DrawnDesk who={who} /> : <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />;
@@ -156,7 +161,7 @@ export function SackRow(props: { readonly n: number; readonly s: number }) {
 }
 
 export function DeskPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly who: Developer; readonly sack: number; readonly paid: number | null; readonly phase: Phase }) {
-  const { size, phone, who, phase, sack } = props, l = phone ? PHONE : DESK, kx = size.w / l.of[0], ky = size.h / l.of[1], u = Math.min(kx, ky), left = phase.at === "left", runs = left && phase.moves;
+  const { size, phone, who, phase, sack } = props, l = phone ? PHONE : DESK, kx = size.w / l.of[0], ky = size.h / l.of[1], u = Math.min(kx, ky), left = phase.at === "left" || ((phase.at === "notes" || phase.at === "drawer") && phase.lit === true), runs = phase.at === "left" && phase.moves;
   const [cx, cy, cw, ch, step] = l.card, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, w = cw * u, h = ch * u, c = coverOf(size, l), pic = ([x, y]: readonly [number, number]) => ({ left: c.left + x * c.k, top: c.top + y * c.k }), parcel = l.parcel * u, stands = pic(PICTURE.place);
   useEffect(() => { if (phase.at !== "left") return; const t = setTimeout(phase.onGo, phase.moves ? T.go : 1600); return () => clearTimeout(t); }, [phase.at]);
   const paper = (children: ReactNode, wide = pw): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: (px + pw - wide) * kx, top: py * ky, width: wide * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
@@ -174,7 +179,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
         <>
           <div data-zone="reward" data-region="options">{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
           {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>Take none</ActionButton>}
-          {!phone && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>{who.name}, for a reset</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
+          {!phone && !left && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>{who.name}, for a reset</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
         </>
       )}
       {phase.at === "drawer" && (
@@ -193,9 +198,9 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           </div>
         </>,
       )}
-      {left && (
+      {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
+      {phase.at === "left" && (
         <>
-          <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>
           <div style={runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : undefined}>{paper(forOne(phase.gives))}</div>
           <UiButton control="go-on" label="Go on" onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5 }}>{null}</UiButton>
         </>

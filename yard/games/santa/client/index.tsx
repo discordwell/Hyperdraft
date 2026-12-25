@@ -87,6 +87,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // Goods are taken up first, and the button beside them pays.
+    if (a.t === "buyCard" || a.t === "buyRelic") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
+    // A card of a list is picked, and the button by the large one does it.
+    if ((a.t === "removeCard" || a.t === "copyCard") && obs.screen.view === "study") return ((of) => pickThen(of, `${a.t}:${of}`))(tileOf(obs.run.deck, a.card as unknown as number));
+    if (`${l.key}`.includes("desk:first:")) return pickThen(Number(`${l.key}`.slice(`${l.key}`.lastIndexOf(":") + 1)), l.key);
     // The deck opens on its own button, and the card is picked before it is taken.
     if (a.t === "removeCard") return ((of) => ({ kind: "click", at: `[data-action-key="removeCard:${of}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(of)].map((c) => `[data-control="${c}"]`) }))(tileOf(obs.run.deck, a.card as unknown as number));
     // Like cards stand once, in the place of the first, which is picked before it is upgraded.

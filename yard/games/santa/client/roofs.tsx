@@ -12,7 +12,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, pullerSize, rnd, topOf } from "./ink.tsx";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
 
@@ -154,7 +154,7 @@ const TIMES = ["", " Tonight one.", " Tonight two.", " Tonight three.", " Tonigh
 function Follows(props: { readonly x: number; readonly y: number; readonly s: number; readonly glow: number; readonly opened: number }) {
   const tip = useTip({ title: "Krampus", line: `1. Santa Claude. Last year he opened one himself.${TIMES[Math.min(props.opened, 4)]}\n2. Everybody else.` }, { focusable: false });
   // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
-  const { x, y, s, glow } = props, url = painted("krampus-small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
+  const { x, y, s, glow } = props, url = painted("krampus.small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
   return (
     <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: 9 }}>
       {url === null ? <Piece x={wide * 0.5} y={high} s={s}><Krampus glow={glow} /></Piece> : (

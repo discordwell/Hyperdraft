@@ -1,8 +1,8 @@
 // What stands under the skylight, a thing for each event by its id, in ink: 0 0 is the middle of its foot, and it is some 340 wide. A painted
-// place (pictures.ts, `event-ID`) comes before it.
+// place (art/pictures.py, `event.ID`) comes before it.
 
 import type { ReactNode } from "react";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 import { Ink, Sleeper } from "./ink.tsx";
 
 const L = (d: string, w = 3): ReactNode => <path d={d} stroke="var(--k)" strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
@@ -26,7 +26,7 @@ export const THINGS: Readonly<Record<string, ReactNode>> = {
 
 /** A room under the roof, its skylight open, and the thing in the light that falls in; or the place as it is painted. */
 export function Under(props: { readonly id: string; readonly awake?: boolean }) {
-  const url = painted(`event-${props.id}`);
+  const url = painted(`event.${props.id}`);
   if (url !== null) return <image href={url} width="1440" height="810" preserveAspectRatio="xMidYMid slice" />;
   return (
     <>
