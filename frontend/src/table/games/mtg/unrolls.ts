@@ -56,6 +56,7 @@ export function unrolls(door: HTMLElement | null | undefined, l: Layout, dyes: R
     const r = fig.getBoundingClientRect(), one = layer.appendChild(copyOf(it)), { y } = l.row[who], wide = l.W * l.u;
     const k = Math.min((y * l.u * (who === 'foe' ? 0.92 : 0.5)) / r.height, (wide * (l.phone ? 0.62 : 0.3)) / r.width), x = l.phone ? (who === 'you' ? 0.36 : 0.64) : who === 'you' ? 0.34 : 0.66;
     Object.assign(one.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    one.removeAttribute('data-arriving'); // pressed before it was woven: the match would wait for a copy that never is
     one.style.setProperty('--u', `${(fig.offsetHeight / (parseFloat(fig.dataset.tall ?? '') || 1))}px`);
     return [[one, `translate(${innerWidth * x - r.left - r.width / 2}px, ${top + y * l.u - r.bottom}px) scale(${k.toFixed(3)})`] as const];
   });
