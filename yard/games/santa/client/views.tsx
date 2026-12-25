@@ -3,7 +3,7 @@
 // end (dawn.tsx), the drawers of cards, and a scene the run plays over any of them. Every legal action has one control on its page.
 
 import type { ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CardFaceView, CardId, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -211,12 +211,14 @@ function Fence(props: Dressed) {
   const shut = useCallback(() => setTaking(false), []);
   const o = pageObs(props.model);
   const legal = props.model.legal;
+  const can = o?.screen.view === "fence" && !o.screen.removalUsed && o.run.gold >= o.screen.removalPrice;
+  // Once it has taken one the deck is shut: taken back, that press shows the machine again.
+  useEffect(() => { if (!can) setTaking(false); }, [can]);
   if (o === null || o.screen.view !== "fence") return null;
   const shop = o.screen;
   const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
   const buyRelic = (relic: string) => legal.find((l) => l.action.t === "buyRelic" && l.action.relic === relic)?.key ?? null;
   const remove = (uid: unknown) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
-  const can = !shop.removalUsed && o.run.gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, o.run.gold);
   const open = taking && can;
   return (
