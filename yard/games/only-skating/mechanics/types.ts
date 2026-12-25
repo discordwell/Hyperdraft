@@ -555,8 +555,6 @@ export type LineState = {
   wonWith: Bar | null;
   /** The bar of the first line that could have won the fight, noted as that turn ends, which Long Ride Home keeps; absent until then. */
   firstWin?: BarRead;
-  /** How many times over the landing that won the fight could have won all of it, from the health they came with (`habits.ts` `wholeFight`); null until one has. */
-  over: number | null;
   /** The points the Notched Deck has given each card for good (`LineRun`). */
   notches: Notches;
   /** The points a card has more for this fight alone (From the Top); absent, none has. */
@@ -588,8 +586,8 @@ export type LineState = {
   longest: number;
 };
 
-/** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
-export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
+/** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, and what whoever came up out of the undercity with her has done. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
 /** Her biggest landing at an ordinary fight of the run, as LAND said it, and which fight that was (a case's id); and the most tricks she has landed in one line. */
 export type Remembered = { readonly best: number; readonly at?: string; readonly longest?: number; readonly near?: Near };
 /** For each line the gods ask for from Act 2 on, the bar of the landing that came nearest to it (`feats.ts` `nearer`): a 4x4 by the kind that leads it, and the Groove. */
@@ -1198,9 +1196,8 @@ export type LineTuning = {
     readonly swellbow: number;
     /** Folded Deck: the symbols of what the bar had most of that stay as she lands. */
     readonly foldStays: number;
-    /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
+    /** Hat on the Ground: the coin for the landing that wins a fight. */
     readonly hatWin: number;
-    readonly hatPer: number;
     /** Dumpster Key: the coin each card thrown away costs. */
     readonly keyCoin: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */

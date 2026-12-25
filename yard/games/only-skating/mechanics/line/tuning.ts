@@ -92,7 +92,6 @@ export const LINE_TUNING: LineTuning = {
     swellbow: 20,
     foldStays: 1,
     hatWin: 60,
-    hatPer: 10,
     chips: 3,
     wormMeals: 3,
     keepTurns: 5,

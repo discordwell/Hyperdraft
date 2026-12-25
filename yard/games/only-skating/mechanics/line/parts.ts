@@ -49,12 +49,11 @@ export type UsualFight = {
 export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Inspector's free copies (company.ts `costsNothing`). */ readonly free?: true };
 /**
  * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
- * first, her coin, what she owes and was blessed with, the parts on her board, how many kinds a fight's bar starts with, and
- * how many times over the last landing that won a fight could have won all of it (null before one has).
+ * first, her coin, what she owes and was blessed with, the parts on her board, and how many kinds a fight's bar starts with.
  */
 export type Held = {
   readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number;
-  readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number; readonly over: number | null;
+  readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number;
 };
 
 /** What a part would do for a run as it stands: a picture and its number under an offer, and the sentence that explains the two. */
@@ -103,8 +102,6 @@ const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) ||
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
 const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && plainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
-/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
-export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -541,8 +538,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid you ${n} coin.` },
-    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],
