@@ -745,8 +745,6 @@ export type CageRun = {
   made?: { readonly [uid: string]: MadeCard };
   owed?: StepOwed;
   extra?: readonly PaidExtra[];
-  /** Under Enormous Trousers: the cards played and not yet back in his hand, by uid, as the last fight ended (cage/deals.ts). */
-  away?: CardUid[];
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
   better?: number;
   /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */

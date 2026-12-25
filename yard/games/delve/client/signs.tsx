@@ -371,6 +371,8 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 
 // ---- the words ----
 
+/** What a stone on a block does. */
+export const STONE_LINE = "Any card can be laid here to break it. One that digs still activates. Any other does nothing.";
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has activated.`,
@@ -386,7 +388,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
   "foot-next": (foe) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block.`,
   gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it, and no wall stops that.`,
-  lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
+  lies: () => STONE_LINE,
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
 const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
@@ -450,7 +452,7 @@ export const SEAM_TAKEN_W = 28;
 /** What the foes will take of the seam, beside the seam's own chip and a plain count as that is: "−2". As asked, 2026-12-24: it is no harm to her, so it is not in harm's colour. What one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "iron" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "iron" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
       {props.n > 0 ? "−" : "+"}
       {Math.abs(props.n)}
     </span>

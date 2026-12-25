@@ -169,7 +169,7 @@ export function figureScale(key: string): number {
   return fallenRoleOf(key) !== null ? FALLEN_HEIGHT : (HEIGHTS[id ?? key] ?? 0.7);
 }
 
-/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
+/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not, and under 0 for one whose gear stands higher than his head. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 
 /** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */

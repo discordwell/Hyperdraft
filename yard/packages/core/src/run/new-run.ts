@@ -14,6 +14,7 @@ import { createLog } from "../engine/log.ts";
 import type { EventBlock } from "../events.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
+import { dealBeside } from "./map.ts";
 import { midway } from "../math.ts";
 import type { MetCases } from "./deal.ts";
 import { bossesShown, dealFor, metIn } from "./deal.ts";
@@ -235,5 +236,6 @@ function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: 
   if (dealRule(game, "opens") !== undefined) openDraft(sim);
   else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
   else startDay(sim, startedBefore(setup.profile));
+  dealBeside(game, state.run);
   return { state, before };
 }

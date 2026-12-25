@@ -5,10 +5,11 @@
 
 import { useEffect } from "react";
 import { game } from "../content/index.ts";
-import { pagesNext } from "./engine.tsx";
+import { look } from "./art.tsx";
+import { foesNext, pagesNext } from "./engine.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
-import { drawSoon } from "./skin/site.tsx";
+import { drawSoon, fetchFoes } from "./skin/site.tsx";
 import { pileCards } from "./table.tsx";
 
 const isCard = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(game.content.cards, x);
@@ -31,13 +32,14 @@ export function cardsNext(m: Pick<Model, "obs" | "shown" | "view">): readonly st
   return [...new Set([...cardsOn(m.obs), ...pileCards(m, "draw").map((c) => c.card as string), ...m.obs.run.deck.map((c) => c.card as string)])];
 }
 
-/** Has them drawn, on every page: as each step's newest page is known, before its replay is over. */
+/** Has them drawn, on every page: as each step's newest page is known, before its replay is over. The bodies of whoever he meets next come by the same call. */
 export function useCardsNext(m: Model): void {
   const { obs } = m;
   useEffect(() => {
     const next = cardsNext(m), keys = (cards: readonly string[]) => [...new Set(cards.map(keyOf))];
     const all = keys(Object.keys(game.content.cards));
     drawSoon(keys(next), all);
+    fetchFoes(foesNext(obs).map(look.figureArt));
     if (obs === null) return;
     // A shop is stepped into to see what it sells: one in an idle moment.
     const pages = [...pagesNext(obs)], sold: string[] = [];

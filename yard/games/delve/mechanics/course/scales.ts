@@ -40,17 +40,13 @@ export const SCALES = {
   lost: "course:health last turn took from you and your walls",
   /** Night Eyes: the foes in the dark. */
   dark: "course:foes in the dark",
-  /** Every Weak Spot, Tinker's Box: the different statuses on the front foe. */
+  /** Tinker's Box: the different statuses on the front foe. */
   statuses: "course:different statuses on the front foe",
-  /** Bit of Everything: the kinds laid or standing this Work. */
-  kinds: "course:kinds laid or standing this Work",
   /** Shatter, Crumbling Blows: the Cracks on the front foe; Crack It Open doubles every foe's. */
   cracksFront: "course:Cracks on the front foe",
   /** Clear the Rubble (2026-12-22): the cards left in the hand, those not laid this Work. */
   hand: "course:cards left in the hand",
-  /** Drop Your Guard (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
-  guard: "course:Guard Wren has",
-} as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns" | "guard", string>;
+} as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns", string>;
 export type ScaleWord = (typeof SCALES)[keyof typeof SCALES];
 
 /**

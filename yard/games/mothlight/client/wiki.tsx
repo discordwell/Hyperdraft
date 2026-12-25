@@ -125,7 +125,7 @@ export function thingPage(title: string): string | null {
 // ---- a card that can't be played ---------------------------------------------------------------------------------------------
 
 /** Why a hand card can't be played now, as a person would say it. `needs`: what the card itself asks for and does not find. */
-export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
+function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
   if (card.cost === null) return `${card.name} can't be played.`;
   if (energy < card.cost) return `It costs ${card.cost} energy, and you have ${energy === 0 ? "none" : energy}.`;
   return needs ?? "It can't be played now.";

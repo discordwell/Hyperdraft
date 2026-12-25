@@ -21,7 +21,7 @@ import { createCard, gainPlace, starterTier, toExhausted } from "../../../../pac
 import type { Built, CourseState, FeedKind, Tier } from "../types.ts";
 import { setOn } from "./age.ts";
 import { heldData } from "./data.ts";
-import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
+import { countsAs, fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
 
 const stateOf = (s: Json): CourseState => s as unknown as CourseState;
@@ -33,12 +33,12 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  */
 function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
   const data = heldData(es);
-  const weight = (b: Built): number => feedWeight(c, data(b.card), kind, b.tier);
+  const weight = (b: Built): number => (kind === "light" ? feedWeight(c, data(b.card), kind, b.tier) : countsAs(c, data, kind, b));
   // A4 r3 fixer (2026-12-19; LN444, LN468): a wall that holds a Lamp Niche's light is a light lit too; what is taken is
   // its light, which goes dark, and the wall stands (it is no light by its card, so it was never taken and the count
   // stayed above `n`).
   const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && weight(b) === 0;
-  const counted = c.built.filter((b) => lampOnly(b) || (weight(b) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
+  const counted = c.built.filter((b) => lampOnly(b) || (weight(b) > 0 && (kind !== "light" || b.at < 0 || onCourse(b)))).sort((a, b) => b.at - a.at);
   for (const b of counted) {
     if (fedCount(c, data, kind) <= n) return;
     if (lampOnly(b)) delete (b as { lamp?: true }).lamp;

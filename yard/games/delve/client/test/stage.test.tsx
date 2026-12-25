@@ -2,10 +2,13 @@
 // figures at every step, as skin/theatre.tsx does.
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Beat } from "../../../../packages/shell/src/game.ts";
+import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
@@ -23,14 +26,15 @@ import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_M
 import { BOSS_FALLS, CALLS_ANEW, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
-import { figureAspect } from "../skin/cast.ts";
+import { figureAspect, plain } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { unitOf } from "../skin/rooms.ts";
 import { SLATE, boardAs, boardAt, boardIn } from "../skin/slate.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
-import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
+import { courseOf, layoutOfModel, sceneOf, waitingOf } from "../table.tsx";
 
 const STEP = 10;
 /** The room The Geode lies in. */
@@ -315,6 +319,99 @@ describe("one who steps in during her Work", () => {
     expect(struck.some((t) => t !== undefined)).toBe(true);
     for (const [i, who] of came.entries()) expect(shown.get(who)!, who).toBeLessThan((struck[i] ?? Infinity) - 200);
     expect(lost).toEqual([]);
+  });
+});
+
+describe("one who waited at the edge and is called in", () => {
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
+  /** On Hard, for each kind that waits for a turn somewhere, the first fight it waits in, and on which turn it comes. */
+  const waits = (): ReadonlyMap<string, { readonly s: DelveState; readonly on: number }> => {
+    const out = new Map<string, { readonly s: DelveState; readonly on: number }>();
+    for (const c of Object.values(game.content.cases)) {
+      if (c.waves.length === 0 && c.hardWaves === undefined) continue;
+      const inner = encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("brace") as never, upgraded: false })), relics: [], flags: [], hp: 900 }, 5);
+      const s: DelveState = { inner, row: [] };
+      for (const w of waitingOf({ obs: engine.observe(s), shown: null, view: null } as never)) if (w.second !== undefined && w.second.turn <= 3 && !out.has(w.enemy)) out.set(w.enemy, { s, on: w.second.turn });
+    }
+    return out;
+  };
+  /** Plays those fights until each kind has come in, and calls `at` every `STEP` ms, and `comes` as one is first there who had an outline: `x`, where he is, and the outlines of his kind a step before. */
+  function called(on: { readonly at?: (stage: FightStage, fight: string) => void; readonly comes: (r: Rig, fight: string, x: number, outlines: readonly number[]) => void }) {
+    const came = new Set<string>();
+    for (const [kind, { s, on: turn }] of waits()) {
+      // One fight brings in more than one kind: each is seen once.
+      if (came.has(kind)) continue;
+      const { works, rests } = standing(s), there = new Set<string>();
+      let state = s, outlines: readonly { readonly art: string; readonly x: number }[] = [];
+      const step = (stage: FightStage) => {
+        const now = stage.driver.time.now(), rigs = [...stage.driver.director.rigs.values()];
+        for (const r of rigs.filter((r) => r.kind === "fighter" && !there.has(r.who))) {
+          there.add(r.who);
+          const from = outlines.filter((o) => o.art === plain(r.art)).map((o) => o.x);
+          if (from.length === 0) continue;
+          came.add(plain(r.art).replace("enemy/", ""));
+          on.comes(r, kind, r.slot.final() + (stage["comesOn"](r, now)?.x ?? r.slot.at(now) - r.slot.final()), from);
+        }
+        on.at?.(stage, kind);
+        outlines = rigs.filter((r) => r.kind === "waiting").map((r) => ({ art: plain(r.art), x: r.slot.at(now) }));
+      };
+      for (let n = 1; n < turn; n++) {
+        state = works(state, step);
+        rests(step);
+      }
+    }
+    expect(came.size).toBeGreaterThan(6);
+  }
+
+  // Regression (filmed, 2026-12-24): at the Foreman's the Crawler came in from beyond the stage, and his outline stood there
+  // beside him and faded for 0.3 s. It was so for everybody with no gait of his own (gaits.ts).
+  it("sets out from his own outline, whoever he is, and no outline is seen to go", () => {
+    const wrong = new Set<string>();
+    called({
+      comes: (r, _, x, outlines) => {
+        if (!outlines.some((o) => Math.abs(o - x) < 30)) wrong.add(`${plain(r.art)} at ${Math.round(x)}, his outline at ${outlines.map(Math.round).join(", ")}`);
+      },
+      at: (stage, fight) => {
+        for (const r of stage.driver.director.rigs.values()) if (r.kind === "waiting" && r.leaveAt !== null) wrong.add(`${fight}'s fight: the outline of ${plain(r.art)} goes`);
+      },
+    });
+    expect([...wrong]).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): he stood there full size, twice his outline's, from one picture to the next.
+  it("is as large as his outline as he sets out, grows with the way he goes, and is full size at his place", () => {
+    const sizes = new Map<string, { readonly kind: string; readonly all: number[]; home: number | null }>(), wrong = new Set<string>();
+    let n = 0;
+    called({
+      comes: (r, fight) => void sizes.set(`${fight} ${r.who}`, { kind: plain(r.art), all: [sizes.get(`${fight} ${plain(r.art)}`)!.home!], home: null }),
+      at: (stage, fight) => {
+        // While nobody comes a picture now and then is enough, for the outlines.
+        if (n++ % ([...sizes].some(([who, his]) => who.startsWith(`${fight} `) && his.home === null) ? 5 : 40) !== 0) return;
+        const { rigs } = stage.driver.director, unit = unitOf(stage["scene"].rect);
+        for (const f of stage.draw(() => {}, { level: "light", frozen: false }).facts.figures) {
+          const r = rigs.get(f.id as FigureId)!, kind = plain(r.art), high = f.box!.h / unit, off = Math.abs(f.x - r.slot.final());
+          if (r.kind === "waiting") sizes.set(`${fight} ${kind}`, { kind, all: [], home: high });
+          const his = r.kind === "waiting" ? undefined : sizes.get(`${fight} ${f.id}`), was = his?.all.at(-1);
+          // One who hangs from the roof a turn later has his rope in the picture.
+          if (his === undefined || was === undefined || r.art.endsWith("+hangs")) continue;
+          // His legs and his head take a cell or two of it, up and down.
+          if (his.home === null && (high - was > 6 || was - high > 3)) wrong.add(`${kind} is ${high} cells tall after ${was}, ${Math.round(off)} px from his place`);
+          his.all.push(high);
+          if (off < 1) his.home ??= high;
+        }
+      },
+    });
+    for (const { kind, all, home } of sizes.values()) {
+      if (all.length === 0) continue;
+      const last = all.at(-1)!;
+      if (home === null || Math.abs(home - last) > 3 || last < all[0]! * 1.2) wrong.add(`${kind} is ${home} cells tall at his place, ${last} as he stands there, and his outline was ${all[0]}`);
+    }
+    expect([...wrong]).toEqual([]);
   });
 });
 
@@ -754,6 +851,16 @@ describe("the King's walking house in the replay", () => {
     expect(struck[0]! - down[0]!).toBeGreaterThanOrEqual(HOUSE_MS.steps);
     expect(struck[1]! - down[1]!).toBeGreaterThanOrEqual(HOUSE_MS.then);
     expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
+  });
+
+  // As asked, 2026-12-24: "on Hard one foot comes down on turn one".
+  it("comes down on turn one on Hard with its left foot alone, and falls over then where a wall holds that", () => {
+    const on = (row: Row) => {
+      const f = foeFight([{ key: "kinghouse" }], row, { ...PLAIN, hard: true }), { seen } = played({ inner: f.s, row: [] }, () => {});
+      return [own(seen), seen.flatMap((c) => c.beats).some((b) => b.beat === "attack" && b.who === foeFigure(f.foes[0]!))];
+    };
+    expect(on([])).toEqual([[[HOUSE_STEPS, 0], [HOUSE_LIFTS, null]], false]);
+    expect(on([{ stands: { kind: "wall", health: 90 } }])).toEqual([[[HOUSE_HELD, 0], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]], false]);
   });
 
   it("falls over where a wall holds a foot, draws back the leg that is free, kicks with it, and then gets up", () => {

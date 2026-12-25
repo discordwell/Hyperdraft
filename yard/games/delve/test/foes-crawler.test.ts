@@ -25,6 +25,19 @@ const turn = (row: Row, foes: readonly FoePut[] = [CRAWLER], opts: Parameters<ty
 };
 const at = (t: { readonly next: Parameters<typeof stateOfFoe>[0]; readonly foes: readonly number[] }) => t.foes.map((uid) => (stateOfFoe(t.next, uid)?.at ?? -1) + 1);
 
+// 2026-12-24: in Glow Moss a row of walls took every bite, wherever it stood.
+describe("the walls that meet it in Glow Moss on Hard", () => {
+  const wall = { stands: { kind: "wall", health: 90 } } as const, room = "delve_a2_moss";
+  const lost = (row: Row, opts: Parameters<typeof foeFight>[2] = {}) => turn(row, [{ ...CRAWLER, move: "Bite" }], { room, before: over(3), ...opts }).lost;
+  it("are the one it hangs over and no other; in another room and on Regular every wall does", () => {
+    expect([[wall], [null, null, wall], [null, null, null, wall]].map((row) => lost(row))).toEqual([lost([null]), 0, lost([null])]);
+    expect([lost([null, null, null, wall], { room: "delve_fight_10" }), lost([null, null, null, wall], { hard: false })]).toEqual([0, 0]);
+  });
+  it("is every wall while she is behind them", () => {
+    expect(lost(["getbehind", null, null, wall])).toBe(0);
+  });
+});
+
 describe("what reaches the Crawler", () => {
   it("is the card or the thing under it, whichever end of the line it strikes, and no other", () => {
     expect(turn([null, null, null, "pick"]).hits).toEqual([[0, 5]]);
