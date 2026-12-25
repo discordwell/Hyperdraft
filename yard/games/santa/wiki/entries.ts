@@ -58,7 +58,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const TWO_BARS = "On Hard he has two bars of health. When the first is empty, he drops what he has and takes up another of his three things.";
+const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has and takes up another of his three things.`;
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -179,7 +179,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "pushback-half", on: "c:pushback", q: "How much damage is that with an odd number of Block?", a: "A half is rounded down. The card in your hand shows the number." },
   { id: "shift-foes", on: "c:shift", q: "When do the foes act?", a: "The foes act once, after your second turn." },
   { id: "paste-not", on: "c:paste", q: "What can it not copy?", a: "It cannot copy a power or a card that is used up." },
-  { id: "opus-not", on: "r:opus", q: "Which cards do not work twice?", a: "[c:shift], [c:holiday] and [c:refund] do not work twice. The next card that costs enough does." },
+  { id: "opus-not", on: "r:opus", q: "Which cards do not work a second time?", a: "[c:shift], [c:holiday] and [c:refund] work only once. The next card that costs enough does." },
   { id: "launch-half", on: "c:launch", q: "Does Half a Present double it too?", a: "Yes. [c:half] doubles it too." },
   { id: "squash-for", on: "c:squash", q: "What is it good for?", a: "It is one single hit. That helps against the [e:loop], [e:globe] and [e:deadline], which mind only large hits." },
   { id: "pads-block", on: "r:pads", q: "What if I have Block?", a: "Block stops its part first. You lose half of the rest." },
