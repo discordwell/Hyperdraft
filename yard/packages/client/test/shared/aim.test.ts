@@ -21,6 +21,7 @@ class El {
   }
   matches(selector: string): boolean {
     return selector.replace(/^button:enabled:is\((.*)\)$/, "$1").split(", ").some((s) => {
+      if (s === "button") return "button" in this.attrs;
       const [, name, value] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(s)!;
       return name! in this.attrs && (value === undefined || this.attrs[name!] === value);
     });
@@ -39,6 +40,9 @@ class El {
   }
   querySelectorAll(): El[] {
     return [];
+  }
+  contains(other: El): boolean {
+    return other === this || (other.parentElement !== null && this.contains(other.parentElement));
   }
   isConnected = true;
   /** Something offered that is turned over, whether it lies face down still, and how often it has been taken. */
@@ -268,6 +272,47 @@ describe("a press on a page that has just followed another", () => {
     };
     expect(quickly(undo)).toEqual([true, true, true]);
     expect(quickly(new El({ "data-control": "settings" }, app))).toEqual([true, false, false]);
+  });
+
+  // Regression (a day off on a phone, 2026-12-25): the second of two taps on the lamp picked up the card that lay under it on the page the first had opened.
+  it("nor picks up with it what lies there on the page that the first one opened, whichever of the two the page heard late", () => {
+    const door = new El({ button: "", "data-ask-off": "study" });
+    const card = new El({ button: "", "data-pick-up": "upgrade:1" }, new El({ "data-region": "dayoff-look" }));
+    const opens = () => {
+      aim = new Aim();
+      expect(aim.press(at(door), 1000, HERE, true)).toBe(true);
+    };
+    const drawn = () => aim.came(card.parentElement!, 1240, 1210);
+    opens();
+    drawn();
+    expect(aim.press(at(card), 1300, HERE, true)).toBe(false);
+    expect(aim.press(at(card), 1310, { x: HERE.x + 300, y: HERE.y }, true), "a card he goes to").toBe(true);
+    opens();
+    drawn();
+    expect(aim.press(at(card), 1240 + SETTLE_MS, HERE, true), "once it has stood there").toBe(true);
+    expect(aim.click(at(card), 1240 + SETTLE_MS + 60)).toBe(true);
+    // Both came down on the door, and its page came before the second was let go.
+    opens();
+    expect(aim.press(at(door), 1150, HERE, true)).toBe(true);
+    drawn();
+    expect(aim.click(at(card), 1250)).toBe(false);
+  });
+
+  it("nor what lay under the page that the first one shut", () => {
+    const card = new El({ button: "", "data-pick-up": "upgrade:1" });
+    const over = new El({ "data-region": "picked-up" });
+    const back = new El({ button: "" }, over);
+    aim = new Aim();
+    expect(aim.press(at(back), 1000, HERE, true)).toBe(true);
+    aim.goes(at(over) as unknown as Node, 1100);
+    expect(aim.press(at(card), 1200, HERE, true)).toBe(false);
+    expect(aim.press(at(card), 1100 + SETTLE_MS, HERE, true)).toBe(true);
+    // Both came down on it, and it went before the second was let go.
+    aim = new Aim();
+    aim.press(at(back), 1000, HERE, true);
+    aim.press(at(back), 1090, HERE, true);
+    aim.goes(at(over) as unknown as Node, 1100);
+    expect(aim.click(at(card), 1150)).toBe(false);
   });
 
   it("nor shuts with it the sheet that the first one opened", () => {

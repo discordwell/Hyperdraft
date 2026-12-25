@@ -47,6 +47,8 @@ export async function press(page: Page, what: Locator): Promise<void> {
     // The page may have gone on to another address with the press.
     if (await heard.evaluate((h) => new Promise<boolean>((done) => (h.click ? done(true) : setTimeout(() => done(h.click), 300)))).catch(() => true)) return;
     await waitIdle(page);
+    // A slow page hears it later than that: another press now would be on what this one has opened.
+    if (await heard.evaluate((h) => h.click).catch(() => true)) return;
   }
   throw new Error(`the page let none of four presses through to ${String(what)}`);
 }
