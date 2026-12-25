@@ -126,7 +126,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
   // A form to sign, and a pen on a string. MOVES: the form, the pen, the lamp over his shelf and the one on the wall, her smoke, the steam under her. STANDS: the clerk, Daisy, the hut, the papers on the ground.
   "panel/a1_form": [
     { kind: "run", spine: [[622, 184, 12], [606, 171, 16], [580, 158, 23], [545, 145, 31], [490, 129, 38], [420, 119, 44], [350, 101, 55], [280, 84, 78], [200, 72, 88], [110, 52, 96], [0, 22, 104], [-120, -10, 112]], in: { at: [[-20, -20], [400, -20], [520, 60], [620, 110], [640, 172], [596, 170], [140, 169], [110, 175], [60, 215], [-20, 215]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.16, level: 1, sky: "above", seam: 0.2, from: [0.28, 0.82] },
-    { kind: "lick", in: { at: [[556, 818], [585, 800], [632, 808], [672, 822], [700, 818], [735, 838], [700, 858], [640, 866], [556, 864]], soft: 16 }, by: 13, size: 48, speed: 26 },
+    { kind: "lick", in: { at: [[562, 822], [585, 806], [632, 808], [672, 820], [700, 820], [722, 836], [690, 846], [640, 854], [562, 852]], soft: 9 }, by: 11, size: 48, speed: 26 },
     { kind: "light", in: { at: round([1250, 232], 40, 14), soft: 8 }, more: 0.12, less: 0.4, like: "loose" },
     { kind: "light", in: { at: round([1506, 302], 34, 34), soft: 8 }, more: 0.08, less: 0.22, like: "lamp" },
     { kind: "light", in: { at: round([1506, 310], 72, 80), soft: 50 }, more: 0.1, less: 0.16, like: "lamp" },
@@ -159,7 +159,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // Past the engines nobody drives any more. MOVES: her smoke, her headlamp, the two young crows that want feeding, the ox's tail, the dry flowers. STANDS: the old crow, Daisy, the ox, both trains.
   "panel/a1_yard": [
-    { kind: "run", spine: [[626, 306, 58], [634, 264, 68], [662, 226, 80], [722, 202, 90], [800, 166, 108], [900, 132, 122], [1010, 104, 130], [1110, 78, 136], [1220, 46, 140], [1340, 10, 142], [1500, -36, 144]], in: { at: [[545, 262], [600, 259], [690, 260], [712, 274], [860, 276], [1000, 245], [1180, 222], [1300, 170], [1520, 130], [1520, -20], [740, -20], [600, 120], [545, 215]], soft: 2 }, speed: 24, churn: 0.05, edge: 0.15, level: 1, seam: 0.2, from: [0.24, 0.68], fade: [0, 0.35] },
+    { kind: "run", spine: [[626, 306, 58], [634, 264, 68], [662, 226, 80], [722, 202, 90], [800, 166, 108], [900, 132, 122], [1010, 104, 130], [1110, 78, 136], [1220, 46, 140], [1340, 10, 142], [1500, -36, 144]], in: { at: [[545, 262], [600, 259], [690, 260], [712, 274], [860, 276], [1000, 245], [1180, 222], [1300, 170], [1520, 130], [1520, -20], [740, -20], [600, 120], [545, 215]], soft: 2 }, speed: 24, churn: 0.05, edge: 0.27, level: 1, seam: 0.2, from: [0.24, 0.68], fade: [0, 0.35] },
     { kind: "light", in: { at: round([540, 447], 20, 32), soft: 7 }, more: 0.06, less: 0.2, like: "lamp" },
     { kind: "cut", of: { at: YARD_CHICK, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [204, 244], tip: [228, 200], by: [3, -5], beat: { every: 760, calm: 0.4, spell: 2600 }, lag: 0 } },
     { kind: "cut", of: { at: YARD_CHICK_2, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [245, 250], tip: [266, 207], by: [3, -5], beat: { every: 690, phase: 0.4, calm: 0.4, spell: 2200 }, lag: 0 } },
