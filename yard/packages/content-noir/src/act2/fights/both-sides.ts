@@ -55,7 +55,7 @@ const SIDES = {
 const THE_TRUCK = `Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`;
 const RULE: CaseRules = { says: { line: `A Special you hit comes for you. ${THE_TRUCK}`, short: "A Special you hit comes for you", sign: { pic: "fist" } }, rule: SIDES };
 const RULE_ON_HARD: CaseRules = {
-  says: { line: `Nobody works for nothing on this street: each card you play that costs nothing gets a stone thrown at you for ${STONE}.`, more: `A Special you hit comes for you. ${THE_TRUCK}`, short: "A card for nothing draws a stone", sign: { pic: "fist" } },
+  says: { line: `Nobody works for nothing on this street: each card you play that costs nothing gets a stone thrown at you for ${STONE}.`, more: `A Special you hit comes for you. ${THE_TRUCK}`, short: "A free card draws a stone", sign: { pic: "fist" } },
   rule: { ...SIDES, stone: STONE },
 };
 

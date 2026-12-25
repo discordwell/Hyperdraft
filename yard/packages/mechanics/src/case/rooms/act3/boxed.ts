@@ -4,7 +4,8 @@
 
 import type { CardUid, EncSim, EnemyState } from "@yard/core";
 import { actionDef, cardSaid, dearestFirst, enemyDef, isFavor, opsIn, takeCard, zoneOf } from "@yard/core";
-import { keep } from "../rule.ts";
+import { chargeForNothing } from "../for-nothing.ts";
+import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 import { worth } from "./wake.ts";
 
@@ -32,6 +33,7 @@ export const boxedRule: RoomRule<CardUid | null> = {
     cardDone: (es, s, card) => {
       const him = card === s ? es.enc.enemies.find((e) => boxes(es, e)) : undefined;
       if (him !== undefined && there(es, card)) takeCard(es, card, him.uid);
+      chargeForNothing(es, card, (roomOf(es).rule as { readonly bills?: number } | undefined)?.bills);
     },
   },
   observe: (es, s) => {

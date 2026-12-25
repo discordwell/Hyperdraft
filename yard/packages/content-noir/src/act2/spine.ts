@@ -119,7 +119,7 @@ const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: f
 /** On Hard: how many cards of a turn the hall hears out, and the chair for each after them (mechanics rooms/act2/the-floor.ts). */
 const HEARD_OUT = 3;
 const A_CHAIR = 7;
-const THE_FLOOR = { hard: { says: { line: `The hall hears out three cards a turn. Each one after that gets a chair thrown at you for ${A_CHAIR}.`, more: "Cards you spend don't count.", short: "They hear out three cards a turn", sign: { pic: "at_the_microphone" } }, rule: { id: "the_floor", after: HEARD_OUT, hits: A_CHAIR } } } as const;
+const THE_FLOOR = { hard: { says: { line: `The hall hears out three cards a turn. Each one after that gets a chair thrown at you for ${A_CHAIR}.`, more: "Cards you spend don't count.", short: "They hear three cards a turn", sign: { pic: "at_the_microphone" } }, rule: { id: "the_floor", after: HEARD_OUT, hits: A_CHAIR } } } as const;
 
 /**
  * Story v2 C4: Act 2's late case, the union's last rally before the vote, its enemies and waves as built when it was the
