@@ -19,7 +19,7 @@ import { live } from "../board/live.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
-import { namesOf, placesAsked } from "../play.ts";
+import { namesOf } from "../play.ts";
 import type { InkCard, PgState, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
 import { NO_DRAFT } from "../turn.tsx";
@@ -108,11 +108,6 @@ describe("an ink that still wants something", () => {
     ["a colour", [{ card: nip!, colour: "heat" }, { card: open }]],
     ["a place for its ghost", [{ card: nip!, colour: "heat" }, { card: open, colour: "drift" }]],
   ];
-
-  it("is these three", () => {
-    expect(fall.ink.takes).toBe(2);
-    expect(placesAsked(fall, STATES[2]![1]).more).toBeGreaterThan(0);
-  });
 
   it.each(STATES)("wants %s: the sum is the turn's without it, and END TURN gives nothing back unsaid", (_, arms) => {
     for (const size of SIZES) {

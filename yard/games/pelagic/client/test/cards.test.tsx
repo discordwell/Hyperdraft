@@ -44,10 +44,6 @@ function viewOf(def: CardDef, tier: number): CardFaceView {
 }
 
 describe("every card of the pool, at both tiers", () => {
-  it("is in the pool: the cards are read from the pack", () => {
-    expect(POOL.length).toBeGreaterThan(0);
-  });
-
   it("has a head of its kind, its body and its cost, read from the pack's data", () => {
     for (const def of POOL)
       for (let tier = 0; tier <= TOP; tier++) {

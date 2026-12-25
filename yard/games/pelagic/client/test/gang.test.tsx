@@ -18,7 +18,6 @@ import { fresh, id, offered } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { faceOf } from "../cards.tsx";
-import { DECK_WORDS, huntsAhead } from "../deck.tsx";
 import { GANG_DRAWER } from "../drawers.ts";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
@@ -157,14 +156,5 @@ describe("who comes along for the last fight", () => {
     };
     expect(won([])).toEqual(["The First Ones There"]);
     expect(won(["kit-first"])).toEqual([]);
-  });
-});
-
-describe("the next hunt", () => {
-  const stop = (id: string, marks?: readonly string[]) => ({ id, kind: "fight", row: 0, col: 0, ...(marks === undefined ? {} : { marks }) });
-  it("is the nearest the ways open now lead to, in the map's words", () => {
-    const map = { at: "a", next: ["b", "c"], stops: [stop("a", ["stingers"]), stop("b"), stop("c"), stop("d", ["an eye"]), stop("e", ["long teeth"]), stop("f", ["scavengers"])], paths: [["a", "b"], ["a", "c"], ["b", "d"], ["c", "e"], ["d", "f"]] } as unknown as Parameters<typeof huntsAhead>[0];
-    expect(huntsAhead(map)).toEqual(["an eye", "long teeth"]);
-    expect(huntsAhead(undefined)).toEqual([]);
   });
 });

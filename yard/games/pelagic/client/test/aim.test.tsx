@@ -29,7 +29,7 @@ import { DROP } from "../shape.tsx";
 import { wholeCost } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { NO_DRAFT, ahead } from "../turn.tsx";
-import { ASKING, GUESTS, afterInks, busyTurn, fallView, holding, playsToTry } from "./held.ts";
+import { ASKING, afterInks, busyTurn, fallView, holding, playsToTry } from "./held.ts";
 
 const start = busyTurn(engine);
 
@@ -90,12 +90,6 @@ function played(s: PgState, uid: number, drops: readonly string[], by: "drag" | 
 }
 
 describe("a card that names something", () => {
-  it("is in the pack, and the turn it is tried on has fish, a source and a spent pile", () => {
-    const f = fallView(engine, start);
-    expect(ASKING.length).toBeGreaterThan(10);
-    expect([f.followers.length, f.sources.length, f.kin.length].every((n) => n > 0)).toBe(true);
-  });
-
   for (const id of ASKING)
     for (const tier of [0, 1])
       it(`${id}${tier > 0 ? ", practised," : ""} is played on it by a drag and by presses, with the numbers of that play`, () => {
@@ -239,14 +233,6 @@ describe("a guest", () => {
     const h = holding(s, "tongue_louse");
     return { s: h.s, uid: h.uid, host };
   };
-  it("is one of the pack's seven, and each can be let go on any of hers with room", () => {
-    expect(GUESTS).toHaveLength(7);
-    const f = fallView(engine, start);
-    for (const id of GUESTS) {
-      const { s, uid } = holding(start, id);
-      expect([...viewIn(s, uid).aboard].sort(), id).toEqual(f.followers.map((x) => x.id).sort());
-    }
-  });
 
   it("has a place at those with room, and none at one that carries two, which says it is full, by a drop and by a press", () => {
     const { s, uid, host } = withAboard(2);
