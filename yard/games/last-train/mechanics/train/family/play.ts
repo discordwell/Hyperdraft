@@ -15,7 +15,7 @@ import { SCALE_COUNTS, flatActs } from "../../types.ts";
 import { isBottle } from "../foe-words/bottles.ts";
 import type { Doing, Lines } from "../acts.ts";
 import { byOf, doesPlayLine } from "../acts.ts";
-import { holding, holdsNow, useUp } from "../holds.ts";
+import { held, holding, holdsNow, useUp } from "../holds.ts";
 import { isBack, isPlayed } from "../lays.ts";
 import type { Family } from "../rows.ts";
 import { aCarriage, alone, clause, numberWord, often, ordinal, times } from "../say.ts";
@@ -45,6 +45,14 @@ export function startsPlay(ctx: TrainCtx, card: number): void {
 
 /** What a Cinder deals played now, or null where nothing lets one be. */
 export const cinderHit = (ctx: TrainCtx): number | null => (holdsNow(ctx, "playCinders") ? holding(ctx, "playCinders", 0) : null);
+
+/** The carriage that throws a Cinder played: the first whose rule has it deal what it deals. Null for any other card, and where a card played or what is bolted on has it deal that. */
+export function thrownFrom(ctx: TrainCtx, card: number): { readonly card: number; readonly flatcar: number } | null {
+  if (!ctx.port.card(card).cinder) return null;
+  const n = cinderHit(ctx);
+  const by = held(ctx, "playCinders").find((h) => h.card !== null && h.rule.n === n);
+  return by === undefined ? null : { card: by.card!, flatcar: by.flatcar! };
+}
 
 /** What a card does as it is played: its Play side at its tier, or a Cinder's one hit. */
 export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {

@@ -7,6 +7,8 @@
 // - Each answer has a chain of its own, in the pass it is heard in: it counts to that pass, and what it activates it may
 //   activate once. While an answer is under way its listener is deaf, so nothing it sets off comes round to it.
 // - An answer of a carriage that dealt damage is itself heard, as damage a carriage dealt.
+// - Each answer is told, for the page: `reply` before a carriage does it and `replied` once it has, whatever it sets off
+//   between the two, and `works` before one of what is bolted on does. They are quiet, and change nothing.
 
 import type { Act, Bolted, Hears, Lasting, Listen, TrainCtx } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
@@ -81,9 +83,24 @@ export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: str
   let dealt = 0;
   side.forEach((a, i) => {
     if (a.do !== "on" || ctx.port.over() || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
-    dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about);
+    const does = (): void => void (dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about));
+    if (here.face === "coupled") replies(ctx, here, does);
+    else {
+      if (here.face === "bolted") ctx.port.emit("works", ctx.port.bolted().findIndex((b) => b.key === here.key), {});
+      does();
+    }
   });
   return dealt;
+}
+
+/** What a carriage does as it answers, or as its rule has a Cinder played do it, told from its `reply` to its `replied`. */
+export function replies(ctx: TrainCtx, { card, flatcar }: { readonly card: number; readonly flatcar: number }, does: () => void): void {
+  const { s, port } = ctx;
+  const promised = (): number => s.next.draw + s.next.energy + s.next.block;
+  const before = promised();
+  port.emit("reply", 0, { card, flatcar });
+  does();
+  port.emit("replied", Math.max(0, promised() - before), { card, flatcar });
 }
 
 /** A listener a card played has left answers, and has an answer less. */
