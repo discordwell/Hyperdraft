@@ -79,6 +79,9 @@ other cards draws it too. `Page` draws that under the shell's head, in the room 
 **A run that travels on no map of stops** has a stop for each day. `kept: { stop: (obs, key) => ... }` says what one is: where it
 is, on which day, what it is called and where else one could have gone. It is asked as he comes to a stop and at each step there.
 
+**A step that answers somebody** ("Friday Money: Gave it back") and changes no number is told only where the game says that it is an
+answer: `kept: { answers: (obs, key) => boolean }`.
+
 **A client of a game's own** (Harrow's, `packages/client`) has the same shelf, story and file and draws them itself:
 `src/shared/session/kept.ts` gives the shell's `Keeps` (the shelf, and what a run is told by), `src/run/kept/` is the button, the row
 and the page.
