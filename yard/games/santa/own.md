@@ -9,29 +9,29 @@ words, with `key.png` beside them, and nothing else of this page:
 
 > I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
 
-**Its one tension, in a sentence a player would say:**
+**Its one tension, in a sentence a player would say:** you run dry just when something is about to hit you, and what would save you is somebody else's present.
 
-(Pelagic's is "you are going to take damage, so choose where". Every card, foe and stop pushes on it, or belongs to another game.)
+**What only this game does:** what one pays with comes back by the clock, every third turn, and not as a turn ends. The thing that makes it whole
+at once is the thing one is there to give away. Its boss is met with everybody who got one. Its reward is a desk with somebody asleep at it. Its
+death is the dawn. It counts in turns until the reset.
 
-**What only this game does:** (its boss, its death, its way of making a card better, its reward, its frame, the things it counts in)
+**What it leaves to others:** a train that has to be fed, floors one falls through, gold that is health, a board of squares, a crowd, cards that wear out.
 
-**What it leaves to others:** (read these two lines of all the older games first; `pnpm yard new` prints them)
+**The fight that was picked,** 25 Dec, by the lead: the limit, out of three toys (`yard/design/santa/`: Send them out, Down and up again). Nothing
+else could stand in the thing's place: what one plays with is what one brings. Out of the second a family of cards came along: somebody is sent
+off, and what comes home in the same turn counts together.
 
-**The fight that was picked,** in two lines, and by whom:
-
-(as somebody said it who had never seen it and had played its first floor: what one does in it, and how one loses. The table below is answered before the pool.)
-
-| | The stand-in | Here, and why in this world |
-|---|---|---|
-| What does, in this world, what a strip, a hand, a reward page and a lost page do | a strip on top, a row of cards, three cards over SKIP, a line and a button | |
-| What a won fight gives | three cards, take one or none; gold | |
-| What you spend, and where it comes from | gold, from fights | |
-| What is for sale, and how much of it | five cards at one stop, one at half price | |
-| How you get rid of a card | paid for at the shop, dearer each time | |
-| How an artifact comes | from an event, for a price | |
-| The rule no other game has, and the number it keeps | the cold: foes and snow add to it, and at 10 it hurts | |
-| What a hard fight has that nothing else does | the same cards, better odds | |
-| What makes a card better | an Upgrade stop, two cards | |
-| What you can lose, and what is lost for good | health, one bar | |
-| How you get it back | a Rest, 30% | |
-| What the road lets you choose | one of two or three stops, six deep, all seen ahead | |
+| | Here, and why in this world |
+|---|---|
+| What a strip, a hand, a reward page and a lost page are | ten lights that go out, notes from people's screens, the desk of whoever sleeps in that house, the sunrise |
+| What a won fight gives | the plate (cookies), one of three notes stuck to the screen, after a hard fight the open drawer; and whoever sleeps there gives something for a reset |
+| What you spend, and where it comes from | cookies: people put them out |
+| What is for sale | what hangs in a vending machine where nobody would put one; one thing hangs half off its spiral and falls when its neighbour is bought |
+| How you get rid of a card | the flap at the bottom of the machine; whoever deletes for a living does it for a reset |
+| How an artifact comes | out of the drawer after a hard fight; from the people who got a reset; one of four reindeer at the start and after each boss |
+| The rule no other game has, and the number it keeps | the limit: 10 for three turns |
+| What a hard fight has that nothing else does | the drawer, and somebody behind it whose name is on the map |
+| What makes a card better | a rest under the right clock, and people |
+| What you can lose, and what is lost for good | the night, in minutes; a present that was opened |
+| How you get it back | a time border: one step, and it is an hour earlier |
+| What the road lets you choose | whose houses you go to: what each would give is on the map from the first step |
