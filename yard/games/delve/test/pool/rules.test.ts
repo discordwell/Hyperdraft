@@ -195,7 +195,7 @@ describe("P-rules: a foe's hit on the walls (S16, S19)", () => {
     expect([health(false), health(true)]).toEqual([4, 7]);
   });
 
-  it("S16 bites (Swinging Gate): the foe whose hit a wall takes gains the wall's status, and none when the wall takes nothing", () => {
+  it("S16 bites (Shale Wall): the foe whose hit a wall takes gains the wall's status, and none when the wall takes nothing", () => {
     const g = wallWith({ bites: { status: "blinded", stacks: { m: 0, plus: 1 } } });
     const blinded = (s: ReturnType<typeof hitOn>) => (read(s, g).enc.enemies[0]!.statuses as Readonly<Record<string, number>>)["shaken"] ?? 0;
     expect(blinded(hitOn(g, 3))).toBe(1);

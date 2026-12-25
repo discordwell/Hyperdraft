@@ -16,7 +16,7 @@ export type Picked = { readonly kind: string; readonly cue: readonly string[] | 
 export const familyOf = (kind: string): string => kind.replace(/[A-Z].*$/, "").toLowerCase();
 
 /** Drafts a cue for every event kind: the game's own, the library's, the library's patches of the kind's family, or none. */
-export function pickCues(events: readonly string[], game: Pick<AudioTable, "cues"> | null, library: Pick<AudioTable, "cues" | "sounds"> | null): readonly Picked[] {
+function pickCues(events: readonly string[], game: Pick<AudioTable, "cues"> | null, library: Pick<AudioTable, "cues" | "sounds"> | null): readonly Picked[] {
   return events.map((kind): Picked => {
     const own = game?.cues[kind];
     if (own !== undefined && own !== "picked") return { kind, cue: own, from: "game" };

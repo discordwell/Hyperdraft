@@ -459,7 +459,7 @@ export function artPlan(l: Loaded, o: { readonly style: string | null; readonly 
   return { game: m.id, scaffold, source: l.source, run: m.art?.run ?? null, style: o.style, packet: o.recipe !== null, made, waiting, notMade, drawn, pictures, redo, budget: pictures + redo.pictures };
 }
 
-export function formatPlan(p: ArtPlan): string {
+function formatPlan(p: ArtPlan): string {
   const lines = [`${p.game}: the art plan, counted from ${p.source}`];
   lines.push(p.run === null ? `  no art run yet: yard/games/${p.game}/game.json names no \`art\`` : `  art run ${p.run}`);
   lines.push(p.style === null ? "  no style yet: the manifest names no art.style" : p.packet ? `  style ${p.style}` : `  style ${p.style}: no packet yet, counted without prompts`);
@@ -488,7 +488,7 @@ export type DiskFigure = { readonly pictures: number; readonly why: string };
  * The art plan's budget (its pictures and the redo allowance) once the content counts; while the content is the
  * scaffold's, the pictures this catalog makes, with the same allowance on them (null when there is no catalog yet).
  */
-export function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | null {
+function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | null {
   if (plan.scaffold.length === 0) return { pictures: plan.budget, why: `the art plan's budget: ${plan.pictures} pictures and the redo allowance of ${plan.redo.pictures}` };
   if (making === null) return null;
   const [rounds, share] = LIMITS["rounds.art-redo"].value;

@@ -83,6 +83,11 @@ const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number)
   };
 };
 
+/** Where on him each of its arms lands, right of his middle and up from his feet, in his heights, and how high it is bent over its way. */
+const SPOTS = [{ right: -.14, up: .7, over: .24 }, { right: .02, up: .48, over: .17 }, { right: -.18, up: .82, over: .26 }, { right: .04, up: .36, over: .2 }, { right: -.08, up: .58, over: .23 }] as const;
+/** An arm at full stretch, joint by joint: how far along its way, how far over it, and how far before it. */
+const LEG = { along: [0, .24, .52, .8, 1], over: [0, .8, 1, .62, 0], near: [0, .4, .8, 1, 1] } as const;
+
 const part: Build = ({ body, joint, move, turn, stands, mood }) => {
   turn(.11);
   // Not there at all while it is folded, then as far out as its move has it (room-acts.ts `unfolds`), and still so till it stands.
@@ -124,11 +129,15 @@ const part: Build = ({ body, joint, move, turn, stands, mood }) => {
   gaze.ball(voidInk, 0, 0, 0, 3.5, 8, 2);
   gaze.ball(white, -1.8, 4, 2, 1.8);
   gaze.ball(white, 1.2, 2, 2, .7);
+  // An arm out for him (foe-acts.ts `GRASPS`): bent over the cage as a leg is, its end on him, each on a spot of its own.
+  const arms: (() => void)[] = [], put = new THREE.Vector3(), tip = new THREE.Vector3(), base = new THREE.Vector3(), over = new THREE.Vector3(), from = new THREE.Matrix4();
   for (let i = 0; i < 5; i++) {
     const finger = joint(body);
     const pts = Array.from({length: 5}, () => new THREE.Vector3());
+    const phalanges: Piece[] = [];
     const fit = [8, 7.3, 6.1, 5.2].map((r, k) => {
       const phalanx = joint(finger);
+      phalanges.push(phalanx);
       digit(phalanx, r, k === 3);
       if (k === 3) {
         phalanx.ball(0xdbc4ff, -2.4, 6, 3.45, 3, 5.4, 1.54, .14);
@@ -154,6 +163,30 @@ const part: Build = ({ body, joint, move, turn, stands, mood }) => {
       pts[4]!.set(3 + (25 + 6 * cos(i)) * open - 10 * step, 5 + (36 + 11 * sin(i)) * open + 8 * step, 25 + 33 * grasp);
       fit.forEach(f => f());
     });
+    arms.push(() => {
+      const out = mood.grasps?.arms[i] ?? 0, wide = 1 + .7 * Math.max(0, out);
+      for (const phalanx of phalanges) phalanx.scale.x = phalanx.scale.z = wide;
+      if (mood.grasps === null || out === 0) return;
+      const { across, up, tall } = mood.grasps.to, spot = SPOTS[i]!, rig = body.parent!;
+      // From the room into its body, as that is turned just now, and from there into the arm.
+      tip.set(across + spot.right * tall, up + spot.up * tall - .5, .3).sub(rig.position).divideScalar(rig.scale.x);
+      body.updateMatrix();
+      tip.applyMatrix4(from.copy(body.matrix).invert());
+      finger.updateMatrix();
+      base.copy(pts[0]!).applyMatrix4(finger.matrix);
+      put.copy(pts[4]!).applyMatrix4(finger.matrix);
+      if (out > 0) tip.lerpVectors(put, tip, out); else tip.copy(put).addScaledVector(over.subVectors(put, tip).normalize(), -70 * out);
+      from.copy(finger.matrix).invert();
+      const long = tip.distanceTo(base), bent = Math.min(1, Math.abs(out) * 2.4);
+      over.set(-(tip.y - base.y), tip.x - base.x, 0).normalize();
+      if (over.y < 0) over.negate();
+      for (let k = 1; k < 5; k++) {
+        put.lerpVectors(base, tip, LEG.along[k]!).addScaledVector(over, LEG.over[k]! * spot.over * long);
+        put.z += LEG.near[k]! * 30;
+        pts[k]!.lerp(put.applyMatrix4(from), bent);
+      }
+      fit.forEach(f => f());
+    });
   }
   move((t,a,h) => {
     const { core, echo: behind } = unfolds(t);
@@ -170,6 +203,7 @@ const part: Build = ({ body, joint, move, turn, stands, mood }) => {
     body.rotation.z += .05 * sin(t * 1.4) + .25 * a;
     mouth.rotation.z = .12 * sin(t);
     mouth.scale.setScalar(Math.max(.01, core) * (1.09 + .09 * sin(a * PI) - .15 * a));
+    for (const reach of arms) reach();
   });
 };
 

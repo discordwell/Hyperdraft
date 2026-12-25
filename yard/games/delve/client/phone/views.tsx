@@ -24,14 +24,15 @@ import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { kitDoes } from "../bar.tsx";
-import { OFFERS } from "../card.tsx";
+import { OFFERS, Together } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
-import { OfferedPair } from "../pair.tsx";
+import { OfferedPair, pairFaces, pairsRead } from "../pair.tsx";
 import type { KingComes } from "../../content/act3/ways.ts";
+import { useStillHere } from "../gave.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
@@ -43,7 +44,7 @@ import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
-import { Caption, Crusher, DARK, LIGHT_OVER, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, shelvesOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
+import { Caption, Crusher, DARK, LIGHT_OVER, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, shelvesOf, stallOf, useCame, useLift, useTrading, waresOn } from "../stall.tsx";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
@@ -59,7 +60,7 @@ import { GO_ON } from "../../mechanics/course/events.ts";
 import { EventPlace, keysOn } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, PriceOrBuy, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, PriceOrBuy, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareFace, wareInk, wonGoldWords } from "../views.tsx";
 import type { ForgeTile, OnPage, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -155,7 +156,7 @@ const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
 function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   const across = props.r.w > COL_W, attrs = { "data-phone-forge": "" };
   const tiles = <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4, room: props.r.w - PHONE_STRIP - 4 } : IN_COLUMN} />;
-  // On the shortest phones not one card stands whole there over an arrow (84 px of room at 712 by 300): it is cut at the room's foot, and scrolls.
+  // On the shortest phones no card stands whole there over an arrow (124 px of room at 712 by 300): the next is cut at the room's foot, and it scrolls.
   if (!across && props.r.h < LIST_LEAST) return <div {...attrs} style={{ ...at(props.r), ...UNDER_EACH_OTHER, boxSizing: "border-box", overflowX: "hidden", overflowY: "auto" }}>{tiles}</div>;
   return <ListIn r={props.r} name="forge" attrs={attrs} across={across} list={{ style: across ? { display: "flex" } : UNDER_EACH_OTHER }}>{tiles}</ListIn>;
 }
@@ -266,8 +267,9 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
 /** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire (bunk.tsx `NightDone`). */
-function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
-  const { spent, o } = props;
+function PhoneNightDone(props: { readonly m: Model; readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
+  const { spent, o } = props, here = useStillHere(props.m);
+  if (spent.on === "sit" && !here) return null;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
   return (
@@ -333,7 +335,7 @@ export function PhoneRest(props: Props) {
   return (
     <PhonePage {...props} region="rest" her={her}>
       {bunk}
-      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
+      {spent !== null && <PhoneNightDone m={m} spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", ...comes(0) }}>
           <Gain glyph="health" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
@@ -420,7 +422,7 @@ export function PhoneReward(props: Props) {
   const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
-  const leaveTip = useTip(skips.relics);
+  const leaveTip = useTip(skips.relics), larger = useTextFactor();
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
   const size = phoneRoom(props.box.size), page = overBelt(props.box.size, "phone");
   const next = o.next ?? null;
@@ -492,13 +494,14 @@ export function PhoneReward(props: Props) {
       {cards.length > 0 && offer !== null && (
         // Cut only where the row scrolls: a card dealt onto it, or taken off it to the deck, lost its top (2026-12-23).
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), ...(l.cardsScroll ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
+          <Together faces={cards.map((c, i) => wareFace(faceOf(c.face, c.uid, o.inner).face, { w: offers[i]!.w, h: offers[i]!.h }))}>
           {cards.map(({ partner, ...c }, i) => {
             if (l.pair !== null && partner !== null) {
               const { w, h } = l.pair.size;
               const first = rectOf(l, "pair 1")!;
               return (
                 <div key={c.uid} style={{ position: "absolute", left: first.x - offer.x + i * (w + GAP), top: first.y - offer.y, width: w, height: h }}>
-                  <OfferedPair pair={{ ...c, partner }} o={o.inner} box={l.pair} />
+                  <OfferedPair pair={{ ...c, partner }} o={o.inner} box={l.pair} reads={pairsRead(l.pair, pairFaces(cards, o.inner), larger, true)} />
                 </div>
               );
             }
@@ -509,6 +512,7 @@ export function PhoneReward(props: Props) {
               </div>
             );
           })}
+          </Together>
         </div>
       )}
       {relics.map((r, i) => {
@@ -526,7 +530,7 @@ export function PhoneReward(props: Props) {
       })}
       {forged && !won && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
       {won && rectOf(l, "forge") !== null && <LedgeTiles r={rectOf(l, "forge")!} m={m} o={o} tiles={tiles} />}
-      {won && ways !== null && rectOf(l, "skip") !== null && <WayOn r={rectOf(l, "skip")!} k={ways} tip={skip !== null ? skipTip : leaveTip} px={18} />}
+      {won && ways !== null && rectOf(l, "skip") !== null && <WayOn r={rectOf(l, "skip")!} k={ways} tip={skip !== null ? skipTip : leaveTip} face={o.face} took={m.took} px={18} />}
       {!won && ways !== null && rectOf(l, "skip") !== null && (
         <ActionButton actionKey={ways} moveOn="skip" tip={skip !== null ? skipTip : leaveTip} style={{ ...at(rectOf(l, "skip")!), minHeight: TAP }}>
           Skip
@@ -630,6 +634,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
           {l.caption !== null && (
             <Caption of="own" high={l.caption.h} style={{ position: "absolute", left: l.caption.x - shop.x, top: l.caption.y - shop.y }} />
           )}
+          <Together faces={waresOn(s, o.inner, [...wares.first, ...wares.own].map(sizeOf))}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>
               <TradeWare c={c} s={s} o={o.inner} held={t.lights} size={sizeOf(wares.first[i]!)} layout={sizeOf(wares.first[i]!)} ask={t.ask} {...t.hers(c.slot.card.card)} />
@@ -644,6 +649,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
               </div>
             );
           })}
+          </Together>
           {s.fence.relics.length > 0 && (
             <div data-zone="keepsakes" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...unlit }}>
               {s.fence.relics.map((r, i) => {

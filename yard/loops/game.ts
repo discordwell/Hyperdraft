@@ -27,7 +27,7 @@ import type { Step } from "./steps.ts";
 const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
 
 /** Every step `pnpm game` lists for a game on `workers` workers, before forGame drops those whose part the game lacks. */
-export function gameSteps(game: Manifest, workers: number): Step[] {
+function gameSteps(game: Manifest, workers: number): Step[] {
   return [
     // Both fast projects: `game`, whose files share a worker, and `game-isolated`, the files that mock a module. A test
     // tagged `sweep` is the soak's; its file's other tests are the sample run here (vitest.config.ts).

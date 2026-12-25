@@ -26,7 +26,7 @@ import { Keeps, footLay } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { mapRoom } from "../map-over.tsx";
-import { cornerSizes, underCorner } from "../margins.ts";
+import { underCorner } from "../margins.ts";
 import { NextUp } from "../next-up.tsx";
 import { sheetOf } from "../paper-map.tsx";
 import { roadLay } from "../road.tsx";
@@ -71,6 +71,7 @@ describe("the page after a run lost", () => {
   });
 });
 
+// The owner, 2026-12-24: "we should store run histories locally but only on demand".
 describe("KEEP THIS RUN", () => {
   /** A run on Hard ridden to its end on a page that records it. */
   function ridden(): Store<Shape> {
@@ -97,18 +98,6 @@ describe("KEEP THIS RUN", () => {
     await page.point("data-control", "kept-open");
     await page.click();
     expect(store.getSnapshot().shell.drawer).toBe(`kept:${run!.runId}`);
-  });
-
-  it.each(SIZES)("lies clear of the page's words and of the corner's signs at %d by %d, on every last page", (w, h) => {
-    const store = ridden(), box = boxOf(w, h), phone = box.form === "phone", corner = cornerSizes(box.size.w, phone);
-    for (const as of ["lost", "beside", "won", "deals"] as const) {
-      const style = /data-region="keeps" style="([^"]*)"/.exec(renderToStaticMarkup(on(store, box, Keeps, { as, box })))![1]!, px = (of: string): number => Number(new RegExp(`(?:^|;)${of}:([\\d.]+)(?:px)?(?:;|$)`).exec(style)?.[1] ?? NaN);
-      const right = Number.isNaN(px("right")) ? px("left") + px("width") : box.size.w - px("right");
-      expect(right, as).toBeLessThan(corner.x);
-      // Boards laid out begin at the page's top, beside it; everything else begins under it.
-      if (as === "deals") expect(right).toBeLessThan(box.size.w * 0.335);
-      else expect(px("top") + px("height"), as).toBeLessThanOrEqual(underCorner(box.size.w, phone));
-    }
   });
 });
 

@@ -8,9 +8,7 @@
 // cards the player has not seen (a draw from the unseen pile), or ends the
 // encounter cannot be known now, so its counts print as their rule, and a
 // scry there leaves out a bonus whose condition is read as it begins (Shiner's
-// Paired cards in hand, which Crime Scene's own Put may take). While moves are
-// hidden, the counts of a part that asks what somebody is about to do, and of
-// every part after it, print as their rule too: a number would tell the move. A damage
+// Paired cards in hand, which Crime Scene's own Put may take). A damage
 // part also keeps the attacks the copy landed, so a hit that something between
 // two hits changed (Lead Pipe's Grit on a kill) or that moved on to another
 // enemy (rule 70's re-aim) shows as it lands (damage.ts); so does the one
@@ -43,7 +41,6 @@ import { createLog } from "../engine/log.ts";
 import { defOf, encSim } from "../engine/lookup.ts";
 import { faceNow, namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
-import { intentHidden } from "../engine/intents.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
@@ -132,9 +129,6 @@ export function turnsOnUnseen(game: Game, state: GameState, action: Action): boo
   return playedEffect(es, face).some((op, i) => at(i).combat?.countsUnknown === true && reads(op));
 }
 
-/** Whether what a part comes to turns on what somebody is about to do. */
-const asksAMove = (op: Op): boolean => /"count":"(?:aboutToAttack|quiet|blows?|goaded)"|"cond":"targetAboutToAttack"|"op":"goad"/.test(JSON.stringify(op));
-
 /**
  * Plays the card on a copy aimed at `target` and returns, for each part of
  * its effect, the TextCtx of the state that part starts in, and for a damage
@@ -173,9 +167,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Eff
   const at: TextCtx[] = [];
   // A module's step of the play may have ended the fight before the card's own words.
   let unknown = sim.enc.outcome !== null;
-  const unseenMoves = sim.enc.enemies.some((e) => intentHidden(sim, e.uid));
   effect.forEach((op, i) => {
-    unknown ||= unseenMoves && asksAMove(op);
     // After the play stopped being known nothing more runs, so each later part reads the copy as it stands.
     if (unknown) {
       at.push({ game: es.game, combat: { es: sim, ctx, countsUnknown: true } });

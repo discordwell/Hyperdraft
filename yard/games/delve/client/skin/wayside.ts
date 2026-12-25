@@ -256,30 +256,48 @@ function cottage(puts: readonly [Put, Put], glow: Glows, took: number | null, ho
 
 // ---- the tinker --------------------------------------------------------------------------------------------------------
 
+/** A sieve for gold, hung by a loop of cord with its face to the page: a round hoop, its wire, and what stuck in it. */
+function sieve(put: Put) {
+  put(3.75,7.5,1,.5,4,.5,I.bark,"weave");
+  for (const [a,b,w,h] of [[2.5,0,3,8],[1,1,6,6],[0,2.5,8,3]] as const) put(a,b,.5,w,h,1.5,I.wood,"grain",1);
+  for (const [a,b,w,h] of [[2.5,1,3,6],[1,2.5,6,3],[1.75,1.75,4.5,4.5]] as const) put(a,b,.25,w,h,.25,I.slateDeep,"steel",-4);
+  for (const [i, long] of [3,5,6,5,3].entries()) {
+    put(1.75+i,4-long/2,0,.5,long,.25,I.iron,"steel",1);
+    put(4-long/2,1.75+i,0,long,.5,.25,I.iron,"steel",1);
+  }
+  for (const [a,b] of [[2.25,2],[3.75,1.5],[4.75,2.5]] as const) put(a,b,-.25,1,1,.25,I.gold,"glass",2);
+}
+
+/** Heads of tools on a wire through their eyes, a pick's over a sledge's, and room between them: each is told by its outline. The wire is at `a` 0 and has a peg under them. */
+function heads(put: Put) {
+  put(-.25,0,.5,.5,12.5,.5,I.ash,"steel",2);
+  put(-1,8.5,-.25,2,2.5,2,I.stone,"steel",-3);
+  for (const s of [-1,1]) for (const [a,b,w,h] of [[1,9.25,1.5,1.5],[2.5,8.5,1.25,1.25],[3.75,7.75,.75,1]] as const) put(s < 0 ? -a-w : a,b,.25,w,h,1,I.iron,"steel",1);
+  put(-2,2,-.25,4,1.75,2,I.stone,"steel",-3);
+  for (const a of [-3.25,2]) put(a,1.5,-.75,1.25,2.75,3,I.iron,"steel",1);
+  put(-1,.25,.25,2,.5,.75,I.bark,"grain");
+}
+
 /** What he has to sell, laid out on his blanket and hung on a rail behind it. `sold`: she has bought one. */
 function wares(put: Put, sold: boolean) {
   put(0,0,-2,27,.5,14,I.hot,"weave");
   for (const c of [-2,11]) put(0,.5,c,27,.25,1,I.gold,"weave");
-  // The rail, and a pan, a kettle and a horn on it.
+  // The rail, and on it what diggers bring him to mend (2026-12-24, as asked: things of his trade, and nothing of a kitchen's): a sieve, heads of tools that lost their handles, and a horn.
   for (const a of [2,24.5]) put(a,0,13,1.5,22,1.5,I.wood,"grain");
   put(0,21,12.75,28,1.5,2,I.oak,"grain",1);
-  put(6,18.5,13,.75,3,.75,I.iron,"steel");
-  put(3.5,12,12.5,6,6.5,1.5,I.iron,"steel",-1);
-  put(4.25,12.75,12,4.5,5,.75,I.slateDeep,"steel",-2);
-  put(14,18,13,.75,3,.75,I.iron,"steel");
-  put(11.5,12,11.5,6,5,4,I.copper,"steel",2);
-  put(17.5,14,12.5,2,1.5,1.5,I.copper,"steel",2);
-  put(13,17,12.5,3,1,2,I.brass,"steel");
-  put(21,18.5,13,.75,3,.75,I.iron,"steel");
-  put(20,14.5,12.5,3,4,1.5,I.furPale,"hide");
-  put(20.5,12,12.5,2,2.5,1.5,I.furPale,"hide",-1);
-  // On the blanket: a brass lamp, a jar with a light in it, a bell, a box, a roll of cloth.
+  sieve(from(put,3.5,10.5,12));
+  heads(from(put,16,9,12));
+  put(22.5,18.5,13,.5,3,.5,I.bark,"weave");
+  put(21,17.5,12.25,3.5,1,2,I.brass,"steel");
+  for (const [a,b,w,h] of [[21.25,15.25,3,2.25],[21.5,13.5,2.25,1.75],[22,12.25,1.5,1.25]] as const) put(a,b,12.5,w,h,1.5,I.furPale,"hide");
+  put(22.5,11.25,12.75,1,1,1,I.brass,"steel");
+  // On the blanket: a brass lamp, a jar with a light in it and a cork, a bell, a box, a roll of cloth.
   put(2,.5,4,4.5,1,4.5,I.brass,"steel");
   put(2.75,1.5,4.75,3,4,3,I.amber,"glass",1);
   put(2,5.5,4,4.5,1.25,4.5,I.brass,"steel");
   put(9,.5,6,4.5,6,4,I.water,"glass",2);
   put(9.75,1.5,5.75,3,2.5,.5,I.drip,"glass",2);
-  put(9.5,6.5,6.5,3.5,1,3,I.bark,"grain");
+  put(10.25,6.5,7,2,1.25,2,I.oak,"end");
   put(16,.5,6,6,4,5,I.scarf,"weave");
   put(17.5,.5,5.75,1.25,4.25,5.5,I.paper,"weave");
   put(4.5,.5,-1,4,3,3.5,I.gold,"steel");
@@ -327,9 +345,9 @@ function bowl(put: Put) {
 
 // ---- the tinker's cups -------------------------------------------------------------------------------------------------
 
-/** One of his cups: on its mouth, as he sets it down, or turned `up`, with nothing in it. */
+/** One of his cups: on its mouth, as he sets it down, or turned `up`, with nothing in it. Its foot is as wide as a cup's and no knob (2026-12-24, as asked: nothing here is taken for a lidded pot). */
 function cup(put: Put, up: boolean) {
-  const rings = [[10,2,9,I.brass],[8.5,3.5,7.5,I.gold],[7,3.5,6,I.gold],[4.5,1.5,4,I.brass]] as const;
+  const rings = [[10,2,9,I.brass],[8.5,3.5,7.5,I.gold],[7,3.5,6,I.gold],[6.25,1.5,5.25,I.gold]] as const;
   let b = 0;
   for (const [w,h,d,ink] of up ? [...rings].reverse() : rings) {
     put((10-w)/2,b,(9-d)/2,w,h,d,ink,"steel",ink === I.gold ? 1 : 0);
@@ -495,32 +513,35 @@ function leanTo(put: Put, glow: Glow, slept: boolean, ill: boolean) {
   put(19.5,17,-2.25,4,1,4,I.brass,"steel");
 }
 
-/** The pan on its hook: its face is to the page, a rim, the bottom it has inside, where the light is on it, and its long handle. */
+/** The pan on its hook, one for washing gold (2026-12-24, as asked: nothing here is of a kitchen): its face is to the page, a rim, the ridges down to its bottom, the gold that stayed in it, and the loop it hangs by. */
 export function pan(put: Put) {
   const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
   for (let b=-7;b<7;b++) {
-    const rim = across(7.25,b), floor = across(5.5,b);
-    put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
-    if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
-    if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
+    for (const [i, [r, ink, light]] of ([[7.25,I.slateLight,1],[6,I.iron,-3],[5,I.slateLight,-1],[4,I.iron,-4],[3,I.slate,-2]] as const).entries()) {
+      const half = across(r,b);
+      if (half > 0) put(13-half,10+b,2-i*.25,2*half,1,i ? .25 : 1.25,ink,"steel",light-(b < -3 ? 1 : 0));
+    }
   }
-  put(12,17,2.25,2,6,1.25,I.stone,"rock");
+  for (const [a,b] of [[10.5,6.5],[12,5.5],[13.5,6],[15,7],[12.5,7.5],[14,4.5]] as const) put(a,b,.75,1.25,1,.25,I.gold,"glass",2);
+  put(12.75,16.5,2.5,.5,6.5,.5,I.bark,"weave");
 }
 
-/** The camp's fire stands so far left of its spot. */
-const FIRE_AT = -1;
-/** Where she takes things at the camp, on a page `w` by `h`: the top of the pan's handle on its hook, the middle of the bedroll, and her feet before the spot `i` as she stands at `x`. */
+/** The camp's rack stands so far left of its spot. */
+const RACK_AT = -1;
+/** Where she takes things at the camp, on a page `w` by `h`: the top of the pan's loop on its hook, the middle of the bedroll, and her feet before the spot `i` as she stands at `x`. */
 export function campSpots(w: number, h: number, rooms: Rooms) {
   const { unit: u, seen, floor } = seenOn("camp",w,h,rooms);
-  return { unit: u, hook: seen(1,13+FIRE_AT,23,2+SET_BACK), bed: seen(0,14,4,SET_BACK-1), floor: (i: number, x: number) => floor(i,x,i === 0 ? SET_BACK-8 : SET_BACK-3) };
+  return { unit: u, hook: seen(1,13+RACK_AT,23,2+SET_BACK), bed: seen(0,14,4,SET_BACK-1), floor: (i: number, x: number) => floor(i,x,i === 0 ? SET_BACK-8 : SET_BACK-3) };
 }
 
-/** The ash of a fire long cold in its ring, the pan hung over it, and the lamp with no light in it. `gone`: she carries the pan. */
-function coldFire(put: Put, gone: boolean) {
-  for (const [a,c] of [[1,-2],[4,-6],[9,-8],[15,-8],[20,-5],[22,-1],[3,3],[9,5],[15,5],[20,3]] as const) stone(put,a,0,c,4.5,2+noise(a,c,5)%3*.5,4,I.stone,-1-a%2);
-  put(5,.25,-4,15,.5,8,I.slate,"rock",-2);
-  put(7,.75,-3,11,.5,5.5,I.slateLight,"rock",-1);
-  for (const [a,c,w] of [[7,-2,8],[11,0,8],[9,2,6]] as const) put(a,1.25,c,w,1.25,1.5,I.coal,"grain",1);
+/** The sand somebody washed for gold, the pan hung up over it, and the lamp with no light in it. `gone`: she carries the pan. */
+function washing(put: Put, gone: boolean) {
+  for (let c=6;c>-9;c-=1.5) for (let a=0;a<24;a+=1.5) {
+    const n = noise(Math.round(a*2),Math.round(c*2),6), high = 1-((a-11)/11)**2-(c/7.5)**2;
+    if (high > 0) put(a,0,c,1.75,.25+2.5*high+n%3*.25,1.75,n%4 ? I.ash : I.wood,"rock",n%3-1);
+  }
+  for (const [a,c,h] of [[-1,-4,1.75],[0,-8,1.25],[22,-5,2],[20.5,-9,1.25]] as const) stone(put,a,0,c,2.5,h,2.5,I.slateLight,-1);
+  for (const [a,b,c] of [[5,1.75,-4],[9.5,2,-5],[14.5,2,-4.5],[18,1.5,-3]] as const) put(a,b,c,1,1,1,I.gold,"glass",1);
   // Two forked sticks, and the bar across them.
   for (const a of [-1,26]) {
     put(a,0,3,1.75,26,1.75,I.wood,"grain",a < 0 ? 1 : 0);
@@ -604,7 +625,7 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
     else if (stop === "melt") melt(puts,lives,glow,took);
     else if (stop === "camp") {
       leanTo(from(first,0,0,SET_BACK),glow[0],took === 0,how === "ill");
-      coldFire(from(second,FIRE_AT,0,SET_BACK),took === 1);
+      washing(from(second,RACK_AT,0,SET_BACK),took === 1);
     } else bench(puts,glow,took);
   };
   road(on(r,() => true)[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place);

@@ -4,9 +4,10 @@
 // water; the next run is where END TURN was, and the title beside it. What the browser remembers of a run is said here too
 // (packages/shell/src/session/past.ts).
 
-import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { DesignBox, GameClient, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import type { Point, Rect, Size } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -28,7 +29,7 @@ import { Slope, fellAcross } from "./slope.tsx";
 import { UndoControl } from "./undo.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
-export const WON_PICTURE = ART.won;
+const WON_PICTURE = ART.won;
 
 /** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many hunts. */
 export function endingSaid(o: PgObs, won: boolean): string {
@@ -62,7 +63,7 @@ const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly
     ? [{ x: 0, y: h - 58, w: 300, h: 58 }, { x: w - 520, y: h - 58, w: 520, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
     : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 920, y: h - 116, w: 920, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
 
-const tallOf = (phone: boolean) => ({ flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" }) as const;
+const tallOf = (phone: boolean): CSSProperties => ({ flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap", ...(phone ? { paddingInline: 8, fontSize: 15 } : {}) });
 /** A quiet control, which stands on the slope itself. */
 const ON_WATER = { ...QUIET, background: "color-mix(in srgb, var(--ink) 55%, transparent)" } as const;
 
@@ -79,47 +80,48 @@ function WayBack({ model, box }: Pick<Page, "model" | "box">) {
   );
 }
 
-/** What the run was, and on from it: the title, and the next run, one press away. `why`: what else can be asked here. */
-function Foot({ model, o, box, send, won, why }: Page & { readonly won: boolean; readonly why?: ReactNode }) {
+/** What the button to keep the run says before it is pressed and after. On a phone five stand in the row. */
+const KEEP = { desk: { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" }, phone: { keep: "KEEP RUN", open: "OPEN RUN" } } as const;
+
+/** What the run was, and on from it: the title, and the next run, one press away. `fell`: where on the page she lies, of a lost run. */
+function Foot({ model, o, box, send, won, fell }: Page & { readonly won: boolean; readonly fell: number | null }) {
   const phone = box.form === "phone";
+  const stone = useStone(o, box, fell);
+  const quiet: CSSProperties = { ...tallOf(phone), ...ON_WATER };
   const { h, edge } = BAND[formOf(box)];
-  const at = { position: "absolute", bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", zIndex: 4 } as const;
+  // One row: the words have what the buttons leave of it.
   return (
-    <>
-      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 300 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: phone ? edge : 28, right: edge, bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 8 : 20, zIndex: 4, pointerEvents: "none" }}>
+      <p data-words="result" className="display" style={{ margin: 0, flex: "1 1 0", minWidth: 0, maxWidth: LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)" }}>
         {endingSaid(o, won)}
       </p>
-      <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
+      <div style={{ flex: "none", display: "flex", alignItems: "center", gap: phone ? 6 : 12, pointerEvents: "auto" }}>
         <WayBack model={model} box={box} />
-        {why}
-        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...tallOf(phone), ...ON_WATER }}>
+        {!won && <WhyLost style={quiet} box={stone} />}
+        <KeepRun labels={KEEP[formOf(box)]} style={quiet} box={{ ...stone, boxSizing: "border-box" }} />
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={quiet}>
           TITLE
         </TipButton>
         <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tallOf(phone), background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
       </div>
-    </>
+    </div>
   );
 }
 
-/** The stone that says what lost the fight: how wide, how far from the side of the page, and how large its words. */
+/** That stone: how wide, how far from the side of the page, and how large its words. */
 const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 480, side: PHONE.edge, words: 15, padding: "22px 34px 22px" } } as const;
 
 /** The RULES control's place at the top of the page, which the stone stays under. */
 const STONE_UNDER = 62;
 
-/** "Why did I lose?" beside the title's control; what is found is written on a stone over the page's foot, on the side she does not lie on. */
-function Why({ o, box, fell }: Pick<Page, "o" | "box"> & { readonly fell: number | null }) {
+/** The stone over the page's foot that an answer is written on, on the side she does not lie on. */
+function useStone(o: PgObs, box: DesignBox, fell: number | null): CSSProperties {
   const phone = box.form === "phone";
   const { w, side, words, padding } = STONE[formOf(box)], { h, edge } = BAND[formOf(box)];
   const { it } = useLater(DRAWINGS);
   const stone = it?.slabArt(o.run.act, w, phone ? 190 : 260, 5);
   const right = fell !== null && fell < box.size.w / 2 ? side - edge : box.size.w - edge - side - w;
-  return (
-    <WhyLost
-      style={{ ...tallOf(phone), ...ON_WATER }}
-      box={{ position: "absolute", right, bottom: h, width: w, maxWidth: "none", minHeight: 0, maxHeight: box.size.h - h - edge - STONE_UNDER, padding, border: 0, borderRadius: 0, color: "var(--ink)", background: stone === undefined ? "var(--paper)" : `url("${stone}") 0 0 / 100% 100% no-repeat`, fontSize: words, lineHeight: 1.25 }}
-    />
-  );
+  return { position: "absolute", right, bottom: h, width: w, maxWidth: "none", minHeight: 0, maxHeight: box.size.h - h - edge - STONE_UNDER, padding, border: 0, borderRadius: 0, color: "var(--ink)", background: stone === undefined ? "var(--paper)" : `url("${stone}") 0 0 / 100% 100% no-repeat`, fontSize: words, lineHeight: 1.25 };
 }
 
 /** Where Maren is in the won run's picture, in parts of the page. */
@@ -139,7 +141,7 @@ function Won(props: Page) {
       <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />
       <Her at={{ x: w * AT_HOME.x, y: h * AT_HOME.y, w: w * AT_HOME.w, h: h * AT_HOME.h }} onOpen={opensGang(props.send)} />
       <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} onOpen={opensGang(props.send)} />
-      <Foot {...props} won />
+      <Foot {...props} won fell={null} />
     </div>
   );
 }
@@ -165,7 +167,7 @@ function Lost(props: Page) {
   return (
     <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: DARK_WATER }}>
       {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={rect} inside={inside} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)), onOpen: opensGang(props.send) }} />}
-      <Foot {...props} won={false} why={<Why o={o} box={box} fell={map === undefined ? null : fellAcross(map, o.run.act, rect, inside)} />} />
+      <Foot {...props} won={false} fell={map === undefined ? null : fellAcross(map, o.run.act, rect, inside)} />
     </div>
   );
 }

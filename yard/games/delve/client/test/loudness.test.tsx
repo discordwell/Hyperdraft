@@ -42,7 +42,7 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   const WON: readonly DelveSound[] = ["fight.won", "keepsake.take", "keepsake.wake", "kit.take", "card.gain", "forge.raise"];
   const at: Heard = { event: null, foe: () => "delve_wolf", lands: "edge", after: 0, run: null, walled: false, off: false };
   const blow = (who: "hero" | "foe:1", amount: number) => heard([{ beat: "hit", who, amount, blocked: false, by: "medium" }], at);
-  const block = (step: number, last = false) => heard([], { ...at, event: { e: "mech", by: COURSE, ev: "fired", n: 1 } as unknown as DelveEvent, run: { step, last } });
+  const block = (step: number, last = false) => heard([{ beat: "hold", ms: 0 }], { ...at, event: { e: "mech", by: COURSE, ev: "fired", n: 1 } as unknown as DelveEvent, run: { step, last } });
   const five = (sound: DelveSound): readonly SoundAsk[] => [0, 90, 180, 270, 360].map((after) => ({ sound, after }));
   const asked = (beats: readonly Beat[]): readonly SoundAsk[] => beats.flatMap((b) => (b.beat === "sound" ? [b as SoundAsk] : []));
   const loud = await moments(AUDIO, {

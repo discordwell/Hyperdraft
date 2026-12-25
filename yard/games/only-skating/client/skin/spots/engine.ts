@@ -63,15 +63,15 @@ const set: SpotSet = {
     const side = new T.Group(); side.position.set(33, mid+6, 0); side.rotation.x = -.06; eng.add(side); words(side, P.wax, 'GRAVY', 0, 26, R+4, 62, r, .2);
     // The count: one stroke for each card, the eighth across them.
     const count = Array.from({ length: 8 }, (_, i) => { const g = k.part(eng), late = i>3 ? 30 : 0, c = -66; g.position.set(33, mid-34, 0); if (i === 3 || i === 7) { const m = c+(i === 3 ? 24 : 126); rod(g, P.wax, [m-46, -16, R+4], [m+40, 18, R+4], 4.6); } else { const q = c+(i>3 ? i-1 : i)*25+late; rod(g, P.wax, [q, -20+(i%2)*4, R+2], [q+4, 22+(i%3)*3, R+4], 4.6); } g.visible = false; return g; });
-    // The tap, for whoever cannot wait, and the bucket under it.
-    drum2(eng, P.brass, -100, mid-62, R-4, 15, 40); rod(eng, P.brass, [-100, mid-62, R+16], [-100, mid-88, R+18], 7); box(eng, P.brass, -100, mid-40, R+10, 38, 7, 7); cord(eng, GRAVY, [[-100, mid-88, R+18], [-100, 146, R+19]], 3.5, false); turned(eng, P.nickel, [[17, 0], [24, 32], [26, 34]], 14).position.set(-100, 143, R+2);
+    // The tap, for whoever cannot wait: a bent pipe with a hand wheel, and the bucket under it.
+    rod(eng, P.brass, [-100, mid-24, R-14], [-100, mid-24, R+18], 6); rod(eng, P.brass, [-100, mid-20, R+18], [-100, mid-88, R+18], 6); ring(eng, RED, -100, mid-46, R+30, 19, 4); for (const q of [.5, 1.55, 2.6]) rod(eng, RED, [-100-Math.cos(q)*19, mid-46-Math.sin(q)*19, R+30], [-100+Math.cos(q)*19, mid-46+Math.sin(q)*19, R+30], 2.6); cord(eng, GRAVY, [[-100, mid-88, R+18], [-100, 146, R+19]], 3.5, false); turned(eng, P.nickel, [[17, 0], [24, 32], [26, 34]], 14).position.set(-100, 143, R+2);
     // The chimney, wide at the top so that the sparks stay in it.
     const stack = turned(eng, P.tomb, [[46, 0], [36, 18], [32, 96], [40, 112], [88, 172], [92, 188], [60, 216], [46, 218]], 22); stack.position.set(166, mid+R-10, 0); const hoop = ring(eng, P.edge, 166, mid+R+172, 0, 91, 5, true); hoop.scale.setScalar(1); ring(eng, P.brass, 166, mid+R+8, 0, 45, 6, true);
-    // The dome, and the lid that is only laid on.
+    // The dome, the lid that is only laid on, and the brick that is to hold it.
     turned(eng, P.brass, [[80, 0], [70, 14], [66, 58], [72, 72], [64, 74]], 22).position.set(22, mid+R-12, 0);
     for (const [q, l] of [[.3, 60], [1.1, 34], [1.9, 88], [2.7, 46], [-.6, 40]] as const) { const c = 22+Math.cos(q)*72, z = Math.sin(q)*72; cord(eng, GRAVY, [[c, mid+R+62, z], [22+Math.cos(q)*76, mid+R+20, Math.sin(q)*76], [22+Math.cos(q)*88, mid+R-l*.4, Math.sin(q)*86]], 8, false); }
     for (const [c, q, l] of [[52, .5, 1.1], [-12, .62, .8], [94, .9, .5]] as const) cord(eng, GRAVY, Array.from({ length: 5 }, (_, i): Pt => { const w = q+i/4*l; return [c, mid+Math.cos(w)*(R+3), Math.sin(w)*(R+3)]; }), 6.5, false);
-    const lid = k.part(eng, 22, mid+R+62, 0) as Group; turned(lid, P.iron, [[80, 0], [81, 10], [58, 26], [20, 36], [0, 37]], 22); ring(lid, P.edge, 0, 5, 0, 81, 5, true); cord(lid, P.scrap, [[-24, 32, 0], [-22, 62, 0], [22, 62, 0], [24, 32, 0]], 7, false);
+    const lid = k.part(eng, 22, mid+R+62, 0) as Group; turned(lid, P.iron, [[80, 0], [81, 10], [58, 26], [20, 36], [0, 37]], 22); ring(lid, P.edge, 0, 5, 0, 81, 5, true); box(lid, RED, 3, 46, 4, 60, 22, 30, 3, .05);
     // The cab: a shed they had, with somebody's front door on it.
     box(eng, P.bark, -196, 262, -104, 118, 240, 10); box(eng, P.bark, -196, 206, 104, 118, 128, 10); for (const c of [-250, -142]) box(eng, P.tomb, c, 262, 104, 14, 250, 14); box(eng, P.tomb, -196, 376, 104, 118, 16, 14); box(eng, P.bark, -142, 262, 0, 10, 240, 206); box(eng, 0xc7741f, -196, 322, 60, 100, 92, 4);
     mesh(eng, P.iron, new T.CylinderGeometry(150, 150, 170, 14, 1, false, -.86, 1.72).rotateX(-Math.PI/2).rotateY(Math.PI/2), -196, 286, 0);

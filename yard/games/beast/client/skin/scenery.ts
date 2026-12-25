@@ -1,10 +1,13 @@
 import * as THREE from 'three';
-import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal } from './kit.ts';
+import { hasBody } from './body/man.ts';
+import { handsOf } from './hands.ts';
+import { Paws, Things } from './paws.ts';
+import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal, white } from './kit.ts';
 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
+const wood = coat(0xb9814f, 0, .06), rose = coat(0xff5a9e, 0, .16), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -228,6 +231,24 @@ const BUILDS = {
     p.cord(plum, 15, [0, 10, 0], [2, -30, 0], [8, -100, 0]);
     for (let k = 0; k < 8; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 14 + k * .6, -8 - k * 9, 4, 6, 19, PI + side * -.4);
   },
+  /** The end of a black dress coat's sleeve, limp, with nobody's arm in it: folds, a white cuff open at its foot, a gilt link, and red lining that goes dark further in. */
+  empty_sleeve: (p) => {
+    const limp = (color: number, outline: readonly (readonly [wide: number, high: number])[]): void => {
+      const g = new THREE.LatheGeometry(outline.map((at) => new THREE.Vector2(...at)), 48), at = g.getAttribute("position");
+      for (let k = 0; k < at.count; k++) at.setXYZ(k, at.getX(k) - Math.max(0, at.getY(k) - 20) ** 2 * .0012, at.getY(k), at.getZ(k) * .8);
+      g.computeVertexNormals(); p.shape(color, g, 0, 0, 0);
+    };
+    const folds = Array.from({ length: 56 }, (_, k): [number, number] => [41 + k * .42 + Math.sin(k * .8 + (k > 14 ? 1.7 : 0)) * .7 + (k === 6 || k === 7 || k === 19 ? 2 : 0), k * 4.4]);
+    limp(ink, [[36, 1], [40, -2], ...folds]);
+    limp(paper, [[32.6, 12], [33, -17], [33.6, -21], [35.6, -21], [37, -18], [36.5, 8], [34, 10]]);
+    limp(red, [[31, 46], [32, 26], [32.5, 4]]); limp(dark, [[.1, 50], [18, 48], [31.4, 38]]);
+    p.ball(gilt, 6, -8, 30, 5); for (const k of [0, 1, 2]) p.ball(gilt, 12, 12 + k * 14, 34 + k * .6, 4.2);
+  },
+  /** A card of his from its back: a plum field in a cream edge, and a cage's bars on it. */
+  one_card: (p) => {
+    board(p, paper, 0, 0, 0, 46, 66, 2.4); board(p, plum, 0, 0, 1.2, 38, 58, 1.4);
+    for (const k of [-1, 0, 1]) board(p, lilac, k * 10, 0, 2.2, 3.4, 40, 1); for (const k of [-1, 1]) board(p, lilac, 0, k * 20, 2.3, 28, 3.4, 1);
+  },
   /** A box from straight over it, its four flaps thrown back, and the light that comes up out of it. */
   from_over: (p) => {
     board(p, beam, 0, 0, -30, 82, 60, 2);
@@ -323,6 +344,8 @@ const BUILDS = {
   },
   /** His two hands, the fingers bent to each other over and the thumbs under, a heart between them. */
   heart_hands: (p) => {
+    // His own paws are too thick to make one: they hold it.
+    if (hasBody()) p.cord(rose, 5.6, ...Array.from({ length: 41 }, (_, k): [number, number, number] => { const t = k * PI / 20; return [3 * 16 * Math.sin(t) ** 3, 3 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + 4, 0]; }));
     for (const side of [-1, 1]) {
       for (let k = 0; k < 3; k++) { const z = 2 - k * 11; p.cord(plum, 8.6, [side * 58, 6 - k, z], [side * 47, 40 - k * 2, z], [side * 22, 48 - k * 2, z + 1], [side * 7, 27 - k * 2, z + 2]); p.ball(chalk, side * 7, 27 - k * 2, z + 2, 9); }
       p.cord(plum, 9, [side * 56, -8, 6], [side * 34, -26, 10], [side * 8, -44, 8]); p.ball(chalk, side * 8, -44, 8, 9.4);
@@ -384,7 +407,9 @@ const BUILDS = {
     for (const [x, y, r] of [[0, 0, 34], [-28, 10, 22], [27, 12, 23], [-20, -20, 24], [22, -20, 24], [0, 26, 24], [-2, -30, 20]] as const) p.ball(paper, x, y, 0, r, r, r * .7);
     for (const [x, y, a] of [[-10, 8, 0], [14, -8, 2]] as const) p.shape(sheet, new THREE.TorusGeometry(11, 1.8, 8, 24, 4.4).rotateZ(a), x, y, 27);
     p.cord(plum, 10, [-26, 18, 4], [-46, 34, 16], [-54, 44, 24]); p.ball(red, -60, 52, 28, 17, 16, 15); p.ball(red, -46, 57, 32, 7, 8, 7); p.ring(paper, -50, 40, 22, 9, 4);
-    p.cord(teal, 12, [24, -24, 2], [44, -38, 14]); p.ball(plum, 56, -46, 24, 18, 11, 20); for (let k = -1; k <= 1; k++) p.ball(lilac, 58 + k * 9, -44, 42, 5);
+    // His leg out of the dust: in fur and a white shoe, or the drawn one's.
+    if (hasBody()) { p.cord(plum, 12, [44, -38, 14], [20, -22, 2]); p.ball(white, 56, -45, 20, 21, 12, 13, -.5); p.ball(white, 64, -52, 24, 13, 8, 13, -.5); p.cord(steel, 1.6, [50, -36, 30], [57, -39, 33], [63, -45, 33]); } else p.cord(teal, 12, [24, -24, 2], [44, -38, 14]);
+    if (!hasBody()) p.ball(plum, 56, -46, 24, 18, 11, 20); if (!hasBody()) for (let k = -1; k <= 1; k++) p.ball(lilac, 58 + k * 9, -44, 42, 5);
     for (const [x, y, a] of [[38, 36, -.7], [52, 24, -1.1]] as const) p.ball(0xeee96b, x + 6, y + 6, 6, 13, 24, 3, a); p.cord(navy, 2.4, [6, 40, 6], [12, 56, 8], [24, 64, 8]); p.cord(navy, 2.4, [-6, 40, 6], [-10, 58, 8], [-20, 66, 8]);
   },
   /** A cage of gold with a dome on it, a cushion, and a ring to hang it by. */
@@ -459,14 +484,24 @@ const BUILDS = {
     for (let k = -3; k <= 3; k++) post(p, steel, k * 22 * Math.cos(.7), -2, k * 22 * Math.sin(.7), k === 0 ? 5.4 : 3.8, 142);
     for (const y of [-66, 66]) p.cord(steel, 5, [-70 * Math.cos(.7), y, -70 * Math.sin(.7)], [0, y, 0], [70 * Math.cos(.7), y, 70 * Math.sin(.7)]);
   },
+  /** His own head by itself (hands.ts), for a page with him on it. */
+  own_head: () => {},
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
 export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
+/** What of these is a hand of his by itself, or an arm. */
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump', 'own_head'] satisfies readonly SceneryName[]);
+
+/** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
+export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;
+/** With his own paws where they are his: cut out of his body once that is here (hands.ts), or drawn (paws.ts), in a build that has it. */
 export function buildScenery(name: SceneryName): Piece {
-  const piece = new Piece();
+  const hands = HIS.has(name) ? handsOf(name) : null, piece = hands !== null ? new Things() : hasBody() && HIS.has(name) ? new Paws() : new Piece();
   BUILDS[name](piece);
+  if (hands !== null) piece.add(...hands);
+  piece.userData['held'] = hands !== null;
   return piece;
 }

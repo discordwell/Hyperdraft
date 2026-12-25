@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, CaseDef, CaseId, Game, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, dealOnEntry, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, dealBeside, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
@@ -18,7 +18,6 @@ import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
 import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
-import { ONE_HAND_SAYS } from "../content/said.ts";
 import { PEOPLE, PLAN, SCENES } from "../content/map.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 
@@ -92,14 +91,16 @@ describe("what is behind a question mark", () => {
     const run = initialRun(game, { seed: seed(n), difficulty: "hard" });
     return ACTS.flatMap((act) => {
       run.act = act;
-      const map = makeMap(game, run, act);
+      const map = (run.map = makeMap(game, run, act));
       const out: Opened[] = [];
       for (let ways: readonly string[] = map.stops.filter((s) => s.row === 0).map((s) => s.id); ways.length > 0; ) {
+        dealBeside(game, run);
         const id = pick(map, ways), s = map.stops.find((x) => x.id === id)!;
+        map.passed.push(...map.stops.filter((x) => x.row === s.row && x.id !== s.id).map((x) => x.id));
+        map.at = s.id;
         map.taken.push(s.id);
         if (s.kind === "odd") {
-          const holds = dealOnEntry(game, run, map, s)!;
-          map.dealt = { ...map.dealt, [s.id]: holds };
+          const holds = map.dealt![s.id]!;
           run.closed.push(holds);
           out.push({ act, row: s.row, holds });
         }
@@ -262,8 +263,8 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
 describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   const pools = kindPools(game, 1, PLAN);
 
-  it("deals the cold opens, the middle room, the guard post and the Hard rooms from three each", () => {
-    expect(pools.get("open")).toEqual(["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key })));
+  it("deals the cold opens from four, and the middle room, the guard post and the Hard rooms from three each", () => {
+    expect(pools.get("open")).toEqual(["catcher", "drains", "wheels", "gorillas"].map((key) => pieceCaseId({ key })));
     expect(ACT_ONE.act.coldOpens).toEqual(pools.get("open"));
     expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers", "The Barricade", "A Thousand Crates"]);
     expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine", "Knock, Knock", "Click, Click"]);
@@ -274,18 +275,18 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's nine Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's sixteen Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym"].sort(),
+      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
       ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
     );
-    expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "entered", undefined]);
+    expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "beside", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
     const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
-    expect(pool.length).toBe(22);
+    expect(pool.length).toBe(29);
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
     expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.day - 1]))).toEqual(ACT_ONE.caseRows);
     expect(PLAN.caseRows).toBe(OWN_ROWS);
@@ -345,10 +346,9 @@ describe("the acts' cases", () => {
   });
 
   // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": "NO LINE BEFORE OR
-  // AFTER A FIGHT." A boss says his one line as he comes in (Act 1's others say none), and a room one hand long its rule. The
-  // Doorman says his as he lets himself out and nothing before it (2026-12-23, as asked).
-  it("take each name from the bible, and say nothing but a boss's one line and a one-hand room's rule", () => {
-    const oneHand = new Set(ONE_HAND.flat());
+  // AFTER A FIGHT." A boss says his one line as he comes in (Act 1's others say none). A room one hand long says its rule on
+  // its button and nowhere else (as asked, 2026-12-24). The Doorman says his as he lets himself out and nothing before it (2026-12-23, as asked).
+  it("take each name from the bible, and say nothing but a boss's one line", () => {
     const said: string[] = [];
     for (const p of PIECES) {
       const c = caseOf(pieceCaseId(p));
@@ -357,8 +357,7 @@ describe("the acts' cases", () => {
       const comes = caseDataOf(pack, c.id).gate?.comes;
       expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
-      if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined && SHUT_IN_TWO[p.key] === undefined) {
+      if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined && SHUT_IN_TWO[p.key] === undefined) {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();

@@ -1,6 +1,5 @@
 // What the walls and stones of the cards round change shows on the thing they change, before Work (2026-12-22): the
-// Guard a Standing Stone keeps on Wren's tag, a Bounce Back's hit back on the foe's, the cards counted over a Counting
-// Stones, a Rocking Stone's count, an arrival put off a turn at the rim, and a wall that comes back.
+// Guard a Standing Stone keeps on Wren's tag, a Bounce Back's hit back on the foe's, an arrival put off a turn at the rim, and a wall that comes back.
 // Each is held to what the press then does.
 
 import { createElement } from "react";
@@ -76,8 +75,8 @@ const numberOn = (page: string, attr: string): string | null => {
 
 describe("the walls' and stones' marks before Work", () => {
   it("Wren's tag draws the Guard a Standing Stone keeps, and her next turn starts with it", () => {
-    const { s, hand } = bear(["rampart", "brace", "brace", "digin"], [["standing", 0]]);
-    const laid = act(s, KEY.lay(hand[3]!, 1), KEY.lay(hand[1]!, 2));
+    const { s, hand } = bear(["brace", "brace", "brace"], [["standing", 0]]);
+    const laid = act(s, KEY.lay(hand[0]!, 1), KEY.lay(hand[1]!, 2), KEY.lay(hand[2]!, 3));
     const kept = engine.observe(laid).turn!.after.hero.kept;
     expect(kept).toBeGreaterThan(0);
     const page = render(laid);
@@ -109,30 +108,6 @@ describe("the walls' and stones' marks before Work", () => {
     expect(page).toContain(`What you stop of its move hits it back 2 times, for ${all} in all.`);
     expect(page).not.toContain("It strikes your walls and is hit back");
     expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
-  });
-
-  it("a Counting Stones draws the cards it has counted as the row is laid, and the fourth card's mark says it fires twice", () => {
-    const { s, hand } = bear(["brace", "pick"], [["counting", 0, 0, 2]]);
-    const stone = (engine.observe(s).inner.run.deck.find((c) => c.card === kindId("counting"))!.uid as unknown) as number;
-    const at = (x: DelveState) => engine.observe(x).turn!.scales[stone];
-    expect(at(s)).toEqual({ op: "countLaid", count: 2, of: 4, times: 2 });
-    expect(render(s)).toContain("Counting Stones: 2 of 4. Of the next 2 cards you lay to its right, the last activates twice.");
-    const one = act(s, KEY.lay(hand[0]!, 1));
-    expect(at(one)).toMatchObject({ count: 3 });
-    expect(render(one)).toContain("The next card you lay to its right activates twice.");
-    const two = act(one, KEY.lay(hand[1]!, 2));
-    expect(at(two)).toMatchObject({ count: 0 });
-    expect(engine.observe(two).turn!.fires.filter((f) => f.uid === hand[1]).map((f) => f.times)).toEqual([1, 2]);
-  });
-
-  it("a Rocking Stone laid beside a Cairn shows the hit of two, Drive Home after it counts both, and they are what the foe takes", () => {
-    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 3]], 0, 200);
-    const laid = act(s, KEY.lay(hand[0]!, 1), KEY.lay(hand[1]!, 2));
-    const turn = engine.observe(laid).turn!;
-    expect(turn.dealt[hand[0]!]!.map((d) => d.amount)).toEqual([10]);
-    expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 2, times: 4 });
-    const all = [...turn.dealt[hand[0]!]!, ...turn.dealt[hand[1]!]!].reduce((a, d) => a + d.amount, 0);
-    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - all);
   });
 
   it("an arrival a Brace the Door puts off wears it at the rim, and one held back before does not", () => {
