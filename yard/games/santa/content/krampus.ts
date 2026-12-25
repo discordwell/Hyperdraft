@@ -89,6 +89,8 @@ export function brought(game: Game, run: RunState): readonly Last["way"][] {
 
 /** The health at which the bar he stands in is empty: 0 in his last one. */
 const floorOf = (es: EncSim, foe: EnemyState): number => { const { bars } = now(es); return bars === undefined ? 0 : Math.ceil((foe.maxHp * bars.then.length) / bars.of); };
+/** He has put one thing down this turn, and nothing hurts him before the next (the Mac for the owner, 2026-12-25: never both bars in one go, and the change costs the player the turn as well). */
+const changing = (es: EncSim): boolean => now(es).bars?.put?.turn === es.enc.turn;
 /** That bar is empty: what he has with him is over, all it held is given back, and he takes up the next. It costs him the turn. */
 function takesUpNext(es: EncSim, foe: EnemyState): void {
   const { bars, last, owed, later, resets } = now(es), [way, ...then] = bars!.then, { [foe.uid]: _, ...others } = later ?? {};
@@ -206,8 +208,9 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
     if (foe.hp <= floorOf(es, foe) && foe.hp > 0) takesUpNext(es, foe);
   },
   // A hit goes no further than the bar it is in, and neither do Faults.
-  takes: (es, foe, amount) => (floorOf(es, foe) === 0 ? amount : Math.min(amount, foe.hp - floorOf(es, foe) + foe.block)),
+  takes: (es, foe, amount) => (changing(es) ? 0 : floorOf(es, foe) === 0 ? amount : Math.min(amount, foe.hp - floorOf(es, foe) + foe.block)),
   bleeds: (es, foe, n) => {
+    if (changing(es)) return 0;
     const left = foe.hp - floorOf(es, foe);
     if (floorOf(es, foe) === 0 || n < left) return n;
     foe.hp -= left;
@@ -219,7 +222,7 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
     const list = lastIs(es, "list"), chain = lastIs(es, "chain");
     const { last, bars } = now(es), next = bars?.then[0], anger = inHalves(es.run) ? angerOf(es, foe) : 0;
     return [clock(es),
-      ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. He does nothing that turn, and then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
+      ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. For the rest of that turn nothing hurts him, and he makes no move. Then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
       ...(anger === 0 ? [] : [{ id: "anger", name: "Hits harder and harder", says: `Each time the clock resets, his hits deal ${anger} more damage.`, n: anger }]),
       ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `Cards on his list cost double. Play one, and it is off the list and the next clock reset gives ${STRUCK} more tokens.`, n: list.names.length }]),
       ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: "Each link takes 1 token from the next clock reset. Every hit on him breaks one, and a present breaks them all.", n: chain.links }])];

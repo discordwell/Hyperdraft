@@ -40,7 +40,7 @@ export function barOf(hp: number, maxHp: number, of = 1): { readonly hp: number;
 /** What becomes of the thing he has as its bar runs out. */
 export const DROPS: Readonly<Record<LastSeen["has"][number], string>> = { list: "Tears up the list", basket: "Drops the basket", chain: "Drops the chain" };
 /** What stands on him for the rest of the turn it happened in. */
-export const DROPPED: typeof DROPS = { list: "Tore up the list. No move this turn", basket: "Dropped the basket. No move this turn", chain: "Dropped the chain. No move this turn" };
+export const DROPPED: typeof DROPS = { list: "Tore up the list. You can hit him again next turn", basket: "Dropped the basket. You can hit him again next turn", chain: "Dropped the chain. You can hit him again next turn" };
 
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */

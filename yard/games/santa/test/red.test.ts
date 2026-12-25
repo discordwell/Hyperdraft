@@ -109,4 +109,14 @@ describe("the last house", () => {
     const next = enc(after(s, END)).enemies[0]!;
     expect([next.enemy !== him.enemy, next.hp]).toEqual([true, bar]);
   });
+
+  it("once his first bar is empty nothing hurts him, neither a card nor Faults, until your next turn", () => {
+    let s = structuredClone(into("krampus_list", ["fix", "fix", "fix", "fix", "fix"], [], "hard"));
+    const bar = enc(s).enemies[0]!.maxHp / 2;
+    enc(s).enemies[0]!.hp = bar + 1;
+    (enc(s).enemies[0]!.statuses as Record<string, number>)["bleeding"] = 5;
+    s = after(play(play(s, "fix"), "fix"), END);
+    expect(enc(s).enemies[0]!.hp).toBe(bar);
+    expect(enc(play(s, "fix")).enemies[0]!.hp).toBeLessThan(bar);
+  });
 });
