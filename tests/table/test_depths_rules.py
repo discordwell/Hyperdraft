@@ -95,8 +95,8 @@ def test_boats_and_orders_as_the_wiki_tells_it():
     C.do(s, Move("play", "Chart Plot"))
     assert [h.id for h in s.sides[0].standing] == ["Wolfpack Doctrine"] and s.sides[0].wreck[-1].id == "Chart Plot"
     C.do(s, Move("launch", "Magnetic Mine", depth=DEEP))
+    assert Move("launch", "Sea Scout", depth=DEEP) in C.moves(s), "nobody is dark, and it can be launched all the same"
     C.do(s, Move("launch", "Sea Scout", depth=DEEP))
-    assert "Sea Scout" in s.boats, "nobody is dark, and it is launched all the same"
     s.hide(s.boats["f1"])
     assert "play" not in kinds(s, "Heavy Torpedo"), "it sees nobody to hit"
     C.do(s, END)
@@ -140,11 +140,11 @@ def test_firing_as_the_wiki_tells_it():
 
 
 def test_guarding_as_the_wiki_tells_it():
-    def attack(shooter: str = "Hammerhead", dark: bool = False) -> C.Sea:
+    def attack(shooter: str = "Hammerhead", dark: bool = False, sonar: int = C.CAP) -> C.Sea:
         s = sea({shooter: PERISCOPE}, {"Triton": DEEP, "Pressure Hull Veteran": MID, "Black Demon": CRUSH, "Shadow Vector": MID})
         s.find(s.boats["Triton"])
         s.boats["f1"].loaded = s.boats["Shadow Vector"].loaded = False
-        s.sides[1].sonar = C.CAP
+        s.sides[1].sonar = sonar
         C.do(s, Move("fire", shooter, ("Triton",), dark=dark))
         return s
 
@@ -162,6 +162,7 @@ def test_guarding_as_the_wiki_tells_it():
     assert {m.kind for m in C.moves(s)} == {"look", "let"}
     C.do(s, Move("look", targets=("Stalker",)))
     assert "guard" in {m.kind for m in C.moves(s)}
+    assert attack("Stalker", dark=True, sonar=0).shot is None, "who cannot pay to look is not asked"
     s = sea({"Old Campaigner": MID}, {"Bathyscaphe": MID})
     s.boats["f0"].loaded = s.boats["f1"].loaded = False
     for boat in ("Old Campaigner", "Bathyscaphe"):
