@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { CardView, EncounterView } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { servesOf } from "../../src/encounter/serves.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { shown } from "../shared/stands.ts";
+import { assets, enc as fight, render, tagsWith } from "./helpers.ts";
+
+beforeAll(assets);
 
 const step = (key: string, accepts: readonly string[], filled = false) => ({ key, filled, goals: [{ goal: "symbols", accepts, count: 2 }] });
 const enc = (...beats: ReturnType<typeof step>[][]) => ({ beats: beats.map((steps) => ({ steps })), optional: null, drinking: { relief: { deadSpendsWild: false } } }) as unknown as EncounterView;
@@ -25,5 +31,17 @@ describe("what serves the case", () => {
     const of = (e: EncounterView) => servesOf(e, e.beats, [1, 2, 3], faceOf);
     expect([of(beside(false)).lit.has("book"), of(beside(true)).lit.has("book")]).toEqual([true, false]);
     expect([...of(beside(false)).up]).toEqual([1]);
+  });
+
+  it("is lit in the hand on the page, and nothing else is", () => {
+    // One step is open: with two nearly every card would stand, and none does.
+    const one = Object.values(noir.content.cases).find((c) => c.beats[0]!.steps.length === 1 && c.beats[0]!.steps[0]!.goals[0]!.goal === "symbols")!;
+    const { store } = shown(firstTurnState(noir, one.id, { cards: ["jab", "jab", "case_file", "sweet_talk", "duck"] })), { hand, beats } = fight(store);
+    const takes = beats[0]!.steps.flatMap((s) => s.goals.flatMap((g) => ("accepts" in g ? g.accepts : [])));
+    const serve = hand.filter((c) => c.symbols.some((x) => x === "wild" || takes.includes(x))).map((c) => String(c.uid));
+    expect(serve.length).toBeGreaterThan(0);
+    expect(serve.length).toBeLessThan(hand.length);
+    const markup = render(store);
+    expect(hand.map((c) => String(c.uid)).filter((uid) => tagsWith(markup, { "data-hand-uid": uid, "data-serves": "true" }).length > 0)).toEqual(serve);
   });
 });
