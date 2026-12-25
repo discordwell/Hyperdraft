@@ -20,7 +20,8 @@ import { cardsIn, moreLit, pilesIn, standsAt, standsIn, together } from "../src/
 import { kindOf, readOn } from "../src/wiki/lit-read.ts";
 import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
-import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
+import { textFactor } from "../src/theme/text.ts";
+import { ROOM, holeOf, railOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
 import { overShelf } from "../src/wiki/frame/Root.tsx";
@@ -267,6 +268,19 @@ describe("the page under the wiki", () => {
     expect(at.y + desk.h * at.k).toBeLessThanOrEqual(desk.h);
     expect(at.k).toBeGreaterThan(0.9);
     expect(desk.w * small.k).toBeCloseTo(104);
+  });
+
+  // Regression (a stranger on a phone, 2026-12-24): the names on the shelf stayed small at Largest, for the longest of them filled it.
+  it.each([["desk", { w: 1440, h: 900 }], ["phone", { w: 844, h: 390 }]] as const)("has a shelf as much wider as the words are larger, the page beside it and its hole in the middle, on a %s", (form, box) => {
+    const at = (text: string | null) => (vi.stubGlobal("document", { documentElement: { getAttribute: () => text } }), { rail: railOf(form), table: stoodBack("table", box, form), hole: stoodBack("rail", box, form) });
+    const [normal, largest] = [at(null), at("largest")];
+    vi.unstubAllGlobals();
+    expect([normal.rail, largest.rail / normal.rail]).toEqual([ROOM[form].rail, expect.closeTo(textFactor("largest"))]);
+    for (const { rail, table, hole } of [normal, largest]) {
+      const wide = box.w * hole.k;
+      expect([table.x >= rail, table.x + box.w * table.k <= box.w, Math.abs(hole.x - (rail - hole.x - wide)) < 0.01]).toEqual([true, true, true]);
+    }
+    expect(largest.hole.k).toBe(normal.hole.k);
   });
 
   const el = (x: number, y: number, w: number, h: number, isConnected = true) => ({ isConnected, getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }) }) as unknown as Element;

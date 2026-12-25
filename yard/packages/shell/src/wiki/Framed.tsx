@@ -5,8 +5,8 @@
 // The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
 // every game wiki."
 
-import { useCallback, useEffect } from "react";
-import { useForm } from "../app/box.ts";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useDesignBox, useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { later, useLater } from "../app/later.ts";
@@ -14,6 +14,7 @@ import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { GameClient, GameShape, WikiFrame } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import { closes } from "../ui/click.ts";
+import { useTextFactor } from "../ui/text-px.ts";
 import { ENTRIES } from "./entries.ts";
 import type { LitThing } from "./lit.ts";
 import { cardsIn, moreLit, readLit } from "./lit.ts";
@@ -48,6 +49,22 @@ function readPage(run: Under): readonly LitThing[] {
   return root === null ? [] : readLit(root, run.form, cardsIn(run.obs)).filter((t) => ENTRIES.now().it === null || hasPage(t.to));
 }
 
+/** Lights these, and tells whoever draws them, where they are others than before. */
+function light(all: readonly LitThing[]): void {
+  if (all === lit) return;
+  lit = all;
+  for (const l of [...told]) l();
+}
+
+/**
+ * The page has been laid out anew while the wiki stands over it, for another window or a larger text: each thing on it is lit
+ * where it stands now. `run`: as in `watchPage`.
+ * Regression (one game's lead, 2026-12-24): with the text made larger under the open wiki the light stayed where the things had stood.
+ */
+export function readAnew(run: Under | null): void {
+  if (run !== null) light(readPage(run));
+}
+
 /** So long after something on the page has changed it is read again, ms: what comes, comes in several pieces. */
 const AGAIN_MS = 150;
 /** What says that a thing came to the page, or that a thing on it leads somewhere now. */
@@ -63,10 +80,8 @@ export function watchPage(run: () => Under | null): () => void {
   let waits: ReturnType<typeof setTimeout> | null = null;
   const look = (): void => {
     waits = null;
-    const at = run(), all = at === null ? lit : moreLit(lit, readPage(at));
-    if (all === lit) return;
-    lit = all;
-    for (const l of [...told]) l();
+    const at = run();
+    if (at !== null) light(moreLit(lit, readPage(at)));
   };
   const seen = new MutationObserver(() => (waits ??= setTimeout(look, AGAIN_MS)));
   seen.observe(page, COMES);
@@ -98,10 +113,20 @@ export function FramedLayer(props: { readonly state: WikiState | null; readonly 
     return () => wiki.asksFirst(null);
   }, [run]);
   useEffect(() => (open ? watchPage(run) : undefined), [open, run]);
-  return props.state === null ? null : <Open state={props.state} dress={props.dress} />;
+  return props.state === null ? null : <Open state={props.state} dress={props.dress} run={run} />;
 }
 
-function Open(props: { readonly state: WikiState; readonly dress: Later<WikiFrame> }) {
+function Open(props: { readonly state: WikiState; readonly dress: Later<WikiFrame>; readonly run: () => Under | null }) {
+  const box = useDesignBox(), text = useTextFactor(), laid = useRef({ box, text });
+  useLayoutEffect(() => {
+    if (laid.current.box === box && laid.current.text === text) return;
+    laid.current = { box, text };
+    const look = (): void => readAnew(props.run());
+    look();
+    // What is measured before it is drawn, a card's words, may settle after.
+    const again = setTimeout(look, AGAIN_MS);
+    return () => clearTimeout(again);
+  }, [box, text]);
   const frame = useLater(FRAME), entries = useLater(ENTRIES), dress = useLater(props.dress);
   const parts = [FRAME, ENTRIES, props.dress];
   const want = (): void => parts.forEach((p) => void p.want());

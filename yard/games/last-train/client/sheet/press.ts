@@ -6,7 +6,7 @@ import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { TextPx } from "../text.ts";
 import { DRAWN_PX, triedFrom } from "../text.ts";
-import type { Laid, Place } from "./layout.ts";
+import type { Laid, Place, Way } from "./layout.ts";
 import { clamp, way } from "./layout.ts";
 
 /**
@@ -185,15 +185,57 @@ export function pictureBox(laid: Laid, id: string, open: boolean, kind: string):
 const DRAWN: Readonly<Record<string, { readonly half: number; readonly up: number }>> = { hard: { half: 45, up: 82 }, pickup: { half: 39, up: 65 }, unknown: { half: 42, up: 56 } };
 
 /**
+ * The sign that something is taken off her as she comes to a row (Sheet.tsx `Omen`): a plate in that row's own column, as
+ * high in it as it stands clear of every stop's picture, the flames of a hard fight and the names (`names`), and of the
+ * track where it can; its letters as large as the player has them where there is such a place for it so. `press`: what a
+ * finger is given round it, which lies under the stops' own presses.
+ */
+export function omenBox(laid: Laid, row: number, stops: readonly { readonly id: string; readonly kind: string }[], names: readonly Rect[], ways: readonly Pick<Way, "pts">[], tx: TextPx = DRAWN_PX): { readonly plate: Rect; readonly press: Rect; readonly px: number } {
+  const { u, rim, phone } = laid;
+  const mid = laid.rows[row]!;
+  const top = rim + (phone ? 3 : 5);
+  const pictures = stops.filter((s) => s.id !== laid.end).map(({ id, kind }) => {
+    const { x, y } = laid.at[id]!;
+    const { half, up } = kind === "hard" ? DRAWN["hard"]! : { half: 38, up: 66 };
+    return wider(4 * u)({ x: x - half * u, y: y - up * u, w: 2 * half * u, h: (up + 10) * u });
+  });
+  const things = [...pictures, ...names.map(wider(3))];
+  const track = ways.flatMap((x) => x.pts);
+  const laidAt = (px: number) => {
+    const [w, h] = [px * 3.3 + 11, px * 1.45 + (phone ? 4 : 8)];
+    // It leans off its column's middle by less than half its own width, so the row's line always hangs from it.
+    const lean = 4 * Math.floor((w / 2 - 5) / 4);
+    const [from, to] = [mid - lean - w / 2, mid + lean + w / 2];
+    const near = things.filter((r) => r.x < to && r.x + r.w > from);
+    const rails = track.filter(([x]) => x > from - 6 * u && x < to + 6 * u);
+    let best: { readonly plate: Rect; readonly hidden: number; readonly cost: number } | null = null;
+    // No place lower down is better once it costs more by its height alone.
+    for (let y = top; y <= laid.h - rim - h - 3 && 0.25 * (y - top) < (best?.cost ?? Infinity); y += 3)
+      for (let dx = -lean; dx <= lean; dx += 4) {
+        const plate = { x: mid + dx - w / 2, y, w, h };
+        const hidden = near.reduce((n, q) => n + shared(plate, q), 0);
+        const on = rails.filter(([a, b]) => a > plate.x - 6 * u && a < plate.x + w + 6 * u && b > y - 7 * u && b < y + h + 7 * u).length;
+        const cost = 50 * hidden + 6 * on + 0.6 * Math.abs(dx) + 0.25 * (y - top);
+        if (best === null || cost < best.cost) best = { plate, hidden, cost };
+      }
+    return { px, plate: best!.plate, clear: best!.hidden === 0 };
+  };
+  const tries = triedFrom([phone ? 13 : Math.max(15, 22 * (laid.w / 1696))], tx).map(laidAt);
+  const { px, plate } = tries.find((t) => t.clear) ?? tries.at(-1)!;
+  const [w, h] = phone ? [Math.max(plate.w, PHONE.tap), Math.max(plate.h, PHONE.tap)] : [plate.w, plate.h];
+  return { plate, px, press: { x: clamp(plate.x + (plate.w - w) / 2, 0, laid.w - w), y: clamp(plate.y + (plate.h - h) / 2, 0, laid.h - h), w, h } };
+}
+
+/**
  * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
- * the last rows' stops leave it, and as high as `said` letters and a line under them come to there; its words as large as
+ * the last rows' stops and what else is there (`kept`) leave it, and as high as `said` letters and a line under them come to there; its words as large as
  * the player has them where they lie on no stop so.
  */
-export function askedBox(laid: Laid, said: number, tx: TextPx = DRAWN_PX): Rect & { readonly px: number } {
+export function askedBox(laid: Laid, said: number, tx: TextPx = DRAWN_PX, kept: readonly Rect[] = []): Rect & { readonly px: number } {
   const { phone, rim } = laid;
   const [drawn, most, least] = phone ? [12, 210, 130] : [16, 330, 200];
   const x = rim + (phone ? 6 : 12);
-  const stops = Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id));
+  const stops = [...Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id)), ...kept];
   const boxed = (px: number) => {
     const high = (w: number): number => (Math.ceil((said * px * 0.6) / (w - 24)) + 1) * px * 1.25 + 11;
     const on = (w: number): boolean => stops.some((q) => shared(q, { x, y: x, w, h: high(w) }) > 0);

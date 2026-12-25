@@ -13,7 +13,7 @@ import type { Measured } from "./drawing.ts";
 import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { StageTokens } from "./light.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
-import { lyingAt } from "./lying.ts";
+import { cutOf, lyingAt } from "./lying.ts";
 import { backdropSource, underBackdrop } from "./place.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 
@@ -36,6 +36,10 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   else if (tokens.keyline !== null && f.bare !== true) parts.push(outline(tokens.keyline));
   return parts.length === 0 ? undefined : parts.join(" ");
 }
+
+/** A picture but for what is inside an outline of its own shares. */
+const allBut = (hole: readonly (readonly [x: number, y: number])[]): string =>
+  `polygon(evenodd, -50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, ${[...hole, hole[0]!].map(([x, y]) => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`).join(", ")}, -50% -50%)`;
 
 /** Where a drawing's ink stands in its canvas, in the canvas's px (drawing.ts `measure`). */
 export type Ink = Pick<Measured, "top" | "bottom" | "feetX" | "width" | "height">;
@@ -113,7 +117,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
   const lain = f.lies === undefined ? null : lyingAt({ ...f.lies, over: 1 }, side, { h: at.height, x: 0, y: 0 }).shadow;
   const lies = f.turned === true ? ` rotate(${side * TURNED.lean}rad)` : "";
-  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${(picture === null ? small !== null && about(poses[0] ?? "idle") : about(rest)) ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens), ...(f.lies?.cut === undefined ? {} : { clipPath: `inset(${f.lies.cut * 100}% 0 0 0)` }) };
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${(picture === null ? small !== null && about(poses[0] ?? "idle") : about(rest)) ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens), ...(f.lies?.cut === undefined || picture === null ? {} : { clipPath: allBut(cutOf(f.lies.cut, about(rest) === (f.faces === "left") ? 1 : -1)) }) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>
