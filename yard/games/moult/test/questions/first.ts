@@ -450,10 +450,10 @@ export const PROOFS: Proofs = {
     expect([won, beaten[0], beaten[1]! > 28 && beaten[1]! < eco.maxHp]).toEqual([[eco.healAfterCase.regular, 0], eco.maxHp, true]);
     expect(Object.values(enemies).filter((e) => e.role === "regular" && e.acts.length > 0 && e.hp > 1 && (e.hardBaseHp ?? e.hp) <= e.hp && e.hp !== 400).map((e) => e.id)).toEqual([]);
     expect(both.map((hard) => deck(run(hard ? "hard" : "regular")).includes("grit_in"))).toEqual([false, true]);
-    // Once more from one stop of the third act on, and twice more from another, Loy once; not before, and not in the second.
+    // Once more from one stop of the third act on, and twice more from another, and Loy more than that; not before, and not in the second.
     const hits = (room: string, stop?: number): number => sum(page(fight(room, "", stop === undefined ? {} : { hard: true, stop })).enemies[0]!.intent!.parts.map((x) => (x.part === "hit" ? x.hits : 0))), [once, twice] = HITS_MORE.from;
     expect([undefined, once - 1, once, twice - 1, twice].map((stop) => hits("a3_seam", stop))).toEqual([1, 1, 2, 2, 3]);
-    expect([hits("a2_men", twice) - hits("a2_men"), hits("a3_loy_you", 15) - hits("a3_loy_you")]).toEqual([0, 1]);
+    expect([hits("a2_men", twice) - hits("a2_men"), hits("a3_loy_you", 15) - hits("a3_loy_you")]).toEqual([0, HITS_MORE.loy - 1]);
     expect(await Promise.all(both.map(async (hard) => depths(await onPage(opens("a1_trapjaw", FULL, { hard })), "endTurn")))).toEqual([[1], [0]]);
   }],
   // ---- cards of 2026-12-24 ----------------------------------------------------------------------------------------------------------
