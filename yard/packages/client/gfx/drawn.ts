@@ -4,6 +4,7 @@
 //
 //   node packages/client/gfx/drawn.ts <frames.jsonl>... [--dir <build>] [--port 9782]
 
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Page } from "@playwright/test";
