@@ -138,6 +138,22 @@ describe("the pictures that come next", () => {
     await Promise.all([looks(1), skips, a.first(() => ["elsewhere"])]);
   });
 
+  // Regression (measured on the owner's line, 2026-12-24): the picture of the story's third page was let go as he went on to
+  // the second, whose own was still on its way, and was fetched twice.
+  it("of the story are not let go while the page waits for the one before them, and are for anything else", async () => {
+    const l = line(), a = new Ahead(l.deps);
+    a.next(() => ["lift", "road", "hero"]);
+    void a.first(() => ["lift", "road"]);
+    await looks(QUIET_LOOKS);
+    l.page(["lift"]);
+    await looks(5);
+    expect([l.asked, l.letGo]).toEqual([["lift", "road"], []]);
+    // A part of the script, or a picture of the page he has skipped to.
+    l.page(["lift", "bus"]);
+    await looks(1);
+    expect(l.letGo).toEqual(["road"]);
+  });
+
   it("follow the run: a new order counts from the next picture", async () => {
     const l = line();
     const a = new Ahead(l.deps);

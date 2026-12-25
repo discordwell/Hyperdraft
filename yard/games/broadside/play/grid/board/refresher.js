@@ -28,12 +28,12 @@ export function refresher(table, lessons, leave) {
     const l = lessons[i], mine = ++run, next = i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], say = (text, more = [], tone) => box.say(`${i + 1} of ${lessons.length}`, l.over, text, more.length && next[0] === 'Done' ? more : [...more, skip], tone)
     /** After every order, every End turn and every Undo. */
     async function changed(shown) {
-      const s = table.state, ended = s.turn - l.state.turn; if (!ended) return say(given(l, s) ? l.then[0] : typeof l.asks === 'function' ? l.asks(s) : l.asks)
-      if (ended < l.then.length) return say(l.then[ended])
+      const s = table.state, ended = s.turn - l.state.turn, then = (n) => (typeof l.then[n] === 'function' ? l.then[n](table.root.classList.contains('phone')) : l.then[n]); if (!ended) return say(given(l, s) ? then(0) : typeof l.asks === 'function' ? l.asks(s) : l.asks)
+      if (ended < l.then.length) return say(then(ended))
       await shown; if (mine !== run) return
       if (l.good(s, l.state)) say(l.answer, [next], 'good'); else say(l.wrong, [['Again', () => ask(i), 'on'], [next[0], next[1]]], 'bad')
     }
-    const by = { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }; if (mine > 1) table.follows(l.state, by); else table.begin(l.state, undefined, by); changed(); if (mine > 1) box.comes()
+    const by = { only: (k) => opens(l, table.state, k), changed, his: () => 'his:', shields: l.shields ?? null }; if (mine > 1) table.follows(l.state, by); else table.begin(l.state, undefined, by); changed(); if (mine > 1) box.comes()
   }
   ask(0)
 }

@@ -12,10 +12,12 @@ import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { holding } from "./shared/app/spare.ts";
 import { Store } from "./shared/app/store.ts";
+import { ahead } from "./shared/assets/ahead.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
+import { tellOfManifest } from "../../shell/src/app/home-screen.ts";
 import { followAddress } from "../../shell/src/wiki/address.ts";
 import { followActs } from "./shared/wiki/reached.ts";
 import { wiki } from "./shared/wiki/store.ts";
@@ -40,7 +42,7 @@ export async function start(root: Root, script: string, pressed: () => { readonl
   }
   const storage = browserStore();
   // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting; sent
-  // nowhere, the browser still keeps its history (session/records.ts `runlogAt`, `recordsRuns`).
+  // nowhere, he may still keep a run in his browser (session/records.ts `runlogAt`, `recordsRuns`).
   const runlogUrl = runlogAt();
   const runlog = !recordsRuns(params)
     ? null
@@ -139,5 +141,6 @@ export async function start(root: Root, script: string, pressed: () => { readonl
   // The page stands, and nothing on it moves yet.
   holding(sound.wait());
   installFetchAhead(store);
+  void ahead.settled().then(() => tellOfManifest());
   if (newest !== null) looksAhead(store, newest, window, document);
 }

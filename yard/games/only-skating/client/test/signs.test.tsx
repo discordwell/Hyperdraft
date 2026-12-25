@@ -96,6 +96,13 @@ describe("the picture of a card in the hand", () => {
     const arrived = Object.keys(JSON.parse(readFileSync(new URL("../../../../../art-runs/yard-only-skating/arrived.json", import.meta.url), "utf8")) as object);
     expect(arrived.map((k) => k.replace("card.", "")).filter((k) => k in UNTIL_PAINTED), "take these out of UNTIL_PAINTED (middles.ts), and give each a line of its own in MIDDLES").toEqual([]);
   });
+  // Regression (2026-12-24, all cards side by side): over four lines of words a card shows 84 hundredths of its picture's height,
+  // and Easy Come and Push lost the top of her head, which begins 4 hundredths down in both.
+  it("cuts no head that is at the top of its picture, and none at the foot of one she is upside down in", () => {
+    const top = (k: string): number => client.art.middle!(`card/${k}`)![1] * (1 - 0.84);
+    for (const k of ["easy_come", "push", "nosebone", "blur"]) expect(top(k), k).toBeLessThan(0.04);
+    for (const k of ["backspin", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
+  });
   // The middle of a picture is said once (middles.ts), and every place that shows a card asks it there.
   it("lies by the card's own middle, and on one half under the next by the middle of what is in sight", () => {
     for (const { k, view } of cards) {

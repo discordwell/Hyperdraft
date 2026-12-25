@@ -1213,7 +1213,7 @@ describe("the beats", () => {
     // One Block takes whole is shorter, and never no stop at all.
     expect(hit(9, "medium", undefined, 9).gap - 220).toBe(80);
     // A blow that fells holds for its stop alone: the fall runs on under the next deed.
-    const fells = (f: "foe" | "last" | "augie") => hit(6, "medium", { fells: f, nth: 0, of: 1 }).gap;
+    const fells = (f: "foe" | "last" | "augie") => hit(6, "medium", { fells: f, by: "you", nth: 0, of: 1 }).gap;
     expect([fells("foe"), fells("last"), fells("augie")]).toEqual([120, 200, 220]);
   });
 
@@ -1226,7 +1226,7 @@ describe("the beats", () => {
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {
-    const row = Array.from({ length: 7 }, (_, nth) => eventTiming({ e: "hit", target: { unit: "player" }, amount: 6, absorbed: 0 } as never, { ...inAct("medium"), blow: { fells: null, nth, of: 7 } }).gap);
+    const row = Array.from({ length: 7 }, (_, nth) => eventTiming({ e: "hit", target: { unit: "player" }, amount: 6, absorbed: 0 } as never, { ...inAct("medium"), blow: { fells: null, by: "actor", nth, of: 7 } }).gap);
     expect(row[0]).toBe(300);
     expect(row[1]).toBeCloseTo(255, 5);
     expect(row[5]).toBe(150);
