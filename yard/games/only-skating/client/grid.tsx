@@ -971,7 +971,7 @@ function LeftTag(props: SignOf & { readonly shade: Shade; readonly x: number; re
 }
 
 /** Whether a place's own sign has something to say at its stop: at Attendants on Hard the price tag is all there is. */
-const hasOwn = (key: string, hard: boolean): boolean => ((sign) => sign === null || sign.figure.priced === undefined || sign.figure.n !== null || sign.figure.marks.length > 0 || sign.pays.length > 0)(spotSign(key, hard));
+const hasOwn = (key: string, hard: boolean): boolean => ((sign) => sign === null || sign.figure.priced === undefined || sign.figure.n !== undefined || sign.figure.marks.length > 0 || sign.pays.length > 0)(spotSign(key, hard));
 
 /** The price tag of a room of Act 3 (mechanics/line/priced.ts) at the shoulder of whoever stands there, as its fight's sign has it: the kind that costs nothing there, or so much health. */
 function PricesTag(props: SignOf & { readonly shade: Shade; readonly x: number; readonly y: number; readonly px: number }) {
