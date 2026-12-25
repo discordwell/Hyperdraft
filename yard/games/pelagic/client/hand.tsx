@@ -138,7 +138,7 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean,
 }
 
 /** Every play of a card that the legal list holds. */
-export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly ActionKey[] => legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && (a.card as number) === uid ? [l.key] : []; });
+const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly ActionKey[] => legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && (a.card as number) === uid ? [l.key] : []; });
 
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
@@ -428,14 +428,14 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrow faces of a full hand have the two prices of a Young one one under the other, as on a phone: side by side they ran into its numbers (2026-12-23, test/faces.browser.ts). */
+/** The narrow faces of a full hand have the two prices of a Young one one under the other, as on a phone: side by side they ran into its numbers (2026-12-23). */
 export const NARROW_PRICES = ':is([data-hand-card], [data-drag-ghost]) [data-cost]:is([data-rows="2"], [data-rows="3"]) { flex-direction: column; align-items: center !important; gap: 1px !important; }';
 
 /** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours and their plus beside them (seven cards), the narrowest that has it with smaller marks (eight), and the narrowest whose longest names need no more than the shell's last step drawn closer (nine). */
 const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [100, 80, 70, 66, 58, 53];
 /**
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
- * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
+ * marks ran into a follower's numbers (2026-12-23). The marks are smaller there, and a second
  * price is left to the card read whole: from seven cards on Giant Squid's, whose first has two rows, from eight on any.
  * A name too long for the shell's last two steps is drawn closer together there, as its narrow face of a desk does.
  * Regression (the lead's look at a hand of eight, 2026-12-23): the shell leaves out a name that fits at no step, and The
@@ -479,13 +479,13 @@ export function Backs(props: { readonly n: number; readonly going?: number; read
 }
 
 /** A card's large face on a phone: a printed card's proportions, as tall as the water and the hand leave it. */
-export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w: number; readonly h: number } {
+function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w: number; readonly h: number } {
   const h = Math.min(232, l.stage.h - 12);
   return { w: Math.round(h * 0.71), h };
 }
 
 /** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a follower, which stands in an empty place, and a card that names one of hers or such a place, over the hunt; for one that may do both, between the two. */
-export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "kind" | "aims" | "aboard" | "full" | "places"> | null): number {
+function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "kind" | "aims" | "aboard" | "full" | "places"> | null): number {
   if (view === null || ((view.kind !== "follower" || lesson.on) && view.aims.followers.length + view.aims.places.length + view.aboard.length + view.full.length + view.places.length === 0)) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }

@@ -9,6 +9,7 @@ import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
+import { BESIDE2 } from "../content/act2.ts";
 import { BAILIFF_OF } from "../content/gods.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
@@ -19,7 +20,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
-import { keepsBonus, spotSays } from "../mechanics/line/spots.ts";
+import { keepsBonus, rowOf, spotSays } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
@@ -250,6 +251,7 @@ function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
   const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
+  if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones step in as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
   return [...said, ...its.kinds.map((k) => sentences(ruleOf.get(`line.spot-${k}`)!)[0]!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
@@ -316,7 +318,6 @@ const signs: readonly SignEntry[] = [
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
   { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
-  { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
   { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
   { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },

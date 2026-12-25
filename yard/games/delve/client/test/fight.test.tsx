@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H, TOLD_NAME_H, phoneFightLayout } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
-import { pinnedOf } from "../skin.tsx";
+import { pinnedOf } from "../pins.ts";
 import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -239,11 +239,12 @@ describe("the forecast over each block", () => {
 });
 
 /** A turn's spots: a one-wide card 1 lays on blocks 0 to 3 but 2 (frozen); a two-wide card 2 lays on 0 to 2. */
-const turnOf = (): Pick<CourseTurn, "spots" | "moves" | "widths"> => {
+const turnOf = (): Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing"> => {
   const spot = (uid: number, at: number, why: string | null): Spot => (why === null ? { key: KEY.lay(uid, at) } : { why });
   return {
     widths: { 1: 1, 2: 2 },
     moves: {},
+    onThing: {},
     spots: {
       1: [spot(1, 0, null), spot(1, 1, null), spot(1, 2, "block 3 is frozen"), spot(1, 3, null)],
       2: [spot(2, 0, null), spot(2, 1, null), spot(2, 2, null), spot(2, 3, "Mattock does not fit there")],
@@ -1151,7 +1152,7 @@ describe("a drop and a key", () => {
   it("lays a card dropped on a block that takes it, on the nearest where that one refuses, says why where none takes it, and does nothing away from them (M31, M50)", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
-    const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
+    const none = { widths: { 1: 1 }, moves: {}, onThing: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
     let turn = turnOf() as CourseTurn;
     const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
     const held = (over: string | null) => ({ uid: 1, over });

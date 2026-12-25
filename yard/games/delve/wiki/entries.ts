@@ -18,7 +18,7 @@ import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { stops } from "./events.ts";
 import { HOW } from "./hints.ts";
 import { RUN_PAGES } from "./run.ts";
-import { T, reading } from "./terms.ts";
+import { GONE, T, reading } from "./terms.ts";
 
 const { cards, relics } = game.content;
 
@@ -45,7 +45,6 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
   [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
   [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
-  [T.kinds]: "Five sorts of cards that [c:delve_kit] counts. The more different ones you have in the row, the better.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -87,7 +86,7 @@ const FIRST: readonly string[] = [T.work, T.block, T.front, T.guard, T.wall, T.s
 
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
   { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.firstHand, T.tier, T.spike, T.rime] },
-  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light, T.kinds] },
+  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light] },
   { id: "fighting", name: "Foes and hits", words: [T.front, T.guard, "cracks", "exposed", "shaken", "rise", T.statuses, T.batter, T.reach, T.behind, T.snap] },
   { id: "the-dark", name: "The dark", words: [T.dark, T.night, "ravenous", T.shy] },
   { id: "digging", name: "Digging and noise", words: [T.dig, T.face, T.seam, T.ore, T.metal, T.loose, T.beyond, T.struck, T.noise, T.ring, T.mark, T.arrival, T.level] },
@@ -153,7 +152,7 @@ function does(card: string): readonly string[] {
     blinds: makes("shaken"),
     undermines: makes("exposed"),
     "harder hits": makes("rise"),
-    "raises cards": says(/^(tier\w*|edgeTier|liftEdges|edgesKeep|forgeFree|climb|statusLifts)$/),
+    "raises cards": says(/^(tier\w*|edgeTier|rework|marks|forgeFree|climb|statusLifts)$/),
     "works twice": says(/^(twice|again|fireHand|repeat|countDouble)$/),
     "more cards": says(/^(drawNext|keep|returnNext|edgesFromHand)$/),
     "more room": says(/^(widen|acrossGap)$/) || c.kind === "stands" && c.beside === true,
@@ -179,7 +178,7 @@ const STUFF: readonly { readonly of: string; readonly makes: string; readonly us
 ];
 const SIDES = STUFF.map((s) => ({ ...s, made: makers(s.of), read: readers(s.of) }));
 
-const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)];
+const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)].filter((to) => !GONE.has(to));
 const KIND_OF: ReadonlyMap<Address, string> = new Map(Object.keys(cards).map((id) => [`c:${id}`, groupOf(id)]));
 /** The first five that fit, each thing's own list beginning after itself, so that not every page names the same five; its own kind of deck first. */
 function five(to: Address, fits: (x: Address) => boolean): readonly Address[] {
@@ -210,13 +209,13 @@ const TOLD_AS_STOP: readonly (readonly [Address, Address])[] = RUN_PAGES.flatMap
 const SHOWS: Readonly<Record<string, Address>> = {
   rise: "c:delve_peg", cracks: "c:delve_wedge", exposed: "c:delve_adze", shaken: "c:delve_dazzle", block: "c:delve_prop",
   width: "c:delve_mattock", level: "c:delve_hone", next: "c:delve_chisel", activate: "c:delve_edgeonedge", stands: "c:delve_wall",
-  tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_wind",
+  tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_brace",
   batter: "e:delve_ringstone", snap: "e:delve_wolf", reach: "e:delve_pebble", shy: "e:delve_wolf", rime: "e:delve_thaw",
   seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_motherlode", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
-  "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "in-your-first-hand": "c:delve_commission", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
-  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",
-  "night-thing": "c:delve_pail", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
+  "to-the-right": "c:delve_cairn", "used-up": "c:delve_cavein", "in-your-first-hand": "c:delve_commission", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
+  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", statuses: "r:delve_box", "thrown-down": "c:delve_topple",
+  "night-thing": "e:delve_wolf", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
 };
 
 /** The ground of each act's fights. */
@@ -269,6 +268,9 @@ export const entries: OwnEntries = {
   does,
   goes,
   unhidden,
-  without: Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
+  without: {
+    ...Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
+    ...Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
+  },
   questionsOn: Object.fromEntries(TOLD_AS_STOP),
 };

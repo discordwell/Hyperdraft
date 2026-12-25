@@ -149,11 +149,11 @@ export const SPOTS = {
   // The road ending in the air, a lorry hanging off it.
   flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: .395, y: .24, size: .6 }, near: { x: .355, y: .374, size: .66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
-  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: ["eyes"] },
+  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: [...Object.keys(TIPPED), "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: [...Object.keys(TIPPED), "dips", "heat"] },
 
   // The same highway on another day, and nothing across it but a plank over an oil drum.
   "camp-plank": { in: "no-mans-land", set: "camp", fights: ["a2-plank"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.54, y: 0.736 }, { x: 0.712, y: 0.736 }], keeps: true, lit: [0.54, 0.712], sign: null, moves: ["plank", "plank2"] },
@@ -161,7 +161,7 @@ export const SPOTS = {
   // ---- Act 3, the Deep End.
 
   // A museum of plinths, one of them with a rope round nothing.
-  plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], lit: [0.592, 0.867], sign: { x: 0.403, y: 0.57 }, near: { x: 0.408, y: 0.57, size: 0.7 }, moves: ["case"] },
+  plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], lit: [0.592, 0.867], sign: { x: 0.403, y: 0.57 }, near: { x: 0.408, y: 0.57, size: 0.7 }, moves: ["case", "kept"] },
   // Lights off, and one spot on a bag a long way away.
   "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .402, y: .428, size: .72 }, near: { x: .418, y: .43, size: .54 }, moves: ["bag"] },
   // A cart with a painted sea on it, in an emptied pool.
@@ -197,7 +197,7 @@ export const SPOTS = {
   // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
   pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.87, y: 0.71 }], sign: null, moves: ["marks", "sand1", "sand2"] },
   // The same pool with four pieces of the park hung over it: each comes loose, comes down on her, and stands there from then on.
-  hung: { in: "deep-end", fights: ["a3-collection"], rides: "the coping, under his collection", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["loose-spin", "fall-spin", "loose-grind", "fall-grind", "loose-hands", "fall-hands", "loose-flip", "fall-flip", "hauls"] },
+  hung: { in: "deep-end", fights: ["a3-collection"], rides: "the coping, under his collection", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["loose-spin", "fall-spin", "loose-grind", "fall-grind", "loose-hands", "fall-hands", "loose-flip", "fall-flip", "hauls", "aside"] },
   // The same pool, and there is more of it: its wall goes down in steps, and his cart hangs over her.
   deep: { in: "deep-end", fights: ["a3-deep"], rides: "the coping of one step after another", hour: "sand-dust", lit: [0.86], hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["deep", "cart", "boom"] },
 } as const satisfies Readonly<Record<string, Spot>>;

@@ -435,8 +435,11 @@ const cardsTo = (mine: At["mine"], r: Knocks): number => Math.ceil((due(mine, r)
 
 /** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up, if anything is there. With no card left to draw it said 36, and 30 came. */
 function stillTakes(a: At): number {
-  const { window, unseen } = a.es.enc.piles;
-  return shows(a.e) === "climbs" && (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0) ? 1 : 0;
+  if (shows(a.e) !== "climbs") return 0;
+  const { window, unseen } = a.es.enc.piles, { last } = a.s.beasts;
+  // And before that the last card she plays this turn: 21 was said, and 24 came (2026-12-25).
+  const robbed = yourTurn(a.es) && last !== null && !isFavor(a.es.run, last) ? 1 : 0;
+  return robbed + (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0 ? 1 : 0);
 }
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {

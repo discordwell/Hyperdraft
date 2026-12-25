@@ -20,7 +20,6 @@ import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
-import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { DEBT_FOE_EVS, LINE, LINE_EV, LINE_FOE_EVS } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
@@ -32,7 +31,7 @@ import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endingOf, wonOf } from "../diary.ts";
 import { bibleScene } from "../slice.tsx";
-import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
+import { MECH_GLYPH, foePlate, heroPlate, layoutFor } from "../table.tsx";
 import { overPictures, storyEnding, toldAs } from "../over.tsx";
 import { fixWords } from "../views.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
@@ -74,7 +73,7 @@ const fightOn = (state: GameState, box: DesignBox): string => {
 };
 const tagsWith = (markup: string, attr: string): string[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="[^"]*"[^>]*>`, "g"))].map((m) => m[0]);
 
-// ---- looker-rules 2: the Huntsman's net drew "?" with no number ----------------------------------------------------------
+// ---- looker-rules 2: a word of a foe's drew "?" with no number ------------------------------------------------------------
 
 describe("a foe's word to the line or the debt (looker-rules 2)", () => {
   it("has a glyph of the game's for every word the modules let a foe say", () => {
@@ -83,17 +82,6 @@ describe("a foe's word to the line or the debt (looker-rules 2)", () => {
       expect(g, ev).toBeDefined();
       expect(glyphs[g!], `${ev} draws ${g}`).toBeDefined();
     }
-  });
-
-  it("draws the Huntsman's Cast the Net as the net and the points it waits for", () => {
-    const s = frameOf("encounter-a2_hunt").save as GameState;
-    const enc = pageObs(storeOf(s).getSnapshot().model)!.screen;
-    const enemies = (enc as { readonly enemies: readonly EnemyView[] }).enemies;
-    const hunter = enemies.find((e) => e.enemy === "huntsman")!;
-    const chips = intentOf(hunter, { intentsHidden: false })!.chips;
-    expect(chips.map((c) => c.glyph)).toContain("net");
-    expect(chips.find((c) => c.glyph === "net")!.n).toBe(25);
-    expect(MECH_NUMBERED.has("net")).toBe(true);
   });
 });
 

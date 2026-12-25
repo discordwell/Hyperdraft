@@ -265,7 +265,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...props.style }}
     >
-      <Card face={props.raised.face} w={props.w} h={props.h} zone="raised" />
+      <Card face={props.raised.face} among={[props.raised.face]} w={props.w} h={props.h} zone="raised" />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>

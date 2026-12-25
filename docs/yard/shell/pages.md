@@ -245,6 +245,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- Where what it draws reaches over a card's words, `clear(face, w, h, at, reads)` in the skin's `card` keeps them off it: `[left,
+  right, foot]`, in px beside the card's own margin, and undefined where nothing does. `<Card wordsClear>` says the same for one card.
 - On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
   what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
@@ -434,6 +436,26 @@ lit, and made once the script stands. The title's letters and the script are ask
 starts once the title is on the screen. Its words wait for their own face, three seconds at most, unless the `FontFace` says
 another `display`. A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
+Somebody new reads the opening story before the script too (`node/early-story.ts`, `src/app/early-story.ts`). The build draws its
+pages as it draws the title, and writes them into a file of their own, 16 to 65 KB, which the title asks for with the first page's
+pictures. On a slow line both come before the script, and the script's files behind them a few at a time, so that a page he goes
+on to has the line first. A press on REGULAR or HARD goes to the first page once its pictures can be painted, or after five seconds
+with their small copies. SKIP and the last CONTINUE lead into the run and wait for the script, their button filling. The script takes
+the story over on the page he is on, and nothing on it moves.
+
+- A game does nothing for it. Its story waits for the script as before where a page of it cannot be drawn in Node, is another in
+  another run, shows other pictures at another size, or is laid out by what its lines measure: the build says which in one line.
+  So `Intro.draw` counts from `box`, never from the window, the run or a measured word.
+- It is drawn at the sizes most windows give and read between them. What a page lays out in steps (a whole number of px, a size
+  tried until its words fit) may then lie some px elsewhere than on the script's page. There the page before the script stays on
+  the glass until he goes on, so he sees nothing jump. It stays too where a game's own page does something as it comes up (its
+  figures act): what he has read once does not begin again.
+- No hook runs in Node. What one puts on the page's root, as a game's own times, is not there before the script: a story's page
+  carries what it counts by itself. A picture that acts is drawn there whole, as it ends (`typeof document === "undefined"`).
+- It is told to nobody who has begun a run, has a save, or has chosen another speed or livelier moves.
+- `YARD_GAME=<id> node_modules/.bin/playwright test -c gfx/playwright.config.ts input/story` (in `packages/shell`, on a finished
+  build) compares each page before and after the script comes, to the pixel, by mouse and by finger in both engines.
+
 ## Pictures
 
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
@@ -460,6 +482,22 @@ another `display`. A game does nothing for all this. It loses it where its title
   off it a game names in `needs(page, obs)`: [turns.md](turns.md), "A page comes whole".
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
   says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
+
+## What holds a page still
+
+A graphics card can hold a page for seconds, and no machine here has one. On the owner's Mac no picture came for 2.3 seconds
+after the press on HARD (2026-12-25). The shell does its part by itself; a game that paints on its own has to mind the first.
+
+- Pixels read back from a canvas: `getImageData`, or a canvas drawn into another that is read. The page waits until the card has
+  done all it was given. A canvas made with `getContext("2d", { willReadFrequently: true })` is painted in the page's own memory
+  and waits for nothing (`keepPainted(canvas, paint, true)`).
+- A page painted for the first time. The browser makes a small program for each way a thing is painted, some forty for a fight's
+  page, and paints nothing else meanwhile. Under a story that covers it the page comes strip by strip (`src/app/Under.tsx`).
+- The first audio context. Chrome asks the machine for its sound then. The shell has it asked before the first press (`src/audio/awake.ts`).
+
+To see it here, start Chromium with `--enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`, so
+that it paints as with a card, and write down the time between two animation frames after a press. A trace with `gpu` and
+`devtools.timeline` in it names the call that waits.
 
 ## Looking at a page
 

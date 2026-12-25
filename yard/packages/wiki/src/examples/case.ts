@@ -214,7 +214,7 @@ export const partsInOrder: RunExample = {
  * firings are never lost): two Jabs leave the Pickpocket at 6, Flurry's first two hits put him down, and its last two
  * hit the Mugger.
  */
-export const hitsMoveOn: RunExample = {
+const hitsMoveOn: RunExample = {
   kind: "run",
   id: "hits-move-on",
   title: "Hits that move on to the next enemy",

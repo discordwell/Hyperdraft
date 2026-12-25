@@ -158,7 +158,8 @@ describe("rules 166-168: a card's marks on the screen are its marks in play", ()
       const relics = state.run.relics.map(String);
       for (const [i, h] of enc(state).piles.hand.entries()) {
         const shown = v.hand[i]!;
-        const wantMiss = h.miss !== true ? null : relics.includes("iron_liver") ? "paid" : "misses";
+        const loud = enc(state).piles.habits.some((u) => state.run.deck[u]!.card === "drunk_and_disorderly");
+        const wantMiss = h.miss !== true ? null : relics.includes("iron_liver") ? "paid" : loud ? "sweeps" : "misses";
         if (shown.miss !== wantMiss) bad.push(`${where}: ${shown.name} shown miss ${shown.miss}, marked ${h.miss === true}`);
         // A card with no symbols of its own (Loaf of Bread) has none to show dead.
         const def = noir.content.cards[shown.card]!;

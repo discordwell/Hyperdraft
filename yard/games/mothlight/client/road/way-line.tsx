@@ -15,13 +15,13 @@ import type { WayView } from "./view.ts";
 type Stop = { readonly kind: string; readonly act: number; readonly lit: boolean };
 
 /** How the line hangs on a desk's page and on a phone's: its height at the shores and at its lowest, a lamp's side and a beacon's, the most and the least between two, and where the first one hangs. */
-export const DESK = { ends: 10, low: 74, lamp: 46, beacon: 64, apart: 74, least: 40, first: 54, high: 170 };
-export const PHONE = { ends: 4, low: 22, lamp: 25, beacon: 34, apart: 40, least: 17, first: 26, high: 60 };
+const DESK = { ends: 10, low: 74, lamp: 46, beacon: 64, apart: 74, least: 40, first: 54, high: 170 };
+const PHONE = { ends: 4, low: 22, lamp: 25, beacon: 34, apart: 40, least: 17, first: 26, high: 60 };
 /** Threads are as long as they were at hand, in shares of a lamp. */
 const THREADS = [0.1, 0.34, 0.02, 0.22, 0.44, 0.14, 0.3, 0.06];
 
 /** Every lamp's place: the stops passed, then the dark ones past them, in px of a line `wide` across. */
-export function hang(n: number, wide: number, form: typeof DESK): { readonly stops: readonly { readonly x: number; readonly y: number; readonly thread: number }[]; readonly past: readonly { readonly x: number; readonly y: number; readonly thread: number }[] } {
+function hang(n: number, wide: number, form: typeof DESK): { readonly stops: readonly { readonly x: number; readonly y: number; readonly thread: number }[]; readonly past: readonly { readonly x: number; readonly y: number; readonly thread: number }[] } {
   const step = Math.min(form.apart, Math.max(form.least, (wide - 2 * form.first) / Math.max(1, n - 1)));
   const at = (i: number) => { const x = form.first + i * step, u = (2 * x) / wide - 1; return { x, y: form.low - (form.low - form.ends) * u * u, thread: THREADS[i % THREADS.length]! * form.lamp }; };
   const all = Array.from({ length: Math.max(n, 1 + Math.floor((wide - 2 * form.first) / step)) }, (_, i) => at(i));

@@ -5,6 +5,9 @@
 import { describe, expect, it } from "vitest";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
+import { game } from "../../content/index.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
 import { spotFight } from "../../test/helpers/spots.ts";
 import { spotKeys } from "../../mechanics/line/spots.ts";
 import { chalkedRects } from "../chalked.ts";
@@ -14,7 +17,7 @@ import { cornerSizes } from "../margins.ts";
 import { nextFrom } from "../next-in.tsx";
 import { overRows } from "../phone/fight.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, mechOf } from "../shape.tsx";
+import { BLOW_H, DRAWN_SHARE, FEET_DROP, FORMS_LAID, mechOf } from "../shape.tsx";
 import { saidOn } from "../spot-sign.tsx";
 import { encounterOf, inPlayRect, layoutFor } from "../table.tsx";
 import { unitOf } from "../unit.ts";
@@ -22,6 +25,7 @@ import { unitOf } from "../unit.ts";
 const PHONES = [[844, 390], [750, 340], [932, 430]] as const, DESKS = [[1728, 934], [1440, 900], [1280, 720]] as const;
 const phoneAt = (w: number, h: number): DesignBox => { const b = boxOf({ w, h }, FORMS_LAID); if (!b.ok) throw new Error(`${w}x${h} draws no box`); return b.box; };
 const deskAt = (w: number, h: number): DesignBox => { const b = boxFor({ w, h }, "desk", true); if (!b.ok) throw new Error(`${w}x${h} draws no box`); return b.box; };
+const GODS = ["spin", "flip", "hands", "grind"] as const;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
 /** What stands over each of them who stands, as wide as it is drawn. */
@@ -56,10 +60,15 @@ describe("the numbers a place has written on it", () => {
     expect(looked).toBeGreaterThan(8);
   });
 
-  it("hang over the men their bells fall on, on a phone, however many came with them", () => {
-    for (const [w, h] of PHONES) {
-      const box = phoneAt(w, h), l = layoutFor(box, encounterOf(client.engine.observe(spotFight("a1-bells") as Shape["state"]))!);
-      expect(chalkedRects("a1-bells", l, "phone").map((r) => Math.round(r.x + r.w / 2))).toEqual(l.foes.slice(0, 3).map((f) => f.feet.x));
+  // Regression (2026-12-24, the same place at a desk with one Bailiff, somebody new): the men had moved up for him and the numbers had not.
+  it.each([0, 1, 4])("hang over the men their bells fall on, on every form, with %d debts come for", (owed) => {
+    const s = fightOf(game, fight("a1-bells"), STARTER, { seed: 1, act: 1, difficulty: "hard", debt: (r) => ({ ...r, owed: GODS.slice(0, owed).map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 9 }) });
+    const o = client.engine.observe(s) as SkateObs;
+    for (const box of [...PHONES.map(([w, h]) => phoneAt(w, h)), ...DESKS.map(([w, h]) => deskAt(w, h))]) {
+      const l = layoutFor(box, encounterOf(o)!), men = [1, 2, 3].map((uid) => l.foes.find((f) => f.uid === uid)!), numbers = chalkedRects("a1-bells", l, box.form);
+      expect(numbers.map((r) => Math.round(r.x + r.w / 2))).toEqual(men.map((f) => Math.round(f.feet.x)));
+      // Over what he will do, and not on it.
+      if (box.form === "desk") for (const [i, r] of numbers.entries()) expect(r.y + r.h, `${box.size.w} wide, bell ${i + 1}`).toBeLessThanOrEqual(men[i]!.intent.y - BLOW_H * l.u + 1);
     }
   });
 });

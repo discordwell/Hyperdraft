@@ -16,7 +16,7 @@ import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
-import { Card, usePixels } from "./card.tsx";
+import { CardAhead, pixelsOf, usePixels } from "./card.tsx";
 import { engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
 import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
@@ -26,7 +26,7 @@ import { raisesAhead } from "./hand-lifts.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { paintRockAhead } from "./hillmap.tsx";
+import { paintRockAhead, rockDrawn } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneBunk, phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
@@ -101,6 +101,12 @@ export function useFirstPictures(size: Size): void {
 /** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
 export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, box.size) : deskRock(m, box.size));
 
+/** Comes once the rock is drawn that the map of `m` stands on, for its page to come with (index.tsx `needs`); null where it is. */
+export function rockComes(m: Model, box: DesignBox): Promise<void> | null {
+  const rock = rockOf(m, box);
+  return rock === null ? null : rockDrawn(rock, pixelsOf(box));
+}
+
 /** What stands behind the page of `o` as it opens (skin/grounds.ts): a fight's place and the ground under it, the stall, the bunk, an event's place; nothing for any other page. */
 export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
   const phone = box.form === "phone", place = placeOfAct(o.inner.run.act), page = overBelt(box.size, phone ? "phone" : "desk");
@@ -152,7 +158,7 @@ export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly 
     let call = requestIdleCallback(one);
     return () => cancelIdleCallback(call);
   }, [w, h, box.form]);
-  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={Card} />;
+  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={CardAhead} />;
 }
 
 /** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
@@ -234,5 +240,5 @@ export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly 
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
-  return <FacesAhead key={faces.of} faces={faces.all} card={Card} />;
+  return <FacesAhead key={faces.of} faces={faces.all} card={CardAhead} />;
 }

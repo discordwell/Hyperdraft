@@ -514,7 +514,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
   });
 
   // The page takes the lift the Work gave the Temper as it fired it, and the count that gives it. A4 r2 (LN456): a Keld's
-  // Mark laid between them changes no count (it lifts the edges to its right a tier for the fight).
+  // Mark laid between them changes no count.
   it("reads the edges to Temper's right with a Keld's Mark among them, as the Work counts them", () => {
     const s = fightWith(1, ["temper", "mark", "pick", "pick", "brace"]);
     const temper = uidsOf(s, "temper")[0]!;

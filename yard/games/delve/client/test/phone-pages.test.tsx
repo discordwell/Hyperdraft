@@ -189,15 +189,22 @@ describe("the fight on a phone", () => {
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
       const slots = phoneHandSlots(l, names, names.map((x) => WIDE.get(x)!));
+      const hand = boxOf(tagsWith(markup, { "data-zone": ZONE.hand })[0]!), within = (r: Rect, o: { readonly x: number; readonly y: number }): Rect => ({ ...r, x: o.x + r.x, y: o.y + r.y });
       tabs.forEach((t, i) => {
-        near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
+        near(within(boxOf(t), hand), within(slots.slots[i]!, l.hand), `${at(s)} tab ${i + 1}`);
         expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h)).toBeGreaterThanOrEqual(TAP);
       });
       // The piles: one control, where the layout puts it, a finger's size; none of the desk's three.
       const piles = tagsWith(markup, { "data-piles": null });
       expect(piles.length, at(s)).toBe(1);
       near(boxOf(piles[0]!), l.phone.piles, `${at(s)} piles`);
-      expect(tagsWith(markup, { "data-zone": "exhausted" })).toEqual([]);
+      const own = innerDiv(markup, markup.indexOf(piles[0]!));
+      expect(buttonsOf(own), at(s)).toEqual([]);
+      // Regression (the way into Act 2 filmed on a phone, 2026-12-24): no pile was a place there, so no card flew from the draw pile.
+      for (const zone of [ZONE.draw, ZONE.discard, ZONE.exhausted]) {
+        expect(tagsWith(own, { "data-zone": zone }).length, `${at(s)} ${zone}`).toBe(1);
+        expect(tagsWith(markup, { "data-zone": zone }).length, `${at(s)} ${zone}`).toBe(1);
+      }
       // A column a figure: Wren's and each foe's, a tap's target a finger wide.
       // The rim's column, where the waiting foes are told, stands at the rim (verify-r1: each told foe was its own small target).
       const columns = tagsWith(markup, { "data-column-of": null });
@@ -234,6 +241,20 @@ describe("the fight on a phone", () => {
   const smallSays = (markup: string): readonly string[] => [...markup.matchAll(/<div data-small-card="\d+"[^>]*>/g)].map((m) => close(textOf(innerDiv(markup, m.index))));
 
   // As asked, 2026-12-23: a tap picks the card up and leaves the stage open.
+  it("stands a hand's only card in the hand itself, so the next card dealt moves it from its own place", () => {
+    // Regression (the way into Act 2 filmed on a phone, 2026-12-24): a box round all the tabs held that one card alone, which
+    // is what the shell takes for a card's place, and as the second was dealt the first came up three times its size.
+    for (const s of PHONES) {
+      const state = firstFight(), { screen } = state.inner;
+      if (screen.screen !== "encounter") throw new Error("no fight");
+      screen.enc.piles.unseen.push(...screen.enc.piles.hand.splice(1).map((h) => h.uid));
+      const { markup } = onPhone(state, s);
+      const hand = innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-zone": ZONE.hand })[0]!));
+      expect(tagsWith(hand, { "data-hand-card": null }).length, at(s)).toBe(1);
+      expect(/^<[a-z][^>]*>/.exec(hand)![0], at(s)).toContain('data-hand-card="');
+    }
+  });
+
   it("shows the card picked up small, with all its words, over a stage that stays open, its blocks lit", () => {
     for (const s of PHONES) {
       const first = firstFight(), uid = firstCard(first);

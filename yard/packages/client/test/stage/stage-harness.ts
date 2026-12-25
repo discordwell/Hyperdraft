@@ -60,7 +60,7 @@ export type Mounted = {
 };
 
 /**
- * `prune`: forget what has ended after every frame, as the page's draw loop does.
+ * Every frame he goes on with his work, as in the page's draw loop. `prune`: forget what has ended after it, as that does.
  * Leave it off to read the rigs at past times. `painted`: which of art top-up 4's paintings a figure (by its id) has
  * loaded, as app.ts reads them off its views; none without it.
  */
@@ -90,7 +90,7 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       });
       driver = d;
       // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
-      stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid), hand: () => null, chest: () => null, wall: () => null, hip: () => null, face: () => null, struck: () => null, walks: () => null, leaves: () => [], foot: () => null, enters: () => undefined });
+      stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid, after) => d.director.dash(uid, after), hand: () => null, chest: () => null, wall: () => null, hip: () => null, face: () => null, struck: () => null, walks: () => null, leaves: () => [], foot: () => null, enters: () => undefined });
       const stops = [
         store.timeline.subscribe((cue) => {
           d.onCue(cue);
@@ -102,6 +102,7 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       unsubscribe = () => stops.forEach((stop) => stop());
     }
     driver.place(scene);
+    driver.director.work(driver.time.now());
     if (opts.prune === true) driver.director.prune(driver.time.now());
   };
   const m: Mounted = {

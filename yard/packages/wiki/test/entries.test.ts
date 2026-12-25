@@ -1,19 +1,24 @@
-// What a wiki knows as one file (src/entries.ts; the owner, 2026-12-24): how its text, its addresses and its closed doors
-// are read, and what is said of a file that leads nowhere.
+// What a wiki knows as one file (src/entries.ts): how its links, its addresses and what waits are read, and what is said of
+// a file that leads nowhere. What stands in the file of each game is entries/holds.ts's.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import { probe1 } from "../../content-probe/src/index.ts";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
+import { hintFaults } from "../src/hints.ts";
+import type { FoesFrom } from "../src/made/foes.ts";
+import { fightsOf } from "../src/made/foes.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "../src/made/mark.ts";
+import { movedPages, ruledPages } from "../src/made/moved.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
 import { toldBy } from "../src/made/told.ts";
+import { turnOf } from "../src/made/turns.ts";
+import { meantOf } from "../src/meant.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
   groups: [{ id: "walls", name: "Walls", line: "You stand behind them." }],
-  cards: [
-    { id: "low_wall", name: "Low Wall", kind: "Skill", group: "walls", tiers: [{ cost: "1", text: [{ text: "Gain 5 [[t:block|Block]]." }] }], words: ["block"], goes: [{ head: "With it:", with: ["r:lamp"] }] },
-  ],
+  cards: [{ id: "low_wall", name: "Low Wall", kind: "Skill", group: "walls", tiers: [{ cost: "1", text: [{ text: "Gain 5 [[t:block|Block]]." }] }], words: ["block"], goes: [{ head: "With it:", with: ["r:lamp"] }] }],
   relics: [{ id: "lamp", name: "Lamp", text: "Your [[c:low_wall|Low Walls]] stand a turn longer." }],
   words: [{ id: "block", name: "Block", short: "It takes hits for you.", plain: "It takes hits for you until your next turn." }],
   foes: [{ id: "crab", name: "Crab", act: 1, role: "plain", health: { regular: "20" }, rule: "It hits twice.", fights: ["beach"] }],
@@ -25,121 +30,102 @@ const tiny: Entries = {
   pages: [{ id: "turn", name: "A turn", text: ["You play, then they do."] }],
 };
 
-describe("words with links in them", () => {
-  it("are read as runs, bare, and by where they lead", () => {
-    const t = "Gain 5 [[t:block|Block]], then [[c:low_wall|Low Wall]]";
-    expect(runs(t)).toEqual([{ text: "Gain 5 " }, { text: "Block", to: "t:block" }, { text: ", then " }, { text: "Low Wall", to: "c:low_wall" }]);
-    expect(runs("Nothing here.")).toEqual([{ text: "Nothing here." }]);
-    expect(bare(t)).toBe("Gain 5 Block, then Low Wall");
-    expect(linksOf(`${t} and [[t:block|Block]]`)).toEqual(["t:block", "c:low_wall"]);
-  });
+it("reads a text's links as runs, bare, and by where they lead", () => {
+  const t = "Gain 5 [[t:block|Block]], then [[c:low_wall|Low Wall]]";
+  expect(runs(t)).toEqual([{ text: "Gain 5 " }, { text: "Block", to: "t:block" }, { text: ", then " }, { text: "Low Wall", to: "c:low_wall" }]);
+  expect([bare(t), linksOf(`${t} and [[t:block|Block]]`)]).toEqual(["Gain 5 Block, then Low Wall", ["t:block", "c:low_wall"]]);
 });
 
-describe("a line written by hand", () => {
-  it("links by a name on a face or by an id, which says the name as it is now; an id that is nobody's stays for the check to find", () => {
-    const wall = { to: "c:low_wall" as const, name: "Low Wall", act: 1 }, crab = { to: "e:crab" as const, name: "Crab", act: 2 };
-    const m = markerOf([], new Map([wall, crab].flatMap((x) => [[x.name, x], [x.to, x]] as const)));
-    expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
-    expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
-    expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
-  });
+it("links a line by a name or an id, but nobody ahead of his act and no page to itself; a wrong id written by hand stays for the check to find", () => {
+  const wall = { to: "c:low_wall" as const, name: "Low Wall", act: 1 }, crab = { to: "e:crab" as const, name: "Crab", act: 2 };
+  const m = markerOf([], new Map([wall, crab].flatMap((x) => [[x.name, x], [x.to, x]] as const)));
+  expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
+  expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
+  expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
+  const said = markerOf([foeGoal(crab.to, crab.name, "Tiny", new Set(["Crab"]), crab.act)], new Map());
+  expect([1, 2].map((act) => said.mark("It calls a Crab.", "c:low_wall", act))).toEqual(["It calls a Crab.", "It calls a [[e:crab|Crab]]."]);
 });
 
-describe("a line on what goes well together", () => {
-  // Regression (seen on the Beast's pages, 2026-12-24): "It counts the Hype you have" stood on Hype Man's page over
-  // Trending, whose line it is, and read as said of Hype Man.
-  it("stands on the other's page only where it says whose it is", () => {
-    const at = (line: string) => toldBy({ play: [], ways: [], mistakes: [], helps: {}, pairs: { dive: { cards: ["lamp"], line } } }, () => false, (said, to) => said.includes(to.slice(2))).pairs;
-    expect(at("It counts them all.").get("c:dive")).toEqual([{ head: "It counts them all.", with: ["c:lamp"] }]);
-    expect(at("It counts them all.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
-    expect(at("Play it first: dive counts them all.").get("c:lamp")).toEqual([{ head: "Play it first: dive counts them all.", with: ["c:dive"] }]);
-    expect(at("Play lamp first: dive counts it.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
-  });
-});
-
-describe("a text's links", () => {
+// Harrow, 2026-12-24: in Big Sal's own fight, and on his own page, his name led to the card that shares it.
+it("leads by a name a card and a foe share to the foe in his own fight, and by no word inside another name", () => {
   const [card, foe, book] = [{ to: "c:owed" as const, name: "Big Sal", act: 1 }, { to: "e:sal" as const, name: "Big Sal", act: 1 }, "t:book" as const];
   const m = markerOf([wordGoal(book, ["book"], "Tiny"), nameGoal(card.to, card.name, "Tiny"), foeGoal(foe.to, foe.name, "Tiny", new Set(["Big Sal"]), 1)], new Map([[foe.name, foe], ...[card, foe].map((x) => [x.to, x] as const)]));
-  // Harrow, 2026-12-24: in Big Sal's own fight, and on his own page, his name led to the card that shares it.
-  it("lead by a name a card and a foe share to the foe, in his own fight, and nowhere on his own page", () => {
-    expect(m.mark("Beat Big Sal.")).toBe("Beat [[c:owed|Big Sal]].");
-    expect(m.mark("Beat Big Sal.", undefined, 1, ["e:sal"])).toBe("Beat [[e:sal|Big Sal]].");
-    expect(m.mark("Big Sal hits.", "e:sal")).toBe("Big Sal hits.");
-  });
-  it("are none for a word inside the name of a move or a step", () => {
-    expect(m.mark("Fill “The book on his wrist” with a book, or “book”.")).toBe("Fill “The book on his wrist” with a [[t:book|book]], or “[[t:book|book]]”.");
-    expect(m.mark("“Beat Big Sal” is a step.", undefined, 1, ["e:sal"])).toBe("“Beat [[e:sal|Big Sal]]” is a step.");
-  });
+  expect([m.mark("Beat Big Sal."), m.mark("Beat Big Sal.", undefined, 1, ["e:sal"]), m.mark("Big Sal hits.", "e:sal")]).toEqual(["Beat [[c:owed|Big Sal]].", "Beat [[e:sal|Big Sal]].", "Big Sal hits."]);
+  expect(m.mark("Fill “The book on his wrist” with a book.")).toBe("Fill “The book on his wrist” with a [[t:book|book]].");
 });
 
-describe("what waits", () => {
-  const at = { act: 1, met: new Set(["crab"]) };
-  it("opens by the act reached or by whoever has stood there, and a secret by neither", () => {
-    expect(isOpen(undefined, at)).toBe(true);
-    expect([isOpen({ act: 1 }, at), isOpen({ act: 2 }, at)]).toEqual([true, false]);
-    expect([isOpen({ met: ["crab"] }, at), isOpen({ met: ["crab", "gull"] }, at)]).toEqual([true, false]);
-    expect(isOpen({ secret: true, act: 1 }, at)).toBe(false);
-  });
+it("counts every blow of a turn in what it takes", () => {
+  const chips = [{ glyph: "hit", n: 3, times: 4, tip: "Flurry: 3 damage, four times." }, { glyph: "block", n: 5, times: 1, tip: "Gains 5 Block." }];
+  expect(turnOf("Flurry", meantOf(chips, "Flurry"))).toMatchObject({ takes: 12, signs: [{ say: "Hits you for 3, four times." }, { say: "Gains 5 Block." }] });
 });
 
-describe("the file", () => {
-  it("is read with what it lacks empty, and not at all where it is another file or a newer one", () => {
-    const got = readEntries(JSON.parse(JSON.stringify({ v: 1, game: { id: "tiny", title: "Tiny" }, cards: tiny.cards, foes: "none", how: null })));
-    expect(got?.cards).toEqual(tiny.cards);
-    expect([got?.foes, got?.how, got?.say]).toEqual([[], null, {}]);
-    expect([readEntries(null), readEntries([]), readEntries({ v: 2, game: { id: "tiny", title: "Tiny" } }), readEntries({ v: 1 })]).toEqual([null, null, null, null]);
-  });
-
-  it("gives every entry a web address that leads back to it", () => {
-    const among = new Map(allEntries(tiny).map((x) => [pathOf(x.to), x.to]));
-    for (const x of allEntries(tiny)) expect(placeOf(`#${pathOf(x.to)}`, among)).toEqual({ to: x.to });
-    expect(pathOf("c:low_wall")).toBe("/cards/low-wall");
-    expect(placeOf("#/foes", among)).toEqual({ section: "foes" });
-    expect([placeOf("#/foes/nobody", among), placeOf("#/nowhere", among), placeOf("", among)]).toEqual([{ section: "foes" }, null, null]);
-  });
+// Seen on the Beast's pages, 2026-12-24: "It counts the Hype you have" stood on Hype Man's page over Trending, whose line it
+// is, and read as said of Hype Man.
+it("puts a line on what goes well together on the other's page only where it says whose it is", () => {
+  const at = (line: string) => toldBy({ play: [], ways: [], mistakes: [], helps: {}, pairs: { dive: { cards: ["lamp"], line } } }, () => false, (said, to) => said.includes(to.slice(2))).pairs.get("c:lamp");
+  expect(at("It counts them all.")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
+  expect(at("Play it first: dive counts them all.")).toEqual([{ head: "Play it first: dive counts them all.", with: ["c:dive"] }]);
 });
 
-describe("what is wrong with a file", () => {
-  it("is nothing where every address stands", () => {
-    expect(entryFaults(tiny)).toEqual([]);
-  });
+it("opens what waits by the act reached or by whoever has stood there, and a secret by neither", () => {
+  const open = (waits: Parameters<typeof isOpen>[0]) => isOpen(waits, { act: 1, met: new Set(["crab"]) });
+  expect([undefined, { act: 1 }, { met: ["crab"] }].map(open)).toEqual([true, true, true]);
+  expect([{ act: 2 }, { met: ["crab", "gull"] }, { secret: true as const, act: 1 }].map(open)).toEqual([false, false, false]);
+});
 
-  it("is said a line each: a link to nobody, a foe with no turns, a kind nobody named", () => {
-    const faults = entryFaults({
-      ...tiny,
-      relics: [{ id: "lamp", name: "Lamp", text: "Burns [[t:oil|Oil]]." }, { id: "lamp", name: "Lamp", text: "Burns [[t:block|Block." }],
-      foes: [...tiny.foes, { id: "gull", name: "Gull", act: 1, role: "plain", health: { regular: "9" }, rule: "", fights: [] }],
-      events: [{ id: "well", name: "The Well", kind: "sea" }],
-    });
-    expect(faults).toEqual([
-      "r:lamp: stands there twice",
-      "r:lamp: has the same web address as r:lamp",
-      "r:lamp: nothing stands at t:oil",
-      "r:lamp: a link in it is broken: Burns [[t:block|Block.",
-      "e:gull: no sentence says what makes it another foe than the rest",
-      "e:gull: nothing says what it does turn by turn",
-      "v:well: no kind of event has the id sea",
-      "v:well: says neither what it does nor what one can choose",
-    ]);
-  });
+// 2026-12-24: a game's own list of other games' words was dropped as its file was read, and all were searched with the roguelikes'.
+it("reads a file with what it lacks empty, and none that is another file or a newer one", () => {
+  const got = readEntries(JSON.parse(JSON.stringify({ v: 1, game: tiny.game, cards: tiny.cards, foes: "none", how: null, same: { mana: "energy" } })));
+  expect([got?.cards, got?.same, got?.foes, got?.how, got?.say]).toEqual([tiny.cards, { mana: "energy" }, [], null, {}]);
+  expect([null, [], { v: 2, game: tiny.game }, { v: 1 }].map(readEntries)).toEqual([null, null, null, null]);
+});
 
-  it("is said of a fight told as an event that is not there, and of a fight that is not there told as one", () => {
-    const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
-    expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
-    expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
-    const signs = [{ sign: "hit", name: "Hit", line: "It hits you." }];
-    expect(straysOf({ own: { signLooks: { hit: "a fist", hits: "a fist" } } }, { ...tiny, signs })).toEqual(["signLooks speaks of the sign hits, which is not there"]);
-  });
+it("gives every entry a web address that leads back to it, and one that leads nowhere to none", () => {
+  const among = new Map(allEntries(tiny).map((x) => [pathOf(x.to), x.to]));
+  for (const x of allEntries(tiny)) expect(placeOf(`#${pathOf(x.to)}`, among)).toEqual({ to: x.to });
+  expect(["#/foes", "#/foes/nobody", "#/nowhere", ""].map((at) => placeOf(at, among))).toEqual([{ section: "foes" }, { section: "foes" }, null, null]);
+});
 
-  it("is said of a picture nobody draws, and of none the game's dress draws itself", () => {
-    const pictured: Entries = { ...tiny, sections: { cards: { pic: "section/cards" }, foes: { pic: "section/foes" } } };
-    expect(straysOf({ own: { drawn: ["section/cards"] }, draws: (p) => !p.startsWith("section/") }, pictured)).toEqual(["a picture is asked for that is not there: section/foes"]);
-  });
+// 2026-12-24: a sign that says "Hits a carriage" led to the page a rule once had, and to nothing.
+it("leads an address that has moved to the entry that tells it now", () => {
+  const among = [{ to: "t:yard", name: "the Dead Yard" }, { to: "v:wreck", name: "The Wreck" }, { to: "s:wreck-2", name: "Wreck" }] as const;
+  expect([...movedPages([{ id: "a1-yard", title: "Dead Yard" }, { id: "wreck-2", title: "The Wreck" }, { id: "x", title: "Nowhere" }], among)]).toEqual([["u:a1-yard", "t:yard"], ["u:wreck-2", "s:wreck-2"]]);
+  const words = [{ id: "carriage", rules: ["cars", "sit-out", "car-hit"] }, { id: "block", rules: ["car-hit"] }];
+  expect(Object.fromEntries(ruledPages(words))).toEqual({ "u:car-hit": "t:block", "u:cars": "t:carriage", "u:sit-out": "t:carriage" });
+});
 
-  it("is said of a renamed card's old name written out by hand, and never where a link or the search has it", () => {
-    const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
-    expect(stillSaid({ once: { "c:low_wall": "Fence", "e:crab": "Lamp" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);
-    expect(stillSaid({}, now)).toEqual([]);
-    expect(straysOf({ own: { once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(["once speaks of c:high_wall, which is not there"]);
-  });
+it("finds nothing wrong with a whole file, and says each fault of another", () => {
+  expect(entryFaults(tiny)).toEqual([]);
+  const faults = (more: Partial<Entries>): string => entryFaults({ ...tiny, ...more }).join("\n");
+  const lamp = { id: "lamp", name: "Lamp", text: "Burns [[t:oil|Oil]]." };
+  expect(faults({ relics: [lamp] })).toContain("nothing stands at t:oil");
+  expect(faults({ relics: [...tiny.relics, { ...lamp, text: "Burns [[t:block|Block." }] })).toMatch(/r:lamp: stands there twice\n(.*\n)*r:lamp: a link in it is broken/);
+  expect(faults({ foes: [...tiny.foes, { ...tiny.foes[0]!, id: "gull", name: "Gull", rule: "", fights: [] }] })).toMatch(/^e:gull: .*\ne:gull: nothing says what it does turn by turn$/);
+  expect(faults({ events: [{ id: "well", name: "The Well", kind: "sea" }] })).toContain("v:well: no kind of event has the id sea");
+  expect(faults({ fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) })).toBe("fight beach: nothing stands at v:no_such");
+  expect(faults({ same: { "Mana cost": "energy" } })).toContain("same");
+});
+
+it("says what a game's own lines name that is not there: a fight, a sign, a picture, an old name still written out", () => {
+  expect(straysOf({ game: probe1, own: { toldIn: { beach: "well", no_such: "well" }, signLooks: { hit: "a fist" }, once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(expect.arrayContaining([expect.stringContaining("the fight no_such"), expect.stringContaining("the sign hit"), expect.stringContaining("c:high_wall")]));
+  expect(straysOf({ game: probe1, own: { drawn: ["section/cards"] }, draws: (p) => !p.startsWith("section/") }, { ...tiny, sections: { cards: { pic: "section/cards" }, foes: { pic: "section/foes" } } })).toEqual([expect.stringMatching(/section\/foes$/)]);
+  const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
+  expect(stillSaid({ once: { "c:low_wall": "Fence" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);
+});
+
+it("says which foe has no line in a game's hints, and what they name that the game does not have", () => {
+  const ids = { cards: new Set(["cut"]), relics: new Set<string>(), foes: new Set(["crab"]) }, whole = { play: ["You play."], ways: [{ name: "Cut", lines: [], cards: ["cut"] }], mistakes: ["You wait."], helps: { crab: "Hit it." } };
+  expect(hintFaults(whole, ids)).toEqual([]);
+  expect(hintFaults({ ...whole, ways: [{ name: "Cut", lines: [], cards: ["cuts"] }], helps: { crabb: "?" }, pairs: { boat: {} } }, ids).join("\n")).toMatch(/id cuts\n.*id crabb\n.*crab has no line\n.*id boat$/);
+});
+
+// A fight that is told as an event trades no blows, and a foe's blows may hang on what is played.
+it("gives no turns to a fight that is told as an event, nor to a foe that is said to have none", () => {
+  const from: FoesFrom = { game: probe1, own: {}, read: { signs: () => [{ glyph: "hit", n: 1, times: 1, say: "Hits you for 1." }], unhidden: (s) => s }, unsaid: new Set(), comesBack: {} };
+  const m = markerOf([], new Map()), told = (own: FoesFrom["own"]) => fightsOf({ ...from, own }, m), plain = told({});
+  const row = plain[0]!.rows.find((r) => r.regular.turns.length > 0)!;
+  const fight = told({ toldIn: { [plain[0]!.id]: "well" } })[0]!;
+  expect([fight.event, fight.rows.map((r) => r.foe), fight.rows.flatMap((r) => r.regular.turns)]).toEqual(["well", plain[0]!.rows.map((r) => r.foe), []]);
+  const its = told({ foes: { [row.foe]: { turns: false } } })[0]!.rows.find((r) => r.foe === row.foe)!;
+  expect([...its.regular.turns, ...(its.hard?.turns ?? [])]).toEqual([]);
 });

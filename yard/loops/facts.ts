@@ -657,7 +657,7 @@ const V2_PLANTS: readonly V2Plant[] = [
   ...(Object.keys(VEILS) as VeilKind[]).map((k): V2Plant => ({ name: VEILS[k], need: "choice", lay: (page, f, s) => plantVeil(page, f, s, k) })),
   { name: PLAY_VEIL, need: "play", lay: (page, f, s) => plantVeil(page, f, s, "veil", PLAY_VEIL) },
   // The cards in reach in overlapping wrappers (packages/shell/gfx/plants.ts; ask T7-cover-wrapper): every card in its
-  // wrapper must read about all shown, as gfx/input/fan.spec.ts holds on its own page.
+  // wrapper must read about all shown.
   {
     name: WRAPPER_FAN,
     need: "play",
@@ -748,7 +748,7 @@ const LAYER_TAGS = (t: string): boolean => t === INTRO_TAG || t === STAGING_TAG 
  * its fact file at 1440 by 900 reads it (none pending first, then any), copied with `names:on`. `read` gives a frame's
  * facts, or null when it has none.
  */
-export function namesFrames<J extends { readonly f: Frame }>(jobs: readonly J[], read: (j: J) => Pick<v2.PageRead, "page"> | null): Frame[] {
+function namesFrames<J extends { readonly f: Frame }>(jobs: readonly J[], read: (j: J) => Pick<v2.PageRead, "page"> | null): Frame[] {
   const plain = jobs.filter((j) => !j.f.tags.some(LAYER_TAGS));
   const facts = new Map(plain.map((j) => [j, read(j)] as const));
   const out: Frame[] = [];

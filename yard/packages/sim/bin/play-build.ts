@@ -8,7 +8,8 @@
 //   --commit SHA       the build; --tree: this checkout as it stands. With neither, the build origin/main hosts
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
 //                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
-//                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
+//                      (src/blind.ts) and has the habits between fights. genre: a first run by somebody who knows such games
+//                      and not this one (src/genre.ts), who builds a deck by the cards' own words. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab". What strongest was measured to win more runs
 //                      of the game by (players/strongest.json) is laid on it, and rows name it: flags, on every build whose
 //                      sim takes them, unless the player names a --bot of its own; a route, on Hard, for just the player and
@@ -33,6 +34,13 @@
 //                      was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
+//   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
+//                      hand, a button of the game's own, or what a foe's shown move does beside its damage; it thinks the
+//                      turn through without them, and sees them again on the next (src/overlooks.ts). 1 is the usual: 2 loses
+//                      far more whole runs. It goes with --habits and with --positions too, where habits alone fight as the
+//                      strongest does
+//   --stay TURNS       the player may stay in a fight it could win, for up to so many turns, wherever that leaves the run more:
+//                      what of a game grows by staying (src/stay.ts). A row says where it stayed and what for
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
@@ -97,7 +105,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "stay", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -287,6 +295,8 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
     ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
+    ...(a["overlooks"] === undefined ? {} : { overlooks: text(a, "overlooks")! }),
+    ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
@@ -294,7 +304,9 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
   // Every trial was on Hard, and a fight there costs what it costs there.
   const hard = starts.every((s) => s.difficulty === "hard");
-  const name = nameOf({ player: who, laid });
+  // One that overlooks things goes the way it would without, so that the two differ in the fights alone.
+  const { overlooks: _, ...way } = laid;
+  const name = nameOf({ player: who, laid: way });
   const route = asked === undefined && hard ? routeTakenUp(YARD, game, { player: name, build: build.commit }) : null;
   if (route === null) {
     // Laid on nobody who goes by a route, asked for or taken up: the two were never played together.

@@ -28,8 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
-  /** The first hit of its move has come, the one that finds her (loy.ts `knows`). What a move comes to is read ahead without anybody being about to act, so it is the first that is kept and not that there is one to come. */
-  found?: boolean;
+  /** The hits of its move that have come: the first of them find her (loy.ts `knows`). What a move comes to is read ahead without anybody being about to act, so those that came are kept and not those to come. */
+  found?: number;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
   /** The orders it has given, the next turn's last: the page shows that one too. */
@@ -77,7 +77,9 @@ export type At = {
   readonly after: (id: string) => readonly Coming[];
   /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
   readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] };
-  /** A move of another kind it gets up as at once, with nothing on it, as it would land this turn: its first hit and how many. */
+  /** The Might it brings along where it gets up as another at once, in a fight that drags on (../beasts.ts `DRAGS.loy`). */
+  readonly brings: () => number;
+  /** A move of another kind it gets up as at once, with nothing on it but what it brings, as it would land this turn: its first hit and how many. */
   readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
@@ -94,7 +96,7 @@ export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
   /** Null for a rule that is told by another's words. */
-  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/words.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
+  readonly words: { readonly name: string | ((r: R) => string); /** On the fight's page: two plain sentences at most (test/road.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
   /** Its own count as it comes in. */
   readonly from?: (r: R) => number;
   /** Its move may turn into another in the middle of her turn. */

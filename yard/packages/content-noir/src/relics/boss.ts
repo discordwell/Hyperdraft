@@ -58,7 +58,8 @@ export const bossRelics: readonly RelicDef[] = [
     id: relicId("float"), name: "Head Start", rarity: "boss",
     passives: {
       triggers: [{ on: "encounterStart", when: null, effect: [fill(2)] }],
-      statics: [{ mod: "economy", field: "healAfterCase", set: 0 }],
+      // On Hard, where nothing heals after a case from Act 2 on anyway, his price is the better Rest (hard-round-2.md, 1).
+      statics: [{ mod: "economy", field: "healAfterCase", set: 0 }, { mod: "economy", field: "restHeal", set: 3000 }],
     },
   },
   // The doubled pool (2026-12-19).

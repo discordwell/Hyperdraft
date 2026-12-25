@@ -64,7 +64,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const laid = useLaid(props.m, props.laidThen ?? null);
-  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(enc.given === undefined ? {} : { given: new Set(store.currentSession()?.plan([], false, {})?.landing.steps.map((x) => x.step)) }), ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, leaves: props.leaves === true, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(enc.given === undefined ? {} : { given: new Set(store.currentSession()?.plan([], false, {})?.landing.steps.map((x) => x.step)) }), ...(props.laidThen == null ? {} : { put: props.laidThen.put, owes: props.laidThen.owes }), meterNext: props.preview?.meter ?? null, leaves: props.leaves === true, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -196,7 +196,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
+      <UnderFile key={m.enc.case.id} m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -546,7 +546,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           {w.count - w.placed}
         </span>
       ) : (
-        <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
+        <Pips count={w.count} placed={w.placed} ghost={w.ghost} owed={w.owed} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}${w.owed > 0 ? `, ${w.owed} more when whoever you pinned it on falls` : ""}`} scale={u} />
       )}
     </span>
   );

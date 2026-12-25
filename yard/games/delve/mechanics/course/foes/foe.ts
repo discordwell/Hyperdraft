@@ -11,6 +11,9 @@
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, HitFlag, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
+/** Whether the foe that left the board last left it felled by nobody: it ran, or dropped down a hole. */
+export const ranOff = (es: EncSim): boolean => es.enc.defeated.at(-1)?.left === true;
+
 /** What every hook of a foe is given. */
 export type FoeCtx = {
   readonly es: EncSim;
@@ -63,6 +66,8 @@ export type FoeCtx = {
   readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
+  /** Pushes a thing of hers one block right, and off the end throws it down; one that rolls (Runaway Cart) has gone one block more, and off the end hits every foe. */
+  readonly pushes: (uid: number) => void;
   /** Brings the blow of the move it shows, or one hit of `amount`, down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
   readonly strikeWall: (uid: number, amount?: number) => void;
   /** It falls now, whatever health it has left. */
@@ -113,7 +118,7 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: in the text game and on its wiki page, and on its hover where that has no `brief`. */
-  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), or what its blow beside its move lands for (`beside`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), or what its blow beside its move lands for (`beside`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number, /** All it has, in a fight. */ me?: FoeState) => string;
   /**
    * A blow of its own beside its move: what it strikes for, Regular and Hard, and its words, as a move's (types.ts
    * HitFlag). It is a hit of a foe's like any other, so the keepsakes that take from a foe's hit take from this
@@ -189,6 +194,8 @@ export type Foe = {
   readonly past?: (x: FoeCtx) => boolean;
   /** The blow of its move goes past every wall by its own rule now, whatever its move says: it carries the word of one that reaches past them. */
   readonly over?: (x: FoeCtx) => boolean;
+  /** The walls of hers that do not meet a blow of its now, by their uids. */
+  readonly unmet?: (x: FoeCtx) => readonly number[];
   /** The light of hers it is to put out as its turn comes, before its blow: that lands in the light there is then (2026-12-24). */
   readonly snuffs?: (x: FoeCtx) => Built | undefined;
   /** Its turn has come: its question before its move, or in place of it (true). */

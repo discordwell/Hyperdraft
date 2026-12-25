@@ -95,10 +95,8 @@ describe("an optional step's pay, of each kind", () => {
 
   // Regression (seen on the Mayor's Special, 2026-12-24): what a step does there was nine glyphs long and ran into the next step's.
   it("says who leaves, and whose moves change, as one glyph with all their faces, so that no tag is much wider than its step", () => {
-    const o = firstTurnSession(noir, "the_mayors_special").obs();
-    if (o.screen.view !== "encounter") throw new Error("not an encounter");
-    const book = tabOf(o.screen.beats[1]!.steps[0]!.onFillParts);
-    expect(book.map((t) => [t.sym, t.faces.length])).toEqual([["flee", 3], ["swap", 1]]);
+    const leaves = (who: string) => ({ part: "flees", who }) as unknown as PartView;
+    expect(tabOf(["bandsman", "committee_lady", "well_wisher"].map(leaves)).map((t) => t.faces.length)).toEqual([3]);
   });
 
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {

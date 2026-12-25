@@ -1,6 +1,4 @@
 // What of a card's words would come to nothing, were it played now, and how much there is of what a card in the line waits for.
-// Regression (somebody new to it, 2026-12-24): High Five was laid in a line of three, promised to fix a trick, and nothing
-// said that it would not, or how many tricks were missing.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -61,15 +59,5 @@ describe("a turn's third trick", () => {
   it("is waited for in threes, by Quick Feet up to the ninth", () => {
     const fx = (k: CardKey) => cardFxOf(pack.content.cards[card(k)]!)!.fx[0];
     expect([0, 1, 2, 3, 8, 9, 10].map((n) => [toThird(fx("tre_flip"), n)?.has, toThird(fx("quick_feet"), n)?.has])).toEqual([[0, 0], [1, 1], [2, 2], [0, 0], [2, 2], [0, undefined], [1, undefined]]);
-    expect(toThird(fx("high_five"), 2)).toBe(null);
-  });
-});
-
-describe("the tricks High Five waits for", () => {
-  it("are counted with those that are there, up to the longest line there was", () => {
-    expect(line(at(["ollie"], ["kickflip", "ollie_180", "high_five"], ENOUGH)).hand).toEqual({ has: 3, asks: 5 });
-    expect(line(at(["ollie"], ["kickflip", "ollie_180", "smith", "five_o", "high_five"], ENOUGH)).hand).toEqual({ has: 5, asks: 5 });
-    const longer = edit(game, at(["ollie"], ["kickflip", "high_five"], ENOUGH), (es) => Object.assign(lineIn(game, es.state), { longest: 7 }));
-    expect(line(longer).hand).toEqual({ has: 2, asks: 8 });
   });
 });

@@ -20,11 +20,13 @@ import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
+import { rowView } from "../mechanics/course/data.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
+import { rowProblem } from "../mechanics/course/row.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import type { CourseCaseData } from "../mechanics/types.ts";
+import type { CourseCaseData, Laid } from "../mechanics/types.ts";
 import { COURSE, placeIndex } from "../mechanics/types.ts";
 import { courseIn, flat, read, work } from "./helpers/course-fixture.ts";
 
@@ -166,6 +168,8 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
 describe("Hard's foes", () => {
   // 2026-12-22, as asked: a few points off the Menders' hits, on Hard alone.
   const SOFTER = ["delve_tender", "delve_tender2"];
+  /** Moves that strike on Hard alone (2026-12-24, as asked: the King's house has a foot down on turn one). */
+  const HARD_ALONE = ["The King: Come Nearer"];
   it("are Regular's or stronger: none has less health, and no move hits for less but the Menders'", () => {
     for (const e of ENEMIES) {
       expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));
@@ -173,7 +177,7 @@ describe("Hard's foes", () => {
       const [hard, regular] = [movesOf(e, "hard"), movesOf(e, "regular")];
       regular.forEach((r, i) => {
         const [h, move] = [hard[i]!, `${e.name}: ${e.pattern.actions[i]!.name}`];
-        expect(h.length, move).toBe(r.length);
+        expect(h.length, move).toBe(HARD_ALONE.includes(move) ? r.length + 1 : r.length);
         r.forEach((n, j) => expect(h[j]!, move).toBeGreaterThanOrEqual(n));
       });
     }
@@ -244,7 +248,7 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
 describe("the first turn of a fight on Hard", () => {
   const FULL = run("hard").maxHp;
   const PLENTY = 500;
-  const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
+  const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "hunker", "halfGuard", "braceDoor", "strip", "stone"]);
   /** Every card with no wall, no Guard and no stilling in it that a first row can hold (nothing stands yet, and one never laid is in none), once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
   const CARDS = (Object.keys(KINDS) as KindKey[])
     .filter((k) => !("wall" in KINDS[k].course) && !("on" in KINDS[k].course) && !("unlaid" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
@@ -260,15 +264,19 @@ describe("the first turn of a fight on Hard", () => {
     return s;
   }
 
+  /** Where each card of a row lies, block by block from the first. */
+  function laidIn(row: readonly (number | null)[]): Laid[] {
+    let at = 0;
+    return row.flatMap((i) => {
+      const from = at;
+      at += i === null ? 1 : CARDS[i]!.width;
+      return i === null ? [] : [{ uid: i + 1, at: from }];
+    });
+  }
+
   /** What the turn takes from her, less the snaps. */
   function lost(s: GameState, row: readonly (number | null)[]): number {
-    let at = 0;
-    const laid: string[] = [];
-    for (const i of row) {
-      if (i !== null) laid.push(`${i + 1}@${at}`);
-      at += i === null ? 1 : CARDS[i]!.width;
-    }
-    const { state, events } = work(s, laid.join(","), game);
+    const { state, events } = work(s, laidIn(row).map((l) => `${l.uid}@${l.at}`).join(","), game);
     const snapped = flat(events).reduce((a, e) => a + (e.e === "mech" && e.by === COURSE && e.ev === "snapped" ? e.n : 0), 0);
     return PLENTY - state.run.hp - snapped;
   }
@@ -280,7 +288,7 @@ describe("the first turn of a fight on Hard", () => {
 
   /** The worst row a climb finds: rows by lot, then the worst of them changed a card at a time while it gets no better for her. */
   function worst(s: GameState, len: number, roll: (n: number) => number): { readonly lost: number; readonly row: readonly (number | null)[] } {
-    const shut = shutBlocks(courseIn(s, game));
+    const c = courseIn(s, game), shut = shutBlocks(c), view = rowView(read(s, game), c);
     const fits = (row: readonly (number | null)[]): (number | null)[] => {
       const out: (number | null)[] = [];
       let at = 0;
@@ -291,7 +299,7 @@ describe("the first turn of a fight on Hard", () => {
       for (const i of row) {
         while (shut.has(at)) put(null, 1);
         const width = i === null ? 1 : CARDS[i]!.width;
-        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b))) put(i, width);
+        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b)) && (i === null || rowProblem(view, laidIn([...out, i])) === null)) put(i, width);
       }
       return out;
     };

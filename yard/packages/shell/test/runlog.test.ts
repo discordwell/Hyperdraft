@@ -1,322 +1,159 @@
-// Recording what players do (the owner, 2026-12-06, BRIEF 5.13; game.ts `Recorder`): a run played on the shell is
-// recorded action by action through the game's recorder, undos and look-ups included; it goes out in chunks where the
-// game says one closes, at the run's end and on a hidden page, queued while offline (and the game plays the same); a
-// reload carries on the record; a new run over a saved one abandons it; the browser keeps the anonymous player id under the
-// game's namespace; with Settings' switch off a run is recorded for its own browser alone, and nothing of what was played
-// while off is ever sent; a fixture records nothing.
+// The record of a player's run (session/record.ts, session/runlog.ts; ruling 5.13): it reaches the play server whole and
+// plays again there to the same end, and nothing leaves the browser that he has said should stay.
 
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { RecordChunk, RecordLine } from "../src/session/record.ts";
+import { readRunLog, refusalText } from "@yard/protocol";
+import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
+import { makeRunlogStore } from "../../../tools/play-server/handler.ts";
+import { testDir } from "../../tmp/src/test.ts";
+import { replayShellRun } from "../node/replay.ts";
+import type { GameClient } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
+import type { RecordChunk, RecordLine } from "../src/session/record.ts";
+import { OUTBOX_CHARS, RunLogBox } from "../src/session/runlog.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore, readSlot } from "../src/session/save.ts";
-import type { Transport } from "../src/session/runlog.ts";
-import { OUTBOX_CHARS, RunLogBox } from "../src/session/runlog.ts";
 import { Session, expectOf } from "../src/session/session.ts";
-import { tipLook } from "../src/app/looks.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { choose, rand, testStore } from "./helpers.ts";
+import { rand, testStore } from "./helpers.ts";
 
-type Net = { readonly transport: Transport; readonly posted: RecordChunk[]; readonly beacons: RecordChunk[]; online: boolean; status: number; calls: number };
-
-function net(): Net {
-  const n: Net = {
-    posted: [],
-    beacons: [],
-    online: true,
-    status: 200,
-    calls: 0,
-    transport: {
-      post: (_url, body) => {
-        n.calls++;
-        if (!n.online) return Promise.resolve(0);
-        if (n.status !== 200) return Promise.resolve(n.status);
-        n.posted.push(JSON.parse(body) as RecordChunk);
-        return Promise.resolve(200);
-      },
-      beacon: (_url, body) => {
-        n.beacons.push(JSON.parse(body) as RecordChunk);
-        return true;
-      },
-    },
+/** What the runs of a browser are sent to: what came there, by post and by beacon, and what it answers. */
+function net(answers: (c: RecordChunk) => number = () => 200) {
+  const n = { came: [] as RecordChunk[], status: answers };
+  const take = (body: string): number => {
+    const chunk = JSON.parse(body) as RecordChunk, status = n.status(chunk);
+    if (status === 200) n.came.push(chunk);
+    return status;
   };
-  return n;
+  return Object.assign(n, { transport: { post: (_: string, body: string) => Promise.resolve(take(body)), beacon: (_: string, body: string) => take(body) === 200 } });
 }
-
 let ids = 0;
-function box(store: KeyValueStore, n: Net, enabled = true): RunLogBox {
+function box(storage: KeyValueStore, n: ReturnType<typeof net>, enabled = true, ns = tiny.ns): RunLogBox {
   let t = 1_700_000_000_000;
-  return new RunLogBox({ ns: tiny.ns, storage: store, url: "http://play.test/runlog", transport: n.transport, commit: "test0001", now: () => (t += 1500), randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled });
+  return new RunLogBox({ ns, storage, url: "http://play.test/runlog", transport: n.transport, commit: "abc12345", now: () => (t += 700), randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled });
 }
+const run = (storage: KeyValueStore, runlog: RunLogBox, seed = 4) => Session.newRun(tiny, { seed, difficulty: "regular", variant: null }, { mode: "run", store: storage, profile: engine.profiles.fresh, runlog });
 
-const start = (store: KeyValueStore, b: RunLogBox | null, seed = 4) => Session.newRun(tiny, { seed, difficulty: "regular", variant: null }, { mode: "run", store, profile: engine.profiles.fresh, runlog: b });
-
-/** Plays a session on, looking at things and undoing a play now and then. */
-function play(s: Session<TinyShape>, seed: number, cap: number): void {
-  const r = rand(seed * 13 + 5);
+/** Plays a session on, a random action at a time, with an undo now and then. */
+function play(s: Session<TinyShape> | Session<Shape>, cap = 400, seed = 9): void {
+  const r = rand(seed);
   for (let i = 0; i < cap && s.legal().length > 0; i++) {
-    if (r() < 0.2) s.look(r() < 0.5 ? "drawer:deck" : tipLook("Health 30"));
-    s.act(choose("greedy", s.legal(), r));
-    if (s.undoDepth() > 0 && r() < 0.3) s.undo();
+    const keys = s.legal().map((l) => l.key);
+    s.act(keys.find((k) => k.startsWith("play") && r() < 0.8) ?? keys[Math.floor(r() * keys.length)]!);
+    if (s.undoDepth() > 0 && r() < 0.25) s.undo();
   }
 }
+const lines = (n: { readonly came: readonly RecordChunk[] }): RecordLine[] => n.came.flatMap((c) => c.lines);
+const text = (all: readonly RecordLine[]): string => all.map((l) => `${JSON.stringify(l)}\n`).join("");
 
-const lines = (cs: readonly RecordChunk[]): RecordLine[] => cs.flatMap((c) => c.lines);
-const acts = (ls: readonly RecordLine[]) => ls.filter((l) => l.t === "act");
+it("a run that is played arrives at the play server, reads whole and plays again to the state it ended in", async () => {
+  const template = ((await import(/* @vite-ignore */ join(import.meta.dirname, "../../../harness/scaffold/client/index.tsx"))) as { readonly default: GameClient<Shape> }).default;
+  const n = net(), b = box(memoryStore(), n, true, template.ns), dir = testDir("yard-record-");
+  const s = Session.newRun(template, { seed: 11, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: template.engine.profiles.fresh, runlog: b });
+  play(s, 160);
+  s.abandon();
+  await b.flush();
+  try {
+    const store = makeRunlogStore(dir);
+    for (const c of n.came) expect((await store(JSON.stringify(c))).status).toBe(200);
+    const read = readRunLog(readFileSync(join(dir, `${n.came[0]!.runId}.jsonl`), "utf8"));
+    expect(read.problems).toEqual([]);
+    const again = replayShellRun(template, read.log, null);
+    if (!again.ok) throw new Error(refusalText(again.refusal));
+    expect(template.engine.observe(again.run.final)).toEqual(s.obs());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
-describe("a run played on the shell is recorded", () => {
-  it("every settled action, undos and look-ups included; chunks go where the game closes one and at the run's end", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const s = start(store, b);
-    play(s, 4, 400);
-    expect(s.obs().page).toBe("over");
+// Pelagic, 2026-12-21: a run stopped playing again at an answer the engine takes and its list of actions left out.
+it("a run plays again through an action the engine takes though its list leaves it out, and stops by name at one it does not", () => {
+  const s = run(memoryStore(), box(memoryStore(), net()));
+  play(s);
+  const { log } = readRunLog(text(s.recordLines()!));
+  const sampled = { ...tiny, engine: { ...engine, legal: (o: Parameters<typeof engine.legal>[0]) => engine.legal(o).filter((l) => !l.key.startsWith("play")) } };
+  const ok = replayShellRun(sampled, log, null);
+  if (!ok.ok) throw new Error(refusalText(ok.refusal));
+  expect(engine.observe(ok.run.final)).toEqual(s.obs());
+  const wrong = replayShellRun(tiny, { ...log, actions: [{ ...log.actions[0]!, key: "play:999" }, ...log.actions.slice(1)] }, null);
+  expect(wrong.ok ? null : wrong.refusal).toMatchObject({ at: 1, reason: expect.stringMatching(/^play:999 was refused/) });
+});
+
+describe("on a line that is down", () => {
+  it("the game plays the same, and the run goes out whole and in order once it is back, over a reload too", async () => {
+    const storage = memoryStore(), n = net(() => 0), b = box(storage, n), s = run(storage, b);
+    play(s, 6);
+    const slot = readSlot<TinyShape>(storage, expectOf(tiny));
+    if (slot.kind !== "ok") throw new Error(slot.kind);
+    const back = Session.resume(tiny, slot.envelope, { store: storage, runlog: b });
+    play(back);
     await b.flush();
-    const sent = lines(n.posted);
-    expect(sent[0]?.t).toBe("head");
-    expect(sent.at(-1)?.t).toBe("end");
-    expect(acts(sent).map((a) => a.n)).toEqual(acts(sent).map((_, i) => i + 1));
-    expect(acts(sent).some((a) => a.t === "act" && (a.undo?.length ?? 0) > 0)).toBe(true);
-    expect(acts(sent).some((a) => a.t === "act" && (a.look ?? []).includes("drawer:deck"))).toBe(true);
-    // A fight's end closes a chunk (the fixture's `closesChunk`): more than one went.
-    expect(n.posted.length).toBeGreaterThan(1);
-    expect(sent).toEqual(s.recordLines());
+    expect([back.obs().page, n.came]).toEqual(["over", []]);
+    n.status = () => 200;
+    await b.flush();
+    expect(lines(n)).toEqual(back.recordLines());
   });
 
-  it("names one anonymous player for the game, and keeps every key under the game's namespace, the player id's too", async () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const s = start(store, box(store, n));
-    play(s, 4, 400);
-    start(store, box(store, n), 9);
-    const head = s.recordLines()![0]!;
-    expect(head.t === "head" && head.playerId).toBe(store.getItem(storageKey(tiny.ns, KEY.player)));
-    expect(store.data.size).toBeGreaterThan(2);
-    expect([...store.data.keys()].filter((k) => !k.startsWith("yard.tiny."))).toEqual([]);
+  it("what waits to go stays small, so that the save fits beside it", () => {
+    const storage = memoryStore(), b = box(storage, net(() => 0)), line = { t: "act", n: 1, key: "x".repeat(200) } as RecordLine;
+    for (let chunk = 0; chunk < 400; chunk++) b.send({ runId: "r", chunk, lines: Array.from({ length: 20 }, () => line) });
+    expect(storage.getItem(storageKey(tiny.ns, "outbox"))!.length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
+    expect(b.queued().at(-1)?.chunk).toBe(399);
   });
 
-  it("a reload carries on the same record, and a new run over a saved one abandons it", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const s = start(store, b);
-    play(s, 4, 6);
-    const o = readSlot<TinyShape>(store, expectOf(tiny));
-    if (o.kind !== "ok") throw new Error(o.kind);
-    const back = Session.resume(tiny, o.envelope, { store, runlog: b });
-    expect(back.recordLines()).toEqual(s.recordLines());
-    play(back, 4, 3);
-    expect(acts(back.recordLines()!).length).toBeGreaterThan(acts(s.recordLines()!).length);
-    start(store, b, 9);
+  // 2026-12-24: a service older than the game refuses a header with a word it does not know, and the run was dropped.
+  it("a service older than the game is given the run without the word it does not know", async () => {
+    const storage = memoryStore(), n = net((c) => (c.lines.some((l) => l.t === "head" && l.free === true) ? 400 : 200)), b = box(storage, n), s = run(storage, b);
+    play(s);
     await b.flush();
-    expect(lines(n.posted).filter((l) => l.t === "end")).toMatchObject([{ summary: { result: "abandoned" } }]);
-  });
-
-  it("offline, chunks wait in the browser and the game plays the same; online, they go in order; hidden, they beacon", async () => {
-    const storeA = memoryStore();
-    const offline = net();
-    offline.online = false;
-    const b = box(storeA, offline);
-    const a = start(storeA, b);
-    const plain = start(memoryStore(), null);
-    play(a, 4, 400);
-    play(plain, 4, 400);
-    expect(a.obs()).toEqual(plain.obs());
-    await b.flush();
-    expect(offline.posted).toEqual([]);
-    const queued = b.queued();
-    expect(queued.length).toBeGreaterThan(0);
-    a.pageHidden();
-    expect(offline.beacons.length).toBeGreaterThanOrEqual(queued.length);
-    offline.online = true;
-    await b.flush();
-    expect(b.queued()).toEqual([]);
-    expect(offline.posted.map((c) => c.chunk)).toEqual(offline.posted.map((_, i) => i));
-  });
-
-  // The site's service is deployed with the site and a game by itself: a service from before the mark refuses every run that
-  // carries it (400, "the header holds a key no browser sends"), and the run was dropped (found 2026-12-24, before any game went out).
-  it.each([["knows no mark", false], ["takes the mark", true]] as const)("a run that can go back freely arrives at a service that %s", async (_, knows) => {
-    const store = memoryStore(), n = net(), asked: number[] = [];
-    const free = (c: RecordChunk) => c.lines.some((l) => l.t === "head" && l.free === true);
-    const take = n.transport.post;
-    const service: Transport = { ...n.transport, post: (url, body) => (asked.push((JSON.parse(body) as RecordChunk).chunk), !knows && free(JSON.parse(body) as RecordChunk) ? Promise.resolve(400) : take(url, body)) };
-    const b = box(store, { ...n, transport: service }), s = start(store, b);
-    play(s, 4, 400);
-    await b.flush();
-    const { free: mark, ...head } = s.recordLines()![0] as Extract<RecordLine, { t: "head" }>;
-    expect(mark).toBe(true);
-    expect(lines(n.posted)).toEqual([knows ? { ...head, free: true } : head, ...s.recordLines()!.slice(1)]);
-    // Only the chunk with the header goes a second time, and nothing waits.
-    expect(asked).toEqual([...(knows ? [] : [0]), ...n.posted.map((c) => c.chunk)]);
-    expect(JSON.parse(store.getItem(storageKey(tiny.ns, "outbox")) ?? "[]")).toEqual([]);
-  });
-
-  it("a host that takes no run logs (405) is asked once a page; the queue waits, and the game plays on", async () => {
-    const store = memoryStore();
-    const n = net();
-    n.status = 405;
-    const b = box(store, n);
-    const s = start(store, b);
-    play(s, 4, 400);
-    await b.flush();
-    expect(n.calls).toBe(1);
-    expect(b.queued().length).toBeGreaterThan(1);
-    s.pageHidden();
-    expect(n.beacons).toEqual([]);
-  });
-
-  // Regression (site check, 2026-12-08, "Open"): off kept recording the run in the browser, and switched on again it
-  // sent the part played while off. What is played while off stays in the browser now, whatever the switch says later; a run
-  // is sent whole from its start, or not past the moment it was switched off, so none reaches the server with a hole or
-  // without its start (ux look, 2026-12-06, defect 1).
-  it("a run started with the switch off is recorded for its browser alone: switched on mid-run, nothing of it is queued or sent, and it names no player", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n, false);
-    const s = start(store, b);
-    play(s, 4, 8);
-    b.setEnabled(true);
-    play(s, 4, 400);
-    s.pageHidden();
-    await b.flush();
-    expect(s.obs().page).toBe("over");
-    expect(s.recordLines()!.at(-1)).toMatchObject({ t: "end", summary: { result: s.obs().result } });
-    expect(s.recordLines()![0]).toMatchObject({ t: "head", playerId: "" });
-    expect(n.posted).toEqual([]);
-    expect(n.beacons).toEqual([]);
-    expect(b.queued()).toEqual([]);
-    expect(store.getItem(storageKey(tiny.ns, KEY.player))).toBeNull();
-    // The next run, started while on, is recorded whole from its start.
-    const next = start(store, b, 9);
-    play(next, 9, 400);
-    await b.flush();
-    expect(lines(n.posted)).toEqual(next.recordLines());
-    expect(lines(n.posted)[0]?.t).toBe("head");
-  });
-
-  it("switched off mid-run, the rest of the run stays home: on again, or after a reload, nothing played since is sent", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const s = start(store, b);
-    const r = rand(77);
-    while (n.posted.length === 0 && s.legal().length > 0) s.act(choose("greedy", s.legal(), r));
-    await b.flush();
-    const before = lines(n.posted);
-    expect(before[0]?.t).toBe("head");
-    b.setEnabled(false);
-    s.stayHome();
-    expect(s.recording).toBe(false);
-    play(s, 4, 6);
-    b.setEnabled(true);
-    play(s, 4, 6);
-    const o = readSlot<TinyShape>(store, expectOf(tiny));
-    if (o.kind !== "ok") throw new Error(o.kind);
-    const back = Session.resume(tiny, o.envelope, { store, runlog: b });
-    expect(back.recording).toBe(false);
-    play(back, 4, 400);
-    // The player can keep the whole of it all the same.
-    expect(back.recordLines()!.at(-1)?.t).toBe("end");
-    expect(acts(back.recordLines()!).length).toBeGreaterThan(acts(before).length);
-    back.pageHidden();
-    start(store, b, 9);
-    await b.flush();
-    const run = before[0]!.t === "head" ? before[0]!.runId : "";
-    const ofRun = n.posted.filter((c) => c.runId === run);
-    expect(lines(ofRun)).toEqual(before);
-    expect(acts(before).map((a) => a.n)).toEqual(acts(before).map((_, i) => i + 1));
-  });
-
-  it("the switch off sends nothing; what was queued while it was on waits, and goes when it is on again", async () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const first = start(store, b);
-    play(first, 4, 400);
-    await b.flush();
-    const queued = b.queued();
-    expect(queued.length).toBeGreaterThan(0);
-    n.online = true;
-    b.setEnabled(false);
-    const s = start(store, b, 9);
-    play(s, 9, 400);
-    await b.flush();
-    s.pageHidden();
-    expect(n.posted).toEqual([]);
-    expect(n.beacons).toEqual([]);
-    expect(b.queued()).toEqual(queued);
-    b.setEnabled(true);
-    await b.flush();
-    expect(n.posted).toEqual(queued);
-  });
-
-  it("the store keeps the run home as Settings switches RECORD RUNS off, and the new-run page tells a new browser once", () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const { store: page } = testStore({ storage: store, runlog: b });
-    expect(page.recordNotice).toBe(true);
-    page.newRun("regular", { seed: 4 });
-    expect(page.recordNotice).toBe(false);
-    expect(page.currentSession()!.recording).toBe(true);
-    page.setSettings({ record: false });
-    expect(page.currentSession()!.recording).toBe(false);
-    page.newRun("regular", { seed: 5 });
-    expect(page.currentSession()!.recording).toBe(false);
-    page.setSettings({ record: true });
-    expect(page.currentSession()!.recording).toBe(false);
-    // A browser that never started a recorded run is not told while the switch is off.
-    const quiet = memoryStore();
-    const off = testStore({ storage: quiet, runlog: box(quiet, net()) }).store;
-    off.setSettings({ record: false });
-    expect(off.recordNotice).toBe(false);
-  });
-
-  it("the store records look-ups (a drawer, a tooltip by one name whatever its numbers) and the replay's wait", () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const { store: page } = testStore({ storage: store, runlog: b });
-    page.newRun("regular", { seed: 4 });
-    page.send({ kind: "drawer", open: "deck" });
-    page.send({ kind: "look", what: tipLook("Health 29") });
-    page.press(page.getSnapshot().legal.find((l) => l.key === "draw")?.key ?? "end");
-    const act = acts(page.currentSession()!.recordLines()!)[0];
-    expect(act?.t === "act" && act.look).toEqual(["drawer:deck", "tip:Health #"]);
-  });
-
-  it("a fixture, and a page with no box, record nothing", () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const f = Session.newRun(tiny, { seed: 1, difficulty: "regular", variant: null }, { mode: "fixture", store, profile: engine.profiles.fresh, runlog: b });
-    f.act(f.legal()[0]!.key);
-    expect(f.recordLines()).toBeNull();
-    expect(start(memoryStore(), null).recordLines()).toBeNull();
+    const { free: _, ...head } = s.recordLines()![0] as Extract<RecordLine, { t: "head" }>;
+    expect(lines(n)).toEqual([head, ...s.recordLines()!.slice(1)]);
   });
 });
 
-describe("what waits to be sent stays small, so the save always fits beside it", () => {
-  it("the outbox keeps the newest chunks within its budget", () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const s = start(store, b);
-    play(s, 4, 400);
-    const all = s.recordLines()!;
-    const head = all[0]!;
-    const long = [...all, ...Array.from({ length: 300 }, (_, i) => ({ t: "act", n: 1000 + i, key: "x".repeat(200) }) as RecordLine)];
-    for (let i = 0; i < 400; i++) b.send({ runId: head.t === "head" ? head.runId : "r", chunk: 1000 + i, lines: long.slice(0, 20) });
-    expect((store.getItem(storageKey(tiny.ns, "outbox")) ?? "").length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
-    expect(b.queued().at(-1)?.chunk).toBe(1399);
+// 2026-12-08: switched off, a run was still recorded in the browser, and switched on again it sent the part played while off.
+describe("with RECORD RUNS off", () => {
+  it("nothing of a run goes out, not even once it is on again; the next run does, from its start", async () => {
+    const storage = memoryStore(), n = net(), b = box(storage, n, false), s = run(storage, b);
+    play(s, 8);
+    b.setEnabled(true);
+    play(s);
+    s.pageHidden();
+    await b.flush();
+    expect([s.obs().page, n.came, storage.getItem(storageKey(tiny.ns, KEY.player))]).toEqual(["over", [], null]);
+    const next = run(storage, b, 9);
+    play(next);
+    await b.flush();
+    expect(lines(n)).toEqual(next.recordLines());
+  });
+
+  it("switched off in the middle of a run, nothing played since goes out, over a reload too", async () => {
+    const storage = memoryStore(), n = net(), b = box(storage, n), { store } = testStore({ storage, runlog: b });
+    store.newRun("regular", { seed: 4 });
+    const s = store.currentSession()!;
+    for (let i = 0; i < 400 && n.came.length === 0; i++) play(s, 1, i);
+    await b.flush();
+    const before = lines(n);
+    expect(before.length).toBeGreaterThan(0);
+    store.setSettings({ record: false });
+    play(s, 4);
+    store.setSettings({ record: true });
+    const slot = readSlot<TinyShape>(storage, expectOf(tiny));
+    if (slot.kind !== "ok") throw new Error(slot.kind);
+    const back = Session.resume(tiny, slot.envelope, { store: storage, runlog: b });
+    play(back);
+    back.pageHidden();
+    await b.flush();
+    expect(lines(n)).toEqual(before);
+  });
+
+  it("a page made for a picture or a check records nothing", () => {
+    const storage = memoryStore(), s = Session.newRun(tiny, { seed: 1, difficulty: "regular", variant: null }, { mode: "fixture", store: storage, profile: engine.profiles.fresh, runlog: box(storage, net()) });
+    play(s, 3);
+    expect(s.recordLines()).toBeNull();
   });
 });

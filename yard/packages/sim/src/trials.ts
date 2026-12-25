@@ -124,9 +124,9 @@ function mapMet(game: Game, run: RunState, rules: MapRules): Record<"normal" | "
       if (c !== null) named[does.tier].push(c);
       continue;
     }
-    // A stop dealt as it is entered has no case yet, so no marks to show: its whole pool.
+    // A stop dealt later has no case yet, so no marks to show: its whole pool.
     const marks = [...(v.marks ?? [])].sort().join(",");
-    const fits = (pools.get(v.kind) ?? []).filter((c) => kind?.dealt === "entered" || [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
+    const fits = (pools.get(v.kind) ?? []).filter((c) => kind?.dealt !== undefined || [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
     const pool = unnamed[does.tier].get(v.kind) ?? new Set<CaseId>();
     for (const c of fits) pool.add(c);
     unnamed[does.tier].set(v.kind, pool);
@@ -202,17 +202,6 @@ export function trialScore(r: TrialResult): number {
   return r.end === "won" ? 1 - r.hpLost / r.maxHp : -r.foesLeft;
 }
 
-export function meanScore(rs: readonly TrialResult[]): number {
-  return rs.length === 0 ? 0 : rs.reduce((a, r) => a + trialScore(r), 0) / rs.length;
-}
-
-/** Plays by card id over many trials. */
-export function sumPlays(rs: readonly TrialResult[]): Map<CardId, number> {
-  const out = new Map<CardId, number>();
-  for (const r of rs) for (const [c, n] of Object.entries(r.plays) as [CardId, number][]) out.set(c, (out.get(c) ?? 0) + n);
-  return out;
-}
-
 // ---------------------------------------------------------------------------
 // Running trials
 
@@ -271,11 +260,6 @@ export function runTrials(t: Trials, state: GameState, option: TrialOption, k: n
     t.cache.results.set(key, r);
     return r;
   });
-}
-
-/** The state trial `trial` of sample k starts its fight from. */
-export function trialStart(t: Trials, state: GameState, option: TrialOption, k: number, trial: Trial): GameState {
-  return begin(t.game, prepared(t, taken(t, state, option, k), trial, k), trial);
 }
 
 /**

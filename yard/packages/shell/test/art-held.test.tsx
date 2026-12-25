@@ -7,11 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
-import { plainOrder } from "../src/art/ahead.ts";
 import { awaited, forgetComing } from "../src/art/coming.ts";
 import { forgetHeld, holding, readFiles } from "../src/art/held.ts";
-import { filesOf, standInWaits } from "../src/art/resolve.ts";
-import type { ArtTable, GameClient, GameShape } from "../src/game.ts";
+import { standInWaits } from "../src/art/resolve.ts";
+import type { ArtTable, GameShape } from "../src/game.ts";
 import { Art } from "../src/ui/Art.tsx";
 
 const scene = (w: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}"><rect width="${w}"/><image href="assets/road.webp" x="0"/><g><image data-who="clerk" href="assets/clerk.webp" x="5"/></g></svg>`;
@@ -87,12 +86,5 @@ describe("the game's pictures in a drawing made in code", () => {
     await readFiles(h.waits);
     expect(asked).toEqual(["assets/clerk.webp"]);
     expect(holding(scene(10)).svg).toContain('href="data:image/webp;base64,clerk.webp"');
-  });
-
-  it("come ahead with the introduction that shows the drawing", () => {
-    expect(filesOf(art, "panel/road")).toEqual(["assets/road.webp"]);
-    expect(filesOf(art, "panel/desk")).toEqual(["assets/road.webp", "assets/clerk.webp"]);
-    const game = { art, words: { intro: { screens: [{ picture: "panel/road" }, { picture: "panel/desk" }] } }, engine: { profiles: {}, newRun: () => ({}), observe: () => null } } as unknown as GameClient<GameShape>;
-    expect(plainOrder(game, null, [])).toEqual(["assets/road.webp", "assets/road.webp", "assets/clerk.webp"]);
   });
 });

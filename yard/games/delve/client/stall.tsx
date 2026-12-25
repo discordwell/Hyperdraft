@@ -45,7 +45,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
-import { Card, OFFERS } from "./card.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { Card, OFFERS, Together } from "./card.tsx";
 import { useDragged, useDropUnder } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -357,7 +358,7 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
 }
 
 /** The uids her first shelf's cards are drawn under. */
-export const WARE_UID = 3000;
+const WARE_UID = 3000;
 /** What her own two for gold are drawn by. */
 export const OWN_UID = 3100;
 
@@ -751,6 +752,10 @@ export const shelvesOf = (s: Stall): Shelves => {
   return { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, takes: { first: takes(s.first), own: takes(s.own) } };
 };
 
+/** The faces of a stall's cards, at the `sizes` they are laid out at there: those traded for, then those sold for gold. */
+export const waresOn = (s: Stall, o: Observation, sizes: readonly Size[]): readonly FaceAhead[] =>
+  [...s.first.map((c) => [c.slot.card, WARE_UID + c.index] as const), ...s.own.map((c) => [c.slot.card, OWN_UID + c.index] as const)].map(([card, uid], i) => wareFace(faceOf(card, uid, o).face, sizes[i]!));
+
 /** What stands over a group of the stall, as a sign on its tag: the two sold for gold, and the pack, whose cards trade. */
 export const CAPTIONS = {
   own: { glyph: "stall", title: "Only at a stall", line: "No fight gives you these cards. Any deck can use them." },
@@ -846,6 +851,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={page.h} />
+        <Together faces={waresOn(s, o, [...l.first, ...l.own].map((r) => laidAs(r, CARD)))}>
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} {...point(WARE_UID + c.index)} {...leave} style={placed(l.first[i]!)}>
@@ -865,6 +871,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
             ))}
           </div>
         )}
+        </Together>
         {s.fence.relics.length > 0 && (
           <div data-zone="keepsakes" style={unlit}>
             {s.fence.relics.map((r, i) => {

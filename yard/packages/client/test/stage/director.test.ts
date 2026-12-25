@@ -145,6 +145,25 @@ describe("the director", () => {
     expect(look(d, 1, d.rigs.get(1)!.leaveAt!).x).toBeGreaterThan(1440);
   });
 
+  // Regression (2026-12-25): when a step was done and everybody ran, the men who lay beaten slid out on their backs, kicking
+  // their legs, or were pushed along the floor into the next one's place.
+  it("leaves them all lying where they lie, one beaten after the other: nobody is pushed along the floor into the next one's place", () => {
+    const d = new Director(env);
+    const at = scene([1, 2]);
+    const lying = at.enemies.map((e) => ({ ...e, down: true as const }));
+    d.place({ ...at, enemies: lying }, 0);
+    const lay = [1, 2].map((uid) => look(d, uid, 900).x);
+    d.defeat(1, "fled", 1000);
+    d.place({ ...at, enemies: [{ ...lying[1]!, feet: { x: 1000, y: 344 } }] }, 1016);
+    d.defeat(2, "fled", 1090);
+    d.place({ ...at, enemies: [] }, 1106);
+    for (let t = 1100; t < 4000; t += 50) {
+      d.prune(t);
+      expect([1, 2].map((uid) => look(d, uid, t).x)).toEqual(lay);
+    }
+    expect([1, 2].map((uid) => look(d, uid, 4000).alpha)).toEqual([1, 1]);
+  });
+
   it("takes a hit Block stops whole with no hurt pose, and one that gets through with it", () => {
     const d = new Director(env);
     d.place(scene([1]), 0);
@@ -166,6 +185,26 @@ describe("the director", () => {
     for (let t = 1000; t < 3000; t += 10) if (look(d, "augie", t).pose !== shown.at(-1)?.pose) shown.push({ pose: look(d, "augie", t).pose, t });
     expect(shown.map((x) => x.pose)).toEqual([bent, "recover", "idle"]);
     expect(shown[1]!.t).toBe(1400);
+  });
+
+  // Regression (2026-12-25): on his way to a man a symbol came home in the step of a door; he put his shoulder to the air,
+  // slid half the way back and stood before the man in the next picture, 380 px on.
+  it("goes on to his man while a symbol comes home in a step, and does no work on it on the way", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1]);
+    d.place({ ...at, augie: { ...at.augie, pose: "force", to: { thing: { x: 60, y: 200 }, hand: true } } }, 0);
+    d.placed([560]);
+    const seen: { readonly x: number; readonly pose: string }[] = [];
+    for (let t = 0; t < 700; t += 16) {
+      d.ahead({ t: 700, on: 1, extra: true }, t);
+      d.work(t);
+      seen.push(look(d, "augie", t));
+    }
+    expect(seen.map((s) => s.pose)).not.toContain("force");
+    // Forward all the way, but for what he leans back as he draws his fist: he never loses a tenth of it.
+    const way = Math.max(...seen.map((s) => s.x)) - seen[0]!.x;
+    expect(way).toBeGreaterThan(0);
+    for (const [i, s] of seen.entries()) if (i > 0) expect(seen[i - 1]!.x - s.x).toBeLessThan(way / 10);
   });
 
   // The game is about the symbols that go into the steps (221 a run), and nobody in the room took notice of them.
@@ -248,6 +287,30 @@ describe("the director", () => {
 
   // Regression (2026-12-23): where the last symbol closed the case, the men stood in full light with their clubs up for 0.7 s
   // after the stamp had fallen.
+  // Regression (2026-12-25): the end of what was spent sent him home from a way out on his right, 1000 px in an eighth of a
+  // second, though the stamp had just closed the case and he was going through it. From one on his left he went.
+  it("goes through a way out on his right too when a turn's end spends the last symbols, and walks back from it if the turn goes on", () => {
+    for (const closes of [true, false]) {
+      const d = new Director(env);
+      const at = scene([1]);
+      d.place({ ...at, augie: { ...at.augie, to: { out: { x: 1300, y: 330, scale: 1 }, need: 2 } } }, 0);
+      d.placed([500, 900], 2);
+      for (let t = 0; t <= 960; t += 16) d.work(t);
+      const stood = look(d, "augie", 0).x;
+      if (closes) d.closes = { how: "won", goes: new Set() };
+      d.stamped(1100);
+      d.spendEnd(1200);
+      if (closes) for (let t = 1200; t < 2000; t += 16) expect(look(d, "augie", t).x).toBeGreaterThan(1300 - 1);
+      else {
+        d.enemyTurn(1250);
+        let most = 0;
+        for (let t = 1100; t < 4000; t += 16) most = Math.max(most, Math.abs(look(d, "augie", t + 16).x - look(d, "augie", t).x));
+        expect(most).toBeLessThan((1300 - stood) / 10);
+        expect(look(d, "augie", 4000).x).toBeCloseTo(stood, 0);
+      }
+    }
+  });
+
   it("puts out the lamps from the stamp that closes the case, one man after another, his arms down; not over one who leaves", () => {
     const d = new Director({ ...env, painted: (_, pose) => pose === "recover" });
     d.place(scene([1, 2, 3]), 0);

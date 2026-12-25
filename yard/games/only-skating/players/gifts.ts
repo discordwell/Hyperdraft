@@ -65,7 +65,7 @@ function changes(a: RunState, b: RunState): Pick<Came, "what" | "which">[] {
   return out;
 }
 
-/** The other ends of her turn that it would not have come of: a place may ask for a card at one of them (More Attendants, for the last trick of a landing that clears the room), and she picks which she takes. */
+/** The other ends of her turn that it would not have come of: a place may ask for a card at one of them, and she picks which she takes. */
 const endsWithout = (game: Game, s: GameState, legal: readonly LegalAction[], c: Pick<Came, "what" | "which">): string[] =>
   legal
     .filter(({ action }) => action.t === "endTurn")

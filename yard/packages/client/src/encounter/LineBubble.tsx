@@ -400,7 +400,7 @@ function shapesOf(e: HTMLElement, px: number, u: number, widths: readonly number
   return shapes;
 }
 
-export function LineBubble(props: { readonly m: EncounterModel }) {
+export function LineBubble(props: { readonly m: EncounterModel; /** A card is laid past the limit on a phone: the light and the number of whoever goes first for it need the room, and the line waits. */ readonly quiet: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const hook = useHook();
@@ -436,7 +436,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
     const same = ready && Math.abs(placed.w - e.offsetWidth) <= 0.5 && Math.abs(placed.h - e.offsetHeight) <= 0.5;
     if (!same || size.drawn !== drawn) setSize({ key, drawn, shapes: same ? size.shapes : sizesDown(WORDS, px).map((size) => shapesOf(e, size, u, (hook === null ? [MAX_W] : HOOK_W).map((w) => widest(w, size)))) });
   });
-  if (line === null || placed === null) return null;
+  if (line === null || placed === null || props.quiet) return null;
   const { w: bw, h: bh, ...p } = placed;
   const t = p.tail;
   // The tail: a wedge from its foot on the bubble's edge to the point on the speaker's face.

@@ -5981,3 +5981,134 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
 - Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
   bars come up for about half a second and cage every SCP he did not take. Then on.
+
+### 5.165 The Beast: no keys (2026-12-25)
+
+> Okay there are way too many keys; I know it's a game about locking SCPs up but I didn't particularly want keys. O5 has no reason to carry a brass key around!
+
+- Keys go from bodies, belts, hands, props, rooms, pictures, signs and words of the game. O5's pendant,
+  the Doorman's ring, the keys in the hands of his second form, the ring in the lockers.
+- What the Doorman's ring told, how many cards are at work, his coat tells: that many doors of the
+  corridor in it stand open and lit.
+- His line "I am the key and guardian of the gate" is the owner's own (5.69) and stays.
+
+### 5.166 The Beast: O5's name is a black box, everywhere (2026-12-25)
+
+> O5 should have her name redacted--no, seriously, everywhere it shows up as a black box followed by "O5" Like even in the wiki it shows up as a black box!
+
+- Wherever she is named (over her, in explanations, in what people say, on the plan, in the log, the
+  run's page, the wiki and its search): a black box, then O5. No name stands behind it in the code.
+
+### 5.167 The Beast: the story and its cutscenes get a thorough polish (2026-12-25)
+
+> The story needs a lot of polish--many of the cutscenes do. I'd like the initial meeting with Ruth to go something like this:
+> "Oh! A subscriber! Can you help me find a camera?"
+> "Wait you can see me? How did you know... you know what, never mind. We don't exactly do security cameras but there's one outside <lore-accurate SCP>
+> later in act 1 she introduces herself. Ruth, Antimemetics. It's my first day."
+> Beast is like "No it isn't. Why do you all say that, anyways?"
+> "Sorry. Inside joke/occupational hazard, I guess."
+
+- Ruth is of the Antimemetics Division: nobody sees her or keeps her in mind, and he does at once.
+- These lines are the measure for all the others: two people who talk past each other and like each
+  other, short, quick, funny because they mean it. "Something like this": they may be trimmed to be
+  spoken, not explained.
+
+### 5.168 The Beast: SCP-3125 is two fights, and Beast Mode (2026-12-25)
+
+> Then with the fight with 3125, there are two separate fights so your deck & properties are reset after each one.
+> After you beat the first one there's a cutscene; you can fully perceive 3125 now; for the rest of the fight the world will occasionally flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda like that!
+> The final fight changes slightly; phase 2 the spider raises their antimemetic effect to discard 2 every time you play; it should be like an in-game custscene (so not slides) where it zooms in and the little number by the icond changes from 1 to 2). Then it pans to over your head where get a buff icon. When you hover over it, it says Beast Mode: Draw a replacement for every forced discard. Enemies that burst are stunned instead of enraging.
+> Suffice it to say this is a bit of a power boost because you can now sift through your deck, even if you haven't build a draw engine so the fight will need to be balanced around this.
+> It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs. So you're fighting parts of a giant spider the whole time.
+> Ruth comes in after the first end-turn of phase 2 (since it's effectively a new fight, you get a chance to prepare) and is like "What do I do?" and Beast is like "What do you normally do?" "Honestly? I ask Claude." "Well, do that!" and then she gets on the terminal. The computer should be there the whole time; it's showing the bouncing windows icon screensaver during the first part of the fight.
+
+- The Doorman, SCP-3125's first part and its second are three fights of their own: each begins with the
+  whole deck, a new hand, full health (5.157) and what a fight's start gives.
+- Between the first and the second a cutscene: now one sees all of it. From then on the world flickers
+  into its own place now and then, as the Grey Man darkens the screen. Never so that a number cannot
+  be read, never more than three flashes in a second, and not at all where motion is switched off.
+- The second begins in the game itself, without pictures to click through: the camera goes to its
+  field, the number beside the sign goes from 1 to 2; then to him, and a sign appears over his head.
+  Its words, exactly: "Beast Mode: Draw a replacement for every forced discard. Enemies that burst are
+  stunned instead of enraging."
+- Its first turn is his to prepare. As it ends Ruth comes in; the four lines above, then the terminal
+  and the script of 5.69 to 5.72 as it stands. The computer stands there from the first fight's
+  beginning, with a little window bouncing from edge to edge of its screen (a window of nobody's brand).
+- The five that come are limbs of one giant thing, in the first fight too. No word says spider.
+- Balanced anew around Beast Mode: of decks that have just beaten the Doorman on Hard, the strongest
+  player takes about four in ten through.
+
+### 5.169 The Beast: what comes after the Doorman (2026-12-25)
+
+> Also once you beat the Doorman, there's a cutscene where Beast and Ruth close the facility front door.
+> Ruth: "We did it!"
+> Beast: "Wait. Something isn't right here. This one isn't contained."
+> Screen shows the cell for 3125. You can see that the inner hatch is shut but the outer hatch has been torn open and the antimemetics dispensors in the corridor are broken.
+> From the side "It's a double door design. The airlock is broken but the inner door is still sealed."
+> Ruth: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+> then you get the option to enter with Ruth or Take the W (exit)
+
+- The Doorman's fight ends as a won fight. This cutscene takes the place of the door that stood open in
+  the fight and of the choice at END TURN; it ends on two buttons, "Enter with Ruth" and "Take the W".
+- The voice from the side is Ruth's, who comes into the picture with the log.
+- His words are exact and marked as such in the code.
+- She goes in with him and first stands in the room as the first turn of the second fight ends (5.168):
+  the airlock lets one person through at a time, and he goes first.
+
+### 5.170 The Beast: what the story is about, simpler (2026-12-25)
+
+> IDK I had some idea that Ruth would, like, be slightly antimemetic herself (hidden story) & Beast can get around that because he knows his videos. Honestly I think it's too confusing; I don't think that 3125 takes memories more like if you see it then it can see you.
+>
+> let's just drop the whole thing. Ruth says she's in Antimemetics when she introduces herself but drop the whole "I can see you" "where's a camera" that thing.
+>
+> you can already fight 096; he's one of the best known SCPs. pick another one. Honestly it doesn't matter IDK if the camera thing is necessary! Let's drop that whole narrative. More like Beast is locked up and Ruth is researching him (as far as he is concerned he is doing a challenge video and Ruth is just someone he knows).
+
+- It takes back the first exchange of 5.167 and what was made of it: nobody overlooks Ruth, nobody looks
+  for a camera, nobody forgets anything.
+- The premise: he is locked up, she is the researcher who studies him. He takes it for a challenge
+  video, and her for somebody he knows.
+- Her introduction stays ("Ruth, Antimemetics. It's my first day." "No it isn't. Why do you all say
+  that, anyways?" "Sorry. Inside joke. Occupational hazard, I guess.").
+- SCP-3125: if you see it, it can see you. It takes cards, never memories.
+- 5.168 and 5.169 stand.
+
+### 5.171 A test player who knows the genre and not the game (2026-12-25)
+
+> we might need to re-tune the difficulty here! It would be interesting to "seed" a beginner with general roguelike deckbuilder game knowledge (e.g. look for combos / think about your final build before it's final /
+
+Said of HOLD FAST, where a careful beginner on Hard lost Act 1 in 36 of 100 runs and whoever knows the
+ship in none.
+
+- A first run on Hard is judged by a player who has never seen this game and has played others of its
+  kind: takes cards that work together, has a deck in mind before it is whole, keeps it thin, spends at
+  the shop for what the plan lacks, looks at the way ahead, turns to defence when a blow is coming.
+- He stands between the careful beginner and the one who knows. Act 1 on Hard, and the whole of Hard, is
+  tuned with him in the count. HOLD FAST first.
+
+### 5.172 Test players that think: guidance, a look ahead, trying a card (2026-12-25)
+
+> so this is where you read a bunch of MTG and deckbuilder articles and compress it into guidance and, more importantly, code tools it can use to, like, simulate how taking a card would affect the deck
+>
+> also it can play each turn tactically efficiently; you can give it a tool that'll let it look a few steps ahead in the combat math. It doesn't know precisely what cards it'll get but it knows the range & range of possible enemy actions. So it can math out something like "if I take 5 bleed to grab this enemy instead of tossing, how does my next turn look. This is a problem that is well-represented in literature there are algorithmic search trees.
+>
+> If we can make it fast we can even run it when the agent is considering which option to take.
+>
+> maybe, like, our gold standard agent has access to some figured-out combos and knowledge of "how does this perform across the expected future run," the educated beginner has general roguelike & deckbuilder guidance
+
+- Two players that think, each as a program that plays hundreds of runs and as a language model that plays
+  a few: the **beginner who knows the genre** (general guidance, both tools, knows only what the page has
+  shown) and the **gold standard** (the same tools, the combinations found so far, and how a card does
+  across whole runs).
+- Two tools for both: **looking ahead in a fight** over the range of hands and of what the foes may do,
+  and **trying a card**: the deck with and without it against what is to come, with the same luck for all
+  options. Quick enough to be asked at every choice.
+- The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 A Christmas game: Santa Claude (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- Its own game, id `santa`, made straight through: where HOW.md lets the owner pick, the lead picks and
+  goes on, and the page stays open for him.
+- An account reset makes a used-up usage limit whole at once. It is the present.
+- Playable first; the first hosting is asked for.

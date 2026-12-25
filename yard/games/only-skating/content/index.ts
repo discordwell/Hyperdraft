@@ -77,8 +77,8 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight: a Rest heals three tenths, and between acts what the story's seams ask, full on
-  // Regular and nine tenths of what is missing on Hard, and half of it into Act 4 (content/map.ts `SEAM_HEAL`, `healsInto`).
+  // Health carries from fight to fight: a Rest heals three tenths, and between acts what the story's seams ask, a share
+  // for each act and setting (content/map.ts `SEAM_HEAL`, `healsInto`).
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: SEAM_HEAL,
   restHeal: 3000,

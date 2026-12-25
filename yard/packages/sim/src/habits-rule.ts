@@ -31,6 +31,8 @@ export type Habits = { readonly [K in Habit]?: Careful } & {
   readonly pass?: readonly number[];
   /** A foe's own rule is not known in the first fight against it. */
   readonly meets?: true;
+  /** Lays a source of mana whenever one can be laid, before anything else of the turn. */
+  readonly lays?: true;
 };
 
 /**
@@ -46,11 +48,17 @@ const FULL = {
   meets: true,
 } as const satisfies Habits;
 
-/** The players `--habits` names. `giftless` is the whole person who walks past every gift. */
+/**
+ * The players `--habits` names. `giftless` is the whole person who walks past every gift. `newcomer` goes on somebody new,
+ * who plays one card at a time (`--bot greedy --draft random`): such a player never sees what a source of mana pays.
+ * `genre` is somebody who knows such games and not this one (genre.ts): rests when hurt, takes the hard fight when well.
+ */
 export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
   full: FULL,
   giftless: { ...FULL, gift: [[Infinity, 1]] },
+  newcomer: { everywhere: true, meets: true, lays: true },
+  genre: { rest: 0.5, hard: 0.6, everywhere: true, meets: true },
 } as const satisfies Record<string, Habits>;
 
 /** One of `HABITS`, and after it the habits to leave out: "full-gift", "full-pass-meets". It shows what a habit costs. */
@@ -61,7 +69,7 @@ export const isHabits = (s: string): s is HabitsName => named(s) !== null;
 export const habitsOf = (name: HabitsName): Habits => named(name)!;
 
 /** The habits a player has or lacks one by one. */
-const EACH = ["rest", "hard", "gift", "pass", "meets"] as const;
+const EACH = ["rest", "hard", "gift", "pass", "meets", "lays"] as const;
 
 function named(name: string): Habits | null {
   const [whole = "", ...out] = name.split("-");

@@ -48,8 +48,8 @@ const BUFFERING: JunkCardDef = {
   says: "Does nothing but take a place in your hand.",
 };
 
-/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in their places, in this order. */
-const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant"];
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in the places of the first eight, in this order. The last four left as eight others got a rule of their own. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant", "shout_out", "check_locks", "gift_card", "bet_i_can"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
@@ -253,6 +253,7 @@ const words: Partial<Words> = {
   keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
   unknownHolds: "one hand to win something with, or a fight",
+  unknownUntil: "until you come to the stop before",
   // LN125: what the run's first choice (`firstChoice`) is called in the text game and the wiki; the page draws the room.
   opening: "Low security storeroom: take one",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does

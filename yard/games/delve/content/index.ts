@@ -7,7 +7,7 @@
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
 export { forecastWork } from "../mechanics/course/forecast.ts";
@@ -190,11 +190,11 @@ const tuning: DelveTuning = {
 };
 
 /**
- * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for a card
- * with a job of its own: One Last Job, Elbow Grease and Both Hands.
+ * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for
+ * One Last Job, Elbow Grease and Both Hands; the others were another card with another number.
  */
 const LEFT = ([
-  "findgrain", "luckyfind", "breakguard",
+  "findgrain", "luckyfind", "breakguard", "eyes", "spalling", "penin", "guide", "hail", "pail", "wind", "raisecourse",
   // As asked, 2026-12-24: each paid more ore for every turn a won fight was drawn out.
   "cart", "shake",
 ] as const).map(kindId);
@@ -249,7 +249,7 @@ const content: Content = {
  */
 export const game: Game = {
   content,
-  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  rules: { ...chassis, mechanics: { defining: course, risk: noise } },
   // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
   tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
