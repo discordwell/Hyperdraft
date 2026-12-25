@@ -276,14 +276,13 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
 }
 
 /**
- * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row
- * still on the board, left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then
- * whoever came in before the enemy turn at its right end (rule 54). A foe defeated before its block opens has no block,
- * so each block takes the next foe of the row with its type that the log has not felled by then. One that says whose act
- * it is (`actor`, out of the row's turn) is his, and the row waits. Regression (ask
- * T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in the Work stayed in the row, and the next of
- * its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel 1: you take nothing of 12", where Salt-Eel
- * 2 bit).
+ * The enemy each `enemyAct` block belongs to, as the screen names it: the block says whose it is. One that does not (a
+ * log written by hand) is read by its place: one block per enemy of the row still on the board, left to right, labelled
+ * with its type; the row is the earlier screen's, then whoever came in before the enemy turn at its right end (rule 54).
+ * A foe defeated before its block opens has no block, so each block takes the next foe of the row with its type that the
+ * log has not felled by then. Regression (ask T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in
+ * the Work stayed in the row, and the next of its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel
+ * 1: you take nothing of 12", where Salt-Eel 2 bit).
  */
 function actingNames(entries: readonly LogEntry[], before: Observation, after: Observation, numbered: boolean, called?: NarrateOpts["foeName"]): Map<EventBlock, string> {
   const both = standingOf(before, after);
@@ -308,7 +307,7 @@ function actingNames(entries: readonly LogEntry[], before: Observation, after: O
         if (x.e === "defeated") fallen.add(x.enemy);
         continue;
       }
-      if (x.actor !== undefined) named.set(x, row.find((r) => r.uid === x.actor)?.shown ?? x.label);
+      if (x.block === "enemyAct" && x.actor !== undefined) named.set(x, row.find((r) => r.uid === x.actor)?.shown ?? x.label);
       else if (x.block === "enemyAct") {
         while (at < row.length) {
           const next = row[at++]!;

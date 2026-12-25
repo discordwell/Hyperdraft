@@ -16,6 +16,8 @@ const coming = new Map<string, Promise<void>>();
 
 /** Whether a picture is here and unpacked, or cannot be had. */
 export const isReady = (url: string): boolean => ready.has(url);
+/** Whether a page has asked for a picture: it is here, or on its way. */
+export const isAsked = (url: string): boolean => coming.has(url);
 
 /** Fetches a picture before anything that is only fetched ahead, and unpacks it. One that cannot be had holds nobody up. */
 export function makeReady(url: string): Promise<void> {

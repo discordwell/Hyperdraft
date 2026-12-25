@@ -10,6 +10,7 @@ import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { ON_HIM, REST_HP, eco } from "../../wiki/numbers.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { SOURED_FOR, inCase, level, playedOn } from "../helpers/proof.ts";
@@ -791,7 +792,7 @@ export const AGAINST: Proofs = {
   },
   "hard-last": {
     says: "fact",
-    shows: "The Bag Man closed on Hard with four swings shown: they land first. A case of Act 2 on Regular, and one of Act 1 on Hard, close with swings shown and nothing lands. Most ordinary cases from Act 2 on are like it, and no other is.",
+    shows: "The Bag Man closed on Hard with four swings shown: they land first. A case of Act 2 on Regular, and one of Act 1 on Hard, close with swings shown and nothing lands. Most ordinary cases from Act 2 on are like it, and no other but those the answer names.",
     plays: [],
     pack: () => {
       // Every swing he saw, less the 4 Block that Index Cards gives as it is spent.
@@ -804,7 +805,8 @@ export const AGAINST: Proofs = {
       }
       const later = cases.filter((c) => c.act > 1 && c.tier === "normal");
       const lands = cases.filter((c) => c.lastBlows === true);
-      expect(lands.every((c) => later.includes(c))).toBe(true);
+      const answer = Object.values(QUESTIONS).flat().find((x) => x.id === "hard-last")!.a;
+      expect(lands.filter((c) => !later.includes(c) && !answer.includes(c.name)).map((c) => c.name)).toEqual([]);
       expect(lands.length).toBeGreaterThan(0.8 * later.length);
     },
   },

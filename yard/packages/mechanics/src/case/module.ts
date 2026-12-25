@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
+import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
 import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor, takesOn } from "./spend.ts";
@@ -38,10 +38,10 @@ export function spendableCards(es: EncSim): CardUid[] {
   return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }
 
-/** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */
+/** Every legal spend set: subsets of the spendable cards, up to as many as may be spent (core `spendMost`). */
 export function spendSets(es: EncSim): CardUid[][] {
   const spendable = spendableCards(es).sort((a, b) => a - b);
-  const limit = Math.min(spendable.length, Math.max(0, spendLimit(es)));
+  const limit = Math.min(spendable.length, spendMost(es));
   const out: CardUid[][] = [];
   // By size, then ascending uids: combinations in lexicographic order for each size.
   for (let size = 0; size <= limit; size++) {
