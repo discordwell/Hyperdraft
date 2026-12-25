@@ -9,7 +9,7 @@
 // same (2.1; LN652).
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
+import { addBlock, callWave, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold, waveSlots } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, nearer, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -524,6 +524,18 @@ export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, 
 }
 
 /**
+ * Act 2's rule on Hard (docs/yard/only-skating/hard-round-2.md): with only one of them left as her turn ends, whoever is next
+ * steps in beside him and hits her at once. Not beside one who has only just come in: he is the room she has still to clear.
+ * Whoever stands counts, a debt's Bailiff too.
+ */
+function stepsInBeside(es: EncSim, s: LineState): void {
+  const up = es.enc.enemies.filter((e) => e.hp > 0), next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (es.enc.outcome !== null || next === -1 || up.length !== 1 || up[0]!.justIn === true || !spotBeside(es, s)) return;
+  emitMech(es, LINE, LINE_EV.beside, waveSlots(es, next).length);
+  callWave(es);
+}
+
+/**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
  * Patchwork Deck's Block, then empties the line. Before either, On Guard gives its Block for the Grip she has, then Spare Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
@@ -543,6 +555,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
     if (es.enc.outcome === null) closeInAnyway(es, s);
   } else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else if (es.enc.outcome === null) rideOn(es, s);
+  stepsInBeside(es, s);
   if (es.enc.outcome === null) spotTurnEnds(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome !== "loss") takesLeft(es, s);
