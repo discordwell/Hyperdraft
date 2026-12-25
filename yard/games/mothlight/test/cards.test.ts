@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cloneState } from "../../../packages/core/src/index.ts";
-import { cardKey, cards, GONE } from "../content/cards.ts";
+import { cards, GONE } from "../content/cards.ts";
 import { enc, fight, FILL, flame, legal, lost, page, play, quiet, withEnergy } from "./table.ts";
 
 // ---- what a card says, read by its words -------------------------------------------------------------------------
@@ -60,8 +60,6 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
   for (const uid of [7, 10] as never[]) { for (const from of [piles.window, piles.unseen]) from.splice(0, from.length, ...from.filter((x) => x !== uid)); piles.hand.push({ uid, paired: false }); }
   let read = 0;
   for (const { c, tier, face } of FACES) {
-    // These two burn first and then strike, and leave out of their number what the foe makes of it.
-    if (set.odd && ["Sootfall", "Daybreak"].includes(c.name)) continue;
     let s = cloneState(base);
     for (const uid of [1, 7]) Object.assign(s.run.deck[uid as never]!, { card: c.id, tier });
     if (set.power !== undefined) s = play(s, "play:10");
@@ -105,8 +103,8 @@ it("what a card sets for next turn comes as the list says", () => {
     if (press(withEnergy(s, 4)) === undefined) continue;
     s = first(s);
     const [line] = page(s).nextTurn, bare = structuredClone(quiet(s));
-    // Two are said by what comes of them: the foes bleed, or a number for each card still to be played. High Water does its own twice.
-    if (line === undefined || /bleeds at once|for each card/.test(line) || c.name === "High Water") continue;
+    // One is said by what comes of it: the foes bleed. High Water does its own twice.
+    if (line === undefined || /bleeds at once/.test(line) || c.name === "High Water") continue;
     set.add(face);
     enc(bare).delayed = [];
     const n = (words: RegExp) => { const m = words.exec(line); return m === null ? 0 : m[1] === "a" ? 1 : Number(m[1]); }, then = seen(play(bare, "endTurn:"));
@@ -116,6 +114,12 @@ it("what a card sets for next turn comes as the list says", () => {
     });
   }
   expect(set.size).toBeGreaterThan(10);
+});
+
+// KEEP 1 (2026-12-25): in fog it said 14 for its burning, and 7 landed: it had spent the light by then.
+it.each(["1_fog", "1_steps"])("a card that burns as it is played says what that burning does, in %s", (room) => {
+  const s = withEnergy(fight(["elmo", ...FILL], { room, foes: one }), 2);
+  expect(lost(play(s, "play:1:e1"))).toEqual([[...page(s).hand.find((c) => c.uid === 1)!.text.matchAll(/deal (\d+) damage/gi)].reduce((n, m) => n + Number(m[1]), 0)]);
 });
 
 const block = (s: GameState): number => page(s).block;

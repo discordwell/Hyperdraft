@@ -48,7 +48,7 @@ export function setRows(enc: EncounterView): readonly Row[] {
  * How close a row of statuses is set so that it ends within its plate, a foe's third of a narrow sea, and how many of
  * them it then holds: the rest are a count at its end, and the press lists them all.
  */
-export function chipsIn(row: readonly StatusChip[], w: number, names = false): { readonly tight: "some" | "most" | undefined; readonly shown: number } {
+function chipsIn(row: readonly StatusChip[], w: number, names = false): { readonly tight: "some" | "most" | undefined; readonly shown: number } {
   const long = (each: number, n = row.length) => row.slice(0, n).reduce((sum, s) => sum + each + (names ? 7 * worded(s).length : 0) + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
   if (long(28) <= w) return { tight: undefined, shown: row.length };
   if (long(19) <= w) return { tight: "some", shown: row.length };

@@ -191,6 +191,16 @@ it.each([["nothing", 0], ["exposed", 1], ["exposed", 2], ["shaken", 1]] as const
   expect([plate(play(mother, "play:2:e1")), plate(play(mother, "play:1"))]).toEqual([attack, other]);
 });
 
+// KEEP 2 (2026-12-25): its plate said 28 twice, and 58 landed.
+it("the Noon Eater's sign says what its second hit does once the first has eaten of your Flame", () => {
+  const s = play(fight([...FILL, ...FILL, ...FILL], { room: "3_deep" }), "endTurn:"), [foe] = page(s).enemies, [blow] = foe!.intent!.parts;
+  enc(s).player.statuses.grit = 5;
+  if (blow?.part !== "hit" || blow.hits !== 2) throw new Error(foe!.intent!.text);
+  const first = page(s).enemies[0]!.intent!.parts[0] as typeof blow, second = Number(/the second does (\d+)/.exec(sign(s, "eats", foe!.uid)!.says)![1]);
+  expect(second).toBeGreaterThan(first.perHit);
+  expect(s.run.hp - play(s, "endTurn:").run.hp).toBe(first.perHit + second);
+});
+
 // KEEP 37 (2026-12-23): awake, it still stood there as Asleep.
 it("the text page calls the Effigy asleep while it sleeps, and no longer", () => {
   const s = fight(["firefly", "fold", ...FILL], { room: "2_crypt" }), effigy = page(s).enemies.find((e) => e.name === "Effigy")!.uid;

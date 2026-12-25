@@ -510,6 +510,21 @@ const moveAt = (es: EncSim, e: EnemyState, id: ActionId): string =>
   actionText({ game: es.game, combat: { es, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false } } }, actionDef(enemyDef(es.game.content, e.enemy).pattern, id, es.run.difficulty), "enemy");
 
 /**
+ * What the second hit of its move does once the first has fed it: the plate said 28 twice for the Noon Eater's Breach, and 58
+ * landed (2026-12-25).
+ */
+function onceFed(es: EncSim, e: EnemyState, most: number): string {
+  if (e.intent === null || e.intent.hesitate) return "";
+  const at = encSim({ game: es.game, state: cloneState(asItActs(es, e).state), log: createLog(false) }), flame = Math.min(most, at.enc.player.statuses.grit);
+  if (flame === 0) return "";
+  changeStacks(at, { unit: "player" }, "grit", -flame);
+  changeStacks(at, { unit: "enemy", uid: e.uid }, "grit", flame);
+  const fed = intentView(at, { actor: { actor: "enemy", uid: e.uid }, intent: e.intent, at, shown: true, nothing: null });
+  const second = fed?.parts.find((p) => p.part === "hit" && p.hits > 1);
+  return second?.part === "hit" ? ` If the first hit hurts you, the second does ${second.perHit}.` : "";
+}
+
+/**
  * Its next move by the energy your turn would end with. Three of three guests took a blow twice the one they read, because
  * the plate said "counts what you hold now" (2026-12-22): both numbers stand there instead.
  */
@@ -569,7 +584,9 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         const names = known(es, mine);
         return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
       }
-      case "spines": case "twin": case "eats": case "mourns": case "mends": case "rings": case "baits":
+      case "eats":
+        return mark(t, t.n, says(t) + onceFed(es, e, t.n));
+      case "spines": case "twin": case "mourns": case "mends": case "rings": case "baits":
         return mark(t, t.n);
       case "dims":
         return mark(t, Math.floor(es.enc.player.statuses.grit / 2));

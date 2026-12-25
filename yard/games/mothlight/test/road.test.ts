@@ -131,7 +131,7 @@ it.each(choices.map((c) => [c.name, c] as const))("%s: an answer does what its l
     want.better.sort();
     expect(got, `${line} Holding ${relics.join(" and ") || "neither relic"}.`).toEqual(want);
     // The run's own line counts the Flame of the next fight as it then is.
-    const flames = [...got.carried.matchAll(/next (?:\d+ )?fights?(?:: you start| starts) with (\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+    const flames = [...got.carried.matchAll(/(\d+) Flame for you|next (?:\d+ )?fights?: you start with (\d+) more Flame/g)].reduce((n, m) => n + Number(m[1] ?? m[2]), 0);
     expect(flames, `${line} Then the run says: ${got.carried}`).toBe(got.flame);
   }
 });
