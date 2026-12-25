@@ -52,6 +52,13 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
+/** What is thrown at a foe, by its name in rail/fly-cuts.ts (art/flies.py): pictures of their own beside the finals. */
+const FLIES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/flies/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
+);
+/** Null in a build without it: the old shot flies in its place. */
+export const flyUrl = (name: string): string | null => FLIES[name] ?? null;
+
 /**
  * The bare flatcar cut short (art/gear.py, from the painted one): the running gear's own picture, beside the finals and
  * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.

@@ -875,6 +875,18 @@ export function nameNeed(name: string, { px, lines, over }: TabWriting): number 
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
 }
 
+/** What a tab has to hold: its card's name, and how wide the first sign of what it gives is. */
+export type TabHolds = { readonly name: string; readonly sign: number };
+
+/** How wide a tab has to be for that, written so: a finger's width at least. */
+export const tabNeed = ({ name, sign }: TabHolds, way: TabWriting): number => Math.max(TAP, nameNeed(name, way), Math.ceil(sign - signRoom(0, way.over)));
+
+/** How the tabs of such a row can be written, one after the other as it holds more of them. */
+export function tabWays(row: Pick<Rect, "h">): readonly TabWriting[] {
+  const written = (px: number, over: boolean): TabWriting => ({ px, over, lines: Math.max(1, Math.floor((row.h - 2 * TAB_BORDER - (over ? TAB_COST : TAB_SIGN.h)) / px)) });
+  return [written(TAB_NAME.px, false), written(12, false), written(12, true), written(TAB_NAME.least, true)];
+}
+
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */
 export type HandTabs = TabWriting & { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
 
@@ -883,17 +895,12 @@ export type HandTabs = TabWriting & { readonly slots: readonly Rect[]; readonly 
  * stand whole and the first sign of what it gives needs (`signs`, how wide each is at its least), a finger's width at
  * least; where the row is too short for that, the name smaller, then under the signs, the whole width its own; the room
  * left over shared out evenly. A row still too short keeps the tabs at their need and scrolls sideways by finger
- * (`scrolls`), so no name is ever cut. `was`: the same row before one of its cards came or went (seats.ts): while each
- * name still stands whole in its place, all of them stay as they were.
+ * (`scrolls`), so no name is ever cut.
  */
-export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string[], signs: readonly number[] = [], was: HandTabs | null = null): HandTabs {
+export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string[], signs: readonly number[] = []): HandTabs {
   const n = names.length;
-  const needs = (way: TabWriting) => names.map((x, i) => Math.max(TAP, nameNeed(x, way), Math.ceil((signs[i] ?? 0) - signRoom(0, way.over))));
-  if (was !== null && was.slots.length === n && needs(was).every((w, i) => w <= was.slots[i]!.w)) return was;
-  const written = (px: number, over: boolean): TabWriting => ({ px, over, lines: Math.max(1, Math.floor((row.h - 2 * TAB_BORDER - (over ? TAB_COST : TAB_SIGN.h)) / px)) });
-  const ways = [written(TAB_NAME.px, false), written(12, false), written(12, true), written(TAB_NAME.least, true)];
-  const tries = ways.map((way) => {
-    const need = needs(way);
+  const tries = tabWays(row).map((way) => {
+    const need = names.map((name, i) => tabNeed({ name, sign: signs[i] ?? 0 }, way));
     return { way, need, total: need.reduce((a, b) => a + b, 0) };
   });
   const room = row.w - Math.max(0, n - 1) * TAB_GAP;

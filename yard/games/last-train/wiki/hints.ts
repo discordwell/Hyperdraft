@@ -51,7 +51,7 @@ type Told = Omit<Hints, "ways" | "helps" | "pairs"> & {
 
 /** Said of both of two that are one kind to a player. */
 const BRAND_HANDS = "One climbs onto your front carriage and one onto the back. Put your best card between two you can spare, and fell them one at a time.";
-const OUTRIDERS = `Each Outrider shoots the first carriage of its own colour, and shoots you if there is none. Most carriages that hit are blue, so fell the ${FOES.outrider.name} first.`;
+const OUTRIDERS = `Each Outrider goes for the first carriage of its own colour, and for you if there is none. Most carriages that hit are blue, so fell the ${FOES.outrider.name} first.`;
 /** What a Cinder thrown with a Slingshot deals. */
 const THROWN = (actOn("slingshot", "played", "while") as { readonly n?: number }).n;
 /** How often a coupled Buckshot hits. */

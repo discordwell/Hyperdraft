@@ -77,9 +77,10 @@ export class Bearing {
   /** How far a scratch has each of them drawn off its place this frame, px. */
   private readonly back = new Map<FigureId, number>();
 
-  struck(b: Hit, f: StageFigure, t: number): void {
+  /** A hit lands on it at `t`; `above`: from over it. */
+  struck(b: Hit, f: StageFigure, t: number, above = false): void {
     if (b.blocked || b.amount === 0) return;
-    if (b.light === true) return this.stumbles.hit(f, b.amount, t);
+    if (b.light === true) return this.stumbles.hit(f, b.amount, t, above);
     this.stumbles.harder(b.who, t);
     if (!painted(f.art) && gaitOf(f.art) !== "wheels") return;
     this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
