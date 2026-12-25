@@ -22,5 +22,8 @@ it("says that it is blind where every deck ends its fights near full health", as
       start, bounds: [{ adds: 2, removals: 0, upgrades: 0, relics: 0, copies: 2 }], cards: Object.fromEntries(answers.plain.map((c, i) => [c, [i, 1]])), relics: {}, seeds: [], population: 3, generations: 1, children: 3, seed: 7, quick: g, full: g, log: () => {},
     });
   expect((await search(0.2)).blind).toBe(true);
-  expect((await search(1)).blind).toBe(false);
+  const told = await search(1);
+  expect(told.blind).toBe(false);
+  // And no deck it tells is one a run cannot come to: here two cards more at most, none made better, no relic.
+  for (const { build } of told.builds) expect([build.deck.length <= start.deck.length + 2, build.deck.some(([, better]) => better), build.relics]).toEqual([true, false, []]);
 }, 60_000);

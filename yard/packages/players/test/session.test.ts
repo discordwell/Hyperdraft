@@ -62,6 +62,8 @@ describe("a run played by commands", () => {
     const dir = begin();
     const early = card(load(scaffold, dir).state);
     expect(act(dir, ["end turn", early])).toMatchObject({ stop: { stop: "interrupted", index: 0 }, notApplied: [early] });
+    // Nor a number, which names a line of the page as it was before the command ahead of it.
+    expect(act(dir, [card(load(scaffold, dir).state), "1"])).toMatchObject({ stop: { stop: "rejected", index: 1 } });
 
     const strike = scaffold.content.cards["scaffold_strike" as never] as ActionCardDef;
     const face = { ...strike.base, effect: [{ op: "scry", n: 2 }] } as unknown as ActionCardDef["base"];

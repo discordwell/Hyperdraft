@@ -27,6 +27,8 @@ it("tells what each card saved, and where", () => {
   expect(by["c2"]!.tiers["normal"]!.saves).toBeCloseTo(0, 1);
   const atBosses = Object.entries(by).sort(([, a], [, b]) => b.tiers["boss"]!.saves - a.tiers["boss"]!.saves);
   expect(atBosses[0]![0]).toBe("c2");
+  // And it is sure of the one that helps.
+  expect(by["c1"]!.all.saves).toBeGreaterThan(by["c1"]!.all.give);
 });
 
 // Promise: cards that do nothing are not told as better or worse (2026-12-23).
@@ -34,4 +36,6 @@ it("tells no card as better or worse where none is", () => {
   const { by, differ } = told(() => 0);
   expect(differ).toBeLessThan(0.02);
   expect(Math.max(...Object.values(by).map((x) => Math.abs(x.all.saves)))).toBeLessThan(0.03);
+  // Nothing lies inside what it says it may be off by, for nearly all of the forty.
+  expect(Object.values(by).filter((x) => Math.abs(x.all.saves) > x.all.give).length).toBeLessThan(5);
 });

@@ -57,6 +57,8 @@ describe("whole runs after a round of tuning", () => {
     const again = await growth("cards", first.kept, 3);
     expect(again.making.stood.map((s) => s.id).sort()).toEqual(["p:dead:1", "p:dead:2", "p:dead:5", "p:draft:none", "p:live:1"]);
     expect(runsOf(again.kept.arms)).toEqual(runsOf((await growth("cards", null, 3)).kept.arms));
+    // And all of them where the engine they were played on is another.
+    expect((await growth(null, { ...first.kept, engineHash: "older" }, 3)).making.stood).toEqual([]);
   }, 120_000);
 
   // Bug 2026-12-14: a reading was kept though its runs won had moved (+50 told, +5 true), because its pay had not.

@@ -1,6 +1,6 @@
 // A kept result is the one a play now makes: it is asked for by all it rests on, and nothing written over it.
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import type { Game } from "@yard/core";
 import { PLANT_FIGHTS, plantGame } from "@yard/content-plant";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { chunkSalt } from "../bin/budgeted.ts";
-import { DiskCache, Lab, Pool, add, censusCodeFiles, censusCodeStamp, mergeCache, portable, startOf } from "../src/index.ts";
+import { DiskCache, Lab, Pool, add, censusCodeFiles, censusCodeStamp, mergeCache, playerHash, portable, startOf } from "../src/index.ts";
 import type { Gauntlet } from "../src/index.ts";
 import { strengthSalt } from "../src/strength.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -55,10 +55,10 @@ describe("what a kept run rests on of the code", () => {
   writeFileSync(policy, '{ "weights": { "study": 1 } }\n');
   const code = { pack: join(YARD, "harness/scaffold/content/index.ts"), specs: [{ bot: "p4", policy }] };
   const was = censusCodeStamp(YARD, code);
-  /** Whether the runs are played again once `file` reads as `edit` leaves it. */
-  const again = (file: string, edit: (text: string) => string): boolean => {
+  /** Whether the runs of `of` are played again once `file` reads as `edit` leaves it. */
+  const again = (file: string, edit: (text: string) => string, of = code): boolean => {
     const on = (p: string): string => (p.endsWith(file) ? edit(readFileSync(p, "utf8")) : readFileSync(p, "utf8"));
-    return censusCodeStamp(YARD, code, on) !== was;
+    return censusCodeStamp(YARD, of, on) !== (of === code ? was : censusCodeStamp(YARD, of));
   };
 
   // Bug 2026-12-15: a kept result stood though the table its player reads was refitted; and none stood after a comment.
@@ -67,6 +67,26 @@ describe("what a kept run rests on of the code", () => {
     expect(again("refitted.json", (t) => t.replace("1", "4"))).toBe(true);
     expect(again("packages/core/src/observe.ts", (t) => `/** A note. */\n${t}\nexport type Probe = { readonly said?: string };\n`)).toBe(false);
     expect(censusCodeFiles(YARD, code).filter((f) => relative(YARD, f).startsWith("games/"))).toEqual([]);
+  });
+
+  // Bug 2026-12-15: a kept result stood though the game's own rules had changed; a card changed is asked for by the deck that holds it.
+  it("and the game's own rules, not its cards", () => {
+    const delve = { pack: join(YARD, "games/delve/content/index.ts"), specs: [] };
+    const more = (t: string): string => `${t}\nexport const more = 1;\n`;
+    expect(again("games/delve/mechanics/course/tuning.ts", more, delve)).toBe(true);
+    expect(again("games/delve/content/index.ts", more, delve)).toBe(false);
+  });
+
+  // Bug 2026-12-15: a whole measure stood though a table its players read had been refitted.
+  it("and for a whole measure every table a player reads", () => {
+    const files = { "packages/sim/src/a.ts": "", "packages/sim/policy/prior.json": "1", "packages/discover/src/census.ts": "" };
+    for (const [f, text] of Object.entries(files)) {
+      mkdirSync(join(dir, "yard", f, ".."), { recursive: true });
+      writeFileSync(join(dir, "yard", f), text);
+    }
+    const before = playerHash(join(dir, "yard"), null);
+    writeFileSync(join(dir, "yard/packages/sim/policy/prior.json"), "4");
+    expect(playerHash(join(dir, "yard"), null)).not.toBe(before);
   });
 
   // Bug 2026-12-15: a kept result stood though a status had been retuned.

@@ -12,7 +12,7 @@ import type { Gauntlet } from "../src/index.ts";
 import { fightSeed } from "../src/lab.ts";
 import { rng } from "../src/stats.ts";
 import { STRENGTH_SHAPE, creditNamedLoss, judgeStrength, starterWork, strengthSeedBase } from "../src/strength.ts";
-import type { CardStrength, StrengthMeasured, Worth } from "../src/strength.ts";
+import type { CardStrength, StarterWork, StrengthMeasured, Worth } from "../src/strength.ts";
 import { walkStep } from "../src/walk-step.ts";
 
 const LINE = { times: 2, bound: 1.5, share: 0.05, group: 2, work: 0.25 };
@@ -29,6 +29,15 @@ describe("a card far stronger than the rest", () => {
   it("is named, and none is among equals", () => {
     expect(fails([24, 8, 6, 3, 2, 1, 0, -1, -2])).toEqual(["c0"]);
     expect(fails([3, 0.5, 0, 0, -0.5, -1])).toEqual([]);
+  });
+
+  // BRIEF 5.28 (2026-12-10): "just much more powerful than the other abilities", a starter's card included.
+  it("is named where it does most of the starter's work for its share of the effort, dealt or taken as a reward", () => {
+    const work = (dealt: Readonly<Record<string, number>>): StarterWork => ({ fights: 20, dealt: Array(20).fill(dealt), effort: Array(20).fill(Object.fromEntries(Object.keys(dealt).map((c) => [c, 5]))), cards: Object.keys(dealt).map((c) => ({ card: c, name: c, copies: 1 })) });
+    const told = (starter: StarterWork, reward: StarterWork): string[] => judgeStrength({ hp: 70, seed: 1, cards: [], work: starter, rewardWork: [{ card: "drive", work: reward }] } as unknown as StrengthMeasured, LINE).workFails.map((c) => c.card);
+    const even = { strike: 10, chisel: 9, pick: 11 };
+    expect(told(work({ ...even, pick: 60 }), work({ ...even, drive: 60 }))).toEqual(["pick", "drive"]);
+    expect(told(work(even), work({ ...even, drive: 10 }))).toEqual([]);
   });
 
   // Bug 2026-12-11: a deck raised a tier read the kept fights of the same deck as found, so nothing was strong at its tier alone.

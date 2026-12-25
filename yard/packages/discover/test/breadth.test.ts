@@ -97,13 +97,15 @@ describe("a measure on a budget", () => {
 
   // Promise: a player that a wider search beats is named as the cause of what a measure reads, and none is while it is not known (2026-12-15).
   it("names the player as the cause where a wider search beats it, and nobody where that is not settled", async () => {
-    const cause = async (beaten: (i: number) => number, budget: MeasureBudget | null) => {
-      const pool = new PlantPool<CauseJob>((job, seed, i) => ({ ...run(seed, 9, i % 2 === 0), ...(job.spec.watch === undefined ? {} : { watch: { read: 20, beaten: Array.from({ length: beaten(i) }, (_, turn) => ({ fight: 0, turn, gain: 2, made: "a", wider: "b" })), chance: 0 } }) }));
+    const cause = async (beaten: (i: number) => number, budget: MeasureBudget | null, wins = (job: CauseJob, i: number): boolean => i % 2 === 0) => {
+      const pool = new PlantPool<CauseJob>((job, seed, i) => ({ ...run(seed, 9, wins(job, i)), ...(job.spec.watch === undefined ? {} : { watch: { read: 20, beaten: Array.from({ length: beaten(i) }, (_, turn) => ({ fight: 0, turn, gain: 2, made: "a", wider: "b" })), chance: 0 } }) }));
       pool.onPlayed = (_, ms) => budget?.charge(ms);
       return measureCause({ pool: pool as unknown as Pool, game: { module: "test:cause", export: "game" }, gameId: "g", spec: { bot: "t2", t2: { beam: 2, maxNodes: 10 } }, difficulty: "hard", overrides: NO_OVERRIDES, seeds: SEEDS, arm: "a", limits: PLAYER_CAUSE_LIMITS, headline: "runs won", first: 10, per: 5, budget, log: () => {} });
     };
     // Beaten on a tenth of its turns; and on one turn in forty, beside a line of one in fifty.
     expect((await cause(() => 2, null)).verdict).toBe("player");
+    // Beaten on none, but it wins no run, and one that takes the first card of every reward does.
+    expect((await cause(() => 0, null, (job, i) => job.spec.draft !== undefined && i % 3 !== 0)).verdict).toBe("player");
     expect(await cause((i) => (i % 2 === 0 ? 1 : 0), new MeasureBudget(null, "k", 10 * PART))).toMatchObject({ verdict: "open", budget: { ended: "budget" } });
   });
 });

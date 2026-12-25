@@ -7,8 +7,8 @@ import { caseId, contentHash, enemyId, legalAction, observe, step } from "@yard/
 import { encounterState, makeBot, publicModel } from "@yard/sim";
 import { TARGETS } from "../../../harness/targets.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { herdGame } from "../../sim/test/contract/herd.ts";
-import { Lab, ROUTE_SHAPE, handShare, judge, measureScalers, rides, shaped } from "../src/index.ts";
+import { CALLOUT, LASSO, RUMMAGE, herdGame } from "../../sim/test/contract/herd.ts";
+import { Lab, ROUTE_SHAPE, handShare, judge, measureScalers, rides, scalersOf, shaped, touching } from "../src/index.ts";
 import type { ArmOptions, Build, FightOut, Gauntlet, RoutesMeasured } from "../src/index.ts";
 
 const LINE = TARGETS["routes.line"].value;
@@ -24,7 +24,7 @@ function roll(s: string): number {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
 }
-/** Every fight a sum, moved by up to a twentieth by the fight; a card held out adds nothing. */
+/** Every fight a sum, moved by up to a twentieth by the fight; a card held out adds nothing, and one whose count is held at nothing is `flat`. */
 class SumLab extends Lab {
   private readonly sum: Sum;
   constructor(g: Gauntlet, sum: Sum) {
@@ -33,8 +33,8 @@ class SumLab extends Lab {
   }
   override outs(build: Build, o: ArmOptions = {}): Promise<FightOut[]> {
     const g = o.gauntlet ?? this.gauntlet;
-    const held = new Set((o.masks ?? []).map((m) => m.card));
-    const cards = build.deck.map(([c]) => (held.has(c) ? "" : c));
+    const held = new Map((o.masks ?? []).map((m) => [m.card, m.mode]));
+    const cards = build.deck.map(([c]) => (held.has(c) ? (held.get(c) === "flat" ? `flat ${c}` : "") : c));
     return Promise.resolve(Array.from({ length: g.fights.length * g.shuffles }, (_, f) => {
       const luck = 0.95 + 0.1 * roll(`${g.seedBase}#${f}`);
       return { won: false, stopped: true, hpLeft: 50, hpLost: 0, turns: 9, uses: {}, dealt: Array.from({ length: 9 }, (_, i) => luck * this.sum(cards, g, i + 1)) };
@@ -45,9 +45,9 @@ const fights = (shuffles: number, seedBase: number): Gauntlet => ({ fights: Arra
 const [WORKING, QUICK] = [(seed: number) => 6_100_000 + 1000 * seed, (seed: number) => 6_300_000 + 1000 * seed];
 
 /** The cards `ids` as the lab reads them beside the cards of `pool`. */
-async function read(seed: number, ids: readonly string[], pool: readonly string[], sum: Sum, o: { readonly drawGrows?: boolean; readonly baseWindow?: "late" } = {}) {
+async function read(seed: number, ids: readonly string[], pool: readonly string[], sum: Sum, { by = "module", ...o }: { readonly by?: "ops" | "module"; readonly drawGrows?: boolean; readonly baseWindow?: "late" } = {}) {
   const lab = new SumLab(fights(8, WORKING(seed)), sum);
-  const census = { scalers: ids.map((id) => ({ id, kind: "card" as const, reads: ["a count"], adds: [], by: "module" as const, how: "" })), unread: [] };
+  const census = { scalers: ids.map((id) => ({ id, kind: "card" as const, reads: ["a count"], adds: [], by, how: "" })), unread: [] };
   const starter: Build = { deck: Array.from({ length: 10 }, (_, i) => [`starter${i}`, false] as const), relics: [] };
   const m = await measureScalers({
     game: scaffold, gameId: "sum", contentHash: contentHash(scaffold.content), difficulty: "hard", stressed: lab, plain: lab, quick: fights(2, QUICK(seed)), starter, tier: false, census,
@@ -94,6 +94,26 @@ describe("a card that grows through a fight", () => {
     expect((await read(1, ["plain"], PLAIN, (cards) => cards.length ** 4, { drawGrows: true })).verdicts).toEqual(["dead"]);
     const board: Sum = (cards, _, t) => 3 * Math.min(t, 6) + count(cards, ["grows"]) * 6 * (t - 1);
     expect((await read(1, ["plain", "grows"], PLAIN, board, { baseWindow: "late" })).verdicts).toEqual(["dead", "self-starting"]);
+  });
+
+  // Bug 2026-12-09: a card that hits as hard with its count held at nothing was told as growing.
+  // Bug 2026-12-10: so was one that only helps a card of the pool that grows without it.
+  it("is not one carried by its size, nor one beside another that grows", async () => {
+    const big: Sum = (cards, _, t) => 10 + count(cards, ["big", "flat big"]) * 4 * t;
+    expect((await read(1, ["big"], PLAIN, big, { by: "ops" })).verdicts).toEqual(["strong"]);
+    const beside: Sum = (cards, _, t) => 10 + (cards.includes("grows") ? 12 + 4 * count(cards, ["helps"]) : 0) * t;
+    expect((await read(1, ["helps"], [...PLAIN, "grows"], beside)).verdicts).toEqual(["rides"]);
+  });
+
+  // BRIEF 5.24 (2026-12-10): "you need to look at how you are getting scaling": from the card's own data, and what cannot be read is said.
+  it("is found in the game's cards, and one whose rule the lab cannot read is told as unread", () => {
+    const { scalers, unread } = scalersOf(herdGame as unknown as Game, [LASSO, CALLOUT, RUMMAGE]);
+    expect([scalers.filter((s) => s.kind === "card").map((s) => s.id), unread]).toEqual([[LASSO], [CALLOUT]]);
+  });
+
+  // Bug 2026-12-21: for a card that grows with Block no card that gives Block was looked at.
+  it("has the cards that give Block looked at beside it where it grows with Block", () => {
+    expect(touching(scaffold, ["scaffold_strike", "scaffold_guard"], ["block"], null)).toEqual(["scaffold_guard"]);
   });
 
   // Bug 2026-12-11: every deck was told as riding a route whose parts the starter already holds.

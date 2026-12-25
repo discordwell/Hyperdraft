@@ -13,7 +13,6 @@ const FIGHT_CAP = 40_000;
 /** A fight played out (its cut, when it did not end, is `FightOut.cut`). */
 export type LabOut = FightOut;
 
-
 /** The seed of shuffle `k` of fight `i`: the same for every build. */
 export function fightSeed(g: Gauntlet, i: number, k: number): number {
   return g.seedBase + 1000 * k + i;

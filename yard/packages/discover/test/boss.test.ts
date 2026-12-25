@@ -42,6 +42,18 @@ describe("a boss, as told", () => {
     expect(told).toMatchObject({ share: 0, fails: false });
   }, 60_000);
 
+  // Bug 2026-12-11: health lost to a wound a foe had left, on the player's own turn, was nobody's.
+  it("does something where the wound it leaves takes health later", async () => {
+    const { turns, told } = await boss([[{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "player" } }]]);
+    expect(turns[0]!.took.health).toBeGreaterThan(0);
+    expect(told).toMatchObject({ share: 0, fails: false });
+  }, 60_000);
+
+  // Bug 2026-12-11: a foe turn in which every foe lay at 0 read as a boss idling.
+  it("is not idle on a turn no foe stands in", () => {
+    expect(turnReads([{ ...turn(1, 0, []), standing: false }, turn(2, 0, [])], LINE.dueWithin)).toEqual(["none", "idle"]);
+  });
+
   // Bug 2026-12-11: a foe that raises its strength read as idle, though the blow came; or as a threat, though none came.
   it("has raised its strength for something only where a blow follows soon", () => {
     const turns = (...of: (readonly [SetKind[], number])[]): BossTurn[] => of.map(([set, health], i) => turn(i + 1, health, set));

@@ -5,10 +5,11 @@ import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PLANT_FIGHTS, plantGame } from "@yard/content-plant";
 import type { KeptChunk, Progress } from "@yard/sim";
 import { ChunkStuck, ProgressFile, STOP_LEAST_S, STUCK_LEAST_S, UNFENCED_S, UNFENCED_STOP_S, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
-import { Pool } from "../src/index.ts";
+import { DiskCache, Lab, Pool, startOf } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 const dir = testDir("yard-stuck-chunk-");
@@ -50,6 +51,19 @@ describe("a part of a measure that will not end", () => {
       const at = clocked(900, played);
       expect([UNFENCED_S - 1, UNFENCED_S + 1, UNFENCED_STOP_S + 1].map(at), `${played} played`).toEqual([[false, false], [true, false], [true, true]]);
     }
+  });
+
+  // Bug 2026-12-13: a part half read from the cache counted as a fellow played whole.
+  it("is held to no time of a part half read from the cache", async () => {
+    const plant = plantGame(1).game;
+    const read = async (shuffles: number): Promise<string | null> => {
+      const pool = new Pool(0, new DiskCache(join(dir, "half")), "half", { file: null, tool: "t", game: "g" });
+      const fights = PLANT_FIGHTS.slice(0, 3).map((c) => ({ case: c, difficulty: "regular" as const, hp: 40 }));
+      await new Lab(pool, { module: "@yard/content-plant", export: "plant1" }, { fights, shuffles, seedBase: 1000, death: 20 }, { bot: { bot: "greedy" }, rules: [] }).outs(startOf(plant, "regular").build);
+      return JSON.stringify(pool.progress!.read().fence);
+    };
+    expect(await read(1)).not.toBe("null");
+    expect(await read(2)).toBe("null");
   });
 
   // Bug 2026-12-13: the same, played: the measure fails, says which part, and keeps the job that plays it alone.

@@ -9,8 +9,8 @@ import { PLANT_FIGHTS, plantGame } from "@yard/content-plant";
 import type { Bot, Decision, PublicModel } from "@yard/sim";
 import { STALL_TURNS, SearchBot, makeBot } from "@yard/sim";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { add, fightStart, gauntletOf, labJob, playOut, recordRun, referenceOf, startOf } from "../src/index.ts";
-import type { FightRecord, LabJob, RunRecord } from "../src/index.ts";
+import { BUDGETS, Pool, add, fightStart, gauntletFor, gauntletOf, labJob, playOut, recordRun, referenceOf, startOf } from "../src/index.ts";
+import type { FightRecord, HarvestJob, LabJob, RunRecord } from "../src/index.ts";
 
 const { game, answers } = plantGame(1);
 const start = startOf(game, "regular").build;
@@ -23,7 +23,7 @@ const job = (over: Partial<LabJob> = {}): LabJob => ({
   gauntlet: { fights: PLANT_FIGHTS.slice(0, 2).map((c) => ({ case: c, difficulty: "regular", hp: 40 })), shuffles: 2, seedBase: 1000, death: 20 },
   ...over,
 });
-const run = (g: Game) => recordRun(g, makeBot(g, spec), spec, { difficulty: "regular", act: 1, force: [], guide: null, uses: true }, 11);
+const run = (g: Game, force: HarvestJob["force"] = []) => recordRun(g, makeBot(g, spec), spec, { difficulty: "regular", act: 1, force, guide: null, uses: true }, 11);
 
 describe("the lab", () => {
   // Promise: the same seed and player give the same fights and the same run (2026-12-06).
@@ -42,6 +42,14 @@ describe("the lab", () => {
     expect(await played({ pilot: { bot: spec, rules: held } })).toBe(0);
   });
 
+  // Promise: what a choice between fights is worth is read on runs that make it, or never do (2026-12-06).
+  it("never makes a choice it is told not to make, where there is another", () => {
+    const kind = run(game).decisions.find((d) => d.view === "reward" && d.took.length > 0)!.chosen;
+    const left = run(game, [{ kind, mode: "never" }]).decisions.filter((d) => d.kinds.includes(kind) && d.kinds.length > 1);
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.filter((d) => d.chosen === kind)).toEqual([]);
+  });
+
   // Bug 2026-12-07: the fights a deck is read on missed the boss where 16 of 31 runs died.
   it("reads a deck on every boss and on the fights runs die in most, at the health they came with", () => {
     const fight = (c: string, tier: string, hpStart: number, hpEnd: number) => ({ case: c, tier, act: 1, hpStart, hpEnd, won: hpEnd > 0 }) as FightRecord;
@@ -52,6 +60,12 @@ describe("the lab", () => {
     ].map((fights, seed) => ({ seed, survived: fights.every((f) => f.won), fights }) as unknown as RunRecord);
     const two = { ...noir, content: { ...noir.content, acts: [{ ...noir.content.acts[0], boss: { variants: [{ when: [], case: "roof" }], fallback: "cage" }, others: undefined }] } } as unknown as Game;
     expect(gauntletOf(two, 1, "hard", runs, 1, 70).map((f) => [f.case, f.hp])).toEqual([["cage", 40], ["cellar", 55], ["roof", 40]]);
+  });
+
+  // Bug 2026-12-07: which fights those are moved with the seed, so two readings of one deck were of two things.
+  it("reads it on the same fights at every seed", async () => {
+    const at = (seed: number) => gauntletFor(new Pool(0), { game: job().game, difficulty: "regular", act: 1, reference: spec, second: null, workers: 0, budget: { ...BUDGETS.small, harvest: 3 }, seed }, game);
+    expect(await at(1)).toEqual(await at(2));
   });
 
   // Bug 2026-12-21: the lab drafted a game's runs by a table that weighs none of its cards.
