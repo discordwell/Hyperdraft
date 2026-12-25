@@ -98,9 +98,10 @@ describe("an optional step's pay, of each kind", () => {
     const o = firstTurnSession(noir, "the_mayors_special").obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const parts = o.screen.beats[1]!.steps[0]!.onFillParts;
-    const book = (crowd: readonly string[]) => tabOf(parts, crowd as never).map((t) => [t.sym, t.n, t.faces.length]);
+    const book = (crowd?: readonly string[]) => tabOf(parts, crowd as never).map((t) => [t.sym, t.n, t.faces.length]);
     expect(book(["bandsman", "committee_lady", "well_wisher", "well_wisher"])).toEqual([["fist", "4\u00d740", 3], ["swap", undefined, 1]]);
     expect(book([])).toEqual([["fist", "0", 0], ["swap", undefined, 1]]);
+    expect(book()).toEqual([["fist", "40", 0], ["swap", undefined, 1]]);
   });
 
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {

@@ -177,8 +177,9 @@ const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
  * one with all their faces (three who leave; the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
  * Regression (seen on the Mayor's Special, 2026-12-24): one a face, the tab was twice its step's width and ran into the next step's.
  * `crowd`: who is there now to turn on him as it fills (mechanics rooms/act2/clapped.ts), one for each: their faces, and how many hits it is.
+ * Absent: what each of them does, as while the symbol that fills it is still on its way.
  */
-export function tabOf(parts: readonly PartView[], crowd: readonly EnemyId[] = []): TabPart[] {
+export function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
   const all = parts.map((p): TabPart => {
     switch (p.part) {
       case "arrives":
@@ -189,7 +190,7 @@ export function tabOf(parts: readonly PartView[], crowd: readonly EnemyId[] = []
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
       default: {
-        if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
+        if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd === undefined ? `${p.n}` : crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
         const n = tabNumber(p);
         return { sym: partSymbol(p), faces: [], ...(n === null ? {} : { n }) };
       }
@@ -368,7 +369,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         name: state === "open" && !s.goals.every((g) => g.goal === "defeat" || (g.goal === "symbols" && g.worth !== undefined)) ? s.name : null,
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
-        tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag"), room?.crowd),
+        tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag"), s.filled ? undefined : room?.crowd),
         life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
         over,
         reward: [],
