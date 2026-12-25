@@ -46,6 +46,7 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 .plate, .tip { border: 2.5px solid var(--ink); border-radius: 2px; box-shadow: var(--hard); }
 .tip { --fs-sm: 16px; line-height: 1.35; }
 .card { filter: none; }
+button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card); }
 .card-window { border-width: 0 0 2.5px 0 !important; border-color: var(--ink) !important; }
 .card-text { font-weight: 500; }
 [data-cant-play] { display: none; }

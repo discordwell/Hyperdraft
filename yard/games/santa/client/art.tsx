@@ -76,7 +76,7 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 const HERO_ART = "santa";
 
 /** Which painted pose stands for a pose the stage asks of a foe; of him, stand.ts `HIS`. */
-const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit" };
+const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit", gone: "hit" };
 
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length)) : null);
 const posed = (key: string, pose: string) => PICTURES[`${whoOf(key)}.${(key === "hero" ? HIS : THEIRS)[pose] ?? pose}`];
@@ -104,7 +104,7 @@ export const stage: StageTable = {
   renderer: Theatre,
   drawsFlat: true,
   idleEvery: REST_MS,
-  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && posed(key, p) !== undefined)],
+  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
   looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),

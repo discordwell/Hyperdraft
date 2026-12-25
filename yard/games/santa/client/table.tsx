@@ -61,7 +61,7 @@ export const BAR_H = 36;
 
 /** The sizes of the fight on a desk and on a phone on its side, where the limit is in the bar and all is closer. */
 const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 150 } as const;
-const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
+const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140, raised: 0 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
 
 /**
  * The fight's layout for a box and the enemies standing now, left to right. The limit hangs at the top; from the floor line down: the plates and the

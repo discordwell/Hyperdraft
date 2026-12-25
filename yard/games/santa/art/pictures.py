@@ -32,7 +32,8 @@ def place(stem):
 # Where a figure stands, where what touches the floor first is no foot of its weight (a leg stretched out, a chain, one of two feet in a blow): it
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
-    "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51}
+    "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4}
 # A pose of his that came after the others were cut to one scale: what brings it to theirs, and where he stands in it.
 HIS_LATER = {"him-hit": (0.64, 0.3)}
 
