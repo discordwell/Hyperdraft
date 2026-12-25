@@ -92,7 +92,7 @@ describe("a cache from a second machine", () => {
     const here = join(dir, "here");
     new DiskCache(here).put("k1", { won: 1 }, 10);
     const row = (k: string, won: number): string => `${JSON.stringify({ k, v: { won }, ms: 5 })}\n`;
-    expect(mergeCache(here, row("k1", 1) + row("k2", 0))).toEqual({ added: 1, same: 1, differ: [] });
+    expect(mergeCache(here, `${row("k1", 1)}${row("k2", 0)}{"k":"half","v`)).toEqual({ added: 1, same: 1, differ: [] });
     expect(mergeCache(here, row("k2", 7))).toEqual({ added: 0, same: 0, differ: ["k2"] });
     expect(new DiskCache(here).get("k2")).toEqual({ won: 0 });
   });
