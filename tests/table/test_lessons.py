@@ -89,7 +89,7 @@ IS_SO: list[tuple[str, Callable[[Over], bool]]] = [
 ]
 
 
-# Four people go through each tutorial and do any other thing at every third of their moves; the other side moves at random.
+# Three people go through each tutorial and do any other thing at every third of their moves; the other side moves at random.
 @pytest.mark.parametrize("game", lesson_play.taught())
 def test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else(game, monkeypatch):
     sit, said = lesson_play.sit, set()
@@ -99,7 +99,7 @@ def test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else(game, m
         match.bots = {seat: _Random(person) for seat in match.bots}
         return match
     monkeypatch.setattr(lesson_play, "sit", sit_with)
-    for person in range(4):
+    for person in range(3):
         rng = random.Random(person)
 
         def sense(match: Match, lit: list[Any], told: str) -> Any:

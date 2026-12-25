@@ -19,7 +19,7 @@ function is made with empty cells and filled once it is memoized, so a cell that
 leads back to the function or to the game loads. So the
 copy shares with the original only what every game in the process shares
 (code, classes, module-level functions, module globals), and its closures point
-only into the copy (``closure_census``). Any other function (made by ``exec``
+only into the copy. Any other function (made by ``exec``
 into its own namespace, in ``__main__``, in a module no longer imported) is
 pickled by value, as cloudpickle pickles it. A reference names the table's
 process by a token, so a blob loaded in another process, or in a child forked
@@ -541,46 +541,3 @@ def _card(state: Any, oid: str, seat_index: dict[str, str]) -> list[Any]:
 
 def _sorted_counters(counters: dict[Any, int] | None) -> dict[str, int]:
     return dict(sorted((str(kind), n) for kind, n in (counters or {}).items()))
-
-
-def closure_census(copy: Game, original: Game) -> tuple[int, int]:
-    """Count the closure cells of ``copy``'s interceptors that hold ``original``'s objects, and ``copy``'s.
-
-    Walks each interceptor's filter, handler and effect_fn, the functions their
-    cells hold in turn, and a bound method's ``__self__``. A coherent fork gives
-    ``(0, n)``.
-    """
-    def game_objects(g: Game) -> set[int]:
-        s = g.state
-        return {id(g), id(s), *map(id, s.objects.values()), *map(id, s.players.values()),
-                *map(id, s.zones.values()), *map(id, s.interceptors.values())}
-
-    in_original, in_copy = game_objects(original), game_objects(copy)
-    to_original = to_copy = 0
-    seen: set[int] = set()
-    todo = [fn for icp in copy.state.interceptors.values()
-            for fn in (icp.filter, icp.handler, icp.effect_fn) if fn is not None]
-    while todo:
-        fn = todo.pop()
-        if id(fn) in seen:
-            continue
-        seen.add(id(fn))
-        held = [cell.cell_contents for cell in (getattr(fn, "__closure__", None) or ()) if _filled(cell)]
-        if isinstance(fn, types.MethodType):
-            held.append(fn.__self__)
-        for value in held:
-            if id(value) in in_original:
-                to_original += 1
-            elif id(value) in in_copy:
-                to_copy += 1
-            elif callable(value):
-                todo.append(value)
-    return to_original, to_copy
-
-
-def _filled(cell: Any) -> bool:
-    try:
-        cell.cell_contents
-    except ValueError:
-        return False
-    return True

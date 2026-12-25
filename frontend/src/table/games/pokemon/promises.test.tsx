@@ -143,6 +143,18 @@ it.each([['mouse', me], ['touch', me], ['mouse', benched], ['touch', benched]])(
   await makes(move.id);
 });
 
+// Three presses and two seconds, a dozen times in a match (2026-12-24): a mouse has read what stands under it.
+it.each(['mouse', 'touch'])('an Ability that only finds something is used by the first click, and by the second touch (%s)', async (by) => {
+  await sit('fight', { board: { cards: { ...cards, [me]: { ...cards[me], ability_finds: true } } } });
+  const bar = $('.pk-front[data-who=you] .pk-power');
+  press(bar, by);
+  if (by === 'touch') {
+    await only();
+    press(bar, by);
+  }
+  await makes(ABILITY.id);
+});
+
 // The first press took Miraidon up, its red bar came to stand under the pointer, and the second one of the same double click used it (2026-12-24).
 it('an Ability that comes up under the pointer is not used by the second press of a double click', async () => {
   const { mine } = await sit('fight', { board: { cards: { ...cards, [me]: { ...cards[me], ability_finds: true } } } });
@@ -167,6 +179,18 @@ it.each(['mouse', 'touch'])('the sign for retreating takes up the Active, and wh
   press(next().querySelector('.pk-scan')!, by);
   if (by === 'touch') press(next().querySelector('.pk-scan')!, by); // a finger is shown first
   await makes(`retreat|${benched}|c1`);
+});
+
+// A pull began by giving the Active the card that was held (2026-12-24).
+it.each(['mouse', 'touch'])('the sign for retreating gives the Active nothing that was held (%s)', async (by) => {
+  const { mine } = await sit('fight'), sign = $('.pk-once [aria-label=Retreat]');
+  press(thing(fight.you.hand[0], '.pk-hand'), by);
+  await waitFor(() => expect(mine.dataset.can).toBe('spot'));
+  press(sign, by);
+  document.elementFromPoint = () => mine; // the Active is taken up where it stands
+  fireEvent.click(sign);
+  await waitFor(() => expect(thing(benched, '.pk-bench').dataset.can).toBe('spot'));
+  await only();
 });
 
 // --- Cards that are asked for ------------------------------------------------------------------------------------------------------------
