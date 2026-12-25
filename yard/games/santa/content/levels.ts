@@ -19,7 +19,7 @@ export const TWO = "two-things";
 export const LINES: NonEmpty<Line> = [
   { name: "cookies", line: "3. The cookies.", says: "A quarter fewer on every plate.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
   { name: "clocks", line: "4. The clocks.", says: "A rest gives back a fifth of your minutes.", sets: () => ({ "economy.restHeal": 2000 }) },
-  { name: "things", line: "5. The things in the house.", says: "In hard houses they have a quarter more health.", sets: hardHouses },
+  { name: "things", line: "5. The things in the house.", says: "In hacker houses they have a quarter more health.", sets: hardHouses },
   { name: "sun", line: "6. The sun.", says: "It comes up earlier. You start with 60 minutes.", sets: () => ({ "economy.maxHp": 60 }) },
   { name: TWO, line: "7. Krampus.", says: "He brings two of his three things.", sets: () => ({}) },
 ];
