@@ -295,7 +295,7 @@ const DECK = `
 .m-end-side > * { flex: none; }
 .m-end-by { margin-bottom: calc(12 * var(--u)) !important; color: ${INK.hornDark}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; }
 .m-end-how h1 { line-height: 1.12; white-space: nowrap; }
-.m-end .m-end-rules { position: absolute; right: 0; top: calc(-14 * var(--u)); min-height: 44px; font-size: max(17px, calc(28 * var(--u))); }
+.m-end-top { --keep-box: 0 0 auto auto; --way: max(17px, calc(28 * var(--u))); --way-pad: calc(9 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); position: absolute; right: 0; top: calc(-14 * var(--u)); display: flex; } .m-end .m-end-rules { min-height: 44px; font-size: var(--way); }
 .m-end-how h1[data-lines="2"] { line-height: 1; white-space: normal; text-wrap: balance; } .m-end-how h1[data-lines="2"]::first-letter { float: left; font-size: 1.92em; line-height: .9; margin: .03em .09em 0 0; }
 .m-end-how p { text-align: left !important; }
 .m-end-how .m-where { margin-top: calc(18 * var(--u)); font-size: ${grown("max(15px, calc(31 * var(--u)))")}; line-height: 1.25; text-wrap: balance; }

@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";
 import { STARTS, startState } from "../content/starts.ts";
-import type { TrainRun } from "../mechanics/types.ts";
+import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
 import { fightTrain, take, walkTo, winFight } from "./helpers/chart-walk.ts";
 
@@ -82,12 +82,13 @@ describe("the Slag Run, opened by itself", () => {
 describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
   const cook = (): GameState => startState(game, "cook", 7);
 
-  it("opens on turn 1 with all three in the hand, and Twice Cooked coupled, where neither the foes' fire nor its own Play line reaches it", () => {
+  it("opens on turn 1 with the first two in the hand, and Carry On coupled by its own rule with the card on top", () => {
     const s = cook();
     expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
-    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
-    expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
-    expect([STARTS.cook.coupled.indexOf("twice_cooked"), STARTS.cook.coupled.length]).toEqual([3, 5]);
+    const hand = enc(s).piles.hand.map((h) => kindOf(s, h.uid));
+    expect([...hand].sort()).toEqual(["all_change", "brace", "headbutt", "trip_hammer", "twice_cooked"]);
+    const { cars } = enc(s).mech![TRAIN] as unknown as TrainState;
+    expect([1, 2, 3, 4, 5, 6, 7].map((f) => (cars[String(f)] === undefined ? null : kindOf(s, cars[String(f)]!)))).toEqual(["dead_mans_switch", "buckshot", "twice_cooked", "cowhand", "carry_on", "headbutt", null]);
   });
 
   it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {

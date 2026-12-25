@@ -156,7 +156,8 @@ export type Cond = { readonly count: Tally; readonly least?: number };
 
 /**
  * What a listener hears, once for each time it happens and once it has happened:
- * - `fight`: a fight starts, before the first turn does. `won`: it is won. For a fitting, a rider, or what the run owes.
+ * - `fight`: a fight starts, before the first turn does. `won`: it is won. For a fitting, a rider, what the run owes, or a card
+ *   by being in the deck (types.ts `CardData.inDeck`). Money and health she keeps are got here and nowhere else (train/shape.ts).
  * - `turnStart`: your turn has started: your hand is drawn, the pass is still to come. `pass`: a pass starts, the turn's or
  *   a Highball's. `turnEnd`: your turn is ending: the laid cards have coupled and the lever's pass is done.
  * - `repeat`: a carriage has activated again this turn. `dealt`: a carriage has dealt damage, once for each activation that
@@ -223,7 +224,7 @@ export type Which = {
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].
  *
- * Your hand: `keepHand`: it stays as your turn ends [any]. `handBack`: the last n cards you played this turn are back in it
+ * Your hand: `keepHand`: it stays as your turn ends [any]. `keepEnergy`: so does the energy you have left [any]. `handBack`: the last n cards you played this turn are back in it
  * as the next one starts, off the discard pile or the draw pile [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
  * `noHand`: no hand is drawn as your turn starts, nor what `moreDraw` adds to it; what is promised for the turn, and what
  * your train draws, comes all the same, and so does the hand in a turn after a Highball [any].
@@ -252,9 +253,6 @@ export type Which = {
  * laid on a loaded carriage, one a turn on each, and the old card is in the hand: it costs `less` to play this turn, or nothing (`all`) [any; the most `less` of them]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
    * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts].
  *
- * `carriesOn`: as the fight is won, this carriage and those named are coupled for the next one too (train/carry.ts), but for
- * one that is alight then [any].
- *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
  * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
  *
@@ -274,12 +272,11 @@ export type Standing =
   | { readonly what: "takesAll"; readonly to?: "hand" }
   | { readonly what: "saves"; readonly rest?: true }
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
-  | { readonly what: "carriesOn"; readonly who: "ahead" | "allAhead" }
   | { readonly what: "swingLay"; readonly less?: number | "all" }
   | { readonly what: "deadMirror"; readonly better?: true }
   | { readonly what: "cowsGive"; readonly who?: "ahead" }
   | { readonly what: "moves"; readonly activate?: number }
-  | { readonly what: "keepHand" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "noHand" }
+  | { readonly what: "keepHand" | "keepEnergy" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "noHand" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }
@@ -343,6 +340,8 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   stays laid: they read what laying it changed.
  *   From `cinder` it is n new Cinders, made for the fight and never in your hand, on the first empty places behind your back
  *   carriage (the last that is no boxcar), and each does once, there, what that carriage did as the act began: also in a pass.
+ *   From `self` it is this very card, as a fight starts, with the top n cards of the draw pile on the empty places ahead of it
+ *   (family/hand.ts `startsCoupled`).
  * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
  *   or onto its own place on the train next turn. One the Hangman's hook took stays there. `free`: the turn it is back it
  *   costs nothing to couple, or to play once as well (`both`).
@@ -365,8 +364,7 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   the foes' for each card that says so. A Cinder and a boxcar have none.
  * - `sitOut`: the carriages named miss their own turn in the pass under way, where it has not come yet; between passes, and
  *   for this carriage itself, in the next one. `tune`: their cards are upgraded for the rest of the fight, wherever they go; the one it heard, too, once
- *   it is off the train. `carry`: they start the next fight coupled, whatever becomes of them in this one, if it is won.
- *   `copy`: n copies of the card on the carriage named into your hand, for this fight.
+ *   it is off the train. `copy`: n copies of the card on the carriage named into your hand, for this fight.
  * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it drops no Cinders. In
  *   a Play line that a carriage does it is made only while you still play cards: never inside a pass, nor once the turn ends.
  * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
@@ -401,13 +399,14 @@ export type Act =
   | { readonly do: "gather"; readonly who: Who | "cab" }
   | { readonly do: "light"; readonly who: Who }
   | { readonly do: "putOut" }
-  | { readonly do: "tune" | "carry"; readonly who: Who }
+  | { readonly do: "tune"; readonly who: Who }
   | { readonly do: "copy"; readonly who: Who; readonly n: number }
   | { readonly do: "throw"; readonly n: number; readonly to?: "hand" }
   | { readonly do: "drawTo"; readonly n: number }
   | { readonly do: "shuffle" }
   | { readonly do: "couple"; readonly from: "draw" | "discard" | "lost" | "hand"; readonly n: number | "all"; readonly times?: number }
   | { readonly do: "couple"; readonly from: "cinder"; readonly n: number }
+  | { readonly do: "couple"; readonly from: "self"; readonly n: number }
   | { readonly do: "change"; readonly less?: number }
   | { readonly do: "return"; readonly who: "self" | "heard"; readonly to: "hand" | "train"; readonly free?: "couple" | "both" }
   | ({ readonly do: "next"; readonly what: "draw" | "energy" | "block" | "passes" } & Count)
@@ -425,7 +424,7 @@ export type ActKind = Act["do"];
 /** One kind of act, and one thing that holds. */
 export type ActOf<K extends ActKind> = Act & { readonly do: K };
 export type HoldOf<W extends StandingName> = Hold & { readonly what: W };
-/** A rule of a fitting, a rider or what the run owes: it listens or it holds, and is never activated itself. */
+/** A rule of a fitting, a rider, what the run owes or a card in the deck: it listens or it holds, and is never activated itself. */
 export type Rule = Listen | Hold;
 
 /** A face's acts at each tier: the card as printed, and upgraded. */

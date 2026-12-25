@@ -98,6 +98,25 @@ describe("a run an earlier build saved", () => {
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
   });
 
+  // Until 2026-12-24 a carriage could be kept for the next fight: the run held which, and the fight which it was to keep.
+  it.each(["map", "fight"])("goes on from a run that kept two carriages for its next fight: %s", (name) => {
+    const o = openEnvelope<Shape>(left(name, (s) => {
+      const { run, screen } = s.inner;
+      const carried = Object.keys(run.deck).slice(0, 2).map((uid, i) => ({ card: Number(uid), flatcar: i + 1 }));
+      const keeps = <T,>(mech: T): T => ({ ...mech, [TRAIN]: { ...(mech as Record<string, object>)[TRAIN], carried } });
+      return { ...s, inner: { ...s.inner, run: { ...run, mech: keeps(run.mech) }, screen: screen.screen === "encounter" ? { ...screen, enc: { ...screen.enc, mech: keeps(screen.enc.mech) } } : screen } } as unknown as LtState;
+    }), now);
+    if (o.kind !== "ok") throw new Error(o.kind);
+    let s = o.envelope.state;
+    for (let n = 0; n < 60 && s.inner.screen.screen !== "encounter"; n++) {
+      const r = engine.step(s, engine.legal(engine.observe(s))[0]!.key);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    expect(s.inner.screen.screen).toBe("encounter");
+    expect(["reward", "ended", "board", "over"]).toContain(foughtOut(s));
+  });
+
   // A fight with the Vultures saved before what each carriage gained in the last pass was kept (2026-12-23), one of them
   // holding a carriage: the next bag takes the back one, the one after it what the pass between has said, and it goes on.
   it("goes on in a fight with the Vultures that knows nothing of the last pass's Block", () => {

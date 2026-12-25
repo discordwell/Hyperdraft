@@ -1,8 +1,7 @@
 // The bosses, each opened directly (trying.ts): on Hard, with a deck, fittings, carriages and health as runs bring them to
 // the end of that act. It is one of the engine's `starts` (packages/shell/src/engine.ts), so nothing of it is saved, counted
 // or recorded, and his own run waits as he left it. A new boss is here by itself, from content/fights. New cards are opened
-// the same way, by the fight content/starts.ts has for them, and where a card of it keeps carriages for the next fight, by
-// that one too.
+// the same way, by the fight content/starts.ts has for them.
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -16,11 +15,11 @@ import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { FIGHTS, card, fight, foe } from "../content/keys.ts";
 import type { StartId } from "../content/starts.ts";
-import { STARTS, startState } from "../content/starts.ts";
+import { STARTS, startRun } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { pageObs } from "./shape.tsx";
 import type { LtObs, LtState, Shape } from "./shape.tsx";
+import { openKey, pageObs } from "./shape.tsx";
 import { triedNow } from "./trying.ts";
 
 // ---- what he comes with ------------------------------------------------------------------------------------------------
@@ -101,26 +100,17 @@ export const CARD_STARTS: Partial<Readonly<Record<StartId, CardKey>>> = { milk: 
 const cardStarts = Object.entries(CARD_STARTS) as readonly (readonly [StartId, CardKey])[];
 const cardStart = (name: string): StartId | null => cardStarts.find(([id]) => id === name)?.[0] ?? null;
 
-/** What `store.openStart` opens them by: each boss's name, and each new card's start on its first turn. */
+/** What `store.openStart` opens them by: each boss's name, and each new card's start, which waits at its fight. */
 export const TRIAL_STARTS: Readonly<Record<string, (seed: number) => LtState>> = Object.fromEntries([
   ...NAMES.map(([name, b]) => [name, (n: number): LtState => ({ inner: doorOf(b, n), seam: [] })] as const),
-  ...cardStarts.map(([id]) => [id, (n: number): LtState => ({ inner: startState(game, id, n), seam: [] })] as const),
+  ...cardStarts.map(([id]) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), seam: [], start: { id, opened: false } })] as const),
 ]);
-
-/**
- * Whether what was opened goes on after a fight won, as any run does: new cards' start, while something of its train starts
- * the next fight coupled (Carry On), so that is seen too. Regression (a stranger's look, 2026-12-24): the start ended with
- * the fight, and all Carry On did in it was to hang a label on two carriages.
- */
-export const goesUp = (o: LtObs): boolean => cardStart(triedNow()?.toLowerCase() ?? "") !== null && o.labelled !== undefined;
 
 /** Opens a boss by any name it goes by, and goes in, or a start of new cards; false for a name neither has. */
 function opens(store: Store<Shape>, name: string): boolean {
-  const cards = cardStart(name.toLowerCase());
-  if (cards !== null) return store.openStart(cards);
-  const own = bossOf(name.toLowerCase())?.[0];
+  const cards = cardStart(name.toLowerCase()), own = cards ?? bossOf(name.toLowerCase())?.[0];
   if (own === undefined || !store.openStart(own)) return false;
-  store.send({ kind: "act", key: wayIn(store.getSnapshot().obs!.inner.run.map!.stops) });
+  store.send({ kind: "act", key: cards === null ? wayIn(store.getSnapshot().obs!.inner.run.map!.stops) : openKey(cards) });
   return true;
 }
 
@@ -161,7 +151,7 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
       <span style={{ fontSize: 18, textAlign: "right" }}>New cards</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {cardStarts.map(([id, key]) => (
-          <TipButton key={id} words={{ title: cardName(key), line: `One fight on Regular with these cards${STARTS[id].hand.includes("carry_on") ? ", and the next one if Carry On keeps a carriage for it" : ""}. Your saved run waits.` }} data-control={`start:${id}`} aria-pressed={id === props.but} onClick={() => props.onPick(id)} style={PRESS}>
+          <TipButton key={id} words={{ title: cardName(key), line: "One fight on Regular with these cards. Your saved run waits." }} data-control={`start:${id}`} aria-pressed={id === props.but} onClick={() => props.onPick(id)} style={PRESS}>
             {cardName(key)}
           </TipButton>
         ))}
