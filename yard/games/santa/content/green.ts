@@ -26,7 +26,7 @@ export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT:
 const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each reset by the clock it slips a parcel into your hand. It uses nothing, does a lot and costs you minutes.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
+  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each reset by the clock it slips a parcel into your hand. It costs 0, does a lot and takes minutes from you.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
   foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When it goes, every shoot goes with it.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
   byTheClock("garbage", "Garbage Collector", "regular", 145, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
@@ -51,7 +51,7 @@ export const FOES: readonly EnemyDef[] = [
   aside(foe("lights_green", "Dependencies, Green", "boss", 105, [], move("shield", "Glows green", null, limit("greens", 6))), move("dark", "Dark", null)),
   aside(foe("lights_white", "Dependencies, White", "boss", 69, [], move("add", "Glows white", null, limit("lamps", 1))), move("dark", "Dark", null)),
   byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))),
-  byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
+  byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "the number of ants on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "the number of ants on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
 ];
 
 
@@ -215,7 +215,7 @@ export const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>>
   "turn since the last reset": (_, s) => (s.span ?? 3) - s.left + 1,
   "card in the cloud": (es) => here(es, "cloud").reduce((n, e) => n + heldBy(es, e.uid).length, 0),
   "red lamp": (_, s) => s.lamps ?? LAMPS,
-  "ant on the road": road,
+  "ant on the road": road, "the number of ants on the road": road,
 };
 /** So many turns more, or fewer, this window has with the cock on the roof: late first, then early, by turns. */
 export const shifted = (es: EncSim): number => (here(es, "zone").length === 0 ? 0 : now(es).resets % 2 === 0 ? 1 : -1);
