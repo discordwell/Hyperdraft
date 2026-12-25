@@ -125,6 +125,15 @@ it.each([["one Moult", ["moult", "beam", "fold"]], ["three that block", ["kindli
   expect(over(s)).toBe(true);
 });
 
+// KEEP 6 (2026-12-23)
+it("two Effigies left alone wake each other", () => {
+  const s = fight(FILL, { room: "2_crypt", foes: [100] }), { enemies } = enc(s);
+  enemies.splice(1, 9, { ...structuredClone(enemies[0]!), uid: 9 as never });
+  expect(names(s)).toEqual(["Effigy", "Effigy"]);
+  const later = play(play(play(s, "endTurn:"), "endTurn:"), "endTurn:");
+  expect(later.run.hp).toBeLessThan(s.run.hp);
+});
+
 // KEEP 6, 26 (2026-12-22): Mother of Bells at 1 health was let live for a hundred turns behind three Cocoons, and so were a Chorister alone and the Organist.
 it("no keeper in any shape can be waited out behind Block, and one who has more to come grows, as a Chorister alone does", () => {
   const alone = fight([...FILL, ...FILL, ...FILL], { room: "2_pool", hp: 9999 });
@@ -174,6 +183,18 @@ it.each(["2_deep", "3_deep"])("what is set for each of your next 2 turns strikes
   const s = play(fight(["ripples+", ...FILL, ...FILL], { room, foes: [1], lit: 1 }), "play:1"), one = play(s, "endTurn:"), two = play(one, "endTurn:");
   expect([page(s).nextTurn.length, page(one).nextTurn.length, page(two).nextTurn.length]).toEqual([1, 1, 0]);
   expect(health(two)[0]).toBeLessThan(health(one)[0]!);
+  // The list said "0 damage" of it, for nothing hurts that one before the turn is over.
+  expect(page(s).nextTurn.join()).not.toMatch(/ 0 damage/);
+});
+
+// KEEP 67 (2026-12-23): three guests took it for dead, and its blow came all the same.
+it("the Gloam a card fells still makes its move and only then falls, as its sign says, and Bleeding ends it at once", () => {
+  const down = play(fight(["firefly", ...FILL], { room: "3_shoal", foes: [1] }), "play:1:e1"), bled = structuredClone(down);
+  expect(sign(down, "down", 1)).toBeDefined();
+  for (const e of enc(bled).enemies) e.statuses.bleeding = 1;
+  const [after, spared] = [play(down, "endTurn:"), play(bled, "endTurn:")];
+  expect([names(after), names(spared)].map((all) => all.includes("Gloam"))).toEqual([false, false]);
+  expect([after.run.hp < down.run.hp, spared.run.hp]).toEqual([true, down.run.hp]);
 });
 
 // KEEP 36 (2026-12-22): with 1 Exposed on Pip, gone by the time it strikes, the sign said half as much again, and a run was lost by it.
@@ -208,7 +229,9 @@ it("the Rose Window breaks by Bleeding before it strikes, at your turn's end and
   const window = (hp: number) => { const s = fight(["barb", ...FILL], { room: "2_window", foes: [200] }); enc(s).enemies[0]!.hp = hp; return s; };
   const slow = window(103);
   enc(slow).enemies[0]!.statuses.bleeding = 10;
-  for (const s of [slow, play(window(102), "play:1:e1")]) expect([names(play(s, "endTurn:")), play(s, "endTurn:").run.hp]).toEqual([["Pane", "Pane"], s.run.hp]);
+  const quick = play(window(102), "play:1:e1");
+  expect(names(quick)).toEqual(["Pane", "Pane"]);
+  for (const s of [slow, quick]) expect([names(play(s, "endTurn:")), play(s, "endTurn:").run.hp]).toEqual([["Pane", "Pane"], s.run.hp]);
 });
 
 // KEEP 61 (2026-12-24)
@@ -218,16 +241,11 @@ it("nothing hurts the Albatross in the air, Bleeding neither, and the Bread Thie
   up!.statuses.bleeding = 7;
   expect(sign(bird, "aloft", up!.uid)!.says).toContain("Nothing hurts it");
   expect(health(play(bird, "endTurn:"))[0]).toBe(up!.hp);
-  // Slipstream costs 1 less for each card played, and is the dearer by what is printed on it.
-  const thief = withEnergy(fight(["dust", "dust", "dust", "stream", "jetty"], { room: "1_mast" }), 9);
-  let s = thief;
-  for (let turn = 0; turn < 4 && sign(s, "thief", page(s).enemies[0]!.uid)?.n == null; turn++) {
-    const cheap = play(s, ...page(s).hand.filter((c) => c.name === "Wing Dust").map((c) => `play:${c.uid}`)), costs = page(cheap).hand.map((c) => c.cost!), dearest = page(cheap).hand.find((c) => c.cost === Math.max(...costs))!;
-    s = play(cheap, "endTurn:");
-    const has = sign(s, "thief", page(s).enemies[0]!.uid);
-    if (has?.n != null) expect(has.says).toContain(dearest.name);
-  }
-  expect(sign(s, "thief", page(s).enemies[0]!.uid)?.n).toBe(1);
+  // Slipstream costs 1 less for each card played, and is the dearer by what is printed on it. The thief takes on the second turn.
+  const thief = withEnergy(play(fight(["fold", ...FILL, "dust", "dust", "dust", "stream", "jetty"], { room: "1_mast" }), "endTurn:"), 9);
+  const dearest = (s: GameState) => [...page(s).hand].sort((a, b) => b.cost! - a.cost!)[0]!.name, left = play(thief, ...page(thief).hand.filter((c) => c.name === "Wing Dust").map((c) => `play:${c.uid}`));
+  expect(dearest(left)).not.toBe(dearest(thief));
+  expect(sign(play(left, "endTurn:"), "thief")!.says).toContain(dearest(left));
 });
 
 // KEEP 62 (2026-12-22): he came with Bass, for 37, where Rest was told; and at the Porch one who came as a turn began left a turn with nothing to play.
@@ -243,6 +261,7 @@ it("who comes in as your turn ends opens as was told, and who comes in as it beg
   expect(sign(begun, "rising", foe!.uid)).toBeUndefined();
   const struck = page(play(begun, `play:${page(begun).hand.find((c) => c.name === "Firefly")!.uid}:e${foe!.uid}`)).enemies[0]!;
   expect(struck.hp + struck.block).toBeLessThan(foe!.hp + foe!.block);
+  expect(play(begun, "endTurn:").run.hp).toBeLessThan(begun.run.hp);
 });
 
 // KEEP 63 (2026-12-23): the share reached only foes of the hard kind, and two rooms have none.

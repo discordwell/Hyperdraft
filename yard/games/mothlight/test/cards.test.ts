@@ -147,9 +147,12 @@ it("First Light falls and Afterglow rises with each card played before it, and t
 });
 
 // KEEP 61 (2026-12-22): a foe's own Flame gave Urchin Spines a hit more; 12-24: two cards that burned counted as one for Feeding Frenzy.
-it("a foe's Flame is no mark, and each card that marks a foe counts by itself", () => {
+it("a foe's Flame is no mark, each card that marks a foe counts by itself, and the clam halves only cards you play", () => {
   const spines = (flames: number) => { const s = fight(["spines", ...FILL], { foes: one }); enc(s).enemies[0]!.statuses.grit = flames; return lost(play(s, "play:1:e1")); };
   expect(spines(3)).toEqual(spines(0));
+  // The Penny Clam halved what was set for this turn, though it takes half only from the cards you play (12-24).
+  const [clam, eel] = ["1_slip", "1_steps"].map((room) => lost(play(quiet(fight(["comet", ...FILL, ...FILL], { room, foes: one })), "play:1", "endTurn:")));
+  expect(clam).toEqual(eel);
   const s = play(withEnergy(fight(["shoal", "kiln", "rocksalt", "rocksalt", ...FILL], { room: "1_pool", foes: one }), 9), "play:1", "play:2");
   const by = (...keys: string[]) => lost(play(s, ...keys))[0]! - lost(s)[0]!;
   expect(by("chooseCard:3", "chooseCard:4")).toBe(2 * by("chooseCard:3", "doneChoosing"));
