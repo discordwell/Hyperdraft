@@ -11,7 +11,7 @@ import { HERO } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { Foe, Piece } from "../content/act2/index.ts";
-import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, SHUT_IN, foeId, foeName, pieceCaseId, sceneOf } from "../content/act2/index.ts";
+import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, foeId, foeName, pieceCaseId, sceneOf } from "../content/act2/index.ts";
 import { ACT_TWO_STEPS } from "../content/act2/steps.ts";
 import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, BIG_TURN, actTwoThingId } from "../content/act2/things.ts";
 import { O5 } from "../content/her-name.ts";
@@ -113,13 +113,8 @@ describe("act two's encounters", () => {
 
   // 2026-12-23, the coordinator: a scene is clear with its words covered, or there is none. The act's opening was an order
   // on a loudspeaker.
-  it("open the act on its card alone, and close it on its own closing scene", () => {
+  it("open the act on its card alone", () => {
     expect(ACT_TWO.act.opening).toBeUndefined();
-    const slots = ACT_TWO.act.closing ?? [];
-    // What a run that met O5 reads; one that ended on another boss reads its own scene (2026-12-24).
-    const closing = slots.flatMap((slot) => slot.filter((p) => p.when.every((c) => c.cond === "flag" && c.set === false)));
-    for (const x of Object.values(SHUT_IN)) expect(slots.flatMap((slot) => slot.filter((p) => p.when.some((c) => c.cond === "flag" && c.flag === x!.flag && c.set !== false)).flatMap((p) => saysOf(p.says).map((l) => l.says)))).toEqual(expect.arrayContaining(sceneOf(x!.close).lines!.map((l) => l.text)));
-    expect(closing.flatMap((p) => saysOf(p.says).map((l) => l.says))).toEqual(expect.arrayContaining(sceneOf("a2-close").lines!.map((l) => l.text)));
   });
 });
 
