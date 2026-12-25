@@ -226,6 +226,14 @@ describe("a kept run's story", async () => {
     expect(between.stops.flatMap((s) => s.parts.map((p) => (p.t === "deed" ? p.got : p.t)))).toEqual([{ better: ["a+1"] }, { cards: ["c"] }, { gone: ["b"] }]);
   });
 
+  // Regression (a look at one game's kept runs, 2026-12-25): two empty wagons ride behind the train in every fight, and stood at every stop as got on the way there and lost in the fight.
+  it("says nothing of a card that a game lays into the deck for a fight alone", () => {
+    const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 }), decks = [[c("a")], [c("a"), c("wagon")], [c("a")]], steps = [{ t: "fight", id: "x", name: "X", hp: 9 }, { t: "fought", result: "won", hp: 9, turns: 1 }] as const;
+    let at = -1, step = 0;
+    const alone = told(text, { ...strange, sort: "own", engine: { ...engine, opening: () => null, marks: () => steps.slice(step, ++step) }, kept: { look: () => ((at = Math.min(at + 1, 4)), { act: 1, day: Math.floor(at / 2), hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
+    expect(alone.stops.flatMap((s) => s.parts.map((p) => [p.t, p.got]))).toEqual([["fight", undefined]]);
+  });
+
   // Regression (one game's lead, 2026-12-24): a fight of many turns stood there with one empty box, "1".
   it("says how many turns a fight took, and tells none of them, where the game's states are not known", () => {
     const own = fights(told(text, strange)!), all = fights(story);

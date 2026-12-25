@@ -102,6 +102,9 @@ const mapKept = (map: MapFacts): MapFacts => ({
   next: [],
 });
 
+/** Whether a step goes on to another stop: it is the way itself, and no choice of the stop it left. */
+const goesOn = (a: RunLook, b: RunLook): boolean => (a.map === undefined ? a.day !== b.day : a.map.at !== b.map?.at || a.act !== b.act);
+
 /** The story as it grows. */
 class Teller<G extends GameShape> {
   private readonly game: Told<G>;
@@ -238,7 +241,8 @@ class Teller<G extends GameShape> {
     }
     for (const m of marks) {
       if (m.t === "fought") this.ends(m.result, m.hp, parts, b === null ? {} : this.spoils(b, m.hp, after), m.turns);
-      else if (m.t === "fight") this.begins(m, b);
+      // The deck as it was before the way there: what a game lays into it for the fight alone (two empty wagons behind a train) was neither got on the way nor lost in the fight.
+      else if (m.t === "fight") this.begins(m, a !== null && b !== null && inFight === null && goesOn(a, b) ? { ...b, deck: a.deck } : b);
     }
     if (a === null || b === null) return;
     if (inFight === null) this.between(key, a, b, before, after, parts, named);
@@ -254,15 +258,16 @@ class Teller<G extends GameShape> {
   /** A step of a page between fights. `named`: the stop is named by it already. */
   private between(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[], named: boolean): void {
     // Health that comes as an act is left behind is not of the last thing done there: "Remove Ollie" gave 23.
-    const all = this.got(a, b, after), { hp, ...rest } = all, onward = a.act !== b.act && hp !== undefined;
+    // And what the way into a fight does to the deck is told with the fight.
+    const all = this.got(this.fight !== null && goesOn(a, b) ? { ...a, deck: b.deck } : a, b, after), { hp, ...rest } = all, onward = a.act !== b.act && hp !== undefined;
     this.chosen(key, a, b, before, after, parts, named, onward ? rest : all);
     if (onward) parts.push({ t: "deed", name: `On to act ${b.act}`, of: [], got: { hp } });
   }
 
   private chosen(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[], named: boolean, got: Got): void {
-    const { offers, act, map, day } = a;
+    const { offers, act, map } = a;
     if (offers !== undefined) {
-      const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
+      const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? a.day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
       if (this.offer?.sig !== sig) {
         const part: OfferTold = { t: "offer", shop, cards: cards.map((c) => this.face(c, before)), relics: relics.map((r) => this.relic(r)), got: {} };
         this.offer = { sig, part };
@@ -272,8 +277,7 @@ class Teller<G extends GameShape> {
       if (gave(got) && at >= 0) this.offer = { sig, part: (parts[at] = { ...this.offer.part, got: added(this.offer.part.got, got) }) as OfferTold };
       return;
     }
-    // A step onto the next stop is the way itself, and no choice of the stop it left.
-    const goes = map === undefined ? day !== b.day : map.at !== b.map?.at || act !== b.act;
+    const goes = goesOn(a, b);
     // Where the stops are days, one that a step gave away with nothing else to tell of it is told by that step.
     const spent = this.game.kept?.stop !== undefined && goes && !named && parts.length === 0;
     if (!gave(got) && !spent) return;
