@@ -10,8 +10,9 @@ import { testDir } from "../../tmp/src/test.ts";
 import { inFight, openHold } from "../src/hold/game.ts";
 import type { RunState } from "../src/hold/game.ts";
 import { play, splitCommands, summarize } from "../src/hold/play.ts";
-import { screenOf } from "../src/hold/screen.ts";
+import { holdPage } from "../src/hold/page-of.ts";
 import type { Line } from "../src/hold/store.ts";
+import { tell } from "../src/hold/tell.ts";
 import { look } from "../src/hold/tools.ts";
 import { offersOn, read } from "../src/hold/words.ts";
 import { keepApart } from "./apart.ts";
@@ -43,7 +44,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       if (f !== null && (inFight(done.state) === null || done.state.place.group !== s.place.group)) fights++;
       lines.push(...done.lines);
       s = done.state;
-      expect([...done.lines.flatMap((l) => l.happened), screenOf(h, s, false, () => "")].join("\n")).not.toMatch(/undefined|NaN|\[object/);
+      expect([...done.lines.flatMap((l) => l.happened), tell(holdPage(h, s, { cost: () => ({ blood: 1 }) }))].join("\n")).not.toMatch(/undefined|NaN|\[object/);
     }
     expect(lost).toEqual([]);
     expect(summarize(h, meta, lines, 0)).toMatchObject({ result: h.run.ended(s), fights: { length: fights } });

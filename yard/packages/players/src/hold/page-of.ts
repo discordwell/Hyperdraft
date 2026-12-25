@@ -1,0 +1,84 @@
+// Makes the page of a session (page.ts) out of the game: what its own page is drawn from, and nothing of what that hides.
+
+import { only, some } from "../../../protocol/src/only.ts";
+import { PAGE_VERSION } from "../../../protocol/src/page.ts";
+import type { OwnAct, Word } from "../../../protocol/src/page.ts";
+import { cardName, inFight, pageOf } from "./game.ts";
+import type { Fight, Hold, Page, RunState, Seen } from "./game.ts";
+import { ACTS, atChart, chartOf, choiceOf, reckon } from "./page-between.ts";
+import type { Reckon } from "./page-between.ts";
+import { fightOf } from "./page-fight.ts";
+import type { HoldPage, HoldPlace, HoldRun } from "./page.ts";
+import { s } from "./say.ts";
+import { inDeck, whoIs } from "./things.ts";
+import { idOf, offersOn } from "./words.ts";
+import type { Offer } from "./words.ts";
+
+export type PageOptions = {
+  /** How many things have been done in the run. The first page of a run has the rules on it: whoever plays did not see the run begin. */
+  readonly line?: number;
+  /** Everything: the rules, every part, person and arm with its words, and what lies ahead, wherever she is. */
+  readonly all?: boolean;
+  /** What a fight ahead will cost her; without it each is reckoned anew, which takes seconds. */
+  readonly cost?: Reckon;
+  /** What was done last, in words, where it can be taken back. */
+  readonly undoes?: string | null;
+};
+
+/** The rules, for whoever sees the game for the first time. */
+function rulesOf(h: Hold): Word[] {
+  const { crate, dark, drift, stowing, least } = h.engine.RULES as Record<"crate" | "dark" | "drift" | "stowing" | "least", number>, { relights } = h.book.numbers;
+  return [
+    "HOLD FAST. You are a living freight ship, bringing containers to Viviston, a city under siege. The run is three acts, each a chart of stops with one ship across its end; win the last fight and it is won. At 0 blood it is lost.",
+    `The run: one light of the city goes out each day. In the last fight each light burns the last ship for 1 at the end of every turn, and each container still aboard as you come there lights ${relights === 1 ? "one" : relights} more. The darker the city, the larger each ship's first blow of a turn. Once no light is left, days cost blood instead.`,
+    "Containers are thrown, stood before a bay, and pay at docks. Each takes a cubicle, and so does each part that joins you: with none free, something is cut loose. Your parts are a deck of hands. Wounds and what hands grew are gone after a fight; lost blood is not.",
+    "A turn: the free places are filled with hands from the top of your deck, and the ships show what they will do. Each hand acts once: take hold of something, change to something else, take something out of another hand, throw what it holds, or hit, if its words say so. What it took hold of this turn it can throw next turn at the earliest. Letting go is free, but after that the hand does nothing more this turn. Putting what a hand holds before another bay is free.",
+    "Grip is how hard a hand holds, and for how many turns: as the turn ends a ship loses that much hull, a wound gets that much smaller, and then the hand has 1 grip less; at 0 it lets go. Several hands may hold the same thing, and a hand that holds something takes hold of nothing else before it lets go. Pull: with that much grip on it a ship is caught. It does not strike, it can be put before a bay to take what comes there, and it can be thrown if it was caught when the last turn ended too.",
+    `A blow goes to one of your five bays. One thing stands before a bay: a second one put there changes places with it. What stands before that bay stops as much as its number (a ship: its hull) and loses that much; the rest gets through. It opens a wound, which bleeds its number at every end of a turn until hands have closed it, or, if the blow is blunt, takes the blood at once. A missile is a blow that takes a turn to land: a hand can take it, and throw it. A container (${crate}) taken out of its cubicle stands before that bay, or goes to the unguarded bay that is struck hardest.`,
+    `Throwing: all hands on a thing throw it together, and can do no more that turn. What is thrown and the ship it hits both lose the smaller of their two numbers; a container or wreck is gone after it. In the turn in which the last ship breaks, the containers thrown at a ship come back whole. A ship at 0 hull breaks and leaves a wreck, in the strongest hand on it, or adrift. What nobody holds drifts for ${drift} turns more and is gone.`,
+    `Stowing puts a held container or wreck into a free cubicle: the hand is empty then, with ${stowing} grip less, and stays a turn. What your hands hold and your cubicles have when the fight ends is yours: each wreck gives one thing, a part, blood or a container.`,
+    `As a turn ends, in this order: hands squeeze what they hold; wounds bleed; if no ship is left you have won; missiles land, then each ship not caught does what it showed; hands tire by 1; empty hands go among the spent, which become the deck when it is out. A hand that holds stays, so one fewer is drawn. Nothing takes your places below ${least}. From turn ${dark} on, each turn puts out a light.`,
+  ].map((says) => ({ says }));
+}
+
+function runOf(h: Hold, obs: Seen, f: Fight | null, all: boolean): HoldRun {
+  const { harder, next } = obs.siege, lights = f?.lights ?? obs.lights, there = f === null, special = obs.arms.filter((a) => a !== "plain");
+  return only<HoldRun>({
+    act: obs.act, acts: obs.acts, actName: ACTS[obs.act - 1]!, day: obs.day, difficulty: obs.difficulty === "hard" ? "hard" : "regular",
+    health: { now: f?.blood ?? obs.blood, most: f?.max ?? obs.bloodMax }, lights, dayCosts: lights <= 0 ? obs.dark : undefined, larger: harder, largerAt: next === null ? undefined : { lights: next.lights, larger: next.harder },
+    money: there ? obs.containers : undefined, cubicles: there ? { free: Math.max(0, obs.racks.free), all: obs.racks.all, parts: obs.racks.parts } : undefined,
+    begins: there ? some(obs.begins.map((b) => h.said.BEGIN_WORDS[b] ?? b)) : undefined,
+    // In a fight they are her hands, and she has those of the deck beside them when she asks for everything.
+    deck: there || all ? { n: obs.deck.length, cards: obs.deck.map((c) => inDeck(h, c, all)) } : undefined,
+    away: there ? some(obs.out.map(({ card, back, brings }) => ({ name: cardName(h, card), back, ...(brings === "" ? {} : { says: brings }) }))) : undefined,
+    aboard: there || all ? some(obs.people.map((p) => whoIs(h, p.id, all))) : undefined,
+    arms: there ? obs.arms.length : undefined, otherArms: there || all ? some(special.map((a) => whoIs(h, a, all))) : undefined,
+  });
+}
+
+function placeOf(h: Hold, obs: Seen, page: Page, offers: readonly Offer[]): HoldPlace {
+  const keys = offers.map((o) => o.key);
+  switch (page.kind) {
+    case "fight": return fightOf(h, obs, page);
+    case "chart": return atChart(obs, page, keys, idOf);
+    case "end": return { place: "over", won: page.won, ending: [page.won ? `DELIVERED. The run is won: ${s(page.arrived, "container")} arrived, ${s(obs.lights, "light")} still lit.` : `LOST, in act ${obs.act} on day ${obs.day}. The run is over.`] };
+    default: return choiceOf(h, obs, page, keys, idOf);
+  }
+}
+
+/** The page of a moment. */
+export function holdPage(h: Hold, state: RunState, o: PageOptions = {}): HoldPage {
+  const obs = h.run.observe(state), page = pageOf(obs), offers = offersOn(h, state, obs), all = o.all === true, first = !all && o.line === 0, cost = o.cost ?? ((stop) => reckon(h, stop));
+  // The page has the fight without what it hides: no dice, and the deck in no order.
+  const seen = inFight(state) === null || page.kind !== "fight" ? null : page.fight;
+  const acts = offers.map(({ key, words, listed }) => only<OwnAct>({ id: idOf(key), says: words, alike: listed ? undefined : true, ends: key === "f:end" ? true : undefined }));
+  return only<HoldPage>({
+    version: PAGE_VERSION, form: all ? "all" : "new", line: o.line,
+    calls: { health: "blood", foeHealth: "hull", money: "containers", fight: "fight", better: "better", discard: "spent" },
+    run: runOf(h, obs, seen, all), at: placeOf(h, obs, page, offers),
+    acts: [...acts, ...(o.undoes == null ? [] : [{ id: idOf("undo"), says: "undo", undoes: o.undoes }])],
+    map: page.kind === "chart" || (all && page.kind !== "end") ? chartOf(h, obs, page.kind === "chart", all, cost) : undefined,
+    hint: first ? "show --all prints these again, with every part, person and stop in full." : undefined,
+    words: all || first ? rulesOf(h) : undefined,
+  });
+}
