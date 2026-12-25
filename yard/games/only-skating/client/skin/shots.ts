@@ -30,7 +30,7 @@ float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float cloud(vec2 p){return grain(p)*.55+grain(p*2.1+7.)*.3+grain(p*4.3+3.)*.15;}`;
 const fragment = `
 uniform float ms,flight,seed,big,fire;
-uniform vec2 up,body;
+uniform vec2 up;
 varying vec2 at;
 varying float len;
 ${noise}
@@ -88,7 +88,7 @@ void main(){
     // What stays on her of it, wherever she is by then: little flames that go out, embers that come up off her, and smoke.
     float held=ms-flight;
     if(held>0.){
-      vec2 b=at-body, side=vec2(up.y,-up.x); float high=dot(b,up), wide=dot(b,side), stays=1.-smoothstep(500.,630.,held), t=held/630.;
+      vec2 b=at-vec2(len,0.), side=vec2(up.y,-up.x); float high=dot(b,up), wide=dot(b,side), stays=1.-smoothstep(500.,630.,held), t=held/630.;
       float grey=length(vec2(wide/(.13+.12*t),(high-.1-.34*t)/(.1+.3*t)))+(cloud(vec2(wide*7.+seed*9.,high*6.-held*.005))-.5)*1.7;
       cover=(1.-smoothstep(.25,1.15,grey))*smoothstep(60.,220.,held)*stays*.86;
       smoke=mix(vec3(.13,.12,.14),vec3(.5,.46,.5),cloud(vec2(wide*9.+seed*5.,high*8.-held*.006)));
@@ -109,7 +109,7 @@ void main(){
 
 export function makeShots(): Shots {
   const root = new T.Group(), sheets = Array.from({ length: MOST }, () => {
-    const u = { from: { value: new T.Vector2() }, to: { value: new T.Vector2() }, up: { value: new T.Vector2() }, body: { value: new T.Vector2() }, wide: { value: 1 }, ms: { value: 0 }, flight: { value: 1 }, seed: { value: 0 }, big: { value: 0 }, fire: { value: 0 } };
+    const u = { from: { value: new T.Vector2() }, to: { value: new T.Vector2() }, up: { value: new T.Vector2() }, wide: { value: 1 }, ms: { value: 0 }, flight: { value: 1 }, seed: { value: 0 }, big: { value: 0 }, fire: { value: 0 } };
     const sheet = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide }));
     sheet.frustumCulled = false;
     sheet.renderOrder = 30;
@@ -129,19 +129,16 @@ export function makeShots(): Shots {
         const shot = shots[i];
         sheet.visible = shot !== undefined;
         if (!shot) return;
-        const { from, to } = shot, wagon = shot.art.endsWith('pay_wagon');
-        const [x, y] = to ?? [from[0] - 4, from[1]], way = Math.hypot(x - from[0], y - from[1]) || 1;
+        const { from, to } = shot, wagon = shot.art.endsWith('pay_wagon'), burns = shot.art.endsWith('cook') && onHer(middle, spot, ON_HER);
+        // A fire goes to her body, which the blow has driven back from her place by the time it is seen on her. Regression
+        // (the owner's watcher's film, 2026-12-24): it ended an arm's length short of her, and nothing on her burnt.
+        const [x, y] = burns ? [middle.x, middle.y] : to ?? [from[0] - 4, from[1]], way = Math.hypot(x - from[0], y - from[1]) || 1;
         u.from.value.set(from[0], from[1]);
         u.to.value.set(x, y);
         // Up, as the shot's own along and across have it.
         u.up.value.set((y - from[1]) / way, (x - from[0]) / way);
         u.big.value = wagon && shot.flight >= 100 ? 1 : 0;
         u.fire.value = shot.art.endsWith('cook') ? 1 : 0;
-        // Along the shot and across it, as the sheet has it.
-        if (u.fire.value === 1) {
-          const [mx, my] = onHer(middle, spot, ON_HER) ? [middle.x, middle.y] : [x, y], ax = (x - from[0]) / way, ay = (y - from[1]) / way;
-          u.body.value.set((mx - from[0]) * ax + (my - from[1]) * ay, (my - from[1]) * ax - (mx - from[0]) * ay);
-        }
         u.wide.value = u.big.value ? 1.7 : 1;
         u.ms.value = shot.ms;
         u.flight.value = shot.flight;

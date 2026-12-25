@@ -4,7 +4,8 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/last-stand.test.tsx
 
 import { act, createElement, useLayoutEffect } from "react";
-import { Vector3 } from "three";
+import type { BufferGeometry, ShaderMaterial, Vector2 } from "three";
+import { Mesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { EncounterView, GameState } from "../../../../packages/core/src/index.ts";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
@@ -251,4 +252,25 @@ describe("whoever ends a run", () => {
     expect(out).toEqual([]);
     expect(ways.size).toBe(4);
   }, 120000);
+
+  // Regression (the owner's watcher's film, 2026-12-24): the jet ended an arm's length short of her, where her chest would be if
+  // the blow had not driven her back from her place, and nothing on her burnt.
+  it("burns her with a fire where the blow has her, and goes on burning on her as she goes down", () => {
+    vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() });
+    const cast = vigil.makeCast("player"), shots = vigil.makeShots!(), flight = 70, held = 214, hips = new Vector3();
+    vi.unstubAllGlobals();
+    const sheet = shots.root.children.find((c): c is Mesh<BufferGeometry, ShaderMaterial> => c instanceof Mesh)!;
+    for (let ms = 0; ms < 600; ms += 20) {
+      const falls = ms < held ? null : { name: "falls/back", at: (ms - held) / 1036, began: held };
+      cast.animate(1 + ms / 1000, 0, 0, falls as never, { struck: { ms, toward: -1, hard: 1, big: 1, flash: false }, walked: null } as never);
+      // As the stage has it: to the chest of one who stands in her place.
+      shots.draw([{ art: "enemy/cook", tall: 1, from: [6, 0.2], to: [0, 0.1], ms: ms + flight, flight, lasts: 700 }]);
+      const ends = sheet.material.uniforms["to"]!.value as Vector2;
+      hips.copy(cast.root.getObjectByName("leg1")!.getWorldPosition(spot)).add(cast.root.getObjectByName("leg-1")!.getWorldPosition(spot)).divideScalar(2);
+      expect(sheet.visible).toBe(true);
+      expect(Math.hypot(ends.x - hips.x, ends.y - hips.y), `${ms} ms after it is on her`).toBeLessThan(0.1);
+    }
+    // She is down by then, and it is down there with her.
+    expect(hips.y).toBeLessThan(-0.2);
+  });
 });
