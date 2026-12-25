@@ -95,9 +95,9 @@ function ahead(t, f) {
   was = { rubble: [f.seen.rubble, next.after.rubble.map(back), way], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
   ice(t, was.rubble, me)
   // where she lies one turn later still: always told, hollow like all that is not of this turn, and in words. Straight on it is her bow alone, for the rest of that hull lies over the pale one. (What she does after this turn stood nowhere: 15 times "straight on, always a guess"; and a swung outline beside a pale ship ahead was two futures at once. 24 December 2026)
-  const then = next.over ? null : f.turns[1]?.after.me; if (!then || String(then.at) === String(after.at) && then.face === after.face) return
+  const then = next.over ? null : f.turns[1]?.after.me; if (!then || String(then.at) === String(after.at) && then.face === after.face) return null
   if (then.face !== after.face) { hull(t, then, EDGE, 1); hull(t, then, EDGE, 0.4, 2.4, t.scene.high) /* and faintly over the bodies: most of it lay hidden under her and under the rubble */; turns(t, after, then.face, EDGE) } else nose(t, then, after, EDGE)
-  if (t.stage === 'plays') return; const [, fore] = rowsOf(then), his = [f.seen.him, next.after.him].flatMap((g) => g?.cells ?? []), spot = [[fore + 1.25, 0], [fore - 0.4, -2.1], [fore - 0.4, 2.1]].map(([a, o]) => from(then, a, o)).find(([x, y]) => !his.some((c) => Math.abs(c[0] - x) < 1 && Math.abs(c[1] - y) < 0.8)); if (spot) t.tag(t.scene.flat(spot), 0, when(1), 'dates') // and not on him: there it was his
+  if (t.stage === 'plays') return null; const [, fore] = rowsOf(then), his = [f.seen.him, next.after.him].flatMap((g) => g?.cells ?? []), spot = [[fore + 1.25, 0], [fore - 0.4, -2.1], [fore - 0.4, 2.1]].map(([a, o]) => from(then, a, o)).find(([x, y]) => !his.some((c) => Math.abs(c[0] - x) < 1 && Math.abs(c[1] - y) < 0.8)); return spot ? { key: 'when she', at: spot, h: 0, html: when(1), cls: 'dates' } : null // and not on him: there it was his
 }
 /** Her bow alone, as an outline, from the bow of the pale body to where it will be. */
 function nose(t, g, pale, tone) {
@@ -153,10 +153,10 @@ function marks(t, future) {
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0], stage = t.stage ?? 'rest', { q, was: before, old } = sees(t, future), dim = dims(q, t.held ? null : t.focus), glass = [], plates = [], lay = (d) => { glass.push(d.glass); plates.push(...d.plates) }
   const strikes = [...volley(turn, 'him')], hers = volley(turn, 'me'), over = stage !== 'rested'
-  if (over) ahead(t, future); else ice(t, was.rubble, now.me); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
+  if (over) plates.push(...[ahead(t, future)].filter(Boolean)); else ice(t, was.rubble, now.me); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
   sc.pale(over ? [...q.pale.map((p) => ({ ...p, can: q.heat.get(p.id) === 'later' && !p.dead, guns: p.id === 'him' ? later(strikes, now.him, 'him') : null })), ...stayers(future, q), ...comers(future, q)] : [], over ? stones(future) : []); const round = new Set(q.blows.filter((b) => b.how === 'gun' && b.turned).map((b) => b.by)) /* they fire from the pale body, and on the one that lies there now they are at rest */; sc.heat(over ? new Map([...q.heat].filter(([k]) => !round.has(k))) : new Map([...q.heat].filter(([, w]) => w === 'later')))
   if (over) { goings(t, q, { seen: now, dim }); fall(t, future) }
-  if (over && stage !== 'plays') for (const id of q.leaves) { const b = bodies(now).find((o) => o.id === id); if (b) t.tag(sc.flat(away(b)), 0, 'leaves', 'dates gone').style.opacity = dim(id) }
+  if (over && stage !== 'plays') for (const id of q.leaves) { const b = bodies(now).find((o) => o.id === id); if (b) plates.push({ key: `leaves ${id}`, at: away(b), h: 0, html: 'leaves', cls: 'dates gone', dim: dim(id) }) }
   if (struck) lay(struck)
   plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old }))
   if (stage === 'rest') {
@@ -168,7 +168,7 @@ function marks(t, future) {
     const nothing = idles(t, now); for (const p of now.ships ?? []) if (nothing.has(p.id) && !q.dry.includes(p.id) /* its tank says it */) t.tag(sc.flat(p.cell), 0, '<s></s>', 'idling').dataset.at = p.cell
     for (const side of ['port', 'starboard']) if (now.me.full?.[side] && (t.focus === 'me' || now.me.bays.some((c) => c.side === side && `bay:${c.bay}` === t.focus))) t.tag(sc.flat(from(now.me, -4.3, side === 'port' ? -1.5 : 1.5)), 0, '+1 each', 'fullside')
     if (now.him) { const all = !t.over && !t.held && (t.flank || now.him.easy) && !turn.over ? sums(t) : null; if (all) { if (t.flank) asked1(t, now.him, t.flank, all[t.flank], q.his.find((m) => m.part === t.flank)?.all ?? 0); sinkable(t, now.him, all) } }
-    for (const p of now.foes) foe(t, p, turn); due(t, v, future); falls(t, v, future, q, dim)
+    for (const p of now.foes) foe(t, p, turn); plates.push(...due(t, v, future)); falls(t, v, future, q, dim)
   } else if (over) falls(t, v, future, q, dim)
   fires(t, v); ways(t); for (const p of plates) plate(t, p); shown = new Set(plates.map((p) => p.key)); t.glass.show((pen) => glass.flatMap((make) => make(pen)), !!t.moves)
 }
@@ -570,10 +570,11 @@ const stayers = ({ seen }, q) => { const at = new Set(q.stays), now = new Set([.
 /** Who comes with the End turn after this one, where it will then lie: its shape alone, hollow. (`due` has its name.) */
 const comers = ({ turns: [, then] }, q) => { const come = new Set((then?.events ?? []).filter((e) => e.t === 'new' && e.due).map((e) => e.piece.id)); return come.size ? bodies(then.after).filter((b) => come.has(b.id)).map((b) => ({ ...b, guns: null, id: `then ${b.id}`, mine: false, then: true, can: q.heat.has(b.id) })) : [] }
 function due(t, v, future) {
-  const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
+  const says = [], sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
   const L = v.him?.later; if (L) t.faces?.now(L.parts.map((id) => WORDS.parts[id].pic ?? id)) /* drawn once and kept */; if (L?.told) for (const id of L.parts) t.tag(sc.flat(v.him.at), sc.UP, icon('part', null, { turns: L.in, pic: port(id), on: true }), 'later') // what he has from then on, told as long before as whoever comes (letter 36 of the lead, 23 December): the part and in how many turns, no words; those are in his box (the owner, 23 December: "an icon and its number, no sentence beside it")
-  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length, e = t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>${when(q.in - 1)}</em></span><u>${icon('comes', null, { pic: small(q.kind, true), name: name(q), says: `It comes ${when(q.in - 1)}, where the arrow points. ${kinds[q.kind]?.text ?? ''}` })}<em>${when(q.in - 1)}</em></u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}${q.in > 2 ? ' far' : ''}`, true); if (q.in === 2 && !e.dataset.rim) t.tag(sc.flat([x, y + 0.95]), 0, when(1), 'dates his').dataset.of = q.id /* its outline alone was taken for a rock, a cloud and the way of somebody else */ }
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length, e = t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>${when(q.in - 1)}</em></span><u>${icon('comes', null, { pic: small(q.kind, true), name: name(q), says: `It comes ${when(q.in - 1)}, where the arrow points. ${kinds[q.kind]?.text ?? ''}` })}<em>${when(q.in - 1)}</em></u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}${q.in > 2 ? ' far' : ''}`, true); if (q.in === 2 && !e.dataset.rim) says.push({ key: `when ${q.id}`, at: [x, y + 0.95], h: 0, html: when(1), cls: 'dates his', of: q.id }) /* its outline alone was taken for a rock, a cloud and the way of somebody else */ }
+  return says
 }
 /** Does it hit her, as things stand? on: she lies there when it comes, at: on which space of hers. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
