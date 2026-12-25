@@ -10,7 +10,7 @@
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6)
-//   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
+//   --beside=FLAGS   beside the sets, the player with these flags of play-build on the same starts (--beside="--draft trials")
 //   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
 //   --only-round N   stop after round N, to look; the same command goes on from there
 //   --write          put the best three into players/plans/GAME.json
@@ -175,8 +175,7 @@ sets = sets.filter((s, i) => !sets.slice(0, i).some((x) => x.name === s.name || 
 const beside = v.beside === undefined ? null : asSet("beside", "beside", {});
 let last: Judged[] = [];
 for (const [i, runs] of rounds.entries()) {
-  if (beside !== null) await play([beside], runs);
-  last = await play(sets, runs);
+  last = (await play(beside === null ? sets : [beside, ...sets], runs)).filter((r) => r.set !== beside);
   if (i < rounds.length - 1) last = [...last, ...(await play(changed(last, Number(v.change)), runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
   show(i + 1, beside === null ? last : [...last, judged(beside, runs)]);
   if (Number(v["only-round"]) === i + 1) process.exit(0);
