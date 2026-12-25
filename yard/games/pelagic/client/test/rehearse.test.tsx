@@ -138,7 +138,8 @@ describe("the rehearsal of a planned turn", () => {
   it("throws whoever the turn kills harder than whoever lives through it, and moves no one while the turn plays or motion is off", () => {
     let dead = 0;
     let lives = 0;
-    for (const { b, u } of boards.filter(({ b }) => b.fish.some((f) => f.order.kind === "s" || f.order.kind === "g"))) {
+    // Not where the hunter falls: its kin go with it, whatever they held.
+    for (const { b, u } of boards.filter(({ b }) => b.hunter?.dies !== true && b.fish.some((f) => f.order.kind === "s" || f.order.kind === "g"))) {
       // A fry that joins as the turn ends and strikes at once (a practised Lantern Shark's) is met by a kin and is not in the water yet.
       const held = b.kin.filter((k) => b.fish.some((f) => f.id === k.holds?.fish));
       if (held.length === 0) continue;

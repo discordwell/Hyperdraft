@@ -47,6 +47,16 @@ describe("a card title's steps on a phone", () => {
     expect(phoneNameSteps(true, false, 16).at(-1)).toEqual({ px: 16, wrap: true, three: true, syllables: true, own: true, track: "-0.05em" });
   });
 
+  // Regression (Mothlight, 2026-12-25): "Drink the Lamp Dry" in a hand of eight stood on one line at every step, and was cut.
+  it("end on two lines and then on a broken word, whatever least a game asks for", () => {
+    for (const least of [11, 12, 15, 16, 18, 24])
+      for (const narrow of [true, false]) {
+        const steps = phoneNameSteps(narrow, true, least), said = `${least} ${narrow}`;
+        expect(steps.some((s) => s.wrap && s.syllables === undefined), said).toBe(true);
+        expect(steps.at(-1), said).toMatchObject({ wrap: true, syllables: true });
+      }
+  });
+
   // Regression (the bench at 1024 by 768, 2026-12-22): in a hand of five "Cowcatcher+" stood as "COWCATCHER / +".
   it("keep an upgrade's + on the last word", () => {
     const name = renderToStaticMarkup(createElement(TitleWords, { title: "Rivet Gun", step: nameSteps(true, true).at(-1)!, plus: "+" }));

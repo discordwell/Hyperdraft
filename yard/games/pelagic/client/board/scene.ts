@@ -43,7 +43,7 @@ import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
 import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
+import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, rowFoot, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
@@ -931,7 +931,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0, written: writtenNow(this) };
+    return { px, wide: this.m.W, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {

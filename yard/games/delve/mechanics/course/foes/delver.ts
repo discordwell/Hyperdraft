@@ -8,6 +8,7 @@
 
 import type { Built } from "../../types.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 
 const HEAVE = "Heave";
 const BREAK_GROUND = "Break Ground";
@@ -72,7 +73,7 @@ const biggest = ({ c }: FoeCtx): Built | undefined => c.built.filter((b) => b.at
 /** The block the King's Digger goes under next. */
 const underNext = (x: FoeCtx): number => biggest(x)?.at ?? Math.min(FIRST, x.c.len - 1);
 /** Whether he has broken out in this turn's Work, which was his move. */
-const isOut = (x: FoeCtx): boolean => x.me.own?.["out"] === x.es.enc.turn;
+const isOut = (x: FoeCtx): boolean => struckInWork(x) !== undefined;
 /**
  * The hole he goes back down in the turn he came up through it, on Hard and once after each Heave (2026-12-24, as asked: "the Digger on turns 2
  * and 3"); undefined where he does not. Under her biggest pile again he threw down a second wall of hers, and a Hound bit through the gap: 48 in
@@ -101,7 +102,7 @@ export const kingsDelver: Foe = {
     // He is up before he strikes, so what strikes back at him finds him.
     delete me.at;
     delete me.under;
-    me.own = { ...me.own, out: x.es.enc.turn, hole: block };
+    me.own = { ...me.own, hole: block };
     breaksOut(x, block);
     x.make();
   },

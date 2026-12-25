@@ -21,7 +21,7 @@ import { halfOf } from "../mechanics/train/foe-words/beside.ts";
 import { changesAt } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import { COMING_DOWN } from "../mechanics/train/view.ts";
-import type { FoeWork } from "../mechanics/train/forecast.ts";
+import type { Arrives, FoeWork } from "../mechanics/train/forecast.ts";
 import type { FoeCar, FoeData, FoeRole, Lever, StandingName } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { carWords } from "../mechanics/train/words.ts";
@@ -158,13 +158,14 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   // A house on its way has no place until the model that makes room for it has gone.
   const crowded = all.filter((f) => f.place.at === "ahead").length > trainTuning(game).townModels;
   const standing = all.filter((f) => !(crowded && isUp(m.view, f.uid)));
-  const up = new Set(standing.map((f) => f.uid));
   // Felled foes keep their places, in the order they stood (T7 r2 looker-screen 8, first-timer 3: a foe's fall moved the
   // rest, and a foe ahead's moved the whole train, in one step).
   // One that came on after a fall stands in the place it left.
   const fallen = m.fallen ?? [];
   const seat = (uid: number): number => { const f = fallen.find((x) => x.by === uid); return f === undefined ? uid : seat(f.uid); };
-  const gone = fallen.filter((f) => !up.has(f.uid) && (f.by === undefined || !(up.has(f.by) || fallen.some((x) => x.uid === f.by)))).map((f) => ({ uid: f.uid, kind: f.kind, place: placeOf({ uid: f.uid as never, enemy: f.kind as never }, null), gone: true as const }));
+  // A place is empty once, whoever has stood there: where one after another falls in a step, those that have not come yet leave none.
+  const taken = new Set(standing.map((f) => seat(f.uid)));
+  const gone = fallen.filter((f) => !taken.has(seat(f.uid)) && !fallen.some((x) => x.uid === f.by)).map((f) => ({ uid: f.uid, kind: f.kind, place: placeOf({ uid: f.uid as never, enemy: f.kind as never }, null), gone: true as const }));
   // Before the first of them is folded in, the fight's own foes keep their places: the track, the train and Daisy's plate
   // stand from the start where they will with them.
   const coming = standing.length + fallen.length > 0 ? [] : (encounterOf(o)?.enemies ?? []).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view), gone: true as const }));
@@ -307,7 +308,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light" | "arrives"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
   const { throws: _onItsBar, ...has } = data;
@@ -316,22 +317,28 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   const own = has.moon?.then === undefined || turn?.light == null ? has : { ...has, moon: { ...has.moon, then: turn.light } };
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
-  const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
+  // Those that leap in as the turn goes wait no more.
+  const leap = own.behind === undefined ? [] : (turn?.arrives.filter((x) => x.inPlaceOf !== undefined) ?? []);
+  const then = own.beside !== undefined && goes != null && goes !== own.beside.n ? { then: goes } : leap.length > 0 && leap.every((x) => x.sure) ? { then: own.behind! - leap.length } : {};
   // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it; or its song gives back
   // some of what that takes of it.
   const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
   const sung = turn?.acts.some((a) => a.foe === uid && a.sung !== undefined) === true;
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(((t === "quick" || t === "parting") && first) || (t === "sings" && sung) ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" || t === "behind" ? then : {}), ...(((t === "quick" || t === "parting") && first) || (t === "sings" && sung) ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /**
- * A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the
- * turn plays (shape.tsx `LtView`). `owes`: it is one that moves before it falls this turn (view.ts `TrainView.parting`); one
+ * A foe's own things where the replay has got to: the places beside it, how many wait behind it and the light of the moon
+ * there change as the turn plays (shape.tsx `LtView`). `owes`: it is one that moves before it falls this turn (view.ts `TrainView.parting`); one
  * that began the turn with half its health or less has nothing of that. `sings`: it has a song still to sing (`TrainView.songs`).
  */
-export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null, owes = false, sings = false): FoeData | null {
+export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "behind" | "moon"> | null, owes = false, sings = false): FoeData | null {
   if (data == null) return null;
+  if (data.behind !== undefined && view?.behind != null) {
+    const { behind: _all, ...rest } = data;
+    return view.behind === 0 ? rest : { ...rest, behind: view.behind };
+  }
   if (data.sings !== undefined && !sings) {
     const { sings: _sung, ...rest } = data;
     return rest;
@@ -587,24 +594,30 @@ function takingOf(turn: TurnAhead | null, uid: number): Taking {
   return first === undefined ? AS_SAID : { says: ` Another foe takes carriage ${first.takes} first, so it takes none.`, n: null };
 }
 
-/** Who still comes though a foe falls this turn (`FoeData.then`, `throws`), as the turn has it; null for one that falls for good, and for one that stands. */
-export function becomes(turn: TurnAhead | null, uid: number, kind: string): TurnAhead["arrives"][number] | null {
+/** Who still comes though a foe falls this turn (`FoeData.then`, `throws`), or stands in its place as the turn ends (`behind`); null for one that falls for good, and for one that stands. */
+export function becomes(turn: TurnAhead | null, uid: number, kind: string): Arrives | null {
+  const last = turn?.arrives.findLast((x) => x.inPlaceOf === uid);
+  if (last !== undefined) return last.falls === null ? last : null;
   const { then, throws } = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined) ?? {};
   const next = (then ?? throws)?.foe;
   return next === undefined || turn?.foes[String(uid)]?.falls == null ? null : (turn.arrives.find((x) => x.key === next) ?? null);
 }
 
 /** How a foe falls by a turn's end (`fellsOf`). */
-export type Fell = "before" | "after" | "then";
+export type Fell = "before" | "after" | "then" | "next";
 
 /**
- * Who falls by a turn's end, in the order they stand: before it can act, once it has acted (the house she runs into too), or
- * to fight on.
+ * Who falls by a turn's end, in the order they stand: before it can act, once it has acted (the house she runs into too), to
+ * fight on, or with the next of its kind in its place (`next`), which falls in its turn or stands.
  */
 export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly Fell[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "before" : "after"];
+    if (falls === null) return [];
+    const came = turn!.arrives.filter((x) => x.inPlaceOf === uid);
+    const last = came.at(-1)?.falls ?? null;
+    if (came.length > 0) return [...came.map((): Fell => "next"), ...(last === null ? [] : [last === "before" ? ("before" as const) : ("after" as const)])];
+    return [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "before" : "after"];
   });
 
 /** Who moves before the train goes round, as the lever stands (foe-words/round.ts `quick`), by name in their order. */
@@ -790,7 +803,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const house = isHouse(String(e.enemy));
   const left = (house && turn?.acts.find((a) => a.foe === uid)?.hits[0]?.amount) || null;
   // One that falls and fights on isn't left with nothing: "▸ 0" on the Devil's plate read as the end of the fight.
-  const after = left !== null ? (left === e.hp ? undefined : { hp: left }) : becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
+  const next = becomes(turn, uid, String(e.enemy));
+  const after = left !== null ? (left === e.hp ? undefined : { hp: left }) : next === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: next.inPlaceOf === undefined ? "then" : "behind" };
   const def = game.content.enemies[e.enemy]!;
   // The engine's view of its hit is a plain end's; Highball and Wide open leave less of it.
   const means = left === null || e.intent === null ? e.intent : { ...e.intent, parts: e.intent.parts.map((x) => (x.part === "hit" ? { ...x, perHit: left, text: `hits you for the ${left} health it has left, and is gone` } : x)) };

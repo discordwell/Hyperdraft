@@ -28,6 +28,9 @@ export { fightsOf };
 /** The foes in each fight's room, in board order. */
 export const ROOMS = Object.fromEntries(FIGHT_KEYS.map((key) => [key, FIGHTS[key].room.map((f) => (typeof f === "string" ? f : f.foe))])) as unknown as Readonly<Record<FightKey, NonEmpty<FoeKey>>>;
 
+/** The foes in it on Hard: the room's, then who else comes there (rows.ts `onHard`). */
+export const HARD_ROOMS = Object.fromEntries(FIGHT_KEYS.map((key) => [key, [...ROOMS[key], ...(FIGHTS[key].onHard ?? []).map((x) => x.foe)]])) as unknown as Readonly<Record<FightKey, NonEmpty<FoeKey>>>;
+
 /** The story's scene a fight plays; a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: FightKey): Scene {
   const s = story.scenes.find((x) => x.key === FIGHTS[key].scene);
@@ -66,6 +69,7 @@ export function caseDefOf(key: FightKey): CaseDef {
     people: [],
     enemies: f.room.map(slot),
     waves: [],
+    ...(f.onHard === undefined ? {} : { hardWaves: [{ hardFromTheStart: true, turn: 2, enemies: f.onHard.map((x) => ({ enemy: foe(x.foe), cast: null, ownStep: null, hp: x.hp })) as unknown as NonEmpty<EnemySlot> }] }),
     scene: { name: s.title, pattern: null },
     beats: [],
     optional: null,

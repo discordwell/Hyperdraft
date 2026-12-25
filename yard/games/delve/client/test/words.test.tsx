@@ -91,15 +91,15 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(digNeeds(COURSE_TUNING));
   });
 
-  it("each turn, Wall, stands up again, tool and noise say the rules the faces leave to them", () => {
+  it("each turn, Wall, stands up, tool and noise say the rules the faces leave to them", () => {
     expect(words.keywords["each turn"]).toMatch(/stays on its block for the rest of the fight and activates every turn/);
     expect(words.keywords["Wall"]).toMatch(/gains the second each turn after that/);
-    expect(words.keywords["stands up again"]).toMatch(/stands up again the next time it activates/);
-    expect(words.keywords["tool"]).toMatch(/Temper and Anvil lift tools/);
+    expect(words.keywords["stands up"]).toMatch(/stands up again the next time it activates/);
+    expect(words.keywords["tool"]).toMatch(/Temper lifts tools, and an Anvil gives you one back higher/);
     // A4 r2 (2026-12-18; LN449, LN456): which tools Temper counts is the tool keyword's to say, in the game's own sentence,
     // and only where it counts fewer than every tool.
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
-    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.");
+    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper lifts tools, and an Anvil gives you one back higher.");
     else expect(words.keywords["tool"]).toContain(bar);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates, or when it says so\./);
   });
@@ -127,7 +127,7 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
     return d === undefined ? [] : [{ name: c.name, d, text: cardText(game, c, 1) ?? "" }];
   });
-  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
+  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "cairnfall"]);
 
   it("tool: a card that hits need not be one, so the line says a hand tool", () => {
     const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);

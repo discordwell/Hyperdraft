@@ -31,12 +31,16 @@ export function comesOnFoot(): boolean {
 
 /** How long a page closes in on where she goes, ms at Normal. */
 export const TURN_IN = 400;
+/** From when on the page it closes in on is seen, ms at Normal. */
+export const SEEN_IN = 300;
 
 /** How long each turn takes, ms at Normal; undefined for the shell's own. */
 export function turn(from: string, to: string): { readonly ms: number } | undefined {
   if (OVER.test(from) || OVER.test(to)) return undefined;
   // Regression (a run filmed, 2026-12-23): a list opened over its page and shut in one frame, two thirds of the page at once.
   if (isOpened(from) !== isOpened(to) && from.replace(`:${OPENED}`, "") === to.replace(`:${OPENED}`, "")) return { ms: TURN_MS.over };
+  // A second choice stands in the same room: she and the rock stay, and her blow opens it on the next (skin/theatre.tsx `WonRoom`; as asked, 2026-12-24).
+  if (from.startsWith("reward") && to.startsWith("reward")) return { ms: 0 };
   if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
   if (from === "title" && to !== "ending") return { ms: 480 - LEAVES.ms };
   if (HOME.has(from) && to !== "ending") return { ms: 480 };
@@ -83,16 +87,21 @@ const STAYS_CSS = ['[data-region="run-bar"] > [data-region="belt"]', '[data-regi
   .join("") + "@keyframes delve-stays { 80% { opacity: 1; } to { opacity: 0; } }\n";
 
 /**
- * From one board of the lesson to the next (2026-12-24, as asked: "the next one walks in over the same ground. One Wren in
- * every frame. The line at the top changes when he stands."): the page's picture is of what lies under the stage alone
- * (skin/theatre.tsx says where that ends), so the stage goes on and the line changes at once. The course and its cards give way as any page's do.
+ * Pages with one ground, on which she goes on: the page's picture is of what lies under the stage alone (skin/theatre.tsx says
+ * where that ends), so the stage goes on and there is one of her in every frame, and the rest gives way as any page's does.
+ *
+ * - From one board of the lesson to the next (2026-12-24, as asked: "the next one walks in over the same ground. One Wren in
+ *   every frame. The line at the top changes when he stands."): the line changes at once.
+ * - From a fight to the room it was won in, and from one choice there to the next. Regression (the ends of fights filmed,
+ *   2026-12-24): she swung at the rock already while the page that went faded over her, two of her for 150 ms.
  */
-const LESSON_CSS = `html[data-turn-from^="fight:lesson"][data-turn-to^="fight:lesson"]${OLD} { clip-path: inset(var(--stage-foot, 0px) 0 0 0); }\n`;
+const ONE_GROUND: readonly (readonly [from: string, to: string])[] = [["fight:lesson", "fight:lesson"], ["fight", "reward"], ["reward", "reward"]];
+const GROUND_CSS = `html:is(${ONE_GROUND.map(([a, b]) => `[data-turn-from^="${a}"][data-turn-to^="${b}"]`).join(",")}):not([data-turn-to^="reward:${MORNING}"])${OLD} { clip-path: inset(var(--stage-foot, 0px) 0 0 0); }\n`;
 
 /** As a run begins what was pressed on the title sinks away, as it does for the wagers' page, while she goes (skin/title.ts `LEAVES`). */
 const LEAVES_CSS = `.mine-title[data-leaves] [data-region="title"] > :not(h1) { animation: delve-sinks var(--leaves-ms) cubic-bezier(0.5, 0, 0.9, 0.6) both; pointer-events: none; }\n`;
 
-export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}${LESSON_CSS}${LEAVES_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}${GROUND_CSS}${LEAVES_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"]:not([data-turn-from^="reward:${MORNING}"]), [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }

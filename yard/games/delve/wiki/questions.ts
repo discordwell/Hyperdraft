@@ -16,6 +16,7 @@
 // `fires-twice-on-the-face` (LN447).
 
 import { DEALS_OFFERED, RULE_FACTORS, drawnBossesOf, starterTier } from "../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { KING, MINERS_PICK } from "../content/act3/foes.ts";
 import type { FoeKey } from "../content/foes.ts";
@@ -88,6 +89,8 @@ const LESS = shareWords(1 - RULE_FACTORS.shaken / 10000);
 
 /** What of each blow comes from behind her on Hard. */
 const HALF = shareWords(t.behindPart[1]!);
+/** What the boss of Act 2 gives back on Hard of the health she is missing. */
+const INTO_THREE = shareWords(healsBetween(game).find((x) => x.into === 3)!.share.hard / 10000);
 /** A count that opens an answer. */
 const count = (k: number): string => said(k).replace(/^./, (x) => x.toUpperCase());
 
@@ -275,8 +278,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "drive-is-no-tool",
       q: "Is Drive Home a tool?",
-      a: `No. ${card("drive")}, ${card("hail")} and ${card("topple")} hit, but they are no tools. ${card("temper")}, the ${card("anvil")} and ${card("bar")} give them nothing.`,
-      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Does the Anvil work on Hail of Stones?"],
+      a: `No. ${card("drive")}, ${card("landslide")} and ${card("topple")} hit, but they are no tools. ${card("temper")} and ${card("bar")} give them nothing, and the ${card("anvil")} does not take them.`,
+      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Can I lay Landslide on the Anvil?"],
     },
     {
       id: "two-tempers",
@@ -289,18 +292,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Does a second Temper do anything?",
         "Can I use two Tempers at once?",
         "What happens if I have two Tempers?",
-      ],
-    },
-    {
-      id: "drawn-edge",
-      q: "Does Temper lift a card I sharpen?",
-      a: "Yes. In that Work it is a tool for every card that counts or lifts tools, a Temper to its left too, and it counts as more than one. The next time you lay it, it is no tool unless you sharpen it again.",
-      also: [
-        "Does Sharpen work with Temper?",
-        "Does Sharpen make a Cairn a tool?",
-        "Is a card after Sharpen a tool?",
-        "Does Anvil lift a card I sharpen?",
-        "How long does Sharpen last?",
       ],
     },
     {
@@ -364,7 +355,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "choose-foe",
       q: "Can I choose which foe I hit?",
-      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and Hail of Stones hits every foe.",
+      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and a Sledgehammer hits every foe.",
       also: ["Can I aim my Pick?", "Can I target the foe at the back with any card?", "How do I target the one at the back?", "Which foe do my cards hit?"],
     },
     {
@@ -464,7 +455,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "snap-once-a-hit",
       q: "Does a wolf snap back at every hit of one card?",
       a: "Yes. It snaps once for each hit it lives through, so when Drive Home hits it 4 times, it snaps at you 4 times. With a wall standing it doesn't snap at all.",
-      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does Hail of Stones make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
+      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does a Hammer make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
     },
     {
       id: "cracks-snap",
@@ -750,9 +741,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "muffled-loose-ore",
       q: "Does a Muffle quiet ore I shake loose?",
-      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Burst the Vein and Struck Lode are heard after a Muffle as they are without one.",
       also: [
-        "Does Muffle work on Shake Loose?",
+        "Does Muffle work on Burst the Vein?",
         "Does Muffle quiet Struck Lode?",
         "Is loose ore quiet after a Muffle?",
         "Can I shake ore loose without noise?",
@@ -908,16 +899,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "foot-again",
       q: "If Rocking Stone falls and I lay it again, do I get another block?",
-      a: "Yes. Each time you lay it you gain a block, and with it a card a turn. You keep both for the fight when the stone falls.",
+      a: "No. Each Rocking Stone brings its block and its card once a fight, the first time you lay it. You keep both when the stone falls.",
       also: ["Do I keep the block when Rocking Stone is gone?", "Does Rocking Stone give a block every time I lay it?", "Can I get more and more blocks with Rocking Stone and Landslide?"],
+    },
+    {
+      id: "foot-sides",
+      q: "When is Rocking Stone the middle card?",
+      a: "With as many cards on its left as on its right. Every card you lay and everything that stands counts as one, however wide it is, and empty blocks count for nothing. With nothing on either side it is the middle card too, and hits.",
+      also: ["Which cards does Rocking Stone count on its left and right?", "Do walls and Cairns count for Rocking Stone?", "Does a wide card count twice for Rocking Stone?", "Does Rocking Stone hit when it stands alone?"],
     },
   ],
   "c:delve_counting": [
     {
-      id: "counting-goes-on",
-      q: "Does Counting Stones start over each turn?",
-      a: `No. It goes on counting from turn to turn. Every ${NTH[opOf("counting", "countLaid").every]!} card laid to its right activates ${timesWord(at(opOf("counting", "countLaid").times))}, whichever turn you lay it in.`,
-      also: ["Does Counting Stones forget its count when the turn ends?", "Do I have to lay four cards in one turn for Counting Stones?", "Does the count go back to zero every turn?"],
+      id: "counting-block",
+      q: "Where do I put Counting Stones?",
+      a: `On any block but ${opOf("counting", "blockTimes").block}. What lies on block ${opOf("counting", "blockTimes").block} activates ${timesWord(at(opOf("counting", "blockTimes").times))}, a card you lay there or a thing that stands there, whether the stones are left or right of it. Raised once, they lift it a level as well. With two Counting Stones it activates ${timesWord(2 * at(opOf("counting", "blockTimes").times) - 1)}.`,
+      also: ["Does Counting Stones have to be left of block 4?", "Does Counting Stones work on a wall?", "What if Counting Stones stands on block 4?", "Do two Counting Stones add up?"],
     },
   ],
   "c:delve_mirror": [
@@ -956,8 +953,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hand-takes-no-levels",
       q: "Do cards that activate from my hand get my Cairn's level?",
-      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")}, ${card("temper")} or ${card("anvil")} lifts it, but your Rise still adds to its hits.`,
-      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?", "Does the Anvil work on tools left in my hand?"],
+      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")} or ${card("temper")} lifts it, but your Rise still adds to its hits.`,
+      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?"],
     },
   ],
   "c:delve_barrow": [
@@ -1000,6 +997,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I lay One Last Job on an empty block?", "Can One Last Job go on a card I just laid?", "Does what One Last Job lies on stay?"],
     },
   ],
+  "c:delve_heaped": [
+    {
+      id: "heaped-what",
+      q: "What can I lay on a Heaped Cairn?",
+      a: "Any card but one whose own words lay it on something else, one each turn. That card does nothing and is gone for the fight. The Cairn counts as one more from that activation on.",
+      also: ["Does the card I lay on a Heaped Cairn still activate?", "Do I get the card on a Heaped Cairn back?", "Can I lay two cards on a Heaped Cairn in one turn?", "Which card should go on a Heaped Cairn?"],
+    },
+  ],
+  "c:delve_anvil": [
+    {
+      id: "anvil-again",
+      q: "Can I lay the same tool on the Anvil again?",
+      a: "Yes, one tool each turn. It does nothing that turn and is back in your hand the next. The levels add up and stay for the fight.",
+      also: ["Do the Anvil's levels add up?", "Does a tool on the Anvil hit?", "How long does a tool from the Anvil stay higher?", "Can a card that is no tool lie on the Anvil?"],
+    },
+  ],
+  "c:delve_capstone": [
+    {
+      id: "capstone-where",
+      q: "What does a Cairn do under a Capstone?",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall that counts as one keeps its block, so no Capstone goes on it.",
+      also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
+    },
+  ],
   "c:delve_grease": [
     {
       id: "grease-in-hand",
@@ -1034,10 +1055,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_hurdle": [
     {
-      id: "hurdle-first-blow",
-      q: "Does Swinging Gate weaken the hit it stops?",
-      a: `No. The blow that strikes it lands whole, and only then is the foe Blinded. What that foe strikes after it does ${LESS} less.`,
-      also: ["Is the foe blinded before it hits Swinging Gate?", "Does Blinded from Swinging Gate work right away?"],
+      id: "hurdle-line",
+      q: "What does Swinging Gate do against a foe that hits several times?",
+      a: "The first hit that reaches it sends the foe to the end of the line. Its other hits this turn still land. Then the next foe stands in front, and your cards that hit the front foe hit that one.",
+      also: ["Does Swinging Gate stop the rest of a foe's hits?", "What does it mean that a foe goes to the end of the line?", "Does Swinging Gate do anything against a single foe?"],
     },
   ],
   "c:delve_buttress": [
@@ -1045,7 +1066,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "buttress-behind-guard",
       q: "Does Bounce Back hit back if my Guard stops the whole hit?",
       a: `No. Guard takes a blow before your walls do, and a wall the blow never reaches is not hit. ${card("shalewall")} and ${card("hurdle")} do nothing then, either.`,
-      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate blind a foe that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
+      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate send a foe back that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
     },
   ],
   "c:delve_standing": [
@@ -1058,10 +1079,34 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_digin": [
     {
-      id: "digin-what-is-there",
-      q: "Does Hunker Down double Guard from the cards after it?",
-      a: `No. It doubles the Guard you have when it activates, its own ${at(opOf("digin", "guard").size)} included. Guard from cards to its right comes after that and is not doubled.`,
-      also: ["Does Hunker Down double all my Guard this turn?", "Does Hunker Down work if I lay it first?", "Does Hunker Down count the Brace to its right?"],
+      id: "digin-cards",
+      q: "What happens to the cards I lay to the right of Hunker Down?",
+      a: "Each gives its Guard and does nothing else. A wall or a Cairn laid there isn't built. What already stands there activates as always. All of them go to your discard pile, and you can draw them again.",
+      also: ["Do the cards after Hunker Down still hit?", "Can I build a wall to the right of Hunker Down?", "Does Hunker Down use up my other cards?", "Do my walls still work to the right of Hunker Down?"],
+    },
+  ],
+  "c:delve_counterweight": [
+    {
+      id: "guard-i-have",
+      q: "Does Drop Your Guard use the Guard I already have?",
+      a: "No, you keep that. It turns only the Guard that cards to its right give you this turn. Each of them hits the front foe for as much as it would have given.",
+      also: ["Do cards to the left of Drop Your Guard still give me Guard?", "Do I lose my Guard with Drop Your Guard?", "How hard does a card hit after Drop Your Guard?"],
+    },
+  ],
+  "c:delve_weakspot": [
+    {
+      id: "weakspot-what-counts",
+      q: "What does Every Weak Spot count as health lost this turn?",
+      a: "All the front foe has lost since you pressed WORK, to your cards, your walls and things and to Cracks. It does not count its own hit, or what Guard stopped, so lay it last.",
+      also: ["Does Every Weak Spot count damage from walls?", "Where do I lay Every Weak Spot?", "Does Every Weak Spot count what the foe lost last turn?"],
+    },
+  ],
+  "c:delve_drawedge": [
+    {
+      id: "sharpen-level",
+      q: "Does Sharpen count the levels a card gets this turn?",
+      a: "Yes. It takes the level the card on its left has just activated at, with all that raised it this turn. The card on its right gets that level for this turn, and one that is higher already stays as it is.",
+      also: ["Does Sharpen work with Temper?", "How long does Sharpen last?", "Can Sharpen lower a card?", "Does Sharpen work on a Cairn?"],
     },
   ],
   "c:delve_turf": [
@@ -1069,7 +1114,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "turf-and-many-hits",
       q: "Does a Turf Wall hit once for every hit of Drive Home?",
       a: "No. It hits once each time the card beside it activates, however many hits that card makes. Then it loses half its health.",
-      also: ["Does Swinging Gate hit for each hit of the card beside it?", "Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
+      also: ["Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
     },
   ],
   "c:delve_fold": [
@@ -1109,7 +1154,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "lode-and-loose-ore",
       q: "Does Struck Lode hit for ore I shake loose?",
       a: "No. Only ore that a card digs makes it hit. Ore shaken loose is no dig, not even what it shakes loose itself each turn.",
-      also: ["Does Shake Loose set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
+      also: ["Does Burst the Vein set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
     },
   ],
 
@@ -1185,7 +1230,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "stone-and-every-foe",
       q: "If a card that hits every foe sticks in the stone, do the others still get hit?",
       a: "Yes. It sticks in the Risen Stone, which takes nothing from it, and hits every other foe as it always does.",
-      also: ["Does Hail of Stones stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does Hail of Stones still hit the wolves beside the Risen Stone?"],
+      also: ["Does a Sledgehammer stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does a Sledgehammer still hit the wolves beside the Risen Stone?"],
     },
   ],
   "e:delve_noonman": [
@@ -1314,7 +1359,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it never strikes for more than ${MINERS_PICK.most[0]} in one turn.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],
@@ -1352,7 +1397,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "house-kicks",
       q: "Which block does the King's house kick while it lies on the ground?",
-      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. A wall there with more health than the kick strikes for takes all of it.",
+      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. After turn one on Hard, when only the left foot comes down, it is block 3. A wall there with more health than the kick strikes for takes all of it.",
       also: ["Why does the King's house hit me after it fell over?", "How do I stop the kick of the King's house?", "Can I trip the house again while it lies?"],
     },
   ],
@@ -1362,7 +1407,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "on-hard",
       q: "What is different on Hard?",
-      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
       also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
     },
     {

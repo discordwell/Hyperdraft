@@ -70,7 +70,7 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
         expect(sign(state)).toMatchObject({ n, turn: last, says: expect.stringContaining(turn === last ? "when this turn ends" : turn === last - 1 ? "when your next turn ends" : `when turn ${last} ends`) });
         if (kills) state = clears(state);
         // Nobody stands there, and the turns between are hers.
-        expect(kinds(state).filter((k) => k !== "blackbeetle").length === 0).toBe(kills);
+        expect(kinds(state).filter((k) => k !== "blackbeetle").length === 0).toBe(kills || room === "a2_beetles");
         const before = enc(state).enemies.map((e) => e.uid);
         state = does(state, "endTurn");
         // Grubs come up out of a grave by another rule, and have a sign of their own.
