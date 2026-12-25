@@ -3,12 +3,13 @@
 // with two modules of its own and turns that are no list of cards, and one with every tuning a game may switch on.
 
 import { describe, expect, it } from "vitest";
-import type { Action, ActionCardDef, CardFace, Difficulty, Game, GameState, Op } from "../src/index.ts";
-import { cardId, legalActions, migrateSave, newRun, rollBelow, seed, step } from "../src/index.ts";
+import type { Action, ActionCardDef, CardFace, Difficulty, Game, GameState, Op, RelicDef } from "../src/index.ts";
+import { cardId, legalActions, migrateSave, newRun, relicId, rollBelow, seed, step } from "../src/index.ts";
 import type { RngKey } from "../src/rng.ts";
 import { fixture } from "../../sim/test/contract/fixture.ts";
 import { noir } from "../../content-noir/src/index.ts";
 import { game as onMap } from "../../../games/stub-map/content/index.ts";
+import { changed, first, withModule } from "./play.ts";
 
 /** Cards whose Bleeding is theirs, and cards that stay out once played: what a copy once shared with its state. */
 function everyTuning(): Game {
@@ -72,4 +73,14 @@ describe.each(Object.keys(GAMES))("%s, pressed at random", (name) => {
     expect(saved.length).toBe(played.length);
     expect(played.flatMap((s) => broken(JSON.parse(s))).slice(0, 3)).toEqual([]);
   });
+});
+
+// 2026-12-24: what reads a turn of the first game threw on the numbers after another's "@", and no turn with a card laid could be
+// ended. It is read where a relic asks how many cards were spent.
+it("a turn is ended whatever it is made of in its game", () => {
+  const laid: string[] = [], turns = ["1@0", "1@0,2@3:hb", "1@a@b"], asks: RelicDef = { id: relicId("asks"), name: "Asks", rarity: "common", passives: { triggers: [], statics: [{ mod: "roomCarry" }] } };
+  const plays = withModule({ ...onMap, content: { ...onMap.content, relics: { ...onMap.content.relics, [asks.id]: asks } } }, { endTurn: { none: () => "", menu: () => turns, problem: () => null, name: (x) => x, cards: () => [], search: { seeds: () => turns } }, hooks: { turnEnd: (_es, _s, end) => void laid.push(end.payload) } });
+  const s = changed(first(plays, (x) => x.screen.screen === "encounter"), (x) => void x.run.relics.push(asks.id));
+  for (const turn of turns) expect(step(plays, s, { t: "endTurn", payload: turn }).ok, turn).toBe(true);
+  expect(laid).toEqual(turns);
 });

@@ -37,13 +37,16 @@ const toDay = (s: GameState): GameState => after(s, endDay);
 
 // 2026-12-22: on Hard the last three days were all spoken for, and a day off was still shown as left.
 it.each(["regular", "hard"] as const)("a day off that is shown as left can be taken, on every day of an act (%s)", (difficulty) => {
+  const due = [act(1).midpoint, act(1).elites[0]!];
   for (const n of SEEDS.slice(0, 6))
     for (let s = home(start(game, n, difficulty)); s.screen.screen === "board" && s.run.act === 1; ) {
       const shown = board(s).offDutyUsable;
-      const ways = keys(game, s).filter((k) => !k.startsWith("offDuty") || k === "offDuty:rest").map((k) => ({ rests: k === "offDuty:rest" ? 1 : 0, then: home(press(game, s, k).s) }));
+      const ways = keys(game, s).filter((k) => !k.startsWith("offDuty") || k === "offDuty:rest").map((k) => ({ k, rests: k === "offDuty:rest" ? 1 : 0, then: home(press(game, s, k).s) }));
       const left = ways.map(({ rests, then }) => rests + (then.screen.screen === "board" && then.run.act === 1 ? board(then).offDutyUsable : 0));
       expect(Math.max(...left), `seed ${n}, day ${s.run.day}`).toBe(shown);
-      s = ways[(n + s.run.day) % ways.length]!.then;
+      // What has to be followed is left as long as it can be, and every other run takes no day off before it must.
+      const other = ways.filter(({ k, rests }) => !due.some((l) => k.includes(l)) && (n % 2 === 0 || rests === 0)), from = other.length > 0 ? other : ways;
+      s = from[(n + s.run.day) % from.length]!.then;
     }
 });
 

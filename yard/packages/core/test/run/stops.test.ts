@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { BoardView, CardUid, CaseId, Game, GameState, HubOffer, Json, LeadDef, MapRules, RowScene } from "../../src/index.ts";
-import { deckCards, legalActions, loseForRun, observe, step, takesBack } from "../../src/index.ts";
+import { createCard, deckCards, legalActions, loseForRun, observe, step, takesBack } from "../../src/index.ts";
 import { lookClosedOffDuty, lookOffDuty } from "../../src/run/look.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { game as onMap } from "../../../../games/stub-map/content/index.ts";
@@ -27,9 +27,12 @@ describe("a day off", () => {
   });
 
   // 2026-12-08: a page that raises no card raised one after another, and its day did not end.
-  it("to raise cards on ends as it opens where a game raises none", () => {
-    const after = press(withEconomy(game, { studyUpgrades: 0 }), board, "offDuty:study").s;
-    expect([after.screen.screen === "study", after.run.day, deckCards(after.run)]).toEqual([false, board.run.day + 1, deckCards(board.run)]);
+  it("to raise cards on ends once nothing is left to raise, as it opens where a game raises none", () => {
+    const none = press(withEconomy(game, { studyUpgrades: 0 }), board, "offDuty:study").s;
+    expect([none.screen.screen === "study", none.run.day, deckCards(none.run)]).toEqual([false, board.run.day + 1, deckCards(board.run)]);
+    const two = withEconomy(game, { studyUpgrades: 2 }), last = changed(board, (s) => deckCards(s.run).slice(1).forEach((c) => Object.assign(s.run.deck[c.uid]!, { tier: 1 })));
+    const one = press(two, press(two, last, "offDuty:study").s, "upgrade").s;
+    expect([one.screen.screen === "study", one.run.day]).toEqual([false, board.run.day + 1]);
   });
 });
 
@@ -131,12 +134,16 @@ describe("what a fight leaves on the run", () => {
     expect([s.screen.screen, s.run.mech?.[g.rules.mechanics.defining.id]]).toEqual(["over", 1]);
   });
 
-  // LN360: a card lost as the fight closed stayed in the deck.
-  it("holds no card that was lost for the run as it closed", () => {
+  // LN360: a card lost as the fight closed stayed in the deck. Rule 144: a card made for a fight is there for it alone.
+  it("holds no card that was lost for the run as it closed, and none that was made for the fight", () => {
     const g = withModule(scaffold as unknown as Game, { run: { init: () => null, close: (es, _s, r) => (loseForRun(es, 1 as CardUid), r) } });
-    let s = changed(start(g, 3), (x) => void (x.screen.screen === "encounter" && x.screen.enc.enemies.forEach((e) => (e.hp = 1))));
-    let told = flat([]);
+    let told = flat([]), made = 0;
+    let s = changed(start(g, 3), (x) => {
+      if (x.screen.screen !== "encounter") throw new Error("no fight");
+      x.screen.enc.enemies.forEach((e) => (e.hp = 1));
+      x.screen.enc.piles.discard.push((made = createCard(x.run, x.run.deck[1]!.card, 0, "encounter", "start")));
+    });
     while (s.screen.screen === "encounter") ({ s, told } = press(g, s, keys(g, s).find((k) => k.startsWith("play")) ?? "endTurn"));
-    expect([s.run.deck[1 as CardUid], told.filter((e) => e.e === "cardRemoved" && e.card === 1).length]).toEqual([undefined, 1]);
+    for (const card of [1, made]) expect([s.run.deck[card as CardUid], told.filter((e) => e.e === "cardRemoved" && e.card === card).length]).toEqual([undefined, 1]);
   });
 });
