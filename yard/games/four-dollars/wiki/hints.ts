@@ -112,7 +112,7 @@ export const hints: Hints = {
     skeets_marsh: "Bring him to 8 health or less and stop. Then beat his pal, so that he is alone when your turn ends.",
     visitor: "Every card you play is 1 on the step, so play the small ones and spend the rest. More cards in a turn than there are visitors, and they stand still.",
     pick_hanratty: "Beat him if you back another horse. While he stands he brings the Favorite, which pays least, one length nearer every turn.",
-    silk_dunphy: "Don't hit him. Hold back your dear cards: the first turn that together they cost his number or more, you have won.",
+    silk_dunphy: "Don't hit him. Hold back your dear cards: the first turn they cost his number or more together, you have won.",
     nickels: "Every blow that gets through takes $10 out of the pot. His is the lighter one: 5 Block stops it.",
     the_butcher: "Stop his blow, or be gone before he lands two. You need not beat him.",
     sawyer: "Fill “Take the saw” first and play no Attacks. Each Attack shakes the pole as much as one of these men does.",
