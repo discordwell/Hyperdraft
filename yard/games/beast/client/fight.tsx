@@ -490,7 +490,8 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", 
 
 /** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
 export const PILE_TIPS = {
-  draw: { title: "Draw pile", line: "You draw five each turn." },
+  // Regression (a reader, 2026-12-25): one counted on the cards he had just played to come up again.
+  draw: { title: "Draw pile", line: "You draw five each turn. If it runs out, the cards you played this turn aren't shuffled in." },
   discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
   played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },

@@ -720,7 +720,8 @@ export const terms: GameTerms = {
       name: "bars",
       kind: "term",
       forms: ["bars?"],
-      short: "Bars hold the cage. If they cover the push as your turn ends, the door shuts.",
+      // Regression (a reader, 2026-12-25): two put bars up against hits, and lost 10 and 2 health.
+      short: "Bars hold the cage and stop no hits. If they cover the push as your turn ends, the door shuts.",
       page: [
         // A4 r3 (LN704, LN717): a burst takes no bar itself.
         "A burst takes no bar itself. What gets out breaks them with its hits.",
@@ -819,9 +820,10 @@ export const terms: GameTerms = {
       name: "Loud",
       kind: "keyword",
       forms: ["Loud"],
-      short: "After the card, everything else, loose or in the cage, takes this much Fright.",
+      // Regression (a reader, 2026-12-25): with Jump Scare he added its Loud to the number for the others, which has it in, and lost 12 health.
+      short: "After the card, everything else, loose or in the cage, takes this much Fright. A number on the card for them has it in already.",
       page: [
-        "What the card itself frightens has it in its number already. A card that frightens more than once, or only by a count, adds it on top.",
+        "The one it is aimed at has it in its number too. A card that frightens more than once, or only by a count, adds it on top.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
         "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
