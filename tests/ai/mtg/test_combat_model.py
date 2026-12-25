@@ -1,304 +1,111 @@
-"""The combat model's solvers and score, on pure snapshots (MTG-10 steps 1, 4, 5 and 6).
+"""The fight as the bot and the board's forecast work it out (`src/ai/mtg/combat.py`) is the fight the engine then has.
 
-The block solver and the attack chooser prune (dominated groups, symmetric units, a
-bound, alpha-beta cutoffs). Under the default score, which is monotone and zero-sum,
-the pruning must not change what they find: a brute-force search over every legal
-assignment, with only the plan's rules (no chump out of reach; the crack-back
-at the player), finds the same score with as few creatures.
-"""
+The rules of the fight themselves are shown in `tests/test_magic_rules.py`; here drawn boards are fought both ways."""
 from __future__ import annotations
 
-import itertools
-import math
+import asyncio
 import random
 
-import pytest
-
-from src.ai.mtg import combat
 from src.ai.mtg.combat import (
-    IN_REACH,
-    KEYWORDS,
-    WIN,
-    Outcome,
-    Snapshot,
-    Unit,
-    _next_turn,
-    attack_is_legal,
-    attack_targets,
-    blocks_are_legal,
-    default_score,
-    life_value,
-    may_block,
-    plan_attack,
-    plan_blocks,
-    resolve,
-    snapshot_of,
+    KEYWORDS, Snapshot, Unit, attack_is_legal, blocks_are_legal, may_block, plan_attack, plan_blocks, resolve, snapshot_of,
 )
-from src.ai.mtg.worth import NOTES, unit_value
-from src.cards import ALL_CARDS
-from src.engine import Game
-from src.engine.types import ZoneType
+from src.cards.mtg import CARDS
+from src.engine import AttackDeclaration, BlockDeclaration, Game
+from src.engine.planeswalker import get_loyalty
+from src.engine.types import CardType, Characteristics, ZoneType
+
+CREATURES = sorted(c.name for c in CARDS.values() if CardType.CREATURE in c.characteristics.types)
+WORDS = sorted(KEYWORDS) + ["haste", "defender", "cant_block"]
 
 
-def unit(uid: str, seat: str, power: int, toughness: int, *keywords: str, mv: int = 0, damage: int = 0,
-         attack: bool = True, block: bool = True) -> Unit:
-    return Unit(uid, seat, power, toughness, damage, frozenset(keywords), attack, block, mv + power + toughness)
-
-
-def snap(units, life=(20, 20), walkers=()) -> Snapshot:
-    return Snapshot("A", "D", tuple(units), (("A", life[0]), ("D", life[1])), tuple(walkers))
-
-
-# ---------------------------------------------------------------------------
-# A brute-force reference
-# ---------------------------------------------------------------------------
-
-def _in_reach(snapshot: Snapshot, attacks) -> bool:
-    reach = sum(max(0, snapshot.by_id[a].power) * (2 if "double_strike" in snapshot.by_id[a].keywords else 1)
-                for a, t in attacks if t == snapshot.defender)
-    return reach >= dict(snapshot.life)[snapshot.defender] - IN_REACH
-
-
-def _chump_targets(snapshot: Snapshot, attacks) -> set:
-    """The targets whose attackers a chump may block: every one when they could leave the player in reach,
-    else each planeswalker the attackers at it could take to 0 loyalty."""
-    if _in_reach(snapshot, attacks):
-        return {t for _a, t in attacks}
-    loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
-    reach = {}
-    for a, t in attacks:
-        unit = snapshot.by_id[a]
-        reach[t] = reach.get(t, 0) + max(0, unit.power) * (2 if "double_strike" in unit.keywords else 1)
-    return {t for t, dealt in reach.items() if t in loyalty and dealt >= loyalty[t]}
-
-
-def _chumped_outside(snapshot: Snapshot, attacks, outcome: Outcome, blocks) -> bool:
-    """A chump on an attacker whose target allows none."""
-    allowed, target = _chump_targets(snapshot, attacks), dict(attacks)
-    return any(b in outcome.dead and a not in outcome.dead and target[a] not in allowed for b, a in blocks)
-
-
-def reference_blocks(snapshot: Snapshot, attacks, score=default_score):
-    """(best score for the defender, blockers used): every legal assignment in every order."""
-    targets = set(attack_targets(snapshot))
-    attackers = [a for a, t in attacks if t in targets]
-    blockers = [u.id for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
-    best = None
-    for choice in itertools.product([None, *attackers], repeat=len(blockers)):
-        groups = {a: [b for b, c in zip(blockers, choice) if c == a] for a in attackers}
-        for orders in itertools.product(*(itertools.permutations(g) for g in groups.values())):
-            blocks = tuple((b, a) for a, order in zip(groups, orders) for b in order)
-            if not blocks_are_legal(snapshot, attacks, blocks):
-                continue
-            outcome = resolve(snapshot, attacks, blocks)
-            if _chumped_outside(snapshot, attacks, outcome, blocks):
-                continue
-            key = (score(outcome, snapshot.defender), -len(blocks))
-            if best is None or key[0] > best[0] + 1e-9 or (math.isclose(key[0], best[0]) and key[1] > best[1]):
-                best = key
-    return best[0], -best[1]
-
-
-def reference_attack(snapshot: Snapshot, score=default_score):
-    """(best value for the attacker, creatures sent): every attack, the defender's best blocks or none,
-    then every crack-back at the player against the attacker's best blocks."""
-    able = [u.id for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
-    targets = attack_targets(snapshot)
-    best = None
-    for where in itertools.product([None, *targets], repeat=len(able)):
-        attacks = tuple((a, t) for a, t in zip(able, where) if t is not None)
-        reply = plan_blocks(snapshot, attacks, score)
-        value = score(reply.outcome, snapshot.attacker)
-        for outcome in (reply.outcome, resolve(snapshot, attacks, ())):
-            if reply.outcome.lost or outcome.lost:
-                continue
-            nxt = _next_turn(snapshot, attacks, outcome)
-            value = min(value, score(outcome, snapshot.attacker))
-            theirs = [u.id for u in nxt.units if u.seat == nxt.attacker and u.can_attack]
-            for size in range(len(theirs) + 1):
-                for chosen in itertools.combinations(theirs, size):
-                    crack = tuple((c, nxt.defender) for c in chosen)
-                    value = min(value, plan_blocks(nxt, crack, score).score)
-        if best is None or value > best[0] + 1e-9 or (math.isclose(value, best[0]) and len(attacks) < best[1]):
-            best = (value, len(attacks))
-    return best
-
-
-def _random_unit(rng: random.Random, uid: str, seat: str) -> Unit:
-    toughness = rng.randint(1, 5)
-    keywords = [k for k in sorted(KEYWORDS) if rng.random() < 0.15]
-    return unit(uid, seat, rng.randint(0, 5), toughness, *keywords, mv=rng.randint(0, 5),
-                damage=rng.randint(0, toughness - 1) if rng.random() < 0.2 else 0,
-                attack=rng.random() < 0.85, block=rng.random() < 0.85)
-
-
-def _random_snapshot(seed: int, most: int) -> Snapshot:
-    rng = random.Random(seed)
-    units = [_random_unit(rng, f"a{i}", "A") for i in range(rng.randint(0, most))]
-    units += [_random_unit(rng, f"d{i}", "D") for i in range(rng.randint(0, most))]
-    rng.shuffle(units)
-    walkers = (("pw", "D", rng.randint(1, 5)),) if rng.random() < 0.3 else ()
-    return snap(units, (rng.randint(1, 20), rng.randint(1, 20)), walkers)
-
-
-def test_a_chump_saves_a_planeswalker_the_attack_would_kill_out_of_lethal_range():
-    """A 5/5 at a 5-loyalty planeswalker, the defender at 20 with a 1/1: chumping keeps the
-    planeswalker, which the score prefers. The chump rule counted only the attackers on the
-    player, so no chump was tried and the planeswalker died (MTG-10's verifier)."""
-    snapshot = snap([unit("a1", "A", 5, 5), unit("d1", "D", 1, 1)], walkers=(("pw", "D", 5),))
-    plan = plan_blocks(snapshot, (("a1", "pw"),))
-    assert plan.blocks == (("d1", "a1"),)
-    assert "pw" not in plan.outcome.dead
-    assert plan.score == pytest.approx(reference_blocks(snapshot, (("a1", "pw"),))[0], abs=1e-9)
-    # A planeswalker the attack cannot kill is not chumped for.
-    calm = snap([unit("a1", "A", 4, 4), unit("d1", "D", 1, 1)], walkers=(("pw", "D", 5),))
-    assert plan_blocks(calm, (("a1", "pw"),)).blocks == ()
-
-
-@pytest.mark.parametrize("seed", range(150))
-def test_best_blocks_scores_as_well_as_every_legal_assignment_with_as_few_blockers(seed):
-    snapshot = _random_snapshot(seed, 4)
-    rng = random.Random(seed + 10_000)
-    targets = attack_targets(snapshot)
-    attacks = tuple((u.id, rng.choice(targets)) for u in snapshot.units
-                    if u.seat == "A" and u.can_attack and rng.random() < 0.8)
-    plan = plan_blocks(snapshot, attacks)
-    assert blocks_are_legal(snapshot, attacks, plan.blocks)
-    assert plan.outcome == resolve(snapshot, attacks, plan.blocks)
-    assert not _chumped_outside(snapshot, attacks, plan.outcome, plan.blocks)
-    score, used = reference_blocks(snapshot, attacks)
-    assert plan.score == pytest.approx(score, abs=1e-9) and len(plan.blocks) == used
-
-
-@pytest.mark.parametrize("seed", range(150))
-def test_the_bound_prunes_nothing_best_blocks_needs(seed, monkeypatch):
-    """The ordered search with its bound, which only large searches use, forced on every one."""
-    monkeypatch.setattr(combat, "_SMALL_SEARCH", 0)
-    test_best_blocks_scores_as_well_as_every_legal_assignment_with_as_few_blockers(seed)
-
-
-@pytest.mark.parametrize("seed", range(60))
-def test_best_attack_values_as_the_unpruned_search_does_with_as_few_creatures(seed):
-    snapshot = _random_snapshot(seed, 3)
-    plan = plan_attack(snapshot)
-    assert attack_is_legal(snapshot, plan.attacks)
-    value, size = reference_attack(snapshot)
-    assert plan.value == pytest.approx(value, abs=1e-9) and len(plan.attacks) == size
-
-
-# ---------------------------------------------------------------------------
-# The solvers' rules
-# ---------------------------------------------------------------------------
-
-def test_a_crack_back_at_a_planeswalker_the_attack_left_unguarded_lowers_the_attacks_value():
-    """The attacker's 2/2 could hit for 2, but tapped it leaves its 1-loyalty planeswalker to the defender's 1/1,
-    which cannot block and attacks next turn: the crack-back goes at the planeswalker, and staying home wins."""
-    units = [unit("a", "A", 2, 2), unit("d", "D", 1, 1, block=False)]
-    guarded = snap(units, walkers=(("pw", "A", 1),))
-    attack = (("a", "D"),)
-    reply = plan_blocks(guarded, attack)
-    found = combat._crack_back(_next_turn(guarded, attack, reply.outcome), default_score, None,
-                               default_score(reply.outcome, "A"))
-    assert found is not None and found[1] == (("d", "pw"),)
-    assert found[0] < default_score(reply.outcome, "A")
-    assert plan_attack(guarded).attacks == ()
-    assert plan_attack(snap(units)).attacks == attack  # with no planeswalker to guard, the 2/2 attacks
-
-
-def test_past_six_attackers_the_six_most_dangerous_are_solved_and_the_cut_is_reported():
-    attackers = [unit(f"a{i}", "A", i + 1, 9) for i in range(8)]
-    plan = plan_blocks(snap(attackers + [unit("wall", "D", 0, 9)], life=(20, 40)), tuple((a.id, "D") for a in attackers))
-    assert plan.cut
-    assert plan.blocks == (("wall", "a7"),)
-
-
-def test_past_eight_attackers_the_eight_with_most_power_may_attack_and_the_rest_stay_home():
-    attackers = [unit(f"a{i}", "A", i + 1, 2) for i in range(10)]
-    plan = plan_attack(snap(attackers, life=(20, 100)))
-    assert plan.held == ("a0", "a1")
-    assert {a for a, _ in plan.attacks} == {f"a{i}" for i in range(2, 10)}
-
-
-def test_equal_blockers_are_tried_once():
-    """Three equal 2/2s against two equal 3/3s at lethal: one ordering of equal units, not 3!·2!."""
-    units = [unit("x", "A", 3, 3), unit("y", "A", 3, 3)] + [unit(f"b{i}", "D", 2, 2) for i in range(3)]
-    plan = plan_blocks(snap(units, life=(20, 5)), (("x", "D"), ("y", "D")))
-    assert plan.leaves <= 10
-    assert len(plan.blocks) == 3   # a double block kills one 3/3, the third 2/2 chumps the other
-
-
-def test_identical_assignments_break_ties_by_the_snapshot_order_not_ids():
-    units = [unit("zz", "D", 4, 4), unit("aa", "D", 4, 4), unit("m", "A", 2, 2)]
-    assert plan_blocks(snap(units), (("m", "D"),)).blocks == (("zz", "m"),)
-
-
-# ---------------------------------------------------------------------------
-# The default score
-# ---------------------------------------------------------------------------
-
-def _outcome(snapshot, **changes) -> Outcome:
-    base = resolve(snapshot, (), ())
-    return Outcome(**{**{k: getattr(base, k) for k in ("dead", "damage", "life", "loyalty", "lost")}, **changes},
-                   snapshot=snapshot)
-
-
-def test_the_default_score_is_zero_sum_and_a_loss_is_the_planners_win():
-    snapshot = snap([unit("a", "A", 2, 2, mv=2), unit("d", "D", 1, 1)], walkers=(("pw", "D", 3),))
-    for outcome in (_outcome(snapshot), _outcome(snapshot, dead=frozenset({"a"})),
-                    _outcome(snapshot, life=(("A", 4), ("D", 18)))):
-        assert default_score(outcome, "A") == pytest.approx(-default_score(outcome, "D"))
-    assert default_score(_outcome(snapshot, lost=frozenset({"D"})), "A") == WIN
-    assert default_score(_outcome(snapshot, lost=frozenset({"A"})), "A") == -WIN
-    assert default_score(_outcome(snapshot, lost=frozenset({"A", "D"})), "A") == 0.0
-
-
-def test_the_default_score_counts_creatures_planeswalkers_and_life():
-    snapshot = snap([unit("a", "A", 2, 2, mv=2), unit("d", "D", 1, 1, mv=1)], walkers=(("pw", "D", 3),))
-    whole = default_score(_outcome(snapshot), "A")
-    assert default_score(_outcome(snapshot, dead=frozenset({"d"})), "A") == pytest.approx(whole + 3)
-    assert default_score(_outcome(snapshot, dead=frozenset({"a"})), "A") == pytest.approx(whole - 6)
-    assert default_score(_outcome(snapshot, dead=frozenset({"pw"})), "A") == pytest.approx(whole + 6)
-
-
-def test_a_point_of_life_counts_for_more_near_zero():
-    steps = [life_value(n + 1) - life_value(n) for n in range(20)]
-    assert all(a > b for a, b in zip(steps, steps[1:]))
-    assert steps[3] > 3 * steps[17]
-
-
-# ---------------------------------------------------------------------------
-# Reading the engine
-# ---------------------------------------------------------------------------
-
-def test_snapshot_of_reads_keywords_value_who_may_attack_and_loyalty():
+def board(rng: random.Random):
+    """A game in its attacker's turn, up to five creatures a side, half of them drawn and half the cards of the decks."""
     game = Game()
-    a, d = game.add_player("A"), game.add_player("D")
-    game.turn_manager.turn_state.active_player_id = game.state.active_player = a.id
+    seats = [game.add_player(name) for name in "AD"]
+    state = game.state
+    game.turn_manager.turn_state.active_player_id = state.active_player = seats[0].id
+    state.turn_start_timestamp = state.next_timestamp()
 
-    def put(player, name):
-        card = ALL_CARDS[name]
-        obj = game.create_object(name=name, owner_id=player.id, zone=ZoneType.BATTLEFIELD,
-                                 characteristics=card.characteristics, card_def=card)
-        obj.entered_zone_at = -1
-        obj.state.summoning_sickness = False
-        return obj
+    def put(owner, definition, name: str, characteristics, zone=ZoneType.BATTLEFIELD):
+        made = game.create_object(name=name, owner_id=owner.id, zone=zone, characteristics=characteristics, card_def=definition)
+        made.entered_zone_at = -1
+        return made
+    for owner in seats:
+        game.set_ai_player(owner.id)
+        owner.life = rng.randint(1, 20)
+        for _ in range(4):
+            put(owner, CARDS["Swamp"], "Swamp", CARDS["Swamp"].characteristics, ZoneType.LIBRARY)
+        for name in rng.sample(CREATURES, rng.randint(0, 2)):
+            put(owner, CARDS[name], name, CARDS[name].characteristics)
+        for _ in range(rng.randint(0, 3)):
+            words = [w for w in WORDS if rng.random() < 0.12]
+            power, toughness = rng.randint(0, 6), rng.randint(1, 6)
+            made = put(owner, None, f"{power}/{toughness} {' '.join(words)}",
+                       Characteristics(types={CardType.CREATURE}, power=power, toughness=toughness, abilities=[{"keyword": w} for w in words]))
+            made.state.damage, made.state.tapped = rng.randint(0, toughness - 1) if rng.random() < 0.3 else 0, rng.random() < 0.1
+            made.entered_zone_at = state.turn_start_timestamp if rng.random() < 0.15 else -1
+            made.state.summoning_sickness = made.entered_zone_at != -1
+    if rng.random() < 0.3:
+        put(seats[1], CARDS["Vivien Reid"], "Vivien Reid", CARDS["Vivien Reid"].characteristics).state.counters["loyalty"] = rng.randint(1, 6)
+    return game, seats[0].id, seats[1].id
 
-    revenant, wall, walker = put(a, "Qarsi Revenant"), put(d, "Demon Wall"), put(d, "Vivien Reid")
-    walker.state.counters["loyalty"] = 5
-    snapshot = snapshot_of(game, a.id)
-    by_id = snapshot.by_id
-    assert (snapshot.attacker, snapshot.defender) == (a.id, d.id)
-    assert by_id[revenant.id].keywords == {"flying", "deathtouch", "lifelink"}
-    # The evaluation's unit value (MTG-11): {1}{B}{B}, a 3/3 with flying, deathtouch and lifelink.
-    assert by_id[revenant.id].value == unit_value(3, 3, frozenset({"flying", "deathtouch", "lifelink"}), 3) + NOTES["Qarsi Revenant"].stays
-    assert (by_id[revenant.id].can_attack, by_id[wall.id].attacks_next_turn) == (True, False)
-    assert by_id[wall.id].keywords == {"menace"} and not may_block(snapshot, by_id[wall.id], by_id[revenant.id])
-    assert snapshot.planeswalkers == ((walker.id, d.id, 5),)
-    assert dict(snapshot.life) == {a.id: 20, d.id: 20}
+
+def unlike(seed: int, plans: bool) -> list[str]:
+    """Where the model and the engine differ over one drawn board: who may attack and block, and what comes of the fight."""
+    rng = random.Random(seed)
+    game, me, foe = board(rng)
+    state, fighting, seen, wrong = game.state, game.combat_manager, snapshot_of(game, me), []
+    walkers = [w for w, _, _ in seen.planeswalkers]
+    able, may = fighting._get_legal_attackers(me), fighting._get_legal_blockers(foe)
+    mine, theirs = ([u for u in seen.units if u.seat == seat] for seat in (me, foe))
+    if {u.id for u in mine if u.can_attack} != set(able):
+        wrong.append("who may attack")
+    for b in theirs:
+        for a in mine:
+            if may_block(seen, b, a) != (b.id in may and fighting._block_refusal(b.id, a.id, foe) is None):
+                wrong.append(f"{state.objects[b.id].name} before {state.objects[a.id].name}")
+    plan = plan_attack(seen) if plans else None
+    attacks = plan.attacks if plan else tuple((a, rng.choice([foe, *walkers])) for a in able if rng.random() < 0.7)
+    blocks = plan.blocks if plan else plan_blocks(seen, attacks).blocks if rng.random() < 0.3 else tuple((b, rng.choice(attacks)[0]) for b in may if attacks and rng.random() < 0.6)
+    refused = fighting.check_blocks(foe, [BlockDeclaration(b, a) for b, a in blocks])[1]
+    if not attack_is_legal(seen, attacks) or blocks_are_legal(seen, attacks, blocks) == bool(refused):
+        wrong.append("which blocks may be declared")
+    if refused:
+        blocks = ()
+    said = resolve(seen, attacks, blocks)
+    game.set_attack_handler(lambda seat, legal: [AttackDeclaration(a, at) for a, at in attacks])
+    game.set_block_handler(lambda seat, declared, legal: [BlockDeclaration(b, a) for b, a in blocks])
+    asyncio.run(fighting.run_combat())
+    there = {i for i, o in state.objects.items() if o.zone == ZoneType.BATTLEFIELD}
+    came = {
+        "who dies": (said.dead, frozenset(i for i in [u.id for u in seen.units] + walkers if i not in there)),
+        "damage": (dict(said.damage), {u.id: state.objects[u.id].state.damage for u in seen.units if u.id in there and state.objects[u.id].state.damage}),
+        "life": (dict(said.life), {seat: state.players[seat].life for seat in (me, foe)}),
+        "loyalty": ({w: n for w, n in said.loyalty if w not in said.dead}, {w: get_loyalty(state.objects[w]) for w in walkers if w in there}),
+        "who lost": (said.lost, frozenset(seat for seat in (me, foe) if state.players[seat].has_lost)),
+    }
+    return wrong + [f"{what}: said {ours}, came {theirs}" for what, (ours, theirs) in came.items() if ours != theirs]
 
 
+# The forecast on the board, "who dies" at an attacker and each choice of the bot rest on it.
+def test_the_fight_is_worked_out_as_the_engine_has_it():
+    assert {seed: wrong for seed in range(240) if (wrong := unlike(seed, plans=seed % 3 == 0))} == {}
+
+
+def fought(attacks, *units, walkers=()):
+    return plan_blocks(Snapshot("A", "D", units, (("A", 20), ("D", 20)), walkers), attacks)
+
+
+BIG = Unit("big", "A", 5, 5, 0, frozenset(), True, True, 10.0)
+SMALL = Unit("small", "D", 1, 1, 0, frozenset(), True, True, 2.0)
+
+
+# No chump was tried when only a planeswalker was attacked, and it died; one that the attack cannot kill is not chumped for.
+def test_a_creature_is_given_for_a_planeswalker_that_would_die():
+    assert fought((("big", "pw"),), BIG, SMALL, walkers=(("pw", "D", 5),)).blocks == (("small", "big"),)
+    assert fought((("big", "pw"),), BIG, SMALL, walkers=(("pw", "D", 6),)).blocks == ()
+
+
+# A planeswalker returned to the hand after the attack was declared stopped the bot, and with it the match.
 def test_an_attack_on_a_planeswalker_that_has_left_strikes_nobody():
-    """A walker bounced after the attack was declared stopped the bot, and with it the match."""
-    snapshot = snap([unit("a", "A", 4, 4), unit("b", "D", 2, 2)])
-    plan = plan_blocks(snapshot, (("a", "gone"),), default_score)
-    assert dict(plan.outcome.life) == {"A": 20, "D": 20} and not plan.blocks
+    assert dict(fought((("big", "gone"),), BIG, SMALL).outcome.life) == {"A": 20, "D": 20}

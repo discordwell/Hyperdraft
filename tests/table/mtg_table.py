@@ -7,12 +7,13 @@ from typing import Any, Callable, Iterable, Optional, Union
 from src.ai.mtg import port as P
 from src.ai.mtg.bot import Bot
 from src.ai.mtg.hand import sit
-from tests.mtg_small_cards import CARDS
+from src.engine.abilities import enter_graveyard
 from src.engine.game import Game
 from src.engine.types import ZoneType
 from src.table.game import Dealt, Setup
 from src.table.games.mtg import MagicTable
 from src.table.match import Match
+from tests.mtg_small_cards import CARDS
 
 Card = Union[str, tuple[str, dict]]  # "Forest", or ("Forest", {"tapped": True, "sick": True, "counters": {...}})
 FILLER = ["Mountain"] * 20
@@ -34,6 +35,15 @@ class Passer:
             if (hit := next((a for a in actions if a.id == idle), None)) is not None:
                 return hit
         return actions[0]
+
+
+class Hitter(Passer):
+    """Attacks with everything, and blocks with all it has."""
+
+    def decide(self, game: Any, d: Any, port: Any) -> Any:
+        if d.kind in ("attack", "block"):
+            return max(port.legal(game, d), key=lambda a: len(a.attackers if d.kind == "attack" else a.blocks))
+        return super().decide(game, d, port)
 
 
 class Hard:
@@ -68,6 +78,8 @@ def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str 
                 card = CARDS[name]
                 obj = game.create_object(name=card.name, owner_id=pid, zone=zone, characteristics=card.characteristics,
                                          card_def=card)
+                if where == "graveyard":
+                    enter_graveyard(obj, state)
                 if where == "board":
                     obj.entered_zone_at = state.turn_start_timestamp if how.get("sick") else -1
                     obj.state.summoning_sickness = bool(how.get("sick"))
@@ -106,6 +118,14 @@ def do(match: Match, start: str) -> None:
     foe_moves(match)
 
 
+def after(you: dict[str, Any], foe: dict[str, Any], *moves: str, **how: Any) -> Match:
+    """The match from that position once these moves are made."""
+    match = table(you, foe, **how)
+    for start in moves:
+        do(match, start)
+    return match
+
+
 def labels(match: Match) -> list[str]:
     return [a.label for a in match.legal() if not a.disabled_reason]
 
@@ -113,3 +133,15 @@ def labels(match: Match) -> list[str]:
 def names(match: Match, side: str, where: str) -> list[str]:
     board = match.board()
     return sorted(board["cards"][i]["name"] for i in board[side][where])
+
+
+def side(match: Match, who: str = "you") -> dict[str, Any]:
+    return match.board()[who]
+
+
+def card(match: Match, name: str, nth: int = 0) -> dict[str, Any]:
+    return [c for c in match.board()["cards"].values() if c["name"] == name][nth]
+
+
+def may(match: Match, start: str) -> bool:
+    return any(label.startswith(start) for label in labels(match))
