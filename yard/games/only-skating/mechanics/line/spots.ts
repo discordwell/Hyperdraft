@@ -366,10 +366,10 @@ export function spotMultiplies(es: EncSim, s: LineState): { readonly n: number; 
   return m === null || m.n === 1 ? null : m;
 }
 
-/** What the place adds to the line's multiplier here. */
-export function spotAdds(es: EncSim, s: LineState): number {
+/** What the place adds to the line's multiplier here, or did before the last `ago` tricks of the line. */
+export function spotAdds(es: EncSim, s: LineState, ago = 0): number {
   const at = openAt(es, s);
-  return at?.row.adds?.(at) ?? 0;
+  return at?.row.adds?.(at, ago) ?? 0;
 }
 
 /** Whether nobody closes in on a ride from here, and whether he is out of a landing's reach. */
