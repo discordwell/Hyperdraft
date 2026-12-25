@@ -347,7 +347,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
-      a: "No. When the fight is won the line and the bar are gone, and you start the next one with nothing up.",
+      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the bar of your first line that could win is up as the next fight starts.`,
       also: [
         "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
         "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",

@@ -119,7 +119,7 @@ export const hints: Hints = {
   pairs: {
     flat_bar: { cards: ["triple_flip", "impossible", "nine_hundred", "long_rail", "double_flip"], line: "You pay 1 for every card, so the dear ones are the ones to have." },
     blood_tape: { cards: ["triple_flip"], line: "You can play it with too little energy, for health." },
-    sponsors_sticker: { cards: ["triple_flip"], line: "It costs 3, and the Sticker gives you more energy every turn." },
+    sponsors_sticker: { cards: ["triple_flip"], line: "It costs 3, and Pay to Play gives you more energy every turn." },
     sawdust: { cards: ["powerslide", "push", "bank_it"], line: "These empty the bar, and Sawdust adds points to the line for each symbol you lose." },
     pro_model: { cards: ["too_easy", "red_mist", "kinetic", "vertigo", "ambidextrous", "hangtime"], line: "These are Styles, and Pro Model has them in play from the start of each fight." },
     double_set: { cards: ["broken_record"], relics: ["bolts"], line: "You can land twice in a turn, and each of these keeps a trick in the line for the second landing." },
