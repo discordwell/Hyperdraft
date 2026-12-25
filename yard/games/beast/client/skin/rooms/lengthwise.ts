@@ -1,11 +1,10 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { creep, light as shines, spell, swing, type Part } from "../moves.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { dusk, placed } from "./strokes.ts";
+import { dusk } from "./strokes.ts";
 
-// Two Chairs (2026-12-23): the block seen from its end, all of its length, so that everything in the room goes off to one far
-// light over everybody's heads. Two lanes are taped down the middle, a pair of wheels has been down each, many times; and far
-// down there was paper across them, between two mops, for whoever comes first. It is torn: they are here, each at its lane's end.
+// The Escort (2026-12-24, asked for so): the block seen from its end, all of its length, and at the far end the way out
+// stands open and lit. Three have gone down it through the dust side by side: a pair of boots, and either side of them two small paws.
 
 const { deep, light, signal } = ROOM_INKS.lengthwise;
 
@@ -15,9 +14,7 @@ const VP = { x: 440, y: 232 } as const, NEAR = { x0: -700, x1: 1580, top: -420, 
 const at = (u: number, v: number, far: number): readonly [number, number] => [VP.x + (NEAR.x0 + (NEAR.x1 - NEAR.x0) * u - VP.x) * far, VP.y + (NEAR.top + (NEAR.foot - NEAR.top) * v - VP.y) * far];
 /** How far off the nth cell's edge is. */
 const depth = (n: number): number => 1 / (1 + 0.42 * n);
-const CELLS = 30, END = depth(CELLS);
-/** How far down it the paper was. */
-const LINE = 0.4;
+const CELLS = 11, END = depth(CELLS);
 
 function passage(b: Brush, pen: Pen): void {
   const quad = (color: string | CanvasGradient, a: readonly [number, number], c: readonly [number, number], d: readonly [number, number], e: readonly [number, number]): void => b.shape(color, a, c, d, e);
@@ -48,29 +45,42 @@ function passage(b: Brush, pen: Pen): void {
   pen.beginPath();
   for (let n = 0; n < CELLS - 1; n++) { [at(0.44, 0, depth(n + 0.15)), at(0.56, 0, depth(n + 0.15)), at(0.56, 0, depth(n + 0.62)), at(0.44, 0, depth(n + 0.62))].forEach(([x, y], k) => (k === 0 ? pen.moveTo(x, y) : pen.lineTo(x, y))); pen.closePath(); }
   pen.fill();
-  // The lanes: white tape in pieces, laid by hand; between them what the wheels have left.
-  pen.fillStyle = "#fff6e4";
-  pen.beginPath();
-  for (const u of [0.255, 0.5, 0.745]) for (let n = 0; n < 46; n++) { const [near, off] = [depth(n * 0.6), depth(n * 0.6 + 0.4)], w = 0.007; [at(u - w, 1, near), at(u + w, 1, near), at(u + w, 1, off), at(u - w, 1, off)].forEach(([x, y], k) => (k === 0 ? pen.moveTo(x, y) : pen.lineTo(x, y))); pen.closePath(); }
-  pen.fill();
-  for (const lane of [0.377, 0.623]) for (const off of [-0.03, 0.03]) b.stroke("#4a222890", 5, ...Array.from({ length: 30 }, (_, k) => at(lane + off + 0.022 * Math.sin(k * 0.9 + lane * 20), 1, depth(k * 0.8))));
-  // Its far end: a window, so far off that it is only light.
-  const [x0, y0] = at(0, 0, END), [x1, y1] = at(1, 1, END);
-  b.rect(x0, y0, x1 - x0, y1 - y0, "#fffdf6");
+  // Its far end: a wall, and in it two doors that stand open on the light.
+  const [x0, y0] = at(0, 0, END), [x1, y1] = at(1, 1, END), w = 92, h = 138;
+  b.rect(x0, y0, x1 - x0, y1 - y0, b.shade(y0, y1, "#e8c0a4", "#c87468"));
+  b.rect(VP.x - w - 12, y1 - h - 12, 2 * w + 24, h + 12, "#5c2a30");
+  b.rect(VP.x - w, y1 - h, 2 * w, h, "#fffdf6");
+  for (const s of [-1, 1]) {
+    b.shape(b.across(VP.x + s * w, VP.x + s * (w + 64), "#fff0d4", "#c98270"), [VP.x + s * w, y1 - h], [VP.x + s * (w + 62), y1 - h - 14], [VP.x + s * (w + 62), y1 + 20], [VP.x + s * w, y1]);
+    b.shape("#7a3c3c", [VP.x + s * (w + 16), y1 - h + 18], [VP.x + s * (w + 46), y1 - h + 10], [VP.x + s * (w + 46), y1 - h + 62], [VP.x + s * (w + 16), y1 - h + 62]);
+    b.stroke("#7a3c3c", 6, [VP.x + s * (w + 8), y1 - 52], [VP.x + s * (w + 54), y1 - 50]);
+  }
+  // The green lamp over a way out.
+  b.round(VP.x - 40, y1 - h - 44, 80, 27, 4, "#2fae74");
+  b.stroke("#f2fff6", 5, [VP.x - 22, y1 - h - 30.5], [VP.x + 20, y1 - h - 30.5], [VP.x + 9, y1 - h - 38]);
+  b.stroke("#f2fff6", 5, [VP.x + 20, y1 - h - 30.5], [VP.x + 9, y1 - h - 23]);
 }
 
-/** One of the two mops the paper was tied to: head up in its bucket. */
-function mop(b: Brush, x: number, foot: number, s: 1 | -1): void {
-  b.stroke("#5a2c22", 13, [x, foot - 40], [x + s * 10, foot - 262]);
-  b.stroke("#e8b078", 6, [x - 2, foot - 40], [x + s * 10 - 2, foot - 262]);
-  const top = foot - 268, tx = x + s * 10;
-  for (let k = -4; k <= 4; k++) b.stroke(k % 2 === 0 ? "#fff6e4" : "#d9c0a8", 10, [tx, top], [tx + k * 9, top - 34 + Math.abs(k) * 5], [tx + k * 14, top + 14 + (k % 3) * 7]);
-  b.form(b.across(x - 46, x + 46, "#2f6f78", "#6fc0c0", "#1c4650"), "M-44 -62H44L34 0H-34Z", x, foot, 1);
-  b.rect(x - 48, foot - 68, 96, 10, "#a9e0dc");
+/** Where the tracks lie at a depth: they come from the cage's side and make for the light. */
+const goes = (far: number): number => 0.5 - 0.27 * far ** 1.4;
+/** The dust on the lino, and what has gone through it, away from us. */
+function tracks(b: Brush): void {
+  const [near, off] = [Array.from({ length: 15 }, (_, k) => 1 - (k / 14) * 0.78), 0.2];
+  b.shape("#ffe9d22e", ...near.map((far) => at(goes(far) - 0.2, 1, far)), at(0.5 + off, 1, 0.22), ...[...near].reverse().map((far) => at(goes(far) + 0.24, 1, far)));
+  for (let k = 0; k < 22; k++) {
+    const far = 1 / (1.03 + 0.2 * k), side = k % 2 === 0 ? -1 : 1, ink = "#4a2028";
+    const [x, y] = at(goes(far) + side * 0.016, 1, far), s = far * 1.15;
+    // A boot, its heel nearer us than its sole.
+    b.oval(x, y - 13 * s, 17 * s, 13 * s, ink);
+    b.oval(x - side * s, y + 12 * s, 12 * s, 7 * s, ink);
+    // A paw's pad and its four toes, two steps for one of his.
+    for (const lane of [-1, 1]) for (const half of [0, 1]) {
+      const f = 1 / (1.03 + 0.2 * (k + half * 0.5)), left = (k + half) % 2 === 0 ? -1 : 1, [px, py] = at(goes(f) + lane * 0.082 + left * 0.011, 1, f), t = f * 0.95;
+      b.oval(px, py, 11 * t, 7 * t, ink);
+      for (const [dx, dy] of [[-12, -7], [-4.5, -11.5], [4.5, -11.5], [12, -7]] as const) b.oval(px + dx * t, py + dy * t, 4 * t, 3.4 * t, ink);
+    }
+  }
 }
-
-/** Where the two stand, and where on them the paper was tied. */
-const FOOT = VP.y + (FLOOR - VP.y) * LINE, MOPS = [at(0.23, 1, LINE)[0], at(0.77, 1, LINE)[0]] as const, SIZE = 0.62, TIED = FOOT - 196 * SIZE;
 
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.lengthwise), random = randomSource(59);
@@ -87,20 +97,20 @@ function wall(pen: Pen): void {
   pen.rect(NEAR.x0, 0, NEAR.x1 - NEAR.x0, FLOOR);
   pen.clip();
   passage(b, pen);
+  tracks(b);
   pen.restore();
   for (const x of [NEAR.x0 - 30, NEAR.x1]) b.rect(x, 0, 30, FLOOR, b.across(x, x + 30, "#7a4a44", "#4a2a2c", "#2c161a"));
   // Only its far end is lit: near us it is as dark as the rest, for heads and numbers stand there.
-  dusk(pen, "33 17 22", { x: VP.x, y: VP.y + 20, w: 430, h: 190 }, { top: 0.6, low: 0.26, side: 0.12, most: 0.88 });
+  dusk(pen, "33 17 22", [{ x: VP.x, y: VP.y + 20, w: 400, h: 190 }, { x: 190, y: 560, w: 430, h: 260, full: 0.9 }], { top: 0.6, low: 0.26, side: 0.12, most: 0.88 });
   b.glow(VP.x, VP.y, 460, 260, `${signal}38`);
   b.glow(VP.x, VP.y, 170, 120, `${light}70`);
-  for (const [k, x] of MOPS.entries()) placed(pen, x, FOOT, 0, SIZE, () => mop(b, 0, 0, k === 0 ? -1 : 1));
   b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}68`));
 }
 
 export const lengthwise: Room = {
   wall,
-  tints: { lino: "#8f625c", dark: "#1c0f14", lamp: "#ffdcc0", tape: "#fff2dc" },
-  // The same lino; the two lanes come out of the passage and end here, in a tangle of wheel marks.
+  tints: { lino: "#8f625c", dark: "#1c0f14", lamp: "#ffdcc0" },
+  // The same lino, and the light that comes down the passage on it.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec3 color = lino * (.06 + .13*near);
     color *= .91 + .11*sin(pos.x*1.9+sin(pos.y*1.4))*sin(pos.y*1.6);
@@ -108,33 +118,10 @@ export const lengthwise: Room = {
     float down = pos.y + 6., spread = 1. + .11*down;
     float across = (pos.x + ${(-VP.x / 100).toFixed(2)}) / spread, way = (1. - smoothstep(4.6,8.,abs(across))) * exp(-.25*down);
     color += lamp * way * .09;
-    float lanes = 0.;
-    for (int k = -1; k < 2; k++) lanes += 1. - smoothstep(.05,.05+fwidth(across)*1.2,abs(across - float(k)*5.6));
-    color = mix(color, tape*(.1+.16*way), min(lanes,1.) * step(.3,fract(down*.62)) * (1.-smoothstep(1.9,2.1,down)));
-    float marks = 0.;
-    for (int k = 0; k < 2; k++) { float s = k == 0 ? -1. : 1.; for (int j = 0; j < 2; j++) { float bend = s*2.8 + (float(j)-.5)*1.1 + .5*sin(down*1.3 + s*1.1)*smoothstep(1.2,3.4,down) + .26*down*down*.12*s; marks += 1. - smoothstep(.025,.05+fwidth(across),abs(across - bend)); } }
-    color = mix(color, dark*.35, min(marks,1.) * .55 * (1.-smoothstep(3.6,5.,down)));
     color += shine(pos, vec2(.006,.04)) * (.12 + .14*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
     { w: 840, h: 520, at: [VP.x, VP.y], color: light, lit: true, does: shines({ seen: 0.16, by: 0.015, every: 4.7 }) },
-    // Something goes over the way, far down it, and comes back: a chair on its own.
-    {
-      w: 30, h: 42, at: [VP.x - 60, VP.y + (FLOOR - VP.y) * END], hold: [15, 42], fine: 2.2, does: spell({ every: 20, from: 7.8, to: 19.8 }, creep({ right: 120, every: 12, pushes: 3 })),
-      paint(pen) { pen.scale(30 / 64, 42 / 88); const b = brush(pen, ROOM_INKS.lengthwise), ink = "#4a2026"; b.round(14, 2, 36, 40, 9, ink); b.rect(29, 40, 6, 14, ink); b.round(8, 48, 48, 11, 5, ink); b.rect(29, 58, 6, 16, ink); b.stroke(ink, 5, [10, 80], [32, 72], [54, 80]); for (const x of [10, 32, 54]) b.oval(x, 82, 5, 5, ink); },
-    },
-    // The paper's two ends, still in the draught of whoever went through it.
-    ...([1, -1] as const).map((s, k): Part => ({
-      w: 200 * SIZE, h: 190 * SIZE, at: [MOPS[k]!, TIED], hold: [s > 0 ? 0 : 200 * SIZE, 28 * SIZE], fine: 1.6, does: spell({ every: 20, from: 0.2, to: 7.8 }, swing({ by: s * 0.07, every: 3.8 })),
-      paint(pen) {
-        pen.scale(SIZE, SIZE);
-        if (s < 0) { pen.translate(200, 0); pen.scale(-1, 1); }
-        const b = brush(pen, ROOM_INKS.lengthwise);
-        b.form(b.across(0, 200, "#fff6e4", "#ffffff", "#e8cdb8"), "M4 8C50 18 82 30 104 58C124 84 122 118 142 146L160 138L166 158L184 152L176 184C138 186 112 160 102 128C94 100 74 74 4 58Z", 0, 0, 1);
-        b.stroke("#c9a894", 3, [8, 34], [60, 48], [100, 84], [118, 128], [150, 160]);
-        for (const [x, y] of [[44, 26], [84, 48], [108, 92], [128, 140]] as const) b.stroke("#c9a89480", 2, [x - 12, y + 24], [x + 10, y]);
-      },
-    })),
   ],
 };

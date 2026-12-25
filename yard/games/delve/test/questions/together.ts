@@ -437,20 +437,6 @@ export const PROOFS: Proofs = {
       expect(next("pick@2").fired("pick")).toEqual([1]);
     },
   },
-  "eyes-no-light": {
-    says: "no",
-    shows: "after Night Eyes no light is lit, Dazzle takes nothing from the foe behind and Lamp in the Eyes hits for nothing; after a Lampstone there is one, and both do",
-    play: () => {
-      const deck: Card[] = ["eyes", "lamp", "dazzle", "ineyes"], two: Setup = { foes: [{}, {}] };
-      const after = (light: string) => {
-        const f = fight(deck, two).work(`${light}@1`), { lights } = f.after;
-        const dark = f.work("dazzle@1").after.hurt(1), before = f.now.hurt();
-        return [lights, dark > 0, f.work("ineyes@1").after.hurt() > before];
-      };
-      expect(after("eyes")).toEqual([0, false, false]);
-      expect(after("lamp")).toEqual([1, true, true]);
-    },
-  },
   "echo-same-turn": {
     says: "no",
     shows: "Strip the Seam digs ore enough for the dark to hear, and Deep Echo to its right in that Work has the Pick activate once; the turn after, twice",

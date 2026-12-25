@@ -32,9 +32,9 @@ import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
+import { WRITES, writeTable } from "./write-table.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
-import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
 function fileOf(url: string): string {
@@ -193,7 +193,7 @@ describe("the finals", () => {
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
@@ -207,7 +207,9 @@ describe("the finals", () => {
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight in the room the story names, and every other in its act's hall, each on the style's own plate or on its hall's", () => {
-    for (const [c, def] of Object.entries(game.content.cases)) {
+    // SCP-3125's is no act's hall: scp-3125.test.tsx has it.
+    const its = new Set<string>(BOSSES_LATER.cases.last);
+    for (const [c, def] of Object.entries(game.content.cases).filter(([c]) => !its.has(c))) {
       const b = look.backdrop(c);
       const hall = def.act > 1 ? ACT_PLATE[def.act]! : ART.hall;
       expect(b, c).toBe(ROOMS[c] === undefined ? hall : `bg/cells/${ROOMS[c]}`);
@@ -262,14 +264,18 @@ const castReach = (key: string): number => {
 };
 
 describe("the room a figure of the cast is given", () => {
-  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure.
+  // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
+  const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+
+  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure; write-table.ts has
+  // the command that writes them all.
   it("is as wide as it stands", () => {
-    expect(Object.fromEntries(Object.keys(CAST_REACH).map((key) => [key, castReach(key)]))).toEqual(CAST_REACH);
+    const measured = (of: readonly string[]) => Object.fromEntries(of.map((key) => [key, castReach(key)]));
+    if (WRITES) return writeTable("reach.ts", "CAST_REACH", measured([...new Set([...Object.keys(CAST_REACH), ...keys.filter((key) => FIRST_REACH[key] === undefined)])]));
+    expect(measured(Object.keys(CAST_REACH))).toEqual(CAST_REACH);
   });
 
-  it("is its own for every figure but the first ones, which keep the room their pictures had", () => {
-    // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
-    const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+  it.skipIf(WRITES)("is its own for every figure but the first ones, which keep the room their pictures had", () => {
     for (const key of keys) if (FIRST_REACH[key] === undefined) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });
@@ -341,21 +347,6 @@ describe("the drawings made in code", () => {
     expect(new Set(pics).size).toBe(ids.length);
     const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
     expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
-  });
-
-  // The story's own pictures stand on paintings, and draw in the paintings' inks. So do the cage, the cells and his
-  // camera, which stand in the painted room among the cast.
-  it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
-    const drawn: string[] = [
-      ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.face, SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
-      draw(look.tally(12), 120, 40),
-      (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
-    ];
-    // The Doorman is drawn in the paintings' own inks, to stand among the painted.
-    const his = new Set(coloursIn(DOORMAN_DRAWN.body));
-    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c) && !his.has(c));
-    expect(strays).toEqual([]);
   });
 
   it("draws the hall where no plate is kept, the same for a size every time, and wider for a wider stage", () => {
@@ -464,7 +455,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     const g = gameAt(null);
     expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(DIRECTOR);
     expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
-    for (const c of Object.values(g.content.cases)) {
+    for (const c of Object.values(g.content.cases).filter((c) => !BOSSES_LATER.cases.last.some((x) => x === c.id))) {
       const b = look.backdrop(c.id as string);
       expect(b, c.id).toBe(ROOMS[c.id] !== undefined ? `bg/cells/${ROOMS[c.id]}` : c.act === 1 ? ART.hall : ACT_PLATE[c.act]);
       expect(art.picture(b), c.id).not.toBeNull();

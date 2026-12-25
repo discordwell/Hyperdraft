@@ -46,7 +46,7 @@ const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => (
 
 /** What a body is made of, which a blow on it is heard by, and its own blow before it comes. */
 export type Body = "stone" | "hide" | "shell" | "man" | "boss";
-/** Every foe's, by its content id. One the pack has and this has not fails its test (test/beats.test.tsx). */
+/** Every foe's, by its content id. One the pack has and this has not fails test/audio.test.tsx. */
 const BODY: Readonly<Record<string, Body>> = {
   delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide", delve_hungry: "hide", delve_thief: "hide",
   delve_stone: "stone", delve_pebble: "stone", delve_ringstone: "stone", delve_hound: "stone", delve_thaw: "stone",
@@ -250,7 +250,7 @@ const HOUSE_FALLS: readonly Ask[] = [
   ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: Math.round(HOUSE_MS.falls * RUIN.gives), rate: 1.1, gain: -5 }),
   ask("course.toppled", { after: Math.round(HOUSE_MS.falls * RUIN.down), rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: Math.round(HOUSE_MS.falls * RUIN.down), rate: 0.7 }),
 ];
-/** Every boss's fall is heard as its own, by its content id: one without its own fails its test (test/loudness.test.tsx). */
+/** Every boss's fall is heard as its own, by its content id: one without its own fails test/audio.test.tsx. */
 const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = {
   delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS, delve_geode: GEODE_FALLS,
   delve_maren: MASON_FALLS, delve_stowe: KING_FALLS, delve_kinghouse: HOUSE_FALLS, delve_kinggold: GOLD_FALLS,

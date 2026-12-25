@@ -8,7 +8,7 @@ import type { Bot } from "../src/index.ts";
 import { makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
 import type { Thing } from "../src/overlooks.ts";
 import { Overlooked, Overlooks } from "../src/overlooks.ts";
-import { BIG, CALL, GUARD, JAB, LOOK, SWING, TWO, smithyGame, smithyTurn } from "./ways-game.ts";
+import { BIG, CALL, FIND, GUARD, JAB, LOOK, SWING, TWO, smithyGame, smithyTurn } from "./ways-game.ts";
 
 const { spec } = parseFlags(splitFlags("--game stub-map --bot t2 --beam 4 --max-nodes 30"));
 const searching = (game: Game): Bot => makeBot(game, spec);
@@ -55,6 +55,13 @@ describe("--overlooks", () => {
   // Promise, 2026-12-24: with nothing overlooked every player plays as it did before there was the flag.
   it("is the player under it, key for key, where it overlooks nothing", () => {
     for (const s of STARTS) expect(fight(s, 1e-9)).toEqual(fight(s, null));
+  });
+
+  // 25 December 2026, Santa Claude: a card of the hand it overlooked lay in the discard pile it planned on, so it took that
+  // one off a list of the pile, and the run ended with an error.
+  it("takes off a list only what is on it", () => {
+    const starts = [1, 2, 3, 4, 5, 6].map((seed) => smithyTurn(game, [FIND, FIND, SWING, GUARD, JAB], { at: BIG, rest: REST, seed, edit: ({ screen }) => void (screen.screen === "encounter" && screen.enc.piles.discard.push(...screen.enc.piles.unseen.splice(0, 3))) }));
+    expect(starts.flatMap((s) => fight(s, 2, 12)).filter(({ key }) => key.startsWith("chooseCard")).length).toBeGreaterThan(3);
   });
 
   // Promise, 2026-12-24: it sees nothing a player cannot see.

@@ -138,7 +138,7 @@ export const STATUS_WORDS: readonly StatusWord[] = ["rise", "cracks", "undermine
  */
 export type CourseOp = TodayOp | PoolOp;
 
-/** The ops the course fired before the pool (T3 rounds 1 to 6), each now in its family's file (ops/index.ts `FAMILY_OF`). */
+/** The ops the course fired before the pool (T3 rounds 1 to 6), each now in its family's file (ops/index.ts `OPS`). */
 export type TodayOp =
   /**
    * Hit foes for a size. A3 r1 S38 `overflow`: what a hit deals past its foe's health and Guard hits the next foe that
@@ -207,7 +207,7 @@ export type TodayOp =
 
 /**
  * The pool's new effect shapes (A3 r1; results/A3/r1/p0/synthesis.md 12.2, the S numbers below, with LN167's rulings).
- * Each is typed here by the contract and built in its family's file by one part (ops/index.ts `FAMILY_OF`); until then
+ * Each is typed here by the contract and built in its family's file by one part (ops/index.ts `OPS`); until then
  * its handler throws "not built", no card of the pack holds it, and its part's failing test names it. Every op that
  * reaches "next" or "right" says so by `at`, and nothing points left (2.4). Sizes read the card's M at the tier it
  * fires; a status a card puts on that is a magnitude (Cracks, Rise) is sized by M (bold B9, the referee's finding 1),
@@ -1176,6 +1176,8 @@ export type BasePort = {
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
   /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
   readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
+  /** `card` strikes, once: at the foe it finds, or at each there is of a kind (`all`), made one foe at a time where `one` is given (2026-12-25). Only a watched port has it. */
+  readonly strikes?: (card: number, all: boolean, one?: FoeRef) => void;
   /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
   readonly lifts?: (by: number, to: number, n: number) => void;
   /** The two cards that `by` has go again, one on each side of it (2026-12-24, Both Hands). Only a watched port has it. */
@@ -1229,7 +1231,7 @@ export type WorkFn = (c: CourseState, row: readonly LaidCard[], port: WorkPort, 
  * The course's public events, `{ e: "mech", by: "course", ev, n }`. The noise hears `dug`, `rang`, `hushed` (A3 r1,
  * P-noise) and `barred`, and `fired` only for Rings of Felt; the rest are for the screen, the text game and the forks' measures.
  */
-export const COURSE_EVENTS = {
+const COURSE_EVENTS = {
   built: "a card stood on the course (n: 1)",
   dug: "seam ore dug, and heard (n: ore)",
   quiet: "ore dug from the seam with a Muffle to its left: no noise (n: ore)",
@@ -1315,7 +1317,7 @@ export const COURSE_EVENTS = {
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 
 /** The noise's public events, `{ e: "mech", by: "noise", ev, n }`. */
-export const NOISE_EVENTS = {
+const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
   arrived: "who the noise woke came in (n: his level)",
   bone: "what sleeps here, or came for the noise, hits the front foe in Wren's place for the rest of the fight (n: how many times as hard)",

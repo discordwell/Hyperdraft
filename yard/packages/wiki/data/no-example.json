@@ -27,11 +27,11 @@
     },
     "125": {
       "kind": "property",
-      "why": "It is a chance on each common or uncommon card offered in Acts 2 and 3, which one offer cannot show. core's reward tests (packages/core/test/run/rewards.test.ts, rule 125) check the chances in each act, and that Act 1 and rares never come upgraded."
+      "why": "It is a chance on each common or uncommon card offered in Acts 2 and 3, which one offer cannot show. core's tests of the days (packages/core/test/run/days.test.ts) check that cards come raised from Act 2 on, more of them in Act 3, and that Act 1's and rares never do."
     },
     "129": {
       "kind": "property",
-      "why": "It compares two plays that differ in one choice, which one example cannot show. core's keyed-roll tests (packages/core/test/rng.test.ts) check it."
+      "why": "It compares two plays that differ in one choice, which one example cannot show. core's tests of unrelated rolls (packages/core/test/unrelated-rolls.test.ts) check it."
     },
     "140": {
       "kind": "content",
@@ -51,7 +51,7 @@
     },
     "145": {
       "kind": "content",
-      "why": "It needs an act's boss case closed with the card still in the deck, and a worked example plays one case of Act 1's boss at most. Act 3's Lamplighter and County Recorder add Chalked Palm. core's calendar tests (packages/core/test/run/calendar.test.ts, rules 109 and 145) play it: the card stays through the boss's reward choices and is gone as the next act starts."
+      "why": "It needs an act's boss case closed with the card still in the deck, and a worked example plays one case of Act 1's boss at most. Act 3's Lamplighter and County Recorder add Chalked Palm. core's tests of the days (packages/core/test/run/days.test.ts) play it: the card stays through the boss's reward choices and is gone as the next act starts."
     },
     "153": {
       "kind": "retired",
@@ -59,7 +59,7 @@
     },
     "158": {
       "kind": "content",
-      "why": "It needs a day the boss or the late case is played with a souring lead still open, and no worked example plays one yet. core's calendar tests (packages/core/test/run/calendar.test.ts, rules 118 and 158) play it: a lead that would sour on the boss's day vanishes instead, and the board says so."
+      "why": "It needs a day the boss or the late case is played with a souring lead still open, and no worked example plays one yet. core's tests of the days (packages/core/test/run/days.test.ts) play it: a lead that would sour on the boss's day vanishes instead, and the board says so."
     },
     "159": {
       "kind": "retired",
@@ -67,23 +67,23 @@
     },
     "187": {
       "kind": "content",
-      "why": "Its two optional steps are in Acts 2 and 3 (Rosa's tip, The night wire), and a worked example plays Act 1. core's tip tests (packages/core/test/run/tip.test.ts) play it: the elite the next day, gone cold at its end, never again on its own day, never Hard's first, 15 gold with none left, and a full board leaving it be."
+      "why": "Its two optional steps are in Acts 2 and 3 (Rosa's tip, The night wire), and a worked example plays Act 1. core's tests of the days (packages/core/test/run/days.test.ts) play it: the elite the next day, gone at its end, and 15 gold with none left."
     },
     "188": {
       "kind": "content",
-      "why": "Its two traits are on Act 2's boss and his Divers at Sluice Gate Nine, and a worked example plays Act 1. core's water tests (packages/core/test/engine/water.test.ts) show each enemy's traits on its view from turn 1, and none on an enemy without."
+      "why": "Its two traits are on Act 2's boss and his Divers at Sluice Gate Nine, and a worked example plays Act 1. The first game's test of the flood (packages/content-noir/test/flood.test.ts) shows both traits from turn 1."
     },
     "189": {
       "kind": "content",
-      "why": "The kit is the last act's, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play it: the book outside the cap of three, a full kit refusing a fourth kind, and a piece going out only as an elite's replaces it."
+      "why": "The kit is the last act's, and a worked example of the run plays Act 1. core's tests of the days (packages/core/test/run/days.test.ts) play it: the book outside the cap of three, and a fourth kind asking which of the four stays behind."
     },
     "190": {
       "kind": "content",
-      "why": "Finds are on Act 3's cases, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play each clause: the chalk from either Act 1 step as the last act starts, the midpoint's book, a find given, and one refused for a held kind or a full kit with 15 gold before the case's own."
+      "why": "Finds are on Act 3's cases, and a worked example of the run plays Act 1. core's tests of the days (packages/core/test/run/days.test.ts) play it: the chalk from an Act 1 step as the last act starts, a find given, and 15 gold for one of a held kind."
     },
     "191": {
       "kind": "content",
-      "why": "Its elites are Act 3's, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play it: an elite's piece replacing its kind, and in a full kit the oldest piece no elite gave."
+      "why": "Its elites are Act 3's, and a worked example of the run plays Act 1. core's tests of the days (packages/core/test/run/days.test.ts) play it: an elite's piece replacing its kind."
     }
   }
 }

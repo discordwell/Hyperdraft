@@ -157,6 +157,8 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt, hers: boolean) => void;
   /** The net the place holds over one kind of her tricks, as it hangs now: the card, her bar, the sign and the test player read it here. */
   readonly net?: (at: SpotAt) => SpotNet;
+  /** On Hard every kind of trick but this one has its price here, all fight, whatever becomes of the row's own trick (`priced.ts`). */
+  readonly priced?: Kind;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
   /** Why a trick counts so here, in a sentence, for a card in her hand. */
@@ -164,7 +166,7 @@ export type SpotRow = {
   /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
   readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
   /** What the place adds to the line's multiplier as the fight stands: a part of the sum like any other, in its own sign. */
-  readonly adds?: (at: SpotAt) => number;
+  readonly adds?: (at: SpotAt, /** Before the last so many tricks joined. */ ago: number) => number;
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */

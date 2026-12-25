@@ -116,12 +116,12 @@ describe("the Two Brothers' plank", () => {
 
   it("has over each of them, once she points at LAND, what he hits her for after that landing, and at rest what riding brings", () => {
     const s = lined(at(900, 900), 300);
-    const { turn } = engine.observe(s), enc = encOf(s), uids = enc.enemies.map((e) => e.uid as number), n = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
+    const { turn } = engine.observe(s), enc = encOf(s), uids = enc.enemies.map((e) => e.uid as number), n = PLANK.level + Math.floor(300 / PLANK.each);
     const over = (onto: number | null): readonly number[] => {
       const asked = turn?.ends.find((e) => e.kind === "land" && e.foe === onto)?.key ?? null;
       return enc.enemies.map((e) => ((blow) => (intentOf(e, enc, blow)!.chips[0]!.glyph === "spares" || blow === undefined || blow.pale ? 0 : (blow.n as number)))(costsOf(turn, null, asked, { hp: 60, block: 0 }, null).blows.get(e.uid as number)));
     };
-    expect(over(null)).toEqual([PLANK.level[1], 0]);
+    expect(over(null)).toEqual([PLANK.level, 0]);
     expect(over(uids[0]!)).toEqual([0, n]);
     expect(over(uids[1]!)).toEqual([n, 0]);
   });
@@ -138,7 +138,7 @@ describe("the Two Brothers' plank", () => {
             const hits = seen.filter(({ o, chip }) => chip.glyph !== "spares" && o !== undefined && o.n !== 0);
             expect(hits.length, `${name}, ${asked}`).toBeLessThanOrEqual(1);
             // With nothing pointed at it is what comes as things stand, and what a landing makes of it is on LAND.
-            if (asked === null) expect(hits.map(({ o }) => o!.n), name).toEqual([PLANK.level[1] + Math.floor(Math.abs(left - right) / PLANK.each[1])]);
+            if (asked === null) expect(hits.map(({ o }) => o!.n), name).toEqual([PLANK.level + Math.floor(Math.abs(left - right) / PLANK.each)]);
             const end = turn!.ends.find((e) => e.key === asked);
             for (const { o } of seen) if (end !== undefined && o !== undefined && o.n === 0) expect(o.pale, `${name}, ${asked}`).toBe(false);
             if (end?.kind === "land" && end.wins !== true) expect(hits.map(({ o }) => `${o!.n}`), `${name}, ${asked}`).toEqual([end.trick!.mark!.n]);
@@ -149,10 +149,10 @@ describe("the Two Brothers' plank", () => {
   // Regression (2026-12-24, somebody new, five fights): under LAND stood "Next: Swing 12", and 18 or 21 came from the other one.
   it("says on LAND, and on whoever a press lands on, whose blow comes back and how hard it is", () => {
     const s = lined(at(900, 900), 300);
-    const o = engine.observe(s), enc = encOf(s), left = enc.enemies[0]!, uid = left.uid as number, end = o.turn!.ends.find((e) => e.kind === "land" && e.foe === uid)!, n = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
+    const o = engine.observe(s), enc = encOf(s), left = enc.enemies[0]!, uid = left.uid as number, end = o.turn!.ends.find((e) => e.kind === "land" && e.foe === uid)!, n = PLANK.level + Math.floor(300 / PLANK.each);
     const says = (hp: number): string => landLine(end, () => "The Left Brother", 900, hp);
     expect(says(60)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and you take ${n}.`);
-    expect(says(10)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and that takes all you have left: you go down, and the run is over.`);
+    expect(says(10)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and that takes all your health: the run is over.`);
     const tip = (presses: typeof end | null): string => foePlate(left, enc, null, null, o.gods, [], false, undefined, null, hitsBackFor(o.turn, uid, presses)).tip!;
     expect(tip(end)).toBe(`Health 900 of 1200. Land on him and his brother hits you for ${n}.`);
     expect(tip(null)).toContain("Next: ");
@@ -160,7 +160,7 @@ describe("the Two Brothers' plank", () => {
 
   // Regression (2026-12-24, somebody new, five fights): on a phone, and at a desk with two Bailiffs beside them, no LAND had it.
   it("has on every LAND the blow that comes back for it, on a desk and on a phone, with two Bailiffs beside them and without", () => {
-    const back = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
+    const back = PLANK.level + Math.floor(300 / PLANK.each);
     for (const bailiffs of [0, 2]) {
       const s = lined(edit(game, at(900, 900), (es) => void Array.from({ length: bailiffs }, () => stepsIn(es, "bailiff_spin"))), 300, 100);
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -171,7 +171,7 @@ describe("the Two Brothers' plank", () => {
         const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk"), html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(page as never, { model: store.getSnapshot().model, send: () => undefined, box: b.ok ? b.box : null } as never)));
         const says = html.split('data-land="e').slice(1).map((x) => Number(/data-land-asks="harder".*?<\/svg><span>(\d+)<\/span>/.exec(x)?.[1]));
         // After a landing on a Bailiff they are level still, and the left one hits.
-        expect(says, `${w}, ${bailiffs} Bailiffs`).toEqual([back, back, ...Array.from({ length: bailiffs }, () => PLANK.level[1])]);
+        expect(says, `${w}, ${bailiffs} Bailiffs`).toEqual([back, back, ...Array.from({ length: bailiffs }, () => PLANK.level)]);
       }
     }
   });

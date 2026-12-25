@@ -107,8 +107,9 @@ describe("what the title offers", () => {
   const ended = (won: boolean) => ({ run: { difficulty: "regular", fought: true, end: { won, difficulty: "regular", row: 0, best: 0, wins: 0, record: false } }, ...(won ? { won } : {}) });
 
   // Regression (2026-12-22): a run that was won stood there as one to go back to.
-  it("is a run to go on with, not one that was lost, and of one that was won its ending alone", () => {
-    expect([memoryStore(), null, begun(), begun(ended(false)), begun(ended(true))].map((at) => keptNow(titles, at)?.save)).toEqual([false, false, true, false, "won"]);
+  it("is a run to go on with, and of one that has ended its ending alone, which a lost one has while he can go back into it or keep it", () => {
+    const lost = { ...ended(false), undo: null, rec: null }, saves = [memoryStore(), null, begun(), begun(lost), begun(ended(true)), begun({ ...lost, undo: { base: {}, keys: ["end"] } }), begun({ ...lost, rec: {} })];
+    expect(saves.map((at) => keptNow(titles, at)?.save)).toEqual([false, false, true, false, "won", "won", "won"]);
   });
 
   it("waits for the script where only that can say: a save of another build, but where the game carries runs over, and another skin", () => {

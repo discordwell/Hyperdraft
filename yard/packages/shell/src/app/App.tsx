@@ -720,7 +720,7 @@ export function App() {
           {scene !== null && !unready && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           {!unready && (
-            <Under covered={intro !== null && s.screen === "game" && introCovers(store.game, intro, f.form)} high={f.size.h} inert={inert.page}>
+            <Under covered={intro !== null && s.screen === "game" && introCovers(store.game, intro, f.form)} size={f.size} from={intro?.paintedFrom} inert={inert.page}>
               <PresenceContext.Provider value={present}>
                 <AlongContext.Provider value={store.stageAlong()}>
                   {!alone && <Page box={f} />}

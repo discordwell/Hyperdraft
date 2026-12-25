@@ -13,7 +13,7 @@ const grows = (e: EnemyDef): boolean => e.hardBaseHp !== undefined || e.pattern.
 export function hardLine(g: Pick<Game, "content">): string {
   const { cases, enemies, acts, cards, hardJunk } = g.content;
   const from = Math.min(...Object.values(cases).filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => grows(enemies[s.enemy]!))).map((c) => c.act));
-  const foes = from === Infinity ? "" : from === 1 ? "Foes hit harder." : `Foes hit harder from Act ${actWord(from)} on.`;
+  const foes = from === Infinity ? "" : `${from === 1 ? "Foes" : `From Act ${actWord(from)} on foes`} have more health, and some hit harder.`;
   // The first act's heal, then each act's that gives back another than the act before it.
   const heals = acts.map(({ act }) => ({ act, ...fightHeal(g.content, act) }));
   const less = heals.flatMap(({ act, hard }, i) => (i === 0 ? [`${hard} health`] : hard === heals[i - 1]!.hard ? [] : [`${hard} in Act ${actWord(act)}`]));

@@ -18,7 +18,7 @@ There are two reasons, and each gets one change:
 | 1 | In seven rooms of Act 2 the next one steps in **as soon as only one of them is left**, and hits her for **15**. One more comes | he came once the room was cleared, and hit for 3 or 4 | how many to fell now, and how much Block to end the turn with |
 | 2 | Going into Act 3 she gets back **half** of the health she has lost, and before the Last Park a **quarter** | nine tenths, and two fifths | rest, or fix a card |
 
-Regular plays exactly as it did, and so does Act 1; they only get the new words on the map (below). What Hard gives back
+Regular plays exactly as it did (until 25 December: [level.md](level.md#regular)), and so does Act 1; they only get the new words on the map (below). What Hard gives back
 going into Act 2 stays, too.
 
 **After a third run on Hard somebody should be able to say:** "In Act 2 the next one is there as soon as one is left, so I
@@ -270,6 +270,8 @@ a second count. It will most likely come out too high.
 No turn of it brings the strongest to 30. What does is a question that is still missing.
 
 ## What is still missing
+
+[The third round](hard-round-3.md) answers the first two of these, and puts a price into One for the Wall.
 
 - **Something in Act 3 that everybody pays.** Plain fights there last a turn a room, and nobody in them lives to make a
   second move. Five health more in each of them would be 13 of 100 runs for the strongest and 10 by habit, as much as all of

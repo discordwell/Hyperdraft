@@ -1,5 +1,5 @@
-// How the last fight ends, heard and laid out event by event with the page's own replay (2026-12-23): walking away from the
-// open door, the win, and the plates while the spiders run into the cage.
+// How the last fight ends, heard and laid out event by event with the page's own replay (2026-12-23): the
+// win, and the plates while the limbs run into the cage.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/last-moments.test.tsx
 
 import { createElement } from "react";
@@ -16,7 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
-import { FIGHT_TURNS, SCRIPT } from "../../content/act3/script.ts";
+import { FIGHT_TURNS, PREPARES, RUTH_COMES } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import type { DareState } from "../../mechanics/types.ts";
 import { DARE } from "../../mechanics/types.ts";
@@ -26,22 +26,18 @@ import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
 import { HEAD } from "../corners.ts";
 import { DRESS } from "../dress.tsx";
-import { endsNow, scriptRoom } from "../fight.tsx";
+import { scriptRoom } from "../fight.tsx";
 import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { WALKS_OFF } from "../room-door.ts";
 import { linesAt, timed } from "../script-lines.ts";
 import { scriptNow, scriptTurn } from "../script-shots.ts";
 import { spotsNow } from "../script-stage.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
-import { stanced } from "../skin/foe-acts.ts";
-import { LEAVES } from "../skin/acts.ts";
-import { ROOM_DOOR_ART } from "../skin/names.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
-import { cagedOf, encounterOf, fightLayout, pageObs, sceneWith, standing, wonByThisStep } from "../table.tsx";
-import { atTheDoor, cageBursts, caught, caughtPart, press, spidersIn } from "./last-room.ts";
+import { DESK, cagedOf, encounterOf, fightLayout, pageObs, sceneWith, standing, wonByThisStep } from "../table.tsx";
+import { cageBursts, caught, caughtPart, limbsIn, press } from "./last-room.ts";
 
 const FRAME = 50;
 const desk = boxFor({ w: 1728, h: 934 }, "desk"), phone = boxFor({ w: 844, h: 390 }, "phone");
@@ -77,28 +73,25 @@ function told(from: BeastState, key: string, motion: "full" | "reduced" = "full"
   return { heard, beats, pages, published, turns: beats.filter((b) => b.beat === "cut").map((b) => b.at) };
 }
 const TILL = ["fight.won", "cash.register", "cash.double", "coins.in"];
-const ends = (s: BeastState): string => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string).find((k) => k.startsWith("endTurn:") && !k.endsWith("enter"))!;
+const ends = (s: BeastState): string => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string).find((k) => k.startsWith("endTurn:"))!;
 
 // Regression (filmed, 2026-12-23): the lights, the fight won, the till and the coins were all heard on the cut to the ending.
 describe("the run's last fight won", () => {
   const won = told(caught(press(cageBursts(caughtPart()), "endTurn:press")), "endTurn:press");
-  const away = told(atTheDoor(), ends(atTheDoor()));
 
   it("is heard as what ends it, then nothing, then the ending with its own sound, and no till for a purse nobody sees", () => {
-    for (const [how, t, quiet] of [["the spiders shut in", won, GOING.quiet], ["walked away", away, WALKS_OFF.over - WALKS_OFF.out]] as const) {
-      expect(t.heard.map((x) => x.sound).filter((s) => TILL.includes(s)), how).toEqual([]);
-      const end = t.heard.filter((x) => x.sound === "run.won");
-      expect(end.map((x) => x.at), how).toEqual(t.turns);
-      expect(t.turns, how).toHaveLength(1);
-      expect(t.heard.at(-1), how).toEqual(end[0]);
-      expect(end[0]!.at - t.heard.at(-2)!.at, how).toBeGreaterThanOrEqual(quiet);
-    }
-    const { obs } = away.pages.at(-1)!.m;
-    expect(audio.page!("fight", "ending", obs, away.pages.at(-1)!.m)).toBeNull();
+    expect(won.heard.map((x) => x.sound).filter((x) => TILL.includes(x))).toEqual([]);
+    const end = won.heard.filter((x) => x.sound === "run.won");
+    expect(end.map((x) => x.at)).toEqual(won.turns);
+    expect(won.turns).toHaveLength(1);
+    expect(won.heard.at(-1)).toEqual(end[0]);
+    expect(end[0]!.at - won.heard.at(-2)!.at).toBeGreaterThanOrEqual(GOING.quiet);
+    const { m } = won.pages.at(-1)!;
+    expect(audio.page!("fight", "ending", m.obs, m)).toBeNull();
   });
 
-  // Regression (filmed, 2026-12-24): the cage stood open round the last spider for one picture as the page turned.
-  it("has every spider shut in stay so until the page has turned", () => {
+  // Regression (filmed, 2026-12-24): the cage stood open round the last of them for one picture as the page turned.
+  it("has every limb shut in stay so until the page has turned", () => {
     const shut = won.published.filter((m) => encounterOf(pageObs(m)) !== null).map((m) => cagedOf(m).length);
     expect(shut.at(-1)).toBeGreaterThan(shut[0]!);
     expect(shut.filter((n, i) => n < (shut[i - 1] ?? 0))).toEqual([]);
@@ -118,28 +111,10 @@ describe("the run's last fight won", () => {
     expect(t.beats.filter((b) => b.beat === "card")).toEqual([]);
   });
 
-  // Asked for so (2026-12-23): the ending says he left that room's door open behind him.
-  it("leaves the door open behind him as he walks away, his steps and no slam, in some two seconds", () => {
-    expect(away.beats.filter((b) => b.beat === "pose").map((b) => b.pose)).toEqual([LEAVES]);
-    expect(away.beats.some((b) => b.beat === "defeat")).toBe(false);
-    expect(away.heard.map((x) => x.sound)).toEqual(["room.left", "run.won"]);
-    expect(away.turns[0]).toBeGreaterThan(1_800);
-    expect(away.turns[0]).toBeLessThan(2_800);
-    const fights = away.pages.filter((p) => p.m.shown !== null && encounterOf(p.m.shown) !== null);
-    expect(fights.length).toBeGreaterThan(30);
-    for (const box of [desk.box, phone.box])
-      for (const { at, m } of fights) {
-        const arts = sceneWith(DRESS)(m, box)!.figures.map((f) => f.art);
-        expect(arts.filter((a) => a.startsWith(ROOM_DOOR_ART)), `${at} ms`).toEqual([ROOM_DOOR_ART]);
-        expect(arts, `${at} ms`).not.toContain(stanced(ROOM_DOOR_ART, "closed"));
-      }
-    expect(fights.at(-1)!.m.told?.gate).toBe("leaves");
-  });
-
   // As asked (2026-12-24): once the run is won nothing costs anything any more. Two dares lost as he walked away took 17 of
   // his health in the won run, and held the page so long that he stood at home again before it went.
   it("costs him nothing for a dare still open or a forfeit booked, however little health he has, and tells of none", () => {
-    for (const [how, from, plain] of [["walked away", atTheDoor(), away], ["the spiders shut in", caught(press(cageBursts(caughtPart()), "endTurn:press")), won]] as const)
+    for (const [how, from, plain] of [["the limbs shut in", caught(press(cageBursts(caughtPart()), "endTurn:press")), won]] as const)
       for (const hp of [1, 10, 60]) {
         const owing = edit(from, (es) => {
           es.run.hp = hp;
@@ -153,16 +128,10 @@ describe("the run's last fight won", () => {
         expect([t.heard, t.turns], `${how} at ${hp}`).toEqual([plain.heard, plain.turns]);
       }
   });
-
-  it("cuts to the ending at once with motion reduced", () => {
-    const still = told(atTheDoor(), ends(atTheDoor()), "reduced");
-    expect(still.beats.some((b) => b.beat === "pose" && b.pose === LEAVES)).toBe(false);
-    expect(still.heard.map((x) => x.sound)).toEqual(["run.won"]);
-  });
 });
 
 // Regression (filmed, 2026-12-23): laid again for each that ran in, the plates slid over one another for 1.6 s and none could be read.
-// Regression (filmed, 2026-12-23): those in the cage were laid again too, moved before they had shrunk, and a spider's leg stood out at its left.
+// Regression (filmed, 2026-12-23): those in the cage were laid again too, moved before they had shrunk, and a leg stood out at its left.
 it("stands every plate in the row it ends in from the first that runs into the cage, and each that is in where it ends in there, while the bodies run", () => {
   const e = client.engine;
   let from = caughtPart();
@@ -220,83 +189,34 @@ it("puts what a burst gives back over the sign of each on a phone, and so over a
   expect(new Set(put.map((r) => r.y)).size).toBe(1);
 });
 
-// Regression (his run filmed to its end, 2026-12-24): GO IN pressed, WALK AWAY became END TURN, with the count of his free
-// cards over it, and stood there for the three seconds he walked into the light.
-it("offers no end of a turn from GO IN until the turn in that room begins", () => {
-  const from = atTheDoor(), { pages } = told(from, "endTurn:enter");
-  const offered = ({ m }: { readonly m: Model }): readonly string[] => endsNow((m.shown ?? m.obs)!.turn!, m.legal).map((e) => e.payload);
-  const o = client.engine.observe(from);
-  expect(endsNow(o.turn!, client.engine.legal(o)).map((e) => e.payload).sort()).toEqual(["enter", "press"]);
-  const begins = pages.findIndex((p) => encounterOf(p.m.shown ?? p.m.obs)!.turn > encounterOf(o)!.turn);
-  const walks = pages.slice(0, begins < 0 ? pages.length - 1 : begins);
-  expect(walks.length).toBeGreaterThan(20);
-  for (const p of walks) expect(offered(p), `${p.at} ms`).toEqual([]);
-  expect(offered(pages.at(-1)!)).toEqual(["press"]);
-});
-
-// As asked (2026-12-24): T1 was a turn he could play, so he had two to prepare. It is a cutscene now: Ruth runs in as the part
-// goes into its cell, types, and only when that is sent does the turn begin on which the portal stands.
-it("has Ruth type T1's lines as the turn that shuts the part in ends, and the portal comes with the very next turn", () => {
-  const from = caughtPart(), { pages, beats } = told(from, "endTurn:press");
-  const turnOf = (m: Model): number => encounterOf(m.shown ?? m.obs)!.turn, was = turnOf(pages[0]!.m);
-  const drawn = pages.map((p) => ({ at: p.at, turn: turnOf(p.m), now: scriptNow(p.m), portal: standing(p.m).some((x) => x.enemy === BOSSES_LATER.enemies.portal) }));
-  const typed = drawn.filter((p) => p.now?.turn === 1 && p.now.waits);
-  const sent = Math.max(...timed(SCRIPT[1]!).map((x) => x.upto));
-  expect(typed.length).toBeGreaterThan(sent / FRAME - 3);
-  expect(typed.every((p) => p.turn === was && !p.portal)).toBe(true);
-  const there = drawn.find((p) => p.portal)!;
-  expect(there.at).toBeGreaterThan(typed.at(-1)!.at);
-  expect(drawn.at(-1)).toMatchObject({ turn: was + 1, now: { turn: 2, held: null, waits: false }, portal: true });
-  expect(pages.at(-1)!.m.obs!.run.hp).toBe(pages.at(-1)!.m.obs!.run.maxHp);
-  expect(beats.filter((b) => b.beat === "turn")).toHaveLength(1);
-});
-
-// As asked (2026-12-24): "you should get a heal first". GO IN says how much, and he has it before he walks into the light.
-it("says on GO IN what health it gives him back, and gives it before he goes to the door", () => {
-  const hurt = edit(atTheDoor(), (es) => { es.run.maxHp = 70; es.run.hp = 32; }, game) as BeastState;
-  const e = client.engine, enter = endsNow(e.observe(hurt).turn!, e.legal(e.observe(hurt))).find((x) => x.payload === "enter")!;
-  expect(enter.heals).toBe(38);
-  const { beats, pages } = told(hurt, "endTurn:enter");
-  const heal = beats.findIndex((b) => b.beat === "heal");
-  expect(heal).toBeGreaterThan(-1);
-  expect(beats.slice(0, heal).some((b) => b.beat === "hold")).toBe(false);
-  expect(pages.at(-1)!.m.obs!.run.hp).toBe(70);
-  // With all of it there is nothing to say.
-  const whole = edit(hurt, (es) => { es.run.hp = 70; }, game) as BeastState;
-  expect(endsNow(e.observe(whole).turn!, e.legal(e.observe(whole))).map((x) => x.heals)).toEqual([undefined, undefined]);
-});
-
-// As asked (2026-12-24): what walking away costs stands under its words, as under WALK ON, and on GO IN what is at stake.
-it("says under WALK AWAY that it costs nothing, as it does, and on GO IN what a loss there takes", () => {
-  const e = client.engine, hurt = edit(atTheDoor(), (es) => { es.run.maxHp = 70; es.run.hp = 32; }, game) as BeastState;
-  for (const from of [hurt, atTheDoor()]) {
-    const enter = endsNow(e.observe(from).turn!, e.legal(e.observe(from))).find((x) => x.payload === "enter")!;
-    for (const [w, h, form] of [[1728, 934, "desk"], [844, 390, "phone"], [712, 300, "phone"], [667, 331, "phone"]] as const) {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }), b = boxFor({ w, h }, form);
-      if (!b.ok) throw new Error("no box");
-      store.loadFixture(JSON.parse(JSON.stringify(from)) as BeastState);
-      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-      const on = (control: string): string => new RegExp(`<button[^>]*data-control="${control}".*?</button>`, "s").exec(markup)![0];
-      const says = (control: string) => ["data-costs-nothing", "data-risks", "data-heals"].filter((x) => on(control).includes(x));
-      expect([w, says("end-turn"), says("go-in")]).toEqual([w, ["data-costs-nothing"], enter.heals === undefined ? ["data-risks"] : ["data-risks", "data-heals"]]);
-    }
-    // The night is won, and pays; nothing is taken.
-    const { run, screen } = press(from, "endTurn:press");
-    expect([run.hp, run.gold >= from.run.gold, screen.screen === "encounter"]).toEqual([from.run.hp, true, false]);
-  }
+// As asked (2026-12-25): his turn to prepare, and as it ends Ruth comes in, the two of them talk, she types and asks, and only
+// then does the first limb come.
+it("has Ruth in, all that is said and typed read, and only then the first of the five turns", () => {
+  const from = press(caughtPart(), "endTurn:press"), { pages } = told(from, "endTurn:press");
+  const turnOf = (m: Model): number => encounterOf(m.shown ?? m.obs)!.turn, limb = (m: Model): boolean => standing(m).some((x) => x.enemy === BOSSES_LATER.enemies.spider);
+  const drawn = pages.map((p) => ({ at: p.at, turn: turnOf(p.m), now: scriptNow(p.m), her: standing(p.m).some((x) => x.uid !== DESK && x.enemy === BOSSES_LATER.enemies.terminal), limb: limb(p.m) }));
+  expect(drawn[0]).toMatchObject({ limb: false });
+  const talk = drawn.filter((p) => p.now?.held?.turn === PREPARES);
+  expect(new Set(talk.map((p) => p.now!.held!.line)).size).toBe(RUTH_COMES.length);
+  expect(talk.every((p) => p.her && !p.limb)).toBe(true);
+  const typed = drawn.filter((p) => p.now?.turn === PREPARES && p.now.waits);
+  expect(typed.length).toBeGreaterThan(Math.max(...timed(linesAt(PREPARES, true)).map((x) => x.upto)) / FRAME - 3);
+  expect(typed.every((p) => !p.limb)).toBe(true);
+  const comes = drawn.find((p) => p.limb)!;
+  expect(comes.at).toBeGreaterThan(typed.at(-1)!.at);
 });
 
 // As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
 // prices of the cells he had shut.
-it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts the spiders in or not", () => {
+it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts them in or not", () => {
   const e = client.engine, { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
   const boxes = ([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const).map(([w, h]) => boxFor({ w, h }, w < 900 ? "phone" : "desk"));
   // What Ruth types is told as the turn before ends, over the page as it stands then.
-  const typing = told(caughtPart(), "endTurn:press").pages.findLast((x) => scriptNow(x.m)?.turn === 1)!.m;
+  const typing = told(press(caughtPart(), "endTurn:press"), "endTurn:press").pages.findLast((x) => scriptNow(x.m)?.turn === PREPARES)!.m;
   for (const shuts of [false, true]) {
     const types: number[] = [];
-    const seen: { readonly turn: number | null; readonly m: Model }[] = [{ turn: 1, m: typing }];
-    for (let s = press(caughtPart(), "endTurn:press"); s.screen.screen === "encounter"; s = press(shuts ? spidersIn(s, 9999) : s, "endTurn:press")) {
+    const seen: { readonly turn: number | null; readonly m: Model }[] = [{ turn: PREPARES, m: typing }];
+    for (let s = press(press(caughtPart(), "endTurn:press"), "endTurn:press"); s.screen.screen === "encounter"; s = press(shuts ? limbsIn(s, 9999) : s, "endTurn:press")) {
       const obs = e.observe(s);
       seen.push({ turn: scriptTurn(obs), m: { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model });
     }
@@ -315,6 +235,6 @@ it("opens the machine's window under the strip and over no number and no sign th
         if (b.box.size.w > 712) expect.soft(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h), size).toEqual([]);
       }
     }
-    expect(types).toEqual([1, ...FIGHT_TURNS]);
+    expect(types).toEqual([PREPARES, ...FIGHT_TURNS]);
   }
 });

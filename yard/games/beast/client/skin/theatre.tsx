@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "react";
-import { Group, type Matrix4 } from "three";
+import { DirectionalLight, Group, HemisphereLight, type Light, type Matrix4, type Object3D } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
@@ -7,7 +7,9 @@ import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts
 import { castKind, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
 import { casting } from "./prisoners.ts";
-import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
+import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, SIDE_DOOR, SMUDGE } from "./names.ts";
+import { RUTH_FIGURE } from "../shape.tsx";
+import { hatchIs, thereNow } from "./whole-now.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
 import { makeFist, makeGiant } from "./scp_2317.ts";
@@ -37,7 +39,7 @@ import { foeOf, type FoeId } from "./body/foes.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
-export { trophies } from "./trophies.ts";
+export { livesOn, trophies } from "./trophies.ts";
 /** Has the bodies of these figures fetched, by their art's keys, the next first. */
 export const foesSoon = (arts: readonly string[]): void => foesAhead([...new Set(arts.map((art) => foeOf(castKind(art) ?? "")).filter((id): id is FoeId => id !== null))]);
 export { Corridor } from "./corridor.tsx";
@@ -48,9 +50,6 @@ export const cast = (key: string, small = false) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key, false, false, false, small);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  // Behind the Beast too, who goes about behind everything else (places.ts), and behind the spiders' back rank (foe-acts.ts `farBack`).
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
-  if (unstanced(key)[0] === ROOM_DOOR_ART) built.root.position.z = -3;
   // It stands before whoever waits behind it.
   if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
@@ -87,7 +86,12 @@ export function inFight(key: string) {
   if (key === BURNING) return makeFire(key);
   if (key === HUGE_HAND) return makeFist(key);
   if (key === HUGE_ONE) return makeGiant(key, chainsNow);
-  if (key !== "hero") return hops(inItsTime(withPrize(key, cast(key), () => heroTall, () => giving)), key);
+  if (key !== "hero") {
+    const one = cast(key);
+    // A limb of SCP-3125 goes up to the rest of it from where it stands on this stage (big/limb.ts); in a small picture it goes out of that.
+    one.root.userData["hangs"] = true;
+    return notThere(hops(inItsTime(withPrize(key, one, () => heroTall, () => giving)), key), key);
+  }
   const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
@@ -119,6 +123,7 @@ export function inFight(key: string) {
         thuds(performance.now() + (hard.after ?? 0), hard.much);
       }
       standsAt = root.matrixWorld;
+      litThere(root);
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
@@ -131,6 +136,46 @@ function told_(stands: Room, mine: (across: number) => number, size: number): He
   const at = (who: string | null): Spotted | null => { const one = who === null ? undefined : (stands.others ?? []).find((b) => b.who === who); return one === undefined ? null : { across: mine((one.from + one.to) / 2), up: (one.tall / size) * 0.75 }; };
   const start = startled();
   return { aim: at(aimed()), starts: start === null ? null : { at: start.at, where: at(start.who) }, winks: winks() };
+}
+/** In SCP-3125's own place (../gives-way.tsx) there is nobody but him and what hangs from it. */
+function notThere(built: ReturnType<typeof cast>, key: string): ReturnType<typeof cast> {
+  if (LIMBS.some((x) => key.startsWith(x))) return built;
+  const { root, animate } = built;
+  return {
+    ...built,
+    animate(...at) {
+      const went = animate(...at);
+      // The figure with its light and its shadow, which the stage has just put where they stand.
+      if (thereNow().level >= 1 && root.parent?.parent != null) root.parent.parent.visible = false;
+      return went;
+    },
+  };
+}
+const LIMBS = ["enemy/beast_a3_spider", SMUDGE] as const;
+/** What light there is there: hardly any, cold, from nowhere; and its eye's, red, from up there on whoever it looks at. */
+const THERE = { sky: [0x9aa4b4, 0x2a0a08, 0.75], key: [0xff3a26, 2.7, [3.4, 3, 2.2]], rim: [0xd8dde6, 2.1, [-0.5, 5, -2]] } as const;
+/** The stage's lamps as they are in the room, by the stage. */
+const ROOMS_LAMPS = new WeakMap<Object3D, { readonly lamps: readonly { readonly light: Light; readonly color: number; readonly ground: number; readonly much: number; readonly from: readonly number[] }[]; there: boolean }>();
+function litThere(on: Object3D): void {
+  let stage = on;
+  while (stage.parent !== null) stage = stage.parent;
+  let of = ROOMS_LAMPS.get(stage);
+  const there = thereNow().level >= 1;
+  if (of === undefined) {
+    if (!there) return;
+    const lamps = stage.children.filter((x): x is HemisphereLight | DirectionalLight => x instanceof HemisphereLight || x instanceof DirectionalLight);
+    ROOMS_LAMPS.set(stage, (of = { there: false, lamps: lamps.map((light) => ({ light, color: light.color.getHex(), ground: light instanceof HemisphereLight ? light.groundColor.getHex() : 0, much: light.intensity, from: light.position.toArray() })) }));
+  }
+  if (of.there === there) return;
+  of.there = there;
+  let directed = 0;
+  for (const { light, color, ground, much, from } of of.lamps) {
+    const sky = light instanceof HemisphereLight, to = sky ? null : directed++ === 0 ? THERE.rim : THERE.key;
+    light.color.setHex(!there ? color : to === null ? THERE.sky[0] : to[0]);
+    if (sky) light.groundColor.setHex(there ? THERE.sky[1] : ground);
+    light.intensity = !there ? much : to === null ? THERE.sky[2] : to[1];
+    light.position.fromArray(there && to !== null ? [...to[2]] : [...from]);
+  }
 }
 /** Where he stands on the stage, as he was drawn last. */
 let standsAt: Matrix4 | null = null;
@@ -192,6 +237,7 @@ export function Theatre(props: StageProps) {
   heroTall = 5 * (props.scene.figures.find((f) => f.id === "hero")?.height ?? 0) * 0.92 / props.scene.rect.h || heroTall;
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
+  if (!props.scene.figures.some((f) => f.id === RUTH_FIGURE)) hatchIs(0);
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.

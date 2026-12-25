@@ -5,7 +5,7 @@ import type {
   CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RelicId, RunState, StatusId, Subject, UnitRef,
 } from "../../../packages/core/src/index.ts";
 import {
-  addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
+  LAST_STOP, addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
   loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -269,10 +269,10 @@ function answer(es: EncSim, s: Fight): void {
   fireHook(es, { on: "mech", id: WICK, ev: next.ev, ...(subject === undefined ? {} : { subject }) }, (by) => by.src !== "habit" || habits.indexOf(by.card) < next.seen);
 }
 
-function catches(es: EncSim, s: Fight, n: number): void {
+function catches(es: EncSim, s: Fight, n: number, says: string): void {
   for (let k = 0; k < n; k++) {
     s.caught += 1;
-    emitMech(es, WICK, "catch", s.caught, () => "You come to 1 energy.");
+    emitMech(es, WICK, "catch", s.caught, () => says);
     later(es, s, { ev: "catch", n: s.caught });
   }
 }
@@ -321,7 +321,7 @@ const marksOn = (es: EncSim, unit: UnitRef): (readonly [StatusId, number])[] => 
 const foes = (es: EncSim): EnemyUid[] => es.enc.enemies.map((e) => e.uid);
 
 const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
-  catch: (es, s, n) => catches(es, s, n),
+  catch: (es, s, n) => catches(es, s, n, "It counts as coming to 1 energy."),
   spend(es, s, n) {
     const spent = s.play.spent = Math.max(0, es.enc.player.energy - n);
     if (spent > 0) emitMech(es, WICK, "spent", spent, () => `Spent ${spent} energy.`);
@@ -559,6 +559,8 @@ function missing(es: EncSim, s: Fight): Readonly<Record<number, number>> {
   return sum;
 }
 
+/** Between two fights: whether there is none to come. */
+const isOver = (game: Game, run: RunState): boolean => run.hp <= 0 || (run.act === game.content.acts.at(-1)!.act && run.map?.stops.find((s) => s.id === run.map!.at)?.kind === LAST_STOP);
 /** Whether this is the last fight of all, after which no lantern counts. */
 const endsRun = (es: EncSim): boolean => atBeacon(es) && beaconGives(es) === 0 && es.run.act === es.game.content.acts.at(-1)!.act;
 
@@ -652,12 +654,17 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (pays > 0) gainGold(es, -pays);
       if (gave > 0) raiseMostHealth(es, gave);
       if (heals > 0) healRun(es, heals);
+      // What the light does was first told as the next fight began (2026-12-25).
+      const says = endsRun(es) || last === "dark" || last === null ? null : last === "out" ? "Your lantern goes out." : last === "given" ? "The beacon takes your lights. One stays lit." : `Your lantern ${lit === 1 ? "is lit" : `has ${lit} lights`}: ${flameOf(lit, es.game)} Flame for you as the next fight starts.`;
+      if (says !== null) emitMech(es, WICK, "after", lit, () => says);
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       // What the lantern keeps that no fight changes stays (a stranger's run lost its `money`, 2026-12-23); what the last fight's end gave does not.
       const { gave: _gave, healed: _healed, ...stays } = run;
       return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, lightIsTaken(es.game) ? CARRIED : 0) };
     },
-    carried(game, run, fight) {
+    carried(game, run, fight, all) {
+      // Of a run that is over it said what the lantern gives in the next fight (2026-12-25).
+      if (fight === undefined && all !== undefined && isOver(game, all)) return null;
       const lit = fight?.s?.lit ?? run.lit;
       const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: ${flameOf(lit, game)} Flame for you in the next fight`;
       const ahead = carriedWords(run, fight === undefined ? null : atBeacon(fight.es) ? "beacon" : "before", game);
@@ -825,7 +832,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (after === 0) later(es, s, { ev: "empty" });
       if (!countsAsOne(es, after)) return;
       if (es.enc.piles.resolving !== null) s.play.landed = true;
-      catches(es, s, 1);
+      catches(es, s, 1, after === 1 ? "You come to 1 energy." : `You come to ${after} energy, and it counts as 1.`);
     },
     cardExhausted(es, s, card) {
       s.burning.push(card);

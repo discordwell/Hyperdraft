@@ -105,6 +105,7 @@ export type WorkWatch = {
   readonly weighs: NonNullable<WorkPort["weighs"]>;
   readonly guardHits: NonNullable<WorkPort["guardHits"]>;
   readonly hitting: (card: number, foe: number, deal: () => void, piece?: number) => void;
+  readonly strikes: NonNullable<WorkPort["strikes"]>;
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
   readonly pairs: NonNullable<WorkPort["pairs"]>;
@@ -178,7 +179,7 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
-    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs, blockGives: watch.blockGives, weighs: watch.weighs, guardHits: watch.guardHits }),
+    ...(watch === null ? {} : { strikes: watch.strikes, lifts: watch.lifts, pairs: watch.pairs, blockGives: watch.blockGives, weighs: watch.weighs, guardHits: watch.guardHits }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));

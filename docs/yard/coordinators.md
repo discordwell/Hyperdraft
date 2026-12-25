@@ -828,5 +828,5 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   `lookback` ([shell/looking-back.md](shell/looking-back.md)). (4) **The hand, every list of cards, the four signs at the top right, and TEXT in Settings** are the shell's
   ([shell/pages.md](shell/pages.md)). (5) **The wiki is drawn from one file**, `games/<id>/wiki/entries.ts`, and stands over the page he is on ([shell/wiki.md](shell/wiki.md),
   [shell/wiki-entries.md](shell/wiki-entries.md)). (6) **New today:** a game that reads pixels back from a canvas holds the whole page still on a machine with a graphics card, which none of ours has.
-  `getContext("2d", { willReadFrequently: true })` where that canvas is made is the cure ([shell/pages.md](shell/pages.md), "What holds a page still"). (7) **The tests of the shell, the wiki, the harness, the
+  `getContext("2d", { willReadFrequently: true })` where that canvas is made is the cure, but for one painted from a WebGL stage ([shell/pages.md](shell/pages.md), "What holds a page still"). (7) **The tests of the shell, the wiki, the harness, the
   tools and the loops are cleaned** by [TESTS.md](TESTS.md): a third of the tests, two fifths of the lines, and what each is kept for stands in the `KEEP.md` beside them.

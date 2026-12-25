@@ -29,9 +29,9 @@ describe("what is laid into a build", () => {
   it("imports only what comes with it or what every build has", () => {
     const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
     const stray = (f: string, sure: (from: string) => boolean): string[] =>
-      [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
-    // A kit file reaches the build's own sim by ../src/ and looks first; a mend lies in that sim's folder.
-    expect(KIT.flatMap((f) => stray(f, (x) => /^\.\.\/src\/[\w-]+\.ts$/.test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
+      [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x === "@yard/protocol" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
+    // A kit file reaches the build's own sim by ../src/, one in a folder by ../../src/, and looks first; a mend lies in that sim's folder.
+    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
     expect(MENDS.slice(1).flatMap((f) => stray(f, (x) => [...MENDS, ...everyBuild].includes(x.replace("./", ""))))).toEqual([]);
   });
 
@@ -46,6 +46,8 @@ describe("what is laid into a build", () => {
       "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
       "trial-draft.ts": ["LAST_STOP", "bossCase", "bossesOf", "createCard", "kindPools", "mapRulesOf", "seed"],
       "deck-trials.ts": ["createCard", "step"],
+      // Loaded only where a player looks ahead. Every build hosted on 2026-12-25 has them; that is read off the build named on play-build.ts.
+      "doors/core.ts": ["actionDef", "actionKey", "actionText", "blowsToCome", "cardUid", "caseDef", "clearLine", "createLog", "dealBeside", "effectiveAction", "encSim", "endTurn", "enemyUid", "finishEndedEncounters", "hash32", "intentHidden", "isLastAct", "legalActions", "mechFoeMove", "mechFoeTraits", "newRun", "opensWithOf", "passRowScenes", "payloadsOf", "redrawPiles", "rngKeys", "rollBelow", "seed", "settle", "shuffled", "step", "stepKey", "uncompared"],
       "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
       "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
     };
@@ -62,11 +64,14 @@ describe("what is laid into a build", () => {
 // 2026-12-22: every hosted build's own search dropped plays as seen that were not, so each is mended as it is laid.
 /** The commit before the search's keys were put right, where this copy of the tree has it. */
 const THAT_MORNING = "d44889fc65^";
+/** And the one before a death a turn on was priced later than a death now, for the file that looks one turn on. */
+const BOTH_DEATHS_ALIKE = "c1d257baf4^";
 it.skipIf(spawnSync("git", ["cat-file", "-e", `${THAT_MORNING}:yard`], { cwd: SRC }).status !== 0)("a build of that morning is mended whole, twice the same, and one that is written otherwise is refused and left as it was", () => {
   const src = join(testDir("yard-mend-"), "packages/sim/src");
   mkdirSync(src, { recursive: true });
   const all = (): Record<string, string> => Object.fromEntries(readdirSync(src).map((f) => [f, readFileSync(join(src, f), "utf8")]));
   for (const f of ["model.ts", "eval.ts", "bots.ts", "turn-search.ts"]) writeFileSync(join(src, f), execFileSync("git", ["show", `${THAT_MORNING}:yard/packages/sim/src/${f}`], { cwd: SRC, encoding: "utf8" }));
+  writeFileSync(join(src, "next-turn.ts"), execFileSync("git", ["show", `${BOTH_DEATHS_ALIKE}:yard/packages/sim/src/next-turn.ts`], { cwd: SRC, encoding: "utf8" }));
   const yard = join(src, "../../..");
   const its = all();
   writeFileSync(join(src, "eval.ts"), "another build's\n");
@@ -75,7 +80,7 @@ it.skipIf(spawnSync("git", ["cat-file", "-e", `${THAT_MORNING}:yard`], { cwd: SR
   writeFileSync(join(src, "eval.ts"), its["eval.ts"]!);
   expect(mendBuild(yard)).toEqual({ clock: true });
   const mended = all();
-  for (const [f, call] of [["model.ts", "restKey(es, true)"], ["eval.ts", "aboveTheLoss("], ["eval.ts", "timeCost("], ["turn-search.ts", "clocked("]] as const) expect([f, its[f]!.includes(call), mended[f]!.includes(call)]).toEqual([f, false, true]);
+  for (const [f, call] of [["model.ts", "restKey(es, true)"], ["eval.ts", "aboveTheLoss("], ["eval.ts", "timeCost("], ["turn-search.ts", "clocked("], ["next-turn.ts", "const sooner"]] as const) expect([f, its[f]!.includes(call), mended[f]!.includes(call)]).toEqual([f, false, true]);
   mendBuild(yard);
   expect(all()).toEqual(mended);
 });

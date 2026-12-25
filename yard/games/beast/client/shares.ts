@@ -1,6 +1,5 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FigureSize, LayoutInput, Stand } from "./table.tsx";
-import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
 // How a row's room is shared among its figures: pure, read by the desk's layout (table.tsx) and the phone's
@@ -57,34 +56,34 @@ export function closesUp(past: (by: number) => number): number {
   return by;
 }
 
-/** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
-const placed = (i: LayoutInput, place: "front" | "back" | "door"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
+/** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, SCP-3125 alone. */
+const placed = (i: LayoutInput, place: "front" | "back"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
 
 /**
  * How much of the room's side the row of the things he fights has, and how many stand in it at the most, so the floor
- * under them never moves while the fight goes on: five spiders come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
- * its terminal; its part, the open door and the Doorman Unlocked have the row to themselves and whom he lets in, all fight
+ * under them never moves while the fight goes on: five limbs come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
+ * its terminal; SCP-3125 and the Doorman Unlocked have the row to themselves and whom he lets in, all fight
  * long (2026-12-23: with one let in, his first cell went from the side to the middle); every other room's row is its whole roster.
  */
 export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "part" | "alone" | null } {
   const alone = (uid: number) => i.sizes.get(uid)?.place === "alone";
   const front = placed(i, "front") !== undefined;
-  // SCP-3125's part, in its room: Ruth's desk stands there already (table.tsx `DESK`), and the floor is where it is for the spiders.
+  // SCP-3125's part, in its room: Ruth's desk stands there already (table.tsx `DESK`), and the floor is where it is for the limbs.
   if (front && i.roster.some((uid) => alone(uid) && i.stands.get(uid) !== "shut")) return { share: 0.8, most: 5, last: "part" };
   if (front || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
-  if (placed(i, "door") !== undefined || i.roster.some(alone)) return { share: 1, most: 1, last: "alone" };
+  if (i.roster.some(alone)) return { share: 1, most: 1, last: "alone" };
   return { share: 1, most: i.roster.length, last: null };
 }
 
-/** The back rank of the spiders: how tall it is drawn, of the front one, and how far up the floor it stands, in the front one's heights. */
+/** The back rank of the limbs: how tall it is drawn, of the front one, and how far up the floor it stands, in the front one's heights. */
 const BACK_RANK = { tall: 0.84, lift: 0.3 } as const;
 /** How many places' floor one in front takes: what is left between two of them shows who stands behind. */
 const FRONT_WIDE = 1.6;
-/** A spider's place: whether it is in the back rank, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
+/** A limb's place: whether it is in the back rank, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
 export type Place = { readonly back: boolean; readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
 
 /**
- * The spiders of SCP-3125's room close in on him together, for every one of them that is loose hits (2026-12-24): in two
+ * The limbs of SCP-3125 close in on him together, for every one of them that is loose hits (2026-12-24): in two
  * ranks, the first, third and fifth to come in front, the second and fourth a step behind in the gaps, so that five of
  * them stand twice as large as they would side by side. In the order they came, from the left, as the cards say it ("on
  * its right"). Each keeps its place all fight, whoever else goes into the cage.
@@ -104,7 +103,7 @@ export function inRanks(i: LayoutInput, row: readonly number[], o: { readonly fr
   }));
 }
 
-/** The spiders in the order they came, those shut away by now among them, so nobody's place is another's later: all that came after Ruth's desk but the star. */
+/** The limbs in the order they came, those shut away by now among them, so nobody's place is another's later: all that came after Ruth's desk but the star. */
 const comers = (i: LayoutInput): readonly number[] => {
   const desk = placed(i, "front"), star = placed(i, "back");
   return desk === undefined ? [] : i.roster.slice(i.roster.indexOf(desk) + 1).filter((uid) => uid !== star);
@@ -131,17 +130,14 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
     spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
   };
   const { last } = rowRoom(i);
-  const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
   // It stands between the cage and the Doorman, who has the row from there on.
   const furnace: Rect | null = i.furnace !== true ? null : { x: Math.round(left), y: Math.round(ground - heroH), w: Math.round(heroH * FURNACE_WIDE), h: Math.round(heroH) };
-  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door, furnace };
+  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, furnace, gapAt: undefined };
   const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
-  const opened = placed(i, "door");
-  if (opened !== undefined && door !== null) place(opened, door.feet.x, door.feet.y, door.height);
-  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && uid !== opened && i.stands.get(uid) !== "shut");
-  // The spiders' room is kept from the first one on (a tap for each on a phone), so the desk and the star stand still.
+  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
+  // The limbs' room is kept from the first one on (a tap for each on a phone), so the desk and the star stand still.
   const stood = script ? Math.max(places(i), row.length) : row.length;
   const tear = portal === undefined ? 0 : tap;
   // Share the spare width with the tear on phones, keeping it taller than the seated figure.
@@ -179,7 +175,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const from = furnace === null ? left : furnace.x + furnace.w + gap;
   // The part is as tall as the room, so it stands beside the cells and not under them.
   const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
-  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door, furnace };
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && !short ? back + h * .02 : top, furnace, gapAt: !script || part ? undefined : portal === undefined ? { x: tap ? edge - 32 : left + STAR_AT * w, y: top } : spots.get(portal)!.intent };
 }
 
 /**

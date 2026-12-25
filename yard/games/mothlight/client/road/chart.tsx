@@ -10,6 +10,7 @@ import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ownStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { setsOff } from "../../../../packages/shell/src/ui/under-way.ts";
 import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
@@ -149,8 +150,8 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
   const lit = onLit !== undefined;
   useEffect(() => {
     if (onLit === undefined) return;
-    const t = setTimeout(onLit, moving ? SWEEP_MS : 700);
-    return () => clearTimeout(t);
+    const t = setTimeout(onLit, moving ? SWEEP_MS : 700), done = setsOff();
+    return () => { clearTimeout(t); done(); };
   }, [lit]);
 }
 

@@ -34,14 +34,14 @@ const BOX = { x: 0, y: 0, w: 220, h: 60 };
 
 /** A thing of the pack alone in a room, as the page is given it. */
 function alone(d: Pick<EnemyDef, "id">) {
-  const { s } = foeFight([{ key: keyOf(d.id) }]);
+  const { s } = foeFight([{ key: d.id }]);
   const o = engine.observe(s) as BeastObs;
   return { enemy: encounterOf(o)!.enemies[0]!, thing: o.turn!.cage.things[0] };
 }
 
 const doorman = Object.values(game.content.enemies).find((d) => d.name === "The Doorman Unlocked")!;
 const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, title: id, n, tip: `${id} says this.` });
-/** The Doorman late in his fight: his keys and doors, what his bag check and two bursts gave him, and three marks of the player's cards. */
+/** The Doorman late in his fight: the doors in his coat and behind it, what his bag check and two bursts gave him, and three marks of the player's cards. */
 function lateDoorman() {
   const { enemy, thing } = alone(doorman);
   const mark = (id: keyof typeof MARK_GLYPH, n: number) => ({ id, name: id, n, tip: `${id} says this.` });
@@ -74,7 +74,10 @@ describe("a thing's plate", () => {
   });
 
   it("leaves out a mark his figure wears", () => {
-    expect(desk({ onBody: wornBy({ inCage: false }, { in3D: true }) })).toEqual({ shown: ["deck", "cornered", "creeped"], folded: ["jittery", "spooked", "doors"], more: "3" });
+    const { thing, enemy } = lateDoorman(), netted = { ...thing, marks: [{ id: "net", name: "In the net", n: 1, tip: "It holds Duck." }, ...thing.marks] } as CageThing;
+    const signs = (x: ReturnType<typeof desk>) => [...x.shown, ...x.folded];
+    expect(signs(desk({ thing: netted, enemy }))).toContain("net");
+    expect(signs(desk({ thing: netted, enemy, onBody: wornBy({ inCage: false }) }))).not.toContain("net");
   });
 
   it("brings the sign the held card changes out of the fold, and folds none for it", () => {

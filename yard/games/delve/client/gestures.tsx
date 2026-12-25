@@ -3,7 +3,8 @@
 // test. The gesture table:
 //
 //   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
-//   lift   a click on the laid card                          (its button carries the lift's key)
+//   lift   a drag of the laid card off the course, to the hand (a mouse's click takes it up, to go along: carried.ts; a
+//                                                             finger's tap and a key's press on it lift it too)
 //   move   a drag of the laid card, or of the hand card, onto the block it is put on, where laid cards make room for it
 //                                                            (rearrange.ts; a laid card dragged off the course is a lift)
 //   work   a click on Work, at the course's far end          (the E key too, fight.tsx `fightKeys`; its keycap shows in
@@ -30,10 +31,13 @@ import { CONTROL, DROP, ZONE } from "./shape.tsx";
 import { FREE } from "./views.tsx";
 
 /** A laid card's selector: the card on its first block. */
-export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
+const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
-export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+
+/** The band under the course that the hand lies on (fight.tsx `HandBand`): a laid card let go there is in the hand again. */
+const HAND_BAND = '[data-region="band"]';
 
 /** The card that stands for `uid` in a list of the deck: the first of those just like it (listed.tsx `eachOnce`). */
 const firstAlike = (uid: number, o: DelveObs): number => Math.min(...(eachOnce(o.inner.run.deck, o.inner).find((k) => k.uids.includes(uid))?.uids ?? [uid]));
@@ -80,7 +84,9 @@ export const gestures: Gestures<Shape> = (l, o) => {
       if (costs(l, o)) return { kind: "click", at: sel.action(l.key), via: [sel.goods(l.key)] };
       return { kind: "click", at: sel.action(l.key) };
     }
-    case "lift":
-      return { kind: "click", at: sel.action(l.key) };
+    case "lift": {
+      const from = o.row.find((x) => x.uid === a.card);
+      return from === undefined ? { kind: "click", at: sel.action(l.key) } : { kind: "drag", from: laidCard(a.card, from.at), to: HAND_BAND };
+    }
   }
 };

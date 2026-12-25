@@ -1,8 +1,8 @@
 // The phone form's measures (the YARD kit, last-train-phone, 2026-12-19; DESIGN 1.1, 1.2): the box a phone gives the
 // game is the viewport at scale 1, held sideways, the shell's phone range (layout/screens.ts `FORMS.phone`: 712 by 300
 // to 932 by 430; a phone's Chrome under its toolbar is about 300 tall), so a design pixel is a CSS pixel. Every page's
-// phone arrangement (fight.tsx, pages.tsx in this folder) is built from these numbers and these helpers, and the tests
-// (test/phone-layout.test.tsx) hold every rectangle to them. Pure: no React, no DOM.
+// phone arrangement (fight.tsx, pages.tsx in this folder) is built from these numbers and these helpers, and
+// test/reach.test.tsx holds every control to the least a finger needs. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FORMS } from "../../../../packages/shell/src/layout/screens.ts";
@@ -19,13 +19,6 @@ export const PHONE_SIZES: readonly Size[] = [
   { w: 800, h: 360 },
   { w: 750, h: 340 },
 ];
-
-/** A grid over the phone's range, its corners and the named sizes among it: what the layout tests walk. */
-export const PHONE_GRID: readonly Size[] = (() => {
-  const out: Size[] = [];
-  for (const w of [712, 750, 800, 844, 880, 932]) for (const h of [300, 330, 360, 390, 430]) out.push({ w, h });
-  return out;
-})();
 
 /** The least side of anything a finger presses (DESIGN 1.1: 44 CSS px). */
 export const TAP = PHONE.tap;
@@ -47,12 +40,8 @@ export const lerp = (a: number, b: number, f: number): number => a + (b - a) * f
 /** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by height. */
 export const phoneFy = (s: Size): number => clamp01((s.h - PHONE_NARROW.h) / (PHONE_WIDE.h - PHONE_NARROW.h));
 
-/** A box wholly inside a `w` by `h` box. */
-export const inside = (r: Rect, s: Size): boolean => r.x >= -0.001 && r.y >= -0.001 && r.x + r.w <= s.w + 0.001 && r.y + r.h <= s.h + 0.001;
 /** Two boxes that share any area (edges touching do not). */
 export const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.001 && b.x < a.x + a.w - 0.001 && a.y < b.y + b.h - 0.001 && b.y < a.y + a.h - 0.001;
-/** A box's smaller side. */
-export const least = (r: Rect): number => Math.min(r.w, r.h);
 /** A box grown to a finger's size on each side where it is smaller, about its middle (theme/css.ts `pressRoom`). */
 export const pressed = (r: Rect, at: number = TAP): Rect => {
   const w = Math.max(at, r.w);

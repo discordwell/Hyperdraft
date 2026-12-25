@@ -36,17 +36,17 @@ import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shap
 import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, scaleNumber, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
-export const PRESS_TAG = "press";
+const PRESS_TAG = "press";
 /** A frame's tag that says a night asleep just mended `n` health (`rested:<n>`): the rest's page, as the step to it opens it. */
-export const RESTED_TAG = "rested";
+const RESTED_TAG = "rested";
 /** A frame's tag that opens one of the bunk's lists (`night:sit`, `night:burn`), as a press on its choice does. */
 export const NIGHT_TAG = "night";
 /** A frame's tag that opens the deck at the trader's to take a card out, as a press on the take-out tile does. */
 export const REMOVING_TAG = "removing";
 /** G2: a frame's tag that opens a card's peek (`peek:<uid>`, the uid the page draws the card under), as a right-click does. */
-export const PEEK_TAG = "peek";
+const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
-export const CREDITS_TAG = "credits";
+const CREDITS_TAG = "credits";
 
 /** The fight `FRAME.piece` shows as it opens, under its room's name and with nothing said (content/told.ts). */
 export const PIECE: CaseId = fightId(4);
@@ -179,7 +179,7 @@ export const facts: FactsTable<Shape> = {
  * (2026-12-12): the seed found again with that hand and those wolves, since the run opens on the choice (1000292 dealt
  * two Braces and one Pick).
  */
-export const RUN_SEED = 1000009;
+const RUN_SEED = 1000009;
 
 /**
  * The seed of every fight a moment enters (`enter`), and of the mechanic's first worked example (synthesis 9.1, run on a
@@ -326,7 +326,7 @@ const FOUGHT = 2;
 
 /**
  * A walk's fight fought out with Wren's health raised, as `fill` is no player, and past its first turns every foe at its
- * last point of health: no foe's strength ends a walk, and none makes it long (2026-12-22; client/test/deep-run.ts, the same).
+ * last point of health: no foe's strength ends a walk, and none makes it long (2026-12-22).
  */
 function walkOut(s: S, turns: number): S {
   for (let i = 0; i < turns && inFight(s); i++) s = press(fill(i < FOUGHT ? withHealth(s, TOUGH) : worn(withHealth(s, TOUGH))), KEY.work);
@@ -424,7 +424,7 @@ function enter(c: CaseDef, setup: Setup): S {
 }
 
 /** A run on Hard lost in Act 3: its first fight there, worked with nothing laid until Wren falls. */
-export function lostInAct3(variant: string | null = null): S {
+function lostInAct3(variant: string | null = null): S {
   let s = enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant, difficulty: "hard" });
   for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
   if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell in Act 3");

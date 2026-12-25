@@ -2,7 +2,7 @@
 // it is who one plays. 2026-12-23, as asked: her meadow at night, seen as the fights and the title are; her house on its hill;
 // the wolf comes into the light of her lamp, and behind him, half in the dark, one of the King's miners, for somebody sends
 // them. Light draws it: dark where no lamp reaches, warm where one does, and nothing has an outline. No words: the shelf writes
-// the title. It is read on a tile 320 wide. The file is this picture: test/cover.test.tsx writes it.
+// the title. It is read on a tile 320 wide. The file is this picture: test/write-cover.ts writes it.
 
 import { GROUND, INK as I, ramp, tinted, tone } from "../skin.tsx";
 import { modelOf } from "./cast.ts";

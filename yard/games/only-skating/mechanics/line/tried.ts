@@ -69,7 +69,7 @@ const saysBlock = (clauses: readonly Clause[], effect: readonly { readonly op: s
 
 /** A card of her hand played on a copy: what that comes to; how many times over the place counts each of the times it then lies in the line, none for one that lies there for nothing; and what the place says of one it counts otherwise than once. */
 export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; readonly says: string | null };
-/** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net of the place's takes for it, which its stamp says. */
+/** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net or the prices of the place take for it, which its stamp says. */
 export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number, netted: number): Played {
   const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0 };
   let copy = es;

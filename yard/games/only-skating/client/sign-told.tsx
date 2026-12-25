@@ -5,11 +5,12 @@
 // tutorial Scuff speaks, and names stand under the signs (named.tsx).
 // Regression (somebody's first won run, 2026-12-24): Grip was understood at the second boss of the first act.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { BillPart } from "./bill.ts";
 import { fallLine, partLine } from "./bill-words.ts";
+import { useLiesOnChalk } from "./chalked.ts";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
@@ -67,9 +68,11 @@ export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: 
     return () => over.abort();
     // Which sign it is says all of what is listened for.
   }, [now]);
+  const el = useRef<HTMLSpanElement>(null);
+  useLiesOnChalk("told", el);
   if (now === null) return null;
   return (
-    <span data-sign-told={now} role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+    <span ref={el} data-sign-told={now} role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
       <span style={{ flex: "none", display: "inline-flex", flexDirection: "column", alignItems: "center", padding: u(3), background: COSTS.ink, color: COSTS.bone, fontFamily: "var(--font-display)", fontSize: u(z.sign * 0.8), lineHeight: 1 }}>
         <Glyph name={SIGN[now]} style={{ width: u(z.sign), height: u(z.sign) }} />
         {now === "falls" && 0}

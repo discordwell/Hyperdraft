@@ -29,7 +29,7 @@ The strongest test player, with the same ships against each end of an act (17 in
 
 In act 1 both new ones are kind to torpedoes and only The Carrier is not. The next one there should ask something of them.
 
-**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most. First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
+**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most. (On Hard his front goes two spaces a turn and has Grapples, since 25 December 2026: `RULE.front` in `halves.mjs` and `hard` in `../captains.mjs`.) First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
 
 ## Which place does what
 
@@ -65,7 +65,7 @@ Three things that cost time:
 3. His entry at the end of his act in `../captains.mjs` (nobody is put before another), with `stays: 1`, `last`, `end`, and his hull in `../tuning.mjs`. Nothing else has to know him: the draw, the map, the wiki and `?trial&start=<id>` read these tables. **An id is never renamed or removed**: a run somebody has begun has it in its chart.
 4. His ship in `../../her/act1.js` to `act3.js`, a way to go down in `../../her/last.js`, his mark in `LAST` of `../../board/marks.js`. A plain dark one will do at first.
 5. What is told: a sign in `../../board/icons.js` and `drawn.js`, whatever has to be drawn on the board, a hint in `../../../../wiki/hints.ts` that a count bears out.
-6. Tests in `ends.test.mjs`: that the rule does what it says, and that it was told the turn before.
+6. One line in `ends.test.mjs`: that the rule does what his box says. That it is told before it comes, `../test.mjs` sees by itself.
 
 The owner's words in `does` carry a dated comment. They change when the owner asks for it, or when what he does has changed.
 
@@ -73,7 +73,7 @@ The owner's words in `does` carry a dated comment. They change when the owner as
 
 From `play/`:
 
-- `node --test grid/shadow/ends/ends.test.mjs`, and `grid/shadow/foes.test.mjs`, `says.test.mjs`, `run/road.test.mjs`.
+- `node --test grid/shadow/ends/ends.test.mjs grid/shadow/test.mjs`, and `grid/shadow/says.test.mjs`, `run/road.test.mjs`. The second plays every captain there is with every card.
 - `node grid/board/build.mjs grid/shadow`, and look at him: whole, in the middle of what he does, and going down; at 1728 by 934 and at 844 by 390.
 
 From `yard/`:

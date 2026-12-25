@@ -45,10 +45,10 @@ export const END_TURN_LINE = "Cards you coupled this turn activate, then the foe
 
 /**
  * What a Highball does, in the same order: `passes`, the passes it makes, and the `drag` it clears, told while there is some. Regression (a player's run, 2026-12-23): it said
- * one more pass with Till the Cows Come Home coupled, which makes it two.
+ * one more pass with Till the Cows Come Home coupled, which makes it two. `first`: who moves before it; `others`: whether anybody else stands there.
  */
-export const highballLine = (passes: number, drag: number, first: readonly string[] = []): string =>
-  `${firstLine(first)}Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before ${first.length === 0 ? "the foes act" : "any other foe acts"}${drag > 0 ? ", and your Drag is gone" : ""}.`;
+export const highballLine = (passes: number, drag: number, first: readonly string[] = [], others = true): string =>
+  `${firstLine(first)}${first.length > 0 && !others ? "Then your" : "Your"} whole train activates ${passes === 1 ? "once" : often(passes)} more${first.length === 0 ? ", before the foes act" : others ? ", before any other foe acts" : ""}${drag > 0 ? ", and your Drag is gone" : ""}.`;
 
 /**
  * Who moves before the pull does anything, in a sentence of its own ahead of what the pull does. Regression (a look,
@@ -91,7 +91,7 @@ export const givesLine = (gives: readonly { readonly glyph: string; readonly n: 
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
 export const fellsLine = (fells: readonly Fell[], wins = false): string =>
-  ([["before", "before it acts", "before they act"], ["after", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
+  ([["before", "before it acts", "before they act"], ["after", "after it acts", "after they act"], ["then", "and fights on", "and fight on"], ["next", "and another takes its place", "and others take their places"]] as const)
     .flatMap(([how, one, all]) => {
       const n = fells.filter((x) => x === how).length;
       return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];

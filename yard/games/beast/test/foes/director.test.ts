@@ -1,4 +1,4 @@
-// O-5 (mechanics/cage/foes/director.ts): only a move of hers that gets past his Block makes her next ones harder.
+// O5 (mechanics/cage/foes/director.ts): only a move of hers that gets past his Block makes her next ones harder.
 
 import { describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
@@ -11,11 +11,11 @@ import type { Entry } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, moveOf, playIn } from "../helpers/foe-fight.ts";
 
-/** O-5 on the move named, his hand and pile so many Ducks (5 Block each). */
+/** O5 on the move named, his hand and pile so many Ducks (5 Block each). */
 const facing = (move: string, hand: readonly Entry[] = []): FoeFight => foeFight([{ key: "director", move }], hand);
 const signs = (t: ReturnType<typeof asShown>) => t.signs.map((s) => [s.kind, s.n]);
 
-describe("O-5", () => {
+describe("O5", () => {
   it("hits 2 harder after a move that got past his Block, and it is drawn before he ends the turn", () => {
     const turn = asShown(facing("Hold Him"));
     expect([turn.lost, signs(turn), moveOf(turn.after, 0)]).toEqual([9, [["harder", 2]], "Hold Him 11"]);

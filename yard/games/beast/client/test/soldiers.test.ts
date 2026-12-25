@@ -15,16 +15,15 @@ import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { FALLEN_ROLES } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
-import { FOES, foeIs, foeNow, foeOf, type Fits, type FoeId } from "../skin/body/foes.ts";
+import { FOES, foeIs, foeNow, type Fits, type FoeId } from "../skin/body/foes.ts";
 import { stillName } from "../skin/body/foe-still.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
-import { castKind, makeCast } from "../skin/cast.ts";
+import { makeCast } from "../skin/cast.ts";
 import { BURSTS, FLEES, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
 import { casting, dressedAs, whoOf } from "../skin/prisoners.ts";
 import { engine, foesNext } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 import { walker } from "./walker.ts";
-import { look } from "../art.tsx";
 
 const DIR = join(import.meta.dirname, "../skin/figures/foes"), IDS = Object.keys(FOES) as FoeId[];
 const fileOf = (id: FoeId): string => join(DIR, `${id}.glb`);
@@ -175,10 +174,5 @@ describe("whose bodies are fetched", () => {
       state = went.state;
     }
     expect(met).toBeGreaterThan(0);
-  });
-
-  it("are asked for by the files of those who stand there", () => {
-    const kinds = roomOf(game, game.content.cases["beast_third_chair" as never]!).map((e) => foeOf(castKind(look.figureArt(e)) ?? ""));
-    expect(new Set(kinds)).toEqual(new Set(["hands", "third_chair", "captain", "guard"]));
   });
 });

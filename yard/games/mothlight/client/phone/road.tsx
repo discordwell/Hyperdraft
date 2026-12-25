@@ -295,8 +295,8 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
   const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
   const shade = `linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`;
-  // The name stands in the sky left of whoever bears it, or, on the sea itself, where its plate stood in the fight.
-  const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
+  // The name stands in the sky left of whoever bears it and of the four signs, or, on the sea itself, where its plate stood in the fight.
+  const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "max(19%, calc(var(--corner-w, 0px) + 14px))", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
     <Shore
       box={box}

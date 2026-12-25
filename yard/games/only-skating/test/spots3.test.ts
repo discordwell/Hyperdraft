@@ -9,7 +9,8 @@ import { STARTER } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { bailiffsStanding, debtsOwed } from "../mechanics/state.ts";
 import type { DebtRun, Kind, SpotDone } from "../mechanics/types.ts";
-import { LINE_EV } from "../mechanics/types.ts";
+import { KINDS, LINE_EV } from "../mechanics/types.ts";
+import { spotKeys, spotSign } from "../mechanics/line/spots.ts";
 import { debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { fight } from "../content/keys.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -31,8 +32,8 @@ const spins = (n: number): (readonly [number, Kind])[] => Array.from({ length: n
 
 // The page foretells what happens: the tricks said to stay are there next turn, and take what is said. (What LAND shows it takes
 // is asked of every place at once, client/test/seal.test.tsx.)
-it("Attendants: the tricks she doesn't play are in her hand next turn, and take what RIDE ON says: nothing on the first, then more for more", () => {
-  const tricks = ["kickflip", "three_sixty", "five_o"] as const, plain = Array.from({ length: 6 }, () => "ollie" as const), dealt = unhurt(spotFight("a3-first-brooms", {}, [...tricks, ...plain, ...plain]));
+it("Attendants, on Regular: the tricks she doesn't play are in her hand next turn, and take what RIDE ON says: nothing on the first, then more for more", () => {
+  const tricks = ["kickflip", "three_sixty", "five_o"] as const, plain = Array.from({ length: 6 }, () => "ollie" as const), dealt = unhurt(spotFight("a3-first-brooms", { difficulty: "regular" }, [...tricks, ...plain, ...plain]));
   const hand = (s: GameState): number[] => read(game, s).enc.piles.hand.map((h) => h.uid as number);
   const takes = (n: number, turn: number): number => {
     const s = edit(game, plantHand(game, dealt, [...tricks.slice(0, n), "ollie"]), (es) => {
@@ -46,6 +47,36 @@ it("Attendants: the tricks she doesn't play are in her hand next turn, and take 
   };
   const [first, none, one, three] = [takes(3, 1), takes(0, 2), takes(1, 2), takes(3, 2)];
   expect([first, none, one > none, three > one]).toEqual([0, 0, true, true]);
+});
+
+// The card says before the press what it takes, all its kinds in one sum, and that is what it takes: past her Block, once for
+// each kind in a turn, and again in the next.
+describe("a price tag", () => {
+  const ONE = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" } as const, hand = [...Object.values(ONE), "smith", "nosebone", "ollie"] as const;
+  const tagOf = (key: string, hard: boolean) => spotSign(key, hard)!.figure.priced, tagged = spotKeys().filter((k) => tagOf(k, true) !== undefined);
+  const dealt = (key: string, difficulty: "hard" | "regular"): GameState => withBlock(plantHand(game, unhurt(spotFight(key, { difficulty }, [...hand, ...hand])), hand, 30), 500);
+  const says = (s: GameState, k: (typeof hand)[number]): number => viewOf(s).brings[String(inHand(game, s, k)[0])]?.priced?.costs ?? 0;
+  it("hangs in rooms of Act 3 on Hard, and nowhere on Regular", () => {
+    expect([tagged.length > 0, tagged.filter((k) => !k.startsWith("a3-")), spotKeys().filter((k) => tagOf(k, false) !== undefined)]).toEqual([true, [], []]);
+  });
+  for (const key of tagged)
+    it(`${key}: a card takes what it says, whatever lies before it`, () => {
+      const { own, costs } = tagOf(key, true)!, fresh = dealt(key, "hard"), said = new Set<number>();
+      for (const from of hand.keys()) {
+        let s = fresh;
+        for (const k of [...hand.slice(from), ...hand.slice(0, from)]) {
+          const takes = says(s, k), then = play(game, s, inHand(game, s, k)[0]!).state;
+          expect([k, s.run.hp - then.run.hp]).toEqual([k, takes]);
+          said.add(takes);
+          s = then;
+        }
+        // Every kind is up by now, and each has been paid for once.
+        expect([fresh.run.hp - s.run.hp, viewOf(s).spot.trick!.sign.priced!.due]).toEqual([(KINDS.length - 1) * costs, false]);
+        expect(viewOf(edit(game, s, (es) => void es.enc.turn++)).spot.trick!.sign.priced!.due, "the next turn").toBe(true);
+      }
+      expect([[...said].sort((a, b) => a - b), says(fresh, ONE[own]), says(fresh, "ollie")]).toEqual([[0, costs, 2 * costs], 0, 0]);
+      expect(hand.map((k) => says(dealt(key, "regular"), k))).toEqual(hand.map(() => 0));
+    });
 });
 
 describe("The Play", () => {
@@ -121,6 +152,9 @@ describe("what a room asks for a landing", () => {
   });
 });
 
+/** The health LAND says the place asks for a landing on this foe. */
+const asked = (s: GameState, foe: number): number => Number(/you lose (\d+) health/.exec(landing(s, foe).costs ?? "")?.[1] ?? 0);
+
 describe("Bad News", () => {
   const S = unhurt(spotFight("a3-blind"));
   const mask = standing(S).find((e) => e.enemy === "seer")!.uid;
@@ -135,7 +169,7 @@ describe("Bad News", () => {
     const [one] = uids(S) as [number];
     expect(viewOf(lineFor(S, 900)).lands.map((l) => l.foe)).not.toContain(mask);
     const alone = endTurn(game, lineFor(S, 900), `land:${one}`).state;
-    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 3 health for landing while he stands").toEqual([[mask], 236, hits(9) + 3]);
+    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and what LAND says it costs while he stands").toEqual([[mask], 236, hits(9) + asked(lineFor(S, 900), one)]);
     expect(viewOf(lineFor(alone, 900)).lands.map((l) => l.foe)).toEqual([mask]);
   });
   it("says on Ride on that he goes, where nothing of theirs gets through", () => {
@@ -363,7 +397,7 @@ describe("The Stairs of Old", () => {
     expect(landing(lineFor(s, 701), foe).landing.trick?.pays?.[0]?.pays).toBe("fix");
     expect(uids(S)).toHaveLength(2);
     const lost = (n: number): number => s.run.hp - endTurn(game, withBlock(lineFor(s, n), 50), `land:${foe}`).state.run.hp;
-    expect([lost(700), lost(701)], "6 health for a landing short of it, whatever Block she has").toEqual([6, 0]);
+    expect([lost(700), lost(701)], "for a landing short of it what LAND says, whatever Block she has").toEqual([asked(lineFor(s, 700), foe), 0]);
   });
   // Regression (2026-12-24, somebody's whole evening): the number to beat was one she had never seen. With Kicker what ran on
   // past the first of them was three times the landing, and that was what the run kept.

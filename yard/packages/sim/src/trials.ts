@@ -31,7 +31,10 @@ import type { T2Params } from "./turn-search.ts";
 
 export type TrialRole = "plain" | "hard" | "boss" | "ready";
 
-export type Trial = { readonly role: TrialRole; readonly caseId: CaseId };
+/** So many times the health and the blows of a fight as it stands in the game: for one that a player reckons from those it has met (shown.ts). */
+export type Bigger = { readonly health: number; readonly blows: number };
+
+export type Trial = { readonly role: TrialRole; readonly caseId: CaseId; readonly bigger?: Bigger };
 
 /** The trials of one act: the cases its route can still meet, its boss, and readiness for the acts after it. */
 export type TrialSet = {

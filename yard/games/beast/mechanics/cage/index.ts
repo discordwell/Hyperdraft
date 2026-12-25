@@ -9,7 +9,7 @@
 //
 // Members, as 13.1 has them: `atZero: "stays"`; `aimable` core's default (no thing at 0, which is every thing in the
 // cage) less a figure that stands aside (A4 r3: the front gate's door, terminal and portal, types.ts `ThingData.aside`);
-// `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
+// `init` an empty cage (The Tickle Monster's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
 // `written` from the case's enemies and waves; `run` the block (`close` on a win and on a loss, LN229: the fight's
 // cells to the block, prize money by the square of each cell's heads on a win); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut`, `call`, and A4's `open`
@@ -57,14 +57,14 @@ import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
 import { leavesAlone } from "./this-turn.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
-import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey } from "./gate.ts";
+import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateView, gateWrites, goesOn as onward, hangKey } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
 import { goesOn } from "./to-come.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName, walksNow } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -86,11 +86,11 @@ const stateIn = (es: EncSim): CageState | null => {
 /** The things the fight writes as it starts: those on the board, every written wave's, and the case's call list or, at the gate, its line. */
 function writtenOf(es: EncSim, waiting: readonly string[]): number {
   const c = caseHere(es);
-  // A4 r3: the front gate's chain writes his second form, SCP-3125's part and its five spiders from the start too
-  // (gate.ts), so `progress` never falls as they come in, walked away from or not.
-  const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
+  // A4 r3: the last fights write who comes in later from the start too (gate.ts), so `progress` never falls as they do.
+  const gate = gateWrites(es);
   const data = caseDataOf(es.game, es.enc.caseId);
-  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? 0 : (data.calls?.length ?? 0)) + gate;
+  const there = es.enc.enemies.filter((e) => thingDataOf(es.game, e.enemy)?.aside !== true).length;
+  return there + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? 0 : (data.calls?.length ?? 0)) + gate;
 }
 
 /**
@@ -274,11 +274,10 @@ function holds(es: EncSim, s: CageState | null): boolean {
 
 /**
  * What the end-turn control may end on now: `press`, and `hold` while the cage is short and holding leaves him alive
- * (2.6). At the open door of SCP-3125's room (A4 r3, gate.ts): `press`, which walks away, and `enter`.
+ * (2.6).
  */
 function menuOf(es: EncSim): readonly string[] {
   const s = stateIn(es);
-  if (atDoor(es, s)) return ["press", GATE_ENTER];
   return holds(es, s) ? ["press", "hold"] : ["press"];
 }
 
@@ -387,11 +386,13 @@ const payRate = (es: EncSim, card: CardUid): number | null => faceNow(es, card)?
  */
 export function asksAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): { readonly of: number; readonly price: number; readonly not: "kept" | "dear" | null } | null {
   const rate = payRate(es, card);
-  const th = rate === null ? undefined : wouldLand(es, s, card, enemy)[0];
+  const on = rate === null ? [] : wouldLand(es, s, card, enemy);
+  const th = on.find((x) => x.uid === (enemy as number)) ?? on[0];
   if (rate === null || th === undefined) return null;
   const { port } = dryPort(es);
   if (keptOut(s, port, th)) return { of: th.uid, price: walkPrice(th.left, rate), not: "kept" };
-  const price = walkPrice(th.left - frightOfAim(es, s, card, th), rate);
+  // Each it lands on is paid (SCP-3579): the price is for all of them.
+  const price = on.reduce((n, x) => n + (keptOut(s, port, x) ? 0 : walkPrice(x.left - frightOfAim(es, s, card, x), rate)), 0);
   return { of: th.uid, price, not: price > port.purse() ? "dear" : null };
 }
 
@@ -527,10 +528,10 @@ export const cage: Mechanic = {
     if (along.all.length > 0) s.cameAlong = along.all;
     if (along.free.length > 0) s.letIn = along.free;
     s.inCage.push(...along.caged);
-    // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
+    // A4 r3: the last fights (gate.ts).
     const gate = gateStart(es);
     if (gate !== undefined) s.gate = gate;
-    // A3 r1: the families' `init` (Creepy Doll, Toolbox, Old Boombox, The Tally Wall...), with the run's block.
+    // A3 r1: the families' `init` (Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall...), with the run's block.
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
@@ -547,14 +548,14 @@ export const cage: Mechanic = {
       const won = es.enc.outcome === "victory";
       if (s !== null && cageOf(s).foes !== undefined) foesClose(pointOf(es, cageOf(s)));
       unmake(es.run);
-      // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
+      // A3 r1: the families' `close` (The Money Cat), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
         const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (The Money Cat) says its own line (A3 r1's integrator, P-giveaway's report).
         if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
@@ -563,7 +564,7 @@ export const cage: Mechanic = {
         owed = step?.owed;
         if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
         if (more > 0) {
-          // Named by the trophy that paid, where one did; what no plain use paid is Donation Box's cards.
+          // Named by the trophy that paid, where one did; what no plain use paid is The Money Cat's cards.
           const plain = plainPays(es, cageOf(s!), trophiesOf(es));
           const by = new Set(plain.map((x) => x.trophy));
           if (more > plain.reduce((n, x) => n + x.n, 0)) by.add("donation_box");
@@ -590,8 +591,10 @@ export const cage: Mechanic = {
   // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
   hub: {
-    menu: (game, run, r, at) => stepHub.menu(game, run, r === null ? null : blockOf(r), at),
-    apply: (sim, r, payload) => stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json,
+    // The two ways once the Doorman is shut in for good, on the page between the fights (gate.ts `goesOn`; 2026-12-25).
+    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
+    apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
+    starts: (_game, run) => run.onward ?? null,
     leave: stepHub.leave,
     stands: (game, run, _r, stop) => standsAt(game, run, stop),
   },
@@ -626,10 +629,8 @@ export const cage: Mechanic = {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
     },
     turnEnd: (es: EncSim, s: Json, end): void => {
-      gateTurnEndBefore(es, cageOf(s), end.payload);
-      if (es.enc.outcome !== null) return;
       endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es));
-      gateTurnEndAfter(es, cageOf(s));
+      gateTurnEnd(es, cageOf(s));
       endOneHand(es, cageOf(s), null);
     },
   },
@@ -666,8 +667,8 @@ export const cage: Mechanic = {
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
       if (ev === "loud") {
-        const { gate } = cageOf(s), taken = fieldAfterCard(es);
-        if (taken !== null && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => c !== taken), taken as number];
+        const { gate } = cageOf(s), taken: readonly number[] = fieldAfterCard(es);
+        if (taken.length > 0 && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => !taken.includes(c)), ...taken];
         if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));
       }
     },
@@ -739,7 +740,7 @@ export const cage: Mechanic = {
         pointOf(es, st).port.sign({ foe: by!, kind: "hatches", on: { thing: by! } });
         return;
       }
-      // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
+      // A4 r3: a limb's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
       if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
@@ -755,7 +756,7 @@ export const cage: Mechanic = {
     say: (es: EncSim, s: Json): void => {
       const st = s === null ? null : cageOf(s);
       if (st === null) return;
-      // A4 r3: at the front gate, the Doorman's chain (gate.ts) in place of the queue's next three. What came is the
+      // A4 r3: in the last fights, what follows there (gate.ts) in place of the queue's next three. What came is the
       // clear's (`brought`), with the push of the door's cell that cleared it, if one shut since the last clear (a door
       // makes one cell), each priced at a leaf (value.ts `roomsBrought`).
       const before = new Set(es.enc.enemies.map((e) => e.uid));
@@ -778,11 +779,10 @@ export const cage: Mechanic = {
       }
       if (payload === "shut" || payload === "burst") return pressRefusal(es, payload);
       if (payload === WALK) return walksNow(es) === true ? null : REFUSED.walk();
-      if (payload === GATE_ENTER) return atDoor(es, stateIn(es)) ? null : ENTER_REFUSED;
       if (payload !== "hold") return REFUSED.unknown(payload);
       return menuOf(es).includes("hold") ? null : holdRefusal(es);
     },
-    name: (payload: string, _card, fight?: EncSim) => (fight !== undefined && atDoor(fight, stateIn(fight)) ? gateEndName(payload) : payloadName(payload, fight)),
+    name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
     // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
     // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
@@ -790,9 +790,6 @@ export const cage: Mechanic = {
     read: (typed: string): string | null => {
       const w = typed.trim().toLowerCase().replace(/^end turn\b:?\s*/, "");
       if (/^hold\b/.test(w)) return "hold";
-      // A4 r3: the open door of SCP-3125's room (gate.ts): go in, or walk away (a press).
-      if (/^(enter|go in)\b/.test(w)) return GATE_ENTER;
-      if (/^walk away\b/.test(w)) return "press";
       if (/^walk on\b/.test(w)) return WALK;
       if (w === "") return BARE;
       if (/^press\b/.test(w)) return "press";
