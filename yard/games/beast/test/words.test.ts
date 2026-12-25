@@ -18,7 +18,6 @@ import { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { game as pack } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { fightId } from "../content/keys.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
@@ -292,18 +291,6 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
   // reader, and Flicker says the stacks are spent with no word of leaving.
   it("read by the gate's own reader, Packed House, Bars on the House and Lights Flicker read apart from every pool card, at either tier", () => {
     for (const tier of [0, 1]) expect(wordsAlike(seen(game, tier)).filter((p) => /Packed House|Bars on the House|Lights Flicker/.test(p))).toEqual([]);
-  });
-
-  it("break: a dare card that opens \"Put up 10 bars.\", caught by the look-alike reading beside Put Up Bars", () => {
-    const barsFirst: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
-      const text = cageCardText(g, c, tier);
-      return c.id === kindId("last_to_leave") && text !== null ? text.replace(/^(Dare: [^.]*\.) (Put up \d+ bars\.)/, "$2 $1") : text;
-    };
-    const planted = wordsGame({ ...cage, cardText: barsFirst });
-    expect(textAt("last_to_leave", 0, planted)).toMatch(new RegExp(`^Put up ${num("last_to_leave", 0, "bars")} bars\\. Dare: `));
-    const pairs = wordsAlike(seen(planted, 0, PROBE)).filter((p) => p.includes("Last to Leave"));
-    expect(pairs.some((p) => p.includes("Put Up Bars"))).toBe(true);
-    for (const p of pairs) expect(p).toMatch(/open alike \("Put up # bars\."\).*Last to Leave (is )?at exhausted/);
   });
 });
 

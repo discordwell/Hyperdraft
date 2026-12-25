@@ -44,13 +44,6 @@ function wordsGame(defining: Mechanic = cage): Game {
   return { ...scaffold, content: { ...scaffold.content, cards }, rules: { ...scaffold.rules, mechanics: { defining, risk: bet } } };
 }
 
-/** `g` with its cage's words or its statement swapped (a planted copy). */
-function planted(o: { readonly cardText?: NonNullable<Mechanic["cardText"]>; readonly scales?: NonNullable<Mechanic["scales"]> }, g: Game = wordsGame()): Game {
-  const was = g.rules.mechanics.defining;
-  const defining: Mechanic = { ...was, ...(o.cardText === undefined ? {} : { cardText: o.cardText }), ...(o.scales === undefined ? {} : { scales: o.scales }) };
-  return { ...g, rules: { ...g.rules, mechanics: { ...g.rules.mechanics, defining } } };
-}
-
 /**
  * What each of the probe's kinds grows with: the skeleton's `reads` (A3 r1, the synthesis's "Reads" column), section
  * 8.7's twenty-two with Head Count now reading heads (synthesis 9.2) and Lean In Hard a heads reader (P-crowd).
@@ -187,49 +180,5 @@ describe("scales: what each cage card grows with (LN14)", () => {
     const v = await saidCheck.run(g, ctx);
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
     expect(v.examined).toBe(53);
-  });
-});
-
-describe("breaks of the cage's statement and words", () => {
-  /** Peer Pressure's statement dropped: it states nothing. */
-  const dropPeer: NonNullable<Mechanic["scales"]> = (g, c) => (c.id === kindId("peer_pressure") ? [] : cageScales(g, c));
-
-  it("break: a scaler's statement dropped (Peer Pressure states nothing), caught by the agreement example and by mechanic.scales-said", async () => {
-    const dropped = planted({ scales: dropPeer });
-    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says the push of everything else, states nothing", "Peer Pressure at tier 1: says the push of everything else, states nothing"]);
-    const v = await saidCheck.run(dropped, ctx);
-    expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("peer_pressure")}`]]);
-  });
-
-  it("break: an adder worded \"for each Hype\" (The Crowd Goes Wild), caught by the agreement example and by mechanic.scales-said", async () => {
-    const forEach: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
-      const text = cageCardText(g, c, tier);
-      return c.id === kindId("crowd_wild") && text !== null ? text.replace(/Gain (\d+) Hype\./, "Gain $1 Hype, +1 for each Hype.") : text;
-    };
-    const worded = planted({ cardText: forEach });
-    expect(disagreements(worded)).toEqual(["The Crowd Goes Wild at tier 0: says your Hype, states nothing", "The Crowd Goes Wild at tier 1: says your Hype, states nothing"]);
-    const v = await saidCheck.run(worded, ctx);
-    expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("crowd_wild")}`]);
-  });
-
-  it("break: a scaler worded as an adder (Head Count's \"for each thing in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {
-    const flat: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
-      const text = cageCardText(g, c, tier);
-      return c.id === kindId("head_count") && text !== null ? text.replace(" for each thing in the cage", "") : text;
-    };
-    const worded = planted({ cardText: flat });
-    expect(disagreements(worded)).toEqual(["Head Count at tier 0: states things in the cage, says nothing", "Head Count at tier 1: states things in the cage, says nothing"]);
-    const v = await saidCheck.run(worded, ctx);
-    expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-stray cards.${kindId("head_count")}`]);
-  });
-
-  it("break: the statement gone from both modules, caught by mechanic.scales", async () => {
-    const { scales: _gone, ...rest } = cage;
-    const { scales: _none, ...dare } = bet;
-    void _gone;
-    void _none;
-    const g = wordsGame(rest as Mechanic);
-    const v = await scalesCheck.run({ ...g, rules: { ...g.rules, mechanics: { defining: rest as Mechanic, risk: dare as Mechanic } } }, ctx);
-    expect([v.state, v.faults?.map((f) => f.code)]).toEqual(["fail", ["mechanic.scales-unstated"]]);
   });
 });

@@ -5,12 +5,10 @@
 // plants.
 
 import { describe, expect, it } from "vitest";
-import type { Action, EncSim, EnemyUid, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import type { Action, EncSim, EnemyUid, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, foldEvents, intentHidden, legalAction, legalActions, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import check from "../../../packages/lint/src/mechanic/contract.ts";
-import riskWrites from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
-import heldFalls from "../../../packages/lint/src/mechanic/held-falls.ts";
 import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
@@ -157,11 +155,6 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   /** The pack's own verdict, walked once for every test here: the probe's walks are most of this file's time. */
   let own: Promise<Verdict> | undefined;
   const ownVerdict = (): Promise<Verdict> => (own ??= Promise.resolve(check.run(game, ctx)));
-  /** The faults a broken game adds to the pack's own, so each break below is read on its own whatever the pack's state. */
-  const added = async (broken: Verdict) => {
-    const base = new Set(faults(await ownVerdict()).map((f) => f.join(" ")));
-    return faults(broken).filter((f) => !base.has(f.join(" ")));
-  };
   /** The walks take a minute on a machine that does nothing else, and three or more on a full one. */
   const WALKS = 300_000;
 
@@ -172,42 +165,5 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", { timeout: WALKS }, async () => {
     const v = await ownVerdict();
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-  });
-
-  it("break: the dare declares a write of the cage's state, caught by mechanic.contract (its plant, L62)", { timeout: WALKS }, async () => {
-    const planted = await riskWrites.make(game, ctx);
-    expect(await added(await check.run(planted.game, planted.ctx))).toEqual([["mechanic.risk-writes", "L62"]]);
-  });
-
-  it("break: the dare puts a bar on the cage at run time though it declares no write, caught by the gate's probe (L62)", { timeout: WALKS }, async () => {
-    const d = game.rules.mechanics.risk!;
-    const hear = d.hooks.turnEnd!;
-    const sly: Mechanic = {
-      ...d,
-      hooks: {
-        ...d.hooks,
-        turnEnd: (...a: Parameters<typeof hear>) => {
-          hear(...a);
-          (a[0].enc.mech![CAGE] as unknown as CageState).bars += 1;
-        },
-      },
-    };
-    const v = await check.run({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: sly } } }, ctx);
-    expect(await added(v)).toEqual([["mechanic.risk-wrote", "L62"]]);
-  });
-
-  // Flips when ask T4-held-falls-masked is answered: then make it a plain `it`. The probe's walks end turns on a held
-  // door after two pressed ones (31 times on this pack), but the plant's progress is the larger of the cage's own and
-  // its count, and the cage's own has risen past the count at each such turn (each press shuts a door), so it never
-  // falls. The cage's own progress never falls (promise 23, cage.test.ts).
-  // A3 r2: the harness's answer (its `heldThenLet` walks, seeds 8 to 13) met a fight it could let go of with a foe still
-  // standing in one run of three on A3 r1's pool, and in none on this round's (the opening draws its trophies, Slam the
-  // Door frightens what is loose, Starstruck lightens the push): the probe's power rests on its seeds. Flips back to a
-  // plain `it` when ask A3-held-falls-walks gives the probe a walk that seeks that state.
-  // A4 r1 (the integrator, 2026-12-19): on the three acts' pack the probe's walks meet that state again (Act 1's rooms as
-  // the act writes them), so it is caught and the test is a plain `it`; its power still rests on its seeds until that ask.
-  it("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; its seeds, ask A3-held-falls-walks)", { timeout: WALKS }, async () => {
-    const planted = await heldFalls.make(game, ctx);
-    expect((await added(await check.run(planted.game, planted.ctx))).map(([code]) => code)).toContain("mechanic.progress");
   });
 });

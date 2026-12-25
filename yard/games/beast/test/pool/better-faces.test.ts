@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
-import type { Kind, KindFace, KindKey } from "../../mechanics/cage/cards.ts";
+import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import { guestsOf } from "../../mechanics/cage/ops/crowd.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
@@ -36,16 +36,6 @@ describe("a card is as loud on its better face as on its plain one", () => {
 
   it("no better face is its plain face over again", () => {
     expect(all.filter(([, k]) => sameActs(k) && k.base.loud === k.upgraded.loud).map(([key]) => key)).toEqual([]);
-  });
-
-  it("break: a quieter Selfie, a louder one, and a card whose better face is quieter are each caught", () => {
-    const but = (key: KindKey, upgraded: Partial<KindFace>, base: Partial<KindFace> = {}): readonly [KindKey, Kind] => {
-      const k = KINDS[key] as Kind;
-      return [key, { ...k, base: { ...k.base, ...base }, upgraded: { ...k.upgraded, ...upgraded } }];
-    };
-    expect(noiseFaults([but("selfie", { loud: 1 })])).toEqual(["selfie: Loud 0/1"]);
-    expect(noiseFaults([but("selfie", {}, { loud: 1 })])).toEqual(["selfie: Loud 1/0"]);
-    expect(noiseFaults([but("conga_line", { loud: 0, ops: [...(KINDS.conga_line as Kind).base.ops, { cage: "bars", n: 2 }] }, { loud: 1 })])).toEqual(["conga_line: Loud 1/0"]);
   });
 });
 

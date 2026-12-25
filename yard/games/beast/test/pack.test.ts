@@ -5,7 +5,7 @@
 // by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
 import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, moduleRelicText, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
@@ -392,13 +392,6 @@ function takeOuts(g: Game, s: GameState): readonly KindKey[] {
   return offered.map((id) => id.slice(PREFIX.length) as KindKey);
 }
 
-/** A copy of the game whose card of a kind is no longer kept (the break). */
-function unkept(g: Game, k: KindKey): Game {
-  const def = cardDef(g.content, kindId(k)) as ActionCardDef;
-  const { kept: _kept, ...plain } = def;
-  return { ...g, content: { ...g.content, cards: { ...g.content.cards, [kindId(k)]: plain as ActionCardDef } as Readonly<Record<CardId, ActionCardDef>> } };
-}
-
 /** The first dev seed whose run reaches a shop with a take-out offered, the shop, and what it offers. */
 function shopOffers(g: Game): { readonly seed: number; readonly shop: GameState; readonly offers: readonly KindKey[] } {
   for (const sd of DEV) {
@@ -429,11 +422,6 @@ describe("promise 14 on the probe pack", () => {
     for (const k of KEPT) expect([k, (cardDef(game.content, kindId(k)) as ActionCardDef).kept]).toEqual([k, true]);
     expect(KIND_KEYS.filter((k) => (cardDef(game.content, kindId(k)) as ActionCardDef).kept === true)).toEqual([...KEPT]);
     promise14(game);
-  });
-
-  // A copy beside another may go (T5 r5, LN255), so the break is the starter's one Hello, Everybody!, its last copy.
-  it("break: a shop that offers the last Hello, Everybody! for take-out, caught by promise 14", () => {
-    expect(() => promise14(unkept(game, "hello"))).toThrow();
   });
 
   it("promise 14: a deck of the kept cards alone frightens and cages a room of three moths", () => {

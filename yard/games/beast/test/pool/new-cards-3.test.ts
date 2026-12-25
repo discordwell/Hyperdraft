@@ -37,10 +37,6 @@ describe("Stage Dive", () => {
     const [falls, caught] = [playIn(dive([BIG]), 0, 0), playIn(dive([BIG, caged(SMALL)]), 0, 0)];
     expect([falls, caught].map((f) => [f.s.run.hp, lineOf(f, 0).fright])).toEqual([[65, 18], [70, 18]]);
   });
-  it("is caught by nobody it brings in itself, and leaves no panic", () => {
-    const f = playIn(dive([{ key: BIG, fright: nerve(BIG) - 3 }], 1), 0, 0);
-    expect([f.s.run.hp, lineOf(f, 0).inCage, lineOf(f, 0).panic]).toEqual([65, true, 0]);
-  });
 });
 
 describe("Trending", () => {

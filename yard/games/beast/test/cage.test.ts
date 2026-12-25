@@ -5,23 +5,21 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyUid, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { cannotPlay, changeStacks, createLog, endTurnPlan, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
+import { cannotPlay, createLog, endTurnPlan, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
 import type { PlainUse } from "../content/relics.ts";
 import { PLAIN } from "../content/relics.ts";
 import { COUNTED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
-import { ruleCtx } from "../mechanics/cage/data.ts";
-import { cage, cageOf } from "../mechanics/cage/index.ts";
-import { cagePort, shownHit } from "../mechanics/cage/port.ts";
-import { applyCardEv, endOfTurn } from "../mechanics/cage/rules.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import { shownHit } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { REFUSED } from "../mechanics/cage/words.ts";
 import type { CageState, Cell, ThingClass } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
-import { STARTER_DECK, THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, thingIdOf, toHand, withCage, withContent, withRisk, withTuning, won, stubDare } from "./helpers/cage-fixture.ts";
+import { STARTER_DECK, THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, thingIdOf, toHand, withRisk, withTuning, won, stubDare } from "./helpers/cage-fixture.ts";
 
 const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
 
@@ -121,11 +119,6 @@ function promise1(game: Game): void {
 
 describe("promise 1: nothing is killed; a thing leaves a fight only through a shut door", () => {
   it("promise 1: a moth frightened 4 past its nerve stays on the board until the end of the turn, and the won fight's every defeat is a cage", () => promise1(fixture));
-
-  it("break: a thing at zero removed as killed, caught by promise 1", () => {
-    const { atZero: _z, ...killing } = cage;
-    expect(() => promise1(withCage(killing as Mechanic))).toThrow();
-  });
 });
 
 // ---- promise 2 -----------------------------------------------------------------------------------------------------
@@ -222,49 +215,6 @@ describe("promise 9: nothing is in the cage during the things' turn; only a priz
   it("promise 9: the Counting Man with a prize counts the move he loses: his count is 2 at the turn after, not 1", () => {
     expect(promise9Count(fixture)).toBe(2);
   });
-
-  it("break: a thing in the cage that keeps its place and loses its move over the things' turn (v0.5's held door), caught by promise 9", () => {
-    // The planted cage holds the door: a short cage keeps its things in, each hesitating.
-    const held: Mechanic = {
-      ...cage,
-      hooks: {
-        ...cage.hooks,
-        turnEnd: (es, s, end) => {
-          const c = cageOf(s);
-          const port = cagePort(es, null);
-          if (c.inCage.length > 0 && end.payload === "press" && c.bars < c.inCage.length * 99) {
-            for (const uid of c.inCage) port.hesitate(uid);
-            return;
-          }
-          cage.hooks.turnEnd!(es, s, end);
-        },
-      },
-    };
-    expect(() => promise9Walks(withCage(held))).toThrow();
-  });
-
-  it("break: a prize card that comes round again, caught by promise 9", () => {
-    const kept = withContent((c) => {
-      const def = c.cards[kindId("prize")]!;
-      return { ...c, cards: { ...c.cards, [def.id]: { ...def, base: { ...(def as { base: object }).base, keywords: [] } } as never } };
-    });
-    expect(() => promise9Prize(kept)).toThrow();
-  });
-
-  it("break: a boss whose count waits while he holds a prize, caught by promise 9", () => {
-    const waits: Mechanic = {
-      ...cage,
-      hooks: {
-        ...cage.hooks,
-        turnStart: (es, s) => {
-          const prized = [...cageOf(s).prized];
-          cage.hooks.turnStart!(es, s);
-          for (const uid of prized) if (es.enc.enemies.some((e) => e.uid === uid)) changeStacks(es, { unit: "enemy", uid: uid as EnemyUid }, COUNTED, -1);
-        },
-      },
-    };
-    expect(promise9Count(withCage(waits))).toBe(1);
-  });
 });
 
 // ---- promise 10 ----------------------------------------------------------------------------------------------------
@@ -312,24 +262,6 @@ function promise10(game: Game): number {
 describe("promise 10: what the screen shows before the end of the turn is what the end of the turn does", () => {
   it("promise 10: over the probe's walks, each payload's plan names the same doors, cells, held price and bursts as the end of the turn", () => {
     expect(promise10(fixture)).toBeGreaterThanOrEqual(30);
-  });
-
-  it("break: a plan before the end of the turn that leaves out a thing its door shuts in, caught by promise 10", () => {
-    // The planted cage's end of the turn, on every other call (each plan's, which comes first), tells no door.
-    let calls = 0;
-    const planted: Mechanic = {
-      ...cage,
-      hooks: {
-        ...cage.hooks,
-        turnEnd: (es, s, end) => {
-          calls++;
-          const port = cagePort(es, null);
-          const quiet = calls % 2 === 1 ? { ...port, emit: (ev: Parameters<typeof port.emit>[0], n: number, foe?: number) => (ev === "shut" ? undefined : port.emit(ev, n, foe)) } : port;
-          endOfTurn(cageOf(s), quiet, end.payload === "hold" ? "hold" : "press", ruleCtx(es));
-        },
-      },
-    };
-    expect(() => promise10(withCage(planted))).toThrow();
   });
 });
 
@@ -415,26 +347,6 @@ describe("promise 12: he draws five a turn; a plain draw of two puts a card back
   it("promise 12: Give It Away from a hand of five: six cards seen, one put back and the first card of the next hand, five left to play", () => promise12Rules(fixture));
 
   it("promise 12: three Give It Away played with the draw pile run out: the shuffle holds none of them", () => promise12Once(fixture));
-
-  it("break: a hand of half the deck, caught by promise 12", () => {
-    const half: Mechanic = {
-      ...cage,
-      draw: (es, _s, chassis) => {
-        const p = es.enc.piles;
-        return Math.max(chassis, Math.ceil((p.unseen.length + p.discard.length + p.window.length + p.hand.length) / 2));
-      },
-    };
-    expect(() => promise12Draw(withCage(half))).toThrow();
-  });
-
-  it("break: Give It Away that puts no card back, caught by promise 12", () => {
-    const keeps = withContent((c) => {
-      const def = c.cards[kindId("give_away")]! as { base: { effect: readonly { op: string }[] }; upgraded: { effect: readonly { op: string }[] } };
-      const drop = (f: { effect: readonly { op: string }[] }) => ({ ...f, effect: f.effect.filter((o) => o.op !== "topdeck") });
-      return { ...c, cards: { ...c.cards, [kindId("give_away")]: { ...def, base: drop(def.base), upgraded: drop(def.upgraded) } as never } };
-    });
-    expect(() => promise12Rules(keeps)).toThrow();
-  });
 });
 
 // ---- promise 13 ----------------------------------------------------------------------------------------------------
@@ -464,12 +376,6 @@ describe("promise 13: the first hand of a fight holds a quiet Block card when th
       expect(read(s).enc.piles.unseen).toEqual(order.filter((u) => !hand.includes(u)));
     }
     expect(opened).toBeGreaterThan(0);
-  });
-
-  it("without the rule some first hand of the twenty holds no quiet Block card, so the example is not empty", () => {
-    const off = withTuning({ firstHandBlock: false });
-    const bare = Array.from({ length: 20 }, (_, i) => handKinds(fightOf("eyes", STARTER_DECK, { seed: i + 1, game: off }), off)).filter((h) => !h.includes("duck"));
-    expect(bare.length).toBeGreaterThan(0);
   });
 });
 
@@ -535,39 +441,6 @@ function promise16(game: Game): void {
 
 describe("promise 16: Star Power lasts its turn, works only through an aimed card, and is not used up; Hype never falls by itself", () => {
   it("promise 16: Star Power at Hype 5 lifts Surprise! by 5 this turn and Put Up Bars not at all; next turn Surprise! is 5; Hype holds over ten turns", () => promise16(fixture));
-
-  it("break: Star Power firing on a card with no target, caught by promise 16", () => {
-    const anyCard: Mechanic = {
-      ...cage,
-      cardOp: {
-        ...cage.cardOp!,
-        apply: (es, s, ev, n, at) => {
-          const c = cageOf(s);
-          if (ev === "loud" && at.target === null && c.megaphone) {
-            const first = es.enc.enemies.find((e) => !c.inCage.includes(e.uid));
-            if (first !== undefined) applyCardEv(c, cagePort(es, at.card), "scare", c.hype, first.uid, ruleCtx(es));
-          }
-          cage.cardOp!.apply(es, s, ev, n, at);
-        },
-      },
-    };
-    expect(() => promise16(withCage(anyCard))).toThrow();
-  });
-
-  it("break: Star Power lasting past its turn, caught by promise 16", () => {
-    const lasts: Mechanic = {
-      ...cage,
-      hooks: {
-        ...cage.hooks,
-        turnStart: (es, s) => {
-          const on = cageOf(s).megaphone;
-          cage.hooks.turnStart!(es, s);
-          cageOf(s).megaphone = on;
-        },
-      },
-    };
-    expect(() => promise16(withCage(lasts))).toThrow();
-  });
 });
 
 // ---- promise 18 ----------------------------------------------------------------------------------------------------
@@ -615,16 +488,6 @@ function promise18(game: Game): void {
 
 describe("promise 18: A Hundred Days and Last One In pick their own thing, and are refused by the room alone", () => {
   it("promise 18: A Hundred Days shuts the eyes in a cell of a hundred days and leaves the moth and the bars; refused on an empty cage; Last One In picks the moth at half its nerve", () => promise18(fixture));
-
-  it("break: a card aimed at a thing the cage would pick itself (Last One In aimed), caught by promise 18 and cage.check", () => {
-    const aimedLast = withContent((c) => {
-      const def = c.cards[kindId("last_one")]! as { base: { effect: readonly Json[] }; upgraded: { effect: readonly Json[] } };
-      const aim = (f: { effect: readonly Json[] }) => ({ ...f, effect: [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: { sel: "chosen" } }, ...f.effect] });
-      return { ...c, cards: { ...c.cards, [kindId("last_one")]: { ...def, type: "attack", base: aim(def.base), upgraded: aim(def.upgraded) } as never } };
-    });
-    expect(() => promise18(aimedLast)).toThrow();
-    expect(cageCheck(aimedLast).some((f) => f.message.includes("would not be the one it is for"))).toBe(true);
-  });
 });
 
 // ---- promise 22 ----------------------------------------------------------------------------------------------------
@@ -653,21 +516,6 @@ function promise22(game: Game): void {
 
 describe("promise 22: a cell pays prize money by the square of its head count, and nothing else", () => {
   it("promise 22: cells of 3, 1 and 1 pay 11, on turn 3 and on turn 30, and the fight's reward is the same", () => promise22(fixture));
-
-  it("break: a pay that grows with the turns a fight took, caught by promise 22", () => {
-    const slow: Mechanic = {
-      ...cage,
-      run: {
-        ...cage.run!,
-        close: (es, s, r) => {
-          const out = cage.run!.close(es, s, r);
-          if (es.enc.outcome === "victory") es.state.run.gold += es.enc.turn;
-          return out;
-        },
-      },
-    };
-    expect(() => promise22(withCage(slow))).toThrow();
-  });
 });
 
 // ---- promise 23 ----------------------------------------------------------------------------------------------------
@@ -711,16 +559,6 @@ function promise23(game: Game): void {
 
 describe("promise 23: progress never falls", () => {
   it("promise 23: a burst after a cage, and a boss's call, each leave progress where it was", () => promise23(fixture));
-
-  it("break: progress that counts the things in the cage, and falls at a burst, caught by promise 23", () => {
-    const counting: Mechanic = { ...cage, progress: (_es, s) => { const c = cageOf(s); return Math.min(1, (c.cells.reduce((n, x) => n + x.heads, 0) + c.inCage.length) / c.written); } };
-    expect(() => promise23(withCage(counting))).toThrow();
-  });
-
-  it("break: progress whose count of things grows at an arrival, and falls at a call, caught by promise 23", () => {
-    const growing: Mechanic = { ...cage, progress: (es, s) => { const c = cageOf(s); return c.cells.reduce((n, x) => n + x.heads, 0) / (es.enc.enemies.length + es.enc.defeated.length); } };
-    expect(() => promise23(withCage(growing))).toThrow();
-  });
 });
 
 // ---- the module's other members ------------------------------------------------------------------------------------

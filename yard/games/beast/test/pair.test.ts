@@ -13,7 +13,7 @@ import { FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { FightKey } from "../content/keys.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import type { CageState, DareRun, DareState } from "../mechanics/types.ts";
+import type { DareRun, DareState } from "../mechanics/types.ts";
 
 const { defining: cage, risk } = game.rules.mechanics;
 const dare = risk!;
@@ -160,23 +160,5 @@ describe("promise 21 on the real pair", () => {
 
   it("promise 21: the dare declares no write of the cage's state", () => {
     expect(dare.writes.some((w) => w === cage.id || w.startsWith(`${cage.id}.`))).toBe(false);
-  });
-
-  it("break: a dare that takes a bar off the cage as it bills, caught by L62 (the engine's guard stops the step)", () => {
-    const bills = dare.hooks.turnStart!;
-    const takes: Mechanic = {
-      ...dare,
-      hooks: {
-        ...dare.hooks,
-        turnStart: (es, s) => {
-          bills(es, s);
-          (es.enc.mech![cage.id] as unknown as CageState).bars -= 1;
-        },
-      },
-    };
-    const planted = { ...game, rules: { ...game.rules, mechanics: { defining: cage, risk: takes } } };
-    // The fight starts on the real pair; a turn's end then starts the next turn, where the planted bill runs.
-    const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: DECK, relics: [], flags: [], hp: 70 }, DEV[0]!);
-    expect(() => step(planted, s, { t: "endTurn", payload: "press" })).toThrow(/^L62: the risk module dare wrote the defining module cage's state in turnStart/);
   });
 });

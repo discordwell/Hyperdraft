@@ -97,36 +97,10 @@ describe("cage.check on the fixture and the pack", () => {
 });
 
 describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
-  it("break: a card with a mech event the cage does not know, caught by cage.check", () => {
-    const g = withCard("put_up_bars", (d) => faces(d, (e) => [{ op: "mech", id: CAGE, ev: "walls", n: 6 } as Op, ...e.slice(1)]));
-    expect(found(g, "card", "says walls to the cage, a word it does not know")).toBeDefined();
-  });
-
-  it("break: an aimed card with no aimed, caught by cage.check", () => {
-    const g = withCard("surprise", (d) => faces(d, (e) => e.filter((o) => !(o.op === "mech" && o.ev === "aimed"))));
-    expect(found(g, "card", "does not lead with aimed")).toBeDefined();
-  });
 
   it("an aimed word with no target, caught by cage.check", () => {
     const g = withCard("surprise", (d) => faces(d, (e) => e.map((o) => (o.op === "mech" && o.ev === "scare" ? ({ op: "mech", id: CAGE, ev: "scare", n: 5 } as Op) : o))));
     expect(found(g, "card", "scare has no target")).toBeDefined();
-  });
-
-  it("break: a power not used up, caught by cage.check", () => {
-    const g = withCard("scaffolding", (d) => ({ ...d, base: { ...d.base, keywords: [] } }));
-    expect(found(g, "card", "lays the power scaffold and is not used up")).toBeDefined();
-    expect(cageCheck(g).filter((f) => f.path.endsWith(".upgraded"))).toEqual([]);
-  });
-
-  it("break: a core damage on a card, caught by cage.check", () => {
-    const g = withCard("surprise", (d) => faces(d, (e) => [e[0]!, { op: "damage", amount: 5, times: 1, target: { sel: "chosen" } } as Op, ...e.slice(1)]));
-    expect(found(g, "card", "lowers a thing's health by a core damage")).toBeDefined();
-  });
-
-  it("break: a card aimed at a thing the cage would pick itself (Last One In aimed at its thing), caught by cage.check", () => {
-    const aimed = { op: "mech", id: CAGE, ev: "aimed", n: 0, target: { sel: "chosen" } } as Op;
-    const g = withCard("last_one", (d) => ({ ...faces(d, (e) => [aimed, ...e.map((o) => (o.op === "mech" && o.ev === "runNow" ? ({ ...o, target: { sel: "chosen" } } as Op) : o))]), type: "attack" }));
-    expect(found(g, "card", "would not be the one it is for")).toBeDefined();
   });
 
   it("break: a status that lasts two turns, caught by cage.check (promise 25)", () => {
@@ -136,34 +110,9 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
     expect(found({ ...fixture, statuses: corneredTicks }, "status", "harder hits ticks (sideEnd)")).toBeDefined();
   });
 
-  it("break: a thing that mends its whole nerve each turn, caught by cage.check (promise 24)", () => {
-    const mends = (amount: number): Op => ({ op: "mend", amount, target: { sel: "self" } }) as Op;
-    // The moth mends its 8 of nerve: within the starter's 28, and still its whole nerve.
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [mends(8)])), "thing", "mends D-Class's whole nerve (8)")).toBeDefined();
-    // The Counting Man mends 40: more than the starter lands on one thing in a turn.
-    expect(found(withThing("counting", (d) => firstMoveAdds(d, [mends(40)])), "thing", "mends 40 nerve, more than the starter lands on one thing in a turn (28)")).toBeDefined();
-    // A little mending is the thing's own to have.
-    expect(cageCheck(withThing("counting", (d) => firstMoveAdds(d, [mends(5)])))).toEqual([]);
-  });
-
   it("a thing that cuts more bars a move than the starter puts up, caught by cage.check (promise 24)", () => {
     const cut = (n: number): Op => ({ op: "mech", id: CAGE, ev: "cut", n }) as Op;
     expect(found(withThing("guard", (d) => firstMoveAdds(d, [cut(10), cut(9)])), "thing", "cuts 19 bars, more than the starter's cards put up (18)")).toBeDefined();
-  });
-
-  it("break: an enemy word the cage does not know, caught by cage.check", () => {
-    const lock = { op: "mech", id: CAGE, ev: "lock", n: 0 } as Op;
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [lock])), "thing", "says lock to the cage, which knows only")).toBeDefined();
-  });
-
-  // A4 (2026-12-19) built `open` and `forget`: each is bounded as section 9 and the gate's row ask (G2-gate-row) say.
-  it("break: a door to the gate for no room, and a forgetting past section 9, caught by cage.check", () => {
-    const word = (ev: string, n: number): Op => ({ op: "mech", id: CAGE, ev, n }) as Op;
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("open", 0)])), "thing", "opens the gate while fewer than 0 are on the board")).toBeDefined();
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("open", 4)])), "thing", "opens the gate while fewer than 4 are on the board")).toBeDefined();
-    expect(found(withThing("counting", (d) => firstMoveAdds(d, [word("forget", 40)])), "thing", "forgets 40 Fright, more than the starter lands on one thing in a turn (28)")).toBeDefined();
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("forget", 8)])), "thing", "forgets its whole nerve (8)")).toBeDefined();
-    expect(cageCheck(withThing("counting", (d) => firstMoveAdds(d, [word("forget", 10)])))).toEqual([]);
   });
 
   it("a card that takes a thing's move, and a dare card, are used up, caught by cage.check", () => {

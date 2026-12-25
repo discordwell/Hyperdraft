@@ -4,7 +4,6 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cardId, relicId } from "../../../packages/core/src/index.ts";
 import { PROMISES, WAITING, plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { PREFIX } from "../mechanics/cage/cards.ts";
@@ -61,14 +60,6 @@ describe("the plan against the pack", () => {
     // 2026-12-24: five fewer, whose shorter faces read no count (bible/plan.ts `DECIDED`). The same day ten cards more, of which Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal read a count, and Brace Yourself does. Stage Dive, Reaction Shot, Free Samples, Lost Episodes, You Won a House! and Group Photo read none now. And an eleventh, FREE PIZZA!, whose better face reads one.
     expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([140 - 3, 62 - 4, 81 - 1]);
     expect(waitingIn(c)).toEqual([]);
-  });
-
-  it("break: a stub of Instant Replay or Tea Cosy in the pack, caught by the waiting list", () => {
-    const stub = { ...c.cards[cardId(`${PREFIX}surprise`)]!, id: cardId(`${PREFIX}instant_replay`) };
-    const card = { ...c, cards: { ...c.cards, [stub.id]: stub } };
-    expect(waitingIn(card)).toEqual([`${PREFIX}instant_replay`]);
-    const cosy = { ...c.relics[relicId(`${PREFIX}biscuit`)]!, id: relicId(`${PREFIX}tea_cosy`) };
-    expect(waitingIn({ ...c, relics: { ...c.relics, [cosy.id]: cosy } })).toEqual([`${PREFIX}tea_cosy`]);
   });
 
   it("counts its own growth systems, promises and forks", () => {

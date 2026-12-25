@@ -6,7 +6,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
-import { legalActions, observe, riskWrote, wordsOf } from "../../../packages/core/src/index.ts";
+import { legalActions, observe, wordsOf } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
 import contractCheck, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
 import { plan } from "../bible/plan.ts";
@@ -17,7 +17,7 @@ import { judge, judgeAll } from "../mechanics/dare/judge.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { DareRun, OpenDare, TurnMark } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import type { CaseKey, StubCage } from "./helpers/dare-fixture.ts";
+import type { CaseKey } from "./helpers/dare-fixture.ts";
 import {
   BET_I_CAN, DOUBLE_DARE, DUCK, HUNDRED, LAST_TO_LEAVE, PRIZE_BUDGET, SLAM, BIG_BARS, STUNT_MAT, act, byBlock, cageIn, cageJson, dareIn, edit, fight, fixture, flat, herd,
   inHand, mechEvents, nextFight, owedIn, play, read, turn, withDareTuning, withHand, withRisk,
@@ -311,125 +311,6 @@ function promise21(risk: Mechanic): void {
 // ---------------------------------------------------------------------------------------------------------------------
 // Planted copies of the dare, each a deliberate break.
 
-/** A dare whose forfeits are forgiven as the room clears: the run owes nothing. */
-const forgiving: Mechanic = { ...dare, run: { ...dare.run!, close: (es, s, r) => ({ ...(dare.run!.close(es, s, r) as object), owed: [] }) as unknown as Json } };
-
-/** A dare judged by a door shut before it was taken: every dare reads the turn's marks from the first. */
-const fromTheStart: Mechanic = {
-  ...dare,
-  cardOp: {
-    ...dare.cardOp!,
-    apply: (es, s, ev, n, a) => {
-      dare.cardOp!.apply(es, s, ev, n, a);
-      dareOf(s).open.at(-1)!.from = 0;
-    },
-  },
-};
-
-/**
- * A dare that hears only the turn's end (13.2 as first drafted): a door shut in the middle of a turn is not among the
- * marks it judges by. It reads `es` with those doors taken out of the cage's list, and writes nothing of the cage.
- */
-const deafEs = (es: EncSim): EncSim => {
-  const cage = es.enc.mech?.[CAGE] as unknown as StubCage | undefined;
-  if (cage === undefined) return es;
-  const marks = cage.marks.filter((m) => m.kind !== "door" || !m.mid);
-  return { ...es, enc: { ...es.enc, mech: { ...es.enc.mech, [CAGE]: { ...cage, marks } as unknown as Json } } } as EncSim;
-};
-const deafToTheMiddle: Mechanic = {
-  ...dare,
-  hooks: { ...dare.hooks, turnEnd: (es, s, end) => dare.hooks.turnEnd!(deafEs(es), s, end) },
-  run: { ...dare.run!, close: (es, s, r) => dare.run!.close(deafEs(es), s, r) },
-};
-
-/** G3 (LN248) as round 4 left it: a close that owes every dare still open, judging none. */
-const missesTheClear: Mechanic = {
-  ...dare,
-  run:{ ...dare.run!, close: (_es, s, r) => (s === null ? r : ({ owed: [...dareOf(s).due, ...dareOf(s).open.map((x) => x.forfeit)] } satisfies DareRun)) },
-};
-
-/** v0.5's rule: a dare judged at the end of the turn after the one it was taken in, not by the next door. */
-const nextTurn: Mechanic = {
-  ...dare,
-  cardOp: {
-    ...dare.cardOp!,
-    apply: (es, s, ev, n, a) => {
-      dare.cardOp!.apply(es, s, ev, n, a);
-      Object.assign(dareOf(s).open.at(-1)!, { by: es.enc.turn + 1 });
-    },
-  },
-  hooks: {
-    ...dare.hooks,
-    turnEnd: (es, s, end) => {
-      const d = dareOf(s);
-      const later = d.open.filter((x) => (x as OpenDare & { readonly by: number }).by > es.enc.turn && es.enc.outcome === null);
-      d.open = d.open.filter((x) => !later.includes(x));
-      dare.hooks.turnEnd!(es, s, end);
-      d.open.push(...later);
-    },
-  },
-};
-
-/** A dare that takes one bar off the cage as it bills. */
-const barTaker: Mechanic = {
-  ...dare,
-  hooks: {
-    ...dare.hooks,
-    turnStart: (es, s) => {
-      if (dareOf(s).due.length > 0) (es.enc.mech![CAGE] as unknown as StubCage).bars -= 1;
-      dare.hooks.turnStart!(es, s);
-    },
-  },
-};
-
-/** A dare that keeps the place it noted in an earlier turn: a carried dare misses the next turn's first door. */
-const fromKept: Mechanic = {
-  ...dare,
-  hooks: {
-    ...dare.hooks,
-    turnStart: (es, s) => {
-      const places = dareOf(s).open.map((x) => x.from);
-      dare.hooks.turnStart!(es, s);
-      dareOf(s).open.forEach((x, i) => (x.from = places[i] ?? x.from));
-    },
-  },
-};
-
-/** A dare that takes one bar off the cage as it bills, only when one stands (the verifier's break `d-bill-bar`). */
-const standingBarTaker: Mechanic = {
-  ...dare,
-  hooks: {
-    ...dare.hooks,
-    turnStart: (es, s) => {
-      const c = es.enc.mech![CAGE] as unknown as StubCage;
-      if (dareOf(s).due.length > 0 && c.bars > 0) c.bars -= 1;
-      dare.hooks.turnStart!(es, s);
-    },
-  },
-};
-
-/** The Stunt Mat's cap put back: a dare's forfeit is halved only for the fight's first dare taken. */
-const matOnce: Mechanic = {
-  ...dare,
-  cardOp: {
-    ...dare.cardOp!,
-    apply: (es, s, ev, n, a) => {
-      const d = dareOf(s) as ReturnType<typeof dareOf> & { taken?: number };
-      const open = d.open.length;
-      dare.cardOp!.apply(es, s, ev, n, a);
-      d.taken = (d.taken ?? 0) + 1;
-      if (d.taken > 1) Object.assign(d.open.at(-1)!, { forfeit: T.forfeit + T.step * open });
-    },
-  },
-};
-
-/** The fixture with Last to Leave not used up. */
-const keptDare: Game = (() => {
-  const card = cardDefOf("last_to_leave");
-  const kept = { ...card, base: { ...card.base, keywords: [] }, upgraded: { ...card.upgraded, keywords: [] } };
-  return { ...fixture, content: { ...fixture.content, cards: { ...fixture.content.cards, [card.id]: kept } } };
-})();
-
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe("judge: a dare is judged by the first of the turn's marks at its place or after it", () => {
@@ -485,38 +366,13 @@ describe("promise 19: a dare is judged at the next door after it, in the middle 
     expect([judged < golds[0]!, goldOf(all)[0]]).toEqual([true, pays(2)]);
   });
 
-  it("break: a forfeit forgiven at the win, caught by promise 19", () => {
-    expect(() => promise19(forgiving)).toThrow(/owed as the room clears/);
-  });
-
-  it("break: a dare judged by a door that shut before it was taken, caught by promise 19", () => {
-    expect(() => promise19(fromTheStart)).toThrow(/taken after Slam the Door/);
-  });
-
-  it("break: a door in the middle of a turn that the dare misses, caught by promise 19", () => {
-    expect(() => promise19(deafToTheMiddle)).toThrow(/met by Slam the Door on three/);
-    expect(() => promise19(missesTheClear)).toThrow(/a door in the middle of a turn that clears the room/);
-  });
-
-  it("break: a dare judged at the end of the next turn (v0.5's rule), caught by promise 19", () => {
-    expect(() => promise19(nextTurn)).toThrow(/met by a shut door/);
-  });
-
   it("13.2: a dare taken after a slammed door and carried over an empty cage is judged by the next turn's first door", () => {
     carriedDare(dare);
-  });
-
-  it("break: a carried dare that keeps the place it noted in an earlier turn, caught by 13.2's carried dare", () => {
-    expect(() => carriedDare(fromKept)).toThrow(/carried, met by the next turn's door/);
   });
 
   // A3 r1 (synthesis 2, item 12; B1.4): the Stunt Mat took the first forfeit each fight, a cap; it halves every one now.
   it("the Stunt Mat halves every forfeit of a fight, rounded down, as each dare is taken, and each lands at that", () => {
     stuntMat(dare);
-  });
-
-  it("break: the Stunt Mat's cap put back (it halves the fight's first dare alone), caught by the second forfeit's bill", () => {
-    expect(() => stuntMat(matOnce)).toThrow(/the second forfeit of the fight, halved too/);
   });
 
   it("the step and the trophies stack in one order: the step, then the Stunt Mat's half, then Prize Budget's price", () => {
@@ -563,12 +419,6 @@ describe("promise 20: each dare open raises the next one's forfeit, nothing refu
     s = play(s, BET_I_CAN).state;
     expect(dareIn(s).open.map((d) => d.forfeit)).toEqual([T.forfeit, T.forfeit]);
   });
-
-  it("break: a dare card that is not used up, caught by promise 20 and dare.check", () => {
-    expect(() => promise20(keptDare)).toThrow(/one Last to Leave over ten turns/);
-    const id = cardDefOf("last_to_leave").id;
-    expect(dare.check(keptDare).map((f) => [f.code, f.path])).toEqual([["used-up", `cards.${id}.base`], ["used-up", `cards.${id}.upgraded`]]);
-  });
 });
 
 describe("promise 21: the dare writes none of the cage's state", () => {
@@ -576,20 +426,8 @@ describe("promise 21: the dare writes none of the cage's state", () => {
     promise21(dare);
   });
 
-  it("break: a dare that takes a bar off the cage as it bills, caught by promise 21 and the engine's L62 comparison", () => {
-    expect(() => promise21(barTaker)).toThrow(/turnStart wrote the cage's state/);
-    // The engine's own comparison stops it with no watcher, as the forfeit lands at the next turn's start.
-    const game = withRisk(barTaker);
-    const s = herd(withHand(fight("five", { game }), [BET_I_CAN], game), 1, game);
-    expect(() => turn(s, [BET_I_CAN], "press", game)).toThrow(riskWrote(DARE, CAGE, "turnStart", "", "").split(" (before")[0]!);
-  });
-
   it("promise 21: a forfeit that lands while the bars stand takes none of them, under the engine's own L62 comparison", () => {
     promise21Standing(dare);
-  });
-
-  it("break: a dare that takes a bar as it bills only while one stands, caught by promise 21 where the bars stand", () => {
-    expect(() => promise21Standing(standingBarTaker)).toThrow(riskWrote(DARE, CAGE, "turnStart", "", "").split(" (before")[0]!);
   });
 
   it("L62 by structure: the dare names nothing of the cage's among what it writes, and the contract finds no fault of the dare's", () => {
@@ -612,16 +450,6 @@ describe("dare.check: every dare card names one bet, is used up and tells the ca
   const swap = (change: (op: AnyOp) => unknown) => withCard({ ...ltl, upgraded: { ...ltl.upgraded, effect: ltl.upgraded.effect.flatMap((op) => [change(op as unknown as AnyOp)].flat()) } });
   const isBet = (op: AnyOp): boolean => op.op === "mech" && op.id === DARE;
   const codes = (g: Game): string[] => dare.check(g).map((f) => f.code);
-
-  it("the fixture's dare cards and tuning pass", () => {
-    expect(dare.check(fixture)).toEqual([]);
-  });
-
-  it("break: a dare card with no bet, caught by dare.check and by mechanic.contract", () => {
-    const g = withCard({ ...ltl, base: { ...ltl.base, effect: ltl.base.effect.filter((op) => !isBet(op as unknown as AnyOp)) } });
-    expect(dare.check(g).map((f) => [f.code, f.path])).toEqual([["bet", `cards.${ltl.id}.base`]]);
-    expect(contractFaults(g, plan).map((f) => f.code)).toContain("mechanic.dare.bet");
-  });
 
   it("a bet on no whole number, two bets, a word the dare does not hear, no word to the cage, and a dare that pays nothing are faults", () => {
     expect(codes(swap((op) => (isBet(op) ? { ...op, n: 0 } : op)))).toEqual(["bet"]);

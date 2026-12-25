@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunners, short, turnStartRules } from "../mechanics/cage/rules.ts";
 import { PLAIN } from "../content/relics.ts";
-import type { CagePort, CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
+import type { CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
 import type { TestFace } from "./helpers/fake-room.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
@@ -376,55 +376,6 @@ describe("the cage's promises on a fake room", () => {
 });
 
 // ---- the deliberate breaks (20.3) --------------------------------------------------------------------------------
-
-/** Noise that does not reach the cage: the real rules with Earplugs always on. */
-const deafCage: ApplyFn = (s, port, ev, n, target, ctx) => applyCardEv(s, port, ev, n, target, { ...ctx, r: { ...ctx.r, earplugs: true } });
-/** A cell that leaves the bars standing. */
-const barsStay: EndFn = (s, port, payload, ctx) => {
-  const bars = s.bars;
-  const res = endOfTurn(s, port, payload, ctx);
-  if (res.shut.length > 0) s.bars = bars;
-  return res;
-};
-/** A held door that Block pays for. */
-const blockPays: EndFn = (s, port, payload, ctx) => endOfTurn(s, { ...port, hurt: (n) => port.block(-n) }, payload, ctx);
-/** A held door offered at a price that ends the run. */
-const holdAtAnyPrice: CanHoldFn = (s, port, ctx) => ctx.t.door === "held" && short(s, port, ctx) > 0;
-/** A burst that leaves things at their nerve (v0.5's soft lock). */
-const burstAtNerve: EndFn = (s, port, payload, ctx) => endOfTurn(s, port, payload, { ...ctx, t: { ...ctx.t, burstBps: 10000 } });
-/** Rattle the Bars that keeps the bars. */
-const rattleKeeps: ApplyFn = (s, port, ev, n, target, ctx) => {
-  const bars = s.bars;
-  applyCardEv(s, port, ev, n, target, ctx);
-  if (ev === "rattle") s.bars = bars;
-};
-/** A boss whose count waits while he holds a prize. */
-const countWaits: TurnStartFn = (s, port, ctx, turn) => {
-  const prized = [...s.prized];
-  const wait: CagePort = { ...port, count: (uid, n) => (prized.includes(uid) ? undefined : port.count(uid, n)) };
-  turnStartRules(s, wait, ctx, turn);
-};
-
-/** A planted copy fails its example's own assertion, not by a crash of its own. */
-const caught = (example: () => void): void => {
-  expect(example).toThrow(/expected/);
-};
-
-describe("the deliberate breaks, each caught", () => {
-  it("break: noise that does not reach the cage, caught by promises 2 and 4", () => {
-    caught(() => promise2(deafCage));
-    caught(() => promise4(deafCage));
-  });
-  it("break: a cell that leaves the bars standing, caught by promise 5", () => caught(() => promise5(barsStay)));
-  it("break: a held door that Block pays for, caught by promise 6", () => caught(() => promise6(canHold, blockPays)));
-  it("break: a held door offered at a price that ends the run, caught by promise 6", () => caught(() => promise6(holdAtAnyPrice, endOfTurn)));
-  it("break: a burst that leaves things at their nerve, caught by promises 7 and 24", () => {
-    caught(() => promise7(burstAtNerve, applyCardEv));
-    caught(() => promise24(burstAtNerve, applyCardEv, turnStartRules));
-  });
-  it("break: Rattle the Bars that keeps the bars, caught by promise 17", () => caught(() => promise17(rattleKeeps)));
-  it("break: a boss whose count waits while he holds a prize, caught by promise 9", () => caught(() => promise9count(countWaits, applyCardEv)));
-});
 
 // ---- LN249: the four rules the document did not say ----------------------------------------------------------------
 

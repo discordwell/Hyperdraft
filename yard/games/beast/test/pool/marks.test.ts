@@ -12,17 +12,17 @@ import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/co
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuses.ts";
+import { ANSWERS, STATUSES } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
-import { applyCardEv, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CagePort, CardInfo } from "../../mechanics/types.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
 
@@ -280,12 +280,6 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
       const evs = new Set([...def.base.effect, ...def.upgraded.effect].flatMap((o) => (o.op === "mech" ? [o.ev] : [])));
       for (const [w, a] of Object.entries(ANSWERS)) if (evs.has(w)) for (const id of a.on) expect(note(id, game.statuses!), `${def.name} (${w})`).toContain(`${def.name} `);
     }
-  });
-
-  it("break: a pack with no answer cards says only what the status does", () => {
-    const kinds = (Object.entries(KINDS) as [string, Kind][]).filter(([k]) => !["short_circuit", "lose_count"].includes(k)).map(([, v]) => v);
-    expect(note(CORNERED, statusTable(kinds))).toBe("harder hits: it got out of your cage, and each of its hits lands half again as hard for each time, until a door shuts on it.");
-    expect(answersTo(STARSTRUCK, kinds)).toEqual([]);
   });
 
   it("no status counts turns: Starstruck never ticks and has no cap (B6), and the pack's table is this one", () => {

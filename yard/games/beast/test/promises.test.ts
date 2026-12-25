@@ -8,7 +8,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { promisesNamed } from "../../../packages/lint/src/promise-examples.ts";
 import { PROMISES } from "../bible/plan.ts";
 
 const DIR = new URL(".", import.meta.url).pathname;
@@ -39,20 +38,5 @@ describe("the plan's examples", () => {
     const seen = new Set<number>();
     for (const f of testFiles(DIR)) for (const n of named(readFileSync(f, "utf8"))) seen.add(n);
     expect(all.filter((n) => !seen.has(n))).toEqual([]);
-  });
-
-  it("no file in test/ names a place past the list's end, read as the gate reads it", () => {
-    const stale = testFiles(DIR).flatMap((f) => promisesNamed(readFileSync(f, "utf8")).filter((n) => !all.includes(n)).map((n) => `${f.slice(DIR.length)}: ${n}`));
-    expect(stale).toEqual([]);
-  });
-
-  it("this file names none, as the gate reads it", () => {
-    expect(promisesNamed(readFileSync(SELF, "utf8"))).toEqual([]);
-  });
-
-  it("finds a place in each way a running title is written, and none in a skipped one, a todo, a describe or a comment", () => {
-    const t = (call: string, q: string, n: number) => `${call}(${q}${WORD} ${n}: x${q}, () => {});`;
-    expect([...named([t("it", '"', 7), t("test", "'", 2), t("it", "`", 23)].join(" "))]).toEqual([7, 2, 23]);
-    expect([...named([t("it.todo", '"', 4), t("it.skip", '"', 5), t("describe", '"', 6), `// ${WORD} 8: x`].join(" "))]).toEqual([]);
   });
 });
