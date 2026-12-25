@@ -33,7 +33,7 @@ import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
 import type { Filling, Part, WayThere } from "../ui/press-fill.ts";
-import { fillPress, shareHere, wayThere } from "../ui/press-fill.ts";
+import { fillPress, shareHere, wayByScript } from "../ui/press-fill.ts";
 import { DOWN } from "../ui/pressed.ts";
 import { BUILD_FILE } from "./build.ts";
 import { watchScript } from "./lost.ts";
@@ -590,7 +590,7 @@ export function goOnMoving(page: Element, from: ReadonlyMap<string, number>): vo
 export const focused = (page: HTMLElement): string | null => (page.contains(document.activeElement) ? nameOf(document.activeElement) : null);
 
 /** How far what a press on the page before the script waits for has come: the script's files (`startScript`), then what the script says (`Over.lacks`). */
-const soFar = wayThere(() => performance.now(), takes);
+const soFar = wayByScript(() => performance.now(), takes);
 
 /** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
 const HELD_MS = 3000, CLICKS_MS = 350;

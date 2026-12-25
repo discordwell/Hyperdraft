@@ -20,7 +20,7 @@ import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
 import { boxAt, testStore } from "./helpers.ts";
-import { wayThere } from "../src/ui/press-fill.ts";
+import { wayByScript } from "../src/ui/press-fill.ts";
 
 const page = (name: string) => ({ page: name, over: null });
 const over = (name: string, what: string) => ({ page: name, over: what });
@@ -72,7 +72,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   /** What on the page was asked to move and has not begun. */
   const moves: Animation[] = [];
-  const atOnce = installTurns(store, clock, opts.none === true ? null : world, (on, done) => (marks.push(on), (far = done ?? null)), { now: () => line.at, next: (f) => void line.next.push(f), takes: (kb) => kb * 10, slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
+  const atOnce = installTurns(store, clock, opts.none === true ? null : world, { waits: (on, done) => (marks.push(on), (far = done ?? null)), pictured: () => () => {}, goes: () => {}, ends: () => {} }, { now: () => line.at, next: (f) => void line.next.push(f), takes: (kb) => kb * 10, slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -453,7 +453,7 @@ describe("the page that stood before the script", () => {
   // Regression (the owner's line, 2026-12-25): his button was full 6 to 10 s before a fight he went on with, for what is asked
   // for after the script went by time; and before a run whose stage was still on its way.
   it("fills his button by what is still to come, the fight's stage and its pictures too, which no time alone brings nearer", async () => {
-    const t = turning({}, { alone: true, slow: true }), { over } = stood(), way = wayThere(() => t.line.at, (kb) => kb * 10);
+    const t = turning({}, { alone: true, slow: true }), { over } = stood(), way = wayByScript(() => t.line.at, (kb) => kb * 10);
     let comes = (_: unknown): void => {};
     t.store.stagePart = later(() => new Promise((on) => (comes = on)));
     way.files(() => 1);
@@ -740,10 +740,10 @@ describe("a fight whose stage is on its way", () => {
     t.begins();
     expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", true, 0], [true], 0]);
     await t.pass(1750);
-    expect(t.far()).toBe(50);
+    const some = t.far()!;
     await t.pass(LONGEST_MS * 3);
     // Never all of it before it is here.
-    expect([stands(t), t.late.length, t.far()]).toEqual([["title", "goes", true, 0], 0, 97]);
+    expect([stands(t), t.late.length, some > 0, t.far()! > some, t.far()! < 95]).toEqual([["title", "goes", true, 0], 0, true, true, true]);
     await t.come();
     expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", false, 1], [true, false], null]);
     // Its pictures could not be asked for before it could be drawn: they have their five seconds from here on.
