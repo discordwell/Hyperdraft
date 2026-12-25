@@ -13,13 +13,14 @@ import { Ending } from './Ending';
 import { closeFore, openFore } from './fore';
 import { DoorPicture } from './Front';
 import game from './index';
-import { leads, moves } from './leads';
+import { elsewhere, leads, moves } from './leads';
 import { SIGNS } from './marks';
 import { Offers } from './Offers';
 import { rowOf, site, type Rect, type Site } from './plan';
 import { Cloth, HEAD } from './Reveal';
 import { beat as sentBeat, lands, leaves } from './sent-ways';
 import { Story } from './Story';
+import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
 import type { Card, Scp } from './types';
 import { useLeaving } from './useLeaving';
@@ -84,6 +85,26 @@ it('a curtain shows all it takes, before anything else comes', () => {
   expect([...container.querySelectorAll('.scp-torn > span')].map((card) => card.hasAttribute('data-burns'))).toEqual([false, true, true]); // only the history said which
 });
 
+// 24: the same Paperclip Colony filled the page three times over. What is known by now is shorter to look at, unless cards burn with it.
+it('a monster of a name that was stolen before is shown for less long', () => {
+  const lasts = (won: string[], ...more: object[]) => { const at = board(['a'], { you: side('thieves', ['a'], { won }), cards: { ...NAMED, k: LIE, w: LIE } }); return told(at, at, OPEN, { what: 'steal', card: 'k', worth: 1 }, ...more)[0].beat.lasts!; };
+  expect([lasts(['w']) < lasts([]), lasts(['b']) < lasts([]), lasts(['w'], { what: 'burn', cards: ['a'], n: 1 }) < lasts([])]).toEqual([true, false, false]);
+});
+
+// 22: guards whose lie had scared the thieves off were not told so, and neither was anybody at the end, when the curtains open. At a door it says nothing of the
+// curtain, and the thieves learn nothing.
+it('the guards are told when a lie was believed, and both at the end where the thieves turned back', () => {
+  const laid = (mine: string, kind: string, door: string | null) => board([], { you: side(mine), foe: side(mine === 'guards' ? 'thieves' : 'guards'), cards: { k: { name: 'It', kind, art: '' } }, run: { place: 'cell/1', door } });
+  const tape = (mine: string, kind: string, door: string | null) => { const at = laid(mine, kind, door); return told(at, { ...at, run: null }, { what: 'back', place: 'cell/1' })[0]?.beat.tape; };
+  const [lie, monster, atDoor, theirs] = [tape('guards', 'door', null), tape('guards', 'monster', null), tape('guards', 'door', 'd'), tape('thieves', 'door', null)];
+  expect([lie, theirs]).toEqual([expect.stringMatching(/believed/), undefined]);
+  expect(new Set([lie, monster, atDoor]).size).toBe(3);
+  const at = laid('thieves', 'door', null), out = { ...at, run: null }, over = { what: 'over', winner: 'foe', behind: [{ place: 'cell/1', heat: 1, card: at.cards.k }] }, onRound = vi.fn();
+  render(<Story steps={[step(at, [], { n: 0 }), step(out, [], { n: 1, kind: 'back' }), step(out, [over], { n: 2 })]} onRound={onRound} />);
+  fireEvent.click(document.querySelector('.scp-story-one button')!);
+  expect(onRound).toHaveBeenCalledWith(1);
+});
+
 // 24: The Press Conference showed the card without a moment of its own; The Mirror was behind the last door, and then nothing stood on the page; the door that
 // The Burning Elevator took had another name than the "?" before it, and nothing was seen to fall. 23: what a curtain brings was told while it still hung there.
 it('what is looked at, what goes back and what is wrecked is seen', () => {
@@ -121,12 +142,25 @@ it('a number is said with what it rests on', () => {
   expect([span(spanOf(lies, 'burns', 3)), span(spanOf([lies[1]], 'burns', 1))]).toEqual(['1–3', '1']);
   const walk = { kind: 'take', label: 'Walk on: 2 of your cards burn', why_not: null } as Move;
   expect([/you lose the match/.test(sayWay(walk, false, 1)), /you lose the match/.test(sayWay(walk, false, 2))]).toEqual([true, false]);
+  expect(sayWay({ kind: 'break', label: 'Chief Sato breaks it: 5', why_not: 'It costs 5, and you have 2' } as Move, false)).toMatch(/^It costs 5, and you have 2/);
   const monster = { name: 'The Concrete Saint', kind: 'monster', need: 3 } as Card, lie = { name: 'The Answer Box', kind: 'trap' } as Card;
   expect([SAYS.heat(1, monster), SAYS.heat(1, lie)].map((words) => /lock/.test(words))).toEqual([true, false]);
   const door = { name: 'The Black Vault', kind: 'door', door: 'wall', strength: 8, cost: 0, printed: 2, cost_by: ['Warden Vela Cross'], text: '' } as Card;
   expect(aboutCard(door).text).toMatch(/costs 0 instead of 2, because of Warden Vela Cross\.$/);
   expect(SAYS.closed('Marshal Rane Cross', 0, 6)).toMatch(/Marshal Rane Cross breaks it for no money/);
   expect(SAYS.closed('Chief Sato', 5, 2)).toMatch(/for 5 money, and they have 2/);
+});
+
+// 23: "If it is a lie: 1" stood over a curtain that could take all four cards. 24: "0" stood there, and their last card burned. What opening it can take is a
+// range, with a skull where it may be the end; and a monster that lies there twice is counted twice.
+it('at a curtain stand the least and the most it can take, and whether it may be the end', () => {
+  const at = (burns: [number, number], hand: number, money: [number, number] = [0, 0]) => { const { container, unmount } = render(<Taken burns={burns} money={money} hand={hand} />), said = container.textContent; unmount(); return said; };
+  expect([at([1, 3], 4), at([1, 3], 2), at([3, 3], 2), at([0, 0], 2, [2, 4])]).toEqual(['1–3', '1–3?', '3', '02–4']);
+  const skull = (burns: [number, number], hand: number) => { const { container, unmount } = render(<Taken burns={burns} money={[0, 0]} hand={hand} />), there = !!container.querySelector('em'); unmount(); return there; };
+  expect([skull([1, 3], 4), skull([1, 3], 2), skull([3, 3], 2), skull([3, 3], 3)]).toEqual([false, true, true, false]);
+  const monster = (name: string, left: number) => ({ name, art: '', need: 3, worth: 2, left });
+  const { container } = render(<Suspects unseen={{ cards: 9, monsters: [monster('Saint', 2), monster('Rain', 1)] }} heat={0} mine={false} />);
+  expect(container.querySelector('.scp-share')!.textContent).toBe('3/9');
 });
 
 // 24: The Mirror That Interviews You lay in the office again, and told the thieves "It has gone back to your hand once".
@@ -157,6 +191,8 @@ it('a card that names a door is taken on the cell behind it, and one that names 
   for (const held of ['past', 'wreck']) expect(['cell/1', 'door/1', 'cell/2', 'cell/3'].map((on) => leads(`place:${on}`, doors, at, held))).toEqual(['thing:d1', 'thing:d1', null, null]); // before cell 2 stand two
   expect([leads('thing:d3', cells, at, 'look'), leads('place:door/3', cells, at, 'look'), leads('thing:d1', cells, at, 'cool')]).toEqual(['place:cell/2', 'place:cell/3', null]);
   expect(leads('place:cell/1', spots('place:door/1'), at, 'wall')).toBeNull(); // into a cell it is laid as a lie
+  const beside = ['door', 'lay', 'play'].map((kind) => elsewhere(new Map([['place:cell/1', [{ kind } as Move]]])));
+  expect([new Set(beside).size, beside.every(Boolean), elsewhere(new Map())]).toEqual([3, true, null]); // let go beside all of it, it says where it goes
 });
 
 // 24: pressed once more, a monster that was ready took a third heat for its two. The Archivist's trade was refused with "A card lies here already". The Embassy
@@ -215,19 +251,32 @@ it('under a thumb the money and the deck are large and apart, and nothing lies o
 
 const last = async () => (await import('../../recorded/last/scp.json')).default as unknown as Record<'won' | 'lost', Page<Scp>>;
 
-// 24: The Press Conference asked with one button in a box over the hand, and to show the cell was hidden behind a press on it. The Midnight Directive gave them
-// seven actions, and their lamps said that none was left.
-it('asks with every answer side by side, and says how many actions their next turn begins with', async () => {
-  const page = (await last()).lost, was = page.steps[0].board, answer = (id: string, label: string, placement: string | null) => ({ id, kind: 'pick', label, source: null, targets: [], placement, modes: [], x: null, why_not: null, chance: placement !== null, attackers: [], blocks: [] }) as Move;
-  const at = { ...was, active: 'you', foe: { ...was.foe, actions: 0, actions_next: 7 }, question: { who: 'you', kind: 'press', card: was.you.graveyard[0], cards: [] } } as unknown as Scp;
-  const now = { ...page, id: 'm1', last: 0, over: null, turn: 'you', ask: 'main', moving: 'you', moves: [answer('pick:0/1', 'Show them cell 1', 'cell/1'), answer('pick:1/1', 'Pay them 4 money', null)], steps: [{ ...page.steps[0], n: 0, by: null, kind: 'deal', beats: [], board: at }] };
+/** The page of a match, where a card asks you this. */
+async function asked(change: (was: Scp) => object, answers: (was: Scp) => Move[]): Promise<HTMLElement> {
+  const page = (await last()).lost, was = page.steps[0].board, at = { ...was, active: 'you', ...change(was) } as unknown as Scp;
+  const now = { ...page, id: 'm1', last: 0, over: null, turn: 'you', ask: 'main', moving: 'you', moves: answers(was), steps: [{ ...page.steps[0], n: 0, by: null, kind: 'deal', beats: [], board: at }] };
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(now)));
   markIntro('scp');
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
-  await waitFor(() => expect(document.querySelectorAll('.scp-answers button')).toHaveLength(2), { timeout: 9000 });
+  return waitFor(() => { const el = document.querySelector<HTMLElement>('.scp'); expect(el?.querySelector('.scp-answers, .scp-offers-by')).toBeTruthy(); return el!; }, { timeout: 9000 });
+}
+const answer = (id: string, label: string, more: Partial<Move>) => ({ id, kind: 'pick', label, source: null, targets: [], placement: null, modes: [], x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more }) as Move;
+
+// 24: The Press Conference asked with one button in a box over the hand, and to show the cell was hidden behind a press on it. The Midnight Directive gave them
+// seven actions, and their lamps said that none was left.
+it('asks with every answer side by side, and says how many actions their next turn begins with', async () => {
+  await asked((was) => ({ foe: { ...was.foe, actions: 0, actions_next: 7 }, question: { who: 'you', kind: 'press', card: was.you.graveyard[0], cards: [] } }),
+    () => [answer('pick:0/1', 'Show them cell 1', { placement: 'cell/1', chance: true }), answer('pick:1/1', 'Pay them 4 money', {})]);
+  expect(document.querySelectorAll('.scp-answers button')).toHaveLength(2);
   expect(document.querySelector('.t-choice')).toBeNull();
   const lamps = document.querySelector('.scp-bulbs, .scp-matches-left')!;
   expect([lamps.getAttribute('data-say'), lamps.querySelectorAll('[data-waits]').length, lamps.querySelectorAll('[data-on]').length]).toEqual(['Their actions next turn: 7.', 7, 0]);
+}, 20_000);
+
+// 24: The Archive Sprint stood there three times at once: the card, a plate with its picture, and the panel.
+it('a card that holds others out stands there once', async () => {
+  const house = await asked((was) => ({ question: { who: 'you', kind: 'pick', card: was.you.graveyard[0], cards: was.you.graveyard.slice(1, 3) } }), (was) => was.you.graveyard.slice(1, 3).map((id) => answer(`pick:${id}`, `Take ${id}`, { source: id })));
+  expect([house.querySelectorAll('.scp-offers-by').length, house.querySelectorAll('.scp-asks').length]).toEqual([1, 0]);
 }, 20_000);
 
 // 24: "Your loot is worth 9 points", on an empty wall.

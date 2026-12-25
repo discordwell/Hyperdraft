@@ -101,7 +101,7 @@ def test_hard_does_not_carry_a_debt_round_in_a_circle():
     f.fought = at(f, "Hummingbird").spent = at(f, "Lone Wolf").spent = at(f, "Lone Wolf", nth=1).spent = True
     f.seats[0].cash_most, them = 3, f.seats[1]
     them.hand = [them.library.pop() for _ in range(5)]
-    for seed in range(4):
+    for seed in range(12):
         g, mind, stood, repaid = f.copy(), Mind(0, LEVEL["hard"], random.Random(seed)), [], set()
         while (move := mind.move(g, lambda: True)) != ("end",):
             stood.append(win.look(g, 0))
