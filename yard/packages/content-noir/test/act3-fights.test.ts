@@ -650,30 +650,27 @@ describe("Act 3's rooms", () => {
     expect(blows).toBeGreaterThan(4);
   });
 
-  it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {
+  it("the Funhouse: his health for yours as the first turn ends, and never again", () => {
     let s = start("the_funhouse", NOTHING, [], 60);
-    for (let t = 1; t < 3; t++) s = act(s, "endTurn:");
-    const his = seen(s).enemies[0]!.hp;
-    const blow = 60 - s.run.hp;
-    expect(blow).toBeGreaterThan(0);
-    const swing = seen(s).incoming.total;
-    const mine = s.run.hp;
+    const his = Math.min(seen(s).enemies[0]!.hp, s.run.maxHp);
     s = act(s, "endTurn:");
-    expect(s.run.hp).toBe(Math.min(his, s.run.maxHp));
-    expect(seen(s).enemies[0]!.hp).toBe(mine - swing);
+    expect([s.run.hp, seen(s).enemies[0]!.hp]).toEqual([his, 60]);
+    for (let t = 2; t < 6; t++) {
+      const { hp } = s.run;
+      const swing = seen(s).incoming.total;
+      s = act(s, "endTurn:");
+      expect([s.run.hp, seen(s).enemies[0]!.hp]).toEqual([hp - swing, 60]);
+    }
   });
 
   // Regression (a player's run, 2026-12-23): the plan had the swings and the change of places in one number, so on that turn the heart said nothing was lost.
   it("the Funhouse: the plan has what the swings leave you and what you get, each by itself, on that turn and no other", () => {
-    let s = start("the_funhouse", NOTHING, [], 60);
-    for (let t = 1; t < 3; t++) {
-      expect(endTurnPlan(game, s, "")!.trade).toBeUndefined();
-      s = act(s, "endTurn:");
-    }
+    const s = start("the_funhouse", NOTHING, [], 60);
     const foe = seen(s).enemies[0]!;
     const { lost, had, gets, foe: who } = endTurnPlan(game, s, "")!.trade!;
     const after = act(s, "endTurn:");
     expect([who, lost, had, gets]).toEqual([foe.uid, seen(s).incoming.total, seen(after).enemies[0]!.hp, after.run.hp]);
+    expect(endTurnPlan(game, after, "")!.trade).toBeUndefined();
   });
 
   it("the Free Clinic: a pint is a symbol, each dearer than the last, and never your last health", () => {

@@ -1308,16 +1308,16 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 #### 74. The Funhouse
 The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round
 
-*After every third turn you and he change places: your health for his.*
+*As your first turn ends you and he change places: your health for his.*
 
-- **Says:** "As every third turn ends, you change places with him: his health is yours, and yours is his."
-- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through the third turn a chip over the street shows the health you would have, red when it is less than yours, yellow when it is more.
+- **Says:** "As your first turn ends, you change places with him: his health is yours, and yours is his."
+- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turn 1 ends you trade, once: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through that turn a chip over the street and one at your own bar show the health you would have. Closed on turn 1, the case gives it as it closes, if it is more than yours.
 - **Asks:** together *Which one is the door*, lens or key 6, and *Break the rest*, boot or key 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** hitting a man because he is there. Every point you take off him before the trade is a point you will be missing after it.
-- **Best:** go in nearly dead. Let him hit you for two turns, keep your hands in your pockets, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
+- **Best:** go in nearly dead. Keep your hands in your pockets for one turn, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
 - **Cost** the only case in Harrow that can cost less than nothing · Comes as Walk-in, Cash Up Front, Old File · **Needs** own rule (the trade); gets up
-- **Built** 2026-12-22. Hard, days 9 to 11, from the health the boards had: 11 played carefully (18 fights), 9 one turn ahead, 10 blind (8 each). Gone into at 45: 2, 3, and the blind one came out 5 better. Three in four end with fists, which is the point of him.
+- **Built** 2026-12-22. Hard, days 9 to 11, from the health the boards had: 11 played carefully (18 fights), 9 one turn ahead, 10 blind (8 each). Gone into at 45: 2, 3, and the blind one came out 5 better. Three in four end with fists, which is the point of him. Since 2026-12-25 they trade once, not every third turn, so nobody stays in a won case for the next one (`staying.md`).
 
 ### Act 3's new people
 

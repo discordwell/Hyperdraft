@@ -247,7 +247,7 @@ describe("an intent's chips", () => {
     t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
     const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
-    const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName)!;
+    const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName, s.run.hp)!;
     expect(tag.tip.line).toMatch(/^Goon: /);
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
   });
@@ -272,7 +272,7 @@ describe("an intent's chips", () => {
     for (const gold of [200, 5]) {
       const s = structuredClone(two);
       s.run.gold = gold;
-      const heart = heartOf(endTurnPlan(noir, s, "")!, encOf(s), String)!, after = end(noir, s);
+      const heart = heartOf(endTurnPlan(noir, s, "")!, encOf(s), String, s.run.hp)!, after = end(noir, s);
       expect([heart.gold, heart.loss]).toEqual([gold - after.run.gold, s.run.hp - after.run.hp]);
       expect(heart.gold).toBeGreaterThan(0);
       expect(heart.tip.line).not.toContain("Block");
@@ -291,7 +291,7 @@ describe("an intent's chips", () => {
     });
     // The Goon among them hits too.
     const all = e.enemies.reduce((a, x) => a + x.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), 0);
-    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Foe ${uid}`)!;
+    const cellar = referenceState("v2-cellar"), heart = heartOf(endTurnPlan(noir, cellar, "")!, e, (uid) => `Foe ${uid}`, cellar.run.hp)!;
     expect(heart.loss).toBe(all);
     expect(heart.tip.title).toBe(`−${all} if you end now`);
     const said = e.enemies.map((x) => `Foe ${x.uid}: ${x.intent!.parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])).join(" and ")}`);
