@@ -98,7 +98,9 @@ it("a card that uses nothing now goes through the small door, whatever it uses o
   let s = into("fireplace", fill(5, "friday", "refactor"));
   while (fightOf(s)!.doors![0] !== "small") s = after(s, END);
   const free = play(s, "friday");
-  expect(health(play(free, "refactor"))).toBeLessThan(health(free));
+  const deals = health(free) - health(play(free, "refactor"));
+  expect(deals).toBeGreaterThan(0);
+  expect(JSON.stringify(observe(game, free).screen)).toContain(`"text":"Deal ${deals} damage`);
   expect(health(play(s, "refactor"))).toBe(health(s));
 });
 
@@ -286,6 +288,24 @@ describe("a card of the second half", () => {
       expect(health(dry) - health(play(dry, card))).toBe(deals);
       expect(JSON.stringify(observe(game, dry))).toContain(`Deal ${deals} damage`);
     }
+  });
+
+  // Regression (an agent playing it as a stranger, 25 December 2026): at a door that was shut, those with words of their own still promised 7.
+  it("says what it lands for, door by door", () => {
+    const deck = ["again", "samefix", "useit", "refactor", "fix"], foe = (s: GameState): number => enc(s).enemies[0]!.hp + enc(s).enemies[0]!.block;
+    for (let turn = 0, s = into("fireplace", deck); turn < 3; turn++, s = after(s, END)) {
+      const seen = JSON.stringify(observe(game, s).screen);
+      for (const card of deck) {
+        const deals = foe(s) - foe(play(s, card));
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: ${deals} damage` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+      }
+    }
+  });
+
+  // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
+  it("puts back what was opened, and nothing more", () => {
+    const s = after(into("legacy", fill(5, "refund"), ["opus"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack;
+    expect(sack(play(s, "refund"))).toBe(sack(s) + 1);
   });
 
   it("is taken out of the discard pile once a turn", () => {

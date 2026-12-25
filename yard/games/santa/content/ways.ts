@@ -7,7 +7,7 @@ import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
 import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
-import { KRAMPUS, addLinks, adds } from "./krampus.ts";
+import { KRAMPUS, addLinks, readsOn, adds } from "./krampus.ts";
 import * as red from "./red.ts";
 import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
@@ -24,6 +24,7 @@ const COLD = 3;
 
 const DOORS: readonly Door[] = ["small", "middling", "large"];
 const DOOR_SAYS: Readonly<Record<Door, string>> = { small: "cards that use 1 or nothing", middling: "cards that use 2", large: "cards that use 3 or more" };
+const DOOR_NAME: Readonly<Record<Door, string>> = { small: "Small door", middling: "Middle door", large: "Large door" };
 const doorFor = (cost: number): Door => (cost <= 1 ? "small" : cost === 2 ? "middling" : "large");
 /** The door of each turn, this one's first and three more: each kind opens once between two resets. */
 function doors(es: EncSim): void {
@@ -126,7 +127,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   firewall: {
     turn: doors,
     takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(sizeOf(es, source.card)) === now(es).doors?.[0] ? amount : 0),
-    traits: (es) => (now(es).doors ?? []).map((d, i) => ({ id: `door${i}`, name: `${d[0]!.toUpperCase()}${d.slice(1)} door`, says: i === 0 ? `Open this turn: only ${DOOR_SAYS[d]} do it damage. Everything else you play works as always.` : `Open ${i === 1 ? "next turn" : `in ${i} turns`}: ${DOOR_SAYS[d]}.` })),
+    traits: (es) => (now(es).doors ?? []).map((d, i) => ({ id: `door${i}`, name: DOOR_NAME[d], says: i === 0 ? `Open this turn: only ${DOOR_SAYS[d]} do it damage. Everything else you play works as always.` : `Open ${i === 1 ? "next turn" : `in ${i} turns`}: ${DOOR_SAYS[d]}.` })),
   },
   captcha: {
     turn: (es, fresh) => { const s = squares(es); if (fresh) set(es, { squares: { of: Math.min(7, 3 + now(es).resets), marked: 0, open: s.open } }); },
@@ -232,6 +233,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
         for (const e of ev === "warms" ? others : ev === "warmsFirst" ? others.slice(0, 1) : others.slice(-1)) { healEnemy(es, e.uid, n); changeStacks(es, { unit: "enemy", uid: e.uid }, "grit", 2); }
         return;
       case "links": return addLinks(es, adds(es));
+      case "reads": return readsOn(es);
       case "gone": return void defeatEnemies(es, [by!], "fled");
       case "rises": {
         const at = es.enc.enemies.findIndex((e) => e.uid === by);

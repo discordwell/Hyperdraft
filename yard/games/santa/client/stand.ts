@@ -76,7 +76,8 @@ const partOf = (b: Body, bodies: readonly Body[]): string | null => (b.enemy ===
 export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry" };
 export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 
-const COMMON = 310, GAP = 14;
+/** `LEAST`: smaller than this they are not drawn to keep the desk in sight. */
+const COMMON = 310, GAP = 14, LEAST = 0.75;
 /** Those that stand edge to edge, on one rail. */
 const JOINED = "balancer";
 /** The picture of somebody: `<id>` at rest, `<id>.<state>` in a state or a pose; one that is not painted in that state is drawn as at rest. */
@@ -84,8 +85,8 @@ export const pictured = (name: string): Picture | undefined => PICTURES[name] ??
 /** `picture`: whose, with `.<state>` where it is in one; `tall`: how high it is in that state against itself at rest, all being painted at one scale. */
 const shape = (picture: string): { readonly wide: number; readonly foot: number; readonly tall: number } => { const p = pictured(picture); return p === undefined ? { wide: 0.5, foot: 0.5, tall: 1 } : { wide: p.w / p.h, foot: p.foot ?? 0.5, tall: p.h / pictured(picture.split(".")[0]!)!.h }; };
 
-/** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes'. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
-export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
+/** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes', and `edge`: how far they may go where they would get too small on it. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
+export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly edge: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
   const base = Math.min(COMMON * on.u, on.room / 1.14), PLATE = on.u < 1 ? 128 : 216, PLATE_LEAST = on.u < 1 ? 92 : 148, low = on.u < 1 ? 16 : 26;
   type Slot = { readonly of: readonly Body[]; readonly whole: string | null; readonly h: number; readonly w: number; readonly stands: number; readonly foot: number; readonly room: number; readonly many: readonly { readonly x: number; readonly up: number; readonly h: number; readonly w: number; readonly foot: number }[] };
   const slots: Slot[] = [];
@@ -101,10 +102,10 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
     slots.push({ of, whole, many, h, w: w, stands, foot: s.foot, room: many.length > 0 ? reaches : sides ? w + 2 * (PLATE + GAP) : Math.max(stands, of.length * (PLATE_LEAST + GAP) - GAP) });
   }
   // Too wide for the floor, all are drawn smaller alike; room to spare goes between them, but no more than a stride.
-  const free = on.to - on.from - GAP * (slots.length - 1), wide = slots.reduce((n, s) => n + s.room, 0), k = Math.min(1, free / Math.max(1, wide));
-  const gap = GAP + Math.min(70, Math.max(0, free - wide) / (slots.length + 1));
+  const wide = slots.reduce((n, s) => n + s.room, 0), gaps0 = GAP * (slots.length - 1), to = Math.min(on.edge, Math.max(on.to, on.from + LEAST * wide + gaps0)), free = to - on.from - gaps0, k = Math.min(1, free / Math.max(1, wide));
+  const gap = GAP + Math.min(70, Math.max(0, free - wide) / Math.max(1, slots.length - 1));
   const joined = (s: Slot | undefined): boolean => s?.of[0]!.enemy === JOINED, gaps = slots.map((s, i) => (i === slots.length - 1 ? 0 : joined(s) && joined(slots[i + 1]) ? GAP * k : gap));
-  let x = (on.from + on.to - wide * k - gaps.reduce((n, g) => n + g, 0)) / 2;
+  let x = (on.from + to - wide * k - gaps.reduce((n, g) => n + g, 0)) / 2;
   return slots.flatMap((s, nth): Placed[] => {
     const h = s.h * k, w = s.w * k, room = s.room * k, mid = x + (s.many.length > 0 ? Math.max(w, PLATE_LEAST) / 2 : room / 2), left = mid + (s.stands * k) / 2 - w;
     x += room + gaps[nth]!;

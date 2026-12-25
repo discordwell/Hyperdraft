@@ -91,8 +91,8 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   power("dnd", "Do Not Disturb", "uncommon", [2, 2], whenEmpty(block(12)), whenEmpty(block(16)), ["Each time your limit reaches 0, gain 12 Block.", "Each time your limit reaches 0, gain 16 Block."]),
   card("samefix", "Same Fix Again", "attack", "uncommon", face(1, hit(plus(4, 4, played)), limit("cached", 0)), face(1, hit(plus(5, 6, played)), limit("cached", 0)), {
-    says: ["Deal 4 damage, each time 4 more. Goes back into your draw pile at cost 0 until the reset.", "Deal 5 damage, each time 6 more. Goes back into your draw pile at cost 0 until the reset."],
-    hand: ["Deal # damage, next time 4 more. Goes back into your draw pile at cost 0 until the reset.", "Deal # damage, next time 6 more. Goes back into your draw pile at cost 0 until the reset."],
+    says: ["Deal 4 damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal 5 damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
+    hand: ["Deal # damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal # damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
   }),
   card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), face(1, limit("memo", 0))),
   card("standup", "Stand-up", "skill", "uncommon", face(1, block(5), limit("callHome", 0)), face(1, block(5), limit("callHome", 1))),
@@ -133,7 +133,7 @@ const UNCOMMON: readonly CardDef[] = [
 
 const RARE: readonly CardDef[] = [
   power("paygo", "Pay As You Go", "rare", [1, 1], holds("paygo", 3), holds("paygo", 2), ["You can play cards your limit does not cover. Each 1 that is missing costs 3 minutes.", "You can play cards your limit does not cover. Each 1 that is missing costs 2 minutes."]),
-  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset.", "Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset. Draw 1 more card each turn."], [limit("pick", 0)]),
+  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["Choose an attack that costs 2 or less: this fight it costs 0. Cards that cost 0 until the reset still cost 0 after it.", "Choose an attack that costs 2 or less: this fight it costs 0. Cards that cost 0 until the reset still cost 0 after it. Draw 1 more card each turn."], [limit("pick", 0)]),
   card("fan", "Fan Out", "skill", "rare", face(4, limitAt("fan", 3)), face(4, limitAt("fan", 10))),
   power("crunch", "Crunch Time", "rare", [3, 3], holds("crunch", 50), holds("crunch", 100), ["On the dry turn your attacks cost 1 less and deal 50% more damage.", "On the dry turn your attacks cost 1 less and deal twice the damage."]),
   card("refund", "Get a Refund", "skill", "rare", once(face(4, limit("above", 0), limit("refund", 0))), once(face(2, limit("above", 0), limit("refund", 0)))),
