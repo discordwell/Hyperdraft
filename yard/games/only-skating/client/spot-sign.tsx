@@ -81,7 +81,7 @@ const FOE_ROW = { desk: { h: 74, half: 86 }, phone: { h: 46, half: 52 } } as con
 
 type Rule = Pick<SpotTrickView, "key" | "says"> & { readonly sign: Pick<SpotFigure, "n"> };
 /** How the whole rule is said on a page: its letters in the drawn page's px, its lines, how high the sign is with it, where that ends across and down the page in design px, and where it stands in a box of its own. */
-export type Said = { readonly px: number; readonly lines: readonly string[]; readonly tall: number; readonly end: number; readonly foot: number; readonly beside: number | null };
+export type Said = { readonly px: number; readonly lines: readonly string[]; readonly tall: number; readonly end: number; readonly foot: number; readonly beside: number | null; /** How far across the page there is room, in design px. */ readonly to: number };
 
 /** How wide the end of ink is with the thing and its number in it, in the drawn page's px, while the rule is said. */
 const endWide = (n: string | undefined, z: Size["said"], near: number): number => z.end[0] + z.end[1] + z.thing + (n === undefined ? 0 : near + n.length * z.n * 0.42);
@@ -101,7 +101,7 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
   const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box)) / k, ...chalked, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
   const fits = (lines: readonly string[]): number => Math.min(w.words, (w.h - 6) / (lines.length * LEAD), (to - from - w.pad[0] - w.pad[1]) / (Math.max(...lines.map((x) => x.length)) * LETTER.line));
   const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
-  return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside };
+  return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside, to: to * k };
 }
 /**
  * How far down the page the sign itself reaches: nowhere where the place has nothing to say. Regression (2026-12-24, somebody's
@@ -157,6 +157,14 @@ export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox,
   const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
   const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
   return z.x + thing + hung + paper + (apart ? z.gap + favoursWide(more.length, z) : 0);
+}
+
+/** How far across the page the sentence reaches as a fight opens, in design px, with the plate of what the place favours beside it where there is room (`plate`): the kinds change what is in her hand before her first card. Regression (somebody new to it, 2026-12-25): that hung there only once she had played one. */
+export function openEnd(line: LineView, box: DesignBox, l: Parameters<typeof saidOn>[2]): { readonly end: number; readonly plate: boolean } {
+  const { says, kinds } = signHas(line), z = sizeOf(box);
+  if (says === null) return { end: 0, plate: false };
+  const { end, to } = saidOn(says, box, l), more = (z.gap + favoursWide(kinds.length, z)) * unitOf(box), plate = kinds.length > 0 && end + more <= to;
+  return { end: plate ? end + more : end, plate };
 }
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
@@ -501,7 +509,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
           {apart && !short && <Strip h={z.h} f={z.n} pad={`0 ${u(favoursPad(z))}`} style={{ marginLeft: u(z.gap) }}>{favours}</Strip>}
           {/* While the rule is said the sign is as large as that, with the thing at its left end, and then it closes round the thing. */}
           {text !== null && thing !== null && (
-            <span ref={whole} aria-hidden={!open} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
+            <span ref={whole} aria-hidden={!open} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, display: "inline-flex", alignItems: "flex-start", pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
               <Strip h={w.h} f={w.n} torn endPad={`0 ${u(w.end[1])} 0 ${u(w.end[0])}`} pad={`${u(4)} ${u(w.pad[1])} ${u(4)} ${u(w.pad[0])}`} {...(beside === null ? { end: <span aria-hidden="true" style={{ ...inRow(z.near), color: ink }}><Thing {...thing} thingPx={w.thing} px={w.n} again /></span> } : {})}>
                 <span data-sentence={open ? "stands" : "folded"} style={{ fontSize: u(text.px), lineHeight: LEAD, letterSpacing: "0.015em" }}>
                   {text.lines.map((x, i) => (
@@ -511,6 +519,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                   ))}
                 </span>
               </Strip>
+              {openEnd(line, box, props.l).plate && <Strip h={z.h} f={z.n} pad={`0 ${u(favoursPad(z))}`} style={{ marginLeft: u(z.gap) }}>{favours}</Strip>}
             </span>
           )}
         </span>

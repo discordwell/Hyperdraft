@@ -135,6 +135,16 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
     expect(screen(run(["fire_unanswered"])).fightThrough).toBeNull();
     expect(screen(run(["fire_unanswered"])).ifCleared).toMatchObject({ then: "next", text: "1 Goon comes in" });
   });
+
+  // Regression (a newcomer on Hard, 2026-12-25): the same men still to come had two signs, one for their turn and one for the
+  // moment nobody is left, and were counted twice: a wave with nobody in it had been taken for theirs.
+  it("the last wave has one sign: who comes in on his turn is who comes in when the room is cleared", () => {
+    let s = end(noir, jungle(["sweet_talk", "shot_of_rye", ...ducks(23)]), [1, 2]);
+    s = end(noir, s, []);
+    const { scene, ifCleared } = screen(s);
+    expect(ifCleared?.text).toBe(scene.tell?.text);
+    expect(ifCleared?.wave?.i).toBe(scene.tell?.wave);
+  });
 });
 
 describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
