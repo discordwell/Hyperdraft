@@ -21,10 +21,10 @@ import { storeAt } from "./drawn.tsx";
 const ELSEWHERE: readonly SignKind[] = ["trodden", "hangs", "lies", "staffed", "piece", "gassed", "cracked"];
 const sentences = (line: string): readonly string[] => line.split(/(?<=\.) (?=[A-Z])/);
 const bare = (line: string): string => line.replace(/\.$/, "");
-/** Every second state holds the keepsake that raises every card. */
-const raised = (s: GameState, i: number): GameState => (i % 2 === 0 ? s : { ...s, run: { ...s.run, relics: [...s.run.relics, relicId(keepsakeId("bargain"))] } });
+/** Every second state holds Echo Stone, which raises every card for each time the dark has heard her this fight. */
+const raised = (s: GameState, i: number): GameState => (i % 2 === 0 ? s : { ...s, run: { ...s.run, relics: [...s.run.relics, relicId(keepsakeId("echostone"))] } });
 
-// Regression (2026-12-25): with a keepsake that raises everything the text said "Guard 9" of a card whose face said 37.
+// Regression (2026-12-25): with Echo Stone the text said "Guard 9" of a card whose face said 37.
 it("what the page says of each card in the hand, of each mark the foes make and of a foe's own count is in the text", () => {
   const missing = new Set<string>(), told = { card: 0, mark: 0, count: 0 };
   for (const s of [...toLastAct(1), ...played(2, () => false).states].map(raised)) {

@@ -97,8 +97,8 @@ function higher(es: EncSim, c: CourseState, uid: number, card: string, own: Cour
 }
 
 /**
- * A hand card's words at the level it would activate at, as its face on the page has them. Regression (2026-12-25): with a
- * keepsake that raises everything the text said "Guard 9" of a card whose face said 37.
+ * A hand card's words at the level it would activate at, as its face on the page has them. Regression (2026-12-25): with
+ * Echo Stone the text said "Guard 9" of a card whose face said 37.
  */
 export function handText(es: EncSim, uid: number, def: CardDef, tier: number): string | null {
   const own = cardData(es.game, def.id), held = es.run.relics;
