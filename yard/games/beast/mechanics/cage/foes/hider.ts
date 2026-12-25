@@ -17,7 +17,7 @@ export const notTwoAimed = (why: string): Pick<Foe, "enters" | "starts" | "done"
   shuts: (x, card) => (!x.inside && card.aimed && x.me.own?.["aimed"] === 1 ? why : null),
 });
 
-export const LOST_SIGHT = "You've lost sight of it: play a card you don't aim first";
+const LOST_SIGHT = "You've lost sight of it: play a card you don't aim first";
 
 export const hider: Foe = {
   about: "Bigger than a bear, and nobody has ever seen all of it. Today it's behind a doctor.",

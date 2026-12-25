@@ -243,7 +243,7 @@ const opensBeats = (which: Exclude<Opens, "back">, at: At): readonly Beat[] => [
 const OPENS_HEARD = { field: ["field.shivers", "field.turns"], beast: ["beast.mode", "beast.mode"] } as const, OPENS_AT = { field: [OPENS.field.turns - 330, OPENS.field.turns], beast: [OPENS.beast.lights] } as const;
 
 /** On the script's last turn, from one of them to the next, and with none left, him and Ruth alone in the room before the page turns, in ms at Normal. */
-export const GOING = { first: 260, next: 360, quiet: 1500 } as const;
+const GOING = { first: 260, next: 360, quiet: 1500 } as const;
 /**
  * A limb goes out of the world as the script ends (2026-12-23; skin/room-acts.ts `goesOut`): one after another from the
  * end of the line, each heard a little higher than the one before. Regression: each was there in one picture and gone in the next,

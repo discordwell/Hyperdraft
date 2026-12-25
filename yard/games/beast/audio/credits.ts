@@ -9,10 +9,10 @@ import type { BeastBed } from "./beds.ts";
 import { BEDS } from "./beds.ts";
 
 /** How the effects are made: no recording is taken from anyone. */
-export const EFFECTS_LINE = "Every sound effect is made for this game by a synthesizer. No recording is used.";
+const EFFECTS_LINE = "Every sound effect is made for this game by a synthesizer. No recording is used.";
 
 /** The beds' credits by part: the music, a bed a line with the page that states its licence, then the effects. */
-export function audioCredits(beds: readonly Pick<BeastBed, "title" | "author" | "licence" | "evidence">[]): Credits {
+function audioCredits(beds: readonly Pick<BeastBed, "title" | "author" | "licence" | "evidence">[]): Credits {
   return [
     { title: "Music", lines: beds.map((b) => creditOf({ title: b.title, by: b.author, licence: b.licence, page: b.evidence })) },
     { title: "Sound effects", lines: [{ line: EFFECTS_LINE, page: null }] },

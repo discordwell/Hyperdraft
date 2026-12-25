@@ -391,7 +391,7 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
 }
 
 /** A card won's tooltip: its name, what it does, and that a click takes it into the deck. */
-export const TAKE_TIP = (f: Pick<CardFace, "title" | "text" | "upgraded">): { readonly title: string; readonly line: string } => ({ title: titleOf(f), line: `${f.text} Click to add it to your deck.` });
+const TAKE_TIP = (f: Pick<CardFace, "title" | "text" | "upgraded">): { readonly title: string; readonly line: string } => ({ title: titleOf(f), line: `${f.text} Click to add it to your deck.` });
 
 /** On a card in a drawer that a thing has made something else of for this fight (2026-12-22): its hover says what. */
 export function ThisFight(props: { readonly tag: string; readonly style?: CSSProperties }) {
@@ -442,7 +442,7 @@ export function Price(props: { readonly n: number; readonly full?: number | unde
  * How many of `n` cards a row of at most `most` lays, the rows as even as they can be: no card left alone under a full
  * row (G2 r1 p1, the looker-screen: Lean In Hard alone under twelve at the Shop, 1280 by 800).
  */
-export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.ceil(n / Math.ceil(n / Math.max(1, most))));
+const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.ceil(n / Math.ceil(n / Math.max(1, most))));
 
 /** Cards laid in rows of a fixed count, each the control `k` gives it. */
 function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly still?: boolean }) {
@@ -509,10 +509,10 @@ export function offerWords(what: Offer["what"], heal: number, study: number = ga
 export const cardsWord = (n: number): string => `${numberWord(n)} ${n === 1 ? "card" : "cards"}`;
 
 /** The Rest room's control for Ruth's page: how many cards she makes better. */
-export const studyLabel = (n: number): string => `Make ${cardsWord(n)} better`;
+const studyLabel = (n: number): string => `Make ${cardsWord(n)} better`;
 
 /** What a page says, on the Rest room's choice and on his own reading's picture. */
-export const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck${n === 1 ? "" : ", one at a time"}.` });
+const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck${n === 1 ? "" : ", one at a time"}.` });
 
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
@@ -1045,7 +1045,7 @@ export type Gone = { readonly name: string; readonly card: Dropped };
  * above it. Regression (the looker-screen, T7 r4, 2026-12-12): with the take-out row gone, the shelf was centred again
  * and dropped about 180 px at 1024, away from where the player was buying.
  */
-export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
+const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
 function Shop(props: Dressed) {
   const { parts, stop } = useShopParts(props.model);
@@ -1120,7 +1120,7 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
 
 /** The message the take-out offer sends, and its Back's (LN539). */
 export const OPEN_TAKE_OUT: Msg = { t: "removing", open: true };
-export const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
+const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
 
 /**
  * The take-out offer (LN539, 2026-12-19), in the machine's chute: its glyph, its words and its price; a press opens his
@@ -1192,7 +1192,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
 }
 
 /** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is the deck's own count (`DeckStep`). */
-export const TAKE_OUT_WORDS = {
+const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
   take: "Take it out",
   // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
@@ -1259,7 +1259,7 @@ export type StudyPlace = Offered & { readonly made: boolean };
  * Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, the cards after it
  * slid into its place, and a second press at the same spot made another card better than the one meant.
  */
-export function studyPlaces(first: readonly number[], cards: readonly Offered[], o: Observation | null): readonly StudyPlace[] {
+function studyPlaces(first: readonly number[], cards: readonly Offered[], o: Observation | null): readonly StudyPlace[] {
   const now = new Map(cards.map((c) => [c.uid, c] as const));
   const uids = [...first, ...cards.map((c) => c.uid).filter((uid) => !first.includes(uid))];
   return uids.flatMap((uid): StudyPlace[] => {
@@ -1349,7 +1349,7 @@ function Study(props: Dressed) {
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
 /** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more; the one a room paid. */
-export const studyAll = (o: Observation): number => (o.screen.view === "study" && (o.screen.paid === true || workOf(o) !== "upgrade") ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
+const studyAll = (o: Observation): number => (o.screen.view === "study" && (o.screen.paid === true || workOf(o) !== "upgrade") ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
 
 /** `studyAll` as the page opened: one that a room paid says only how many are left. */
 export function useStudyAll(o: Observation | null): number {
@@ -1363,7 +1363,7 @@ export function useStudyAll(o: Observation | null): number {
  * looker-rules and the first-timer, 2026-12-17): the page said "Make one card better" all three times, so a player who
  * believed it pressed SKIP after the first and gave up two.
  */
-export const studyHeading = (all: number, work: DeckWork = "upgrade"): string => (work === "copy" ? "Take a second one" : work === "remove" ? `Take ${all} out` : `Make ${all} better`);
+const studyHeading = (all: number, work: DeckWork = "upgrade"): string => (work === "copy" ? "Take a second one" : work === "remove" ? `Take ${all} out` : `Make ${all} better`);
 
 /** The heading's parts, for the desk's and the phone's. */
 export function studyHead(o: Observation, all: number): PageHead {
@@ -1447,7 +1447,7 @@ const panelLines = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by
  * victory"). Lost: its report and his line on one page (the video stops before its end, story 8), and where the run
  * caged something its picture again with no line, his block pinned over it. Said on one page, the close and the run's
  * end held 53 words against the ending's 30, and a lost run's report beside what it locked up held 32 and 33 (T7 r11).
- * The client's own lines are written within CAPTION_WORDS (test/run-pages.test.tsx).
+ * The client's own lines are written within CAPTION_WORDS.
  */
 export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "block">) | null): readonly EndingPage[] {
   const over = o !== null && o.screen.view === "over" ? o.screen : null;
@@ -1468,14 +1468,14 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
  * holds (content `MapRules.passed`; behind.ts `byFlags`: a slot's `ifFlag`, or the gate's queue), its boss picked by
  * the run's flags as the core picks it. None where that fight reads no such flag.
  */
-export function caughtAtGate(g: Game, o: Parameters<typeof lastCaseOf>[1]): readonly string[] {
+function caughtAtGate(g: Game, o: Parameters<typeof lastCaseOf>[1]): readonly string[] {
   const passed = new Set<string>(Object.values(g.content.map?.passed ?? {}));
   const def = lastCaseOf(g, o, lastActOf(g));
   return def === undefined ? [] : byFlags(g, def, new Set(o.run.flags.filter((f) => passed.has(f))));
 }
 
 /** What the gate's mark on the end card says behind its hover. */
-export const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
+const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
   title: `Caught at the gate: ${caught.length}`,
   line: `From the Hard rooms you walked past: ${andList([...caught])}.`,
 });
@@ -1863,7 +1863,7 @@ export function deckGroups<C extends { readonly card: string; readonly name: str
 }
 
 /** What the deck drawer's raised toggle says behind its hover, by whether it shows the raised faces now. */
-export const raisedTip = (on: boolean): { readonly title: string; readonly line: string } =>
+const raisedTip = (on: boolean): { readonly title: string; readonly line: string } =>
   on ? { title: "Show them as they are", line: "Show each card as it is in your deck now." } : { title: "Show them made better", line: "Show each card as it would be once made better. Nothing in your deck changes." };
 
 /** The deck drawer's toggle between each card as it is and its raised face (the slice's `raised`). */
@@ -1952,7 +1952,7 @@ function MapDrawer(props: Props) {
 // ---- a scene over the page ----------------------------------------------------------------------------------------------
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`) but those `seen` holds, in order: its art key, and its lines by who says them. */
-export function scenePictures(o: Observation | null, seen?: readonly string[]): readonly ScenePicture[] {
+function scenePictures(o: Observation | null, seen?: readonly string[]): readonly ScenePicture[] {
   // His own lines are named as every other speaker's are, as the intro and the fight's captions name him. Regression (the
   // lookers, T7 r1 p1, 2026-12-11): a scene dropped his name, so in Cell One "I told him to go first." read as nobody's,
   // or as another's, and VOICE.md has no narrator.
@@ -2055,7 +2055,7 @@ export function route(m: Model): Route {
 }
 
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
-export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
+const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
 /**
  * A heal off a fight the run went on from (slice.tsx `healedOf`): over the page it came to, what healed him and how

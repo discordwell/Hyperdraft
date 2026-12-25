@@ -88,7 +88,7 @@ export const wordsWide = (s: string, px: number = LOUD_FS.md): number => widthOf
 export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, chapter: LOUD_FS.lg, words: LOUD_FS.md } as const;
 
 /** What the words at the top left say now. */
-export type HeadNeeds = {
+type HeadNeeds = {
   /** The act and its place as they stand at this width, or "" for none. */
   readonly chapter: string;
   readonly items: readonly Pick<DressItem, "n">[];
