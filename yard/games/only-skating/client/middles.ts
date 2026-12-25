@@ -125,9 +125,11 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   sweep_the_spot: 0.45,
   switch_up: 0.47,
   take_the_hit: 0.48,
+  timber: 0.28,
   too_cool: 0.45,
   tough_crowd: 0.45,
   tre_flip: 0.47,
+  vertigo: 0.44,
   victory_lap: 0.5,
   wax: 0.52,
   when_in_rome: 0.45,
@@ -151,7 +153,7 @@ export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   rot: 0.51, run_it_back: 0.56,
   scab_over: 0.52, seeing_stars: 0.52, sign_here: 0.54, stalefish: 0.52,
   steeze: 0.47, storm_eye: 0.47, stunt_double: 0.55, tail_grab: 0.51,
-  too_easy: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48,
+  too_easy: 0.5, triple_flip: 0.5, varial: 0.38, wallride: 0.48,
   where_am_i: 0.51, whiplash_claim: 0.48, wind_up: 0.5,
 };
 
