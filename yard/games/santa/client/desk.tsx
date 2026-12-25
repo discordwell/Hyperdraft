@@ -205,7 +205,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       {phase.at === "left" && (
         <>
           <div style={runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : undefined}>{paper(forOne(phase.gives))}</div>
-          <UiButton control="go-on" label="Go on" onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5 }}>{null}</UiButton>
+          <UiButton control="go-on" label="Go on" attrs={{ "data-move-on": "left" }} onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5 }}>{null}</UiButton>
         </>
       )}
     </Page>
