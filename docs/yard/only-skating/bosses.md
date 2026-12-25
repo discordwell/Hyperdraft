@@ -360,7 +360,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  The page of his fall shows it (`felled.giant.webp`: his two heaps before the gate as it is painted).
+  The page of his fall shows it (`felled.giant.print.webp`: his two heaps before the gate as it is painted; `felled.giant.webp` takes its place once it is painted, asks/2026-12-25-falls.json).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
@@ -627,13 +627,13 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind hits you for 20. Then that kind's points double.**
+> **The first trick of a kind hits you for 20 as your turn ends. From your next turn that kind's points count double, in your line too.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
 - **On the stage, before a card:** the same drained pool, and nobody but him. Four pieces of the park he took hang on chains
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
-  for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
+  for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`). With anybody beside him all four are between her and him, smaller (`client/hung-at.ts` `pieceIs`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
   ridden, it falls on her for 20: 15 of that her Block can stop, and 5 are health whatever she has up. It goes on over the edge
   into the pool. From her next turn it stands
@@ -646,8 +646,8 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **What he does himself:** nothing on turn 1, and 12 a turn from turn 2 on. All that Block can stop is one number over his head:
   his own blow and 15 for each piece that has come loose. LAND and RIDE ON have the health beside it, 5 a piece, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
-- **What she sees as she plays:** a card of a kind that still hangs says +15 in her hand, what it adds over his head, and under the pointer the piece
-  turns red and his number says what it would be.
+- **What she sees as she plays:** a card of a kind that still hangs wears the splash of what its piece hits her for, +20, at every width, and under it the ×2 of a
+  card that goes twice; and under the pointer the piece turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before

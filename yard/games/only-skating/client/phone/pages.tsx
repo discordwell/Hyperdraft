@@ -17,6 +17,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { useLargest } from "../../../../packages/shell/src/ui/largest.ts";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { TIP_AMONG, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -59,7 +60,6 @@ import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { MapOver, mapRoom } from "../map-over.tsx";
-import { useLargest } from "../largest.ts";
 import { cornerSizes, underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";

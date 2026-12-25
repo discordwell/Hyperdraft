@@ -517,16 +517,17 @@ const same = (a: Bring | undefined, b: Bring | undefined): boolean => (a?.piece?
 /**
  * What each card of the hand brings to the multiplier and to its four, as it is told on the card (brings.tsx): played now;
  * and while she looks at one that can be played (`uid`, over `over`), once that one is, for the others. While the page plays
- * out what she did, they stay as they were.
+ * out what she did, they stay as they were; a turn that is over takes them with it, for the line they were reckoned for is gone.
  */
 export function useBrings(m: Model, uid: number | null, over: string | null): Brings {
-  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<Brings>(NONE);
+  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<{ readonly turn: number | null; readonly brings: Brings }>({ turn: null, brings: NONE });
   const key = !still || uid === null ? null : playLooked(o, uid, foeAt(o, over));
-  /** Without what she looks at: a card not worked out yet has what it had. */
+  const turn = o?.screen.view === "encounter" ? o.screen.turn : null;
+  /** Without what she looks at: a card not worked out yet has what it had this turn. */
   const own = (): Brings => {
-    if (!still) return kept.current;
+    if (!still) return kept.current.brings;
     const now = bringsNow(o);
-    return new Map([...[...kept.current].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
+    return new Map([...[...(kept.current.turn === turn ? kept.current.brings : NONE)].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
   };
   const tells = (): Brings => {
     const now = own(), all = new Map(now);
@@ -536,7 +537,7 @@ export function useBrings(m: Model, uid: number | null, over: string | null): Br
   // The page is drawn again only when what a card says is another, and not for each card worked out.
   const said = () => JSON.stringify([...tells()].filter(([, b]) => b.piece !== null || b.four.length > 0).sort(([a], [b]) => a - b));
   useSyncExternalStore(ahead.subscribe, said, said);
-  useEffect(() => void (kept.current = own()));
+  useEffect(() => void (kept.current = { turn: still ? turn : kept.current.turn, brings: own() }));
   return tells();
 }
 const NONE: Brings = new Map();
