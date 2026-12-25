@@ -211,6 +211,8 @@ const LAST = { by: 1.15, high: 1.5 }, holds = (kind) => !!GREATS[kind].build.las
 /** Her shape, or that of another one, made before anybody stands there: it is the longest part of `make`. */
 export const shapes = (kind) => void GREATS[kind].build.shapes()
 /** How far he reaches from where he stands, on the board: to the end of the fire behind him, to his bow, and to either side. */
+/** how high he stands over the board, with what is on his deck */
+export const tall = (kind) => { reach(kind); return GREATS[kind].build.shapes().hull.boundingBox.max.y * (holds(kind) ? LAST.high : 1) }
 export function reach(kind) { const { hull } = GREATS[kind].build.shapes(), k = holds(kind) ? LAST.by : 1; if (!hull.boundingBox) hull.computeBoundingBox(); const { min, max } = hull.boundingBox; return [min.x - 72, max.x, max.z].map((v) => v * k) }
 /** the hull of a ship as it stands in the picture: whoever draws its outline reads it off this (../board/frame.js) */
 export const solid = (kind) => GREATS[kind].build.shapes().hull
