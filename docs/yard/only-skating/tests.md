@@ -20,7 +20,11 @@ the goal of two minutes is the third row:
 | all of it | 223 | 3,487 | 45,256 | 44.4 | 121 |
 | helpers, questions, the truth harness | 22 | | 6,273 | | |
 
-Twenty files take three fifths of the time. Seconds of one core, with the longest test of each:
+The rules after their cleaning (`c49538ed4f`, 25 December, one such machine that others used too, load 4): `test` 30 files, 381 tests (227 of them the wiki's
+answers, played), 1,838 lines, 0.8 minutes; with `c/planted`, which asks the page for what thirty of the old files asked the rules' insides, 31 files,
+476 tests, 2,049 lines, 1.6 minutes. Nothing is red.
+
+At `d4b6292e13` twenty files took three fifths of the time. Seconds of one core, with the longest test of each:
 
 | file | seconds | tests | its longest |
 |---|---|---|---|
