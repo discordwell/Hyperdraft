@@ -38,9 +38,9 @@ const OPENINGS = [A2_11, A2_25, A2_26] as const;
 
 export const act2Def: ActDef = {
   act: 2,
-  // 2026-12-25 (docs/yard/four-dollars/hard-round-2.md, 1): on Hard a closed case heals nothing from here on, and a Rest more
-  // (level.ts HARD): each day off is home or the books. Cases done for nothing had paid 28 health a run.
-  healAfterCase: { regular: 5, hard: 0 },
+  // 2026-12-25 (docs/yard/four-dollars/level.md, Between the fights): a closed case heals nothing from here on, on both
+  // settings: each day off is home or the books. Cases done for nothing had paid 28 health a run on Hard and 45 on Regular.
+  healAfterCase: { regular: 0, hard: 0 },
   gold: { normal: { min: 14, max: 24 }, elite: { min: 30, max: 44 }, boss: { min: 90, max: 110 } },
   // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
   name: "Black Water",

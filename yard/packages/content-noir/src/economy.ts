@@ -14,6 +14,7 @@ export const economy: Economy = {
   // 2026-12-06, the owner (BRIEF 5.11), asked why the economy step had cut healing: "heal after a case was strong
   // because the rest power was kind of weak in comparison." The cuts are withdrawn to what the owner played (5 and 75%,
   // Hard 3 and 50%); healing is then set on Hard, and if Rest is too weak beside it, Rest is what grows.
+  // Since 2026-12-25 these are Act 1's: from Act 2 on a closed case heals nothing (act2/act.ts, act3/act.ts).
   healAfterCase: { regular: 5, hard: 3 },
   // 2026-12-06, BRIEF 5.14 (the owner: "instead of going from a force battle to a force battle, you heal and you should
   // just heal fully or near-fully in between acts"): all of it on Regular, 90% on Hard, so HP carried into the next act is

@@ -15,7 +15,7 @@ export const hints: Hints = {
     "Everybody shows what he will do next, and the broken heart at the end of your health bar is the health you lose if you end the turn now. Some also show a symbol or a price: spend that on them, and they don't do it.",
     "What makes it hard: your Block is gone when your next turn starts, the cards left in your hand are discarded, and more men come in after a few turns.",
     "A run is three acts of 12 days. Each day you follow one lead, or take the day off to rest, study or shop, and on day 12 you meet the boss.",
-    "Your health carries over from case to case, and closing one gives little of it back. If it runs out, the run is over.",
+    "Your health carries over from case to case. Closing one gives a little of it back in Act 1, and none after that. If it runs out, the run is over.",
   ],
   ways: [
     {

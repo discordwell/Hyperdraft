@@ -80,7 +80,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
   hit: (e, d) => {
     const through = Math.max(0, e.amount - e.absorbed);
-    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
+    const blow = d.cue.t === "event" ? d.cue.blow : undefined;
+    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: blow?.nth ?? 0, ...(blow?.ends === true ? { as: weighs(e, blow) } : {}) };
   },
   hp: (e, d) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0, ...(d.cue.t === "event" && d.cue.blow !== undefined ? { as: weighs(e) } : {}) }),
   // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`); one that covers somebody else flies there first.

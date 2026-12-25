@@ -71,7 +71,7 @@ export type SoundCtx = {
   /** The card being played, or null. */
   readonly card: CardId | null;
   /** How this enemy is about to strike, or just has; its kind. */
-  readonly how: (uid: number) => HowDone | null;
+  readonly how: (uid: number | "scene") => HowDone | null;
   readonly kind: (uid: number) => string | null;
   /** Of a blow: whom it fells, and where it stands in its row. */
   readonly blow?: Blow;
@@ -131,8 +131,8 @@ const GONE: Duck = { db: -40, holdMs: 2600, upMs: 1800 };
 
 function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
   const by = c.within.includes("enemyAct") && typeof c.actor === "number" ? c.actor : null;
-  const how: Doer = by !== null ? foeBlow(c.how(by)) : c.within.includes("sceneAct") ? "earth" : e.attack || c.card !== null ? cardBlow(c.card) : "fist";
-  const him = e.target.unit === "player", through = e.amount - e.absorbed, out: Sound[] = [];
+  const how: Doer = by !== null ? foeBlow(c.how(by)) : c.within.includes("sceneAct") ? (c.how("scene") ?? "earth") : e.attack || c.card !== null ? cardBlow(c.card) : "fist";
+  const him = e.target.unit === "player", through = weighs(e, c.blow) - e.absorbed, out: Sound[] = [];
   if (e.absorbed > 0) {
     // A shot is one shot, whatever is left of it past the Block.
     const guard = through > 0 && guardOf(how) === "shot" ? "blunt" : guardOf(how);
