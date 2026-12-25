@@ -26,6 +26,7 @@ import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
+import type { Calls } from "./engine/waves.ts";
 import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
@@ -180,7 +181,7 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
       const p = partOf(here, op);
       if (p !== null) out.push(p);
       // Whoever a call brings in does something as he comes.
-      if (op.op === "call" && op.upTo === undefined) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, calledDo(here.es, op.waves, here.ctx.source)));
+      if (op.op === "call" && op.upTo === undefined) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, calledDo(here.es, op, here.ctx.source)));
     }
   });
   return { lands: out, stopped };
@@ -273,7 +274,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const base = evalAmount(es, op.amount, ctx);
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      const lands = (n: number) => landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
+      const lands = (n: number) =>
+        op.op === "attack" && op.landed === true
+          ? { part: "hit" as const, how: at.how, hits, perHit: n, byThen: [] }
+          : landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
       const guess = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 && ANEW.has(op.amount.of.count) ? op.amount : null;
       return { ...lands(base), ...flags, ...(guess === null ? {} : { more: { least: lands(guess.base).perHit, each: `${guess.per} for each ${eachPhrase({ game: es.game, combat: null }, guess.of)}` } }) };
     }
@@ -332,7 +336,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
     case "call":
-      return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op.waves) : wavesUpTo(es, op.upTo) };
+      return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op) : wavesUpTo(es, op.upTo) };
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
@@ -458,8 +462,8 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
 }
 
 /** Rules 138 and 176: who a call would bring if it came now (a told wave, what its tell said, ruling 24). */
-function calledIn(es: EncSim, waves?: number): ArrivalView[] {
-  return calledWaves(es, waves).flatMap((i) => waveArrivals(es, waveSlots(es, i), caseHere(es).waves[i]!.upTo, false));
+function calledIn(es: EncSim, call: Calls): ArrivalView[] {
+  return calledWaves(es, call).flatMap((i) => waveArrivals(es, waveSlots(es, i), caseHere(es).waves[i]!.upTo, false));
 }
 
 /** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */

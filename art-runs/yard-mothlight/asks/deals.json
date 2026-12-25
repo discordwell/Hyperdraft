@@ -1,5 +1,5 @@
 {
- "about": "The six deals are the last flat drawings a player meets: a deal is offered on the page after a run and changes the whole next run. 2 by 1, in the hand of the cards' paintings. Each is shown twice: 520 wide over the deal's words, and as a round mark of 64 px cut out of the middle, so what tells it stands in the middle circle. In the order a player meets them: the first three are on the page of the first win.",
+ "about": "All of these are painted and in the game since 2026-12-25 (yard/games/mothlight/client/pictures/deal/), and dusk is painted anew. A deal is offered on the page after a run and changes the whole next run. 2 by 1, in the hand of the cards' paintings. Each is shown twice: 520 wide over the deal's words, and as a round mark of 64 px cut out of the middle, so what tells it stands in the middle circle. In the order a player meets them: the first three are on the page of the first win.",
  "who": "As in cards.json. No kettle, teapot or spouted can.",
  "deals": [
   {"key": "all-to-ash", "name": "All to Ash", "says": "Every card you play burns, except Powers. You draw 2 more cards each turn, and each win gives you 2 cards.", "see": "Pip throws a whole fan of cards into the air over a fire, and each one is burning by the time it is at its highest."},

@@ -60,6 +60,8 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well. A title that
   hands something it has drawn on to the next page (a canvas, a layer) hands on a copy: taken off the title it is gone from the
   one that still stands there, and on a slow line that stood empty for three seconds.
+- The opening story read before the script ([pages.md](pages.md), "Before the script") stands over the script's page in the same way,
+  until that is whole, however long it takes: he has all of the page already. A press on it goes to the script's page.
 - `GameClient.needs(page, obs)` names what cannot be read off a page: what is painted into a canvas, or what an opening plays with.
   It is a list of addresses, the most important first, fetched in that order and before anything else. A promise may stand in the
   list for what the game fetches in a way of its own. `null`: nothing. The names are those below, `intro` and `over:<panel>` too.

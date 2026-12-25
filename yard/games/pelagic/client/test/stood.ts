@@ -1,5 +1,4 @@
-// Runs that stand at a stop, for the page checks (still.browser.ts, letters.browser.ts), and one on each kind of page a run has
-// but its map and its end (corner.test.tsx, corner.browser.ts).
+// Runs that stand at a stop, and one on each kind of page a run has but its map and its end. Read by ../../test/questions/ too.
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, legalActions, step } from "../../../../packages/core/src/index.ts";

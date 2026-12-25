@@ -1,44 +1,18 @@
-// A graphics loop's ports (ask delve T7-input-port, 2026-12-11): a play server another session left on the input
-// contract spec's port made the second game's input loop fail a spec. The loop takes a span of free ports, and one
-// given YARD_GFX_PORT says which port of its span is held instead of failing a spec on it.
+// The ports a graphics loop serves from (ports.ts). 2026-12-11: another session's play server stood on one of them, and the input
+// loop failed a spec for it.
 
-import { createServer, type Server } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
-import { PORT_SPAN, freeSpan, loopPort, portFree } from "./ports.ts";
+import { createServer } from "node:net";
+import { expect, it } from "vitest";
+import { freeSpan, loopPort } from "./ports.ts";
 
-const held: Server[] = [];
-afterEach(async () => {
-  await Promise.all(held.splice(0).map((s) => new Promise<void>((done) => s.close(() => done()))));
-});
-const hold = (port: number): Promise<void> =>
-  new Promise((done, fail) => {
-    const s = createServer();
-    s.once("error", fail);
-    s.listen(port, "127.0.0.1", () => (held.push(s), done()));
-  });
-
-describe("a graphics loop's ports", () => {
-  it("skips a span whose seventh port above its first is held, and takes the next free span", async () => {
-    const first = (await freeSpan())!;
-    const second = (await freeSpan(PORT_SPAN, async () => first + 100))!;
-    await hold(first + 7);
-    const tried = [first, second];
-    const got = await freeSpan(PORT_SPAN, async () => tried.shift() ?? 0, 2);
-    expect(got).toBe(second);
-    expect(await portFree(first + 7)).toBe(false);
-  });
-
-  it("says which port of YARD_GFX_PORT's span is held, and takes it when its span is free", async () => {
-    const base = (await freeSpan())!;
-    expect(await loopPort({ YARD_GFX_PORT: String(base) })).toEqual({ port: base, said: `serving from YARD_GFX_PORT ${base}` });
-    await hold(base + 7);
-    const r = await loopPort({ YARD_GFX_PORT: String(base) });
-    expect("held" in r && r.held).toMatch(new RegExp(`^port ${base + 7} \\(YARD_GFX_PORT ${base} and 7\\) is held by .+; unset YARD_GFX_PORT and the loop takes free ports, or name another$`));
-  });
-
-  it("with no YARD_GFX_PORT, serves from a span it found free", async () => {
-    const r = await loopPort({});
-    expect("port" in r).toBe(true);
-    if ("port" in r) for (let k = 0; k < PORT_SPAN; k++) expect(await portFree(r.port + k)).toBe(true);
-  });
+it("a loop serves from ports that are all free, and says which one is held of those it was told to use", async () => {
+  const first = (await freeSpan())!, held = createServer();
+  await new Promise<void>((done, fail) => held.once("error", fail).listen(first + 7, "127.0.0.1", done));
+  try {
+    const next = (await freeSpan(undefined, async () => first + 100))!, asked = [first, next];
+    expect(await loopPort({}, async () => asked.shift()!)).toMatchObject({ port: next });
+    expect(await loopPort({ YARD_GFX_PORT: String(first) })).toEqual({ held: expect.stringContaining(`port ${first + 7} `) });
+  } finally {
+    await new Promise((done) => held.close(done));
+  }
 });

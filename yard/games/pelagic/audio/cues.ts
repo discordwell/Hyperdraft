@@ -117,7 +117,7 @@ const sank = (e: Mech): Cue => (own(e)?.was?.side === "mine" && own(e)?.cause?.b
 const wounded = (n: number): One => (n >= HEAVY ? "maren.heavy" : "maren.light");
 
 /** The sound of each of the fall's events, or "silent", a choice with its reason beside it. */
-export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
+const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
   join: joined,
   sink: sank,
   leave: "leave",

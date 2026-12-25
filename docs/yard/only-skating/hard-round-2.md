@@ -181,6 +181,11 @@ runs 8 of 72 of the two good players came out as low as that, and none of a begi
 his coin all the same, and Act 3's first Rest comes after two or three fights, as a rule. On the board where nothing heals
 (All the Skin) nothing is given and nothing is said.
 
+**Played both ways.** Ten decks of the strongest player as they stood at the start of Act 3, played on to the end by the
+same player with the old shares and with these. She began Act 3 with 80 of 100 health where it was 95, and came into the
+park with 53 where it was 66 (seven runs each way). Four runs were won before and six now: ten can't tell the wins, only
+what it takes. She rested at 17 of the 18 stops where she could, before at 14.
+
 **What the players must learn.** Nothing about the fights. In Acts 2 and 3 the strongest rests in 25 of 35 stops it comes to
 with less than 60 of 100 health, the one with a person's habits in 10 of 26. Reckoned with a player who always rests below
 60, the strongest wins 66 and not 52. So the count will tell how well they rest, too.

@@ -841,9 +841,9 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.stepOut(uid);
   }
 
-  /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid` (director.ts `dash`). */
-  dash(uid: number): number {
-    return this.destroyed ? 0 : this.driver.director.dash(uid);
+  /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid`, or from his blow on `after` (director.ts `dash`). */
+  dash(uid: number, after?: number): number {
+    return this.destroyed ? 0 : this.driver.director.dash(uid, after);
   }
 
   /** Where Augie's leading hand is as drawn now, on the canvas: no lower than his belt and no higher than his chin. */
@@ -903,8 +903,8 @@ export class StageApp {
     this.invalidate();
   }
 
-  foot(uid: number): Foot | null {
-    return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
+  foot(who: "augie" | number): Foot | null {
+    return this.destroyed ? null : this.driver.director.foot(who, this.driver.time.now());
   }
 
   destroy(): void {

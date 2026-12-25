@@ -63,7 +63,7 @@ function obj(v: unknown, where: string): Record<string, unknown> {
 }
 
 /** Reads a style's look.json. */
-export function parseLook(text: string, file: string): Look {
+function parseLook(text: string, file: string): Look {
   const o = obj(JSON.parse(text) as unknown, file);
   if (typeof o["hero"] !== "string" || o["hero"] === "") throw new ModelError(`${file}: "hero" names the figure whose idle sets the scale`);
   const cam = obj(o["camera"], `${file} camera`);
@@ -118,7 +118,7 @@ export const colourOf = (s: string | undefined, where: string): Vec3 => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-export function parseScene(text: string, file: string): SceneSpec {
+function parseScene(text: string, file: string): SceneSpec {
   let size: readonly [number, number] | null = null;
   let camera: SceneSpec["camera"] | null = null;
   let origin: readonly [number, number] = [0.5, 0.5];

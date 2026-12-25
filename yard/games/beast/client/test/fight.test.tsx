@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
@@ -30,11 +30,16 @@ import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
-import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
+import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
+import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
+import { NOBODY_COMES } from "../../mechanics/cage/ops/crowd.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
-import { DARE } from "../../mechanics/types.ts";
+import { putInBox } from "../../mechanics/cage/box.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
@@ -569,7 +574,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): END TURN said "The door shuts on two: one cell", the engine made one
   // cell of two (it pays four, two cells of one pay two), and the page drew two cells, each moth at its own home.
   it("stands what one door shut in one cell, drawn round them all, clear of the open cage and of every loose thing", () => {
-    expect(engine.observe(held).cellHeads).toEqual([2]);
+    expect(engine.observe(held).cellSizes).toEqual([2]);
     for (const [w, h] of SIZE_GRID) {
       const r = render(held, w, h);
       const cell = r.layout.cells.find((c) => c.length === 2);
@@ -586,11 +591,19 @@ describe("a door shut on the things in the cage", () => {
     }
   });
 
+  // Regression (2026-12-24): the Doorman, shut in for good, walked out of the cage into a cell that stood open at the side:
+  // a Special Guest counts as two or three heads, and the page cut the caught into cells by heads.
+  it("stands what a later door shut in a cell of its own, whatever the first one's guest counts for", () => {
+    const s = cloneState(held), cage = (s.screen as unknown as { enc: { mech: { cage: { cells: { heads: number; kinds: string[] }[] } } } }).enc.mech.cage, [cell] = cage.cells;
+    cage.cells = [{ ...cell!, heads: 3, kinds: [cell!.kinds[0]!] }, { ...cell!, heads: 3, kinds: [cell!.kinds[1]!] }];
+    expect(render(s).layout.cells.map((c) => c.length)).toEqual([1, 1]);
+  });
+
   // Regression (G2 r2 p0, the first-timer 1, 2026-12-17): a fight's first door, shut on two, drew a cell round each moth
   // through its beat (the page's observation held no cell yet), and the plate kept its bars, push and short chip.
   it("through the beat of a fight's first door on two, stands them in one cell and draws the cage's plate emptied", () => {
     const before = render(bothIn());
-    expect(engine.observe(bothIn()).cellHeads).toEqual([]);
+    expect(engine.observe(bothIn()).cellSizes).toEqual([]);
     const v = before.model.view!;
     const page = cageNow(before.model)!;
     expect(page.push).toBeGreaterThan(0);
@@ -771,20 +784,17 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "turn_it_up"], ["turn_it_up", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "reaction_shot");
+    s = play(s, "turn_it_up");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
-    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    const raised = KINDS.turn_it_up.base.ops.flatMap((op) => ("cage" in op && op.cage === "trend" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
-    // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Trending draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards|Block or cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -848,11 +858,13 @@ describe("a card played this turn", () => {
   });
 });
 
-describe("a card in the Cardboard Box", () => {
+// Cardboard Box puts none in it since 2026-12-24; a fight saved before with a card in it shows it and gives it back.
+describe("a card in the box", () => {
   it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
-    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const s = fightOf("moths", STARTER, ["surprise", "put_up_bars", "duck", "hello"]);
     const uid = cardIn(s, "duck");
-    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const es = encSim({ game, state: s, log: createLog(false) });
+    putInBox(es, famOf(es.enc.mech![CAGE] as unknown as CageState, "turn").box, uid as never);
     const o = engine.observe(s) as BeastObs;
     expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
     const t = client.facts.truth(o);
@@ -914,7 +926,7 @@ describe("the cards Wait For It leaves", () => {
 });
 
 describe("a card a thing took", () => {
-  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the Cardboard Box", () => {
+  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
     const o = engine.observe(s) as BeastObs;
     const t = client.facts.truth(o);
@@ -1129,10 +1141,9 @@ describe("a card's face on the cage", () => {
   });
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
-  // push where it frightens by half of it; Trending's dropped its draw; Buffering's was blank under its picture.
-  // A3 r2 (ask A3-r2-client-moved item 1): Peer Pressure is aimed and reads heads in the cage, 3 a head, and no longer
-  // frightens by a share of the push; the shares are the pool's converters', Barricade's half of his Block as bars
-  // and Cage Match's bars as Fright on one thing. Its face drew its 2 and dropped its 3 a head.
+  // push where it frightens by half of it; Buffering's was blank under its picture.
+  // 2026-12-24: it frightens by the whole push of everything else, which is written as the push alone; the shares are the pool's converters',
+  // Barricade's half of his Block as bars.
   it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
     const carry = cardNumbers(o, face("carry_set"));
     expect(carry).toEqual([
@@ -1140,14 +1151,11 @@ describe("a card's face on the cage", () => {
       { glyph: "bars", n: 50, per: "block", scaled: true, as: "share" },
     ]);
     expect(chipNumber(carry[1]!)).toBe("½×");
-    expect(cardNumbers(o, face("peer_pressure"))).toEqual([
-      { glyph: "scare", n: 2 },
-      { glyph: "scare", n: 3, per: "cage", scaled: true },
-    ]);
+    expect(cardNumbers(o, face("peer_pressure"))).toEqual([{ glyph: "scare", n: 100, per: "push", scaled: true, as: "share" }]);
+    expect(cardNumbers(o, face("boo"))).toEqual([{ glyph: "scare", n: 1, per: "hit", scaled: true }]);
     const turn = cardNumbers(o, face("turn_it_up"));
     expect(turn.map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([
-      ["hype", "3", null],
-      ["draw", "1/4", "hype"],
+      ["hype", "2", null],
     ]);
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
@@ -1164,14 +1172,28 @@ describe("a card's face on the cage", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
     const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
-    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "Dr. Gears takes one thing at a time: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",
       "No loose thing is halfway to breaking.",
+      "Nobody else is here.",
       "Nobody is in the cage to swap places with.",
+      // Exact wording asked for, 2026-12-24 (Foot in the Door).
+      "Nobody is loose.",
       "No card you played this turn is in your discard pile.",
       "Something keeps every loose thing from walking in.",
       "The cheapest here asks 12 prize money, and you have 8.",
+    ]);
+    // Regression (2026-12-24, the pool's cards put together): Group Photo with nothing shut in yet, and four cards more, said only
+    // "You can't play it right now."
+    expect([HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_SHUT_IN, REFUSED.staysHome(), REFUSED.lastStays(), REFUSED.noHouse.boss, NOBODY_COMES.full].map(said)).toEqual([
+      "You are in the cage already.",
+      "Nobody is in the cage to run out.",
+      "Nobody has been shut in yet in this fight.",
+      "A boss never moves out.",
+      "The last one stays.",
+      "Your next fight is a boss's, and nobody can wait for you there.",
+      "The room is full.",
     ]);
     // The wiki is still asked with the engine's own words.
     expect(whyReason({ type: "skill", why: NOTHING_BACK })).toBe(NOTHING_BACK);

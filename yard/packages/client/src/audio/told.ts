@@ -41,6 +41,7 @@ const TOLD: { readonly [N in DoorName]: (t: Told) => readonly Heard[] } = {
   place: row("door.open", 0),
   painting: row("paint.lay", 0),
   act: () => [{ sound: "act.card", note: 0 }],
+  heal: () => [{ sound: "heal", note: 0 }],
   fileShuts: () => [{ sound: "book.shut", db: -8 }],
   fileGoes: row("card.slide", 0),
   // Lighter than those who come at him.

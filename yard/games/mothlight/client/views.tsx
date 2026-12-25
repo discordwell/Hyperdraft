@@ -143,7 +143,7 @@ const inHand = (o: Observation | null): Readonly<Record<string, string>> => {
   return taken === undefined ? {} : { [HOLDS]: taken.relic };
 };
 
-export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
+function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;

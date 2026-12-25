@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /**
  * Calls `shut` on an Escape nobody took. One listener for as long as `on`. Regression (a shop's deck, chromium 1440x900,
  * 2026-12-22): added anew at each draw of a page that gives a new `shut`, it was taken off in the middle of an Escape, by
- * the draw the page's own keys make, and the deck stayed open (gfx/input/take-out.spec.ts).
+ * the draw the page's own keys make, and the deck stayed open.
  */
 export function useEscape(shut: () => void, on = true): void {
   const shuts = useRef(shut);

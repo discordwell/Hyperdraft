@@ -20,7 +20,7 @@ const posts = [
   beast("idler", "Idler", { hp: 300, lunge: move("lunge", "Goes for her", "bite", strikes(12)), moves: [move("grow", "Grows", null, grows(2))] }),
 ];
 const cases = [fight(1, "t_post", "A post", "normal", "post"), fight(1, "t_two", "Two", "normal", "post", "twice"), fight(1, "t_idle", "Idlers", "normal", "idler", "post"), fight(1, "t_hard", "A hard one", "elite", "post")];
-export const game: Game = { ...real, content: { ...real.content, enemies: { ...real.content.enemies, ...indexById(posts) }, cases: { ...real.content.cases, ...indexById(cases) } } };
+const game: Game = { ...real, content: { ...real.content, enemies: { ...real.content.enemies, ...indexById(posts) }, cases: { ...real.content.cases, ...indexById(cases) } } };
 
 type Scene = { readonly at?: string; readonly hand: string; readonly rest?: string; readonly hp?: number; readonly jars?: string; readonly does: readonly string[] };
 const CUTS = "cut cut plate plate cut cut plate plate";
@@ -93,7 +93,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   other: { at: "t_two", hand: "cut plate crusher arm", does: ["play arm", "moult", "play crusher", "end", "play cut", "play plate", "end"] },
 };
 
-export function begin(caseId: string, hand: string, relics: readonly string[], favors: readonly string[], hp = game.content.economy.maxHp, rest = CUTS, over = 7): GameState {
+function begin(caseId: string, hand: string, relics: readonly string[], favors: readonly string[], hp = game.content.economy.maxHp, rest = CUTS, over = 7): GameState {
   const words = (x: string): { card: CardId; upgraded: boolean }[] => x.split(" ").filter(Boolean).map((w) => ({ card: w.replace("+", "") as CardId, upgraded: w.endsWith("+") }));
   const state = newRun(game, { seed: seed(over), difficulty: "hard", deck: [...words(hand), ...words(rest)] });
   state.run.relics = relics.map((r) => relicId(r));

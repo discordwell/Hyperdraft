@@ -138,7 +138,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 
 /* what was found */
 .wk-found { position: absolute; z-index: 40; left: calc(var(--w-rail) + ${D.gut}px); top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - var(--w-rail) - ${2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
-.wk-reasons { list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
+.wk-reasons { display: flow-root; list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); color: var(--w-paper-ink); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
 .wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }
@@ -308,7 +308,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe b { display: block; min-height: 40px; padding: 6px 5px 0; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
 .wk-foe b i { font-style: normal; opacity: .9; }
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
-.wk-gang em { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
+.wk-gang em { position: absolute; left: 50%; top: calc(100% - 10px); transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-dark .wk-pic { filter: brightness(0) opacity(.75); }
 .wk-act .wk-open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; padding: 16px 28px; }
 .wk-spoil { padding: 14% 0; text-align: center; }
@@ -455,7 +455,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hangs { gap: 8px; margin: 8px 0 0 -8px; padding: 4px 8px; } .wk-hangs b { margin-top: 1px; font-size: 18px; } .wk-hangs p { font-size: 16px; }
 .wk-relic b i { margin-left: 9px; font-style: normal; }
 .wk-many { position: relative; }
-.wk-many > b { position: absolute; right: 6px; bottom: 6px; z-index: 5; padding: 5px 9px; font-size: 17px; line-height: 1; border-radius: 14px; background: var(--w-deep); color: var(--w-ink); }
+.wk-many > b { position: absolute; right: -8px; bottom: -12px; z-index: 5; padding: 5px 9px; font-size: 17px; line-height: 1; border-radius: 14px; background: var(--w-deep); color: var(--w-ink); }
 .wk-wrongs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 44px; }
 .wk-wrong { display: flex; align-items: center; gap: 18px; }
 .wk-wrong .wk-pic { border-radius: 6px; }
@@ -475,7 +475,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 /* a phone, and first what only its side lying down has */
 .wk-root${SMALL} { font-size: 16px; }
 [data-form="phone"] .wk-rail { padding: ${P.back.y}px 0 2px; }
-[data-form="phone"] .wk-back { width: ${P.back.w}px; margin: 0 0 0 calc((var(--w-rail) - ${P.back.w}px) / 2); }
+[data-form="phone"] .wk-back { width: ${P.back.w}px; margin: 0 0 5px calc((var(--w-rail) - ${P.back.w}px) / 2); }
 [data-form="phone"] .wk-hole { box-shadow: 0 0 0 2px var(--w-paper); }
 [data-form="phone"] .wk-lab { font-size: 13px; padding-top: 4px; }
 [data-form="phone"] .wk-tab { padding-bottom: 1px; } [data-form="phone"] .wk-tab b { font-size: var(--w-tab, 13px); line-height: 1; padding: 1px 0 2px; }
@@ -508,8 +508,8 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-line { left: 0; height: ${T.line}px; padding: 8px calc(var(--corner-w, 0px) + 10px) 0 10px; gap: 6px; }
 [data-form="tall"] .wk-leaf { left: 0; top: ${T.line}px; bottom: ${T.foot}px; padding: 6px ${T.gut}px 30px; }
 [data-form="tall"] .wk-rail { top: auto; right: 0; bottom: 0; width: auto; height: ${T.foot}px; flex-direction: row; padding: 0; z-index: 41; }
-[data-form="tall"] .wk-back { flex: none; width: auto; margin: ${T.back.y}px 0 0 ${T.back.x}px; padding-right: 8px; } [data-form="tall"] .wk-hole { box-shadow: 0 0 0 2px var(--w-paper); }
-[data-form="tall"] .wk-aslist { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 10px 5px; color: var(--w-ink); } [data-form="tall"] .wk-aslist .wk-lab { padding: 6px 0 2px; font-size: 15px; white-space: nowrap; }
+[data-form="tall"] .wk-back { flex: none; align-self: flex-start; width: auto; margin: ${T.back.y}px 0 0 ${T.back.x}px; padding-right: 8px; } [data-form="tall"] .wk-hole { box-shadow: 0 0 0 2px var(--w-paper); }
+[data-form="tall"] .wk-aslist { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 10px 5px; color: var(--w-ink); } [data-form="tall"] .wk-aslist .wk-lab { padding: 6px 0 2px; font-size: 15px; white-space: nowrap; }
 [data-form="tall"] .wk-tabs { position: relative; min-width: 0; flex-direction: row; justify-content: flex-start; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
 [data-form="tall"] .wk-tabs::-webkit-scrollbar { display: none; }
 [data-form="tall"] .wk-tabs { --w-to: 0px; --w-on: 0px; -webkit-mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); }

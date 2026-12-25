@@ -31,6 +31,7 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusChip, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -49,7 +50,8 @@ import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import type { Ground as CarryGround, Taken } from "./carried.ts";
 import { ON_KEY, goesTo, groundIn, useCarried, useClicksTaken, useOnKey } from "./carried.ts";
-import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
+import { Together } from "./card.tsx";
+import { Chip, Course, HeldOver, HeldSmall, laidRow, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
 import { Gifts } from "./keeps.tsx";
@@ -61,7 +63,7 @@ import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
 import { Blast, blastListed, gasOn } from "./gas.tsx";
-import { HandFeet, HandRow, feetOf, handBlocks } from "./hand.tsx";
+import { HandFeet, HandRow, feetOf, handBlocks, useTurnHand } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { LastFell } from "./last-fell.tsx";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
@@ -80,7 +82,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, playsNow, workedTurn, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, liesFrom, nearBlock, lightFired, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, playsNow, workedTurn, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, liesFrom, nearBlock, lightFired, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn, turnedIn, turnedMove } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -97,7 +99,7 @@ import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagS
 import type { Names, Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
-import { SMALL, pickedAt, smallTall } from "./phone/small.tsx";
+import { SMALL, heldAt, pickedAt } from "./phone/small.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { enamel } from "./enamel.ts";
@@ -131,7 +133,7 @@ const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE
  * "After this Work" read as the turn's end, while Work's own words say the foes act in it). Wren's is `NextTag`.
  */
 function AfterTag(props: { readonly figure: FigureId; readonly after: After; /** All of it, for its words, where `after` is what the plate has room for. */ readonly whole?: After; readonly u?: number; readonly won: boolean; readonly justIn?: boolean; /** On its plate on a phone, whose ground it stands on: ink alone. */ readonly bare?: boolean }) {
-  const { hp, block, down, lost, hit, back, sent, guarded = 0, bite = 0, comes = 0, flees = false } = props.after;
+  const { hp, block, down, lost, hit, back, sent, bones = [], awaits, guarded = 0, bite = 0, comes = 0, flees, drops } = props.after, leaves = flees !== undefined || drops !== undefined;
   const arrived = useArrived(props.figure);
   const line = afterLine(props.whole ?? props.after, props.won, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
@@ -139,10 +141,16 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; /**
   // The last chip of a foe's line, at its right, or beside the chip of one who waits.
   const phone = useForm() === "phone";
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${flees ? "" : `${hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${leaves ? "" : `${hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       {/* The log's own word: the door and arrow of its glyph, after the tag's arrow, read as two arrows. */}
-      {flees ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>flees</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
+      {drops !== undefined ? (
+        <span data-after-drops={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          <span style={{ fontSize: "0.85em", marginRight: 2 * u }}>drops</span>
+          <Glyph name="health" size={Math.max(12, 16 * u)} />
+          {drops}
+        </span>
+      ) : leaves ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>{flees === "bone" ? "leaves" : "flees"}</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
       {block > 0 && (
         <>
           <Glyph name="guard" size={Math.max(12, 16 * u)} />
@@ -181,10 +189,23 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; /**
           </span>
         ))}
       {/* 2026-12-22 (Bounce Back, and the deal Stop Hitting Yourself): what it is hit back for in the foes' turn. */}
-      {back.length > 0 && !down && (
+      {back.length > bones.length && !down && (
         <span data-after-back={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name={sent === true ? "guard" : "wall"} size={Math.max(12, 16 * u)} />
-          <span>{`-${sum(back)}`}</span>
+          <span>{`-${sum(back.slice(0, back.length - bones.length))}`}</span>
+        </span>
+      )}
+      {/* 2026-12-24 (Throw It a Bone): what one on her side hits it for in the foes' turn; and who wakes now, from the next turn on, by the sign he waits under. */}
+      {bones.length > 0 && !down && (
+        <span data-after-bones={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          <Glyph name="hit" size={Math.max(12, 16 * u)} />
+          <span>{`-${sum(bones)}`}</span>
+        </span>
+      )}
+      {awaits !== undefined && !down && (
+        <span data-after-awaits={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          <Glyph name="waits" size={Math.max(12, 16 * u)} />
+          <span>{`-${awaits.n}`}</span>
         </span>
       )}
       {/* 2026-12-22 (Get Behind the Wall): what the Guard Wren has left hits it for as her next turn starts. */}
@@ -336,6 +357,15 @@ export const AFTER_TITLE = "Once the cards activate";
 /** A foe that flees as its boss falls, in words. */
 const FLEES_LINE = "It flees as the boss falls, and the fight is won.";
 
+/** A foe that leaves the fight and does not fall, in words; null for any other. `comes`: how many of a waiting wave come in as it goes. */
+function leavesLine({ flees, drops, comes = 0 }: Pick<After, "flees" | "drops" | "comes">, won: boolean): string | null {
+  const then = won ? ", and the fight is won" : comes === 0 ? "" : comes === 1 ? ", and one more comes in" : `, and ${comes} more come in`;
+  // 2026-12-24 (See You Downstairs, Throw It a Bone).
+  if (drops !== undefined) return `It drops down the hole${then}. It stands in your next fight with ${drops} health.`;
+  if (flees === "bone") return `It leaves as the last of the others is gone${then}.`;
+  return flees === true ? FLEES_LINE : null;
+}
+
 /** A move's hits in words: "hits you for 9", "hits you 2 times for 6". */
 export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.times > 1 ? `hits you ${h.times} times for ${h.n}` : `hits you for ${h.n}`)).join(", then ");
 
@@ -351,10 +381,16 @@ export function afterLine(a: After, won = false, justIn = false): string {
   // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
   const bites = won || a.bite === undefined || a.bite === 0 ? "" : a.bite >= a.hp ? ` Its Cracks take the last ${a.bite} as its turn starts, so it falls before it moves.` : ` Its Cracks take ${a.bite} more (−${a.bite}) as its turn starts, before it moves.`;
   const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.${bites}`;
-  if (a.flees === true) return FLEES_LINE;
+  const leaves = leavesLine(a, won);
+  if (leaves !== null) return leaves;
   if (a.down) return won ? "It falls, and the fight is won." : (a.comes ?? 0) === 0 ? "It falls before the foes act." : a.comes === 1 ? "It falls, and one more comes in." : `It falls, and ${a.comes} more come in.`;
-  // 2026-12-22 (Bounce Back): the hits it takes back from the walls it strikes, in the foes' turn.
-  const back = a.back.length === 0 || won ? "" : ` ${a.sent === true ? "What you stop of its move hits it back" : "It strikes your walls and is hit back"} ${a.back.length === 1 ? `for ${a.back[0]}` : `${a.back.length} times, for ${sum(a.back)} in all`}${sum(a.back) >= a.hp + a.block ? ", and falls" : ""}.`;
+  // 2026-12-22 (Bounce Back): the hits it takes back from the walls it strikes, in the foes' turn; or from the block she burnt.
+  const met = a.back.slice(0, a.back.length - (a.carts?.length ?? 0) - (a.bones?.length ?? 0));
+  const back = met.length === 0 || won ? "" : ` ${a.sent === true ? "What you stop of its move hits it back" : a.gap === true ? "It runs into the gap and is hit" : "It strikes your walls and is hit back"} ${met.length === 1 ? `for ${met[0]}` : `${met.length} times, for ${sum(met)} in all`}${sum(met) >= a.hp + a.block ? ", and falls" : ""}.`;
+  // 2026-12-24: what rolls off the end by a foe's push hits it too.
+  const carts = won || a.carts === undefined ? "" : ` The cart pushed off the end hits every foe for ${sum(a.carts)}.`;
+  // 2026-12-24 (Throw It a Bone): what hits it in Wren's place, in the coming foes' turn or from the one after.
+  const bones = won ? "" : a.bones !== undefined ? ` Who you threw a bone hits it ${a.bones.length === 1 ? `for ${a.bones[0]}` : `${a.bones.length} times, for ${sum(a.bones)} in all`}.` : a.awaits !== undefined ? ` From next turn on the ${a.awaits.name.replace(/^The /, "")} hits it for ${a.awaits.n}.` : "";
   // 2026-12-22 (Get Behind the Wall): Wren's Guard hits the front foe as her next turn starts.
   const guarded = won || (a.guarded ?? 0) === 0 ? "" : ` Then the Guard you have left hits it for ${a.guarded}.`;
   // A foe just in sits out the coming foes' turn (core rule 54), so what the course changes is its move after that (T7 r6
@@ -362,9 +398,9 @@ export function afterLine(a: After, won = false, justIn = false): string {
   // the foes act", and the light took the move after).
   if (justIn && !won) return `${left} ${JUST_IN_LINE}${a.lost ? " It loses its move after that too." : a.hit !== null ? ` After that its move ${hitWords(a.hit)}.` : ""}`;
   if (bites !== "" && a.bite! >= a.hp) return left;
-  if (a.lost) return `${left} It loses its move, so it does nothing when the foes act.${guarded}`;
-  if (a.hit !== null) return `${left} Its move then ${hitWords(a.hit)}.${back}${guarded}`;
-  return `${left}${won ? " This Work ends the fight." : ` The foes act after that.${back}${guarded}`}`;
+  if (a.lost) return `${left} It loses its move, so it does nothing when the foes act.${carts}${bones}${guarded}`;
+  if (a.hit !== null) return `${left} Its move then ${hitWords(a.hit)}.${back}${carts}${bones}${guarded}`;
+  return `${left}${won ? " This Work ends the fight." : ` The foes act after that.${back}${carts}${bones}${guarded}`}`;
 }
 
 /**
@@ -377,7 +413,7 @@ export const afterListed = (a: After, won: boolean, justIn = false): Listed => (
 export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
 /** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
-export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true };
+export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true | "bone"; readonly drops?: number };
 
 /**
  * What the Work as laid leaves of each foe, by its uid, the last to fall carrying how many of a waiting wave come in as
@@ -405,7 +441,7 @@ export const heroFalls = (a: Pick<Outcome, "hero" | "won">): number | undefined 
 
 /** The digits an after tag draws past its arrow: health, what its Cracks take and their glyph, what a Bounce Back hits it back for and its glyph, what Wren's Guard hits it for and its glyph, Guard and its glyph, a lost move's glyph, each changed hit, its times and its glyph. */
 export const afterDigits = (a: After): number =>
-  (a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
+  (a.drops !== undefined ? 7 + digitsOf(a.drops) : a.flees === "bone" ? 6 : a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.bones?.length ?? 0) > 0 && a.back.length > a.bones!.length && !a.down ? 3 : 0) + (a.awaits !== undefined && !a.down ? 3 + digitsOf(a.awaits.n) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
 
 /**
  * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on). The print's Salt and
@@ -518,8 +554,10 @@ export function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (
   return [...held.shown.map(item), ...(held.after === null ? [] : [afterItem(held.after, phone)])];
 }
 
+/** What hits it in the foes' turn and after, left out of a tag with no room for it. */
+const NO_BLOWS = { back: [], bones: [], awaits: undefined, guarded: 0 } as const;
 /** What the row laid leaves of a foe as a phone's plate says it. What comes in the foes' turn is in the bar and the column. */
-const phoneAfter = (a: After): After => ({ ...a, bite: 0, back: [], guarded: 0 });
+const phoneAfter = (a: After): After => ({ ...a, bite: 0, ...NO_BLOWS });
 
 /**
  * A foe's line as its plate holds it: the one sign of his rule, whatever room there is, and after it what he carries now, as many as
@@ -541,7 +579,7 @@ export function foeLineHeld(signs: readonly LineSign[], after: After | null, lin
     if (held.shown.some((x) => isOf(x, glyph))) held = drawn(held.shown.filter((x) => !isOf(x, glyph)), held.after);
   }
   // On the narrowest plates what is left of its blow goes to its words too, and so on, before its health is drawn smaller.
-  for (const less of [{ hit: null }, { back: [], guarded: 0 }, { bite: 0 }, { block: 0 }]) if (held.u < least && held.after !== null) held = drawn(held.shown, { ...held.after, ...less });
+  for (const less of [{ hit: null }, NO_BLOWS, { bite: 0 }, { block: 0 }]) if (held.u < least && held.after !== null) held = drawn(held.shown, { ...held.after, ...less });
   // Its health goes down to a phone's least text beside his rule's sign, and under that it is his column's and his bar's.
   return phone && held.u < HEAD_U_LEAST && held.after !== null && held.shown.some(isRule) ? drawn(held.shown, null) : held;
 }
@@ -554,7 +592,7 @@ type FoeNext = Outcome["foes"][number] & Pick<After, "comes">;
  */
 function leftOf(next: FoeNext | null, plate: PlateModel, guard: number): { readonly changed: boolean; readonly foeAfter: FoeNext | null } {
   if (next === null) return { changed: false, foeAfter: null };
-  const changed = next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null || next.back.length > 0 || (next.guarded ?? 0) > 0;
+  const changed = next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null || next.back.length > 0 || next.awaits !== undefined || (next.guarded ?? 0) > 0;
   const cracks = plate.statuses.find((x) => x.glyph === "cracks")?.n ?? 0, bite = next.bite ?? 0;
   return { changed, foeAfter: changed || (bite > 0 && (bite !== cracks || bite >= next.hp)) ? next : null };
 }
@@ -706,6 +744,7 @@ const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
 // `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts); `joins`: what it makes of one who waits there already.
 export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
+  const steps = t.bone === undefined ? "steps in front of him" : "steps in behind him", hits = t.bone === undefined ? "" : ` It hits the front foe instead of you, for ${t.bone}.`;
   if (won && t.from === "noise" && came !== null) return `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, and the fight ends as he falls.`;
   if (won && t.from === "noise" && ahead !== null) return `Your cards as laid end the fight first, so it goes on ahead${aheadWords(ahead, joins, `, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}`)}`;
   if (won) return "Your cards as laid end the fight, so it never comes in.";
@@ -719,15 +758,16 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (!clears) return `It comes in once every foe in the room has fallen${latest}, with ${t.hp} health.`;
     const then = `This Work fells every foe in the room, so it comes in then, with ${t.hp} health`;
     if (came === null || came.struck === 0) return `${then}.`;
-    if (came.flees === true) return FLEES_LINE;
+    const leaves = leavesLine(came, false);
+    if (leaves !== null) return came.flees === true ? leaves : `${then}. ${leaves}`;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
   // The Work as laid brings the boss down to his notch (2026-12-23, as asked: "in the forecast he steps in where he will").
   if (came !== null) {
-    const then = `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, with ${t.hp} health`;
-    return came.struck === 0 ? `${then}. It does not act this turn.` : came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
+    const then = `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it ${steps} then, with ${t.hp} health`;
+    return came.struck === 0 ? `${then}. It does not act this turn.${hits}` : came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
-  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}${t.low === undefined ? "" : `, or as soon as he is down to ${t.low.hp} health`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
+  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? steps : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}${t.low === undefined ? "" : `, or as soon as he is down to ${t.low.hp} health`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.${hits}`;
 }
 
 /** A chip on the stage with Names on: its name on a plate in the tooltip's inks, read on any ground the stage has. */
@@ -785,7 +825,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
         )}
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
-      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
+      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === undefined ? {} : { flees: came.flees }), ...(came.drops === undefined ? {} : { drops: came.drops }), lost: false, hit: null, back: [] }} won={false} justIn />}
     </div>
   );
 }
@@ -1133,14 +1173,18 @@ export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why:
 
 /** How far over the point a card was let go its line stands, in design px: clear of the card flying back from there. */
 const AWAY_LIFT = 44;
+/** How tall they stand at the most: two lines. */
+export const REFUSAL_H = 52;
 
 /**
  * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
- * from every block, over the point it was let go at, kept inside the page and before the corner's stones.
+ * from every block, over the point it was let go at, kept inside the page and before the corner's stones. For one that no
+ * block takes, pressed in the hand, they stand over the forecast's row too. Regression (2026-12-24): "Cairn does not stand
+ * yet." lay over the cards beside the one pressed, which could be laid.
  */
-export function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
+export function refusalBox(l: Pick<FightLayout, "course" | "size" | "hand">, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
-  const top = r.point === undefined ? l.course.y - 4 : Math.max(8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
+  const by = r.point === undefined ? Infinity : r.point.y - AWAY_LIFT, top = by + REFUSAL_H > l.hand.y ? l.course.y - 4 : Math.max(8, by);
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - STONE.desk.w - 8 - REFUSAL_W)), top, width: REFUSAL_W };
 }
 
@@ -1445,7 +1489,7 @@ export function Fight(props: Props) {
   const enc = encounterOf(o?.inner ?? null);
   // What the row, or the card in the air, would raise of the hand (hand-lifts.tsx); nothing while a Work plays.
   const raised = useRaises((m.view?.fired ?? 0) > 0 ? null : o, onKey ? null : (dragged ?? real.aim));
-  const l = layoutOfModel(m, box);
+  const l = layoutOfModel(m, box), textLarger = useTextFactor(), turnHand = useTurnHand(m), laidTogether = useMemo(() => laidRow(l, turnHand), [turnHand, box]);
   const frame = <Frame model={m} send={send} size={box.size} {...(isPhone(l) ? { depthTo: l.course.y - GAP } : {})} />;
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
@@ -1548,12 +1592,12 @@ export function Fight(props: Props) {
   const heldSize = (s: DragState) => {
     const on = dropKey !== null && s.over !== null;
     if (isPhone(l)) {
-      const w = Math.max(on ? cellAt(l.course, 0, turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
+      const wide = Math.max(on ? cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
       const finger = s.at?.y ?? s.y, foot = finger - (on ? overPlates(l, finger) : Math.max(0, finger - s.y - s.h / 2));
-      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: s.y - foot };
+      return { ...(face === null ? { w: wide, h: HELD_PHONE.h } : heldAt(face, wide, box.size.h, textLarger)), above: s.y - foot };
     }
     if (!on) return null;
-    const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
+    const { w, h } = cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
     return { w: w * k, h: lyingAt(o, s.uid, { x: 0, y: 0, w: w * k, h: h * k }).h };
   };
   const pick = (uid: number, by: Taken | null) => {
@@ -1601,7 +1645,7 @@ export function Fight(props: Props) {
   /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted), and what of its blow comes from behind her. */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
     const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
-    const next = bothSides(counted ?? e.intent, course);
+    const next = bothSides(turnedMove(counted ?? e.intent, turnedIn(o, e.uid as unknown as number)), course);
     return { ...e, intent: held ? metByWalls(next) : next, ...(counted === undefined || e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
   };
   /** A foe's plate as the page shows it now, and its Guard. */
@@ -1614,7 +1658,7 @@ export function Fight(props: Props) {
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
     const shown = foePlate(readNow(e), now, isKing(e.enemy), guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
-    const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) };
+    const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(turnedMove(seen, turnedIn(o, uid)), course), false, e.justIn) };
     const { over: whole } = headOf(plate.intent), he = course?.foes.find((x) => x.uid === uid), over = onFeet(bareBlow(whole, goldAhead(he, o.turn?.after.signs ?? [])), he);
     const head = darkHead(over, marksAll.find((x) => x.uid === uid)?.marks ?? []);
     return { guard, plate, over: dozesHead(asleepHead(withSnaps(head, afters.get(uid)?.snaps), he?.asleep), signs.foe.get(uid)) };
@@ -1705,7 +1749,7 @@ export function Fight(props: Props) {
         const called = foeNameIn(m, e);
         const read = readNow(e);
         const asks = [read.intent, e.intentHidden === true, e.justIn, read.moves, asksOf(uid), e.enemy] as const;
-        const said = withMoves(withRule(called, foeSays(...asks), rule), movesRow(o.inner, e.enemy, read.moves, { intent: read.intent, course, uid, held }));
+        const said = withMoves(withRule(called, foeSays(...asks), rule), movesRow(o.inner, e.enemy, read.moves, { intent: read.intent, course, uid, held, turned: turnedIn(o, uid) }));
         // Under its feet the one sign of its rule and what it carries now (`foeLineHeld`). A desk's hover lists what its plate
         // does not show; a phone's column lists everything.
         const printed = namesPrinted(names, phone !== null), namesHere = (g: GlyphName) => named.get(g) === uid;
@@ -1747,10 +1791,10 @@ export function Fight(props: Props) {
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
       </UnderSheet>
-      <Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, onTake: takeLaid, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
+      <Together faces={laidTogether}><Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, onTake: takeLaid, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} /></Together>
       {refusal !== null && refusal.point === undefined && <BlockSaysNo key={refusal.n} at={refusal.at} />}
       {refusal !== null && (
-        <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const, display: "grid", alignContent: "center" }))(phoneRefusal(phone, refusal.at, refusal.point, picked === undefined ? null : pickedAt(phone, picked.faced.face, foesFrom))) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+        <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const, display: "grid", alignContent: "center" }))(phoneRefusal(phone, refusal.at, refusal.point, picked === undefined ? null : pickedAt(phone, picked.faced.face, foesFrom, textLarger))) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-flight)", pointerEvents: "none" }}>
           {refusal.why}
         </div>
       )}
@@ -1785,6 +1829,7 @@ export function Fight(props: Props) {
           ground={ground}
           o={o.inner}
           blocks={handBlocks(v.hand, widths)}
+          dealt={turnHand}
           items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, raised: h.raised, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: plays(h), why: laysNowhere(turnFor(h.uid), h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
           aim={m.aim}
           onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
@@ -1792,7 +1837,7 @@ export function Fight(props: Props) {
         />
         </>
       )}
-      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => titleOf(h.faced.face)), takes).slots, takes)} />}
+      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => titleOf(h.faced.face)), takes, textLarger).slots, takes)} />}
       <UndoButton style={{ ...at(l.undo), fontSize: "var(--fs-xs)", ...(l.undo.w > 2 * l.undo.h ? { flexDirection: "row", gap: 6 } : {}) }} />
       {others.length > 0 && (
         <div className="row" style={{ position: "absolute", right: 16, top: l.bandTop - 56, gap: 8, zIndex: "var(--z-live)" }}>
@@ -1803,14 +1848,14 @@ export function Fight(props: Props) {
           ))}
         </div>
       )}
-      {enc?.enemies.some((e) => e.enemy === HOUSED) === true && <OverCourse l={l} />}
+      {(gas !== null || enc?.enemies.some((e) => e.enemy === HOUSED) === true) && <OverCourse l={l} />}
       {(course?.foes ?? []).filter(liesOn).map((own) => <OverRow key={own.uid} uid={own.uid} l={l} />)}
       <Gifts l={l} />
       <OreFlies l={l} />
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
       {/* On WORK, or another control, it is seen through: what the press does is read there, and it plays no card. */}
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} clear={(over) => (over === ON_KEY ? 0.2 : false)} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} clear={(over) => (over === ON_KEY ? 0.2 : false)} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <Together faces={laidTogether}><HeldOver m={m} o={o} face={face} w={w} h={h} /></Together> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
     </div>
     </SheetRoom.Provider>
   );

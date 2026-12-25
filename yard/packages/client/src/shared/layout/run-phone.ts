@@ -16,9 +16,10 @@ const HIS = hisPlaces({ w: 844, h: 390 }, "phone");
  * `beside`: the column of his leaf and his block. `bar`: the height of his tabs. `pad`: the page's padding. `gap`: between the
  * page's columns and rows. `receipt`: the reward's receipt column. `foot`: the reward's foot (the deck strip and SKIP).
  * `ware`: what an offer's button adds to its face (run/Reward.tsx OFFER_WARE). `offerGap`: between two offers. `rosa`:
- * the Fence's host column. `shelfGap`: between two of the Fence's cards.
+ * the Fence's host column. `shelfGap`: between two of the Fence's cards. `side`: what a list of cards has beside it, its
+ * counts over its presses.
  */
-export const RUN_PHONE = { beside: HIS.column, bar: HIS.head, pad: 8, gap: 12, receipt: 176, foot: 48, ware: 16, offerGap: 12, rosa: 148, shelfGap: 8 } as const;
+export const RUN_PHONE = { beside: HIS.column, bar: HIS.head, pad: 8, gap: 12, receipt: 176, foot: 48, ware: 16, offerGap: 12, rosa: 148, shelfGap: 8, side: 88 } as const;
 
 /** The least scale a face is drawn at on a phone: its first text size is then still PHONE.rules. */
 export const PHONE_FACE_LEAST = Math.ceil((PHONE.rules / FACE.first) * 1000) / 1000;

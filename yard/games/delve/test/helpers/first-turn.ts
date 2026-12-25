@@ -40,6 +40,12 @@ export function firstHands(c: Pick<CaseDef, "id" | "act">, many: number): GameSt
   });
 }
 
+/** The seventeen packs test players built and carried to a boss of Act 2 on Hard (playtests/decks/delve-act2-packs.json, Bad Air's; a + behind a card is one level). */
+export function packsCarried(): readonly Brought[] {
+  const { badAir } = JSON.parse(readFileSync(new URL("../../../../playtests/decks/delve-act2-packs.json", import.meta.url), "utf8")) as { readonly badAir: { readonly packs: readonly { readonly cards: readonly string[]; readonly keepsakes: readonly string[] }[] } };
+  return badAir.packs.map((p) => ({ deck: p.cards.map((c) => `${c.replace(/^delve_|\++$/g, "")}@${c.length - c.replace(/\++$/, "").length}`), relics: p.keepsakes, flags: [] }));
+}
+
 /** What the turn takes from her, played to the next: nothing where its Work wins the fight. A choice it stops on is made the way that costs least. */
 function takes(s: GameState, key: string): number {
   const l = legalAction(game, s, key);

@@ -224,6 +224,8 @@ export type FoeEntry = Entry & {
   readonly later?: readonly Marked[];
   /** What the game's own book tells of it, a paragraph each: a bestiary's leaf, a file's page. It is read for its own sake. */
   readonly told?: readonly Marked[];
+  /** Where it comes from, and the page of that outside the game. */
+  readonly from?: { readonly says: string; readonly page: string };
   /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
   readonly alone?: Omit<FightRow, "foe" | "health">;
@@ -420,6 +422,8 @@ export function readEntries(raw: unknown): Entries | null {
     if (got === undefined || got === null) continue;
     if (Array.isArray(empty) === Array.isArray(got)) out[k] = got;
   }
+  // A file without words of its own for this has the roguelikes', so what is missing here stays missing (`Entries.same`).
+  if (typeof r.same === "object" && r.same !== null && !Array.isArray(r.same)) out["same"] = r.same;
   return out as Entries;
 }
 

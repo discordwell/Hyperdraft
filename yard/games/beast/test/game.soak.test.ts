@@ -21,13 +21,16 @@ import { CAGE } from "../mechanics/types.ts";
 
 const SEEDS = seedsOf("dev", 6);
 
+/** The searching player with its thought bounded in work: unbounded, one move of a full Act 3 hand took it up to 46 s (2026-12-24). */
+const searcher = () => makeBot(game, { bot: "t2", t2: { beam: 4, maxNodes: 24, chanceSamples: 0, habitSamples: 1, maxSteps: 300 } });
+
 describe("whole runs of the probe pack on the Site's plan", () => {
   for (const difficulty of ["regular", "hard"] as const) {
     it(`t2, ${difficulty}: every run ends, past the plan's first rows in some, and every step holds Tier 0's invariants, deep`, () => {
       const stats = emptyStats();
       const fights: number[] = [];
       for (const s of SEEDS) {
-        const row = playMeasuredRun(game, s, makeBot(game, { bot: "t2" }), stats, { difficulty, cap: 40_000, tier0: "deep" });
+        const row = playMeasuredRun(game, s, searcher(), stats, { difficulty, cap: 40_000, tier0: "deep" });
         expect([s, row.result]).not.toEqual([s, "capped"]);
         fights.push(row.encounters);
       }
@@ -74,7 +77,7 @@ function loudPlayer(hold: boolean): Policy {
 
 /** The searching player's turn as a policy, where it is asked; a card's choice by the first way offered. */
 function botPolicy(): Policy {
-  const bot = makeBot(game, { bot: "t2" });
+  const bot = searcher();
   bot.reset();
   return (_r, legal, state, g) => {
     if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return legal[0]!;

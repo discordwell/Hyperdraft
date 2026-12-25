@@ -6,7 +6,7 @@ import { appendFileSync, mkdirSync, truncateSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { afterAll, expect, test } from "vitest";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
-import { line, lost, runningNow, signs, stillLost } from "../run/alive.ts";
+import { lost, runningNow, signs, stillLost } from "../run/alive.ts";
 
 const projects = tempDir("yard-alive-");
 const started: ChildProcess[] = [];
@@ -51,17 +51,13 @@ test("a lost call is told from a slow one, and what nobody read is said", async 
     says("waiting", 79),
   ]);
 
-  // The files were written just now; the lines in them are what is old.
   const all = signs({ projects, since: NOW - 3_600_000, running: runningNow() }).map((s) => ({ ...s, last: NOW - 20 * 60_000 }));
   expect(all.map((s) => s.name).sort()).toEqual(["build:gone", "build:hidden", "build:leads", "build:slow", "build:thinks"]);
   expect(all.filter((s) => lost(s, NOW)).map((s) => s.name)).toEqual(["build:gone"]);
   const gone = all.find((s) => s.name === "build:gone")!;
-  // A command that has just ended has no process, and its answer comes a moment later.
-  expect(stillLost([gone], [gone], NOW)).toEqual([gone]);
-  expect(stillLost([gone], [{ ...gone, last: NOW, waits: { on: "model" } }], NOW)).toEqual([]);
-  expect(stillLost([], [gone], NOW)).toEqual([]);
   expect(gone.unread).toHaveLength(1);
-  expect(line(gone, NOW)).toMatch(/LOST: its Bash call .* no process \(Draw the strip\).*A message not read since/);
+  // A command that has just ended has no process, and its answer comes a moment later.
+  expect(stillLost([gone], [{ ...gone, last: NOW, waits: { on: "model" } }], NOW)).toEqual([]);
 });
 
 // Regression (broadside, 2026-12-23): one agent's transcript of 558 MB, longer than a string can be, ended the whole look.

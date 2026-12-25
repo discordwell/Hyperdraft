@@ -41,7 +41,7 @@ const MEANT = new Map<string, string>();
 const [LINES, WIDE, LETTERS] = [5, 400, 41];
 
 /** What the words that are a card's own mean, a line each, as many as are read at a glance: keywords and marks before the rest. "" for a card with none. */
-export function ownWords(terms: CompiledTerms | null, text: string): string {
+function ownWords(terms: CompiledTerms | null, text: string): string {
   if (terms === null) return "";
   const was = SAYS.get(text);
   if (was !== undefined) return was;

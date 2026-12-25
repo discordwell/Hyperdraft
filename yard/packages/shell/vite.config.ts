@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -18,7 +19,7 @@ import { addressOf } from "./node/link.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
 import { firstFilesOf } from "./node/first-files.ts";
-import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
+import { earlyTitle, fileOf, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
 import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
@@ -56,16 +57,21 @@ async function iconInks(m: Manifest): Promise<FromClient> {
  * `copies`: a painting's file in the page is its copy's (node/pictures.ts). `shows` is given the files of the pictures it draws, for what it weighs.
  */
 function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
+  let put = (_name: string, _source: string): string => "";
   return {
     name: "yard-title-first",
+    enforce: "pre",
     apply: "build",
+    generateBundle() {
+      put = (name, source) => this.getFileName(this.emitFile({ type: "asset", name, source }));
+    },
     transformIndexHtml: {
       order: "post",
       handler: async (html, { bundle = {} }) => {
         const files = new Map(Object.values(bundle).flatMap((f) => (f.type === "asset" ? f.originalFileNames.map((from) => [resolve(import.meta.dirname, from), `./${f.fileName}`] as const) : [])));
         const sent = new Map(await Promise.all([...copies].map(async ([painting, copy]) => [painting, await copy] as const)));
         const urlOf = (address: string): string | null => {
-          const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
+          const file = fileOf(address);
           return files.get(sent.get(file) ?? file) ?? null;
         };
         const kbOf = kbIn(bundle);
@@ -76,8 +82,13 @@ function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
           return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null), [], kbOf, besides.files);
         }
+        // The opening story is a file of its own, which the title asks for once it stands.
+        const { story } = title, code = story?.code ?? "", src = story === null ? null : `./${put("story.js", code)}`;
+        const kb = brotliCompressSync(code).length / 1024;
+        if (story !== null) console.log(`${m.id}'s opening story stands before the script: ${story.said}, ${kb.toFixed(1)} KB.`);
         shows.push(...title.shows.flatMap((address) => urlOf(address)?.replace(/^\.\//, "") ?? []));
-        return withEarlyTitle(html, title, urlOf, kbOf, besides.files);
+        const script = await title.scriptWith(src === null ? undefined : { src, kb: Math.ceil(kb), first: story!.first });
+        return withEarlyTitle(html, { ...title, script }, urlOf, kbOf, besides.files);
       },
     },
   };

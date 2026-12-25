@@ -40,7 +40,7 @@ const TOWERS = [
 const LOW_X = 0.62;
 
 /** From where it is seen `ms` after it came: how far the eye has drawn back, how high it is on the glass, and the water there. It begins where the fight's water lay, at most as high as a fight has it, and never goes by Pip's feet: on a phone he flies up past the eye. */
-export function seenFrom({ ms, free, water }: Pick<Arrives, "ms" | "free" | "water">): { readonly way: number; readonly eye: number; readonly ground: number } {
+function seenFrom({ ms, free, water }: Pick<Arrives, "ms" | "free" | "water">): { readonly way: number; readonly eye: number; readonly ground: number } {
   const way = ramp(ms, 0, DRAWS), E = 2.5 - 5 * free * 0.715;
   return { way, eye: mix(HORIZON, E, way), ground: mix(Math.min(water, -0.4), E - RISE, way) };
 }
