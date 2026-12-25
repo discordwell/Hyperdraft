@@ -400,9 +400,10 @@ const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown
 // A mine that went off struck twice, "-5" and once more "-5", and hung on her chain unhurt meanwhile (23).
 it('lets a mine strike once, and go to the boat she takes', () => {
   const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'm1'] }, cards: { ...dealt.cards, m1: dark(1, { depth: 1 }) } } as DepthsBoard;
-  const step = oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'mine', target: 'm1', by: ME }, { kind: 'strike', card: 'Magnetic Mine', sources: ['m1'], targets: [ME] }, { kind: 'hurt', target: ME, n: 5 }] });
+  const step = oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'mine', target: 'm1', by: ME }, { kind: 'strike', card: 'Magnetic Mine', sources: ['m1'], targets: [ME] }, { kind: 'hurt', target: ME, n: 5 }, { kind: 'sunk', target: 'm1', card: 'Magnetic Mine' }] });
   const told = step.beats.map((raw) => beat(raw as never, before, step)!);
-  expect(told.filter((b) => b.blows?.[ME]).map((b) => [b.kind, b.blows![ME].n])).toEqual([['strike', 5]]);
+  expect(told[3]).toBeNull(); // she is gone with her strike, and goes down no second time
+  expect(told.slice(0, 3).filter((b) => b.blows?.[ME]).map((b) => [b.kind, b.blows![ME].n])).toEqual([['strike', 5]]);
   expect(told[1].set).toEqual({ 'foe.boats': [FOE] });
 });
 
@@ -424,12 +425,15 @@ it('lets one Drone follow on the other, and counts the hull down one by one', ()
   expect(told.map((t) => (t.inside[t.inside.length - 1].board as unknown as DepthsBoard).cards[ME].left)).toEqual([24, 23, 22]);
 });
 
-// Three of their four shapes stayed black at the end, and nobody ever learnt what they had been (24).
-it('shows every shape as the Flagship goes down', () => {
+// Three of their four shapes stayed black at the end, and nobody ever learnt what they had been (24); one that fired out of the dark was still a shape while
+// its torpedo ran (23).
+it('shows a shape for what it is as it fires, and every one as the Flagship goes down', () => {
   const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'x'] }, cards: { ...dealt.cards, x: dark(1), [FOE]: { ...dealt.cards[FOE], left: 1, damage: 24 } } } as DepthsBoard;
   const after = { ...before, light: 4, foe: { ...before.foe, boats: ['x'] }, cards: { ...before.cards, x: boat('Triton', { depth: 3, known: true }) } } as DepthsBoard;
   const told = played(oneStep({ kind: 'fire', beats: [{ kind: 'hurt', target: FOE, n: 1 }, { kind: 'sunk', target: FOE }] }, after), before, beat as never).map((one) => (one.board as unknown as DepthsBoard).cards.x.name);
   expect(told).toEqual(['Contact 1', 'Triton']);
+  const fires = { kind: 'fire', source: 'x', target: ME }, out = { ...after, cards: { ...after.cards, x: { ...after.cards.x, seen: true } } } as DepthsBoard;
+  expect(beat(fires, before, oneStep({ by: 'foe', kind: 'fire', beats: [fires] }, out))?.set).toMatchObject({ x: { name: 'Triton' } });
 });
 
 // The torpedo hung in the water while they decided, and drew back once more before it ran (23). And what it does meanwhile tells nobody whether anyone can answer.

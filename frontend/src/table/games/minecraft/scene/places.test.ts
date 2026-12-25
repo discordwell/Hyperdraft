@@ -28,7 +28,8 @@ function boardOf(crowd: string): { board: McBoard; n: number } {
 
 // 24: two Pandas and an Iron Golem in their hills were three pairs of numbers beside a player. The crowds are out of 160 matches of the decks against
 // each other; every twelfth of them stands here, with that one. `least` and `whole`: so little and so much a pair of numbers is drawn on (`PLATE` in World.tsx).
-it.each([['a desk', 1728, 894, 42, 78], ['a phone', 390, 804, 44, 52]])('on %s nobody in a crowded lane is hidden by more than half, and nobody\'s numbers lie on another\'s', (_, w, h, least, whole) => {
+// A laptop has the least room for them.
+it.each([['a desk', 1728, 894, 42, 78], ['a laptop', 1280, 680, 42, 78], ['a phone', 390, 804, 44, 52]])('on %s nobody in a crowded lane is hidden by more than half, and nobody\'s numbers lie on another\'s', (_, w, h, least, whole) => {
   const places = placesOf(w, h), decks = { you: 'raider', foe: 'raider' }, wrong: string[] = []; // the widest of the players
   for (const crowd of ['1  +17.17.15', ...crowds.crowds.filter((_c, i) => i % 12 === 0)]) {
     const { board, n } = boardOf(crowd), there = new Set([...board.lanes[n].you.mobs, ...board.lanes[n].foe.mobs, ...WHO.filter((who) => board[who].stands !== 'home')]);

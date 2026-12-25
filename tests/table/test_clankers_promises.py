@@ -313,6 +313,10 @@ def test_who_did_most_of_the_damage_is_told_with_how_much():
     for name, shown in (("BULWARK-9", "core_p2"), ("overtime", None)):
         s.dealt = {(0, name, ""): 40}
         assert told(s, "p2")["did_most"]["shown"] == shown
+    s = floor()
+    C.hurt(s, 0, 30, "Containment Sergeant")
+    did = most(("Smelter Frame", 25, stand(s, 0, "Smelter Frame")), ("Tinkerling", 15, stand(s, 0, "Tinkerling")), s=s)
+    assert did["name"] == "Smelter Frame", "it named a robot of the loser's own, which had hit the winner (22)"
 
 
 def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which():
@@ -356,5 +360,8 @@ def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
     assert set(signs) == {name for name, c in C.catalog().items() if c.kind != C.CORE and C.says(c)}
     paths = re.search(r"^const PATHS\b.*?^}", client_source("games/clankers/does.tsx"), re.M | re.S)[0]
     assert {told.rpartition(":")[2].split()[0] for told in signs.values()} <= set(re.findall(r"^  (\w+): ", paths, re.M))
+    words = {"0": "nothing|no mount", "1": "1|one|a card|a Tinkerling", "2": "2|two|doubled|twice"}
+    wrong = {n: told for n, told in signs.items() for k in re.findall(r"\d+", told) if not re.search(rf"\b({words.get(k, k)})\b", C.says(C.card(n)))}
+    assert not wrong, "the number is all that the page shows of the card, and it is tuned in another file"
     timed = {n for n in signs if re.search(r"^(When a part|Each time|At the (start|end) of)\b", C.says(C.card(n)))}
     assert timed and all(":" in signs[n] for n in timed), "what does it at a certain time says when"
