@@ -24,11 +24,12 @@ export function SmallCard(card: CardProps) {
 
 /**
  * The card up or under the finger, whole: it is what is being read. Where its words would stand under the least a phone's
- * are read at, which is TEXT's too, its picture gives the height they need, all of it if need be; every other keeps its
- * picture as the shell leaves it.
+ * are read at, which is TEXT's too, its picture gives up to half of its height for them, and all of it where that is not
+ * enough; every other keeps its picture as the shell leaves it.
  */
 export function RaisedCard(card: CardProps) {
   const least = Math.floor(PHONE.rules * useTextFactor()), id = `${idOf(card)}|${least}`;
-  const [small, setSmall] = useState<string | null>(null);
-  return <Card {...card} {...(small === id ? { textLeast: least, wordsFirst: true } : { readAt: least, onCut: () => setSmall(id) })} />;
+  const [small, setSmall] = useState({ id, gives: 0 });
+  const gives = small.id === id ? small.gives : 0;
+  return <Card {...card} readAt={least} {...(gives === 0 ? {} : { textLeast: least, wordsFirst: gives > 1 })} onCut={gives > 1 ? undefined : () => setSmall({ id, gives: gives + 1 })} />;
 }
