@@ -126,7 +126,7 @@ export function unchanged(a: Arrangement, p: ScryPending): boolean {
 /** The arrangement of each page's pending scry, as a tiny store React and the keys read. */
 export class Arranger {
   private a: Arrangement | null = null;
-  /** Where each card of the row stands while the place of one that went to the tray is still open. */
+  /** Where each card of the row stands, the place of one that went to the tray still open; null where they stand in their order. */
   private stood: ReadonlyMap<CardUid, number> | null = null;
   private changes = 0;
   /** The digit typed last and when, for a number past the 10th card (typedNumber). */
@@ -145,28 +145,20 @@ export class Arranger {
   /** `was`: the arrangement on the page before it. */
   set(a: Arrangement, was: Arrangement | null = this.a): void {
     if (a === this.a) return;
-    const went = was !== null && was.id === a.id && a.kept.length < was.kept.length && a.kept.every((uid) => was.kept.includes(uid));
-    this.stood = went ? new Map(a.kept.map((uid) => [uid, this.placeOf(was, uid)])) : null;
+    // Fewer of them or the same, none moved: each stands where it stood.
+    const stay = was !== null && was.id === a.id && a.kept.join() === was.kept.filter((uid) => a.kept.includes(uid)).join();
+    this.stood = stay ? new Map(a.kept.map((uid) => [uid, this.placeOf(was, uid)])) : null;
     this.a = a;
-    this.drawn();
-  }
-  private drawn(): void {
     this.changes++;
     for (const fn of this.listeners) fn();
   }
   /**
-   * The place of the row the kept card `uid` stands in: its number's, but where another has just gone to the tray they all
-   * stay where they were for a moment (`closes`). Regression (a first player by thumb, 2026-12-25): the row closed up
-   * after the first card thrown out, and the second drag took nothing.
+   * The place of the row the kept card `uid` stands in: its number's, but where another has gone to the tray they all stay
+   * where they were until one of them is moved. Regression (2026-12-25): the row closed up after the first card a thumb had
+   * thrown out, and the second drag took nothing; closing a moment later, it closed under a finger on its way.
    */
   placeOf(a: Arrangement, uid: CardUid): number {
     return this.stood?.get(uid) ?? a.kept.indexOf(uid);
-  }
-  isOpen = (): boolean => this.stood !== null;
-  closes(): void {
-    if (this.stood === null) return;
-    this.stood = null;
-    this.drawn();
   }
   /** Esc: puts down the picked card; true when one was picked. */
   unpick(p: ScryPending | null): boolean {
@@ -305,8 +297,6 @@ export function slotRect(g: ScryGeometry, i: number): Rect {
 
 /** How large a card is in the air over the panel, against its size in the row: the places round it are seen. */
 export const IN_AIR = 0.8;
-/** How long the row keeps the place of a card that went to the tray, in ms: longer than a thumb that throws out one after the other takes to come back. */
-export const KEEPS_MS = 2500;
 
 /**
  * Where the card `uid` would lie, let go with its middle at this point inside the panel: the nearest place of the row or
