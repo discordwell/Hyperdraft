@@ -39,7 +39,8 @@ export type Ev =
   | { readonly t: "act"; readonly uid: string; readonly does: string; readonly far: number }
   | { readonly t: "tell"; readonly lost: Lost; readonly music?: true; readonly crash?: { readonly uid: string; readonly n: number }; readonly after?: { readonly behind: readonly number[] } }
   | { readonly t: "strike"; readonly uid: string; readonly lost: Lost }
-  | { readonly t: "go" | "helps"; readonly uids: readonly string[]; readonly carries?: Two }
+  | { readonly t: "go"; readonly uids: readonly string[]; /** The fight is over by it, whatever they still want. */ readonly last?: true }
+  | { readonly t: "helps"; readonly uids: readonly string[]; readonly carries?: Two }
   | { readonly t: "lift"; readonly does: "goes" | "comes" | "opens"; readonly uids: readonly string[] }
   | { readonly t: "in" | "comes"; readonly uid: string }
   | { readonly t: "thing"; readonly id: string }
@@ -49,6 +50,8 @@ export type Shown = { readonly fight: Fight; readonly ev: Ev | null };
 
 export type Stepped = { readonly ok: true; readonly state: RunState; readonly events: readonly Happens[]; readonly reveals: boolean };
 type Kind = { readonly name: string; readonly weight: number; readonly grip: number; readonly way: string; readonly thing?: true };
+/** Who does not slide, and who is in his way. */
+export type Stuck = { readonly uid: string; readonly by: Body };
 type Said = { readonly title: string; readonly line: string };
 type InDeck = { readonly uid: string; readonly id: string; readonly level: number };
 export type AskPage = { readonly id: string; readonly kind: string; readonly title: string; readonly text: string; /** Each has a line of its own at the end of the text. */ readonly questions?: readonly unknown[] };
@@ -78,12 +81,12 @@ export type Pid = {
     readonly BREATH: Two; /** The seats that count for as long as something holds, or a key lies in the hand. */ seatsHeld(f: Fight): readonly number[];
   };
   readonly beam: {
-    readonly TIRE: number; turnOver(f: Fight, log: Shown[]): void; over(f: Fight): "won" | "lost" | null; health(f: Fight): number; slope(f: Fight): number; isThing(w: Body): boolean; signOf(f: Fight): number; lit(f: Fight): number; stopAt(f: Fight, on?: number): number;
+    readonly TIRE: number; /** The rung where an end hangs level, and how many a ladder has. */ readonly START: number; readonly TOP: number; turnOver(f: Fight, log: Shown[]): void; over(f: Fight): "won" | "lost" | null; health(f: Fight): number; slope(f: Fight): number; isThing(w: Body): boolean; signOf(f: Fight): number; lit(f: Fight): number; stopAt(f: Fight, on?: number): number;
     heavierBy(f: Fight): number; own(f: Fight): number; risesOf(f: Fight): number; breaksOf(f: Fight, short: number): number; comesNow(f: Fight): boolean; comesOut(f: Fight): { readonly id: string; readonly in: number } | null;
   };
   readonly foes: { readonly KINDS: Readonly<Record<string, Kind>>; readonly CAGE: { readonly squares: number }; readonly TRIPS: readonly unknown[]; everySo(turns: number): string };
   readonly means: { willOf(f: Fight, uid: string): string; slidesAt(f: Fight, w: Body): { readonly at: number } | null };
-  readonly outcomes: { stuckIn(f: Fight, now: Fight): readonly { readonly uid: string; readonly by: Body }[] };
+  readonly outcomes: { stuckIn(f: Fight, now: Fight): readonly Stuck[]; outcomesOf(f: Fight): { /** Who would slide that way at some rung and at each of them has somebody in his way. */ readonly blocked: readonly Stuck[] } };
   readonly counts: { countedIn(f: Fight): readonly Said[]; heldIn(f: Fight): readonly Said[] };
   readonly behind: { saysOf(f: Fight): Said };
   readonly play: readonly string[];
