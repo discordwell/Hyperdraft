@@ -719,6 +719,11 @@ export class Store {
     return this.drawer !== null || this.wayOpen || this.deps.wikiOpen?.() === true;
   }
 
+  /** Whether END TURN is heard: not in the first moment of a hand that has just been dealt. */
+  endsTurn(): boolean {
+    return this.deps.clock.now() >= this.endsFrom;
+  }
+
   private isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
@@ -1384,7 +1389,7 @@ export class Store {
         this.skip();
         return "skipped";
       }
-      if (this.deps.clock.now() < this.endsFrom) return "inert";
+      if (!this.endsTurn()) return "inert";
     }
     if (this.snap.hook) this.hook = false;
     const place = this.place();

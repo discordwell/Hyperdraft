@@ -66,6 +66,14 @@ export async function goBack(page: Page): Promise<void> {
   }
 }
 
+/** Goes back place by place until he is `there`. The pages between keep their own time, so a count of presses ran out on a quick machine. */
+export async function goBackTo(page: Page, there: () => Promise<boolean>): Promise<void> {
+  for (const end = Date.now() + 30_000; Date.now() < end && !(await there()); ) {
+    await goBack(page);
+    await waitIdle(page);
+  }
+}
+
 /** The case file, from the office. */
 export async function openFile(page: Page): Promise<void> {
   // A day off taken back asks again whether he takes it, over the desk the file lies on.
@@ -105,20 +113,14 @@ async function visible(page: Page, css: string): Promise<boolean> {
  * the opening's last picture, its name over the first frame (BUILD-WORDS W3: no office on an act's day 1).
  */
 export async function followSeam(page: Page): Promise<void> {
-  for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
-    await goBack(page);
-    await waitIdle(page);
-  }
+  await goBackTo(page, async () => !(await visible(page, "body[data-seam]")));
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
 }
 
 /** A day with a case of its own (the boss's, an act's late case) has its morning first: home to the office, and out of its door to the case. */
 export async function followMorning(page: Page): Promise<void> {
   const door = "[data-region=office]:not(:has([data-region=case-file])) [data-control=day-case]";
-  for (let i = 0; i < 8 && !(await visible(page, door)); i++) {
-    await goBack(page);
-    await waitIdle(page);
-  }
+  await goBackTo(page, () => visible(page, door));
   await press(page, page.locator(door));
   await expect(page.locator("body[data-morning]")).toHaveCount(0);
   await waitIdle(page);
@@ -183,6 +185,8 @@ async function scryByFinger(page: Page, shown: readonly number[], want: readonly
     const b = await card(kept[i]!).boundingBox();
     await card(want[i]!).tap();
     if (b !== null) await page.touchscreen.tap(b.x + b.width * 0.2, b.y + b.height / 2);
+    // A tap is heard a moment after the finger is up: the next place is read off the row as it stands then.
+    await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(0);
     kept.splice(j, 1);
     kept.splice(i, 0, want[i]!);
   }
