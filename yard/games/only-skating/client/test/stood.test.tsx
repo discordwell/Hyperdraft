@@ -81,13 +81,14 @@ describe("a lost run's last page", () => {
     }
   });
 
-  it("has her at the foot of one who has no legs to come to her on: he stays where he stood, and stands on no part of her", () => {
+  // Regression (2026-12-24): she was laid at his foot, across the place from where she fell, and the picture cut to it.
+  it("has both where they are where he has no legs to come to her on, he across the place from her, and both whole in the picture", () => {
     const m = lost("regular").getSnapshot().model;
     for (const enemy of ["town_clock", "pay_wagon", "giant"]) for (const size of sizes) {
       const foe = { ...m.stood!.foes[0]!, enemy }, { her, him, part, l, beside } = laidEnd({ ...m, stood: { place: "gate-clock", foes: [foe], by: foe.uid } }, "lost", boxOf(size));
       expect(him!.feet).toEqual(l.foes[0]!.feet);
       expect(beside).toBe(true);
-      expect(her.feet.x).toBeLessThan(him!.feet.x - 0.28 * him!.height);
+      expect(her.feet).toEqual(l.hero.feet);
       expect(her.feet.x - 1.1 * her.height).toBeGreaterThanOrEqual(part.x);
       expect(him!.feet.x + 0.28 * him!.height).toBeLessThanOrEqual(part.x + part.w);
     }

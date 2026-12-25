@@ -16,7 +16,7 @@ deck's first turns in the Ditch and in Private View asked the same there as on H
 
 | Room | From now on | Asks | Its sign |
 |---|---|---|---|
-| The Ditch | all she lands runs into the ditch; at 500 it floods, hits her for 20 and takes whoever is up | how much | `water` 168/500, `out`, health −20 |
+| The Ditch | all she lands runs into the ditch; at 500 it floods, costs her 15 health and takes whoever is up | how much | `water` 168/500, `out`, health −15 |
 | Next in Line | two stand in line until the last: as one falls the next takes his place at the back | one, or two for 8 health | `number` 2, `harder`, health −8 |
 | Private View | the landing that empties a room is paid for by the head: 8 health; mostly hand tricks 25 coin, mostly flips a card | with which kind, and one head or two | `cloth` with its three prices on tags, the one this line would pay lit |
 | Scouts | the man she drags bites her for a tenth of the health he loses, past Block | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
@@ -46,12 +46,13 @@ a deck that can't fell plays the ditch at all.
 
 1. A landing goes no further than the one she lands on (`stopsAtOne`, as it is).
 2. All of it runs into the ditch: the number on LAND, whatever he had left. 168 on a Trooper with 161 is 168 more.
-3. Once the ditch has **500** (325), it floods as that landing ends, after the blow and before their turn: **20** damage
-   to her (14), which Block stops, and whoever stood in the room when she landed and still stands is out of the fight.
+3. Once the ditch has **500** (325), it floods as that landing ends, after the blow and before their turn: it costs her
+   **15** health (8), which Block doesn't stop, and whoever stood in the room when she landed and still stands is out of
+   the fight. (It hit her for 20 at first, and Block stopped that: [hard-asks.md](hard-asks.md).)
    The ditch is empty again. What was over 500 is gone.
 4. Those who step in on that landing are dry. A landing that fells the last one of a room and floods the ditch has paid
-   20 for nobody.
-5. If the blow or the flood wins the fight, she isn't hit.
+   15 for nobody.
+5. If the blow or the flood wins the fight, it costs her nothing.
 
 An Ultimate and a Double Set's first landing fill it like any other.
 
@@ -59,44 +60,43 @@ An Ultimate and a Double Set's first landing fill it like any other.
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The sentence | | "Your damage fills the ditch. At 500 a flood takes them and hits you for 20." |
-| Under it | | "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry." |
-| The sign | `water` 168/500: what the ditch holds once the line on the bar is landed. 0/500 as the fight opens, 500/500 at the most, and awake there. `out`, `costs` −20 | "out of the fight", "−20 of your health" |
-| LAND, it floods | `water`, `out` 1; health − what gets through her Block | "The ditch floods and takes Gallery Attendant. The flood hits you for 20." |
-| LAND, it floods for nobody | `water`; health − what gets through her Block | "The ditch floods with nobody left to take. The flood hits you for 20." |
+| The sentence | | "Your damage fills the ditch. At 500 a flood takes them and costs 15 health." |
+| Under it | | "A landing hits only the one you land on, and all of its damage goes in. Block doesn't stop the flood, and whoever steps in on that landing stays dry." |
+| The sign | `water` 168/500: what the ditch holds once the line on the bar is landed. 0/500 as the fight opens, 500/500 at the most, and awake there. `out`, `costs` −15 | "out of the fight", "−15 of your health" |
+| LAND, it floods | `water`, `out` 1; health −15 | "The ditch floods and takes Gallery Attendant. The flood costs you 15 health." |
+| LAND, it floods for nobody | `water`; health −15 | "The ditch floods with nobody left to take. The flood costs you 15 health." |
 | LAND, the flood wins | `water`, `out` 1 | "The ditch floods and takes Footsore Trooper." |
 | LAND that leaves it dry, RIDE ON, a man, NEXT IN | nothing of the place | |
 
 In the wiki: "The place does this by itself, all fight. With the ditch between them a landing goes no further than the
 one you land on, and all of it runs into the ditch, whatever he had left. Once 500 is in it, it floods as that landing
-ends, before they act. The water hits you for 20, which Block stops, and everyone who stood there as you landed and
-still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing
+ends, before they act. The flood costs you 15 health, which Block doesn't stop, and everyone who stood there as you
+landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing
 or a flood that wins the fight costs nothing."
 
 **The question.** How large, on every turn, and on whom first. The first room holds 372. Whoever fells both men with
 less than 500 in all has a ditch so full that the next landing floods it, takes two fresh Troopers and wins for nothing.
-Whoever lands past 500 on the way pays 20 for one man or for none. Played with a strong deck: 177 on turn 1 felled the
+Whoever lands past 500 on the way pays 15 for one man or for none. Played with a strong deck: 177 on turn 1 felled the
 Trooper. On turn 2 it had 225, 280 and 291, which fell the Attendant and stay dry, and a dozen larger lines, which pay
-20 for nobody. On turn 3 anything won.
+15 for nobody. On turn 3 anything won.
 
 **More than one answer is right.**
 
 - *Small, small, anything*: three turns, no health to the flood, one or two of their own hits to meet.
-- *500 at once, twice*: two turns. The first flood takes one man and costs 20, the second wins. Right for a deck that
-  has 20 Block up, or one that must not be there on turn 3.
+- *500 at once, twice*: two turns. The first flood takes one man and costs 15, the second wins. Right for a deck that
+  must not be there on turn 3.
 - *A middling deck* lands 60 to 290 here. It is through after 500 in all, where the four men hold 694, if it wastes
-  little on the first two. If it can't, it chooses the turn the 20 comes in, and has its Block up for it.
+  little on the first two. If it can't, it chooses the turn the 15 comes in.
 
-**What can go wrong.** *500 on turn 1* costs 20 less her Block, for the whole first room: a price she chose. *Endless
-Block* floods for nothing and is through in two turns, which is what the Block is for. *A deck that never lands 500 at
-once* loses nothing by it, since it all counts together. *A ditch at 490* floods on whatever she lands next, so she
+**What can go wrong.** *500 on turn 1* costs 15, for the whole first room: a price she chose. *Endless Block* pays it
+like any other deck. *A deck that never lands 500 at once* loses nothing by it, since it all counts together. *A ditch at 490* floods on whatever she lands next, so she
 lands while two are up. *Foes made to hesitate* go with the water like the others.
 
 **The test** (`test/spots3.test.ts`, "The Ditch"). 499 on the Trooper: the sign says 499/500 before it, he falls, the
 Attendant stands, and the place has cost her nothing. Then 1 on the Attendant: the sign says 500/500 and is awake, he is
-out, she is hit for 20, two Troopers stand unhurt and the sign says 0/500. With 20 Block she loses no health. 161 on the
-Trooper and 339 on the Attendant, whom it fells: 20 for nobody. In the last room 500 on one Trooper wins, and she isn't
-hit. Riding on takes nobody and adds nothing. Each time LAND's number is what she then loses.
+out, she has lost 15, two Troopers stand unhurt and the sign says 0/500. With 80 Block she loses 15 all the same, and
+the Block stands. 161 on the Trooper and 339 on the Attendant, whom it fells: 15 for nobody. In the last room 500 on one
+Trooper wins, and it costs her nothing. Riding on takes nobody and adds nothing. Each time LAND's number is what she then loses.
 
 ## More Attendants (`a3-seen`)
 

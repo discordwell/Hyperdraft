@@ -79,6 +79,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
+  /** What he then does goes by his place among them, so his sign says no hit of his. */
+  readonly byPlace?: true;
   /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */
   readonly passes?: string;
   readonly name: string;
@@ -101,6 +103,8 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  /** What `does` says of a landing is what the place does by itself after it, and nothing to go for: no ring is chalked for it. */
+  readonly byItself?: true;
   /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
   readonly foes?: true;
   readonly boss?: FoeKey;
@@ -137,6 +141,8 @@ export type SpotRow = {
   readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
   /** Who does nothing on a turn that the place's own sentence says he does nothing on: his sign says that sentence, for he has lost no turn. */
   readonly stills?: readonly FoeKey[];
+  /** What his sign says then, where the place's sentence leaves it out. */
+  readonly stillSays?: string;
   /** `wins`: the landing leaves nobody, a Bailiff counted who stands until the gods have let go the debt it pays. */
   readonly ended?: (at: SpotAt, end: SpotEnd, wins: boolean) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
@@ -187,8 +193,8 @@ export type SpotRow = {
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow | null;
   /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
   readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
-  /** Whom what is left of a landing never goes on into here: it passes him by, and goes on into whoever is next. */
-  readonly restSkips?: (at: SpotAt, uid: number) => boolean;
+  /** Whom what is left of a landing on `on` never goes on into here: it passes him by, and goes on into whoever is next. */
+  readonly restSkips?: (at: SpotAt, uid: number, on: number) => boolean;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
