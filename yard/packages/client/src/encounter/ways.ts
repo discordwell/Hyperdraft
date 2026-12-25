@@ -229,8 +229,10 @@ export function roomSign(m: EncounterModel): Rect | null {
  * before it that it overlaps; where there is no room above that row under the run bar, beside it instead. `file`: the
  * case's file as the page draws it, with the tabs that hang from it: no row lies on them, whose circles one plans by.
  * Regression (a reader with a phone, 2026-12-24): at Down Number Nine the grey 18 of the man in the cage lay over "Talk the miner out".
+ * `drawn`: the men's rows and the rule's sign as the page draws them. A man's row in two lines is higher than it is
+ * reckoned here, and under the buttons there is no room over it: whatever would lie on one stands beside it.
  */
-export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = []): WaySlot[] {
+export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = [], drawn: readonly Rect[] = []): WaySlot[] {
   const placed: WaySlot[] = [];
   const pay = payRect(m), men = pay === null ? [] : rowsAt(m);
   const lies = (s: WaySlot): Rect => rowRect(s, m.layout.u);
@@ -246,11 +248,28 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
       const w = slot.rowW, over = pay.x - GAP * m.layout.u - w / 2;
       slot = [...men, ...placed.map(lies)].some((r) => overlaps(lies(under), r)) ? { ...slot, x: over - w / 2, w, over, tail: true } : under;
     }
+    slot = offDrawn(m, slot, drawn, [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies)]);
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);
   }
   return placed;
+}
+
+/**
+ * The row where it lies on none of `drawn`: at its own height, the nearest place beside them that is clear of everything
+ * else there too, with a line back to its spot; where there is none, it stays.
+ */
+function offDrawn(m: EncounterModel, slot: WaySlot, drawn: readonly Rect[], others: readonly Rect[]): WaySlot {
+  const l = m.layout, u = l.u, gap = GAP * u, w = slot.rowW;
+  const at = (over: number): Rect => rowRect({ ...slot, over }, u);
+  if (!drawn.some((r) => overlaps(at(slot.over), r))) return slot;
+  const men = l.enemySlots.map((s, i): Rect => ({ x: s.x, y: l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0), w: s.w, h: l.enemyDrawn[i] ?? 0 }));
+  const augie: Rect = { x: l.augie.feet.x - l.augie.height * 0.2, y: l.augie.feet.y - l.augie.height, w: l.augie.height * 0.4, h: l.augie.height };
+  const all = [...drawn, ...others, ...men, augie, l.runBar, ...l.favors, ...(l.phone !== true ? habitsAt(m) : l.health !== undefined ? [l.health] : [])];
+  const places = all.flatMap((r) => [r.x - gap - w / 2, r.x + r.w + gap + w / 2]).filter((x) => x - w / 2 >= 4 && x + w / 2 <= l.backdrop.w - 4);
+  const over = places.filter((x) => !all.some((r) => overlaps(at(x), r))).sort((a, b) => Math.abs(a - slot.over) - Math.abs(b - slot.over))[0];
+  return over === undefined ? slot : { ...slot, x: over - w / 2, w, over, tail: true };
 }
 
 /** Where the names of the Habits in play stand on a desk: at most four and the "+N", in columns of as many as the rail is high (InPlayRail.tsx). Regression (a reader, 2026-12-24): the lamp's Exposed 2 lay on a Habit's name. */

@@ -161,9 +161,11 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   };
   const cost = (p: BubblePlace) => {
     const r = { x: p.x, y: p.y, w, h };
-    // Under the run bar and off the band always, and no tail through a chip; then a face covered is worst, then a chip,
-    // then someone's body.
-    return (p.y < ceiling(p.x) ? 1e9 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
+    // On the page before anything: over its top edge it cost less than on the rule's slip, and Captain Royce's first line
+    // stood where nobody could read it (seen on small phones, 2026-12-25); then not under the run bar, whose buttons lie on
+    // its words. Off the band always, and
+    // no tail through a chip; then a face covered is worst, then a chip, then someone's body.
+    return (p.y < 0 ? 1e15 : p.y < ceiling(p.x) ? 1e12 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
   };
   const out: BubblePlace[] = [];
   // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
@@ -202,6 +204,8 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
 }
 
+/** How wide any other line's may be on a phone, the wider first: beside a boss on the smallest there is room only for the narrower. */
+const PHONE_W: readonly number[] = [MAX_W, 270];
 /** How wide the hook's bubble may be, at u = 1: in four rows as any line is, in three, or in two, which on a phone stand under the heads and over the numbers. */
 const HOOK_W: readonly number[] = [MAX_W, 460, 520];
 /** A bubble as it comes out drawn at most `max` wide, its words `px` high at u = 1. */
@@ -426,7 +430,7 @@ export function LineBubble(props: { readonly m: EncounterModel; /** A card is la
     }
     return null;
   }, [hook, size?.key, size?.drawn]);
-  const placed = line === null ? null : (clear ?? linePlace(m, line, ready ? size.shapes.map((of) => of[0]!) : [{ px, max: widest(MAX_W, px), w: widest(MAX_W, px), h: 64 * u }], scene !== null, drawn));
+  const placed = line === null ? null : (clear ?? linePlace(m, line, ready ? (hook === null ? size.shapes.flat() : size.shapes.map((of) => of[0]!)) : [{ px, max: widest(MAX_W, px), w: widest(MAX_W, px), h: 64 * u }], scene !== null, drawn));
   useLayoutEffect(() => {
     const e = el.current;
     if (e === null || placed === null) return;
@@ -434,7 +438,7 @@ export function LineBubble(props: { readonly m: EncounterModel; /** A card is la
     const now = measured();
     const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), head: headDrawn(props.m, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
     const same = ready && Math.abs(placed.w - e.offsetWidth) <= 0.5 && Math.abs(placed.h - e.offsetHeight) <= 0.5;
-    if (!same || size.drawn !== drawn) setSize({ key, drawn, shapes: same ? size.shapes : sizesDown(WORDS, px).map((size) => shapesOf(e, size, u, (hook === null ? [MAX_W] : HOOK_W).map((w) => widest(w, size)))) });
+    if (!same || size.drawn !== drawn) setSize({ key, drawn, shapes: same ? size.shapes : sizesDown(WORDS, px).map((size) => shapesOf(e, size, u, (hook !== null ? HOOK_W : props.m.layout.phone === true ? PHONE_W : [MAX_W]).map((w) => widest(w, size)))) });
   });
   if (line === null || placed === null || props.quiet) return null;
   const { w: bw, h: bh, ...p } = placed;

@@ -32,7 +32,7 @@
 
 import type { ArrivalView, EncounterView, IfClearedView, IntentView, PlanActor, StopView, TellView } from "@yard/core";
 import type { HTMLAttributes } from "react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Snapshot } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -60,6 +60,9 @@ export function pickChip(a: PlanActor, as?: string): Chip {
 
 /** The case's file and the tabs that hang from it, as the page draws them. */
 export const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+
+/** The men's rows, in one line or two, and the sign the rule's slip folds into, as the page draws them. */
+const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
@@ -205,7 +208,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const now = JSON.stringify(fileDrawn());
     if (now !== "[]" && now !== file) setFile(now);
   });
-  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan));
+  // A man's row takes its two lines after this has drawn: read again as the next picture comes.
+  const [beside, setBeside] = useState("[]");
+  useEffect(() => {
+    const read = requestAnimationFrame(() => setBeside(JSON.stringify(drawnRows())));
+    return () => cancelAnimationFrame(read);
+  });
+  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan), JSON.parse(beside) as Rect[]);
   const inTheWay = (i: number): boolean =>
     phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
   const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));
