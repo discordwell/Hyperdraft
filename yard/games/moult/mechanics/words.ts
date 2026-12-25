@@ -21,7 +21,7 @@
 // it says. How often comes straight behind the number ("Deal 9 damage twice", "(24, twice)", "(3 hits)"), whatever makes it
 // so: relics, what is in play, a jar. Where all of the card happens again, what else it does is said with it (", the rest
 // too"). `blowSaid` reads the two back, for a face too small for the words and for the test that plays every attack
-// (test/truth.test.ts). Once she has Might and it counts more than once, " (Might ×3)" says how often it is in the number.
+// (test/cards.test.ts). Once she has Might and it counts more than once, " (Might ×3)" says how often it is in the number.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, defOf, encSim, enemyByUid, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step, touchable } from "../../../packages/core/src/index.ts";
