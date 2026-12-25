@@ -50,6 +50,12 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 [data-form="phone"] [data-region="guide"][data-lesson-step] > div { padding: 0 0 0 10px !important; }
 [data-form="phone"] [data-region="guide"][data-lesson-step] [data-words] { font-size: 15px !important; }
 [data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step] { display: none !important; }
+/* A phone held upright (upright.tsx): the name in the title's letters, and what is no part of the picture in a black strip under it, as there. */
+[data-region="upright"] { --upright-shade: none; }
+[data-region="upright"] h1 { font-size: min(18vw, 96px) !important; line-height: .88 !important; white-space: nowrap; text-transform: none; letter-spacing: -.01em; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 7px 8px 0 var(--ink); }
+/* No star shines between its words. */
+[data-region="upright"] [data-words="story"] { background: #092c62; }
+[data-region="upright"] [data-part="foot"] { background: var(--ink); }
 [data-hp-bar] { border-width: 2px !important; border-radius: 0 !important; }
 @media (prefers-reduced-motion: no-preference) {
   .santa-pane > i { transition: opacity 70ms steps(2) var(--late, 0ms); }

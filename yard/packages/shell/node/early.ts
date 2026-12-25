@@ -181,10 +181,20 @@ const NEW_RUN: Asked = { hard: false, save: false, streak: false, notice: false 
 const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, { streak: true }, { save: true, streak: true }];
 
 /**
- * The pages that show between them every picture of a game's title and new-run page. Regression (2026-12-24): the title of
+ * The pages that show between them every picture of a game's title, its new-run page and that of a phone held upright. Regression (2026-12-24): the title of
  * one with a run to go on with was not among them, and the picture on its Continue had no small copy before the script.
  */
-export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])];
+export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)]), () => heldUpright(game, draw) ?? ""];
+
+/** The page of a phone held upright, or null for a game with none, or none that is drawn in Node (`lost`): that one waits for the script. */
+function heldUpright(game: Client, draw: Draw, lost: (why: string) => void = () => {}): string | null {
+  try {
+    return draw.uprightOf(game);
+  } catch (e) {
+    lost(e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
 
 /**
  * How wide a picture's small copy is at most, as a share of how wide the picture is drawn. The picture comes over it soon,
@@ -277,14 +287,9 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     }
     [grid[form], runs[form], drawn[form], rows[form]] = [g, counts, sites, toldOf(lines, g)];
   }
-  let upright: string | null = null;
-  try {
-    const turned = draw.uprightOf(game);
-    const quiet = turned === null ? null : quietMarkup(turned);
-    upright = quiet === null ? null : quiet.text.replace(/\ue001(\d+)\ue002/g, (_, n: string) => drawingMark(drawingAt(quiet.drawings[Number(n)]!)));
-  } catch (e) {
-    console.warn(`${game.id}'s page for a phone held upright waits for the script, for it was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`);
-  }
+  const turned = heldUpright(game, draw, (why) => console.warn(`${game.id}'s page for a phone held upright waits for the script, for it was not drawn in Node: ${why}`));
+  const quiet = turned === null ? null : quietMarkup(turned);
+  const upright = quiet?.text.replace(/\ue001(\d+)\ue002/g, (_, n: string) => drawingMark(drawingAt(quiet.drawings[Number(n)]!))) ?? null;
   draw.keepStills({});
   const left = Object.entries(stills).flatMap(([address, still]) => {
     const [url, n] = [urlOf(address), drawings.indexOf(still)];
