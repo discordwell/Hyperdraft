@@ -50,6 +50,9 @@ interface Live {
   takes: number;
   by: Curve;
   born: number;
+  /** It comes over from the door as it is, and this hears that it can be seen here (`leaves`), once what is painted of it lies there. */
+  seen?: () => void;
+  lies?: () => boolean;
   /** Going: since when. */
   gone?: number;
   /** It goes into the ground, or up and back to a hand, and not over. */
@@ -107,7 +110,8 @@ const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
-const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NODS = [380, 190] as const, NOD = 280, DROPS_IN = [40, 230] as const;
+const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NODS = [380, 190] as const, NOD = 280;
+export const DROPS_IN = [40, 230] as const;
 /** When the two touch the ground, ms, and when they turn to each other. */
 export const LAND_MS = DROPS_IN.map((at) => at + 420 * 0.5);
 const MEET_AT = LAND_MS[1] + 80;
@@ -441,26 +445,27 @@ export class Stage {
     return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
-  /** Where somebody hangs before they come down onto the land, on the page: their feet, and how high they are there, px. */
-  hangs(id: string): { x: number; y: number; high: number } | null {
+  /** Where somebody hangs before they come down onto the land, on the page: their feet, how far below the ground is, and how high they are there, px. */
+  hangs(id: string): { x: number; y: number; falls: number; high: number } | null {
     const a = this.live.get(id)?.a, cam = this.places?.cam;
     if (!a || !cam) return null;
-    const at: P3 = [a.at[0], a.at[1] + a.up + FROM(a.weight), a.at[2]], [x, y] = cam.project(at);
-    return { x, y, high: (extentOf(a.fig).high * a.size * cam.scaleAt(at)) / U };
+    const ground: P3 = [a.at[0], a.at[1] + a.up, a.at[2]], at: P3 = [ground[0], ground[1] + FROM(a.weight), ground[2]], [x, y] = cam.project(at);
+    return { x, y, falls: cam.project(ground)[1] - y, high: (extentOf(a.fig).high * a.size * cam.scaleAt(at)) / U };
   }
 
   /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it.
-   * `after`: so much later, ms, for they are on their way from the door. */
-  enter(ids: readonly [string, string], covered: boolean, after = 0) {
+   * `after`: so much later, ms, for they are on their way from the door; `seen` hears which of them has been painted here. */
+  enter(ids: readonly [string, string], covered: boolean, after = 0, seen?: (which: number) => void) {
     if (calm()) return;
     const both = ids.map((id) => this.live.get(id));
     both.forEach((l, i) => {
       if (!l) return;
       l.born = covered ? Infinity : this.now() + after + DROPS_IN[i];
       if (covered) return;
+      l.seen = seen && (() => seen(i));
       this.lands(l.a, l.born + COMES * LANDS);
       const met = both[1 - i], t = this.now() + after + MEET_AT;
-      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] };
+      if (met && (this.whole || !this.painter?.soft)) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] }; // before the land is painted only what stands still can be seen
     });
     this.wake(after + 2200);
   }
@@ -1019,7 +1024,7 @@ export class Stage {
         else {
           up += Math.max(0, 1 - (k / LANDS) ** 2) * FROM(a.weight); // it falls, and the ground takes it
           if (k > LANDS) press(squash, Math.sin(((k - LANDS) / (1 - LANDS)) * Math.PI) * (0.07 + a.weight * 0.16));
-          if (k < 0.15) fade = Math.min(fade, k / 0.15);
+          if (k < 0.15 && !(l.seen && age >= 0)) fade = Math.min(fade, k / 0.15);
         }
       }
       if (l.let) {
@@ -1274,6 +1279,12 @@ export class Stage {
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
     if (this.onStanding) { this.onStanding(); this.onStanding = null; }
+    for (const l of this.live.values()) if (l.seen && t >= l.born) {
+      if (done || t >= l.born + COMES) l.lies ??= painter.painted(); // before the land is painted only what stands still is
+      if (l.lies?.()) l.seen();
+      if (l.lies?.() && t >= l.born + COMES) l.seen = l.lies = undefined;
+      else this.busy = Math.max(this.busy, t + 60);
+    }
     if (!done) this.busy = Math.max(this.busy, t + 60);
     else {
       this.whole = true;

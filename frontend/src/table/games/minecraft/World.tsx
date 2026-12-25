@@ -992,7 +992,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
 
 const PRESSES = ['pointerdown', 'keydown'] as const;
 /** The two stand on the land of the door until that of the match lies there, but no longer than this, ms. */
-const WAITS_MS = 3000;
+const WAITS_MS = 900;
 
 export function World({ board }: BoardProps<McBoard>) {
   const { hold, by, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
@@ -1028,8 +1028,8 @@ export function World({ board }: BoardProps<McBoard>) {
   begin.current = () => {
     const [you, foe] = both.map((id) => stage!.hangs(id)), box = own.current!.getBoundingClientRect();
     const on = (at: NonNullable<typeof you>, deck?: string) => ({ ...at, x: at.x + box.left, y: at.y + box.top, deck });
-    const after = you && foe ? leap([on(you, decks?.you.id), on(foe, decks?.foe.id)]) : 0;
-    stage!.enter(both, false, after);
+    const { after, seen } = you && foe ? leap([on(you, decks?.you.id), on(foe, decks?.foe.id)]) : { after: 0, seen: undefined };
+    stage!.enter(both, false, after, seen);
     LAND_MS.forEach((ms, i) => sound('land', { after: (after + ms) / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
     begun.current = true;
     setBegins('leap');

@@ -8,14 +8,14 @@ import { turnsBehind } from '../../../turning';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { placesOf } from './scene/places';
-import { paintBackdrop } from './scene/stage';
+import { DROPS_IN, LAND_MS, paintBackdrop } from './scene/stage';
 
 /** Until only the two stand on the land and until that has thinned out over the match (`door.css`), and how long they stay at most once nobody speaks of them any more, ms. */
 const EMPTY_MS = 480, GONE_MS = 320, FORGOTTEN_MS = 5000;
-/** They crouch, are over their places in so long, the other so much later, and hand over in so long to the figures that come down there, ms. */
-const LEAPS = { crouch: 90, up: 340, later: 190, hands: 70 };
+/** They crouch, and are over their places in so long; so quickly they hand over to the figures of the match, and so long they wait for those at most, ms. */
+const LEAPS = { crouch: 90, up: 340, hands: 70, waits: 2500 };
 /** How high the figure of a leader is in its picture, and where it stands in that (`door.css`). */
-const FIGURE = { high: 0.8, feet: 0.93 };
+const FIGURE = { high: 0.58, feet: 0.93 };
 
 /** It lies over the page; and somebody has pressed since, who waits for nobody. */
 let own: HTMLElement | null = null, pressed = false, forgotten: ReturnType<typeof setTimeout> | undefined;
@@ -106,40 +106,50 @@ export function arrived(): void {
   setTimeout(() => layer.remove(), GONE_MS);
 }
 
-/** Where one of the two hangs before it comes down in the match: its feet, how high its figure is there, px, and whom it is of. */
-export interface Lands { x: number; y: number; high: number; deck?: string }
+/** Where one of the two hangs before it comes down in the match: its feet, how far below the ground is, how high its figure is there, px, and whom it is of. */
+export interface Lands { x: number; y: number; falls: number; high: number; deck?: string }
 
-/** The two leap from the door to over their places in the match, yours first. Told is how long the first is on its way, ms; 0 if nobody stands there. */
-export function leap(to: readonly [Lands, Lands]): number {
+/** So long yours is on its way, ms, 0 if nobody stands at the door; and what hears that the match has painted one of them (0 is yours). */
+export interface Leap { after: number; seen(which: number): void }
+
+/** The two leap from the door to over their places in the match, yours first, and fall there as its own figures do: whenever those are painted, they are where these are. */
+export function leap(to: readonly [Lands, Lands]): Leap {
   const faces = pressed || !own ? [] : [...own.querySelectorAll<HTMLElement>('.t-seat-face')];
   if (faces.length !== 2 || !faces[0].animate) {
     arrived();
-    return 0;
+    return { after: 0, seen: () => {} };
   }
-  const layer = lets()!;
+  const layer = lets()!, { crouch, up, hands, waits } = LEAPS, there = new Set<number>();
   layer.dataset.laid = '';
   layer.dataset.leaps = '';
+  const seen = (which: number) => {
+    if (there.has(which)) return;
+    there.add(which);
+    faces[which].animate({ opacity: [1, 0] }, { duration: hands, fill: 'forwards' });
+    if (there.size === faces.length) setTimeout(goes, hands);
+  };
   faces.forEach((face, i) => {
-    const { x, y, high, deck } = to[i], box = face.getBoundingClientRect(), same = face.querySelector<HTMLElement>('.mc-leader')?.dataset.deck === deck;
+    const { x, y, falls: down, high, deck } = to[i], box = face.getBoundingClientRect(), same = face.querySelector<HTMLElement>('.mc-leader')?.dataset.deck === deck;
     const [dx, dy, size] = [x - (box.left + box.width / 2), y - (box.top + box.height * FIGURE.feet), high / (box.height * FIGURE.high)];
-    // Up and over, and still for a moment: the figure of the match falls from there. Whoever is somebody else in the match (the tutorial) leaps out of the picture.
+    // Up and over, and down as whatever falls. Whoever is somebody else in the match (the tutorial) leaps out of the picture.
+    const hangs = crouch + up + DROPS_IN[0], whole = crouch + up + LAND_MS[0], later = DROPS_IN[i] - DROPS_IN[0], at = (ms: number) => ms / whole, over = (k: number) => `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)`;
     const frames = [...Array(13).keys()].map((n) => {
-      const k = n / 12, up = 1 - (1 - k) ** 2, s = 1 + (size - 1) * k;
-      return { transform: same ? `translate(${(dx * up).toFixed(1)}px, ${(dy * up).toFixed(1)}px) scale(${s.toFixed(3)})` : `translateY(${(-k * k * 112).toFixed(1)}vh) scale(${(1 - 0.38 * k).toFixed(3)})` };
+      const k = n / 12;
+      return { transform: same ? `${over(1 - (1 - k) ** 2)} scale(${(1 + (size - 1) * k).toFixed(3)})` : `translateY(${(-k * k * 112).toFixed(1)}vh) scale(${(1 - 0.38 * k).toFixed(3)})`, offset: at(crouch + up * k) };
     });
-    const { crouch, up, hands, later } = LEAPS, whole = crouch + up + hands, at = (ms: number) => ms / whole;
     face.animate([
       { transform: 'none', easing: 'ease-out' }, { transform: 'scale(1.08, .86)', offset: at(crouch * 0.7), easing: 'ease-in' },
-      ...frames.map((frame, n) => ({ ...frame, offset: at(crouch + (up * n) / 12), opacity: 1 })), { ...frames[12], opacity: 0 },
-    ], { duration: whole, delay: i * later, fill: 'both' });
-    say('lift', { after: (crouch + i * later) / 1000, gain: 3 - i, pan: i ? 0.3 : -0.3 });
+      ...frames, { ...frames[12], offset: at(hangs), easing: 'cubic-bezier(.33, 0, .67, .33)' }, { transform: same ? `translate(${dx.toFixed(1)}px, ${(dy + down).toFixed(1)}px) scale(${size.toFixed(3)})` : frames[12].transform },
+    ], { duration: whole, delay: later, fill: 'both' });
+    say('lift', { after: (crouch + later) / 1000, gain: 3 - i, pan: i ? 0.3 : -0.3 });
   });
   const goes = () => {
     clearTimeout(timer);
-    PRESSES.forEach((press) => window.removeEventListener(press, goes, true));
+    PRESSES.forEach((press) => window.removeEventListener(press, now, true));
     layer.remove();
   };
-  const timer = setTimeout(goes, LEAPS.crouch + LEAPS.up + LEAPS.hands + LEAPS.later);
-  PRESSES.forEach((press) => window.addEventListener(press, goes, true));
-  return LEAPS.crouch + LEAPS.up;
+  const now = () => faces.forEach((face) => face.getAnimations().forEach((move) => move.finish()));
+  const timer = setTimeout(goes, crouch + up + waits);
+  PRESSES.forEach((press) => window.addEventListener(press, now, true));
+  return { after: crouch + up, seen };
 }

@@ -219,10 +219,10 @@
 /* ---- a card: the thing itself in a niche of its own */
 .mc-card { container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; font-family: Blockhand, monospace; color: #fffaf0;
   --stone: #8f8cab; --stone-hi: #b9b6cd; --stone-lo: #625f82; --hole: #332c58; --hole-2: #1d1838; --ink: #231a33; --bone: #fffaf0; --heart: #e23245; }
-.mc-card[data-kind=folk] { --stone: #c79660; --stone-hi: #ecc58a; --stone-lo: #8b5e42; --hole: #7fb9d6; --hole-2: #3d7d9f; }
+.mc-card[data-kind=folk] { --stone: #b5785a; --stone-hi: #dba184; --stone-lo: #7a4a37; --hole: #7fb9d6; --hole-2: #3d7d9f; }
 .mc-card[data-kind=monster] { --name: var(--bone); --stone: #675d8a; --stone-hi: #9187b8; --stone-lo: #3f375e; --hole: #3b3168; --hole-2: #1a1536; }
 .mc-card:is([data-kind=block], [data-kind=building]) { --stone: #b5ac9f; --stone-hi: #e3dccd; --stone-lo: #827a70; --hole: #6b8f7a; --hole-2: #35574c; }
-.mc-card[data-kind=gear] { --stone: #8492ac; --stone-hi: #d3deec; --stone-lo: #4d5a76; --hole: #5b4a7d; --hole-2: #2c2348; } /* steel: gold is what can be played now, and nothing else */
+.mc-card[data-kind=gear] { --stone: #8492ac; --stone-hi: #d3deec; --stone-lo: #4d5a76; --hole: #5b4a7d; --hole-2: #2c2348; } /* steel, and folk are clay: gold is what can be played now, and nothing else */
 .mc-card[data-kind=event] { --stone: #4fa39a; --stone-hi: #8fdccf; --stone-lo: #2c6a66; --hole: #24565e; --hole-2: #122c36; }
 .mc-card-in { position: relative; width: 100%; height: 100%; padding: 4cqw; background: var(--stone); box-shadow: inset 0 2.5cqw 0 var(--stone-hi), inset 0 -2.5cqw 0 var(--stone-lo), 0 0 0 2px var(--ink); }
 .mc-card-art { position: absolute; inset: 6cqw 6cqw 26cqw; overflow: hidden; background: linear-gradient(var(--hole-2), var(--hole) 70%, var(--hole-2) 70%, var(--hole-2)); }
