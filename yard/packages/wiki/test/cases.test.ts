@@ -287,4 +287,14 @@ describe("what a case pays", () => {
     expect(elite).toContain("; 1 relic; ");
     expect(elite).not.toContain("a choice of 1");
   });
+
+  // Regression (2026-12-25): a case that also gives a card made better, one thrown out or a pick of cards had its money alone on its page.
+  it("says all that a way of ending it gives, not its money alone", () => {
+    const giving = Object.values(noir.content.cases).filter((c) => c.pays?.some((w) => w.gives?.some((g) => g.grant !== "more")));
+    expect(giving.length).toBeGreaterThan(0);
+    for (const c of giving) {
+      const bare = c.pays!.map(({ gives: _, ...way }) => way);
+      expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: bare }));
+    }
+  });
 });
