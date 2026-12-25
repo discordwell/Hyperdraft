@@ -950,7 +950,7 @@ export const terms: GameTerms = {
       forms: ["Hard(?! fight)", "HARD"],
       short: `The harder way to play: tougher foes, less healing, and an ${HARD_JUNK} in your deck, a card that does nothing.`,
       page: [
-        "Every foe has more health, and each of its hits does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it.",
+        "The foes of a fight have more health between them, and nearly every hit does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it.",
         `On Hard you heal ${eco.healAfterCase.hard} after a fight, not ${eco.healAfterCase.regular}.`,
         `Between the acts of a Hard run you heal ${mended(eco.bossHealMissing.hard)}, not ${mended(eco.bossHealMissing.regular).replace("the health you have lost", "of it")}.`,
       ],

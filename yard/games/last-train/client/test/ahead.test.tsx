@@ -16,6 +16,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import { HARD } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { foeDataOf } from "../../mechanics/train/data.ts";
@@ -259,6 +260,29 @@ describe("the turn the page shows", () => {
     expect(marked(laid)).toEqual({ at: [half], house: [""], comes: [] });
     expect(marked(town(laid, maxHp / 2 + 1))).toEqual({ at: [half], house: ["lit"], comes: [] });
     expect(marked(town(laid, 2))).toEqual({ at: [half], house: ["lit"], comes: [`With ${throws!.hp} health. When your next turn ends you run into it, and it hits you for the health it has left.`] });
+  });
+
+  it("says beside each Hound how many wait behind it and how many will then, and under the skull of one that falls who has its place as the turn ends", () => {
+    const [behind, whole] = [HARD.hound.data.behind!, HARD.hound.hp];
+    const lay = (s: LtState, at: number): LtState => press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith(`@${at}`))!);
+    const laid = lay(lay(start("a3_hounds", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]), 1), 2);
+    const hurt = (hp: number): LtState => ({ ...laid, inner: edit(laid.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = hp), game) });
+    const said = (s: LtState) => {
+      const els = page(storeOf(s));
+      const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
+      return { waits: els.flatMap((e) => (e.attrs["data-foe-badge"] === "behind" ? [e.attrs["data-tip"]] : [])), then: of("data-sign-then"), next: els.flatMap((e) => (e.attrs["data-next"] === undefined ? [] : [e.attrs["aria-label"]])), left: els.flatMap((e) => (e.attrs["data-after-of"] === "e1" ? [[e.attrs["data-after"], e.attrs["data-after-glyph"]]] : [])) };
+    };
+    const title = `More wait behind: ${behind}`;
+    expect(said(laid)).toMatchObject({ waits: [title, title, title], then: [], next: [] });
+    // Two Headbutts, as the turn ends and as the next one opens: the first of the four hits fells it, and the one that leaps in has the rest.
+    const butt = (whole - client.engine.observe(laid).fight!.end!.foes["1"]!.n) / 4;
+    expect(said(hurt(1))).toEqual({ waits: [title, title, title], then: [1, 1, 1].map((n) => String(behind - n)), next: [`The next one leaps in here with ${whole} health, and has ${whole - 3 * butt} left after this turn.`], left: [["0", "behind"]] });
+  });
+
+  // Regression (2026-12-25): the badge of a Night Rider, pointed at, said "Never falls while it sings at 71 Cinders".
+  it("names a sign by its number only where that is one of Cinders, or a count", () => {
+    const named = (key: FightKey): (string | undefined)[] => [...new Set(page(storeOf(start(key, ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]))).flatMap((e) => (e.attrs["data-foe-badge"] === undefined ? [] : [e.attrs["data-tip"]])))];
+    expect((["a3_herd", "a2_furnace", "a3_devil_moon"] as const).map(named)).toEqual([["Never falls while it sings", "Don&#x27;t hurt them"], [`Bursts at ${HARD.bessemer.data.bursts!.at} Cinders`], [expect.stringContaining("×0")]]);
   });
 
   it("says of the house on the line what her train runs into, the health it will have left, and that it is gone then", () => {

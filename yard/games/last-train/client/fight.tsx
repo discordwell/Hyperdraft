@@ -692,11 +692,13 @@ const BECOMES_H = 22;
 /**
  * Under the mark of a foe that falls with another still to come: the carriage that one climbs aboard, and its health. Regression
  * (a look at the Devil, 2026-12-23): felled with one carriage coupled he came to stand on that one, and nothing had said so.
+ * Under the skull of one of a pack: the next, which leaps into its place, and what the turn leaves that one.
  * `works`: that carriage activates under it all the same. `clear`: the foe's badge, which it steps right of where it would
  * lie under it, on a phone's low figure.
  */
 function Becomes(props: { readonly comes: TurnAhead["arrives"][number]; readonly works: boolean; readonly rect: Rect; readonly clear: Rect | null }) {
   const { comes, rect, clear } = props;
+  if (comes.inPlaceOf !== undefined) return <UnderFalls name={nameOf(comes.key)} says={`The next one leaps in here with ${comes.came} health${comes.sure && comes.hp < comes.came ? `, and has ${comes.hp} left after this turn` : ""}.`} first="behind" signs={[["health", comes.sure ? String(comes.hp) : "?"]]} rect={rect} clear={clear} mark={{ "data-next": comes.hp }} />;
   const says = isHouse(comes.key) ? `With ${comes.came} health. ${houseCalls(true)}` : `It climbs aboard ${comes.on === null ? "your train" : `carriage ${comes.on}, which ${props.works ? "still activates" : "then sits out"}`}, with ${comes.came} health. It makes its first move at the end of your next turn.`;
   return <UnderFalls name={nameOf(comes.key)} says={says} first="then" signs={[...(comes.on === null ? [] : [["board", String(comes.on)] as const]), ["health", String(comes.came)]]} rect={rect} clear={clear} mark={{ "data-becomes": comes.on ?? 0 }} />;
 }

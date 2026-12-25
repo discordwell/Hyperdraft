@@ -55,11 +55,14 @@ export const ACT3_FOES = {
     first: move("Leap Aboard", "bite", [word("board:rear"), hit(7)], 1),
     cycle: [move("Prime Cut", "bite", [word("board:hardest"), hit(12)], 2), move("Gnaw the Coupling", "bite", [onCar(9, "car:mine")], 1)],
   },
-  // They bite together, and the second time hardest: 54 from three hounds, 24 from two. The first turn is for dropping
-  // one. With 2 Strength a round and no more, a train of Block sat them out. grown: 82; 3 for each hound, 3 for each hound, 9
+  // They bite together, and the second time hardest: 54 from three hounds, 24 from two. Two more wait behind the three, each
+  // whole as it leaps in, so three bite until none waits; the pack has little more health than Regular's three, in smaller
+  // pieces, and a great hit spends itself on one of them. With 2 Strength a round and no more, a train of Block sat them
+  // out. grown: 82; 3 for each hound, 3 for each hound, 9
   hound: {
-    name: "Hound", role: "regular", hp: 116, data: { at: "alongside" }, apart: 0,
+    name: "Hound", role: "regular", hp: 60, data: { at: "alongside", behind: 2 }, apart: 0,
     cycle: [move("Give Tongue", null, [word("pack", 2)]), move("Go for the Hocks", null, [word("pack", 6)], 2), move("Run with the Pack", null, [word("pack", 2)], 3)],
+    regular: { hp: 99 },
   },
   // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
   // no song they hit for 66 in two turns, and a run with more than half its health ended there. The song makes them 1

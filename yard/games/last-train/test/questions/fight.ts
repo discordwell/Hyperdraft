@@ -32,6 +32,7 @@ import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
+import { TRAIT_SIGNS } from "../../client/foe-signs.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import { edit, trainIn } from "../helpers/train-fixture.ts";
@@ -151,6 +152,7 @@ const RUSTLERS = { Rustler: 1, Second: 2 };
 const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
 const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
 const RIDERS = { RiderA: 1, RiderB: 2, Herd: 3 };
+const HOUNDS = { HoundA: 1, HoundB: 2, HoundC: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
 const FURNACE = { Furnace: 1 };
 /** The Strength each move of Old Bessemer's gives it, with less than `PRESS` there yet, and the Cinders it drops into the ash pan on its first turn. */
@@ -1042,6 +1044,27 @@ export const PROOFS: Proofs = {
       expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
     },
   },
+  "hound-more": {
+    says: "fact",
+    shows: "Three Hounds a Headbutt from falling, on turn 1. On Hard the paw beside them says 2. One falls: three stand, the one in its place with all its health, and the paw says 1. Two have fallen: still three, and no paw. The third to fall leaves two. As the turn ends each that stands bites, the new ones too. On Regular there is no paw, and the first to fall leaves two.",
+    run: async () => {
+      const [behind, whole, gang] = [HARD.hound.data.behind!, HARD.hound.hp, Object.keys(HOUNDS).length];
+      const from = (difficulty: Difficulty): GameState => edit(buildExampleState(game, fightOf("a3_hounds", HOUNDS, [...many("Butt", "headbutt", 5), ...spare(5)], { difficulty })), (es) => void es.enc.enemies.forEach((e) => (e.hp = 1)), game);
+      const packs = (s: GameState): readonly number[] => (s.screen.screen !== "encounter" ? [] : s.screen.enc.enemies.map((e) => e.hp));
+      const bites = (s: GameState): number => s.run.hp - take(s, "endTurn:").state.run.hp;
+      /** What the paw says, where one is drawn. */
+      const paw = async (s: GameState): Promise<number | null> => { const signs = await signsOf(s); return [1, 2, 3].find((n) => signs.says(`${TRAIT_SIGNS.behind.title}: ${n}`) !== null) ?? null; };
+      /** The turn's first move bites this much for each that stands, by each that stands. */
+      const each = (n: number): number => n * n * HARD.hound.cycle[0]!.does.reduce((sum, d) => sum + ("train" in d && d.train === "pack" ? (d.n ?? 0) : 0), 0);
+      const hunt = [from("hard")];
+      for (let i = 1; i <= gang; i++) hunt.push(take(hunt[i - 1]!, `play:${i}:e${i}`).state);
+      expect([behind, hunt.map(packs)]).toEqual([2, [[1, 1, 1], [whole, 1, 1], [whole, whole, 1], [whole, whole]]]);
+      expect(await Promise.all(hunt.map(paw))).toEqual([2, 1, null, null]);
+      expect(hunt.map(bites)).toEqual([each(3), each(3), each(3), each(2)]);
+      const plain = from("regular");
+      expect([await paw(plain), packs(take(plain, "play:1:e1").state)]).toEqual([null, [1, 1]]);
+    },
+  },
   "rider-song": {
     says: "fact",
     shows: "On Hard a Night Rider is hit on turn 2 for all it has: it is left with 1 health, and has 71 again as the turn ends. The other, on 100, has 100. On turn 3 the same hit fells it. On Regular it falls on turn 2.",
@@ -1822,15 +1845,16 @@ export const PROOFS: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more; from Act 2 on some have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of the pack the foes have more health between them on Hard, those that wait behind others among them, and each hit of the first turn does more; from Act 2 on some have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
-        const dealt = (difficulty: Difficulty): { readonly health: readonly number[]; readonly lost: number } => {
+        const dealt = (difficulty: Difficulty): { readonly health: number; readonly lost: number } => {
           const s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(10), { difficulty }));
-          return { health: s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => e.maxHp) : [], lost: s.run.hp - take(s, "endTurn:").state.run.hp };
+          const more = foes.map((k) => (difficulty === "hard" ? HARD : FOES)[k]).find((f) => f.data.behind !== undefined);
+          return { health: (s.screen.screen === "encounter" ? s.screen.enc.enemies : []).reduce((n, e) => n + e.maxHp, more === undefined ? 0 : more.data.behind! * more.hp), lost: s.run.hp - take(s, "endTurn:").state.run.hp };
         };
         const [plain, hard] = [dealt("regular"), dealt("hard")];
-        hard.health.forEach((n, i) => expect(n, `${room}: ${foes[i]}`).toBeGreaterThan(plain.health[i]!));
+        expect(hard.health, room).toBeGreaterThan(plain.health);
         // Every hit of the first turn, on an empty train: each foe's, from the move it starts on.
         const hits = foes.map((k, i) => {
           const f = FOES[k];

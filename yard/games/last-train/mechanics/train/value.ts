@@ -71,6 +71,7 @@ import { boltedHolds } from "./bolted.ts";
 import { ridesOn } from "./carry.ts";
 import { besideStays } from "./foe-words/beside.ts";
 import { keepsAll, lightOn, putsOut, toHalf } from "./foe-words/moon.ts";
+import { nextComes, waiting } from "./foe-words/behind.ts";
 import { allBut1, songEnds } from "./foe-words/sings.ts";
 import { enemyOpApply, foeOwn, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
@@ -209,12 +210,13 @@ type Tallies = { ran: Ran; hand: HandCard[]; pan: number; discard: number[]; dra
  * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
  * tally. Its foes are those standing, with the health the copy has left them; a hit meets a foe's Block, then its health,
  * and a foe at 0 is down. A hit on a `needless` foe takes nothing tallied, though a model's fall is tallied. A foe sent off
- * leaves, tallied as felled but for a herd, which the leaf charges nothing for (`herds`); one brought in (the Town's next model) stands where its train data says (`foe`). The
+ * leaves, tallied as felled but for a herd, which the leaf charges nothing for (`herds`); one brought in (the Town's next model) stands where its train data says (`foe`).
+ * `fell` is told of each that a hit has put down. The
  * Cinders a turn's end burns in the hand cost `burn` health each, as the ash bills them. Nobody has seen the draw pile, so
  * it has no top card here; the money the runs bring, and what they do to a foe's hits, are not priced. The ash pan keeps
  * what drops in it: when these turns shuffle, nobody knows.
  */
-function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, Foe>, at: Tallies, base: TrainCtx, burn: number): TrainPort {
+function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, Foe>, at: Tallies, base: TrainCtx, burn: number, fell: (foe: number) => void): TrainPort {
   const views = (): readonly FoeView[] =>
     (at.seen ??= foes.flatMap((f) => {
       const x = hp.get(f.uid)!;
@@ -269,6 +271,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       x.hp -= took;
       at.seen = null;
       if (x.hp === 0 && !herdOf(uid)) at.ran.felled += 1;
+      if (x.hp === 0) fell(uid);
       return took;
     },
     gainBlock: (n) => {
@@ -379,8 +382,14 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
 /** The train's free flatcars. */
 const freeOf = (s: TrainState): number => emptyPlaces(s).length;
 
-/** A copy of the train on the leaf's fight, whose runs write nothing: its state, its foes' health and Block, its port and its tally. */
-type Copy = { readonly s: TrainState; readonly hp: Map<number, Foe>; readonly ctx: TrainCtx; readonly at: Tallies };
+/** A copy of the train on the leaf's fight, whose runs write nothing: its state, its foes' health and Block, its port and its tally; and what is told of a foe put down past the port. */
+type Copy = { readonly s: TrainState; readonly hp: Map<number, Foe>; readonly ctx: TrainCtx; readonly at: Tallies; readonly fell: (foe: number) => void };
+
+/** One of a copy's foes has been put down: where more of its kind wait behind it, the next takes its place (foe-words/behind.ts). */
+function followed(ctx: TrainCtx, foes: readonly FoeView[], uid: number): void {
+  const { key, maxHp } = foes.find((f) => f.uid === uid)!;
+  nextComes(ctx, uid, ctx.foe(key), () => ctx.port.addFoe(key, maxHp));
+}
 
 function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f: FoeView) => number): Copy {
   const s = copyTrain(base.s);
@@ -388,7 +397,9 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true }));
   const at: Tallies = { ran: freshRan(), hand: cinders, pan: leaf.pan, discard: [...base.port.discarded()], drawn: 0, hired: 0, made: 0, turns: 0, left: base.port.block(), seen: null, order: null };
   const burn = Math.min(base.ash.burn, boltedHolds(base.port.bolted(), "softCinders", base.ash.burn));
-  return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, [...foes], hp, at, base, burn) } };
+  const all = [...foes];
+  const ctx: TrainCtx = { ...base, s, port: dryPort(base.port, leaf, all, hp, at, base, burn, (foe) => followed(ctx, all, foe)) };
+  return { s, hp, at, ctx, fell: (foe) => followed(ctx, all, foe) };
 }
 
 /**
@@ -484,7 +495,8 @@ const blockOf = (leaf: Leaf, hand: HandRates, r: Ran): number => r.block + added
  */
 export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number; readonly missed: { readonly dmg: number; readonly block: number } } {
   const foes = base.port.foes();
-  const health = foes.reduce((n, f) => (needless(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
+  const behind = behindOf(base);
+  const health = foes.reduce((n, f) => (needless(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0) + behind.n * behind.hp;
   const c = copyOf(base, leaf, foes, (f) => f.hp);
   /** Whether the train hears a play. */
   const hears = listens(base, "played");
@@ -501,7 +513,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   const handHit = (n: number): number => {
     let left = n;
     let took = 0;
-    for (let guard = 0; left > 0 && guard < foes.length; guard++) {
+    for (let guard = 0; left > 0 && guard < foes.length + behind.n; guard++) {
       const foe = handAim();
       if (foe === null) break;
       const x = c.hp.get(foe)!;
@@ -514,6 +526,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
       x.hp -= t;
       c.at.seen = null;
       if (t === half) putsOut(c.ctx, foe);
+      if (x.hp === 0) c.fell(foe);
       left -= t / more;
       took += t;
     }
@@ -797,11 +810,27 @@ export function herds(foes: readonly FoeView[], foeBlock: (uid: number) => numbe
   return foes.reduce((v, f) => (f.role === "herd" && f.hp > 0 ? v + FOE_ALIVE + FOE_HP * (f.hp + FOE_BLOCK * foeBlock(f.uid)) : v), 0);
 }
 
+/** How many foes wait behind those that stand (foe-words/behind.ts), and the health each comes in with. */
+function behindOf(ctx: TrainCtx): { readonly n: number; readonly hp: number } {
+  const f = ctx.port.foes().find((x) => waiting(ctx, ctx.foe(x.key)) > 0);
+  return f === undefined ? { n: 0, hp: 0 } : { n: waiting(ctx, ctx.foe(f.key)), hp: f.maxHp };
+}
+
+/**
+ * Those that wait behind the ones on the board, at what the leaf charges for one that stands: they are fight still to fight.
+ * With nothing charged for them, felling one brought a whole one on whose price was more than the hit had taken, and the
+ * player let a foe with 5 health stand.
+ */
+export function stillBehind(ctx: TrainCtx): number {
+  const { n, hp } = behindOf(ctx);
+  return n * (FOE_ALIVE + FOE_HP * hp);
+}
+
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
   const carried = runWorth * (hooked(es, s, ctx.t) + RIDES * ridesOn(es, s).length);
   if (es.enc.outcome !== null) return carried;
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
-  return carried + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);
+  return carried + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block) - stillBehind(ctx);
 }
