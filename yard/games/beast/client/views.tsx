@@ -2022,8 +2022,10 @@ function SceneOver(props: Dressed) {
  * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, the page has turned from his
  * fight, and the run waits for one of its two ways (core `RunView.onward`). Regression (seen on film, 2026-12-25): it was read
  * off the newest observation, so the scene lay over the last door from the press that shut it, and its slam was never seen.
+ * And off the page alone, which is still the scene's once he has chosen: it held what he had chosen behind it for good, and
+ * neither way went on (played, 2026-12-25). So both have to stand at it.
  */
-export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => ((o) => o?.screen.view === "board" && o.run.onward !== undefined)(m.shown ?? m.obs);
+export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => [m.obs, m.shown ?? m.obs].every((o) => o?.screen.view === "board" && o.run.onward !== undefined);
 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
