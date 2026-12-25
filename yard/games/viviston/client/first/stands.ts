@@ -5,9 +5,13 @@
 const root = (): HTMLElement | null => (typeof document === "undefined" ? null : (document.body.querySelector("#hf-under[data-first]")));
 /** Her picture stands, and nothing of her own is seen. */
 export const pictured = (): boolean => root() !== null;
-let went = 0;
-/** For how long she has been seen herself, in seconds: her heave begins with it. */
-export const seenFor = (): number => (pictured() ? 0 : (performance.now() - went) / 1000);
+/** When it went; null: it stands, or nobody has asked yet. */
+let went: number | null = null;
+/** For how long she has been seen herself, in seconds: her heave begins with it. She asks for each step along her back, so the page is not searched again once it is gone. */
+export function seenFor(): number {
+  if (went === null) { if (pictured()) return 0; went = 0; }
+  return (performance.now() - went) / 1000;
+}
 
 const lacks = new Set<string>();
 /** This belongs to what is seen of her, and her picture stands until it is there. What comes back says that it is, or that it never will be. */

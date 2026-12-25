@@ -79,7 +79,7 @@ import { momentOf } from "../steps/moment.ts";
 import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
-import { RIBS, benched, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
+import { RIBS, benched, bledIn, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
 import { does, idles, turnedOn } from "./foretell.ts";
 import type { Over } from "./arrival.ts";
 import { Arrival } from "./arrival.ts";
@@ -4133,15 +4133,20 @@ export class Stage {
     const has = v.blood - this.returning(), beats = (since: number): number => (this.o.calm ? 0 : Math.exp(-6 * (this.now - since)));
     if (has < this.pulse.blood) this.pulse.at = this.now; else if (has > this.pulse.blood && has < v.blood) this.pulse.back = this.now; this.pulse.blood = has; const beat = beats(this.pulse.at), back = beats(this.pulse.back);
     drop(t, x, y, 21 * z * (1 + 0.45 * beat + 0.3 * back), C.wound); write(t, has, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : back > 0.05 ? C.good : C.chalk, "left"); const wide = t.measureText(`${has}`).width;
-    if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
+    if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); t.font = font(58 * z); this.takesOf(t, { x: x + 54 * z + t.measureText("→0").width, y: y - 60 * z }); return; }
     t.globalAlpha = this.legible;
     const was = this.rest?.state.blood ?? after, moved = this.answers("blood", end === null ? null : was, v.turn);
     // On a phone her first hand is close by. Where her arms stand on her back the first of them would stand in it: there it is over her blood (asked for so, 2026-12-23).
     if (after !== v.blood || was !== after) { const over = this.trial, px = (this.phone ? 28 : 38) * z; this.then(t, `→${after}`, was, after, true, over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide, over ? y - 52 * z : y + 4 * z, px * (1 + 0.45 * moved.beat), after >= v.blood || (moved.beat > 0.05 && moved.up) ? C.good : OURS, "left");
-      // What a blunt blow takes at once stands apart from what her wounds bleed: a hand on a wound helps only against the one of them (asked for so, 2026-12-23).
-      const took = this.iconic && this.fate !== null && !this.busy ? this.fate.end.events : [], sum = (of: (e: Ev, i: number) => boolean): number => took.reduce((n, e, i) => n + (of(e, i) ? (e.n ?? 0) : 0), 0), block = sum((e) => e.t === "batter"), bleeds = sum((e) => e.t === "bleed" && e.rib != null), burn = sum((e, i) => e.t === "bleed" && e.rib == null && took[i - 1]?.t !== "batter");
-      if (block > 0) { t.font = font(px); const all = [{ icon: "block" as const, n: block, says: `Blunt blows take ${block} as this turn ends, and leave no wound.` }, ...(bleeds > 0 ? [{ icon: "bleeds" as const, n: bleeds, says: `Your wounds bleed ${bleeds} as this turn ends.` }] : []), ...(burn > 0 ? [{ icon: "burn" as const, n: burn, says: `Ships burn you for ${burn} as this turn ends.` }] : [])]; this.puts(t, { id: "blood" }, all.map((q) => ({ ...q, color: OURS })), { x: (over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide) + t.measureText(`→${after}`).width + 16 * z, y: over ? y - 52 * z : y + 4 * z }, "left"); }
+      t.font = font(px); this.takesOf(t, { x: (over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide) + t.measureText(`→${after}`).width + 16 * z, y: over ? y - 52 * z : y + 4 * z });
     }
+  }
+  /** What of it her wounds bleed stands apart from what the ships take: a hand on a wound helps only against the one of them (asked for so, 2026-12-23), and it goes also when the last ship breaks in this turn, which was only seen once that had broken (reported 2026-12-24). */
+  private takesOf(t: CanvasRenderingContext2D, at: Spot): void {
+    const took = this.iconic && this.fate !== null && !this.busy ? this.fate.end.events : [], bleeds = bledIn(took), block = took.reduce((n, e) => n + (e.t === "batter" ? (e.n ?? 0) : 0), 0), burn = took.reduce((n, e, i) => n + (e.t === "bleed" && e.rib == null && took[i - 1]?.t !== "batter" ? (e.n ?? 0) : 0), 0);
+    if (block + bleeds === 0) return;
+    const all = [...(block > 0 ? [{ icon: "block" as const, n: block, says: `Blunt blows take ${block} as this turn ends, and leave no wound.` }] : []), ...(bleeds > 0 ? [{ icon: "bleeds" as const, n: bleeds, says: `Your wounds bleed ${bleeds} as this turn ends, even if the last ship breaks first.` }] : []), ...(burn > 0 ? [{ icon: "burn" as const, n: burn, says: `Ships burn you for ${burn} as this turn ends.` }] : [])];
+    this.puts(t, { id: "blood" }, all.map((q) => ({ ...q, color: OURS })), at, "left");
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
   private piles(t: CanvasRenderingContext2D, v: Fight): void {
