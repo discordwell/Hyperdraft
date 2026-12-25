@@ -7,6 +7,7 @@ import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as audio from './audio';
 import { MoveButton, usePlay } from './kit';
+import { leftMatches } from './memory';
 import { countMatch, recordOf } from './record';
 import type { Board, Move, Page } from './types';
 import { beats, board, button, can, CARDS, cleared, eachPicture, END, HIT, laid, later, made, move, open, page, plays, press, server, sit, Small, step, thing } from '../test/table';
@@ -151,12 +152,14 @@ describe('what happened', () => {
   });
 
   // 22, the owner: a record on every door. A match given up counts as lost.
-  it('counts in your record, also when you give up', async () => {
+  it('counts in your record, also when you give up, and is left standing no more', async () => {
     countMatch({ ...page([step(1)], [], over(true, 'life')), id: 'earlier' });
     await sit();
+    expect(leftMatches().small.id).toBe('m1');
     server.moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], [], over(false, 'conceded'));
     for (const name of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(button(name));
     expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, won: 1, lost: 1 });
+    expect(leftMatches()).toEqual({});
   });
 });

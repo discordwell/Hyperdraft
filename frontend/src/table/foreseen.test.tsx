@@ -42,7 +42,7 @@ it.each<[string, number, Page, string[]]>([
   expect(said).toEqual(stops);
 });
 
-it('is gone when the move is taken back, when it comes otherwise, and when it is refused', async () => {
+it('is gone when the move is taken back, when it comes otherwise and when it is refused, and is asked for anew on the board there is then', async () => {
   Object.assign(server, { preview: { ok: true, sure: true, board: hit(6) }, moved: page([step(1, hit(6), blow)], [END], { undo: { can: true, why: null } }), undone: page([step(2, board(), { kind: 'undo', undoes: 1 })]) });
   await sit();
   const said = says('9', '6');
@@ -52,7 +52,8 @@ it('is gone when the move is taken back, when it comes otherwise, and when it is
   await waitFor(() => expect(button(/Undo/)).not.toHaveAttribute('aria-disabled'));
   fireEvent.click(button(/Undo/));
   await is(9);
-  for (const moved of [page([step(3)]), page([], undefined, { last: 3, refused: 'Not now' })]) {
+  for (const [life, moved] of [[6, page([step(3)])], [4, page([], undefined, { last: 3, refused: 'Not now' })]] as const) {
+    server.preview = { ok: true, sure: true, board: hit(life) };
     await waitFor(() => expect(can('bolt')).toBe('use'));
     await later();
     server.moved = moved;
@@ -60,7 +61,7 @@ it('is gone when the move is taken back, when it comes otherwise, and when it is
     letGo();
     await later(3000);
   }
-  expect(said).toEqual(['9', '9 (6)', '6', '9', '9 (6)', '9', '9 (6)', '9']);
+  expect(said).toEqual(['9', '9 (6)', '6', '9', '9 (6)', '9', '9 (4)', '9']);
 });
 
 // 23, Kindling: who was to fall stood as smoke over its candles before the blow had come.
