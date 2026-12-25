@@ -159,7 +159,7 @@ export type Wound = { n: number; was: number; by: string | null; /** The kind of
 export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
-export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; /** The containers that were thrown at a ship, each as it was before that, and at which: if the last ship breaks in this turn, they come back to her (asked for so, 2026-12-24). */ flew?: readonly { readonly was: Thing; /** What it was thrown with, or itself. */ readonly off: string; readonly at: string; /** The hands that threw it. */ readonly by: readonly string[] }[]; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
+export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; /** The containers that were thrown at a ship, each as it was before that, and at which: if the last ship breaks in this turn, they come back to her (asked for so, 2026-12-24). */ flew?: readonly { readonly was: Thing; readonly at: string; /** The hands that threw it. */ readonly by: readonly string[] }[]; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
 export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
@@ -906,4 +906,4 @@ export interface C {
   /** She has won. Every caught foe is a wreck in her hands. */
   win(): void;
 }
-export type Put = { readonly in?: Hand; readonly rib?: number | null; readonly stands?: boolean; readonly land?: number | string; /** She has it in place of this container, which broke. */ readonly for?: string; /** It was there before, under this name. */ readonly id?: string };
+export type Put = { readonly in?: Hand; readonly rib?: number | null; readonly stands?: boolean; readonly land?: number | string; /** She has it in place of this container, which broke. */ readonly for?: string };

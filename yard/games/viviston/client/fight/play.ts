@@ -59,8 +59,6 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
-    // What is not used up of several that were one comes loose there.
-    else if (e.t === "loose" && e.off === of.id) along.set(e, { of: last, after: flies.get(last) as number });
     // What goes through a ship is larger as it comes out of it.
     else if (e.t === "grow" && e.id === of.id && of !== last) along.set(e, { of, after: hits });
     else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
@@ -333,7 +331,7 @@ const takesOff = (foe: Foe, to: number): void => { if (foe.lost !== undefined &&
 const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thing => ({ ...{ stands: false, held: 0, aim: null, bag: [], by: null, air: 0, words: null, card: null, plan: [], memo: {} }, id, kind, n, of: null, rib: null, home: null, left: null, land: null, ...more });
 
 /** It is told in these that it comes back to her: it does not go to pieces where it strikes. */
-const nthHome = (events: readonly Ev[], id: string): number => events.filter((e) => e.t === "returns").findIndex((e) => e.id === id), comesHome = (events: readonly Ev[], id: string): boolean => nthHome(events, id) >= 0, comesIn = (events: readonly Ev[], id: string): boolean => events.some((e) => e.t === "stow" && e.id === id);
+const nthHome = (events: readonly Ev[], id: string): number => events.filter((e) => e.t === "returns").findIndex((e) => e.id === id), comesHome = (events: readonly Ev[], id: string): boolean => nthHome(events, id) >= 0, /** It is several that were tied together, and what does not break of them comes back. */ comesApart = (events: readonly Ev[], id: string): boolean => events.some((e) => e.t === "returns" && e.off === id), comesIn = (events: readonly Ev[], id: string): boolean => events.some((e) => e.t === "stow" && e.id === id);
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
 function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: Fight, later: readonly Beat[], { quick, blunt: dents, events }: Gathered, room: number | null): void {
   const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(/* cut short, it stands there at once */ e.t === "down" && room === null ? { ...told, in: 0 } : e.t === "haul" ? { ...told, in: room === null ? 0 : CROSSES * takes } : told);
@@ -347,7 +345,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
   /** What it takes off the ship it hits. */
   const harm = (): number => { const hits = later.filter((q) => q.e.t === "hurt" && q.e.id === e.to); return (hits.find((q) => q.e.by === (e.t === "throw" ? id : e.arm)) ?? hits[0])?.e.n ?? 0; };
   switch (e.t) {
-    case "throw": if (thing !== undefined && comesHome(events, id)) s.staysWhole(id); s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id && q.e.held !== true)); break;
+    case "throw": if (thing !== undefined && (comesHome(events, id) || comesApart(events, id))) s.staysWhole(id); s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id && q.e.held !== true)); break;
     case "back": s.comesBack(id, takes / 1000, e.held === true); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
@@ -410,11 +408,11 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "bundle": if (thing !== undefined) thing.n = n; break;
     // It comes off the ship it struck, in this act or in one before it, and her hand is on its way there.
     case "returns": {
-      if (thing === undefined) v.things.push(aThing(id, "crate", n, { ...(e.bag === undefined ? {} : { bag: e.bag }), ...(e.memo === undefined ? {} : { memo: e.memo }) })); else { thing.n = n; if (thing.home !== null) break; }
+      // What it was tied to breaks as they come apart.
+      if (e.off !== undefined && !comesHome(events, e.off) && thingOf(v, e.off) !== undefined) { bits(at(e.off), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== e.off); s.fetched(e.off); }
+      if (thing === undefined) v.things.push(aThing(id, "crate", n, {})); else { /* of several that were one it is only itself */ Object.assign(thing, { n, bag: thingOf(next, id)?.bag ?? [] }); if (thing.home !== null) break; }
       const wreck = events.find((q) => q.t === "break" && q.id === e.from)?.wreck; s.comesOffWhole(id, nthHome(events, id), at(foeOf(v, e.from ?? "")?.id ?? wreck ?? ""), e.off); if (e.arm === undefined && !comesIn(events, id)) s.fetched(id); break;
     }
-    // Where the last ship breaks they are part again of what comes back whole.
-    case "loose": if (thing === undefined && !events.some((q) => q.t === "into" && q.id === id)) { v.things.push(aThing(id, "crate", n, { left: thingOf(next, id)?.left ?? null })); s.comesLoose(id, events.filter((q) => q.t === "loose").indexOf(e), e.off ?? "", at(e.from ?? "")); } break;
     case "reaches": if (thing !== undefined && thing.home === null) setHand(v, e.arm, { on: id, limp: false }); /* no cubicle is free: the hand keeps it */ if (!comesIn(events, id)) s.fetched(id); break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); } break;
@@ -489,7 +487,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
     case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && s.fetching(id)) s.fetches(e.arm, id, e.rack, takes / 1000); else if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { if (e.arm === undefined && (thing.kind === "wreck" || s.fetching(id))) s.sinksIn(id); thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
     case "stowed": s.fetched(id); if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
-    case "gone": if (thing !== undefined && comesHome(events, id)) { Object.assign(thing, { home: null, rib: null, left: null, land: null }); s.comesOffWhole(id, nthHome(events, id), at(id)); break; } if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
+    case "gone": if (thing !== undefined && (comesHome(events, id) || comesApart(events, id))) { Object.assign(thing, { home: null, rib: null, left: null, land: null }); s.comesOffWhole(id, Math.max(0, nthHome(events, id)), at(id)); break; } if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
     default: break;
   }
 }

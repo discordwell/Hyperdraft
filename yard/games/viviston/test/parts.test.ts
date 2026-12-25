@@ -54,11 +54,11 @@ describe("a Locking Tendon", () => {
     const s = first(null, { "neverLetGo:u0": [{ kind: "wreck", of: "post", n: 6, bag: [], was: "k1", paid: true }] });
     expect([s.things.find((x) => x.id === s.arms.find((a) => a.uid === "u0")?.on)?.kind, Object.values(s.carry).filter((x) => x !== null)]).toEqual(["crate", []]);
   });
-  // Of containers that are tied together only as many break as the ship needs, and the others come loose (asked for so, 2026-12-25).
-  it("thrown with containers tied together, it breaks no more of them than the ship needs", () => {
+  // Of containers that are tied together one breaks, and the others come back (asked for so, 2026-12-25).
+  it("thrown with containers tied together, it breaks one of them, however much the ship has", () => {
     const many = (s: State): number => s.things.reduce((n, x) => n + (x.kind === "crate" ? Math.max(1, x.bag.filter((b) => b === "crate").length) : 0), 0);
-    const s = first("own", {}, ["post", "post"]), small = { ...s, foes: s.foes.map((f, i) => (i === 0 ? { ...f, hull: 8, max: 8 } : f)) }, thrown = press(small, `throw:${s.arms.find((a) => a.uid === "u0")!.on}:f1`);
-    expect([many(s), many(thrown), hulls(thrown)]).toEqual([7, 5, [100]]);
+    const s = first("own", {}, ["post", "post"]), thrown = (hull: number): State => press({ ...s, foes: s.foes.map((f, i) => (i === 0 ? { ...f, hull } : f)) }, `throw:${s.arms.find((a) => a.uid === "u0")!.on}:f1`);
+    expect([many(s), many(thrown(8)), many(thrown(90))]).toEqual([7, 6, 6]);
   });
 });
 // What she throws as the last ship breaks is hers again, whatever throws it (asked for so, 2026-12-24). For every other hand: stay.test.ts.

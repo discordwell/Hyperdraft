@@ -152,12 +152,14 @@ export const newFoe = (id: string, kind: string, k: FoeKind, slot: number, hull:
 const crews = new WeakMap<object, { of: Known; mates: readonly Mate[] }>();
 const odds = new WeakMap<object, { of: Known; rules: readonly (Def | undefined)[] | null }>();
 
-/** What of a thing that is thrown is hers: a container, all that are tied together, or those that are tied to a wreck. */
-const hersOf = (x: Thing): Thing | null => {
-  if (x.kind === "crate") return x;
-  const { lay } = x.memo, tied = x.kind === "wreck" && typeof lay === "string" ? lay.split(" ").filter((one) => one.charCodeAt(0) === 99) : [], [first] = tied;
-  if (first === undefined) return null;
-  return { ...x, id: first.split(",")[0]!, kind: "crate", of: null, n: Math.min(x.n, tied.reduce((n, one) => n + Number(one.split(",")[1]), 0)), bag: tied.map(() => "crate"), memo: { lay: tied.join(" ") } };
+/** The containers in a thing, each by itself as it was before it was tied to others: one that is not tied is itself, and in a wreck there is none but those it was tied to. */
+const containersIn = (x: Thing): readonly Thing[] => {
+  const { lay } = x.memo;
+  if (typeof lay !== "string") return x.kind === "crate" ? [{ ...x }] : NONE;
+  return lay.split(" ").map((one) => one.split(",")).filter(([id]) => id?.charCodeAt(0) === 99).map(([id = "", n, rack]) => {
+    const { rack: _, ...rest } = x;
+    return { ...rest, id, kind: "crate", of: null, n: Number(n), bag: NONE, memo: NOTHING, ...(rack === undefined || rack === "" ? {} : { rack: Number(rack) }) };
+  });
 };
 /** Takes events and keeps none, for players that try thousands of acts. */
 class Deaf extends Array<Json> {
@@ -1329,8 +1331,7 @@ export class Fight implements C {
     s.now.flung = (s.now.flung ?? 0) + n;
     const kind = x ? x.kind : live ? "foe" : hand ? "hand" : "wound";
     const was = x ? { ...x } : null, were = this.wrecks(), since = this.ev.length;
-    const hers = was && was.card === null && this.foe(to) && s.now.flew?.some((f) => f.off === id) !== true ? hersOf(was) : null;
-    if (hers) s.now.flew = [...(s.now.flew ?? NONE), { was: hers, off: id, at: to, by: hs.map((a) => a.id) }];
+    if (was && was.card === null && this.foe(to) && s.now.flew?.some((f) => f.was.id === id) !== true && containersIn(was).length > 0) s.now.flew = [...(s.now.flew ?? NONE), { was, at: to, by: hs.map((a) => a.id) }];
     const { going } = this;
     this.going = id;
     const done = (t: Omit<Throw, "act" | "id" | "n" | "kind" | "was">): void => {
@@ -1408,8 +1409,6 @@ export class Fight implements C {
     const swung = live !== undefined && s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true));
     /** What it was thrown at, when nothing is left of it: it has broken on that. */
     let spentAt: string | null = null;
-    /** What is left of it for what was tied together in it. */
-    let loose = 0;
     this.ev.push({ t: "throw", id, to: at, n: way[0]?.m ?? 0 });
     // A wound that stays has not moved, and neither has what is on it: only the hand that threw lets go.
     const stays = wound !== undefined && there && via !== null;
@@ -1422,10 +1421,8 @@ export class Fight implements C {
       if (back || (there && left > 0)) {
         x.n = whole ? x.n + gathered : Math.min(way.some((w) => w.took) ? left : x.n, left);
       } else if (s.things.includes(x)) {
-        const own = x.n;
         this.vanish(x);
         spentAt = left === 0 ? (way.at(-1)?.to ?? at) : null;
-        if (left > 0) loose = Math.floor((own * left) / n);
       }
     } else if (hand) {
       if (!back) this.away(hand, there ? "gone" : "out");
@@ -1450,28 +1447,16 @@ export class Fight implements C {
     if (swung && s.foes.includes(live)) this.ev.push({ t: "back", id, arm: by?.id ?? null, n: 1, held: true });
     if (back && x) this.ev.push({ t: "back", id, arm: back.id, /* so many ships it flies over once more */ n: new Set(way.map((w) => w.to)).size < way.length ? 1 : way.length });
     if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0, hands: hs.length });
-    if (x && loose > 0) this.loosens(x, loose, way.at(-1)?.to ?? at);
+    if (was && x && !s.things.includes(x) && was.memo["lay"] !== undefined) this.unties(was, way.at(-1)?.to ?? at, hs.map((a) => a.id));
     done({ to: at, did, left, hit: way.map((w) => w.to) });
   }
-  /**
-   * Containers that were tied together break only as far as they are used up, a wreck with them first. Those that are still whole come loose and drift
-   * (asked for so, 2026-12-25). `left`: of its own number; `at`: the ship that it struck last.
-   */
-  private loosens(x: Thing, left: number, at: string): void {
-    const { lay } = x.memo;
-    if (typeof lay !== "string") return;
-    const loose: Thing[] = [];
-    let rest = left;
-    for (const [id = "", worth] of lay.split(" ").map((one) => one.split(",")).toReversed()) {
-      const n = Number(worth);
-      if (id.charCodeAt(0) !== 99 || n > rest) continue;
-      rest -= n;
-      const y = this.make("crate", n, null, { id });
-      this.memo(y, "for", x.id);
-      this.ev.push({ t: "loose", id, n, from: at, off: x.id });
-      loose.push(y);
-    }
-    for (const y of loose) this.adrifts(y);
+  /** Of containers that were tied together and thrown one breaks, the smallest, or the wreck they were tied to; the others come back (asked for so, 2026-12-25). `at`: the ship that it struck last. */
+  private unties(was: Thing, at: string, by: readonly string[]): void {
+    const { s } = this, all = containersIn(was), broke = was.kind === "wreck" ? undefined : all.reduce((p, q) => (q.n < p.n || (q.n === p.n && q.id === was.id) ? q : p));
+    s.now.flew = (s.now.flew ?? NONE).flatMap((f) => (f.was.id !== was.id ? [f] : broke === undefined ? [] : [{ ...f, was: broke }]));
+    const fetch = this.fetchers();
+    // With no cubicle free it drifts beside her.
+    for (const one of all) if (one !== broke && !this.comesHome(one, was.id, at, this.rackFor(one) === undefined ? undefined : fetch(by))) this.adrifts(one);
   }
   /** How many times over the next throw at a foe hurts it. That throw uses it up. */
   private wide(f: Foe): number {
@@ -1507,7 +1492,7 @@ export class Fight implements C {
   private make(kind: ThingKind, n: number, of: string | null, how: Put = {}): Thing {
     const { s } = this;
     const x: Thing = {
-      id: how.id ?? `${LETTER[kind]}${kind === "crate" ? 100 + s.next++ : s.next++}`, kind, n, of, rib: how.rib ?? null, home: null, left: how.stands || how.land !== undefined ? null : RULES.drift, land: how.land ?? null, stands: how.stands ?? false,
+      id: `${LETTER[kind]}${kind === "crate" ? 100 + s.next++ : s.next++}`, kind, n, of, rib: how.rib ?? null, home: null, left: how.stands || how.land !== undefined ? null : RULES.drift, land: how.land ?? null, stands: how.stands ?? false,
       held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING,
     };
     s.things.push(x);
@@ -1754,26 +1739,39 @@ export class Fight implements C {
     const { s } = this, flew = s.now.flew ?? NONE;
     if (flew.length === 0 || (s.comes ?? NONE).length > 0 || s.foes.some((f) => !this.kind(f).meek)) return;
     s.now.flew = NONE;
-    const first = (x: Thing): boolean => !flew.some((f) => f.off === x.memo["for"]);
+    const first = (x: Thing): boolean => !flew.some((f) => f.was.id === x.memo["for"]);
     // What she was given in place of one of them is that one again.
     for (const x of s.things.slice()) if (!first(x)) { for (const a of this.holders(x.id)) this.release(a, [x.id], "made"); s.things.splice(s.things.indexOf(x), 1); this.ev.push({ t: "into", id: x.id, to: String(x.memo["for"]) }); }
-    // A free hand brings each of them in: one that threw it, or one that has not brought any yet.
-    const free = s.arms.filter((a) => a.on === null && !a.stuck), had = new Map(free.map((a) => [a.id, 0]));
-    for (const { was, off, at, by } of flew) {
+    const fetch = this.fetchers();
+    for (const { was, at, by } of flew) {
       if (!first(was)) continue;
       // A ship that kept it has it no longer.
       for (const f of s.foes) if (f.has.some((y) => y.id === was.id)) f.has = f.has.filter((y) => y.id !== was.id);
-      const there = this.thing(was.id), x = there ?? { ...was, home: null, rib: null, left: null, land: null, stands: false };
-      if (there === undefined) s.things.push(x);
-      x.n = Math.max(x.n, was.n);
-      const out = x.home === null && !this.isHeld(x.id), least = Math.min(...had.values()), rested = out ? free.filter((a) => had.get(a.id) === least) : NONE, hand = rested.find((a) => by.includes(a.id)) ?? rested[0];
-      if (hand) had.set(hand.id, least + 1);
-      this.ev.push({ t: "returns", id: x.id, n: x.n, from: at, ...(off === x.id ? {} : { off }), ...(hand ? { arm: hand.id } : {}), ...(x.bag.length > 1 ? { bag: x.bag, memo: x.memo } : {}) });
-      // With no cubicle free the hand that has it keeps it, and with no hand free it is hers all the same.
-      if (!out || this.stow(x, undefined, hand)) continue;
-      if (hand) this.attach(hand, x.id);
-      else if (x.memo["pays"] === undefined) this.memo(x, "pays", 1);
+      const there = this.thing(was.id);
+      if (there) there.n = Math.max(there.n, was.n);
+      for (const x of there ? [there] : containersIn(was)) {
+        const hand = there && (there.home !== null || this.isHeld(there.id)) ? undefined : fetch(by);
+        if (this.comesHome(x, was.id, at, hand)) continue;
+        // With no cubicle free the hand that has it keeps it, and with no hand free it is hers all the same.
+        if (hand) this.attach(hand, x.id);
+        else if (x.memo["pays"] === undefined) this.memo(x, "pays", 1);
+      }
     }
+  }
+  /** Which free hand brings in what comes back, one after the other: one that threw it, or one that has not brought any yet. */
+  private fetchers(): (by: readonly string[]) => Arm | undefined {
+    const free = this.s.arms.filter((a) => a.on === null && !a.stuck), had = new Map(free.map((a) => [a.id, 0]));
+    return (by) => {
+      const least = Math.min(...had.values()), rested = free.filter((a) => had.get(a.id) === least), hand = rested.find((a) => by.includes(a.id)) ?? rested[0];
+      if (hand) had.set(hand.id, least + 1);
+      return hand;
+    };
+  }
+  /** It comes off the ship it was thrown at, and that hand brings it into a cubicle. `off`: what it was thrown with, or itself. False: it has none, and is only here again. */
+  private comesHome(x: Thing, off: string, at: string, hand: Arm | undefined): boolean {
+    if (!this.s.things.includes(x)) { Object.assign(x, { home: null, rib: null, left: null, land: null, stands: false }); this.s.things.push(x); }
+    this.ev.push({ t: "returns", id: x.id, n: x.n, from: at, ...(off === x.id ? {} : { off }), ...(hand ? { arm: hand.id } : {}) });
+    return x.home !== null || this.isHeld(x.id) || this.stow(x, undefined, hand);
   }
   private won(): void {
     if (this.s.over !== null) return;
