@@ -37,6 +37,8 @@ import { Forecast, type Later } from "./forecast.tsx";
 import { wholeIn } from "./light.tsx";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
+import { lastIn } from "./last.ts";
+import { LastClock, LastParts } from "./last.tsx";
 import { sleeperAt } from "./room.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
@@ -113,13 +115,13 @@ function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonl
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.says}</span>;
 }
 
-/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
 const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number) => string }[] = [
   { foe: "update", does: "push", says: (n) => `PUSH IT UP: ${n} OF YOUR LIMIT` },
-  { foe: "debt", does: "loan", says: (n) => `TAKE THE ${n}` },
+  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
 ];
 
+/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
 const NameTag = (props: { readonly name: string; readonly of: Placed; readonly h: number }) => (
   <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: props.of.plate.w, padding: "0 7px", height: props.h, lineHeight: `${props.h}px`, fontSize: props.h * 0.86, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
 );
@@ -175,8 +177,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
-  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them.
-  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < 126 * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))));
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them. One with nothing over it takes no room.
+  const speaks = (e: { readonly uid: number }): boolean => ((o as Tried).ahead ?? []).some((t) => (intentOf(t.foes[e.uid] ?? null, false)?.chips.length ?? 0) > 0);
+  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < 126 * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))) && speaks(e));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -210,6 +213,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
   useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
+  const last = lastIn(o);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
@@ -229,6 +233,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
       <PlateAt plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
@@ -237,7 +242,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
@@ -260,7 +265,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
       {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} />
+        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
       </div>
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
