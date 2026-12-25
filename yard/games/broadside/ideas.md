@@ -4,7 +4,8 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 
 ## The game
 
-- Guns are poor as a whole: a deck of guns pays most and wins least. To look at once Hard stands where it should.
+- Hard stands at 34 of 100 for the strongest test player and 17 for the one by habit (ninety-six runs, 25 December 2026); the aim is 20 to 30 and 10 to 20. If it is to be a step harder: the back half of The Halves reckons with her swing when it picks its way (20 matches: the strongest player pays 5.0 for 4.4, the other the same).
+- Guns are poor as a whole: a deck of guns pays most and wins least.
 - A second Wrecking Ball in the hand can do nothing as long as one hangs.
 - Called It can do nothing against a captain who does not swing.
 - Barrel Roll is refused early in a run, when both sides hold the same.
