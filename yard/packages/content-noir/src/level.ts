@@ -80,6 +80,8 @@ export const MEN: Readonly<Record<string, Own>> = {
   usher_at_the_station: { hp: 1.92 }, guy_merrill: { hp: 1.92 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
+  // The room asks its question on turn 1 or 2, and a man you leave on his feet is worth health to you: so his blow has to be felt.
+  deep_shift: { hit: 1.8 },
   // Six asleep, and she is the seventh.
   matron_pruce: { hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.

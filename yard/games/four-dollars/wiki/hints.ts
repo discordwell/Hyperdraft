@@ -139,7 +139,7 @@ export const hints: Hints = {
     flatfoot: "He does nothing the first time, so deal with the others. Hit him when he shows Collect, before he has the Block.",
     precinct_dick: "Beat him on the turn he shows Book Him. Otherwise a Bruise lies on top of your draw pile and takes the place of a card.",
     bouncer: "Spend a key on him when he shows Bounce. On the other turn, hit him before he folds his arms.",
-    deep_shift: "Beat him before The Hum, which gives them all Grit and Shakes you. In Down Number Nine, though, each one standing at the close is worth 2 max health.",
+    deep_shift: "Beat him before The Hum, which gives them all Grit and Shakes you. In Down Number Nine leave him standing if you can: he is 2 max health at the close, and 1 more on the cage.",
     pale_crawler_act2: "Hit him on the turn he shows Sinks into the Coal. After that he has 12 Block and bites again.",
     diver: "Don't waste your hits on him. Fill “Get the men out”, and the Divers leave.",
     bookkeeper: "Beat him early: he has little health, and he sends for a Bootlegger. A book stops the Ledger Swat.",

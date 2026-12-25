@@ -81,7 +81,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
-      ["Up before the shift change: 4 of boot or key"],
+      ["Up before the shift change: 2 of boot or key"],
     ]);
     expect(nine.optional).toEqual({ key: "say_nells_name", name: "Say Nell's name", goal: { goal: "symbols", accepts: ["lips"], count: 1 }, reward: [{ op: "heal", amount: 5 }, { op: "setFlag", flag: "walt_home" }] });
   });

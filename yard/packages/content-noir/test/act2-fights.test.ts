@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
+import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step, wordsOf } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 import { noir as played } from "../src/index.ts";
 
@@ -1013,11 +1013,62 @@ describe("Down Number Nine", () => {
   const deck = Array<string>(16).fill("jab");
   const men = (x: GameState): number => here(x).filter((e) => e === "deep_shift").length;
 
-  it("brings one more out of the dark as each turn ends, three in all, and never more than five in the light", () => {
-    let s = well(end(noir, start(noir, { case: "down_number_nine", deck })));
-    expect(men(s)).toBe(2);
-    for (let t = 0; t < 3; t++) s = well(end(noir, s));
+  const strong = (x: GameState): GameState => edit(x, (y) => { y.run.hp = y.run.maxHp = 500; });
+  const stepsOf = (x: GameState) => enc(x).progress.beats.flatMap((b) => b.steps);
+  const cageAsks = (x: GameState): number => { const g = stepsOf(x).at(-1)!.def.goals[0]!; return g.goal === "symbols" ? g.count : 0; };
+  /** The fight with every step of the first two beats a symbol from full, so that a key fills the first and a lens and a lips each one of the next. */
+  const almost = (): GameState => edit(start(noir, { case: "down_number_nine", deck: ["duck", "snoop", "sweet_talk", "jab", "jab", ...deck] }), (x) => { for (const st of stepsOf(x).slice(0, 3)) (st as { placed: number }).placed = 2; });
+
+  it("brings a man out of the dark for each step you fill, there and then, and the cage asks 1 for each man on his feet", () => {
+    const s = almost();
+    expect([men(s), cageAsks(s)]).toEqual([1, 2]);
+    const one = pitch(s, "duck");
+    expect([men(one), cageAsks(one)]).toEqual([2, 3]);
+    // Two steps in one turn bring two, and nobody comes besides.
+    const two = pitch(s, "duck", "snoop");
+    expect([men(two), cageAsks(two)]).toEqual([3, 4]);
+    // The Miner goes up the ladder: he asks nothing more of the cage, and comes home all the same.
+    const down = edit(s, (x) => { (stepsOf(x)[0] as { filled: boolean }).filled = true; });
+    const three = pitch(down, "snoop", "sweet_talk");
+    expect([men(three), cageAsks(three), byEndTurn(three)]).toEqual([3, 3, "4 men to bring up"]);
+    expect(here(three)).not.toContain("sandhog");
+  });
+
+  it("brings one as a turn ends in which you filled none, three in all, and never more than five in the light", () => {
+    let s = strong(start(noir, { case: "down_number_nine", deck }));
+    s = strong(end(noir, s));
+    expect([men(s), cageAsks(s)]).toEqual([2, 3]);
+    for (let t = 0; t < 2; t++) s = strong(end(noir, s));
     expect(here(s).length).toBeGreaterThanOrEqual(5);
+    for (let t = 0; t < 3; t++) s = strong(end(noir, s));
+    expect((enc(s).mech!["case"] as { out: number }).out).toBeLessThanOrEqual(3);
+  });
+
+  it("asks 1 less for a man you put down, never less than 1, and 1 more for each who comes with the last wave", () => {
+    const s = start(noir, { case: "down_number_nine", deck });
+    const hit = (x: GameState, who: string): GameState => play(noir, weak(x, who), uidOf(x, "jab"), man(x, who)!.uid as number);
+    const one = hit(s, "sandhog");
+    expect(cageAsks(one)).toBe(1);
+    expect(cageAsks(hit(one, "deep_shift"))).toBe(1);
+    // The wave comes in after their turn, when nobody is asked anything until yours begins.
+    let due = strong(s);
+    for (let t = 1; t < 6; t++) {
+      due = strong(end(noir, due));
+      expect(cageAsks(due), `turn ${t + 1}`).toBe(here(due).filter((e) => e === "deep_shift" || e === "sandhog").length);
+    }
+    expect(men(due)).toBeGreaterThanOrEqual(4);
+  });
+
+  it("goes up at once where the men you put down leave it no more to ask", () => {
+    const s = edit(start(noir, { case: "down_number_nine", deck }), (x) => { const all = stepsOf(x); for (const st of all.slice(0, -1)) (st as { filled: boolean }).filled = true; (all.at(-1)! as { placed: number }).placed = 1; });
+    const up = play(noir, weak(s, "sandhog"), uidOf(s, "jab"), man(s, "sandhog")!.uid as number);
+    expect(up.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(up.run.maxHp - s.run.maxHp).toBe(2);
+  });
+
+  it("says its line, what else there is to know, and how many would come home", () => {
+    const told = noir.rules.mechanics.defining.narrate!(view(start(noir, { case: "down_number_nine", deck })).mech!["case"]!, wordsOf(noir));
+    expect(told[0]).toBe("The odd rule here: Every step you fill brings a man out of the dark, and the cage asks 1 for each man on his feet. Each one who rides up is 2 more max health. Fill none in a turn, and one comes anyway. 2 men to bring up.");
   });
 
   it("is worth two max health for each on his feet as the cage goes up, and nothing for one you put down", () => {
