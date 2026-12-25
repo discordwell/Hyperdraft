@@ -47,6 +47,13 @@ describe("pnpm play:session", () => {
     for (const text of [...said.map((x) => x.said), ...files.map((f) => readFileSync(join(dir, f), "utf8"))]) expect(text).not.toMatch(/424242|unseen"/);
   }, 60_000);
 
+  // As with Put It Down (put-it-down-session.test.ts, 2026-12-25): what was typed after the turn's end stood in the line that was told, and was never played.
+  it("does not look at a line that goes on after the turn's end", () => {
+    session("new", "f", "--seed", "3", "--game", "stub");
+    expect(session("look", "f", "end turn").ok).toBe(true);
+    expect(session("look", "f", "end turn; end turn")).toMatchObject({ ok: false, said: expect.stringContaining("a line is one turn") });
+  }, 60_000);
+
   // Promise: a run of a named choice is played as that choice in every call (2026-12-11), and one it cannot play is refused in words (2026-12-13).
   it("plays the arm of a fork it is told to, and refuses one the fork has not or a run cannot play", () => {
     expect(session("new", "b", "--seed", "3", "--game", "beast", "--arm", "door-price:one-a-bar").ok).toBe(true);

@@ -347,10 +347,11 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
-    return splitCommands(typed).map((command) => {
+    return splitCommands(typed).map((command, i, all) => {
       const obs = observe(game, at), parsed = parseCommand(command, actionNames(obs), obs, game);
       if (!parsed.ok) throw new UsageError(`"${command}" in "${typed}": ${parsed.error}`);
       at = door.play(at, parsed.legal.key);
+      if (door.ends(parsed.legal.key) && i < all.length - 1) throw new UsageError(`"${typed}": a line is one turn, and it ends with "${command}"`);
       return parsed.legal.key;
     });
   };
