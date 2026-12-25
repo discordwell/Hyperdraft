@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { viewOf } from "../../mechanics/moult.ts";
@@ -133,4 +134,29 @@ it("every sign is painted, is no other's, and is in the wiki's key", () => {
   // The nippers of a foe that takes limbs are the limbs it takes.
   const all = [...new Set([...MARKED, "lies", "winds", "still", "hit", "guard", "cast", "stand", "limb"])];
   expect(all.filter((id) => id !== "nips" && all.some((x) => x !== id && x !== "nips" && paintOf(x) === paintOf(id)))).toEqual([]);
+});
+
+/** All that can wait on her at once, and her limb and her grip on the first foe. Each lies there from a card, a jar or a relic. */
+function owing(room: string): Tried {
+  const state = fight(room, { relics: ["bed", "hinge", "shoehorn"], hp: 900 }), { player, enemies, mech } = encOf(state), foe = enemies[0]!.uid;
+  player.block = 0;
+  Object.assign((mech as unknown as { moult: object }).moult, { due: 7, owed: 8, chin: true, tight: 3, eyes: 9, wind: 4, bets: [5], again: 1, twice: 1, slip: 2, decoys: [1], better: 1, roped: 1, stand: { hp: 13, of: 15 }, boundless: true, moultsNow: 1, grips: [{ foe, n: 6 }], held: [{ foe, n: 5, more: 0, card: 0 }] });
+  return client.engine.observe(state) as Tried;
+}
+// What waits on her and what a moult costs in health stood on the page alone, where it is pointed at, and those who judge how hard the game is read the fight
+// as text (25; the owner, BRIEF 5.174).
+it("whoever reads the fight as text is told what every sign at her and at a foe says, and what is on Moult", () => {
+  const wrong = new Set<string>(), met = new Set<string>();
+  for (const o of [...SEEN.map((x) => x.o), ...["a1_sextons", LOYS[0]!].map(owing)]) {
+    const enc = encounterOf(o)!, text = renderObservation(o, { viewsSaid: true });
+    // What the statuses mean the players are told as words of the game, and how many cards are left to play as "24 of 30".
+    const signs = [...heroPlate(o, enc, null, o.run.hp).statuses, ...enc.enemies.flatMap((e) => [...enemyPlate(e, null, false, [], enc).statuses])].filter((c) => c.glyph !== "deck" && !game.statuses!.some((x) => x.id === c.glyph));
+    for (const { glyph, tip } of [...signs, { glyph: "moult", tip: climbWords(viewOf(enc)!, { then: null, hit: undefined }) }]) {
+      met.add(glyph);
+      // A foe's rule and how it stands are one note on the page, and two in the text.
+      for (const says of tip.split(/(?<=[.!?])\s+/)) if (!text.includes(says.replace(/\.$/, ""))) wrong.add(`${glyph}: ${says}`);
+    }
+  }
+  expect([...wrong]).toEqual([]);
+  expect([...signs.hers().map((r) => r.glyph), "worst", "sewn", "scratches"].filter((glyph) => glyph !== "deck" && glyph !== "wNext" && glyph !== "openDoor" && !met.has(glyph))).toEqual([]);
 });
