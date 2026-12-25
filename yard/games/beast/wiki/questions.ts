@@ -390,7 +390,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dare-lost",
       q: "What happens if I lose a dare?",
-      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the door that lost it ended the fight, you pay at the start of the next fight.`,
+      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the room ended with that turn, you pay at the start of the next fight.`,
       also: ["How much does a lost dare cost?", "What do I lose if I fail a dare?"],
     },
     {

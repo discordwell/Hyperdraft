@@ -736,7 +736,7 @@ describe("the dare's view, its words and its run line", () => {
       "Dare: the next door shuts on two or more.",
       "Dare won.",
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
-      "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
+      "Dare lost as the room ends: a forfeit of 7 health is owed at the next fight.",
       "The forfeit lands.",
       null,
     ]);

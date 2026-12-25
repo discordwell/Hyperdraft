@@ -266,7 +266,7 @@ export function owedNow(o: BeastObs): { readonly n: number; readonly line: strin
   const all = owed.reduce((a, b) => a + b, 0);
   const mat = o.run.relics.some((r) => r.relic === trophyId("stunt_mat"));
   const n = mat ? all - owed[0]! : all;
-  const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
+  const lost = owed.length === 1 ? "A dare was lost as the room ended." : "Dares were lost as the room ended.";
   if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
   return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
 }

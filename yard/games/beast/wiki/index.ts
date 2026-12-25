@@ -195,7 +195,7 @@ export const wikiData: PackWikiData = {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost as the room ends, the forfeit lands at the start of your next fight; in the run's last fight nothing is owed.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {

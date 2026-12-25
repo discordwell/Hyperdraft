@@ -228,7 +228,7 @@ function endsAfter(game: Game, state: GameState, card: number, r: { readonly sta
   if (!everyEnd && !said.some((ev) => ev === DARE || ENDS_HYPE.has(ev))) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
-  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => everyEnd || e.dare.lost.length > 0 || e.hype.pays + e.hype.gets > 0);
+  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => everyEnd || e.dare.lost.length + e.dare.owed.length > 0 || e.hype.pays + e.hype.gets > 0);
   return { ...(ends.length === 0 ? {} : { ends }), ...(lies ? { dares: daresIn(o) } : {}) };
 }
 

@@ -1066,7 +1066,7 @@ export function dareSaid(d: EndOffer["dare"]): string[] {
   const many = (n: number): string => (n === 1 ? "the dare" : `${numberWord(n)} dares`);
   if (d.won.length > 0) out.push(`You win ${many(d.won.length)}: ${d.won.join(" and ")} ${MONEY}.`);
   if (d.lost.length > 0) out.push(`You lose ${many(d.lost.length)}: ${d.lost.length === 1 ? "its forfeit is" : "their forfeits are"} ${healthList(d.lost)}, at the start of your next turn.`);
-  if (d.owed.length > 0) out.push(`Clearing the room loses ${many(d.owed.length)}: ${d.owed.length === 1 ? "its forfeit is" : "their forfeits are"} ${healthList(d.owed)}, owed at your next fight.`);
+  if (d.owed.length > 0) out.push(`You lose ${many(d.owed.length)}: ${d.owed.length === 1 ? "its forfeit is" : "their forfeits are"} ${healthList(d.owed)}, owed at your next fight.`);
   return out;
 }
 
@@ -1838,23 +1838,27 @@ export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | un
 /** The Stunt Mat's line, said beside a forfeit while it waits. */
 const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.stunt_mat.name} takes the first forfeit this fight.` : "");
 
+/** When a forfeit booked now is paid: with his next turn, or with his next fight where this turn's end is the room's. */
+const paidAt = (lands: DareView["lands"]): string => (lands === "room" || lands === "fight" ? "as your next fight starts" : "at the start of your next turn");
+
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
-export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
+export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn"): TipWords {
+  const at = paidAt(lands);
   if (d.clean !== undefined) {
     if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
-    if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-    return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+    if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands ${at}.${matSaid(mat)}` };
+    return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health ${at}.${matSaid(mat)}` };
   }
   if (d.empty !== undefined) {
     if (d.now === "won") return { title: "Dare met", line: `Your door shut with your hand empty. It pays ${d.pays} ${MONEY} as the turn ends.` };
-    if (d.now === "lost") return { title: "Dare lost", line: `Your hand was not empty as the door shut, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-    return { title: `Dare: ${EMPTY_DOOR}`, line: `${d.empty === 0 ? "It's empty now." : d.empty === 1 ? "One card is in it now." : `${cap(numberWord(d.empty))} cards are in it now.`} If the door shuts with none, you get ${d.pays} ${MONEY}. With any, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+    if (d.now === "lost") return { title: "Dare lost", line: `Your hand was not empty as the door shut, or the cage burst. A forfeit of ${d.forfeit} health lands ${at}.${matSaid(mat)}` };
+    return { title: `Dare: ${EMPTY_DOOR}`, line: `${d.empty === 0 ? "It's empty now." : d.empty === 1 ? "One card is in it now." : `${cap(numberWord(d.empty))} cards are in it now.`} If the door shuts with none, you get ${d.pays} ${MONEY}. With any, you lose ${d.forfeit} health ${at}.${matSaid(mat)}` };
   }
   const spare = `with ${d.bet} or fewer to spare`;
   const pays = `${d.pays} ${MONEY}`;
   if (d.now === "won") return { title: "Dare met", line: `Your door${d.tight === true ? `'s bars held ${spare}` : ` shut on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
-  if (d.now === "lost") return { title: "Dare lost", line: `Your door${d.tight === true ? `'s bars did not hold ${spare}` : ` shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-  return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+  if (d.now === "lost") return { title: "Dare lost", line: `Your door${d.tight === true ? `'s bars did not hold ${spare}` : ` shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands ${at}.${matSaid(mat)}` };
+  return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health ${at}.${matSaid(mat)}` };
 }
 
 const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", background: GLASS, color: PALETTE.paper, fontSize: READ, whiteSpace: "nowrap", flex: "none" };
@@ -1886,9 +1890,9 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it. */ readonly then: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it. */ readonly then: boolean }) {
   const d = props.d;
-  const w = props.noWin === null ? dareWords(d, props.mat) : { title: NO_WIN, line: props.noWin.line };
+  const w = props.noWin === null ? dareWords(d, props.mat, props.lands) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
@@ -1907,8 +1911,8 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   );
 }
 
-function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readonly mat: DareView["mat"] }) {
-  const line = props.owed ? `A dare lost as the last room cleared: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands at the start of your next turn.${matSaid(props.mat)}`;
+function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readonly mat: DareView["mat"]; readonly lands: DareView["lands"] }) {
+  const line = props.owed ? `A dare lost as the last room ended: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands ${paidAt(props.lands)}.${matSaid(props.mat)}`;
   const tip = useTip({ title: props.owed ? "Forfeit owed" : "Forfeit due", line });
   return (
     <span {...tip} data-thing="t:forfeit" data-forfeit={props.owed ? "owed" : "due"} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, ...WARN }}>
@@ -2014,14 +2018,14 @@ export function DareChips(props: DareChipsProps) {
         const byHand = lies.empty !== undefined && lies.now === "open", later = byHand ? props.then?.[i] : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
         const noWin = later !== undefined ? null : d.empty !== undefined ? handNoWin(d, props.stuck === true) : d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things);
         return (
-          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
+          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
         );
       })}
       {v.due.map((n, i) => (
-        <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} /></Breaks>
+        <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} lands={v.lands} /></Breaks>
       ))}
       {props.owed.map((n, i) => (
-        <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} />
+        <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} lands={v.lands} />
       ))}
     </div>
   );
