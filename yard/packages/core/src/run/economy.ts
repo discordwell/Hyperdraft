@@ -10,6 +10,7 @@ import type { ActNo, CaseTier, Content, Economy, Gold, GoldRange, Grudges, PayWa
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
+import type { Bps } from "../math.ts";
 import { idiv, timesWhole } from "../math.ts";
 import { mechEconomy } from "../mechanic.ts";
 
