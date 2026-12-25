@@ -29,8 +29,8 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const game = tiny as unknown as GameClient<GameShape>;
 
 describe("the title before the script", () => {
-  /** One whose title shows pictures, and one that is drawn in code. */
-  const GAMES = ["only-skating", "pelagic"];
+  /** One whose title shows pictures, one that is drawn in code, and one dressed by a sheet the game puts in itself. */
+  const GAMES = ["only-skating", "pelagic", "moult"];
   /** The windows most play in, and two between those a title is drawn at. */
   const WINDOWS = [[1728, 934], [750, 340], [844, 390], [1366, 700], [800, 360]] as const;
   /** Markup without what a drawing is stretched by, how far a move by the clock has got, and the marks of his last runs, which are not shown yet. */

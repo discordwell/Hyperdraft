@@ -23,12 +23,12 @@ const numbers = (s: string): readonly number[] => (s.match(NUMBER) ?? []).map(Nu
 const apart = (a: string, b: string): number => ((y) => Math.max(...numbers(a).map((x, i) => Math.abs(x - y[i]!))))(numbers(b));
 
 describe("a page of the story before the script", () => {
-  /** One whose story shows pictures, and one that is drawn in code. */
-  const GAMES = ["only-skating", "pelagic"];
+  /** One whose story shows pictures and moves by a sheet the game puts in itself, and one that is drawn in code. */
+  const GAMES = ["mothlight", "pelagic"];
   /** The windows most play in, one between those it is drawn at, and one wider than the page grows. */
   const WINDOWS = [[1728, 934], [750, 340], [844, 390], [2560, 1080], [1366, 700]] as const;
-  /** Between two sizes a page laid out in steps is a little off, and stands until he goes on (early.ts `offUnseen`). */
-  const off = (w: number): number => (w === 1366 ? 5 : 0.1);
+  /** Its numbers are the script's: other lengths are counted from them. Between two sizes a page laid out in steps is a little off, and stands until he goes on (early.ts `offUnseen`). */
+  const off = (w: number): number => (w === 1366 ? 5 : w === 1728 ? 0.05 : 0.001);
   const PLACE = { w: 1000, h: 440 };
   /** Markup without its addresses. */
   const bare = (html: string): string => html.replace(/\ssrc="[^"]*"/g, "").replace(/data:[^"'&\s)<>]+|drawing:\d+|\ue001\d+\ue002/g, "");
@@ -61,11 +61,19 @@ describe("a page of the story before the script", () => {
     expect(names(/animation(?:-name)?:\s*([\w-]+)/g).filter((name) => !["none", "running", "paused"].includes(name) && !new RegExp(`@keyframes ${name}\\b`).test(all)), "moves of its pages that nothing brings").toEqual([]);
   });
 
+  /** A game whose story is this drawing. */
+  const told = (draw: (box: DesignBox) => object): Client => {
+    const intro = { who: "a", doing: "b", screens: [{ picture: "panel/0", lines: ["Somebody walks in."] }], draw: ({ box, go, skip }: { box: DesignBox; go: never; skip: never }) => createElement("div", null, draw(box) as never, skip, go) };
+    return { ...tiny, words: { ...tiny.words, intro } } as unknown as GameClient<GameShape> as Client;
+  };
+
+  it("brings the sheets of the game's own that dress it and that turn to it, and no other", async () => {
+    const sheet = (id: string, css: string) => ({ id, css, at: "head" as const });
+    const made = await storyOf(told(() => createElement("p", { className: "sways" })), drawing, BUILT, "", [], [sheet("its", ".sways { animation: sways 3s }"), sheet("turns", "html[data-turn-to=intro] { opacity: 1 }"), sheet("fight", ".foe { color: red }")]);
+    expect(["its", "turns", "fight"].map((id) => made!.data.sheets.includes(`"${id}"`))).toEqual([true, true, false]);
+  });
+
   it("waits for the script where another run has another, or another size other pictures", async () => {
-    const told = (draw: (box: DesignBox) => object): Client => {
-      const intro = { who: "a", doing: "b", screens: [{ picture: "panel/0", lines: ["Somebody walks in."] }], draw: ({ box, go, skip }: { box: DesignBox; go: never; skip: never }) => createElement("div", null, draw(box) as never, skip, go) };
-      return { ...tiny, words: { ...tiny.words, intro } } as unknown as GameClient<GameShape> as Client;
-    };
     const drawn = (game: Client) => storyOf(game, drawing, BUILT, "", [], []);
     let n = 0;
     await expect(drawn(told(() => createElement("div", { style: { width: n++ } })))).rejects.toThrow("another run");
