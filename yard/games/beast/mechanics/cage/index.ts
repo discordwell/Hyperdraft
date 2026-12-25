@@ -476,7 +476,7 @@ export const cage: Mechanic = {
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
     const gate = gateStart(es);
     if (gate !== undefined) s.gate = gate;
-    // A3 r1: the families' `init` (Josie the Half-Cat, Toolbox, Eric's Toy, The Tally Wall...), with the run's block.
+    // A3 r1: the families' `init` (Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall...), with the run's block.
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
@@ -493,14 +493,14 @@ export const cage: Mechanic = {
       const won = es.enc.outcome === "victory";
       if (s !== null && cageOf(s).foes !== undefined) foesClose(pointOf(es, cageOf(s)));
       unmake(es.run);
-      // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
+      // A3 r1: the families' `close` (The Money Cat), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
         const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (The Money Cat) says its own line (A3 r1's integrator, P-giveaway's report).
         if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
@@ -509,7 +509,7 @@ export const cage: Mechanic = {
         owed = step?.owed;
         if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
         if (more > 0) {
-          // Named by the trophy that paid, where one did; what no plain use paid is Donation Box's cards.
+          // Named by the trophy that paid, where one did; what no plain use paid is The Money Cat's cards.
           const plain = plainPays(es, cageOf(s!), trophiesOf(es));
           const by = new Set(plain.map((x) => x.trophy));
           if (more > plain.reduce((n, x) => n + x.n, 0)) by.add("donation_box");

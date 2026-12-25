@@ -294,7 +294,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, eyes)]).toEqual([3, 5 * 2 + 3]);
   });
 
-  it("Donation Box pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
+  it("The Money Cat pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
     const close = (trophies: readonly ("donation_box")[]): number => {
       let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies });
       s = edit(s, (es, c) => {
@@ -312,8 +312,8 @@ describe("P-giveaway in a fixture fight", () => {
   });
 
   // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
-  // Donation Box's money too, so the line's numbers did not add up. The line says the cells' pay alone.
-  it("with Donation Box, the cells' line says the cells' pay alone, and the gold takes both", () => {
+  // The Money Cat's money too, so the line's numbers did not add up. The line says the cells' pay alone.
+  it("with The Money Cat, the cells' line says the cells' pay alone, and the gold takes both", () => {
     let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies: ["donation_box"] });
     s = edit(s, (es, c) => {
       const moth = es.enc.enemies[0]!;

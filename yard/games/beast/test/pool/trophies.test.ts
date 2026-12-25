@@ -126,7 +126,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.noise).toBe(0);
   });
 
-  it("Toolbox: each fight starts with its bars up", () => {
+  it("Complete Multitool: each fight starts with its bars up", () => {
     const r = room(["toolbox"]);
     start(r);
     expect(r.s.bars).toBe(TROPHY_NUMBERS.toolbox.bars);
@@ -261,7 +261,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
   });
 
   // 2026-12-22: only what a card counts grows: a door's heads, a cell's and what they pay stay as they are.
-  it("Tally Counter: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
+  it("Platypus Accountant: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
     const blockOf = (inside: readonly number[], held: readonly TrophyKey[]) => {
       const r = room(held, [MOTH, MOTH], { inside });
       applyCardEv(r.s, r.port, "blockByHeads", 3, null, r.ctx);
@@ -436,7 +436,7 @@ describe("P-trophies: words from data, and worth", () => {
   });
 
   it("tells each act in a line that names the trophy", () => {
-    expect(cageLine("trophies:clicker", 2)).toBe("Tally Counter: this card counts 2 more in the cage.");
+    expect(cageLine("trophies:clicker", 2)).toBe("Platypus Accountant: this card counts 2 more in the cage.");
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
@@ -475,7 +475,7 @@ describe("P-trophies: the four core acts, played in the pack", () => {
     expect([extra(packFight(["clipboard"])), extra(packFight([]))]).toEqual([2, 0]);
   });
 
-  it("Toolbox and Old Boombox: a pack fight's first turn starts with their bars and Loud", () => {
+  it("Complete Multitool and Old Boombox: a pack fight's first turn starts with their bars and Loud", () => {
     const s = packFight(["toolbox", "boombox"]);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech![CAGE] as unknown as { bars: number; noise: number };

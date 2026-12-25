@@ -218,7 +218,7 @@ describe("each end's offer is what its press does", () => {
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
   // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
   // Padlock now leaves half the bars a door did not need, at every door.
-  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
+  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Perfect Lock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
       cageOf(s).bars = engine.observe(s).turn!.cage.push + 8;
@@ -237,14 +237,14 @@ describe("each end's offer is what its press does", () => {
     const lock = shut(["padlock"]);
     expect(lock.half).toBeGreaterThan(1);
     expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
-    expect(lock.line).toContain(`The Old Padlock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
+    expect(lock.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
     expect(lock.line).not.toContain("every bar");
   });
 
-  // Regression (A3 r2, the verifier): the line's reason was read from The Old Padlock alone. With No Bar Wasted played
+  // Regression (A3 r2, the verifier): the line's reason was read from The Perfect Lock alone. With No Bar Wasted played
   // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding Fence
   // it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
-  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Old Padlock, and Folding Fence", () => {
+  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Perfect Lock, and Folding Fence", () => {
     const shut = (s0: BeastState, spare = 0) => {
       const s = cloneState(s0);
       cageOf(s).bars = engine.observe(s).turn!.cage.push + spare;
@@ -266,7 +266,7 @@ describe("each end's offer is what its press does", () => {
     expect(measured.spare).toBe(8);
     expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
     expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
-    expect(measured.line).not.toContain("Old Padlock");
+    expect(measured.line).not.toContain("Perfect Lock");
     // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });
@@ -275,7 +275,7 @@ describe("each end's offer is what its press does", () => {
     const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
     const left = Math.floor(both.spare / 2) + 4;
     expect(both).toMatchObject({ said: left, stood: left });
-    expect(both.line).toContain(`The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
+    expect(both.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
   });
 
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for

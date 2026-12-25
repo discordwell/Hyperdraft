@@ -991,7 +991,7 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
  * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, No Bar Wasted), when it leaves every
- * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Perfect Lock (`padlock`, the view's; A3 r1: every door, no first). Then
  * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
  * reason was read from the Padlock alone, so with No Bar Wasted it named the Padlock for every spare bar left, and it
  * said the cell took only what it needed of bars Folding Fence put up.
@@ -1077,7 +1077,7 @@ const tramplesSaid = (n: number): string => `The burst frightens everything ${n}
 
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
- * after it and the dares it judges. `held`: The Old Padlock (a door leaves half the bars it did not need), as
+ * after it and the dares it judges. `held`: The Perfect Lock (a door leaves half the bars it did not need), as
  * the view has it. `noHold`: why the door is not his to hold (`heldOffLine`), said last on a press.
  */
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {

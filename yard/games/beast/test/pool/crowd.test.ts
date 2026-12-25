@@ -324,7 +324,7 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
     expect(cagePush(r.s, r.port, r.ctx)).toBe(4 + 8 + 4);
   });
 
-  it("Clown Car: things push a quarter less, and a held door costs twice its price", () => {
+  it("The Architect: things push a quarter less, and a held door costs twice its price", () => {
     const specs = [{ nerve: 8, push: 8, fright: 8 }];
     const r = room(specs, ["clown_car"], { inside: [1], s: { bars: 2 } });
     const plain = fakeRoom(specs, { inside: [1], s: { bars: 2 } });

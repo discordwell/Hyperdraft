@@ -1,4 +1,4 @@
-// What things were called until 2026-12-24, by their ids: the wiki's search still finds each by its old name and answers
+// What things were called before their names of today, by their ids: the wiki's search still finds each by its old name and answers
 // with the new one; no page has an old name. "Turn It Up" was the name of Trending and is another card's now, so it finds that one.
 
 import type { Was } from "../../../packages/wiki/src/own.ts";
@@ -27,16 +27,23 @@ const CARDS: Partial<Readonly<Record<KindKey, string>>> = {
   across_hall: "Across the Hall",
 };
 const TROPHIES: Partial<Readonly<Record<TrophyKey, string>>> = {
-  clicker: "Clicker",
   gaffer: "Gaffer Tape",
-  glow_stick: "Glow Stick",
   bedtime: "Incident Report",
   night_vision: "Night-Vision Camera",
   laugh_track: "Laugh Track",
   folding_chairs: "Folding Chairs",
   name_tags: "Name Tags",
-  spare_key: "Spare Key",
   late_checkout: "Late Checkout",
+  // Until 2026-12-25, when they became SCPs.
+  clown_car: "Clown Car",
+  spare_key: "Doorstop",
+  night_light: "Night Light",
+  donation_box: "Donation Box",
+  glow_stick: "Ice Pack",
+  mixed_bag: "Mixed Bag",
+  padlock: "The Old Padlock",
+  toolbox: "Toolbox",
+  clicker: "Tally Counter",
 };
 const byId = (names: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(names).map(([key, name]) => [`${PREFIX}${key}`, name]));
 

@@ -378,14 +378,14 @@ describe("P-dread: its trophies", () => {
     expect(r.said("dread:bedtime")).toHaveLength(3);
   });
 
-  it("Ice Pack: the first thing he aims at this fight gets 4, and none after it", () => {
+  it("Matchbox of Winter: the first thing he aims at this fight gets 4, and none after it", () => {
     const r = room(["glow_stick"]);
     creep(r, 1, 5);
     creep(r, 2, 5);
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([5 + PLAIN.glow_stick.creep, 5]);
   });
 
-  it("Night Light: each turn's first thing to run in is calmed, and the next keeps its panic", () => {
+  it("Devil's Nightlight: each turn's first thing to run in is calmed, and the next keeps its panic", () => {
     const r = room(["night_light"], [{ nerve: 6, push: 2, fright: 4 }, { nerve: 6, push: 2, fright: 4 }]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     for (const uid of [1, 2]) {

@@ -207,7 +207,7 @@ describe("the probe pack", () => {
       expect(o.relics.some((r) => LOCKER_SURE.map(trophyId).includes(r as RelicId))).toBe(true);
       expect(o.text).toContain(game.words!.opening!);
     }
-    // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Toolbox in
+    // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Complete Multitool in
     // every run; drawn, two runs differ.
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
@@ -233,7 +233,7 @@ describe("the probe pack", () => {
   it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
     const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
     const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
-    // Tally Counter reads cards the starting deck lacks, so with it a fight opens as with none.
+    // Platypus Accountant reads cards the starting deck lacks, so with it a fight opens as with none.
     expect(opens(["clicker"])).toBe(opens([]));
     for (const k of LOCKER_SURE) {
       expect(LOCKER_TEN).toContain(k);
