@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 01:34 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 01:41 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
@@ -12,7 +12,7 @@ Whole runs on Hard, 25 December 2026, 01:34 UTC. Renewed whenever a game is coun
 |---|---|---|---|---|
 | Last Train | 16 of 20 (0 / 1 / 3) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `a9323cf6c` (strongest), 25 Dec; `4902ce810` (by habit, beginner), 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
-| Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 0 of 40 (19 / 21 / 0) | `e25ac95a0` (strongest, by habit), 24 Dec; `fefe2c028` (beginner), 25 Dec |
+| Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 0 of 40 (19 / 21 / 0) \* | `e25ac95a0` (strongest, by habit), 24 Dec; `fefe2c028` (beginner), 25 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
 | Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (1 / 1 / 4 / 3) | 11 of 40 (9 / 16 / 4) | `4dd27c423` (strongest), 24 Dec; `e381be605` (by habit, beginner), 24 Dec |
 | Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `78a214e1c` (beginner), 24 Dec |
@@ -25,6 +25,7 @@ Whole runs on Hard, 25 December 2026, 01:34 UTC. Renewed whenever a game is coun
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3. Twenty runs can be some twenty in a hundred off either way, forty some fifteen, ninety-six some ten.
 
 \*
+- **Pelagic, beginner:** he leaves a mana source in his hand in four of ten early turns, so a newcomer loses fewer runs in Act 1
 - **Mothlight, strongest:** its lead played 96 starts of its own with this player: 29 won.
 - **Mothlight, by habit:** its lead played 96 starts of its own with this player: 18 won.
 - **Hold Fast, strongest:** since 00:30 on 25 December two ships lie before the last city on Hard, one behind the other. In its lead's own 88 runs on that build this player won 53 of 100 and the one by habit 34; counted here when the next change is in.
