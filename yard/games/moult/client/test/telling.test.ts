@@ -71,7 +71,7 @@ it("a shell hung on the nail is hung up, and comes down on her as her turn ends"
 
 // It ran down as he still ran to her old shell, which read as a great wound (23).
 it("Loy's health is the new shell's from the moment he gets into it, and not before", () => {
-  let state = fight("a3_loy", { cards: "cut cut cut cut cut", hp: 900 });
+  let state = fight("a3_loy", { cards: "cut cut cut cut cut", hp: 9000 });
   const goes = (starts: string) => {
     const from = state, before = engine.observe(from), r = engine.step(from, can(from, starts)!.key as never);
     if (!r.ok) throw new Error(r.reason);

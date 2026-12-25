@@ -10,7 +10,8 @@ import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Tried } from "../engine.tsx";
-import { encounterOf, plateShown } from "../table.tsx";
+import { wouldWear } from "../stage/worth.ts";
+import { encounterOf, intentOf, landing, plateShown } from "../table.tsx";
 import type { Open } from "./page.tsx";
 import { ROOMS, draw, encOf, fight, open, press } from "./page.tsx";
 
@@ -41,13 +42,14 @@ function read(page: string) {
 const fighting = (store: Open): EncounterView | null => encounterOf(store.getSnapshot().obs);
 /** Over each foe's head and at its feet, with this as the fight she looks ahead to. */
 const plates = (enc: EncounterView, then: EncounterView | null) => enc.enemies.map((e) => ((p) => [e.uid, p.hp, p.maxHp, p.intent?.chips.map((c) => [c.glyph, c.n, c.times]), p.statuses.map((c) => [c.glyph, c.n])])(plateShown(e, then, null, enc, [], false)));
+const over = (e: EncounterView["enemies"][number], enc: EncounterView) => landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [];
 const trait = (enc: EncounterView, foe: number, id: string): number | null => enc.enemies.find((e) => e.uid === foe)?.traits?.find((t) => t.id === id)?.n ?? null;
 
 it.each([1, 2, 3])("in every room of act %i", (act) => {
   const wrong: string[] = [], met: Record<string, number> = { cards: 0, struck: 0, moults: 0, looked: 0, turns: 0, less: 0 };
   const meets = (what: string): void => void (met[what] = (met[what] ?? 0) + 1);
   for (const [i, room] of ROOMS.filter((r) => r.startsWith(`a${act}`)).entries()) {
-    const state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics: some(RELICS, 2, 3 * i + act), n: i + 1, hp: 900 });
+    const relics = some(RELICS, 2, 3 * i + act), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
     // Low enough that some fall, climb out or change on the way.
     for (const e of encOf(state).enemies) e.hp = Math.ceil(e.maxHp / 2);
     const store = open(state);
@@ -56,14 +58,27 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
       const does = (n % 3 === 2 || plays.length === 0 ? can("endTurn") : n % 5 === 1 ? can(MOULT) : undefined) ?? (plays.length === 0 ? legal[0]! : plays[(n * 5 + i) % plays.length]!).key;
       const [does_, card, foe] = does.split(":");
       if (does_ === "play") store.send({ kind: "local", msg: { t: "aim", card: Number(card) } } as never);
-      const now = read(draw(store)), heeds = was.heeds?.[does];
+      const now = read(draw(store)), heeds = was.heeds?.[does], wears = does_ === "play" ? wouldWear(store.getSnapshot().model, Number(card)) : null;
       press(store, does);
       const next = fighting(store);
       if (next === null) break;
       const page = draw(store), then = read(page), said = (what: string, told: unknown, is: unknown): void => { if (JSON.stringify(told) !== JSON.stringify(is)) wrong.push(`${room} ${n} ${does}: ${what} ${JSON.stringify(told)}, and it was ${JSON.stringify(is)}`); };
-      said("a number that is none", null, /.{0,60}(?:NaN|undefined|Infinity|\b999\b).{0,30}/.exec(page.replace(/<style.*?<\/style>|style="[^"]*"/gs, ""))?.[0] ?? null);
+      const none = /NaN|undefined|Infinity|\b999\b/.exec(page.replace(/<style.*?<\/style>|style="[^"]*"/gs, ""));
+      said("a number that is none", null, none && none.input.slice(Math.max(0, none.index - 60), none.index + 30));
       if (does_ === "endTurn") {
         meets("turns");
+        // What stands over each foe's head is what comes from it, where nothing of hers turns it aside; and next turn's blow, told at each hit of it.
+        const v = viewOf(enc)! as ReturnType<typeof viewOf> & { readonly door?: unknown };
+        if (enc.incoming.unknown.length === 0 && v!.front === null && v!.turned.length === 0 && v!.shut.length === 0 && v!.slip + v!.decoys === 0 && v!.door == null) for (const e of enc.enemies) {
+          const chips = over(e, enc), cutsHer = beastsIn(enc)?.cuts?.on === "her", sum = chips.filter((c) => c.glyph === "hit" || (c.glyph === "cutsOther" && cutsHer)).reduce((all, c) => all + c.n! * c.times, 0);
+          said(`over ${e.name}`, sum, enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((all, x) => all + x.total, 0));
+        }
+        // The Robber has one more of her cards by then.
+        for (const e of enc.enemies.filter((x) => !x.traits?.some((t) => t.id === "robs"))) {
+          const blow = (e.enemy as string) === "kings_leg" || over(e, enc).some((c) => c.glyph === "inTurns") ? [] : over(e, enc).filter((c) => c.glyph === "winds").flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`)), at = next.enemies.find((x) => x.uid === e.uid);
+          const comes = at === undefined ? [] : intentOf(at.intent, false, at.traits)?.chips.filter((c) => c.glyph === "hit" && c.n !== null).map((c) => `${c.n} x${c.times}`) ?? [];
+          if (blow.length > 0 && comes.length > 0) { meets("told"); said(`${e.name} next turn`, blow, comes); }
+        }
         const lost = Math.max(0, now.hp - then.hp), within = ([least, most]: readonly [number, number], is: number): boolean => is >= least && is <= most, woken = was.wakes!()!;
         if (then.shell < now.shell) meets("less");
         said("she loses", within(now.loses, lost) ? lost : now.loses, lost);
@@ -76,6 +91,11 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         meets("moults");
         said("Might", now.gets, then.might - now.might);
         said("over the foes", plates(enc, was.climb!), plates(next, null));
+        // What the note of one that smells a moult says it does then. The Gunner shoots her old shell too, unless a relic of hers has it first.
+        for (const e of relics.some((r) => r === "kettle" || r === "lodger") ? [] : enc.enemies) {
+          const tells = /: [^:]*?(\d+)(?:, (\d+) times)?\.$/.exec(e.traits?.find((t) => t.id === "smells_moult")?.says ?? ""), hits = next.enemies.find((x) => x.uid === e.uid)?.intent?.parts.flatMap((p) => (p.part === "hit" ? [`${p.perHit} x${p.hits}`] : [])) ?? [];
+          if (tells !== null && viewOf(enc)!.moult.smells.includes(e.uid)) { meets("smelt"); said(`${e.name} then hits for`, [`${tells[1]} x${tells[2] ?? 1}`], hits); }
+        }
         if (JSON.stringify(plates(enc, null)) !== JSON.stringify(plates(next, null))) meets("looked");
       } else if (does_ === "play" && was.tries![does] !== undefined) {
         meets("cards");
@@ -84,7 +104,8 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         if (now.went !== null) meets("struck");
         const attack = enc.hand.find((c) => c.uid === Number(card))?.type === "attack";
         said("her health", (now.went ?? now.hp - was.hers![does]!.health) - (attack ? now.tight : 0), Math.min(then.hp, now.hp));
-        if (foe === undefined) for (const [id, over] of now.over) if (then.over.has(id)) said(`over ${id}`, over, then.over.get(id));
+        if (foe === undefined) said("her Shell", wears, then.shell > now.shell ? then.shell : null);
+        if (foe === undefined) for (const [id, signs] of now.over) if (then.over.has(id)) said(`over ${id}`, signs, then.over.get(id));
         // The sign that stands over a foe with the card held to it.
         if (heeds !== undefined) {
           meets(heeds.sign);
