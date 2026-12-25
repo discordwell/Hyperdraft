@@ -20,6 +20,7 @@ import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
 import { boxAt, testStore } from "./helpers.ts";
+import { wayThere } from "../src/ui/press-fill.ts";
 
 const page = (name: string) => ({ page: name, over: null });
 const over = (name: string, what: string) => ({ page: name, over: what });
@@ -411,7 +412,7 @@ describe("the page that stood before the script", () => {
   /** That page, and what it is told. */
   function stood() {
     const told: (string | number)[] = [], its = {}, page = { contains: (el: unknown) => el === its } as unknown as HTMLElement;
-    return { told, its, over: { page, lacks: (things: number) => void told.push(things), whole: () => void told.push("whole"), off: (ms = 0) => void told.push(ms === 0 ? "off" : `fades ${ms}`) } };
+    return { told, its, over: { page, lacks: (things: ReadonlyMap<string, number>) => void told.push(things.size), whole: () => void told.push("whole"), off: (ms = 0) => void told.push(ms === 0 ? "off" : `fades ${ms}`) } };
   }
   /** Something that moves on a page, asked for and not begun. */
   const move = (target: unknown) => {
@@ -431,7 +432,7 @@ describe("the page that stood before the script", () => {
     // It is drawn at once, under the other, and the browser takes no picture yet.
     expect([t.store.turning, t.store.waits, t.begun.length, tells, t.clock.stands]).toEqual(["comes", true, 0, ["title"], 1]);
     await t.pass(200);
-    expect([t.store.waits, t.begun.length, new Set(told)]).toEqual([true, 0, new Set([1])]);
+    expect([t.store.waits, t.begun.length, new Set(told)]).toEqual([true, 0, new Set([0])]);
     // The run begins, once the page knows that it is the newest build.
     t.line.lacks = { files: ["assets/road.webp", "assets/sky.webp"], made: false };
     t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false });
@@ -447,6 +448,34 @@ describe("the page that stood before the script", () => {
     expect([told.at(-1), t.dressed.at(-1), t.clock.stands]).toEqual(["off", `title > ${page} ${TURN_MS.page}`, 0]);
     await t.gone();
     expect([t.store.turning, t.clock.stands]).toEqual([null, 0]);
+  });
+
+  // Regression (the owner's line, 2026-12-25): his button was full 6 to 10 s before a fight he went on with, for what is asked
+  // for after the script went by time; and before a run whose stage was still on its way.
+  it("fills his button by what is still to come, the fight's stage and its pictures too, which no time alone brings nearer", async () => {
+    const t = turning({}, { alone: true, slow: true }), { over } = stood(), way = wayThere(() => t.line.at, (kb) => kb * 10);
+    let comes = (_: unknown): void => {};
+    t.store.stagePart = later(() => new Promise((on) => (comes = on)));
+    way.files(() => 1);
+    t.atOnce.first(() => {
+      t.store.page.subscribe(() => {});
+      t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false }));
+    }, { ...over, lacks: way.lacks });
+    /** How far it is after so long that time alone could bring it no further. */
+    const far = async (): Promise<number> => (await t.pass(60_000), way.done());
+    const all = [await far()];
+    comes({});
+    await settled();
+    for (const files of [["assets/road.webp", "assets/sky.webp"], ["assets/sky.webp"]]) {
+      t.line.lacks = { files, made: true };
+      await t.pass(16);
+      all.push(way.done());
+    }
+    const [stage, pictures, last] = all as [number, number, number];
+    // Before his stage is here it is not nearly full, though that is all he is known to wait for.
+    expect([stage < 0.8, stage < pictures, pictures < last, last < 1], all.join(" ")).toEqual([true, true, true, true]);
+    // That stage took longer than a page is waited for: its pictures could not be asked for sooner, and have their own time.
+    expect(t.store.waits).toBe(true);
   });
 
   // Regression (the makers of one game, 2026-12-24): it holds its button down itself, and began the run a picture later.

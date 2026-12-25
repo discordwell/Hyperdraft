@@ -43,17 +43,18 @@ import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
 import { byHand } from "../ui/kept-press.ts";
-import type { Filling } from "../ui/press-fill.ts";
+import type { Filling, Part } from "../ui/press-fill.ts";
 import { fillPress, shareHere } from "../ui/press-fill.ts";
 import { DOWN } from "../ui/pressed.ts";
 import { seenFirst } from "../ui/seen-first.ts";
 import { boxNow } from "./box.ts";
 import type { Over } from "./early.ts";
+import { PICTURE_KB } from "./early.ts";
 import type { Snapshot, Store } from "./store.ts";
 import type { TurnWorld } from "./turn-world.ts";
 import { after, browserTurns } from "./turn-world.ts";
 import type { Lacks, Looks, Needed } from "./whole.ts";
-import { LACKS_NOTHING, LONGEST_MS, LOOKS, fetchNeeded, needed, untilWhole } from "./whole.ts";
+import { LACKS_NOTHING, LONGEST_MS, LOOKS, fetchNeeded, isFile, needed, untilWhole } from "./whole.ts";
 
 /** What stands on the glass: the page, and what lies over it. */
 export type Stands = { readonly page: string; readonly over: string | null };
@@ -125,8 +126,10 @@ type Standing = { frozen(): boolean; stand(): () => void };
 
 /** On the page's root while the page that goes stands there for what the next one needs. */
 export const WAITS = "data-waits";
-/** What a stage weighs, KB, as far as its filling goes: 250 to 470 in the games there are. */
-const STAGE_KB = 350;
+/** What a part of the script that comes behind it weighs, a stage or a page's own, KB, as far as a filling goes: 250 to 470 in the games there are. */
+const PART_KB = 350;
+/** What a page nobody has drawn yet will be seen to lack as it is, KB, and what is left to make of one whose files are all here. */
+const UNDRAWN_KB = 500, UNMADE_KB = 80;
 /** What has a card in it is no button: pale it would look like one that cannot be played. */
 const CARD = `[${ATTR.card}]`;
 
@@ -199,6 +202,16 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   /** When the page that comes was to come, where the one before it stands for what the game says it needs; and the page that came without all of that. */
   let since: number | null = null;
   let without: string | null = null;
+
+  /** When the last stage a page waited for was here. */
+  let staged = -Infinity;
+  /** What the page that goes stands for by itself (`wait`), while it does. */
+  let owes: readonly Part[] = [];
+  /** Tells the page before the script what the one under it still waits for, by weight (ui/press-fill.ts). */
+  const tellOver = (over: Over, { files }: Lacks): void => {
+    if (goes || store.passing) return over.lacks(new Map(owes.flatMap(({ kb, at }, n) => (at === null ? [[`owed ${n}`, kb] as const] : []))), UNDRAWN_KB);
+    over.lacks(new Map(files.map((name) => [name, isFile(name) ? PICTURE_KB : PART_KB])), UNMADE_KB);
+  };
 
   /** The page stands still for what the next one lacks, and takes no press. */
   const stand = (on: boolean, done?: () => number): void => {
@@ -322,7 +335,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   /** The stage of the page that comes, where nothing stands there before that is here. One given up on is no longer waited for: the page draws the fight itself. */
   function stageOf(next: Drawn): Needed | null {
     const part = isNew(shown.stands, next.stands) && needsStage(store, next.snap) ? store.stagePart : null;
-    return part === null || part.now().it !== null || part.now().lost ? null : needed(part.want(), STAGE_KB, looks.now);
+    return part === null || part.now().it !== null || part.now().lost ? null : needed(part.want(), PART_KB, looks.now);
   }
 
   /**
@@ -334,13 +347,14 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     since ??= from;
     goes = true;
     let go = () => {};
+    const parts = (owes = [files, stage].flatMap((n) => n?.parts ?? []));
     if (!covered) {
       // One made under the last one's picture: that one is over.
       turns++;
       if (store.turning !== null) world?.dress(null);
       store.turning = "goes";
       go = clock.stand();
-      const parts = [files, stage].flatMap((n) => n?.parts ?? []), ms = looks.takes(parts.reduce((kb, p) => kb + p.kb, 0));
+      const ms = looks.takes(parts.reduce((kb, p) => kb + p.kb, 0));
       stand(true, () => shareHere(parts, from, looks.now(), ms));
     }
     // What this page and those before it still fetch gives the line to it.
@@ -355,7 +369,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       go();
       without = name;
       // Its pictures are read off the page, which nobody could draw before: they have their time from now on.
-      if (stage !== null) since = null;
+      if (stage !== null) [since, staged] = [null, looks.now()];
       changed();
     };
     const late = files === null ? () => {} : (world?.after ?? after)(Math.max(0, since + LONGEST_MS - from), on(files));
@@ -461,7 +475,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       if (past === null && nameOf(shown) !== at) [past, its] = [looks.now() + LONGEST_MS, looks.lacks(store, looks.slow())];
       return its();
     };
-    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes ? Infinity : same === undefined ? until : (past ?? Infinity)), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
+    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes ? Infinity : same === undefined ? Math.max(until, staged + LONGEST_MS) : (past ?? Infinity)), told: (l) => (still(), tellOver(over, l)) });
     if (here === null) return gives();
     // The very page he is on he may press on, and what it still lacks has the line: nothing waits for it to stand.
     if (same === undefined) stand(true);

@@ -97,35 +97,50 @@ export function shareHere(parts: readonly Part[], from: number, now: number, ms:
   return Math.max(sure, Math.min(sure + pace * (now - last), here + 0.97 * left.length * Math.min(...left))) / all;
 }
 
-/** How much of the way from his press to the page it leads to each part of it is, as it was on the owner's line: the script's files, the script's own start, and what the page is drawn with. */
-const FILES = 0.7, STARTS = 0.1, PAGE = 0.2;
-/** How long the last two take there, ms: within so long two thirds of each has gone by, where nothing else tells how far it is. */
-const STARTS_MS = 400, PAGE_MS = 2500;
+/**
+ * How much of the way from his press to the page it leads to the script's files are, and the script's own start; the rest is
+ * what that page is drawn with. That weighs 0.7 to 2.4 times what the script does (three games, 2026-12-25), and its scripts,
+ * figures and pictures are asked for only once the script stands: counted from the press on, for the control is a promise of
+ * how much is left.
+ */
+const FILES = 0.5, STARTS = 0.05;
+/** How long the start takes, ms: within so long two thirds of it has gone by, where nothing else tells how far it is. */
+const STARTS_MS = 400;
 
 /** How far what a press before the script waits for has come. */
 export type WayThere = {
-  /** How much of the files he waits for is here, 0 to 1, from now on; `stands`: the script does, and its own files are here whatever could be told of them. */
-  readonly files: (share: (stands: boolean) => number) => void;
-  /** The script stands, and the page he goes to still waits for so many things. */
-  readonly lacks: (things: number) => void;
+  /** How much of the script's files is here, 0 to 1, from now on. */
+  readonly files: (share: () => number) => void;
+  /** The script stands, and the page he goes to still waits for these, by name and by what each weighs, KB; `more`: about what it will ask for besides that nobody can name yet, or make itself. */
+  readonly lacks: (things: ReadonlyMap<string, number>, more: number) => void;
   readonly done: () => number;
 };
-export function wayThere(now: () => number): WayThere {
-  let files = (stands: boolean): number => (stands ? 1 : 0);
-  let here: number | null = null, drawn: number | null = null;
-  let [most, page] = [0, 0];
-  const gone = (from: number | null, ms: number): number => (from === null ? 0 : 1 - Math.exp((from - now()) / ms));
+/**
+ * `takes`: how long so many KB take on this line, ms. What is left of the control is shared by weight among what is still to
+ * come, and shared anew whenever more of that is known. Regression (the owner's line, 2026-12-25): the last part of it went by
+ * time, so it was full 6 to 10 s before a continued fight or the tutorial stood there, and 2 s before a run whose stage was
+ * still on its way.
+ */
+export function wayThere(now: () => number, takes: (kb: number) => number): WayThere {
+  let files = (): number => 0;
+  let here: number | null = null;
+  let page: { readonly from: number; readonly had: number; readonly more: number; readonly parts: ReadonlyMap<string, Part> } | null = null;
+  const done = (): number => {
+    if (page === null) {
+      const come = files();
+      if (come === 1) here ??= now();
+      return FILES * come + STARTS * (here === null ? 0 : 1 - Math.exp((here - now()) / STARTS_MS));
+    }
+    const { from, had, more } = page, parts = [...page.parts.values()], kb = parts.reduce((sum, p) => sum + p.kb, 0);
+    return kb === 0 ? had : had + ((1 - had) * kb * shareHere(parts, from, now(), takes(kb))) / (kb + more);
+  };
   return {
     files: (share) => void (files = share),
-    lacks: (things) => {
-      drawn ??= now();
-      most = Math.max(most, things);
-      if (most > 0) page = Math.max(page, 1 - things / most);
+    lacks: (things, more) => {
+      for (const [name, part] of page?.parts ?? []) if (!things.has(name)) part.at ??= now();
+      if (page !== null && more === page.more && [...things.keys()].every((name) => page!.parts.get(name)?.at === null)) return;
+      page = { from: now(), had: page === null ? FILES + STARTS : done(), more, parts: new Map([...things].map(([name, kb]) => [name, { kb, at: null }])) };
     },
-    done: () => {
-      const come = files(drawn !== null);
-      if (come === 1) here ??= now();
-      return FILES * come + STARTS * (drawn === null ? gone(here, STARTS_MS) : 1) + PAGE * Math.max(page, gone(drawn, PAGE_MS));
-    },
+    done,
   };
 }

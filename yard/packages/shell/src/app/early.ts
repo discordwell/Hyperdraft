@@ -32,8 +32,9 @@ import { showText } from "../theme/text.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
-import type { Filling, Part } from "../ui/press-fill.ts";
+import type { Filling, Part, WayThere } from "../ui/press-fill.ts";
 import { fillPress, shareHere, wayThere } from "../ui/press-fill.ts";
+import { DOWN } from "../ui/pressed.ts";
 import { BUILD_FILE } from "./build.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
@@ -326,8 +327,8 @@ type Leaves = {
 /** The page before the script, over the script's own, which is drawn under it (turn.ts `first`). */
 export type Over = {
   readonly page: HTMLElement;
-  /** Hears how many things the page under it still waits for: the control he pressed fills by them. */
-  readonly lacks: (things: number) => void;
+  /** Hears what the page under it still waits for (ui/press-fill.ts `WayThere`): the control he pressed fills by that. */
+  readonly lacks: WayThere["lacks"];
   /** The page under it is whole: that control is whole again too. */
   readonly whole: () => void;
   /** Takes it off the glass, at once or fading for so many ms. */
@@ -589,7 +590,7 @@ export function goOnMoving(page: Element, from: ReadonlyMap<string, number>): vo
 export const focused = (page: HTMLElement): string | null => (page.contains(document.activeElement) ? nameOf(document.activeElement) : null);
 
 /** How far what a press on the page before the script waits for has come: the script's files (`startScript`), then what the script says (`Over.lacks`). */
-const soFar = wayThere(() => performance.now());
+const soFar = wayThere(() => performance.now(), takes);
 
 /** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
 const HELD_MS = 3000, CLICKS_MS = 350;
@@ -760,8 +761,11 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     off: (ms) => goesOff(over, ms, () => filling?.ends()),
   };
   const mark = () => {
-    for (const el of over.querySelectorAll(`[${KEPT_PRESS}]`)) el.removeAttribute(KEPT_PRESS);
-    button(pressed)?.setAttribute(KEPT_PRESS, "");
+    // Down for as long as it is kept, as ui/pressed.ts holds a control of the script's page: it came back up between his finger's release and the filling (one game's lead, 2026-12-25).
+    for (const as of [KEPT_PRESS, DOWN]) {
+      for (const el of over.querySelectorAll(`[${as}]`)) el.removeAttribute(as);
+      button(pressed)?.setAttribute(as, "");
+    }
     // The ways to begin take a press as they stand; once one has it, it alone is lit among them.
     if (t.starts) for (const way of WAYS) button(way)?.toggleAttribute(ANSWERS, pressed === null);
   };
@@ -963,8 +967,8 @@ export function startScript(root: HTMLElement): void {
     let rest = { kb: weightOf(besides), here: () => 0 };
     if (STORY && behind !== undefined) last = askBehind(behind);
     else {
-      soFar.files((stands) => {
-        const here = stands ? 1 : own.here();
+      soFar.files(() => {
+        const here = own.here();
         return rest.kb === 0 ? here : (here * own.kb + rest.here() * rest.kb) / (own.kb + rest.kb);
       });
       for (const { it } of besides) it.remove();
@@ -995,10 +999,7 @@ export function startScript(root: HTMLElement): void {
     for (const { it } of all) it.remove();
     const flying = new Set<Linked>(), kb = weightOf(all), ms = takes(kb);
     let [here, last] = [0, performance.now()];
-    soFar.files((stands) => {
-      if (stands) return 1;
-      return kb === 0 ? 0 : (here + Math.min(0.97 * weightOf([...flying]), ((performance.now() - last) * kb) / ms)) / kb;
-    });
+    soFar.files(() => (kb === 0 ? 0 : (here + Math.min(0.97 * weightOf([...flying]), ((performance.now() - last) * kb) / ms)) / kb));
     return new Promise<void>((asked) => {
       void (async () => {
         for (const [n, file] of [...parts, ...besides].entries()) {
