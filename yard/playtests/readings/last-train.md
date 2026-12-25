@@ -6,5 +6,5 @@
 - **The dearest fights:** Burning Ties in Act 3 took 53 health, 52 of it in one blow, The Devil Himself 42, The Company Town 21 and The Brand Inspector 20. A fight took 7 health in Acts 1 and 2 and 13 in Act 3.
 - **Three earlier runs were lost and do not count.** Our text had left out rules that the page shows on a foe's badge: what The Devil in the Moon does with the moon, that his Strength goes past Block, and that a Vulture makes its move before it falls.
 - **On Regular a first run won 16 of 42.** That is where it was wanted.
-- **What to change first:** the texts that say something that is not so and those that leave something out, nineteen in all, in [last-train-words.md](last-train-words.md). No number: the owner is asked what Hard shall be for an attentive player who does not know the game.
+- **What to change first:** eleven places where the words still mislead, two of them saying something that is not so, in [last-train-words.md](last-train-words.md); the first seven are mended in 373317d6d27. No number: the owner is asked what Hard shall be for an attentive player who does not know the game.
 - How: the counts on the live build were made by the game's own lead with our test players. Each run of the careful reader had one start and no tool, and none of the three wrote a program.
