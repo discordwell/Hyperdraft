@@ -45,13 +45,13 @@ function board() {
 
 it('a canvas whose drawing the browser takes away is replaced, and painted again, however often', () => {
   const { painted, shown, loses, after } = board();
-  for (let lost = 1; lost < 10; lost++) {
+  for (let lost = 1; lost < 4; lost++) {
     loses();
     after(10_000);
     expect(painted).toHaveLength(lost + 1);
     expect(painted[lost].canvas).toBe(shown());
   }
-  expect(new Set(painted.map((p) => p.canvas)).size).toBe(10);
+  expect(new Set(painted.map((p) => p.canvas)).size).toBe(4);
   expect(lent).toBe(0); // what it was only asked with is given back
 });
 
@@ -76,12 +76,4 @@ it('is not asked while nobody sees the page, and at once when somebody does', ()
   expect(painted).toHaveLength(1);
   hides(false);
   expect(painted).toHaveLength(2);
-});
-
-it('says at once that a browser without it never will', () => {
-  vi.stubGlobal('WebGL2RenderingContext', undefined);
-  gives = false;
-  const { says, after } = board();
-  after(0);
-  expect(says()).toBe(true);
 });

@@ -49,7 +49,9 @@ def test_nothing_hidden_is_shown():
             assert not [c for c in hidden if f'"{c}"' in board]
             world = fork_for_seat(g, d.seat, PORT, bot_rng(1))
             assert PORT.view(world, d.seat) == PORT.view(g, d.seat) and [a.id for a in PORT.legal(world, d)] == [a.id for a in moves]
-            assert PORT.apply(g, rng.choice(moves[:-1] if len(moves) > 1 and rng.random() < 0.9 else moves)).ok
+            before, move = fork(g), rng.choice(moves[:-1] if len(moves) > 1 and rng.random() < 0.9 else moves)
+            assert PORT.apply(g, move).ok
+            assert not [b for b in GAME.beats(before, g, move, SEATS[1 - me]) if b["kind"] in ("draw", "prize") and b["seat"] == "foe" and (b["names"] or b["arts"])]
 
 
 def test_a_match_can_be_opened_again():
@@ -73,10 +75,18 @@ def test_a_match_can_be_opened_again():
 
 def test_a_preview_never_calls_a_coin_sure():
     """Three coins fell alike, and the page said what was left (22nd)."""
-    match = seated(position([("Applin", "GG")], ["Charizard ex"]))
-    blow = next(m for m in match.legal() if m.label.startswith("Tumbling Attack"))
-    foe = match.board()["foe"]["active"]
-    assert match.preview(blow.id)["board"]["cards"][foe]["hp_left"] == UNSURE
+    for seed in range(12):
+        match = seated(position([("Applin", "GG")], ["Charizard ex"]), seed)
+        blow = next(m for m in match.legal() if m.label.startswith("Tumbling Attack"))
+        foe = match.board()["foe"]["active"]
+        assert match.preview(blow.id)["board"]["cards"][foe]["hp_left"] == UNSURE
+
+
+def test_after_a_knock_out_the_next_one_is_dragged_to_the_front():
+    """Each could only be pressed (22nd): what the page is told must begin at the Pokémon and end at the front."""
+    match = seated(position(["Dusknoir", "Raikou", "Iron Hands ex"], ["Charizard ex"]))
+    match.act(next(m.id for m in match.legal() if m.kind == "ability"))
+    assert [(m.source, m.placement) for m in match.legal()] == [(mon, "active") for mon in match.board()["you"]["bench"]]
 
 
 # --- Attacks -----------------------------------------------------------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 and the six decks.
 
 `build()` reads the rules (`src/engine/cat_house.py`) and the cats (`src/cards/cats/house.py`). Every number comes through
-a `{NAME}` slot out of `constants()`; `tests/cards/cats/test_cats_rules.py` plays what the manual says.
+a `{NAME}` slot out of `constants()`; `tests/table/test_cats_rules.py` plays what the manual says.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from src.engine import cat_house as E
 
 from . import render, schema
 
-_RULES = "tests/cards/cats/test_cats_rules.py::"
+_RULES = "tests/table/test_cats_rules.py::"
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen")
 HEADS_GROUP = "Heads of the house"
 
@@ -81,7 +81,7 @@ MANUAL = (
          "all my cats are lying down", "can i play a cat that is lying down", "why cant i play a cat that lies down", "my whole hand is asleep", "the cats in my hand are lying down what now",
          "all my cats lie down and wont get up", "my cats turn their back", "some cats in my hand sit and others lie", "none of my cats can win",
          "i can not win this round what now"),
-    ), "test_a_round_as_the_wiki_tells_it"),
+    ), "test_a_round_and_the_three_places"),
     ("places", "The three places", (
         "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",
         "The sunbeam gives {SUN} points for each cat in it.",
@@ -103,7 +103,7 @@ MANUAL = (
          "why is my cat weaker than last round", "the number on my cat changed", "my cat got weaker",
          "my cat was 11 now its 14", "the number went up by itself",
          "all my cats are worse", "why are all my cats weaker"),
-    ), "test_the_places_as_the_wiki_tells_it"),
+    ), "test_a_round_and_the_three_places"),
     ("bowl", "Too many at the bowl", (
         "With {MANY} cats at the bowl everybody there is sick. Then each of them costs {SICK} point and gives nothing: {FULL} points become {ILL}.",
         "So lose a trick for the bowl when theirs is full. They have to take both cats home.",
@@ -121,7 +121,7 @@ MANUAL = (
         ("How many cats can eat at a bowl?", "As a rule {HOLDS}, or {WIDE} with Princess Mayhem the Third at the head of the house. At the bowl where Sergeant Snuggles eats there is room for {MORE_ROOM} more, and where [Hairball] eats for {LESS_ROOM} fewer: with both there it is as if neither were. The row of dots under the bowl shows how many eat there.",
          "how many cats can eat", "can i make my bowl bigger", "bigger bowl", "how many fit at the bowl", "how many can eat with hairball and sergeant snuggles", "hairball and snuggles at the same bowl",
          "little circles under the food bowl", "the dots under the bowl"),
-    ), "test_too_many_at_the_bowl_as_the_wiki_tells_it"),
+    ), "test_a_round_and_the_three_places"),
     ("breeds", "The four breeds", (
         "A Sleek cat is {SLEEK} better when it leads.",
         "A Fluffy cat is too heavy to take. When it loses, it lies down in its owner's house, at the place they fought for.",
@@ -144,7 +144,7 @@ MANUAL = (
         ("Why is the sign of my cat pale?", "Its breed does not count now. A Sleek, a Scrappy or a Sneaky cat has its strength only when it leads, and now it answers. A Fluffy cat’s counts "
          "either way.",
          "why is the +2 on my cat greyed out", "the plus is grey", "the sign on my cat is faded"),
-    ), "test_the_breeds_as_the_wiki_tells_it"),
+    ), "test_the_four_breeds"),
     ("powers", "Powers", (
         "Every cat can do one thing no other cat can. A cat works for the house it lies in, whoever played it, so it can pay to lose a bad one to them.",
         "First comes what a cat does when it wins or loses. Then the loser's cat lies down, then the winner's. Then comes what they do when they lie down.",
@@ -174,7 +174,7 @@ MANUAL = (
          "them. So a cat that harms its house is best lost to them.",
          "they have my cat does its power still count for me", "does the power of a cat i won work for me", "whose cat is it now", "lose a bad cat to them",
          "my cat is in their house"),
-    ), "test_powers_as_the_wiki_tells_it"),
+    ), "test_every_cat_does_what_its_words_say"),
     ("hand", "Your hand", (
         "You start with {HAND} cats, and chance says who leads first. After {HALF} rounds you get {MORE} more.",
         "A deck is {DECK} different cats, so {LEFT} of them stay in the basket, unless another cat brings them.",
@@ -190,7 +190,7 @@ MANUAL = (
          "when do i get new cats"),
         ("How do I get a cat back?", "A cat that lies in a house stays there. Only a few powers bring one back to your hand, such as Midnight Pancake’s.",
          "how do i get my cat back", "take a cat back"),
-    ), "test_your_hand_as_the_wiki_tells_it"),
+    ), "test_nobody_is_ever_down_to_one_cat"),
     ("heads", "Heads of the house", (
         "Every deck has a cat at the head of the house. It is never played, and its rule holds for the whole match.",
     ), (
@@ -198,7 +198,7 @@ MANUAL = (
         ("With Sir Reginald Loafington, where does my cat lie when it loses?", "In your sunbeam, when that is what you fought for. The winner's cat lies in theirs."),
         ("What is the sign beside the cat on my shelf?", "The rule of the cat at the head of your house. It holds for the whole match.",
          "box with a big eye under my cat top right", "the cat on the shelf", "the box with signs", "the cat at the top"),
-    ), "test_heads_as_the_wiki_tells_it"),
+    ), "test_every_head_does_what_its_words_say"),
     ("signs", "The signs", (
         "A row of signs under a cat says what it does, from left to right: first when or where, then what. Point at them, or rest a finger on them, to read it in words.",
         "When: {{rosette}}it wins, {{torn}}it loses, {{arrow}}it leads, {{nap}}it lies down, {{behind}}your house has fewer points than theirs.",
@@ -222,7 +222,7 @@ MANUAL = (
         ("Why does a cat of theirs show other signs than mine?", "Its words are told to you. Your Landlord counts the cats on their couch, and theirs counts the cats on yours."),
         ("What is the window?", "Their house: their couch, their sunbeam and their bowl. Behind the hedge sit the cats of their hand.",
          "what is the window", "the hedge", "the ears behind the hedge", "where are their cats"),
-    ), "test_the_signs_as_the_wiki_tells_it"),
+    ), "test_the_page_shows_the_numbers_the_decks_and_the_signs_there_are"),
 )
 
 _ROUND, _PLACES, _BOWL, _BREEDS, _POWERS, _HAND, _HEADS, _SIGNS = (_RULES + section[4] for section in MANUAL)

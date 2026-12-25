@@ -36,7 +36,7 @@ export const across = (hall: Hall, who: Who, d: number): number => hall.mid + (w
 
 /** So far from the edge of the hall every number stays (a phone's right edge cut two of them; critic-13b, 2026-12-24). In a crowd, whose
  * numbers are small, less: it needs the floor. */
-export const EDGE = 8;
+const EDGE = 8;
 
 /** Where a workshop's number stands. */
 export const coreAt = (hall: Hall, who: Who) =>
