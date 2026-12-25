@@ -510,3 +510,6 @@
 - 02:02 My own count on link 92 is stopped after five runs: the players' lead plays the same forty and is ahead (strongest 4 of the first 20). Two counts of one thing are one too many.
 - 02:02 Two picture tests are red and were before (skin.test.ts: a part of Homesick Eel over its eye; The Long One and the card Siphonophore wear one body, they are one animal). They measure a look and go out with the cleaning.
 - 02:04 The page's suite on link 93: 1099 passed. Worker the worker sent home (~/RELEASE); its measuring files are in ~/results/w1-files, all its commits are here.
+- 02:21 The players' forty of the strongest on b946005ba7: 14 won (35 of 100), 9 lost in Act 2, 17 in Act 3. A little above the aim; the size stays till the forty by habit are in (addendum 312).
+- 02:21 They Can Smell It was the one hunt still nearly free (16 of 22 meetings cost 5 or less). The Rattails stir up one food more a turn and strike no harder: 15.1 health to 20.2 with six decks at the start of Act 3, no fight free any more. More food AND harder strikes cost 33 and lost one of 18: too much. Regular keeps its price (14.0 before; strikes 1 less there).
+- 02:30 The mended beginner on b946005ba7 (Hard, 40 first runs): 6 lost in Act 1, 31 in Act 2, 2 in Act 3, 1 won. The aim for a newcomer's first run is met; Act 1 is left alone from here. By habit 3 of 20.
