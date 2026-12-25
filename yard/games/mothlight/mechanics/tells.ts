@@ -1,0 +1,83 @@
+// What the page says at a sign, in words: of a fight, read out of the view of the lantern alone, and of the chart. The page has
+// them where the sign is pointed at (client/fight.tsx, lantern.tsx, boat.tsx, road/), and whoever reads the game as text is told
+// the same ones, for text has nothing to point at (the owner, BRIEF 5.174, 2026-12-25: balance is judged by players who are told
+// what the page tells).
+
+import { buttons } from "../content/economy.ts";
+import type { Sum } from "./road.ts";
+import type { WickView } from "./wick.ts";
+import { darkShort, flameOf } from "./wick.ts";
+
+// ---- in a fight --------------------------------------------------------------------------------------------------
+
+const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** One thing the plays have left waiting: its words, and its signs. `whom`: to whom it comes if the turn ends as it stands, which the page draws at the foe. */
+export type Waits = { readonly line: string; readonly sums: readonly Sum[]; readonly whom?: string };
+
+/** What the plays of this turn have left standing, beside what waits for the next. */
+export function standing(w: WickView | null): readonly Waits[] {
+  if (w === null) return [];
+  const sign = (of: Sum[0], n: number): Sum => (n > 1 ? [of, `\u00d7${n}`] : [of]);
+  const { twice, third, wave, lured, misses, missing, raft, called } = w, missed = Object.entries(missing);
+  const all: readonly (Waits | false)[] = [
+    twice > 0 && { line: twice === 1 ? "Your next card happens twice" : `Your next ${twice} cards happen twice`, sums: [["hand", `${twice}`], ["twice", "\u00d72"]] },
+    third > 0 && { line: `${third === 1 ? "The next card" : third === 2 ? "The second card from now" : "The third card from now"} happens twice`, sums: [["hand", ["1st", "2nd", "3rd"][third - 1]!], ["twice", "\u00d72"]] },
+    wave > 0 && { line: `Foes take ${wave === 1 ? "" : wave === 2 ? "twice " : `${wave} times `}what your Block stops`, sums: [["guard"], sign("foe", wave)] },
+    lured !== null && { line: "Foes hit whoever has the most Flame, you or one of them", sums: [["hit"], ["flame"]], whom: `that is ${lured === "you" ? "you" : called[lured]!}` },
+    misses > 0 && { line: misses === 1 ? "The next hit on you misses" : `The next ${misses} hits on you miss`, sums: [["hit"], ["dark", `\u00d7${misses}`]], ...(missed.length === 0 ? {} : { whom: missed.map(([uid, n]) => `${called[Number(uid)]!} misses ${times(n)}`).join(" and ") }) },
+    raft > 0 && { line: raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${raft} turns`, sums: [sign("later", raft), ["guard"]] },
+  ];
+  return all.filter((x) => x !== false);
+}
+
+/** The cards that come next, where it is known. */
+export const drawsNext = ([first, ...then]: readonly string[]): string => `You draw ${[`${first} next`, ...then].join(", then ")}.`;
+
+type Won = NonNullable<WickView["won"]>;
+/** Whether a win leaves the lantern lit. */
+export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
+/** What a win does to the lantern. */
+export function leaves(won: Won): string {
+  if (won.last === "given") return `the beacon is lit, and you gain ${won.gave} max health`;
+  if (keeps(won)) return `your lantern ${won.lit === 1 ? "is lit" : "stays lit"}`;
+  return `your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}`;
+}
+
+/** What the sign over End turn says of a win, on exactly 1 energy and on what you have now: what it does, the Flame it gives the next fight, and what keeping the lantern lit costs. */
+function wins({ won, one }: WickView): readonly string[] {
+  if (won === null || one === null) return [];
+  const all = (w: Won): string => [leaves(w), ...(keeps(w) && w.last !== "given" ? [`the next fight starts with ${flameOf(w.lit)} Flame`] : []), ...(w.pays > 0 ? [`you pay ${buttons(w.pays)}`] : [])].join(", and ");
+  const [ifOne, asNow] = [all(one), all(won)];
+  return [ifOne === asNow ? `Win with exactly 1 energy left, or with what you have now: ${ifOne}.` : `Win with exactly 1 energy left: ${ifOne}. Win with what you have now: ${asNow}.`];
+}
+
+/** The fight in lines, for whoever reads it as text. */
+export const fightLines = (w: WickView): string[] => [
+  ...standing(w).map(({ line, whom }) => `Now: ${line}.${whom === undefined ? "" : ` As it stands, ${whom}.`}`),
+  ...(w.top.length === 0 ? [] : [drawsNext(w.top)]),
+  ...wins(w),
+];
+
+// ---- on the chart ------------------------------------------------------------------------------------------------
+
+/** What the page has where a sign stands: its name, its words and its signs. */
+export type Said = { readonly title: string; readonly line: string; readonly sums: readonly Sum[] };
+/** What a stop of dark water that is not seen yet may hold. */
+export const UNSEEN = "a choice, or an ambush";
+/** Of a fight the lantern has not shown. */
+export const WHO_WAITS = "A lit lantern shows who waits.";
+export const NO_REST = "You cannot rest", UNHURT = "You are not hurt";
+/** What a rest in a cove does. `rest`: null where a relic keeps you from it. */
+export const restSaid = ({ rest, heals, hp, most }: { readonly rest: string | null; readonly heals: number; readonly hp: number; readonly most: number }): string =>
+  heals === 0 ? UNHURT : rest === null ? NO_REST : `Heal ${heals}, to ${hp + heals} of ${most}`;
+
+/** What the dark costs from Act 2 on. */
+export const costs = (short: boolean): readonly Sum[] => [["foe"], ["flame"], ...(short ? [["draw", "\u22121"] as const] : [])];
+/** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
+export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: { readonly reach: number; readonly never: boolean; readonly short: boolean }; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): Said | null {
+  if (lit > 0) return !dark ? null : { title: "Your lantern", line: all ? "It shows all the water to the beacon." : `It shows the next ${reach} rows.`, sums: [["lantern"], all ? ["beacon"] : ["ahead", `${reach}`]] };
+  if (never) return null;
+  const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
+  return act > 1 ? { title: "Your lantern is out", line: `${darkShort(short)}. ${lights}`, sums: [["dark"], ...costs(short)] } : dark ? { title: "Your lantern is out", line: lights, sums: [["dark"]] } : null;
+}

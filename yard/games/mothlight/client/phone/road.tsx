@@ -24,7 +24,8 @@ import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offe
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { BED, bedShown, restSaid, useCove } from "../road/cove.tsx";
+import { BED, bedShown, useCove } from "../road/cove.tsx";
+import { restSaid } from "../../mechanics/tells.ts";
 import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";

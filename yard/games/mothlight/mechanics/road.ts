@@ -20,7 +20,8 @@ import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
 import { firstBlows, healthToCome, roomOn } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
-import { flameOf, heldRule, litByRest } from "./wick.ts";
+import { flameOf, heldRule, litByRest, shortHand } from "./wick.ts";
+import { WHO_WAITS, lightSaid, restSaid } from "./tells.ts";
 
 const PLANS: Readonly<Record<Plan, readonly CardDef[]>> = { glow: glowCards, guard: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards };
 
@@ -528,7 +529,31 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 /** What the lantern has shown by now, kept before its light changes. */
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
-export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen === "fence" ? sale(r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
+/** What the lantern does for the way ahead: how many rows it shows now; whether a relic keeps it from ever staying lit; and whether, dark, it takes a card of the next first hand. */
+export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; readonly short: boolean } {
+  const boss = run.map !== undefined && stopAt(run.map)?.kind === LAST_STOP;
+  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
+}
+
+/** The stops that can still be come to. */
+function stopsAhead(map: MapState): readonly MapStop[] {
+  const on = new Set(stopAt(map)?.to ?? rowOf(map, 0).map((s) => s.id));
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row)) if (on.has(s.id)) for (const to of s.to) on.add(to);
+  return map.stops.filter((s) => on.has(s.id));
+}
+/** What the chart's page has beside the stops, for whoever reads the map as text: what a rest heals in this cove, what the lantern shows and what its dark costs, and what would show who waits. */
+function owes(game: Game, run: RunState, r: Json | null): string[] {
+  const { map } = run;
+  if (map === undefined) return [];
+  const ahead = stopsAhead(map), here = choosingAt(game, run), light = lightSaid({ lit: litIn(r), act: run.act, road: lightOf(game, run, r), dark: ahead.some((s) => s.kind === "dark" || s.kind === "ambush"), all: lightRow(run, r) >= map.stops.at(-1)!.row - 1 });
+  return [
+    ...(here === null ? [] : [`Rest: ${restSaid({ rest: here.includes("rest") ? "rest" : null, heals: restHealOf(game, run), hp: run.hp, most: run.maxHp })}.`]),
+    ...(light === null ? [] : [`${light.title}: ${light.line}`]),
+    ...(ahead.some((s) => (s.kind === "fight" || s.kind === "hard") && waitingAt(game, run, r, s) === null) ? [`Fight: ${WHO_WAITS}`] : []),
+  ];
+}
+
+export const hub: HubActs<Lantern> = { owes, menu: (game, run, r, at) => (at?.screen === "fence" ? sale(r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 

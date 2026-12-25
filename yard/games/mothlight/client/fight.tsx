@@ -31,6 +31,8 @@ import { Boat } from "./boat.tsx";
 import { LightString } from "./string.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
+import type { Waits } from "../mechanics/tells.ts";
+import { standing } from "../mechanics/tells.ts";
 import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Lured, luredBy } from "./lured.tsx";
 import { Burnt } from "./burnt.tsx";
@@ -80,25 +82,10 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
-/** One thing the plays have left waiting: its words, and its signs. */
-type Waits = { readonly line: string; readonly sums: readonly Sum[]; readonly now?: true };
-/** What the plays of this turn have left standing, beside what waits for the next. */
-function standing(w: WickView | null): Waits[] {
-  const out: Waits[] = [], says = (line: string, ...sums: readonly Sum[]) => out.push({ line, sums, now: true });
-  const sign = (of: Sum[0], n: number): Sum => (n > 1 ? [of, `\u00d7${n}`] : [of]);
-  if (w === null) return out;
-  if (w.twice > 0) says(w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`, ["hand", `${w.twice}`], ["twice", "\u00d72"]);
-  if (w.third > 0) says(`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`, ["hand", ["1st", "2nd", "3rd"][w.third - 1]!], ["twice", "\u00d72"]);
-  if (w.wave > 0) says(`Foes take ${w.wave === 1 ? "" : w.wave === 2 ? "twice " : `${w.wave} times `}what your Block stops`, ["guard"], sign("foe", w.wave));
-  if (w.lured !== null) says("Foes hit whoever has the most Flame, you or one of them", ["hit"], ["flame"]);
-  if (w.misses > 0) says(w.misses === 1 ? "The next hit on you misses" : `The next ${w.misses} hits on you miss`, ["hit"], ["dark", `\u00d7${w.misses}`]);
-  if (w.raft > 0) says(w.raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${w.raft} turns`, sign("later", w.raft), ["guard"]);
-  return out;
-}
 export const waitsNow = (w: WickView | null): string[] => standing(w).map((x) => x.line);
 const MARK_SIGN: Readonly<Record<string, Sum[0]>> = { guard: "guard", grit: "flame", bleeding: "bleeding", energy: "energy", draw: "draw", hit: "hit" };
 /** A line of what comes with the next turn, by the numbers of its own words; one with none is only a thing to come. */
-function comesSaid(line: string): Waits {
+function comesSaid(line: string): Pick<Waits, "line" | "sums"> {
   const does = line.replace(/^Next turn[:,] /, ""), down = /^you go down to (\d+) energy/.exec(does)?.[1];
   if (down !== undefined) return { line, sums: [["later"], ["energy", down]] };
   return { line, sums: [["later"], ...numbersOf(does.replace(/^./, (c) => c.toUpperCase()).replace(/\.?$/, ".")).flatMap(({ glyph, n }): Sum[] => (MARK_SIGN[glyph] === undefined ? [] : [[MARK_SIGN[glyph]!, glyph === "hit" ? n : `+${n}`]]))] };
@@ -108,12 +95,12 @@ function comesSaid(line: string): Waits {
 const PLATES = 4;
 /** What the plays have left waiting, over the button. "1 Now" stood alone at the right, and nobody knew of what (a stranger, 2026-12-23): each says by its signs what it is. */
 function Reminders({ enc }: { readonly enc: EncounterView }) {
-  const all = [...standing(wickOf(enc)), ...enc.nextTurn.map(comesSaid)], shown = all.slice(0, all.length > PLATES ? PLATES - 1 : PLATES), more = all.slice(shown.length);
+  const now = standing(wickOf(enc)), all = [...now, ...enc.nextTurn.map(comesSaid)], shown = all.slice(0, all.length > PLATES ? PLATES - 1 : PLATES), more = all.slice(shown.length);
   if (all.length === 0) return null;
   const whole = (line: string): string => line.replace(/\.?$/, ".");
   return (
     <div data-region="to-come" className="tokens" style={{ justifyContent: "flex-end" }}>
-      {shown.map((x, i) => <Token key={i} said={{ title: x.now ? "Now" : "Next turn", line: whole(x.line.replace(/^Next turn[:,] ./, (c) => c.at(-1)!.toUpperCase())), sums: x.sums }} size={19} lit={x.now === true} />)}
+      {shown.map((x, i) => <Token key={i} said={{ title: i < now.length ? "Now" : "Next turn", line: whole(x.line.replace(/^Next turn[:,] ./, (c) => c.at(-1)!.toUpperCase())), sums: x.sums }} size={19} lit={i < now.length} />)}
       {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `+${more.length}`]] }} size={19} />}
     </div>
   );

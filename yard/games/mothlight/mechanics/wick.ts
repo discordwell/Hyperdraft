@@ -5,7 +5,7 @@ import type {
   CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RelicId, RunState, StatusId, Subject, UnitRef,
 } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
+  LAST_STOP, addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, kindSaid, mechState,
   loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -20,6 +20,7 @@ import { CARRIED, FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays,
 import type { Road, Waiting } from "./road.ts";
 import { canAimAt } from "./foes.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
+import { fightLines } from "./tells.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for the first light,
@@ -73,6 +74,8 @@ export type WickView = {
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
   readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; } | null;
+  /** The same of a win on exactly 1. */
+  readonly one: WickView["won"];
   /** Whom the foes' blows would land on, until your next turn: a foe, "you", or null where nothing turns them. */
   readonly lured: EnemyUid | "you" | null;
   /** The cards of the hand that are for one foe and, played now, would go to every foe. */
@@ -80,6 +83,10 @@ export type WickView = {
   /** The next hits on you that miss; and how many of each foe's do as the turn ends now, by its uid. */
   readonly misses: number;
   readonly missing: Readonly<Record<number, number>>;
+  /** The foes' names for whoever reads the fight as text: of two alike each with its number, as they stand there. */
+  readonly called: Readonly<Record<number, string>>;
+  /** The cards on top of the draw pile that are known, the next one first. */
+  readonly top: readonly string[];
   /** Your next turn goes down to 1 energy (Owe the Ferryman). */
   readonly owes: boolean;
 };
@@ -559,6 +566,11 @@ function missing(es: EncSim, s: Fight): Readonly<Record<number, number>> {
   return sum;
 }
 
+function called(es: EncSim): Readonly<Record<number, string>> {
+  const named = es.enc.enemies.map((e) => ({ uid: e.uid, name: enemyDef(es.game.content, e.enemy).name }));
+  return Object.fromEntries(named.map(({ uid, name }) => [uid, named.some((x) => x.uid !== uid && x.name === name) ? `${name} ${uid}` : name]));
+}
+
 /** Between two fights: whether there is none to come. */
 const isOver = (game: Game, run: RunState): boolean => run.hp <= 0 || (run.act === game.content.acts.at(-1)!.act && run.map?.stops.find((s) => s.id === run.map!.at)?.kind === LAST_STOP);
 /** Whether this is the last fight of all, after which no lantern counts. */
@@ -695,10 +707,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     }
     return leftStanding(es, s.raft > 0, holds(es, "boats") || everyCardBurns(es.game)) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0) + (1 + 2 * es.run.act) * Math.min(4, s.misses?.length ?? 0);
   },
+  narrate: (view) => fightLines(view as unknown as WickView),
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
-    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
+    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), one: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, 1), called: called(es), top: es.enc.piles.window.map((uid) => kindSaid(es.game, es.run.deck[uid]!.card, es.run.deck[uid]!.tier)), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
     dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
