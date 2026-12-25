@@ -2,7 +2,7 @@
 // words (words.ts), the registry of what cards do (effects.ts) and the screens all say them from here.
 
 import { andList } from "../../../../packages/core/src/index.ts";
-import type { GodTrick, Kind, Symbols } from "../types.ts";
+import type { FoeParts, GodTrick, Kind, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
 
 /** "The third trick", "the second bell": by its number, from 1. */
@@ -59,3 +59,11 @@ export const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 /** A card's words where she holds the Best Trick Medal: it changes what these mean. */
 export const medalSaid = (words: string): string => words.replaceAll("the trick before it", "the biggest trick in the line").replaceAll("the last trick in your line", "the biggest trick in your line");
+
+// What the Receiver asks for (tolls.ts), in words. They stand here since spots4.ts writes its sentences with them as it loads, and tolls.ts
+// asks half the rules: a ring that closed on 2026-12-25, and the wiki could not be built.
+export type Terms = NonNullable<FoeParts["hard"]["tolls"]>;
+/** So much of a hit of its in words: "its hit", "half its hit". */
+export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
+/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
+export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;

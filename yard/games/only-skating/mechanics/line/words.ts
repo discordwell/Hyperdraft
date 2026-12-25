@@ -33,11 +33,10 @@ import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, plainCounts, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
-import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords } from "./say.ts";
+import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords, tollsSaid } from "./say.ts";
 import type { Often } from "./stale.ts";
 import { oftenOps, shareNext, stepsSaid, wornFx } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { tollsSaid } from "./tolls.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
 
@@ -241,7 +240,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
-    { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.golden_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
+    { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.golden_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}. A trick that stayed from a landing doesn't count.` },
     {
       id: "line.stale",
       text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for all it does: its points, its symbols, its Block, the cards it draws and the energy it gives. Halves round up. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,

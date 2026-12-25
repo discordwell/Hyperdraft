@@ -9,17 +9,16 @@
 
 import type { Acts, EncSim } from "../../../../packages/core/src/index.ts";
 import { emitMech, hesitate } from "../../../../packages/core/src/index.ts";
-import type { FoeParts, LineState, Toll, TollPrice, TollView, Wants } from "../types.ts";
+import type { LineState, Toll, TollPrice, TollView, Wants } from "../types.ts";
 import { LINE, TOLLS } from "../types.ts";
 import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { loseHealth } from "./effects.ts";
 import { bailsAt } from "./fit.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { atHer, itsHit, itsParts } from "./park.ts";
-import { numberWord, shareWord } from "./say.ts";
+import { type Terms, numberWord, ofHit, shareWord } from "./say.ts";
 import { tricksOf } from "./spot-verbs.ts";
 
-type Terms = NonNullable<FoeParts["hard"]["tolls"]>;
 const PAYLOAD = "give:";
 const tollIn = (payload: string): Toll | null => TOLLS.find((t) => payload === `${PAYLOAD}${t}`) ?? null;
 
@@ -50,8 +49,6 @@ function prices(es: EncSim, s: LineState, tricks: number, hp: number, maxHp = es
 
 /** A price that is all she has, where Bail Money pays. */
 const bailWords = (up: number): string => `That takes all your health: Bail Money pays all your coin, and you stand up at ${up}.`;
-/** So much of a hit of its in words: "its hit", "half its hit". */
-export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
 const first = (says: string): string => says.replace(/^./, (c) => c.toUpperCase());
 /** Each of the four in a sentence or two, for `n` tricks, so much health, such a hit. */
 const SAYS: Readonly<Record<Toll, (t: Terms, n: number) => string>> = {
@@ -69,8 +66,6 @@ const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => str
   share: (t, _, hp) => `${first(shareWord(1 / t.share))} of the health you have then, and you have ${hp}.`,
   hit: (t) => `${first(ofHit(t, "its next hit"))}, and then it makes no move that turn. Its hits grow each turn.`,
 };
-/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
-export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;
 /** Its name on the slip she presses. */
 export const TOLL_NAME: Readonly<Record<Toll, string>> = { flat: "A fixed price", tricks: "By the trick", share: "A share of you", hit: "Its own hit" };
 

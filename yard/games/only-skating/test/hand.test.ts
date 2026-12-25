@@ -23,3 +23,16 @@ it("a golden hand comes for the longest line of the run, of five tricks at the l
   s = nextFight(game, wonHere(s), fight(PLAIN));
   expect([lands(tricks + 1), lands(tricks + 2)]).toEqual([none, hand]);
 });
+
+// Regression (somebody new, 2026-12-25): Bolts had kept a trick, the line was the longest there had been, and no coin came with nothing said of it.
+// Counted, what stays would pay for every turn of staying (Run It Back).
+it("a trick that stayed from a landing is none of the next one's: the line says so where that is why no hand comes", () => {
+  const { tricks } = lineTuning(game).hand, grinds = (n: number) => Array.from({ length: n }, () => [3, "grind"] as const);
+  const whole = edit(game, fightOf(game, fight("a1-new-boots"), STARTER, { parts: ["bolts"] }), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 9000 })));
+  const lands = (s: GameState) => endTurn(game, s, `land:${standing(s)[0]!.uid}`), next = lands(tricksFor(whole, grinds(tricks))).state, [stays] = lineIn(game, next).cards;
+  const comes = [tricks - 1, tricks, tricks + 1].map((n) => {
+    const s = edit(game, tricksFor(next, grinds(n + 1)), (es) => { const line = lineIn(game, es.state); line.cards = [stays!, ...line.cards.filter((c) => c.uid !== stays!.uid).slice(0, n)]; });
+    return [lineIn(game, s).cards.length, viewOf(s).stayed, mechEvents(lands(s).events).some((e) => e.ev === "hand")];
+  });
+  expect(comes).toEqual([[tricks, 0, false], [tricks + 1, 1, false], [tricks + 2, 0, true]]);
+});
