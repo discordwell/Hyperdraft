@@ -18,7 +18,7 @@ import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Plus } from "../shared/ui/card/Name.tsx";
-import { cardName, cardWords, plusOf } from "../shared/ui/card/words.ts";
+import { cardName, cardWords, costOn, plusOf } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import { dragOf, drawnRect, startPress } from "./drag.ts";
@@ -68,7 +68,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
       style={{ ...(canSpend ? { cursor: "grab", touchAction: "none" } : {}), position: "relative", display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? 13 : 4 * u}px 0 ${phone ? 2 : 4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : drag.holds(uid as CardUid) ? 0.35 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
-        {f?.cost ?? "✕"}
+        {(f === null ? null : costOn(f, 12))?.text ?? "✕"}
       </span>
       <Symbols symbols={f?.symbols ?? []} size={Math.max(12, 16 * u)} {...(phone ? { gap: 1 } : {})} />
       {canSpend && !spends && (

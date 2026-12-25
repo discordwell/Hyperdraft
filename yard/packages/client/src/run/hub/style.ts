@@ -386,6 +386,10 @@ export const HUB_CSS = `
 /* How hard the run is and who tells it, over his line. */
 .prologue .hook-run { margin: 0 0 10px; color: var(--spot); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 [data-form="desk"] .prologue .hook-run { margin: 0 0 26px 120px; font-size: ${asText(44)}; }
+.prologue .hook-run:has(.hook-teller) { display: flex; align-items: center; gap: 14px; }
+.prologue .hook-teller { flex: none; width: 50px; height: 50px; margin-inline: 7px; box-sizing: border-box; padding: 3px; rotate: -4deg; background: var(--slip); overflow: hidden; }
+[data-form="desk"] .prologue .hook-run:has(.hook-teller) { margin-left: 0; gap: 24px; }
+[data-form="desk"] .prologue .hook-teller { width: 80px; height: 80px; margin-inline: 8px; padding: 4px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }

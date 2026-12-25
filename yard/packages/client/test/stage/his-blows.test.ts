@@ -154,6 +154,32 @@ describe("his own blows", () => {
     expect(times).toBeGreaterThan(0);
   });
 
+  // Regression (2026-12-25): both bosses of a run sank to what they bled, and he stood 400 px off and did not stir.
+  it("are what a boss sinks to as well: he has gone up to him, and strikes", () => {
+    const m = fight("the_mayors_special", {}, (enc) => {
+      enc.enemies.splice(1);
+      const boss = enc.enemies[0]!;
+      boss.hp = 2;
+      boss.statuses.bleeding = 6;
+    });
+    const boss = m.store.getSnapshot().view!.encounter!.enemies[0]!.uid;
+    const from = m.cues.length;
+    const sinks = () => m.cues.slice(from).some(({ d: { cue } }) => cue.t === "event" && cue.event.e === "hp" && cue.event.cause === "bleeding" && cue.event.after <= 0);
+    // He bleeds as he acts, and he sits the first turn out.
+    for (let turn = 0; turn < 3 && !sinks(); turn++) {
+      m.settle();
+      m.run(600);
+      endTurnEmpty(m);
+      for (let i = 0; i < 1200 && !sinks() && m.store.getSnapshot().busy; i++) m.run(16);
+    }
+    expect(sinks()).toBe(true);
+    const v = m.driver()!.director.rigs.get(boss)!;
+    const a = m.look("augie", m.now())!;
+    expect(v.took?.by).toBe("augie");
+    expect(["boot", "other"]).toContain(a.pose);
+    expect(Math.abs(m.look(boss, m.now())!.x - a.x)).toBeLessThan(0.7 * v.height);
+  });
+
   // Regression (2026-12-25): the Duchess goes for whoever comes in, and struck them at the picture's edge, black shapes yet on
   // their way, with their number on his own chest.
   it("wait for whoever comes in until he stands in his place and in his light", () => {
