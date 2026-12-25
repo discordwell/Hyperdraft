@@ -1117,12 +1117,12 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
 /** The same in a room one hand long: that the room is then over, what the door does, what he takes home and who still hits (as asked, 2026-12-24). */
 function roomEndLine(o: EndOffer, held: DoorTrophies, noHold: string | null): string {
   const { walks, pays } = o.oneHand!;
-  const door = walks ? "Nobody is awake, and nothing is in your cage." : o.does === "shut" ? `${o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
+  const door = walks ? `Nobody is awake and your cage is empty${walksFree(o) ? ", so walking on costs nothing" : ""}.` : o.does === "shut" ? `${o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
   return [
     "You get one hand here, so this ends the room.",
     door,
     ...(pays.length === 0 ? [] : [`You take home ${nameList(pays.map(takesHome))}.`]),
-    walksFree(o) ? "Walking on costs nothing." : o.hits.total === 0 && !o.hits.unknown ? "" : hitsSaid(o, o.does === "none" ? "They" : thenWho(o)),
+    walksFree(o) || (o.hits.total === 0 && !o.hits.unknown) ? "" : hitsSaid(o, o.does === "none" ? "They" : thenWho(o)),
     ...dareSaid(o.dare),
     o.payload === "press" && noHold !== null ? noHold : "",
   ].filter((x) => x !== "").join(" ");

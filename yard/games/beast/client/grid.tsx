@@ -186,7 +186,7 @@ export function unknownSays(g: Game = game): string {
   const least = Math.min(...sizes.map((s) => s.least));
   const most = Math.max(...sizes.map((s) => s.most));
   const many = least === most ? word(least) : `${word(least)} or ${word(most)}`;
-  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it. From the room before it you see which it is`;
+  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it, and from the room before it you see which it is`;
 }
 
 /**
