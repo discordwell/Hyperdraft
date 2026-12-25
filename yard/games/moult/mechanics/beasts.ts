@@ -12,7 +12,7 @@ import { GRUB, GRUB_BITES, HASP, HASP_DEEDS, carriedIn, measureIn, owedIn, taken
 import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
-import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
+import { LOY, LOY_DEEDS, MORE_HITS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
 import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
@@ -265,14 +265,15 @@ function shown(es: EncSim, s: S): void {
  * the strongest win more for it (2026-12-25). Up to there company is what the act asks (`DEEP`).
  * Loy hits as often again and once more, `loy` more at the most. With once more for every blow the strongest player's decks lost to them 11 times in 75
  * and half of all its runs were won; with this they lose 26 times in 75 (2026-12-25). The last fight is where that player is to be stopped: whoever
- * goes by habit seldom gets there.
+ * goes by habit seldom gets there. Loy comes to it one hit a turn: with all of them on turn 1, 85 to 100 damage against 10 to 15 Shell, each of the first
+ * runs that got to him was over by its third turn (8 of 8, 2026-12-25).
  */
-export const HITS_MORE = { act: 3, from: [10, 13], loy: 4 } as const;
+export const HITS_MORE = { act: 3, from: [10, 13], loy: MORE_HITS } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
 function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {
   if (es.run.difficulty !== "hard" || es.run.act < HITS_MORE.act || flags.length > 0 || move === REACHES_ONCE) return 0;
-  if (enemyDef(es.game.content, e.enemy).role === "boss") return Math.min(times + 1, HITS_MORE.loy);
+  if (enemyDef(es.game.content, e.enemy).role === "boss") return Math.min(times + 1, HITS_MORE.loy, es.enc.turn - 1);
   return HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length;
 }
 /** What one hit of this move comes to by the beast's own rules, before statuses. */

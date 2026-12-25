@@ -451,11 +451,13 @@ export const PROOFS: Proofs = {
     expect([won, beaten[0], beaten[1]! > 28 && beaten[1]! < eco.maxHp]).toEqual([[eco.healAfterCase.regular, 0], eco.maxHp, true]);
     expect(Object.values(enemies).filter((e) => e.role === "regular" && e.acts.length > 0 && e.hp > 1 && (e.hardBaseHp ?? e.hp) <= e.hp && e.hp !== 400).map((e) => e.id)).toEqual([]);
     expect(both.map((hard) => deck(run(hard ? "hard" : "regular")).includes("grit_in"))).toEqual([false, true]);
-    // Once more from one stop of the third act on, and twice more from another, and Loy more than that; not before, and not in the second.
+    // Once more from one stop of the third act on, and twice more from another, and Loy once more each turn; not before, and not in the second.
     const hits = (room: string, stop?: number): number => sum(page(fight(room, "", stop === undefined ? {} : { hard: true, stop })).enemies[0]!.intent!.parts.map((x) => (x.part === "hit" ? x.hits : 0))), [once, twice] = HITS_MORE.from;
     expect([undefined, once - 1, once, twice - 1, twice].map((stop) => hits("a3_seam", stop))).toEqual([1, 1, 2, 2, 3]);
-    expect([hits("a2_men", twice) - hits("a2_men"), hits("a3_loy_you", 15) - hits("a3_loy_you")]).toEqual([0, HITS_MORE.loy - 1]);
-    const slips = fight("a3_loy_you", "", { hard: true, stop: 15, hp: 9000 }), [blow] = page(slips).enemies[0]!.intent!.parts;
+    expect(hits("a2_men", twice) - hits("a2_men")).toBe(0);
+    const byTurn = both.map((hard) => { let s = fight("a3_loy", "", { hard, hp: 9000 }); return Array.from({ length: 6 }, () => { const parts = page(s).enemies[0]!.intent!.parts.map((x) => (x.part === "hit" && x.flags === undefined ? x.hits : 0)); s = end(s); return sum(parts); }); }), more = byTurn[1]!.map((n, i) => n - byTurn[0]![i]!);
+    expect([more.slice(0, HITS_MORE.loy + 1).every((n, turn) => n === 0 || n === turn), Math.max(...more)], `${JSON.stringify(byTurn)}`).toEqual([true, HITS_MORE.loy]);
+    const slips = end(end(fight("a3_loy_you", "", { hard: true, stop: 15, hp: 9000 }))), [blow] = page(slips).enemies[0]!.intent!.parts;
     her(slips).slip = 9;
     expect(costs(slips)).toBe(FINDS.hard * (blow?.part === "hit" ? blow.perHit : 0));
     expect(await Promise.all(both.map(async (hard) => depths(await onPage(opens("a1_trapjaw", FULL, { hard })), "endTurn")))).toEqual([[1], [0]]);

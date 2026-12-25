@@ -21,6 +21,8 @@ const bossesOf = (content: Content, act: 1 | 2): readonly string[] => Object.val
 /** The shells of an act's bosses that he has: a boss `x` whose shell he can wear is a beast `loy_x` too (content/foes/act3.ts). */
 export const shellsOf = (content: Content, act: 1 | 2): readonly string[] => bossesOf(content, act).map((id) => `loy_${id}`).filter((id) => id in content.enemies);
 export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy", YOU = "loy_you", SQUIRE = "loy_squire", DRESSED = "loy_dressed";
+/** How many hits more than on Regular Loy comes to on Hard, one a turn (../beasts.ts `HITS_MORE`). */
+export const MORE_HITS = 4;
 /** The card by which she hands Loy her Shell. */
 export const OFFER = "offer";
 /** The ways the last fight goes, by their cases: a run draws one of them (content/index.ts). */
@@ -42,8 +44,8 @@ export type LoyRule =
   | { readonly is: "offers"; readonly times: number; readonly on: number }
   /** Half of what she handed over comes on top of each of this move's two blows. */
   | { readonly is: "dressed"; readonly all: string }
-  /** One long health, that goes by thirds, one a turn, and out of which there comes only the man. */
-  | { readonly is: "steps" }
+  /** One long health, that goes by so many `parts`, one a turn, and out of which there comes only the man. */
+  | { readonly is: "steps"; readonly parts: number }
   | { readonly is: "sits" };
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
@@ -57,8 +59,8 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
   return boss === undefined ? [pick(a.es, "loy", has)] : has.filter((id) => id === `loy_${boss}`);
 }
 
-/** Where her hits of one turn stop, for one long health: at the next of its thirds, or nowhere in the last. */
-const stepBelow = (a: At): number => [2, 1].map((k) => Math.ceil((a.e.maxHp * k) / 3)).find((n) => n < a.e.hp) ?? 0;
+/** Where her hits of one turn stop, for one long health: at the next of its parts, or nowhere in the last. */
+const stepBelow = (a: At, parts: number): number => Array.from({ length: parts - 1 }, (_, i) => Math.ceil((a.e.maxHp * (parts - 1 - i)) / parts)).find((n) => n < a.e.hp) ?? 0;
 /** What a Shell handed over costs her in health on turn five, for the players that measure the game. */
 const HANDED = 0.5;
 /**
@@ -278,7 +280,7 @@ export const LOY: Table<LoyRule> = {
   knows: {
     words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => `On Hard that is Loy's first ${FINDS.hard} hits each turn. You can still shut Loy in a shell, feed Loy, turn the blow or put it off.` },
     over: (a) => findsOf(a.es) > FINDS.regular,
-    marks: (a) => ((n) => (n > FINDS.regular ? [{ id: "knows", name: "Knows you", n, says: `Loy's first ${n} hits each turn cannot miss, and no limb or old shell takes them for you.` }] : []))(findsOf(a.es)),
+    marks: (a) => ((n) => (n > FINDS.regular ? [{ id: "knows", name: "Knows you", n, says: `Loy's first ${n} hits each turn cannot miss, and no limb or old shell takes them for you.${a.es.enc.turn <= MORE_HITS ? " Loy hits once more each turn at first." : ""}` }] : []))(findsOf(a.es)),
   },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
@@ -330,7 +332,7 @@ export const LOY: Table<LoyRule> = {
   dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + Math.ceil(a.mine.n / 2) : n) },
   steps: {
     words: null,
-    turn: (a) => void (a.mine.stop = stepBelow(a)),
+    turn: (a, r) => void (a.mine.stop = stepBelow(a, r.parts)),
     floor: (a) => a.mine.stop || null,
     marks: (a) => (a.mine.stop ? [{ id: "keeps", name: "Not below", n: a.mine.stop, says: `No hit takes Loy below ${a.mine.stop} this turn.` }] : []),
     gone: (a, _r, was) => void (was.was.hp <= 0 && undone(a, was)),

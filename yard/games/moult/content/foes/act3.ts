@@ -269,24 +269,26 @@ export const beasts3: EnemyDef[] = [
     rules: [{ is: "runs" }, { is: "knows", but: ["tumbles", "tumbles_king"] }, ...thing()],
   }),
   // Card for card: the same shell, and Loy in it from the start.
+  // 1500 health here and 2400 for the squire, in thirds, until 2026-12-25: a deck of a first run does some 100 damage a turn by then, and on Regular 20 of the 28
+  // that got to Loy were beaten there. The best decks went through a third a turn, so there are four parts now.
   beast("loy_you", "Loy in your old shell", {
-    acts, hp: 1500, role: "boss",
+    acts, hp: 900, role: "boss",
     // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
     moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
-    rules: [{ is: "follows" }, { is: "knows" }, { is: "steps" }], grows: { follows: 3 },
+    rules: [{ is: "follows" }, { is: "knows" }, { is: "steps", parts: 4 }], grows: { follows: 3 },
   }),
   // Her squire: in the apron with the boathook till turn five, then in what she handed over, with the health that is left.
   beast("loy_squire", "Loy, your squire", {
-    acts, hp: 2400, role: "boss",
+    acts, hp: 1300, role: "boss",
     moves: [move("hook", "Boathook", "reach", strikes(20, 2))],
-    rules: [{ is: "offers", times: 3, on: 5 }, { is: "knows" }, { is: "steps" }], grows: { hook: 5 },
+    rules: [{ is: "offers", times: 3, on: 5 }, { is: "knows" }, { is: "steps", parts: 4 }], grows: { hook: 5 },
   }),
   // Two blows, as every one of Loy's: at one of 100 a single Slip or Miss was the answer, and the best decks lost nothing to it (2026-12-24).
   beast("loy_dressed", "Loy in your Shell", {
-    acts, hp: 2400, role: "boss",
+    acts, hp: 1300, role: "boss",
     moves: [move("all", "Your old claw", "club", strikes(40, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
     order: { opener: ["all"], cycle: ["cuts"] },
-    rules: [{ is: "dressed", all: "all" }, { is: "knows" }, { is: "steps" }], grows: { cuts: 4 },
+    rules: [{ is: "dressed", all: "all" }, { is: "knows" }, { is: "steps", parts: 4 }], grows: { cuts: 4 },
   }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
