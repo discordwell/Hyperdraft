@@ -14,7 +14,7 @@ export const TIMES = 3;
 
 export const scp079: Foe = {
   // A reader, 2026-12-25: it stood on it in the cage too, where it counts none, and a card was saved for it. And it said nothing of the Loud.
-  says: () => "While it's loose, every fourth card you play is one too many for its memory: the card's Fright and Loud land three times over.",
+  says: () => "While it's loose, every fourth card you play is one too many: its Fright and Loud land three times over.",
   more: [
     "Its screen shows the cards in its memory, three at most, and it keeps them from turn to turn. The fourth wipes them, and the count starts again.",
     "That is all the Fright of the card itself, its Loud too, and twice as much again. Chills the card sets off land once. What comes again stops as it breaks, so it brings no extra push.",

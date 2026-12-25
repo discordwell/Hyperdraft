@@ -204,7 +204,8 @@ describe("the sign over a thing", () => {
   it("says something for every move of every thing of the pack, and of one that strikes the turn after next its hover says when", () => {
     const bare = Object.values(pack.content.enemies).flatMap((d) =>
       d.pattern.actions.flatMap((a) => {
-        const f = foeFight([{ key: d.id, move: a.name }], ["duck"]);
+        // In the room that holds two for whoever calls one in: a call that brings nobody is no move.
+        const f = foeFight([{ key: d.id, move: a.name }], ["duck"], { room: "room_1048" });
         const e = enemiesOf(f).find((x) => (x.uid as unknown as number) === f.things[0])!;
         // What stands in the scene and never moves on him (the portal, the terminal, the door) has no intent at all.
         const none = intentOf(e, false, pack, ["SCP-173"])?.chips.length === 0;
@@ -515,7 +516,7 @@ describe("the sign over a thing", () => {
     const bare = Object.values(pack.content.enemies).flatMap((e) =>
       e.pattern.actions.flatMap((a) => {
         if (a.effect.length === 0) return [];
-        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], []);
+        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], [], { room: "room_1048" });
         const { screen } = observe(f.game, f.s);
         const x = screen.view === "encounter" ? screen.enemies[0] : undefined;
         return (intentOf(x!, false)?.chips.length ?? 0) > 0 ? [] : [`${e.name}: ${a.name}`];

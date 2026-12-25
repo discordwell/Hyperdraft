@@ -536,8 +536,8 @@ export const PROOFS: Proofs = {
       const { creeped: was, ...marks } = guard(before).family;
       const { creeped: is, ...still } = guard(after).family;
       expect([was, is]).toEqual([2, 1]);
-      expect(Object.keys(marks).sort()).toEqual(["guest", "jittery", "onCamera"]);
-      expect(still).toEqual(marks);
+      // What Nowhere to Hide gives is for whatever is loose, so it shows on him again as he is out.
+      expect([Object.keys(marks).sort(), still]).toEqual([["guest", "onCamera"], { ...marks, jittery: 3 }]);
     },
   },
 
