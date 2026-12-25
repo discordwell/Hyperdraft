@@ -1,6 +1,7 @@
 // plan.js: what is on its way beyond this End turn, and what each of hers does, in words, where one points at it. Where everybody will lie are the pale bodies (../pieces/pale.js), and what strikes whom is signs.js; both come from sight.js.
 import { bodies } from './future.js'
 import { robs } from './thief.js'
+import { dated } from './signs.js'
 import { DARK, HARM, HERS, HERWAY, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b)
@@ -24,8 +25,8 @@ export function track(t, { id, at: from, face, mine, run, held = false }, k = 1)
 }
 /** The ends of those ways: what lies on the glass, and their plates. later: so many End turns after the next one. */
 export function ends(t, all, dim = () => 1) {
-  const { px, flat, UP } = t.scene, plates = [], glass = (pen) => all.flatMap((q) => { if (!q.rock && !q.more) return []; const h = q.great ? UP : 4, [x, z] = flat(q.at), a = px([x, z], h), b = px([x + q.dir[0] * 10, z + q.dir[1] * 10], h); return [{ key: `end ${q.id}`, html: pen.bar(a, [b[0] - a[0], b[1] - a[1]], q.more || null), dim: dim(q.id), layer: 1 }] })
-  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1 && !(q.harm && q.great && q.turns < 4) /* what she loses in the next turns stands on her already, all of it together (signs.js) */) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: `<span>${'<u></u>'.repeat(Math.max(0, q.turns - 2))}−${q.n}</span>`, cls: `next ${q.harm ? '' : 'his'}`, of: q.id, dim: dim(q.id) })
+  const { px, flat, UP } = t.scene, plates = [], glass = (pen) => all.flatMap((q) => { if (!q.rock && !q.more) return []; const h = q.great ? UP : 4, [x, z] = flat(q.at), a = px([x, z], h), b = px([x + q.dir[0] * 10, z + q.dir[1] * 10], h); return [{ key: `end ${q.id}`, html: pen.bar(a, [b[0] - a[0], b[1] - a[1]], q.more || null, { armor: !!q.more }), dim: dim(q.id), layer: 1 }] })
+  for (const q of all) if (q.met && !q.rock && !q.more && q.n && q.turns > 1 && (!(q.harm && q.great) || q.turns > 3 && t.focus === q.id) /* what she loses in the next turns stands on her already, all of it together (signs.js); and what comes later than those only where one points at it */) plates.push({ key: `run ${q.id}`, at: q.at, h: q.great ? UP : 4, html: dated(Math.max(1, q.turns - 1), `−${q.n}`), cls: `next ${q.harm ? '' : q.mine ? 'hers' : 'his'}`, of: q.id, dim: dim(q.id) })
   return { glass, plates }
 }
 

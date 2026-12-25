@@ -33,7 +33,7 @@ export const lessons = [
     state: board([['chaser', 12, 3, 2, { held: 4 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   },
   { // a ship that is out, and the number on End turn (the owner's order for the title, by the lead, 2026-12-24)
-    over: 'What it costs', asks: 'A torpedo strikes her with this End turn: it is red, and −3 stands on her side. Drag the Fighters onto the torpedo.', then: [(phone) => `Nothing is red any more. ${phone ? 'Hold' : 'Rest the pointer on'} End turn: the turn plays once and goes back. Then press it.`], answer: 'Solid red strikes with this End turn. A red rim can strike the turn after.',
+    over: 'What it costs', asks: 'A torpedo strikes her with this End turn: it is red, and −3 stands on her side. Drag the Fighters onto the torpedo.', then: [(phone) => `Nothing is red any more. ${phone ? 'Hold' : 'Rest the pointer on'} End turn: the turn plays once and goes back. Then press it.`], answer: 'Solid red strikes with this End turn. A red rim comes later, and its number says when: next turn, or in 2 turns.',
     state: board([['chaser', 13, 3, 2, { held: 2 }]], { ships: [['fighters', 11, 4]], torps: [[8, 3, 1]] }), good: (s, was) => s.lights === was.lights, moves: /^send:s\d+:s/,
   },
   { // together, in one turn (the lead, 2026-12-23: "The lesson with the guns shows it"). A Gun alone on its side brings 5, so it is somebody whom 5 do not break
@@ -46,7 +46,7 @@ export const lessons = [
     state: board([['chaser', 8, 11, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
   },
   { // the turn after next
-    over: 'Swing', asks: 'Point at a swing: the outline is where she lies the turn after. What is still there is crushed. The Gunship is held and cannot leave: swing toward it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
+    over: 'Swing', asks: 'Point at a swing: the outline is where she lies next turn. What lies in her way as she comes round is crushed. The Gunship is held and cannot leave: swing toward it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
     state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^wheel/,
   },
   { // what cannot get out of it

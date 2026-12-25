@@ -64,3 +64,14 @@ test('nobody strikes her with this End turn or with the next who was not named, 
 test('a gun that he lays behind a ship of his is told the turn before, with the card it takes', () => {
   const s = whole(JSON.parse(readFileSync(new URL('./laid-gun.json', import.meta.url)))), { laid } = rules.see(s).later, { q } = table(s); assert.equal(laid?.n, 6); assert.deepEqual([q.top.from, q.top.to, q.top.card, q.top.lost], [1, 6, true, true])
 })
+test('each number of a later turn has whoever would do it, each ship has a sign of where it will be, and who is told to be crushed next turn is', () => {
+  let later = 0, tied = 0, still = 0, doom = 0
+  const at = (s) => {
+    const { f, q } = table(s), [turn, next] = f.turns; if (!turn || turn.over !== null) return; const there = new Map(bodies(turn.after).map((b) => [b.id, b])), had = bodies(f.seen), pale = new Set(q.pale.map((p) => p.id)), gone = new Set(turn.gone.map((e) => e.id))
+    for (const m of q.next) { later++; if (m.does.length) tied++; for (const k of m.does) assert.equal(q.heat.has(k), true, `turn ${s.turn}: ${k} does it and has no red`) }
+    for (const b of had) if (!/^(torpedo|mine)$/.test(b.kind)) /* those can run out of the world */ assert.ok(pale.has(b.id) || q.stays.includes(b.id) || gone.has(b.id) || q.leaves.includes(b.id), `turn ${s.turn}: nothing says where ${b.id} will be`)
+    for (const id of q.stays) { still++; assert.deepEqual([there.get(id).at, there.get(id).face], [had.find((b) => b.id === id).at, had.find((b) => b.id === id).face]) }
+    for (const e of q.doomed) if (e.bay === null) { doom++; assert.ok(next.gone.some((g) => g.id === e.id && g.why === 'crushed'), `turn ${s.turn}: ${e.id}`) }
+  }
+  plays(12, SMALL, at); plays(12, LARGE, at); assert.ok(later > 40 && tied > later * 0.9 && still > 20 && doom > 2, `${later} numbers, ${tied} with a doer, ${still} that stay, ${doom} crushed next turn`)
+})

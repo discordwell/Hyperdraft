@@ -28,7 +28,7 @@ export function flight(cam, her, seconds) {
     over: (clock) => t0 !== null && clock - t0 >= seconds,
     seen(cam, her, clock) {
       t0 ??= clock; const k = slowly((clock - t0) / seconds), eye = between(own, stands(cam), her, k); eye.aspect = cam.aspect
-      eye.low = 2 * (1 - k); eye.disc = (d) => { const e = cam.disc?.(d) ?? d; return from.lies ? { x: mix(from.lies.x, e.x, k), y: mix(from.lies.y, e.y, k), r: mix(from.lies.r, e.r, k), k } : { ...e, k } }; return eye // the world of the act goes over the page to where that has it
+      eye.disc = (d) => { const e = cam.disc?.(d) ?? d; return from.lies ? { x: mix(from.lies.x, e.x, k), y: mix(from.lies.y, e.y, k), r: mix(from.lies.r, e.r, k), k } : { ...e, k } }; return eye // the world of the act goes over the page to where that has it
     },
   }
 }
