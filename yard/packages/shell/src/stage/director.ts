@@ -1644,8 +1644,8 @@ export class Director {
     // It lands with a settle, and dust at its feet.
     r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);
     this.dust(r, t + ms, r.weight === "small" ? 0.5 : 0.8);
-    // Out of the dark and into the light.
-    r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
+    // Out of the dark and into the light, or as much of it as there is on its place.
+    r.value.set(t, VALUE.waiting).to(t, beat.brighten, r.bright, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 

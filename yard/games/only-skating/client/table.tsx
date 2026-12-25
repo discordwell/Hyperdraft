@@ -804,6 +804,19 @@ export const TRAVELS = { after: 120, under: 4 } as const;
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
+/** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, and so much of the light on him (`StageFigure.value`). */
+export const ON_HIS_WAY = { back: 0.2, value: 0.45 } as const;
+/**
+ * Whether he has just stepped in, at the moment the replay has come to: from when he comes in until her next turn begins.
+ * The page's own observation knows it of all who stood there as she pressed, and the newest of all others and from that turn on;
+ * but where that one is a turn ahead, whoever came in on the way there sat the rest of the turn out.
+ */
+export function onHisWay(e: Pick<EnemyView, "uid">, m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): boolean {
+  const newest = encounterOf(m.obs), page = encounterOf(m.shown ?? m.obs), turn = m.view?.encounter?.turn ?? 0;
+  const at = (enc: EncounterView | null) => enc?.enemies.find((x) => x.uid === e.uid), his = at(page);
+  if (page !== null && turn <= page.turn && his !== undefined) return his.justIn;
+  return newest !== null && turn > 0 && turn < newest.turn ? his === undefined : at(newest)?.justIn === true;
+}
 /** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
 export function groundOf(l: FightLayout, place: FightPlace): Ground {
   const { w, h } = l.stage, { floor, perches, hero } = SET[place];
@@ -841,10 +854,10 @@ export const sceneOf: SceneOf = (m, box) => {
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
-        const figure = look.figureArt(drawnAs(e));
+        const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : {}), ...lifts(figure), ...drawn(figure) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(coming ? { x: f.feet.x + ON_HIS_WAY.back * f.height, y: f.feet.y } : f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
     ],
     acting: null,

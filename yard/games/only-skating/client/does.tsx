@@ -41,13 +41,15 @@ function rideSays(n: Seen["n"], by: Seen["n"]): string {
 }
 const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times });
 
+/** How much is seen of what he does only once this turn is over: read at once, and no part of this one. */
+const LATER = 0.6;
 /** One thing he does besides, in its own words. `lit`: her Block has him do it as things stand (costs.ts `Over.sign`). */
 function Does(props: { readonly chip: IntentChip; readonly h: number; readonly lit: boolean }) {
   const c = props.chip, title = useGlyphTitle(c.glyph);
   const tip = useOwn({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   const says = said(c);
   return (
-    <Deed h={props.h} {...(props.lit ? { rim: "var(--hot)" } : {})} attrs={{ ...tip, ...chipAttrs(c), ...(props.lit ? { "data-lit": "" } : {}), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
+    <Deed h={props.h} {...(props.lit ? { rim: "var(--hot)" } : {})} attrs={{ ...tip, ...chipAttrs(c), ...(props.lit ? { "data-lit": "" } : {}), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? LATER : undefined }}>
       {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
       {says}
       {IF_SHE_RIDES.has(c.glyph) && <DeedSign name="ride" />}
@@ -56,11 +58,11 @@ function Does(props: { readonly chip: IntentChip; readonly h: number; readonly l
 }
 
 /** A sign beside his blow that is about the blow: what it does besides, and what riding makes of it. */
-type Beside = { readonly glyph: string; /** It takes of hers: a minus before it, as before what a card takes. */ readonly less?: boolean; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean };
+type Beside = { readonly glyph: string; /** It takes of hers: a minus before it, as before what a card takes. */ readonly less?: boolean; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean; /** He does it once this turn is over. */ readonly later?: boolean };
 function With(props: Beside & { readonly h: number }) {
   const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip });
   return (
-    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : undefined }}>
+    <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : props.later === true ? LATER : undefined }}>
       {props.less === true && "\u2212"}
       <DeedSign name={props.glyph} />
       {props.says !== "" && <span style={props.would === true ? WOULD_LINE : undefined}>{props.says}</span>}
@@ -105,7 +107,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   // The card looked at can make one strike who would not have.
   const blow = over !== undefined && (spares === undefined || (over.would && over.n !== 0 && !over.pale)) ? over : means, ride = blow?.ride;
   // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
-  const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
+  const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip, later: true }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
     // It takes as much coin as gets through her Block, and with nothing through none.
     ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", less: true, says: "", tip: hit.tip, pale: blow === over && blow.pale }] : []),
