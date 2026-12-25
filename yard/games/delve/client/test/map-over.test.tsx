@@ -1,162 +1,101 @@
-// The act's map over any page of a run (map-over.tsx; 2026-12-24, as asked: "You should always have a map button that you can
-// pull up because sometimes when you're taking a card, you have to decide on the map.").
+// The act's map (KEPT.md R5, R7, R9, R10): the run's own, with what waits and what it pays ahead (LN22, LN46, LN540), and the one
+// page that opens a fight (LN117). That it can be opened over every page of a run: pages.test.tsx.
 
-import type { ComponentType } from "react";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MapView } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import type { DesignBox, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
-import { forgetPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { LAST_STOP, createLog, ensureMap, goldBounds } from "../../../../packages/core/src/index.ts";
+import { KING_COMES } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
-import { stops } from "../../wiki/events.ts";
 import { engine } from "../engine.tsx";
-import client from "../index.tsx";
-import { mapOver } from "../map-over.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
-import { DRAWER, FRAME } from "../shape.tsx";
-import { script } from "./scripted.ts";
+import type { DelveState } from "../shape.tsx";
+import { FRAME } from "../shape.tsx";
+import { FORMS, draw, frame, html } from "./drawn.tsx";
+import { walked } from "./walked.ts";
 
-const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
-  const b = boxFor({ w, h }, form, true);
-  if (!b.ok) throw new Error(b.reason);
-  return b.box;
-};
-const BOXES = [box(1728, 934, "desk"), box(844, 390, "phone")];
-
-function opened(s: DelveState): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(structuredClone(s));
-  store.settleNow();
-  return store;
-}
-const drawnIn = <P extends object>(store: Store<Shape>, b: DesignBox, view: ComponentType<P>, props: P): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(view, props))));
-const pageOf = (store: Store<Shape>, b: DesignBox): string => drawnIn(store, b, Page, { box: b });
-
-/** The corner's stones over the page, and whether a press of the map's opens it: M is a press of that stone (the shell's app/keys.ts), and does nothing where none stands. */
-const stonesOf = (store: Store<Shape>, b: DesignBox) => {
-  const corner = drawnIn(store, b, client.views.corner!, { model: store.getSnapshot().model, send: store.send, box: b });
-  return { has: (name: string) => corner.includes(`data-control="${name}"`), opens: /<button[^>]* data-control="map"[^>]* aria-expanded=/.test(corner) };
-};
-
+/** The tag of a stop on a drawn map. */
+const stopOn = (page: string, id: string): string => new RegExp(`<[^>]*data-stop="${id}"[^>]*>`).exec(page)?.[0] ?? "";
 /** What a map is, whatever has been done on it. */
 const roads = (m: MapView) => ({ stops: m.stops.map(({ id, kind, row, col }) => ({ id, kind, row, col })), paths: m.paths });
+/** The run page as act `act` opens, with The King to come so. */
+function opening(act: 1 | 2 | 3, comes = KING_COMES[0]!): DelveState {
+  const { inner } = structuredClone(frame(FRAME.runElite)), run = inner.run as { act: number; map?: unknown; deal?: typeof inner.run.deal };
+  run.act = act;
+  run.deal = { last: [], ...run.deal, places: { ...run.deal?.places, 3: { ...run.deal?.places[3], boss: comes.fight } } } as never;
+  delete run.map;
+  ensureMap({ game, state: inner, log: createLog(false) });
+  return { inner, row: [] };
+}
 
-const saves = script(null).frames.flatMap(({ id, save }) => ((save as DelveState | null)?.inner ? [{ id, s: save as DelveState }] : []));
-
-describe("the act's map over a page", () => {
-  // Regression (2026-12-24, found before it went out): on a run's first page, where its pair of cards is chosen, the act has no
-  // map yet, and on the lesson's boards there is none at all; there its stone lit up, the page paled, and nothing was drawn.
-  it("has its stone and its key exactly where there is a map to open: on every page of a run, its first one too", () => {
-    const lessons = Object.entries(engine.starts!).filter(([name]) => name.startsWith("lesson-")).map(([id, start]) => ({ id, s: start(1) }));
-    expect(lessons.length).toBeGreaterThan(0);
-    const without: string[] = [];
-    for (const { id, s } of [...saves, ...lessons]) {
-      const { screen, run } = s.inner;
-      if (screen.screen === "over") continue;
-      for (const b of BOXES) {
-        const store = opened(s), at = `${id}, ${b.form}`, page = pageOf(store, b), stones = stonesOf(store, b), map = mapOver(store.getSnapshot().model, b) !== null;
-        expect(stones.has("map"), at).toBe(map);
-        expect(["deck", "rules", "settings"].filter((name) => !stones.has(name)), at).toEqual([]);
-        // The map's own page shows it already.
-        if (!page.includes('data-region="section"')) expect(stones.opens, at).toBe(map);
-        if (!map) without.push(id);
-      }
-      // A fight set up by itself (the lesson's, a scripted one's) is no page of a run.
-      if (run.map === undefined && screen.screen !== "encounter") expect(without, id).not.toContain(id);
-    }
-    expect(lessons.every(({ id }) => without.includes(id))).toBe(true);
-    expect(without).not.toContain(FRAME.opening);
-  });
-
-  // Regression (played by mouse, 2026-12-24): opened in a fight, it had all of that fight's foes lying felled, and said "Done."
-  // of a boss who stood beside it; and on the run's last page every room of it was bare.
-  it("shows the fight she stands in, or fell in, as not won, and every one before it as won", () => {
-    const starts = Object.entries(engine.starts!).filter(([id]) => !id.startsWith("lesson-")).map(([id, start]) => ({ id, s: start(1) }));
-    const seen = { fight: 0, boss: 0, won: 0, lost: 0 };
-    for (const { id, s } of [...saves, ...starts]) {
-      const { screen, run } = s.inner, at = run.map?.stops.find((x) => x.id === run.map!.at);
-      if (at === undefined || (screen.screen !== "encounter" && screen.screen !== "over")) continue;
-      for (const b of BOXES) {
-        const store = opened(s);
-        store.openDrawer(DRAWER.map);
-        const { model } = store.getSnapshot(), { dug } = mapOver(model, b)!.rock, here = dug.find((x) => x.row === at.row)!;
-        const page = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model, send: store.send, box: b } as ViewProps<Shape>);
-        const says = new RegExp(`<span[^>]*data-stop="${at.id}"[^>]*aria-label="([^"]*)"`).exec(page)![1]!, king = /aria-label="The King\. ([^"]*)"/.exec(page)?.[1];
-        const won = screen.screen === "over" && screen.result === "won", standing = screen.screen === "encounter" ? screen.enc.enemies.map((e) => e.enemy as string) : null;
-        if (standing !== null) expect(here.stood, id).toEqual(standing);
-        if (standing !== null) expect(here.felled ?? [], id).toHaveLength(Object.keys((screen as { enc: { mech?: { course?: { felled?: object } } } }).enc.mech?.course?.felled ?? {}).length);
-        expect((here.stood ?? []).length > 0, id).toBe(!won);
-        expect(says.includes("Done."), `${id}: ${says}`).toBe(won && at.kind === LAST_STOP);
-        if (king !== undefined) expect(king === "Done.", `${id}: ${king}`).toBe(won);
-        for (const x of dug) if (x !== here && x.case !== undefined) expect([x.stood, x.felled!.length > 0], `${id}, row ${x.row}`).toEqual([undefined, true]);
-        if (won) expect(here.felled!.length, id).toBeGreaterThan(0);
-        seen[won ? "won" : standing === null ? "lost" : at.kind === LAST_STOP ? "boss" : "fight"]++;
+describe("the act's map", () => {
+  it("is on a run's first page the very map the run then goes by, with the way The King comes, whichever pair is taken or none", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null }, engine.profiles.fresh), { ahead, legal } = engine.observe(s);
+      for (const { key } of legal) {
+        const r = engine.step(s, key);
+        if (!r.ok) throw new Error(r.reason);
+        const then = engine.observe(r.state);
+        expect(then.ahead, `${seed}, ${key}`).toBeUndefined();
+        expect([roads(ahead!.map), ahead!.heads, ahead!.king], `${seed}, ${key}`).toEqual([roads(then.inner.run.map!), then.heads, then.king]);
       }
     }
-    expect(Object.values(seen).every((n) => n > 0), JSON.stringify(seen)).toBe(true);
   });
+});
 
-  // The shell stands the offered cards small beside a map that covers them (its ui/Offered.tsx); at 1440 by 900 this one lies on the first pair.
-  it("says it keeps the offered cards in sight where it does: beside a won fight's, and beside the first morning's in a window wide enough", () => {
-    const keeps = (id: string, b: DesignBox): boolean => client.views.keepsOffers!(opened(saves.find((f) => f.id === id)!.s).getSnapshot().model, b);
-    const won = saves.find(({ s }) => s.inner.screen.screen === "reward" && s.inner.screen.opening !== true)!.id;
-    const wide = box(1728, 934, "desk"), narrow = box(1440, 900, "desk"), phone = box(844, 390, "phone");
-    expect([wide, narrow, phone].map((b) => keeps(FRAME.opening, b))).toEqual([true, false, false]);
-    expect([wide, narrow, phone].map((b) => keeps(won, b))).toEqual([true, true, false]);
-  });
-
-  it("is drawn over a run's first page with every stop's sign", () => {
-    const { s } = saves.find((f) => f.id === FRAME.opening)!;
-    for (const b of BOXES) {
-      const store = opened(s);
-      store.openDrawer(DRAWER.map);
-      const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>);
-      for (const stop of store.obs()!.ahead!.map.stops) expect(over, `${stop.id}, ${b.form}`).toContain(`data-stop="${stop.id}"`);
-    }
-  });
-
-  // The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included".
-  it("leads from every stop to who waits there, else to what such a stop is", async () => {
-    const { s } = saves.find((f) => f.id === FRAME.opening)!;
-    await entriesRead({ stops, foes: Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] })) as never });
-    try {
-      for (const b of BOXES) {
-        const store = opened(s);
-        store.openDrawer(DRAWER.map);
-        const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>), { map, heads } = store.obs()!.ahead!;
-        const named = (stop: string) => new RegExp(`<[^>]*data-stop="${stop}"[^>]*>`).exec(over)?.[0].match(/data-thing="([^"]*)"/)?.[1];
-        expect(Object.keys(heads!).length, b.form).toBeGreaterThan(1);
-        const ofKind = (kind: string) => `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`;
-        for (const { id, kind } of map.stops) expect(named(id), `${kind} ${id}, ${b.form}`).toBe(heads![id] === undefined ? ofKind(kind) : `e:${heads![id]!.foe}`);
-      }
-    } finally {
-      forgetPages();
-    }
-  });
-
-  it("is on a run's first page the very map the run then goes by, whichever pair is taken or none", () => {
-    for (const difficulty of ["regular", "hard"] as const)
-      for (let seed = 1; seed <= 8; seed++) {
-        const s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), { ahead, legal } = engine.observe(s);
-        for (const { key } of legal) {
-          const at = `${difficulty}, ${seed}, ${key}`, r = engine.step(s, key);
-          if (!r.ok) throw new Error(r.reason);
-          const then = engine.observe(r.state);
-          expect(then.ahead, at).toBeUndefined();
-          expect(roads(ahead!.map), at).toEqual(roads(then.inner.run.map!));
-          expect([ahead!.heads, ahead!.king], at).toEqual([then.heads, then.king]);
+describe("what the map shows ahead", () => {
+  // The kind of every stop (LN22, LN46), what it pays as a range (LN540, LN541), and The King by the way he comes (2026-12-24).
+  it("is every stop by its kind, every path, each fight's gold as a range, and the way The King comes, on every act's map", () => {
+    let paying = 0;
+    KING_COMES.forEach((comes, i) => {
+      const act = ([1, 2, 3] as const)[i]!, s = opening(act, comes), o = engine.observe(s), map = o.inner.run.map!;
+      for (const form of FORMS) {
+        const page = draw(s, form);
+        if (form === "desk") for (const [a, b] of map.paths) expect(page, form).toContain(`data-path="${a}&gt;${b}"`);
+        for (const x of map.stops) {
+          const tag = stopOn(page, x.id), at = `act ${act}, ${form}, ${x.id}`, gold = x.pays?.gold ?? 0;
+          expect(tag, at).toContain(`data-stop-kind="${x.kind}"`);
+          expect(tag, at).toMatch(new RegExp(` data-tip(-line)?="${html(game.content.map!.kinds[x.kind]?.word ?? game.content.map!.last.word)}`));
+          // The last act's boss wins the run and pays nothing (rule 102).
+          expect(gold > 0 || !/\d gold/.test(tag), at).toBe(true);
+          if (act === 3 && x.kind === LAST_STOP) expect(gold, at).toBe(0);
+          if (gold === 0) continue;
+          const { min, max } = goldBounds(x.pays!.goldRange ?? gold);
+          paying++;
+          expect(min, at).toBeLessThan(max);
+          expect(tag.toLowerCase(), at).toContain(`${min} to ${max} gold`);
         }
+        expect(KING_COMES.filter((k) => page.includes(html(k.says))), `act ${act}, ${form}`).toEqual([comes]);
       }
+    });
+    expect(paying).toBeGreaterThan(10);
+  });
+});
+
+describe("the way on", () => {
+  // Regression (played by finger on a phone, 2026-12-23): LEAVE at the stall walked into a harder fight with no map between.
+  it("no page but the map opens a fight, whatever page she leaves and however few the ways on", () => {
+    let fights = 0, alone = 0;
+    for (const [n, difficulty] of [[1, "regular"], [2, "hard"], [3, "regular"]] as const) for (const { s, o, key, next } of walked(n, difficulty)) {
+      if (o.inner.screen.view === "board" && o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel").length === 1) alone++;
+      if (key === null || next.inner.screen.screen !== "encounter") continue;
+      fights++;
+      // Only an act's first fight opens by itself, after the reward before it.
+      const opens = (s.inner.run.map?.at ?? null) === null || s.inner.run.act !== next.inner.run.act;
+      expect(o.inner.screen.view, `run ${n}, ${key}`).toBe(opens ? "reward" : "board");
+    }
+    expect(Math.min(fights, alone)).toBeGreaterThan(5);
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22: "The free raise on the map starts the next fight by itself. It
+  // should end on the map."): the map with one way on and a raise Keld owes; the raise is made, and the way on waits.
+  it("a raise made on the map ends on the map, its one way on waiting for the press", () => {
+    const from = frame(FRAME.runElite), { run } = from.inner, map = run.map!;
+    const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
+    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } };
+    const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
+    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
+    const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
+    if (!r.ok) throw new Error(r.reason);
+    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
+    expect(draw(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
   });
 });

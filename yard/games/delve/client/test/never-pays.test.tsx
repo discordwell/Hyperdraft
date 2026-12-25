@@ -1,8 +1,6 @@
 // As asked, 2026-12-24: "A CLICK NEVER SPENDS": over every page of the scripted run, every event and every site that is dug, no
 // press on anything but a button named as paying (`data-pays`) takes ore, gold, health, a card or a keepsake from her. The
 // ways of a fight's own turn are not of it: cards laid, and Work.
-//
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/never-pays.test.tsx
 
 import { describe, expect, it, vi } from "vitest";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -58,7 +56,8 @@ describe("a press on a thing never pays for it", () => {
     faults.length = 0;
     const before: Pressed = new Map();
     let goods = 0;
-    for (const f of script(null).frames) if (f.save !== null) goods += await walk(f.id, rich(f.save as DelveState), form, { before });
+    // In a fight nothing is for sale: one page of one is enough.
+    for (const f of script(null).frames) if (f.save !== null && (f.id === "fight" || (f.save as DelveState).inner.screen.screen !== "encounter")) goods += await walk(f.id, rich(f.save as DelveState), form, { before });
     expect([...before].filter(([, pressed]) => pressed.size === 0).map(([page]) => page), "pages with nothing to press").toEqual([]);
     expect(faults).toEqual([]);
     expect(goods, "things that cost something").toBeGreaterThan(10);

@@ -23,7 +23,7 @@ export function mostOnOneFoe(hits: readonly Struck[]): number {
 export function wrongHit(face: Said, hits: readonly Struck[], digs: boolean): string | null {
   const said = hitOf(face), deals = mostOnOneFoe(hits);
   if (said === null) return face.first === "" && deals > 0 ? `says no number and deals ${deals}` : null;
-  // Of two hits the first may fell its foe: the second lands on the next one, or on nobody. Every foe may fall to the first of a hit on all of them.
-  const cut = hits.length > 0 && byStruck(hits).every((all) => all.length <= said.times) && hits.every((h) => h.amount === said.n);
+  // Of two hits the first may fell its foe: the second lands on the next one, who may take less of it, or on nobody. Every foe may fall to the first of a hit on all of them.
+  const cut = hits.length > 0 && byStruck(hits).every((all) => all.length <= said.times) && hits.every((h) => h.amount === said.n || (h.amount < said.n && (h.foe !== hits[0]!.foe || h.piece !== hits[0]!.piece)));
   return said.n * said.times === deals || cut || (deals === 0 && digs) ? null : `says ${said.n * said.times} ("${face.first} ${face.text.split("\n")[0]}") and deals ${deals}`;
 }
