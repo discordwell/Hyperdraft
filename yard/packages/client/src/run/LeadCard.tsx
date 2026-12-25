@@ -17,6 +17,7 @@ import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
+import { roomAt } from "@yard/mechanics";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -422,12 +423,13 @@ function FollowButton(props: { readonly actionKey: string; readonly first: () =>
 /**
  * One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. `ways`: where the two
  * don't pay alike, what this one does; then the button has the route's name and what it pays all the way but for what the
- * other pays too in kind (`alike`), and the whole of it is under the pointer.
+ * other pays too in kind (`alike`), and the whole of it is under the pointer with its case's rule (`rule`), which is
+ * what it costs.
  */
-function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly ways: readonly LeadPay[] | undefined; /** What every route gives, which decides nothing between them. */ readonly alike: readonly string[]; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
+function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly rule: string | null; readonly ways: readonly LeadPay[] | undefined; /** What every route gives, which decides nothing between them. */ readonly alike: readonly string[]; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
   const { other, ways } = props;
-  const line = props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.`;
+  const line = ways !== undefined && props.rule !== null ? `${props.rule} If you follow this one, “${other}” is gone.` : props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.`;
   const extra = ways === undefined ? {} : { width: 380, extra: { key: `ways-${props.name}`, node: <span className="lead-pays" data-ways="true">{ways.map((p, i) => <WayLine key={i} pay={p} elite={props.elite} phone={props.phone} />)}</span> } };
   const tip = useTip({ page: "t:split-lead", title: props.name, line, ...extra });
   return (
@@ -608,7 +610,7 @@ export function LeadCard(props: LeadCardProps) {
               {!split ? (
                 <FollowButton actionKey={go[0]!.key} first={fight(0)} onPressed={props.onFollow} />
               ) : (
-                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} ways={l.routePays?.[g.i]} alike={alike} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
+                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} rule={cases[g.i] === undefined ? null : (roomAt(props.content, cases[g.i]!, obs.run.difficulty).says?.line ?? null)} ways={l.routePays?.[g.i]} alike={alike} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
               )}
             </div>
           )}

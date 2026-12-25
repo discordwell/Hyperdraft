@@ -3,6 +3,7 @@
 
 import type { EncSim, EnemyId, RelicId, StepKey } from "@yard/core";
 import { nextToTag, progressSteps, relicDef, takeCard, tieTag } from "@yard/core";
+import { halfBlock, halfBlockTrait } from "../half-block.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -18,6 +19,8 @@ const first = (es: EncSim): RelicId | null => (es.enc.turn === 1 && !writRead(es
 export const firstTagRule: RoomRule = {
   id: "first_tag",
   hooks: { turnEnd: (es) => { if (first(es) !== null) tieTag(es, dataOf(es).of); } },
+  beforeBlock: (es, _s, hit) => halfBlock(es, hit),
+  foes: { traits: (es, _s, foe) => halfBlockTrait(es, foe) },
   // The Habit in play you took up last, held where you can see it: it comes back to your hand when he goes down or leaves.
   hears: {
     habit: {

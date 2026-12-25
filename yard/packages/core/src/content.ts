@@ -1219,6 +1219,8 @@ export type Economy = {
     readonly firstEliteBy: number; // day 10 (rule 132)
     readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
+    /** What a Rest heals on Hard, where that is another share than `restHeal` (run/economy.ts `restOn`). */
+    readonly restHeal?: Bps;
   };
 };
 

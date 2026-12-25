@@ -153,6 +153,9 @@ export function says(said: string | readonly [line: string, more: string], short
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
 export const saysOnHard = (room: CaseRules, hard: CaseRules): MechData => ({ case: { ...room, hard } });
 
+/** A room as it is, whose man on Hard your Block only half stops (mechanics case/rooms/half-block.ts). */
+export const halfStopped = (who: EnemyId, room: Required<Pick<CaseRules, "says" | "rule">>): MechData => saysOnHard(room, { says: { ...room.says, more: "Against him your Block counts half." }, rule: { ...room.rule, halves: who } });
+
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
