@@ -93,8 +93,6 @@ function asked(m: SpotMark | undefined): readonly string[] {
   const n = Number(m?.n?.replace(/\D/g, "") || 1);
   switch (m?.does) {
     case "short": return [`draw ${n} fewer next turn`];
-    case "thrown": return [n === 1 ? "lose a card for good" : `lose ${n} cards for good`];
-    case "unfixed": return ["lose a Fix for good"];
     case "takes": return ["lose a trick to them"];
     default: return [];
   }

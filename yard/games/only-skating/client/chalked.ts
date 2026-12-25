@@ -5,7 +5,7 @@ import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { underCorner } from "./margins.ts";
 import type { FightLayout, FightPlace, Share } from "./shape.tsx";
-import { DRAWN_SHARE, FEET_DROP } from "./shape.tsx";
+import { BLOW_H, DRAWN_SHARE, FEET_DROP } from "./shape.tsx";
 
 /** As shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
@@ -28,15 +28,22 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
 export const CHALK_PX = { desk: 40, phone: 17 } as const;
 
 /**
- * On a phone a bell's lip is hardly over the man under it, and the signs at the page's corner lie over the third: there the
- * three numbers hang under the lips, each over the man that bell falls on, and what he will do begins under them. So many
- * of the row have one over them, and so far down the page they come. Regression (2026-12-24, somebody new, by thumb): the
- * third bell's number was behind the map's sign.
+ * A bell comes down on its own man wherever he stands (skin/spots/bells.ts `falling`), so its number hangs over him, on
+ * every form. On a phone a bell's lip is hardly over him, and the signs at the page's corner lie over the third: there the
+ * three hang under the lips, and what he will do begins under them. So many of the row have one over them, and so far down
+ * the page they come. Regression (2026-12-24, somebody new, by thumb): the third bell's number was behind the map's sign.
  */
 export const hangOver = (place: FightPlace | undefined, wide: number): { readonly n: number; readonly foot: number } => (place === "bells" ? { n: 3, foot: underCorner(wide, true) + CHALK_PX.phone - 1 } : { n: 0, foot: 0 });
 
+type Laid = Pick<FightLayout, "stage" | "foes" | "u">;
+/** On a desk they hang on the lips while the men stand under those. Whoever comes for a debt has them stand closer: then under the lips, over what the tallest of them will do. */
+const overThree = ({ stage, foes, u }: Laid, lips: number): number => Math.max(stage.y + lips * stage.h, Math.min(...foes.slice(0, 3).map((f) => f.intent.y)) - (BLOW_H + 8) * u);
+/** Who stands under the `i`th bell: they came in under them in order, and nobody takes a place that is empty (mechanics/line/spots1.ts `under`). */
+const under = (foes: Laid["foes"], i: number): Laid["foes"][number] | undefined => foes.find((f) => f.uid === i + 1);
+
 /** Where the foot of a place's `i`th number is on the page, all of it on the page, or null where it has none. */
-export function chalkedAt(key: string, i: number, { stage, foes }: Pick<FightLayout, "stage" | "foes">, phone: boolean): Point | null {
+export function chalkedAt(key: string, i: number, l: Laid, phone: boolean): Point | null {
+  const { stage, foes } = l;
   if (key === "a2-plank") {
     // On the barrel the Two Brothers' plank lies over, which stands midway between them wherever they stand (skin/spots/camp.ts `seesaw`).
     const [left, right] = foes;
@@ -45,12 +52,13 @@ export function chalkedAt(key: string, i: number, { stage, foes }: Pick<FightLay
   const at = CHALKED[key]?.[i], to = phone ? (at?.near ?? at) : at;
   if (to === undefined) return null;
   const x = stage.x + to.x * stage.w;
-  if (phone && key === "a1-bells") return { x: foes[i]?.feet.x ?? x, y: hangOver("bells", stage.w).foot };
+  // Regression (2026-12-24, the Bell Tower at a desk with a Bailiff, somebody new): 2 hung over the third man, and 3 over the Bailiff, whom no bell hits, on what his debt asks.
+  if (key === "a1-bells") return { x: under(foes, i)?.feet.x ?? x, y: phone ? hangOver("bells", stage.w).foot : overThree(l, to.y) };
   return { x, y: Math.max(stage.y + CHALK_PX[phone ? "phone" : "desk"], stage.y + to.y * stage.h) };
 }
 
 /** The room each of a place's numbers takes, two figures wide. */
-export function chalkedRects(key: string, l: Pick<FightLayout, "stage" | "foes">, form: DesignBox["form"]): readonly Rect[] {
+export function chalkedRects(key: string, l: Laid, form: DesignBox["form"]): readonly Rect[] {
   const phone = form === "phone", high = CHALK_PX[phone ? "phone" : "desk"], rects: Rect[] = [];
   for (let i = 0, foot = chalkedAt(key, 0, l, phone); foot !== null; foot = chalkedAt(key, ++i, l, phone)) rects.push({ x: foot.x - high / 2, y: foot.y - high, w: high, h: high });
   return rects;

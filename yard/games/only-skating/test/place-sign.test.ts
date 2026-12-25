@@ -57,7 +57,7 @@ describe("a place's sign", () => {
   // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
   // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep End she begins on
   // the first step, where the map has the next three.
-  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
+  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-brooms", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
   // In a fight whoever it counts stands there, or wears the number: the map has to say it, where nobody does.
   const STANDS_THERE: ReadonlySet<string> = new Set(["a1-first-boots", "a1-first-shrine", "a1-sacks", "a1-under-robe", "a1-under-last", "a1-boss", "a2-ring", "a2-plank", "a3-collection"]);
   it("says on the map what it says as the fight opens", () => {
@@ -157,10 +157,10 @@ describe("a place's sign", () => {
       counting.push(key);
       expect(skipped[String(ollie)], key).toMatch(/^A plain card is no trick/);
       expect(plain, key).toBe(opens);
-      // At the Brushes the first trick is one of the two they would take, and there it says one.
+      // At More Attendants the first trick is one of the two they would take, and there it says one.
       expect(trick, key).not.toBe(opens);
     }
-    expect(counting.sort()).toEqual(["a1-bells", "a1-clock", "a1-hung", "a1-pilgrims", "a1-under-hush", "a2-air", "a2-larder", "a2-road", "a3-boss", "a3-first-brooms", "a3-first-play", "a3-ledges", "a3-masks", "a3-oath"]);
+    expect(counting.sort()).toEqual(["a1-bells", "a1-clock", "a1-hung", "a1-pilgrims", "a1-under-hush", "a2-air", "a2-larder", "a2-road", "a3-boss", "a3-first-play", "a3-ledges", "a3-masks", "a3-oath", "a3-seen"]);
   });
 
   it("starts its count of rising tricks again at one that is worth no more, and says so of it before it is laid", () => {
