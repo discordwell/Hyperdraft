@@ -15,12 +15,13 @@
 //   what is asked on them with them.
 
 import { dealsOf, goldRange, opsIn } from "../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
-import { MAP, SEAM_HEAL, STASH } from "../content/map.ts";
+import { MAP, STASH } from "../content/map.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -116,8 +117,11 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 const stashCoin = STASH.of.flatMap((x) => (x.gives === "gold" ? [x.n] : []))[0]!;
 const stashOut = STASH.of.flatMap((x) => (x.gives === "deck" && x.does === "remove" ? [x.n] : []))[0]!;
 const restHeals = Math.floor((eco.maxHp * eco.restHeal) / 10000);
-/** What a share of the health she has lost is, in words, by the setting: all of it, or so many tenths. */
-const share = (bps: number): string => (bps === 10000 ? "all" : `${numberWord(bps / 1000)} tenths`);
+/** What an act's end gives back of the health she has lost, in words, by the act it leads into and the setting. */
+const back = (into: number, on: "regular" | "hard"): string => {
+  const bps = healsBetween(game).find((h) => h.into === into)!.share[on];
+  return bps === 10000 ? "all" : shareWord(bps / 10000);
+};
 /** The undercity's road: how many rows of the street it stands beside, to the first way up and to its end, and the row it leaves from. */
 const [under] = MAP.detours!;
 const beside = [under!.ways![0]! + 1, under!.road.length] as const;
@@ -205,7 +209,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-hard-changes",
       q: "What does Hard change?",
-      a: "Foes have half as much health again, and most of their hits are twice as hard. You heal a little less between acts, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      a: "Foes have half as much health again, and most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
       also: [
         "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
         "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
@@ -497,7 +501,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "heal",
       q: "How do I heal?",
-      a: `At a Rest. It gives back three tenths of your most health, ${restHeals} as you start. Beating an act's boss heals you too, and by more. Winning any other fight heals nothing.`,
+      a: `At a Rest. It gives back three tenths of your most health, ${restHeals} as you start. Beating an act's boss gives you back some of the health you've lost: how much stands under him on the map. Winning any other fight heals nothing.`,
       also: [
         "How do I get health back?", "How do I get more health?", "How do I get my health back?", "How do I restore health?", "How do I recover health?", "How do I regain health?", "How do I gain health?", "Where do I heal?", "Where can I heal?", "Can I heal?", "Do I heal after a fight?", "Do I heal between fights?", "Do I get health back after a fight?",
         "Do I heal after a boss?", "Does winning a fight heal me?", "When do I heal?", "How much do I heal?", "How much does a Rest heal?", "How can I heal?",
@@ -1574,7 +1578,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "new-act-keeps",
       q: "What do I keep when a new act starts?",
-      a: `Your cards, your parts, your coin, your blessings and your debts. Going into Acts 2 and 3 you also get back ${share(SEAM_HEAL.regular)} the health you have lost, ${share(SEAM_HEAL.hard)} of it on Hard.`,
+      a: `Your cards, your parts, your coin, your blessings and your debts. You also get back ${back(2, "regular")} the health you've lost, but only ${back(4, "regular")} of it before the Last Park. On Hard it's ${back(2, "hard")} going into Act 2, ${back(3, "hard")} into Act 3 and ${back(4, "hard")} before the Last Park.`,
       also: ["Do I lose my coin after the boss?", "Am I back at full health in the next act?", "Do my cards and parts come with me?", "Should I spend my coin before the boss?", "Do I heal when a new act starts?"],
     },
   ],
