@@ -13,6 +13,7 @@ import type { Stands } from "../../../../../packages/shell/src/cinema/figure/lim
 import { meshesOf, settle, type Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import { BONES as LIKE, type Man } from "../man.ts";
 import { ridesOn, type Fits, type Worn } from "./foes.ts";
+import { ownBones } from "./own-bones.ts";
 
 export { readFigure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 
@@ -129,12 +130,12 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   }
   const tall = 100 * unit;
 
-  // ---- fingers, and what hangs on him
+  // ---- fingers, a jaw, what hangs on him, and what stands on the floor beside him (`foot-`: O5's lever) and stays there
   const fixed = [...bones.keys()].filter((n) => !BONES.includes(n) && n !== "weapon" && figure.hangs[n] === undefined).map((n) => {
     const curl = figure.curls[n];
-    return { n, on: curl?.on ?? "body", hand: n.endsWith("-1") ? 0 : 1, shuts: curl === undefined ? null : { about: new V(...curl.about).applyQuaternion(front).normalize(), most: curl.most } } as const;
+    return { n, on: curl?.on ?? (n.startsWith("foot-") ? null : "body"), hand: n.endsWith("-1") ? 0 : 1, shuts: curl === undefined ? null : { about: new V(...curl.about).applyQuaternion(front).normalize(), most: curl.most } } as const;
   });
-  const deep = (n: string): number => { const it = fixed.find((f) => f.n === n); return it === undefined ? 0 : 1 + deep(it.on); };
+  const deep = (n: string): number => { const it = fixed.find((f) => f.n === n); return it === undefined || it.on === null ? 0 : 1 + deep(it.on); };
   fixed.sort((a, b) => deep(a.n) - deep(b.n));
   // A ring its maker said nothing more of than what it hangs on swings as a chain does.
   // One that is said to hang straight down, whatever way what it hangs on is turned (`plumb`, 0 to 1), hangs on a joint of its own that goes with that and turns so much less.
@@ -153,6 +154,7 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   const cloth = swinging(hangs, bones, rest, now, { size: 1, turned: front, tall, ground: 0 });
 
   const spine = (s: Rig): THREE.Quaternion => { const up = along(s["pelvis"]!.at, s["head"]!.at); return frame(up, new V().crossVectors(new V(1, 0, 0).applyQuaternion(s["chest"]!.turn), up)); };
+  const extras = ownBones({ him, model, bones, rest, now, tall });
   const finger = new Q(), line = new V(), upright = spine(was).invert(), slips = new V(), higher = R("hips").at.y / was["pelvis"]!.at.y;
 
   function stands(time: number, leans: number): void {
@@ -207,17 +209,21 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
       N("weapon").turn.copy(R("weapon").turn).premultiply(turnedBy);
     }
     for (const { n, on, hand, shuts } of fixed) {
+      if (on === null) continue;
       rides(n, on);
-      const much = him.fists[hand];
+      const much = him.turns[n] ?? him.fists[hand];
       // A finger shuts about its own line across the hand, which goes with what it is on.
       if (shuts !== null && much !== 0) N(n).turn.premultiply(finger.setFromAxisAngle(line.copy(shuts.about).applyQuaternion(finger.copy(N(on).turn).multiply(R(on).turn.clone().invert())), shuts.most * much));
     }
+    for (const { moves } of extras) moves?.();
     cloth(time);
+    for (const { follows } of extras) follows?.(time);
     for (const [name, bone] of bones) {
       bone.position.copy(N(name).at);
       bone.quaternion.copy(N(name).turn);
-      if (figure.hangs[name] !== undefined) bone.scale.setScalar(size(name));
+      if (figure.hangs[name] !== undefined || him.hung[name] !== undefined) bone.scale.setScalar(size(name));
     }
+    for (const { sizes } of extras) for (const [name, by] of sizes?.() ?? []) { const { scale } = bones.get(name)!; if (typeof by === "number") scale.setScalar(by); else scale.set(...by); }
     for (const { piece, bone, own } of beside) {
       piece.position.copy(N(bone).at).divideScalar(unit);
       piece.quaternion.copy(N(bone).turn).multiply(finger.copy(R(bone).turn).invert()).multiply(own);

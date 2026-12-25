@@ -5,7 +5,7 @@
 import type { Foe } from "./foe.ts";
 
 /** How much harder each of her hits is for each move of hers that got past his Block. */
-const HARDER = 2;
+export const HARDER = 2;
 
 /** Her big blow, which nobody else hits beside: her own man is behind the shutters too. */
 const ALONE = "Shutters Down";

@@ -34,7 +34,7 @@ export function behindAt(cage: CageView | null, preview: PlayPreview | null, tol
   return out;
 }
 
-const SKIN = "#3d3554", FOLD = "#7d7396", NAIL = "#cfc6e2";
+const SKIN = "#a89c96", FOLD = "#6b605c", NAIL = "#d6cbc0";
 
 /** The edge of a patch of rot `out` px past a box: a closed line that swells and sinks, the same for the same `turn`. */
 function rim(w: number, h: number, out: number, turn: number): string {
