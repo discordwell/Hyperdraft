@@ -35,7 +35,7 @@ export type Fight = Side & {
   readonly foes: Foe[]; readonly torps: readonly Torp[]; late: Late[]; readonly him: Side | null; readonly mass: readonly number[] | null;
   /** Where the window with everybody in it lies on the board: a place in a key is one on the board. */
   readonly ox: number; readonly oy: number;
-  readonly captain?: { readonly name: string; readonly temper: { readonly tells?: readonly string[] } };
+  readonly captain?: { readonly name: string; readonly who: string; readonly form: number };
   /** The number of the deal, on a position that `might` gave. */
   guess?: number;
 };
@@ -50,6 +50,8 @@ type Rules = {
   losses(s: Fight, turns: number): readonly { readonly n: number; readonly sides: readonly { readonly side: string; readonly n: number; readonly by: readonly string[] }[] }[];
   readonly FOES_OF: Readonly<Record<string, readonly (readonly [number, string, number, number, number?])[]>>;
   readonly NAMES: Readonly<Record<string, string>>;
+  /** asks: what his box says of him. */
+  readonly CAPTAIN_OF: Readonly<Record<string, { readonly asks?: string }>>;
 };
 type Core = {
   clone(s: Fight): Fight;
@@ -458,6 +460,8 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   // The page in words.
 
   const nameOf = (kind: string): string => WORDS.kinds[kind]?.name ?? WORDS.cards[kind]?.name ?? kind;
+  /** The sentence in a captain's box. What his weights are (`temper`), and when they change, no page says. */
+  const boxOf = ({ who, form }: NonNullable<Fight["captain"]>): string[] => [rules.CAPTAIN_OF[`match.${who}${form > 1 ? form : ""}`]?.asks ?? []].flat();
   function seen(s: Fight): Seen {
     const v = rules.see(s), him = v.him;
     const falls = s.over !== null || s.waits ? [] : (rules.losses(s, 1)[0]?.sides ?? []);
@@ -475,7 +479,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
           ...great("him", him.name, him),
           does: [...him.orders.map((o) => `${o.text} ${turns(o.in)}`), ...(him.sealed ? ["may have sealed a swing"] : [])].join("; "),
           hits: falls.reduce((n, q) => n + q.n, 0),
-          moves: [...(s.captain?.temper.tells ?? []), ...Object.entries(count(him.deck)).map(([name, n]) => `${name}${n > 1 ? ` x${n}` : ""}`)],
+          moves: [...(s.captain ? boxOf(s.captain) : []), ...Object.entries(count(him.deck)).map(([name, n]) => `${name}${n > 1 ? ` x${n}` : ""}`)],
         }]),
         ...v.foes.map((f) => ({
           id: f.id, name: nameOf(f.kind), health: f.size, most: C.FOES[f.kind]!.size, guard: 0,
