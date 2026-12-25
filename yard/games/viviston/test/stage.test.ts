@@ -28,6 +28,7 @@ test("a turn of which no picture came, and one that never begins, hold the board
 // Regression (2026-12-22): Undo, Undo, and no hand could be taken up any more. (2026-12-24): after a look at an earlier turn the last act was played once more.
 test("after Undo, and after a look at an earlier turn, the board stands free in that fight and plays nothing twice", async () => {
   let jumps = 0; const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows, plays } = await page(first, { calm: false, jumps: () => jumps }), stands = (): unknown[] => [stage.busy, stage.view?.turn, stage.view?.arms.filter((a) => a.on !== null).length];
+  plays(first, "end"); shows(first); draw(1); expect(stands(), "it is taken back before its first picture").toEqual([false, first.turn, 0]);
   const turn = plays(first, "end"), second = turn.state; draw(2); shows(second, { played: turn.played }); draw(100);
   const grab = plays(second, acts(second).find((k) => k.startsWith("grab:"))!); draw(1); shows(grab.state, { played: grab.played }); draw(1);
   shows(second, { played: turn.played }); draw(20); expect(stands(), "the act is taken back").toEqual([false, second.turn, 0]);
@@ -120,6 +121,13 @@ test.each(phones)("a caught ship goes to the bay its middle is over, wherever it
     const p = stage.p("f1"), from = { x: p.x + at.x, y: p.y + at.y }, bay = stage.frontOf(rib), to = { x: bay.x + at.x, y: bay.y - 30 * k + at.y }; if (from.y < 40 * k) continue;
     goes(stage, from, to); stage.up(to); expect(done.splice(0), `taken at ${Math.round(at.x)},${Math.round(at.y)}`).toEqual([`put:f1:${rib}`]); shows(s); draw(20);
   }
+  stage.dispose();
+});
+
+// Reported 2026-12-22: a part that can hold a bare rib (Thick Skin then, the Clot today) was let go of over one twice, and "There is nothing to hold here."
+test.each(phones)("a hand that can hold a bare rib takes it wherever over that bay it is let go of, on %s", async (_, phone) => {
+  const { stage } = await page(board({ hand: ["cork", "palm"], foes: ["picket"], turn: 2 }), { phone }); stage.down(spot(stage.p("a0")));
+  for (const r of [0, 2, 4]) { const rib = stage.rib(r), front = stage.frontOf(r); for (const down of [0, 0.5, 1]) { stage.move({ x: (rib.x + front.x) / 2, y: front.y + down * (rib.y - front.y) }); expect(stage.over()?.key, `bay ${r}, ${down} of the way down`).toBe(`grab:a0:r${r}`); } }
   stage.dispose();
 });
 

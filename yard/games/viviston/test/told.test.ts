@@ -2,7 +2,7 @@
 
 import { expect, test, vi } from "vitest";
 import { rules } from "../client/fight/rules.ts";
-import { moveOf } from "../client/fight/seam.ts";
+import { moveOf, type Fight } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { step } from "../fight/engine.ts";
@@ -47,13 +47,14 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
 });
 
 // Regression (2026-12-22): under a Reading Lamp the lines went to other ribs than the shots.
-test("where the board says a shot goes is where it goes, whatever her hands hold", () => {
-  let turned = 0;
+test("where the board says a shot goes is where it goes, whatever her hands hold", async () => {
+  let turned = 0; const { stage, shows } = await page(board({ hand: ["palm"], foes: ["picket", "picket"], crates: 3 })), bay = (id: string): number => { const { x } = stage.landings(stage.view as Fight).get(id)!, away = [0, 1, 2, 3, 4].map((r) => Math.min(...[stage.rib(r), stage.frontOf(r)].map((q) => Math.abs(q.x - x)))); return away.indexOf(Math.min(...away)); };
   for (let seed = 0; seed < 20; seed++) {
-    const s = board({ hand: [seed % 3 === 0 ? "readingLamp+own" : "readingLamp", "palm:9", "palm"], foes: [0, 1, 2].map((i) => ({ kind: "picket", hull: 90, pull: 5, acts: [{ t: "shot", n: 5 + i, rib: (seed * 7 + i * 3) % 5 }] })), wounds: { 1: 4, 3: 5 }, crates: 3, on: { a0: ["w1", "c0", "w3", "f1"][seed % 4]!, ...(seed % 5 === 0 ? { a1: "f2" } : {}) }, turn: 3, seed }), v = seen(s), end = rules.ends(v);
-    for (const f of v.foes) for (const a of f.acts) { const to = rules.aims(v, f, a); if (to !== a.rib) turned++; for (const e of end.events) if (e.by === f.id && ["wound", "block", "blank"].includes(e.t)) expect(e.rib, `seed ${seed}, ${f.id}`).toBe(to); }
+    const s = board({ hand: [seed % 3 === 0 ? "readingLamp+own" : "readingLamp", "palm:9", "palm"], foes: [0, 1].map((i) => ({ kind: "picket", hull: 90, pull: 5, acts: [{ t: "shot", n: 5 + i, rib: (seed * 7 + i * 3) % 5 }] })), wounds: { 1: 4, 3: 5 }, crates: 3, on: { a0: ["w1", "c0", "w3", "f1"][seed % 4]!, ...(seed % 5 === 0 ? { a1: "f2" } : {}) }, turn: 3, seed }), v = seen(s), end = rules.ends(v);
+    shows(s); draw(12);
+    for (const f of v.foes) for (const a of f.acts) { const to = bay(`x${f.id}.0`); if (to !== a.rib) turned++; for (const e of end.events) if (e.by === f.id && ["wound", "block", "blank"].includes(e.t)) expect(e.rib, `seed ${seed}, ${f.id}`).toBe(to); }
   }
-  expect(turned).toBeGreaterThan(5);
+  expect(turned).toBeGreaterThan(5); stage.dispose();
 });
 
 // Regression (2026-12-24): wounds bled after the last ship had broken, from 32 to 1, and nothing had said so.
