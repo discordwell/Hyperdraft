@@ -182,7 +182,7 @@ At the Bailiff it stands in the place of the heavier blow. A deck with no Block 
 
 The fights take as many turns as before, or half a turn fewer. The tag's number alone moved nothing, for the writ is read on turn 2 in nearly every fight. The blow that falls is the one with nothing in writing, so that is the one that comes down.
 
-**Built** on 2026-12-25 as it stands above. The sentence and the man's name go into a case's data through one function, `halfStopped` in `dsl.ts`. A case's wiki page says a line once where both settings have it, and then only what Hard adds. Block's own page names the two. Counted again on the build, the quick player's boards came out as in the table, one for one. Dealt a second time, Dace took 19.6 from the strong boards (9.4 before) and 18.4 from the middling ones (13.7), and nobody fell. So neither number below is needed yet.
+**Built** on 2026-12-25 as it stands above. The sentence and the man's name go into a case's data through one function, `halfStopped` in `dsl.ts`. A case's wiki page says a line once where both settings have it, and then only what Hard adds. Block's own page names the two. Counted again on the build, the quick player's boards came out as in the table, one for one. Dealt a second time, Dace took 19.6 from the strong boards (9.4 before) and 18.4 from the middling ones (13.7), and nobody fell. The Bailiff took 38.6 from the strong (32.2) and 24.8 from the middling (26.9), and two of nine fell on each where one had. So neither number below is needed yet.
 
 **The next number.** Dace at `hit: 1.1`, 9 twice and 24: the quick player paid 16.9 on the strong boards and 19.3 on the middling ones, the careful one 15.5. The Bailiff back at 1.4, 25 a turn.
 
