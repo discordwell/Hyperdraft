@@ -1400,8 +1400,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         const striker = struckBy(cue);
         if (striker !== null) {
           const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const;
-          // A hammer on its bell, and a cart's sand: either comes down on her.
-          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at, "under")] : [strikes];
+          // A hammer on its bell, and a cart's sand: either comes down on her. What boils out of the Cook's pot comes at her from him.
+          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at, "folds");
