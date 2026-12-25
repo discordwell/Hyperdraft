@@ -151,7 +151,7 @@ A clause that counts the bar at a landing counts the bar that was landed. What a
 | **Tre Flip** | flip | common | 1, a flip, +5 | In the line: every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
 | **Muscle Memory** | none | rare | Style, 1 | The first time you shuffle your deck each turn, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
-| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 8 coin for each kind on the bar. | 7 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
+| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 8 coin for each kind on the bar. | 14 coin for each kind | A sponsor pays for a mixed line. | `coin` |
 
 ### Landing 4: the long ride, the grinds and the hands
 

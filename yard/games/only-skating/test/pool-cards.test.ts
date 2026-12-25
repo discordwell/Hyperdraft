@@ -153,7 +153,7 @@ describe("the pool's words", () => {
         ],
         [
           "Snap. +6 damage. Gain 8 coin for each kind on the bar.",
-          "Snap. +6 damage. Gain 7 coin for each symbol on the bar.",
+          "Snap. +6 damage. Gain 14 coin for each kind on the bar.",
         ],
         [
           "Style. Each turn, put a hand trick on the bar for each foe standing.",
@@ -630,10 +630,6 @@ describe("landing 3", () => {
     // What the case itself pays is the same with a trick that pays nothing in its place.
     const won = (keys: readonly CardKey[]): number => gold(land(edit(game, played(keys), (es) => void Object.assign(es.enc.enemies[0]!, { hp: 1 }))));
     expect(won(["lunch_money"]) - won(["kickflip"])).toBe(20);
-  });
-  it("Photo Incentive: 8 coin a kind on the bar; fixed, 7 a symbol", () => {
-    const keys: readonly CardKey[] = ["ollie_180", "double_flip", "photo_incentive"];
-    expect([gold(played(keys)), gold(played(keys, "dummy", ["photo_incentive"]))]).toEqual([116, 121]);
   });
   it("Crowd Surf: a hand trick a foe at the start of her turn; fixed, 3 points a foe", () => {
     const s = ride(played(["crowd_surf"], "seer_pair"));

@@ -2827,7 +2827,7 @@
   "family": null,
   "cost": 1,
   "text": "Snap. +6 to the line. Gain 8 coin for each kind on the bar.",
-  "upgrade": "Snap. +6 to the line. Gain 7 coin for each symbol on the bar.",
+  "upgrade": "Snap. +6 to the line. Gain 14 coin for each kind on the bar.",
   "upgrade_cost": 1,
   "job": "A sponsor pays for a mixed line.",
   "enables": [

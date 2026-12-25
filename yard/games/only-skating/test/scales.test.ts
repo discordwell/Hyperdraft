@@ -123,7 +123,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   noise_complaint: ["linePoints"],
   curl_up: ["spent"],
   loose_board: ["tricksInLine"],
-  photo_incentive: ["kinds", "onBar"],
+  photo_incentive: ["kinds"],
   crowd_surf: ["foes"],
   look_no_hands: ["spent"],
   tre_flip: ["flips"],
