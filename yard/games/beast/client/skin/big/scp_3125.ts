@@ -29,9 +29,9 @@ const DIGIT: readonly Girth[] = [[-1.6, .5, .5], [0, 1.1, 1.05], [1.6, 1.25, 1.2
 
 const TURNS = new THREE.Euler();
 /** Where on him each of its arms lands as it reaches for him (foe-acts.ts `GRASPS`), right of his middle and up from his feet, in his heights. */
-const SPOTS = [{ right: -.14, up: .7 }, { right: .02, up: .48 }, { right: -.18, up: .82 }, { right: .04, up: .36 }, { right: -.08, up: .58 }] as const;
+const SPOTS = [{ right: -.1, up: .7 }, { right: .02, up: .48 }, { right: -.18, up: .82 }, { right: .04, up: .36 }, { right: -.08, up: .58 }] as const;
 /** How far an arm goes from its root to the ends of its fingers, held out straight. */
-const LONG = 43;
+const LONG = 45;
 const DOWN = new THREE.Vector3(0, -1, 0), REACH = new THREE.Vector3(), SPOT = new THREE.Vector3(), AIMED = new THREE.Quaternion(), HOME = new THREE.Matrix4();
 /** Lays an arm out to a place in the wheel's own measure, `out` 0 to 1 of the way, from how it lies. */
 function reaches({ upper, lower, elbow, palm, wrist }: Arm, to: THREE.Vector3, out: number): void {
@@ -39,7 +39,7 @@ function reaches({ upper, lower, elbow, palm, wrist }: Arm, to: THREE.Vector3, o
   const far = SPOT.length(), thick = upper.scale.x;
   upper.quaternion.slerp(AIMED.setFromUnitVectors(DOWN, SPOT.divideScalar(far || 1)), out);
   upper.scale.set(thick * (1 + .5 * out), mix(thick, far / LONG, out), thick * (1 + .5 * out));
-  for (const bone of [lower, elbow, palm, wrist]) bone.quaternion.slerp(AIMED.identity(), .85 * out);
+  for (const bone of [lower, elbow, palm, wrist]) bone.quaternion.slerp(AIMED.identity(), out);
 }
 type Arm = { readonly upper: THREE.Bone; readonly elbow: THREE.Bone; readonly lower: THREE.Bone; readonly wrist: THREE.Bone; readonly palm: THREE.Bone; readonly threads: readonly THREE.Bone[]; readonly fingers: readonly (readonly [one: THREE.Bone, two: THREE.Bone, hand: THREE.Bone, curl: THREE.Bone])[] };
 /** The way an arm goes from the middle, the first up, by the clock. */
