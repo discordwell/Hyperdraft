@@ -73,3 +73,13 @@ The rest, one line each:
 - The slip of the Receiver's own hit says that each of its hits grows by 4 every turn. Its next move can be two smaller hits: after a 14 came
   a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
   has that number only once it no longer asks.
+
+**What the owner's words of 25 December for all games would ask here** (docs/yard/BRIEF.md 5.177 to 5.179, said over Santa Claude; every card,
+part and term read against them that evening):
+
+- "Anything that skips enemy turns is really good by default!": rare or used up, once a fight, and it costs. Two things here come round again.
+  Chicken (rare, 1 energy) costs 2 Grip a ride, but Chicken+ costs 1 and its own two hand tricks give 2, so it pays for itself. The Provost's
+  Whistle, a common part, blows at every line's second ride. The Velvet Rope's is once a fight. Once a fight for both would do.
+- "You should be able to explain a keyword without referencing other keywords": Dues, Interest, Feat, 720 and God trick can't be understood
+  from their own line alone (`wiki/terms.ts`). No card has more than 34 words or five short sentences.
+- Pointing at a stop shows the way there and all that can still be reached from it: comes with the shared map (`RunMap.tsx`) when that has it.
