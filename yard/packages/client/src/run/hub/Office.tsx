@@ -45,7 +45,7 @@ import { MAP_GOES } from "./Carry.tsx";
 import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { DaysOff, useDayOff } from "./dayoff.tsx";
-import { AtTheDoor, DoorFace, DoorTag, doorKey } from "./AtTheDoor.tsx";
+import { AtTheDoor, DoorFace, DoorTag, doorKey, tagFoot } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
@@ -650,6 +650,12 @@ export function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "o
   ];
 }
 
+/** How far under his tag, px, the door stops being his who sells there, where it has the day's way on too. */
+const UNDER_TAG = 3;
+
+/** About how high the way's name is under the door. */
+const WAY_NAME = 28;
+
 /** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size (move-on.spec). */
 const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
 
@@ -710,6 +716,18 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // He is his offer, and the door he stands at with him: the way out is then the map on the wall. Regression (a player's
   // first half hour, 2026-12-23): a press on the man behind the glass opened the map, and only the paper what he has.
   const his = door !== undefined && way === null;
+  // On a day with one way on they share the door: its foot, with the way's name, goes on, and the rest is his. Regression
+  // (somebody new by thumb, 2026-12-25): the whole door was lit and named DOWN NUMBER NINE, and a tap on it opened the Super's offer.
+  const doorAt = thingRect(pic, "door"), shared = door !== undefined && way !== null && glass === null;
+  // On a phone his tag comes down nearly to the door's end, so the way on takes its own name in, and lies over what was left on the floor there. Regression (a finger's play
+  // of an act, 2026-12-25): the tag lay over the middle of the foot, and pressing the way on opened what the Stevedore sells.
+  const named = shared && isPhone(props.frame);
+  const footAt = tagFoot(doorAt, isPhone(props.frame)) + UNDER_TAG;
+  const wayAt = shared ? { ...doorAt, y: footAt, h: doorAt.y + doorAt.h + (named ? WAY_NAME : 0) - footAt } : doorAt;
+  const hisAt = shared ? { ...doorAt, h: footAt - doorAt.y } : doorAt;
+  // The way's name under the door, or in its foot where the page ends with it. Regression (seen on a desk at 1728 by 934, 2026-12-25): it was below the page's edge.
+  const past = pic.y + doorAt.y + doorAt.h - props.frame.size.h;
+  const nameAt = past + WAY_NAME > 0 ? { opacity: 1, bottom: past + 8 + (named ? WAY_NAME : 0), transform: "none" } : named ? { opacity: 1, bottom: 0, transform: "none" } : { opacity: 1 };
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
     // Where somebody else stands at the glass, whoever brought it is not seen: what he left at the door is still pointed at.
@@ -722,7 +740,6 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     return [{ r, lead: a.lead, title: lead.title }];
   });
   const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
-  const doorAt = thingRect(pic, "door");
   const onTheDoor = today.props.flatMap((id) => {
     const at = ON_THE_DOOR[id] === undefined ? null : propRect(layout, pic, id);
     return at === null ? [] : [<OnTheDoor key={id} id={id} at={at} door={doorAt} />];
@@ -771,25 +788,25 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         </Hot>
         {way !== null && props.file ? (
           // Under the case file the file carries the way on (CaseFile); the door stays lit with no key.
-          <span className="hot hot-lit" aria-hidden="true" style={{ ...pos(thingRect(pic, "door")), position: "absolute", pointerEvents: "none" }}>
-            <span className="hot-label" style={{ opacity: 1 }}>
+          <span className="hot hot-lit" aria-hidden="true" style={{ ...pos(wayAt), position: "absolute", pointerEvents: "none" }}>
+            <span className="hot-label" style={nameAt}>
               {wayLabel(way)}
             </span>
           </span>
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <WayPress way={way} className="hot hot-lit" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
-            <span className="hot-label" style={{ opacity: 1 }}>
+            <span className="hot-label" style={nameAt}>
               {wayLabel(way)}
             </span>
-            {onTheDoor}
+            {!shared && onTheDoor}
           </WayPress>
         ) : (
           !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })}>{onTheDoor}</Hot>
         )}
-        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))}>{his && onTheDoor}</DoorFace>}
+        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={hisAt} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))}>{onTheDoor}</DoorFace>}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
         <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} says="What each day of the act has brought, and what is still to come." onClick={() => setCalendar(!calendar)}>

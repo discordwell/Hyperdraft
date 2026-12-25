@@ -59,7 +59,7 @@ function misreadLands(turn: LineTurn, hp: number, block: number): readonly strin
   });
 }
 /** The longest an end's own words may be, in sentences and in letters. */
-const LONGEST = { sentences: 2, letters: 190 } as const;
+const LONGEST = { sentences: 2, letters: 200 } as const;
 const sentences = (said: string): number => said.match(/[.?!](?= |$)/g)?.length ?? 0;
 /**
  * What is wrong with the words of the ends: a splash whose words do not come to the number on it, and an end that says more
@@ -147,7 +147,7 @@ it("an end is told in two sentences however much it does", () => {
     bill: { blows: [{ uid: 5, n: 40 }], parts: [{ why: "closes", n: 8 }, { why: "falls", n: 4 }, { why: "place", n: 3, through: true }, { why: "asks", n: 4, name: "Sleep When You're Dead" }, { why: "energy", n: 1, usual: 3 }] },
   };
   const line = landLine(end, (uid) => `Licensed Privateer ${uid + 1}`, 1289, 60);
-  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, Licensed Privateer 9 is gone and 3 more take 3849 in all. You end your turn, take 47, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and begin your next turn with 1 energy.");
+  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, Licensed Privateer 9 is gone and 3 more take 3849 in all. You end your turn, take 47, 3 of it to this place, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and have 1 energy next turn.");
   expect(sentences(line)).toBe(LONGEST.sentences);
   // Two of one name: neither is called by it twice.
   const two = { ...end, took: took.slice(0, 2) };

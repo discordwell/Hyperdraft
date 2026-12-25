@@ -220,8 +220,8 @@ describe("the words of the line and the turn", () => {
   // First-timer 8: at 8 health the landing and the ride said "Their turn takes 8 of your health", and not that she goes down.
   it("say an end that takes all her health ends the run", () => {
     const end = { key: "endTurn:ride", kind: "ride", foe: null, name: "Ride on", words: "", deals: null, ultimates: [], took: [], letsGo: 0, after: { takes: 8, coin: 0, grip: 0, wipeOut: true, held: 0 } } as unknown as End;
-    expect(afterLine(end, 8)).toContain("you go down");
-    expect(afterLine(end, 9)).not.toContain("you go down");
+    expect(afterLine(end, 8)).toContain("the run is over");
+    expect(afterLine(end, 9)).not.toContain("the run is over");
     expect(afterLine(end, 9)).toContain("wipe out");
   });
 

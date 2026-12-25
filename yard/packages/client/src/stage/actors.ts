@@ -808,6 +808,16 @@ export class ActorView {
     };
   }
 
+  /** How he stands who has gone down on his own legs, at the end of it, while the painting of him beaten comes over him; null at any other time. */
+  leaves(r: Rig, s: Sample, body: (file: string) => boolean): Stance | null {
+    if (s.from?.pose !== "goes") return null;
+    const now = this.begun;
+    this.begun = { pose: "goes", joints: true };
+    const was = this.stance(r, { ...s, pose: "goes", from: null }, body);
+    this.begun = now;
+    return was;
+  }
+
   /** Where the figure stands this frame, for the marks drawn over it. */
   spot(s: Sample, r: Rig): Spot {
     const idle = this.idle;
@@ -815,7 +825,8 @@ export class ActorView {
     const h = idle === null || k === 0 ? r.height : tallOf(idle) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     const side = s.mirrored === true ? (r.side === 1 ? -1 : 1) : r.side;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + side * w * 0.5, width: w, height: h, side, tip: this.tip(s, r) };
+    // One who lies has them near the floor.
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * (0.6 - 0.42 * s.lie), headY: s.y - h * (0.9 - 0.66 * s.lie), front: s.x + side * w * 0.5, width: w, height: h, side, tip: this.tip(s, r) };
   }
 
   /**

@@ -189,10 +189,10 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         // It comes up in its own time and then stands, however long it is to be read or counted up.
         const up = ease(Math.min(1, (t - it.from) / POP_MS));
-        const dy = it.dir === "down" ? -46 + 40 * up : -36 * up;
+        const dy = it.dir === "under" ? 20 - 5 * (1 - up) : it.dir === "down" ? -46 + 40 * up : -36 * up;
         return (
           <div key={it.id} data-fx="pop" style={{ position: "absolute", left: it.at.x - 100, width: 200, top: it.at.y + dy - 20, textAlign: "center" }}>
-            <span className="display" style={{ fontSize: it.text.length > 6 ? "var(--fs-xl)" : "var(--fs-num)", lineHeight: 1, color: "var(--paper)", background: "var(--ink)", padding: "0 8px", border: "var(--stroke-hair) solid var(--paper)", whiteSpace: "nowrap" }}>
+            <span className="display" style={{ fontSize: it.dir === "under" ? "var(--fs-lg)" : it.text.length > 6 ? "var(--fs-xl)" : "var(--fs-num)", lineHeight: 1, color: "var(--paper)", background: "var(--ink)", padding: "0 8px", border: "var(--stroke-hair) solid var(--paper)", whiteSpace: "nowrap" }}>
               {it.text}
             </span>
           </div>

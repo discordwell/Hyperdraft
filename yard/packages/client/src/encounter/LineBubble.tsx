@@ -23,9 +23,11 @@ import { bottom, triangleMeetsRect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Said } from "./said.ts";
 import { along } from "./Along.tsx";
-import { SILENCE, talk, turnsIn, waits } from "./said.ts";
+import { SILENCE, hushed, talk, turnsIn, waits } from "./said.ts";
 import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
+import type { Snapshot } from "../shared/app/store.ts";
+import { stageOf } from "../shared/app/stage.ts";
 import { SIGNS } from "../run/hub/note-place.ts";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
@@ -123,7 +125,9 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   if (head === null) {
     // Under the band as it is drawn, which a step of many tiles makes taller than the layout's.
     const foot = Math.max(l.band.y + l.band.h, ...walls.filter((b) => b.y < l.band.y + l.band.h && b.x < 12 * u + w).map(bottom)) + 6 * u;
-    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips && blocks.length === 0 ? [l.scene] : []), ...blocks, ...walls]);
+    // Nor on his health and on what the steps told him, which hang there. Regression (somebody new by thumb, 2026-12-25): Dunne's last
+    // word at the rally lay on all three.
+    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips && blocks.length === 0 ? [l.scene] : []), ...blocks, ...walls, ...(l.health === undefined ? [] : [l.health])]);
   }
   const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);
@@ -322,7 +326,7 @@ function measured(): Drawn {
   // and the odd rule's slip under the band and the sign it folds into (Says.tsx), with what it is read beside: the
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
   // name of somebody he meets for the first time.
-  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *, [data-name-under]");
+  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-found-step], [data-face-up] > *, [data-name-under]");
   return { walls, blocks: drawnAt(SIGNS, true) };
 }
 
@@ -386,13 +390,13 @@ function useOpenTime(): { readonly now: () => number; readonly passes: boolean }
   return { now: () => (lost.since ?? performance.now()) - lost.ms, passes: !covered };
 }
 
-/** The line whose turn it is, of those said since your last action; none while `first`, somebody who speaks before them all, does. */
-function useTurns(said: readonly Said[], first: boolean): Said | null {
+/** The line whose turn it is, of those said since your last action; none while `first`, somebody who speaks before them all, does, and none while `hush`. */
+function useTurns(said: readonly Said[], first: boolean, hush: boolean): Said | null {
   const time = useOpenTime();
   const [now, setNow] = useState(time.now);
   const held = useRef(SILENCE);
   // Read as it is drawn, not in an effect: a line that goes with an action is gone in the same frame as what it did shows.
-  const t = (held.current = first ? waits(said) : talk(held.current, said, Math.max(now, time.now())));
+  const t = (held.current = first ? waits(said) : hush ? hushed(held.current, said, time.now()) : talk(held.current, said, Math.max(now, time.now())));
   const left = time.passes ? turnsIn(t, time.now()) : null;
   useEffect(() => {
     if (left === null) return undefined;
@@ -414,11 +418,23 @@ function shapesOf(e: HTMLElement, px: number, u: number, widths: readonly number
   return shapes;
 }
 
-export function LineBubble(props: { readonly m: EncounterModel; /** A card is laid past the limit on a phone: the light and the number of whoever goes first for it need the room, and the line waits. */ readonly quiet: boolean }) {
-  const snap = useSnap();
+/**
+ * Who has the picture for his line now: the run's hook before anybody, then whoever has spoken since your last action, one after another.
+ * On a phone there is no room for a line beside a blow: while a deed with blows in it is played, nobody speaks. Regression
+ * (watch-blows3, 2026-12-25): the Mayor's line lay over his own man, who turned on him for 50.
+ */
+export type Speaks = { readonly hook: Said | null; readonly said: Said | null };
+export function useSpeaks(snap: Snapshot, phone: boolean): Speaks {
   const store = useStore();
   const hook = useHook();
-  const said = useTurns(snap.stage !== null ? snap.stage.said : props.m.enc.stage.line === null ? [] : [props.m.enc.stage.line], hook !== null);
+  const said = useTurns((snap.stage ?? stageOf(snap.obs))?.said ?? [], hook !== null, phone && store.timeline.strikes());
+  return { hook, said };
+}
+
+export function LineBubble(props: { readonly m: EncounterModel; readonly speaks: Speaks; /** The windows the case's rule counts that are lit: no line lies on one. */ readonly lit: readonly Rect[]; /** A card is laid past the limit on a phone: the light and the number of whoever goes first for it need the room, and the line waits. */ readonly quiet: boolean }) {
+  const snap = useSnap();
+  const store = useStore();
+  const { hook, said } = props.speaks;
   const line = hook ?? (said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) });
   const el = useRef<HTMLDivElement>(null);
   const u = props.m.layout.u;
@@ -429,7 +445,8 @@ export function LineBubble(props: { readonly m: EncounterModel; /** A card is la
   const [size, setSize] = useState<{ readonly key: string; readonly drawn: string; readonly shapes: readonly (readonly Shape[])[] } | null>(null);
   const ready = size !== null && size.key === key;
   const scene = (snap.intents.has("scene") ? snap.intents.get("scene")! : props.m.enc.scene.intent) ?? props.m.enc.scene.next ?? null;
-  const drawn = ready ? (JSON.parse(size.drawn) as Drawn) : null;
+  const page = ready ? (JSON.parse(size.drawn) as Drawn) : null;
+  const drawn = page === null ? null : { ...page, walls: [...page.walls, ...props.lit] };
   const m: EncounterModel = drawn?.head === undefined ? props.m : { ...props.m, augie: { ...props.m.augie, head: drawn.head } };
   const stood = useRef<(Stood & { readonly key: string }) | null>(null);
   // The hook's place is looked for once for all the page draws, and not again at each picture of the deal; at the largest size that has a clear one.

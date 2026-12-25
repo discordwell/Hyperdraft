@@ -19,6 +19,7 @@ import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
 import { LEAVES, PLACES } from "./leaves.ts";
 import { marksOf } from "./marks.ts";
+import { asTold, called } from "./when.ts";
 
 const { content } = game, { economy: eco } = content;
 const list = (xs: readonly string[], and = "and"): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)!}`);
@@ -96,11 +97,11 @@ const eventsOf = (act: 1 | 2 | 3): OwnPart => ({ title: `Events in ${act === 3 ?
 
 /** One of his shells: its health, what it does and its rules. The game itself is asked, since the site's has none of them. */
 function shell(whole: Game, id: string): string[] {
-  const d = whole.content.enemies[id as never]!, { regular, hard } = foeHealth(whole, d);
+  const d = asTold(whole.content.enemies)[id as never]!, { regular, hard } = foeHealth(whole, d);
   return [
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
-    describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
+    describeEnemy(whole, d, called).sentences.map(plainSentence).join(" "),
     ...traitLines(game, d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }

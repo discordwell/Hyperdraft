@@ -1,7 +1,8 @@
 // What a filled step told him (story/found.ts): once the stamp has landed on its tile, a slip of his notebook comes out
 // from under the case band, in the empty strip beside it (under the band where it runs across the page), and stands there
 // until the next turn's takes its place. Steps that fill at once have a slip each, side by side. They hold nothing up and
-// take no press. The ones before them are their tiles' words.
+// take no press. The ones before them are their tiles' words. On a phone one that hangs under the band goes back once it can
+// have been read (theme/found.ts), for there it lies where whoever comes in is told.
 
 import type { StepKey } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
@@ -160,7 +161,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
           : { left: from + beside.slice(0, i).reduce((a, b) => a + b, 0), top: room.y, width: beside[i]!, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
-          <div key={slip.key} style={{ position: "absolute", ...box, transition: props.reduced ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
+          <div key={slip.key} data-back={props.phone && down ? "true" : undefined} style={{ position: "absolute", ...box, transition: props.reduced || down ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
             {shown > 0 && (
               <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: size, transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
                 {slip.text}

@@ -556,8 +556,8 @@ export function closeCase(es: EncSim): void {
       bonus.push(...owedRolls(es, 1));
       return;
     }
-    if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(game, run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
+    if (grant.grant === "relic" && grant.tier !== "boss") {
+      for (const relic of rollRelics(game, run, key, relicPool(game, run, grant.tier === "common" ? ["common"] : ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);

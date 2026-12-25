@@ -727,6 +727,8 @@ counted: [hard-round-2.md](hard-round-2.md).
 - **Pays:** 20 coin a shelf.
 - **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
   on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0. On Hard then one more again.
+  On Hard each bites the turn after his bib and only then, and the first has his on as she comes in (25 Dec): 10, 40, 50, and
+  over again. She can only reach the one who has hold of her, so she feeds the one who grabs while the other has his bib on.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.
@@ -841,12 +843,14 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 ## Act 3
 
 ### 1. Attendants (`a3-first-brooms`, ledges; an opening fight)
-> **Tricks you don't play stay in your hand. After turn 1, each costs 5 health.**
+> **Tricks you don't play stay in your hand. After turn 1, each costs 3 health.** On Hard, in its place: **Every kind of trick
+> but grinds costs you 3 health a turn.**
+- **On Hard** only the price tag hangs here ([hard-round-3.md](hard-round-3.md#1-the-price-tag)). What follows is Regular's.
 - **On the stage:** she rides the tops of three plinths in a museum of them, one with a rope round nothing. As her turn
   ends the tricks she keeps stand on that one and the glass `case` comes down over them, until her next turn. Two of
   them have cloths.
 - **The rule:** the place's own, all fight. Every trick still in her hand as her turn ends stays there for the next, and
-  she draws her new cards on top of it, up to ten in hand. From turn 2 on each of them costs her 5 health (3 on Regular)
+  she draws her new cards on top of it, up to ten in hand. From turn 2 on each of them costs her 3 health
   as that turn ends, past her Block. A trick is whatever would lie on the line as one. Plain cards go as ever and cost
   nothing. The landing that wins costs nothing, whatever she holds.
 - **It asks:** how many cards this turn, and which one to hold. On turn 1 holding is free.
@@ -870,6 +874,8 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **The rule:** once, while both stand: a landed line of three tricks, each of another kind, in any order, and no other
   trick with them; plain cards don't count. Where the landing fells them both, the one still to come doesn't.
 - **It asks:** the one who steps in does her landing over again: 1 health for every two tricks on it. A short line, or the trick itself.
+- **On Hard a price tag** beside that: every kind of trick but flips costs her 3 health a turn
+  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
 - **Why:** a play has three acts, and nobody goes on playing somebody who has just turned up and done all three better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
 - **There:** two Mummers (211), then one more, then another.
@@ -971,6 +977,8 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   on, twice as much each time, with no last one.
 - **As he steps in** the next Critic has read it: he cuts a card out of her next hand for each star, and leaves her one.
   Fewer stars, or the coin. The Critic after him only hits.
+- **On Hard a price tag** beside that: every kind of trick but spins costs her 3 health a turn
+  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
 - **Why:** he writes one notice a night and has always left by the second act.
 - **Pays:** 20 coin a star.
 - **There:** a Critic (260) and a Mummer (211), then a Critic, then another.
@@ -990,6 +998,8 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **Why:** what has hung in a frame is worth twice what it was: that is his whole trade, and she has taken it back out.
 - **Pays:** as many points again on that card, for the rest of the run.
 - **As he steps in** he hits her, and hangs the best trick she landed with on the wall. She has it back when he falls.
+- **On Hard a price tag** beside that: every kind of trick but grinds costs her 3 health a turn
+  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
 - **There:** a Gallery Attendant (211) and a Picture Framer (273), then an Attendant, then a Mummer.
 - **The turn:** *a grind deck* has 994 now, and its one big rail is worth what it is worth. Or it rides behind its Block
   while he hangs it, and next turn lands on the big man and not the easy one. *A deck that rides* has 140 with 118 Block
@@ -1108,6 +1118,8 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
 - **As they step in** each takes 10 coin (6 on Regular), or 3 health (2) where she can't pay him: they have come all this way, and nobody was sent home to turn them round.
+- **On Hard a price tag** beside that: every kind of trick but hand tricks costs her 3 health a turn
+  ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
 - **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
   meets the others on the way back.
 - **Pays:** 30 coin, and the four who never come.

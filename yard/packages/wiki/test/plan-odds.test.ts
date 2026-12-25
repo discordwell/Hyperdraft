@@ -39,6 +39,8 @@ function dealt(p: RunPlan): Deal {
       if (pool.leaves === "left" && !sold && left.some((h) => !passed.has(h.id))) left = left.filter((h) => !passed.has(h.id));
       if (pool.rests !== undefined && here.filter((h) => !had.has(h.id) && !now.has(h.id)).length >= pool.rests) left = left.filter((h) => !now.has(h.id));
       if (left.length === 0) return null;
+      const last = left.filter((h) => things.get(h.id)!.rarity === pool.leftLast);
+      if (!sold && last.some((h) => !passed.has(h.id))) left = left.filter((h) => !last.includes(h) || !passed.has(h.id));
       const l = d.luck === undefined ? undefined : p.luck![d.luck]!;
       if (d.odds !== undefined) {
         const odds = { ...d.odds }, whole = l === undefined ? 0 : (odds[l.raises] ?? 0) + (odds[l.from!] ?? 0);
@@ -121,10 +123,12 @@ const keeping = plan({
 });
 
 // 2026-12-22: Delve! and The Beast draw what was left last, and a trophy offered in 60 runs of a hundred was told as 53; Only
-// Skating rests a part it has shown for the act, and each stood 2 to 10 points low.
+// Skating rests a part it has shown for the act, and each stood 2 to 10 points low. 2026-12-25: Harrow offers a rare he left
+// only after the others, and the plan told 42 runs of a hundred for one that comes in 49.
 it.each<[string, RunPlan, RunPlan?]>([
   ["rarities, a luck that climbs, weights, acts, leanings and what he has", full, { ...full, luck: { rare: { ...full.luck!["rare"]!, adds: { common: 10 } } } }],
   ["what he left, which is drawn last", relicsBy({ leaves: "left" }), full],
+  ["a rare he left, which comes after the other rares", { ...full, pools: { ...full.pools, cards: { ...full.pools["cards"]!, leftLast: "rare" } } }, full],
   ["what an act has shown, which waits for the next", relicsBy({ rests: 3 }), full],
   ["people who ask again once all have asked, and a foe who stands in an act once", boats],
   ["a place kept for more of what he has", keeping, { ...keeping, stops: keeping.stops.map((s) => ({ ...s, offers: s.offers!.map(({ keeps: _, ...o }) => o) })) }],
@@ -142,6 +146,9 @@ it("tells the chance a hand works out: three of ten, one that rests, and one lis
   // A shop shows him both there are: what he has seen may come again once there is nothing else.
   const two = things("card", "common", 2), again = stop("shop", "shop", { how: "buy", draws: [{ pool: "all", times: 2 }] });
   near(free(plan({ things: two, pools: { all: all(two, { leaves: "seen" }) }, stops: [again, stop("fight", "fight", { how: "choose", draws: [{ pool: "all" }] })], acts: [act(["shop", "fight"])] }), "card:common0"), [0, 1 / 2]);
+  // Harrow, 2026-12-25: two of its boss's relics never lie in one choice, and the plan told 50 runs of a hundred for 46.
+  const four = things("relic", "boss", 4), pair = plan({ things: four, pools: { all: { holds: four.map((t, i) => ({ id: t.id, ...(i < 2 ? { apart: "no Hunch" } : {}) })) } }, stops: [stop("boss", "boss", { how: "choose", draws: [{ pool: "all", times: 2 }] })], acts: [act(["boss"])] });
+  near([...free(pair, "relic:boss0"), ...free(pair, "relic:boss2")], [5 / 12, 7 / 12]);
   // Last Train, 2026-12-22: two of its fittings are listed so, and lent their chance to the rares of every act.
   const none = plan({ things: ten.slice(0, 3), pools: { all: { holds: ten.slice(0, 3).map((t, i) => ({ id: t.id, ...(i === 0 ? { acts: [] } : {}) })) } }, stops: [stop("fight", "fight", { how: "choose", draws: [{ pool: "all" }] })], acts: [act(["fight", "fight"])] });
   near([...free(none, "card:common0"), ...free(none, "card:common1")], [0, 0, 1 / 2, 3 / 4]);

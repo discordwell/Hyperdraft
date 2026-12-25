@@ -1426,7 +1426,7 @@ export const PROOFS: Proofs = {
         script: [end("{Shovel}@1,{Switch}@2"), now(events(couples("Shovel", 1), couples("Switch", 2), ...shovels("Shovel", 1), ...fires("Switch", 2), "hook:0@1/Switch", ...shovels("Shovel", 1), ...shovels("Shovel", 1), "run:1"))],
       },
       {
-        setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)]),
+        setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)], { hp: 900 }),
         // He pulls on his second turn.
         script: [play("Spare1"), end("{Switch}@1,{Shovel}@2"), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
       },

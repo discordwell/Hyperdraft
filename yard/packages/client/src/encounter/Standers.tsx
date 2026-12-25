@@ -149,7 +149,10 @@ export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   // Whoever owes you one stands over the shoes of whoever is with you, and the name goes over them.
   const cards = m.layout.favors.filter((r) => Math.abs(r.x + r.w / 2 - e.feet.x) < r.w / 2 + half);
   const owed = cards.length === 0 ? null : Math.min(m.layout.favorsHead?.y ?? Infinity, ...cards.map((r) => r.y));
-  const low = Math.min(e.feet.y + 6, owed === null ? Infinity : owed - size * 1.1 - 2) - up;
+  // And so over the detective's plate, where that is at their feet (a phone has it under a witness stand), and the shield that stands out of it.
+  const his = m.layout.playerPlate;
+  const plate = overlaps(his, { x: e.feet.x - half, y: e.feet.y + 6, w: 2 * half, h: size * 1.1 + 2 }) ? his.y - 8 : Infinity;
+  const low = Math.min(e.feet.y + 6, Math.min(owed ?? Infinity, plate) - size * 1.1 - 2) - up;
   // So it does over the room's sign where that is at their feet. Regression (2026-12-24, at a desk): half of ROSA QUILL lay under what her counter does.
   const sign = roomSign(m);
   const top = sign !== null && !aside && overlaps(sign, { x: e.feet.x - half, y: low, w: 2 * half, h: size * 1.1 + 2 }) ? sign.y - size * 1.1 - 4 : low;

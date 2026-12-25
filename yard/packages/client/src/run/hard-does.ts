@@ -10,13 +10,12 @@ export function hardDoes(content: Content): string {
   const { restHeal, hard } = content.economy;
   const rest = restOn(content.economy, "hard");
   const [first] = content.acts;
+  // Only the first act's: from the second on a closed case heals nothing on either setting, and that act's first page says so (Seam.tsx).
   const heal = fightHeal(content, first!.act);
-  // The first act from which on a closed case heals nothing.
-  const none = content.acts.find((_, i, acts) => acts.slice(i).every((a) => fightHeal(content, a.act).hard === 0));
   // From which act on they hit harder, by what each does on Hard in place of what it does on Regular (core `hardEffect`).
   const from = Math.min(...Object.values(content.cases).filter((c) => [...enemiesOfCase(content, c)].some((e) => content.enemies[e]!.pattern.actions.some((a) => a.hardEffect !== undefined))).map((c) => c.act));
   return [
-    heal.hard < heal.regular ? `You heal ${heal.hard} after a case, not ${heal.regular}${none === undefined ? "" : `, and nothing from Act ${none.act} on`}.` : null,
+    heal.hard < heal.regular ? `You heal ${heal.hard} after a case in Act ${first!.act}, not ${heal.regular}.` : null,
     rest === restHeal ? null : `A Rest heals ${rest / 100}% of your HP, not ${restHeal / 100}%.`,
     hard.waveEarlier > 0 ? `Enemies come in ${some(hard.waveEarlier, "turn")} sooner.` : null,
     hard.leadLifespan > 0 ? `Leads go cold ${some(hard.leadLifespan, "day")} sooner.` : null,
