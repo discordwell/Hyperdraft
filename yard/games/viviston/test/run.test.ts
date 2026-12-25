@@ -95,9 +95,9 @@ describe("a run", () => {
         if (now.asks[0]?.ask !== "room" || now.asks[0].card !== null) expect(grafted(now) + now.containers).toBeLessThanOrEqual(now.racks);
         if (now.place.at === "chart" && now.asks.length === 0) for (const lights of [now.lights, 1]) {
           const from = { ...now, lights };
-          // A hand that comes back on the way may bring lights or blood of its own, which the chart leaves out (told to the lead, 2026-12-25).
-          const gives = (days: number): boolean => (now.out ?? []).some((o) => o.gives.length > 0 && o.back <= now.day + days);
-          for (const stop of quick.observe(from).chart.stops) if (stop.open && !gives(stop.days)) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood]); }
+          // The chart left out the lights that a hand brought when it came back on the way (found 2026-12-25). What is one of several nobody knows.
+          const unsure = (days: number): boolean => (now.out ?? []).some((o) => o.gives.length > 1 && o.back <= now.day + days);
+          for (const stop of quick.observe(from).chart.stops) if (stop.open && !unsure(stop.days)) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood]); }
         }
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");

@@ -49,6 +49,10 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
   return { lights, blood: Math.min(s.blood - 1, (n - lights) * book.numbers.dark) };
 }
 
+/** The lights brought by the hands that are back from where they were by that day. What is one of several nobody knows, and it is left out. */
+export const broughtBy = (s: RunState, day: number): number =>
+  (s.out ?? []).flatMap((o) => (o.back <= day && o.gives.length === 1 ? (o.gives[0] ?? []) : [])).reduce((sum, u) => (u.v === "lights" ? sum + Number(u["n"]) : sum), 0);
+
 /** The lights that come on again as she reaches a stop with so many left: at the very last one, for the containers aboard. */
 export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
   stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
