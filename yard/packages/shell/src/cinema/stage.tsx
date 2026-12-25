@@ -210,7 +210,7 @@ export function makeStage(style:Cinema) {
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        // It is drawn about its middle, and stretches and is squashed from its feet. Regression (filmed, 2026-12-24): one that settled its weight or landed left the floor with its feet.
+        // It is drawn about its middle, and stretches and is squashed from its feet. Regression (filmed, 2026-12-24): one that settled its weight or landed left the floor with its feet; and men who ran into a cage lower than they are, still on their way to that size, waded there to the knees.
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.sy+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
         // One who goes down lies further up the ground he stood on, all of him over it.
