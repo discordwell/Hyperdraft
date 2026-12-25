@@ -137,7 +137,9 @@ const USAGE = `usage:
   session check   --dir D
   session turns   --dir D [--fights elite,boss]
   session forecast --dir D "<end of turn>"
-  session try     --dir D "<command>"`;
+  session try     --dir D "<command>"
+  session look    --dir D ["<command>; <command>; ..." ...]
+  session weigh   --dir D`;
 
 class UsageError extends Error {}
 
@@ -310,11 +312,12 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
 
 /** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
 async function cmdWeigh(a: Args, p: Played): Promise<void> {
-  const game = gameOf(p, readMeta(a.dir)), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
   if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
-  const { tellWeighed, weighChoice } = await import("@yard/sim");
-  const tried = weighChoice(game, state), named = actionNames(observe(game, state));
+  const { tellWeighed, weighChoice, weighWide } = await import("@yard/sim"), m = readManifest(p.id);
+  // Its threads find the game by its manifest, so an arm laid over it is weighed here, on one.
+  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state), named = actionNames(observe(game, state));
   if (tried.length < 2) {
     out("No answer on this screen changes the deck or the relics.");
     return;
