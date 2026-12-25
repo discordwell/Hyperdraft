@@ -26,7 +26,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { LAST, second, sooner } from "../second.ts";
+import { LAST, last, second, sooner } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key, InActThree } from "./foes.ts";
@@ -194,7 +194,7 @@ function caseOf(f: Act3Fight): CaseDef {
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
-  const hardWaves: WaveDef[] = [...(joins.length === 0 ? [] : [second(act3Slots(joins, f.hardOpens), f.hardTurn)]), ...(f.hardThen === undefined ? [] : [{ ...second(act3Slots(f.hardThen), LAST), hardLate: true as const }])];
+  const hardWaves: WaveDef[] = [...(joins.length === 0 ? [] : [second(act3Slots(joins, f.hardOpens), f.hardTurn)]), ...(f.hardThen === undefined ? [] : [last(act3Slots(f.hardThen))])];
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : f.hardBy === LAST ? sooner(LAST + 1) : { hardTurn: f.hardBy }) }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,

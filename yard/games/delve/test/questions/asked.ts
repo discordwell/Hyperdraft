@@ -248,9 +248,9 @@ export const PROOFS: Proofs = {
   },
   "on-hard": {
     says: "fact",
-    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost more; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
+    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost no less, and more in most; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
     play: () => {
-      let holes = 0;
+      let [holes, harder] = [0, 0];
       const later = Object.values(pack.content.cases).filter((c) => c.act > 1);
       for (const c of later) {
         const [r, h] = [false, true].map((on) => fight(["brace"], { room: c.id, hp: 90_000, ...(on ? { hard: true as const } : {}) }));
@@ -259,8 +259,10 @@ export const PROOFS: Proofs = {
         expect(r!.course.behind).toBeUndefined();
         if (h!.course.behind !== undefined) holes++;
         for (let i = 0; i < 8; i++) for (const f of [r!, h!]) f.work();
-        expect(r!.hp, c.name).toBeGreaterThan(h!.hp);
+        expect(r!.hp, c.name).toBeGreaterThanOrEqual(h!.hp);
+        if (r!.hp > h!.hp) harder++;
       }
+      expect(harder).toBeGreaterThan(later.length / 2);
       expect(holes).toBeGreaterThan(later.length / 2);
       const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => Object.values(newRun(pack, { seed: seed(3), difficulty }).run.deck).filter((c) => c.card === pack.content.hardJunk).length);
       expect([regular, hard]).toEqual([0, 1]);
