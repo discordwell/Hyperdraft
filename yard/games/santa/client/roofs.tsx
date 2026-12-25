@@ -56,7 +56,7 @@ const Border = (l: Look) => (
   <g>
     <Ink d="M-46 0V-34H4V0Z" fill={l.near ? "var(--wall-lit)" : `var(--wall-${l.row})`} /><Ink d="M-32 0V-24H-18V0Z" fill="var(--fir)" w={1.8} off={0.6} /><Ink d="M-12 -26H0V-14H-12Z" fill="var(--spent)" w={1.8} off={0} />
     <Ink d="M-54 -32C-50 -44 -44 -50 -36 -51H-6C4 -50 8 -42 12 -32Q2 -26 -8 -32Q-20 -25 -32 -31Q-44 -25 -54 -32Z" fill={snowOf(l)} />
-    <Ink d="M26 2V-96H32V2Z" fill="var(--sack-2)" w={2} /><path d="M10 -78H48" stroke="var(--k)" strokeWidth="4" /><Clock x={12} y={-82} r={14} hour={11} fill="var(--sheet)" /><Clock x={47} y={-82} r={14} hour={12} fill="var(--sheet)" />
+    <Ink d="M24 2V-104H30V2Z" fill="var(--sack-2)" w={2} /><path d="M6 -84H48" stroke="var(--k)" strokeWidth="5" /><Clock x={5} y={-84} r={19} hour={11} fill={l.done ? "var(--spent)" : "var(--sheet)"} /><Clock x={49} y={-84} r={19} hour={12} fill={l.done ? "var(--spent)" : "var(--sheet)"} />
     <Ink d="M-2 -18L58 -26L59 -20L-2 -12Z" fill="var(--sheet)" w={2} /><path d="M12 -20L22 -21L21 -14L11 -13ZM34 -23L44 -24L43 -17L33 -16Z" fill="var(--coat)" />
     <Ink d="M-56 5C-40 -4 30 -4 64 5C40 9 -40 9 -56 5Z" fill={snowOf(l)} w={1.6} off={0} />
   </g>
@@ -117,7 +117,7 @@ function wordsOf(p: StopProps, word: string): { readonly title: string; readonly
 /** How large a stop is drawn, by what stands there, over the middle of its foot. */
 function frameOf(id: string, place: Place): { readonly wide: number; readonly tall: number } {
   const home = place === "house" || place === "hard" || place === "study", cut = houseOf(id);
-  return { tall: home ? topOf(cut) + 26 : place === "boss" ? 184 : place === "event" ? 84 : 104, wide: home ? cut.w + 18 : place === "boss" ? 146 : 120 };
+  return { tall: home ? topOf(cut) + 26 : place === "boss" ? 184 : place === "event" ? 84 : place === "rest" ? 110 : 104, wide: home ? cut.w + 18 : place === "boss" ? 146 : place === "rest" ? 138 : 120 };
 }
 
 function Stop(p: StopProps) {
