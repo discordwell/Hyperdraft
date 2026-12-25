@@ -6,6 +6,8 @@ import { usePlanOfWindow } from './layout';
 import type { Card, KinBoard, Size } from './types';
 import { renderHook } from '@testing-library/react';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+
 const plan = renderHook(() => usePlanOfWindow()).result.current;
 const board = (form: string, size: Size) => ({ you: { front: 'a' }, foe: { front: 'a' }, cards: { a: { kind: 'creature', name: '', form, size } as unknown as Card } }) as unknown as KinBoard;
 
@@ -20,4 +22,10 @@ it.each([['furnace', 'vast'], ['finale', 'vast'], ['coinfang', 'grown'], ['storm
     expect(low).toBeLessThanOrEqual(336);
     expect(lines.join(' ')).toBe(words);
   }
+});
+
+// The fallen of the story stood half out of a phone while its theatre rose: it lay towards whoever looks, and what is nearer is wider (build 93: -37..38 of 390).
+it('the little theatre is on no picture of its rise wider than it stands', () => {
+  const [, far, deg] = /@keyframes kin-theatre-stands \{ from \{[^}]*perspective\((\d+)px\) rotateX\((-?\d+)deg\)/.exec(process.getBuiltinModule('fs').readFileSync('src/table/games/kindling/ending.css', 'utf8'))!.map(Number);
+  for (let left = 1; left >= 0; left -= 0.1) expect(far / (far + 700 * Math.sin((left * deg * Math.PI) / 180))).toBeLessThanOrEqual(1); // its upper edge, 700 px over its foot
 });
