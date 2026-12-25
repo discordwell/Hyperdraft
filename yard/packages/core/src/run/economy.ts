@@ -40,6 +40,10 @@ export function adjusted(game: Game, run: RunState, field: EconomyField, base: n
 export const fightHeal = (content: Pick<Content, "acts" | "economy">, act: ActNo): Economy["healAfterCase"] =>
   content.acts.find((a) => a.act === act)?.healAfterCase ?? content.economy.healAfterCase;
 
+/** The first act from which on a won fight heals nothing on Hard; undefined where none is. */
+export const healsNoneFrom = (content: Pick<Content, "acts" | "economy">): ActNo | undefined =>
+  content.acts.find((_, i, acts) => acts.slice(i).every((a) => fightHeal(content, a.act).hard === 0))?.act;
+
 /** The share of max HP a Rest heals on a setting before the relics' changes. */
 export const restOn = (eco: Pick<Economy, "restHeal" | "hard">, difficulty: RunState["difficulty"]): Bps => (difficulty === "hard" ? (eco.hard.restHeal ?? eco.restHeal) : eco.restHeal);
 

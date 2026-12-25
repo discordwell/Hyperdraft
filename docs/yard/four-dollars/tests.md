@@ -229,8 +229,6 @@ Sixteen tests and one file that does not load, on 25 December at 8ee0535179. Eac
 
 A real fault of the game, or it looks like one:
 
-- `game/run-plan`, two tests. The wiki's plan of a run says a rare card is met by the end in 41.5 runs of 100, and in a thousand runs it is about 50. A page a player plans by.
-- `noir/refusable`. Since the strongroom in Air pays a second relic out of the ordinary ones, a relic with a price can come unasked (R10). Look on the page whether it can be left.
 - `client/encounter/truth`, "v2-boss". Three symbols are drawn as lost that are not (B1). Marked: find out whether the page is wrong or the test.
 - `protocol/truth/properties`, two tests, and `protocol/truth/hand-text`: numbers on cards in the hand (B13). Marked. A rule that ends "You have no more cards to draw." is taken for a sum.
 

@@ -16,6 +16,7 @@ import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, WALK_IN, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { inputKind } from "../../shared/app/input.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
@@ -433,7 +434,9 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
           fog={city.fog}
           busy={busy}
           onPoint={(d, on) => setPointed((was) => (on ? d : was === d ? null : was))}
-          onOpen={over === undefined ? (d) => store.goHub({ at: "district", district: d }) : null}
+          // The ground takes a mouse, over which its district is lit and named. Regression (somebody new by thumb,
+          // 2026-12-25): a tap beside everything opened a page of the same leads.
+          onOpen={over === undefined ? (d) => void (inputKind() !== "touch" && store.goHub({ at: "district", district: d })) : null}
         />
       </div>
       {DISTRICT_IDS.map((d, i) => {
