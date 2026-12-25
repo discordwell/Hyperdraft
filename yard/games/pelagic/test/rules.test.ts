@@ -20,6 +20,8 @@ const pack = packWith({
   gulper: { body: [1, 6], keywords: [{ kw: "gulp", n: 2 }] },
   shoaler: { body: [1, 1], keywords: [{ kw: "shoal" }] },
   riser: { body: [2, 2], cost: { generic: 3, pips: {} }, keywords: [{ kw: "rise" }] },
+  low: { body: [1, 2] },
+  glass: { body: [2, 1] },
   kid: { body: [4, 4], cost: { generic: 4, pips: {} }, keywords: [{ kw: "young", n: 3 }], rule: ["joins: hit(hunter,1)"] },
   actor: { body: [2, 2], rule: ["act: hit(hunter,1)"] },
   // Those who hear a thing, and hit the hunter for 1
@@ -31,6 +33,7 @@ const pack = packWith({
   still: {},
   sink: { rule: ["cast: sink(aim)"], ask: one },
   lift: { rule: ["cast: lift(aim)"], ask: one },
+  jab: { rule: ["cast: hit(aim,2)"], ask: foe },
   goad: { rule: ["cast: strike(aim)"], ask: one },
   sting: { rule: ["cast: sting(aim,3)"], ask: foe },
   dim: { rule: ["cast: dazzle(aim)"], ask: foe },
@@ -51,6 +54,7 @@ const RULES: readonly Rule[] = [
   ["what sank leaves food, however big it had grown", { floor: ["wee^4"], hand: ["sink"] }, (w) => w.cast("sink", { name: ["wee"] }), { food: 1 }],
   ["a Vent burns what there is", { hand: ["blaze"], food: 2 }, (w) => w.cast("blaze"), { food: 0, dealt: FIRE }],
   ["a Vent with no food is none", { floor: ["smoker"], hand: ["blaze"] }, (w) => w.cast("blaze"), { dealt: 0 }],
+  ["a Vent counts once, however much it burns", { floor: ["smoker"], hand: ["flame"], food: 2 }, (w) => w.cast("flame"), { food: 0, dealt: FIRE + 1 }],
   ["no kin blocks a Vent", { hand: ["flame"], food: 2, kin: ["kin-isopod-1"] }, (w) => w.cast("flame"), { dealt: FIRE }],
   // ---- who joins, sinks and comes back
   ["it does what it does as it joins each time it joins", { hand: ["joiner", "lift"] }, (w) => w.cast("joiner").cast("lift", { name: ["joiner"] }).cast("joiner"), { dealt: 2 }],
@@ -62,6 +66,7 @@ const RULES: readonly Rule[] = [
   ["one that struck in her turn strikes again at its end", { floor: ["big"], hand: ["goad"] }, (w) => w.cast("goad", { name: ["big"] }).end([["big", "s"]]), { dealt: 10 }],
   ["a kin that is not tired blocks one striker", { floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["wee", "s"], ["wee", "s"]]), { dealt: 1 }],
   ["and one that blocked in her turn blocks no more at its end", { floor: ["wee", "wee"], hand: ["goad"], kin: ["kin-isopod-1"] }, (w) => w.cast("goad", { name: ["wee"] }).end([["wee", "s"]]), { dealt: 1 }],
+  ["what a kin lives through is gone by her next turn, and the hunter's wounds stay", { hand: ["jab", "jab"], kin: ["kin-isopod-1"] }, (w) => { const whole = w.kin; w.cast("jab", { at: "hunter" }).cast("jab", { at: "kin-isopod-1" }); expect(w.kin).not.toEqual(whole); w.end(); expect(w.kin).toEqual(whole); }, { dealt: 2 }],
   ["one guard stops a strike without Through, whatever its size", { floor: ["wee"] }, (w) => { w.end(); w.state.run.hp = w.state.run.maxHp; w.end([["wee", "g>h"]]); }, { hurt: 0 }],
   ["of one with Through a guard takes its toughness and 1 more", { floor: ["wee"] }, (w) => w.end([["wee", "g>h"]]), { hurt: 4 - 1 - 1 }],
   ["and the second its toughness and 2 more", { floor: ["wee", "wee"] }, (w) => w.end([["wee", "g>h"], ["wee", "g>h"]]), { hurt: 0 }],
@@ -73,6 +78,7 @@ const RULES: readonly Rule[] = [
   // ---- up, down and young
   ["what has risen costs 1 less", { floor: ["riser"] }, (w) => w.rise("riser").cast("riser"), { paid: 2 }],
   ["a Young one says nothing until it has eaten enough, and joins then", { hand: ["kid"], food: 9 }, (w) => { w.cast("kid", { young: true }); expect([w.floor, w.dealt]).toEqual([["kid 1/1"], 0]); w.end().end([["kid", "e"]]).end([["kid", "e"]]); }, { dealt: 1, also: (w) => expect(w.follower("kid").young).toBeNull() }],
+  ["and strikes in the turn it grows up, for it is not new", { hand: ["kid", "gobble"], food: 3 }, (w) => w.cast("kid", { young: true }).end().cast("gobble", { name: ["kid"] }).end([["kid", "s"]]), { dealt: 1 + 4 }],
   ["one that goes back to the hand is the whole card again", { hand: ["kid", "lift"] }, (w) => w.cast("kid", { young: true }).cast("lift", { name: ["kid"] }).cast("kid"), { floor: ["kid 4/4"] }],
   // ---- marks and ink
   ["Stung 3 is 3, then 2, then 1", { hand: ["sting"] }, (w) => w.cast("sting", { at: "hunter" }).end().end().end().end(), { dealt: 3 + 2 + 1 }],
@@ -81,6 +87,7 @@ const RULES: readonly Rule[] = [
   ["a Dazzled hunter's strike is halved", { hand: ["dim"] }, (w) => w.cast("dim", { at: "hunter" }).end(), { hurt: 2 }],
   ["a Dazzled kin does not block", { floor: ["big"], hand: ["dim"], kin: ["kin-isopod-1"] }, (w) => w.cast("dim", { at: "kin-isopod-1" }).end([["big", "s"]]), { dealt: 5 }],
   ["an ink costs the card alone, and is no trick played", { floor: ["poet"], hand: ["still"] }, (w) => w.ink("still:g"), { paid: 0, hurt: 0, dealt: 0, spent: ["still"] }],
+  ["a trick that happens twice is played once", { floor: ["poet"], hand: ["same-again", "still"] }, (w) => w.cast("same-again").cast("still"), { dealt: 2 }],
   ["the second ink of a fight takes two cards", { hand: ["still", "wee", "big"] }, (w) => { w.ink("still:g").end(); expect(() => w.ink("wee:g")).toThrow("refused"); w.ink("wee:g", "big:g"); }, { spent: ["big", "still", "wee"] }],
   ["a ghost guards, and leaves no food", { hand: ["still", "sink"] }, (w) => w.ink("still:d").cast("sink", { name: ["ghost"] }), { floor: [], food: 0 }],
   // ---- mana, sources and the deck
@@ -111,4 +118,14 @@ it.each(NOT)("no follower can %s", (_says, given, does) => {
 });
 it("she inks once a turn", () => {
   expect(() => new Water({ hand: ["still", "wee", "big"] }, pack).ink("still:g").ink("wee:g", "big:g")).toThrow("refused");
+});
+it("a kin blocks the biggest it sinks and outlives, else one it outlives, else one it takes with it", () => {
+  /** Who is left on both sides once all of them have struck. */
+  const left = (...floor: readonly string[]): readonly string[] => {
+    const w = new Water({ floor, kin: ["kin-squid-1"] }, pack).end(floor.map((k) => [k, "s"]));
+    return [...w.floor, ...w.kin].map((x) => x.split(" ")[0]!);
+  };
+  expect(left("wee", "low", "big")).toEqual(["wee", "big", "kin-squid-1"]);
+  expect(left("wall", "glass", "big")).toEqual(["wall", "glass", "big", "kin-squid-1"]);
+  expect(left("glass", "big")).toEqual(["big"]);
 });

@@ -188,6 +188,8 @@ describe("what she is told", () => {
   it("the Silt first among the inks, for nothing plays it (2026-12-22); and no turn is dealt it for a card to play (2026-12-24)", () => {
     const w = new Water({ hand: ["wreckfish", "wreckfish+", "silt"], deck: [] });
     expect(actionNames(observe(w.game, w.state)).map((n) => n.name).find((n) => n.startsWith("ink with"))).toContain("Silt");
+    // The page had no Silt to lift (2026-12-22).
+    expect(view(w).hand).toHaveLength(w.hand.length);
     const three = ["source-glow", "source-glow", "source-glow"];
     expect(new Water({ hunt: "a1-first-fangs", hard: true, hand: [], sources: three, deck: ["silt", ...three, "nip", "scraps"] }).end().hand).toContain("nip");
   });

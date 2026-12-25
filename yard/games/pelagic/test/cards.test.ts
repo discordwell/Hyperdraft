@@ -21,19 +21,28 @@ const at = (given: Given): Water => new Water(given);
 const pack = packWith({ free: {}, dear: { cost: { generic: 4, pips: {} } }, riser: { body: [1, 1], cost: { generic: 3, pips: {} }, keywords: [{ kw: "rise" }] } });
 const names = (w: Water): readonly string[] => w.floor.map((f) => f.split(" ")[0]!);
 
+/** Every card that asks for something, in her hand on a floor where there is some of all. */
+const asking = (): readonly (readonly [key: string, w: Water])[] => Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && !/^(?:kit|kin)_/.test(k)).flatMap((k) =>
+  ([0, 1] as const).filter((tier) => faceAt(cardOf(game, k)!, tier).ask !== undefined).map((tier) => {
+    const key = `${k.replaceAll("_", "-")}${tier === 1 ? "+" : ""}`;
+    return [key, at({ hand: [key, "nip"], floor: ["krill^1", "rockfish", "fry"], kin: ["kin-squid-1"], sources: ["source-glow", "source-heat"], spent: ["grouper", "scraps"], food: 3 })] as const;
+  }),
+);
+
 it("a card that asks for something is refused, or does something, where nothing is named (Quake, Upwelling, 2026-12-22; Cleaner Shrimp, 2026-12-23; Carry Stones, 2026-12-24)", () => {
-  const spent = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && !/^(?:kit|kin)_/.test(k)).flatMap((k) =>
-    ([0, 1] as const).filter((tier) => faceAt(cardOf(game, k)!, tier).ask !== undefined).flatMap((tier) => {
-      const key = `${k.replaceAll("_", "-")}${tier === 1 ? "+" : ""}`;
-      const w = at({ hand: [key, "nip"], floor: ["krill^1", "rockfish", "fry"], kin: ["kin-squid-1"], sources: ["source-glow", "source-heat"], spent: ["grouper", "scraps"], food: 3 });
-      try {
-        return saidAs(w, () => w.cast(key)).length === 0 && w.hand.length === 1 ? [key] : [];
-      } catch {
-        return [];
-      }
-    }),
-  );
-  expect(spent).toEqual([]);
+  const spent = asking().filter(([key, w]) => {
+    try {
+      return saidAs(w, () => w.cast(key)).length === 0 && w.hand.length === 1;
+    } catch {
+      return false;
+    }
+  });
+  expect(spent.map(([key]) => key)).toEqual([]);
+});
+
+it("and the page is told what it can name, also where it must name two (One Body, 2026-12-22)", () => {
+  const none = asking().filter(([, w]) => Object.values(fallView(w.es, w.s).hand[0]!.aims).every((ids) => ids.length === 0));
+  expect(none.map(([key]) => key)).toEqual([]);
 });
 
 describe("what sank", () => {

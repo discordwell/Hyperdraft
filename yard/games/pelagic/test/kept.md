@@ -16,7 +16,8 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
   run stands still: `runs` "a whole run".
 - A run saved before the acts had two bosses goes on: `runs` "was begun before".
 - Nobody outlasts a hunt by waiting: `hunts` "every hunt". No chain is without end: `chosen` "no chain".
-- An answer of the wiki is true (the owner, 5.138): `rules`, `wiki`.
+- An answer of the wiki is true (the owner, 5.138): `rules`, `wiki`, and the numbers of how to play `wiki` "that are played".
+- A card of a new colour can be paid for, its source comes by itself: `between` "in a new colour".
 
 ## Rulings of the owner
 
@@ -56,6 +57,7 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
 
 - 2026-12-22 to 24 A card let go on nothing was gone with its mana, or took the biggest without a word: `cards` "asks for".
 - 2026-12-24 One Body did nothing and was spent when it played itself: `cards` "plays itself".
+- 2026-12-22 One Body could be let go on nothing, for the page knew nobody it can name: `cards` "what it can name".
 - 2026-12-23, 2026-12-24 On a full floor the game chose who goes, took another than she said, or her own young: `chosen`
   "on a full floor".
 - 2026-12-23 Strikers struck and guards guarded in the order they had joined, not in hers: `chosen` "the end of a turn".
@@ -70,7 +72,8 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
 
 ## Bugs: a rule is not kept
 
-- 2026-12-22, 2026-12-24 Silt was not offered to the ink, and came up as the card to play: `chosen` "Silt".
+- 2026-12-22, 2026-12-24 Silt was not offered to the ink, could not be lifted into it, and came up as the card to play:
+  `chosen` "Silt".
 - 2026-12-23 The Cork's mana was gone before her first turn: `chosen` "as the fight opens".
 - 2026-12-22 to 24 A card did not do what it says (King Crab, Whale Fall, One Body, The Shoal Turns, The Night Rise, Giant
   Squid, Siphonophore, Everything She Knows, Lion's Mane, a source that sinks, Whale Ribs): `cards`, a line each.
@@ -103,4 +106,5 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
 - 2026-12-23 Six games had one silence before a boss: `heard` "nothing is empty".
 - Nothing sounds while the page is out of sight: `heard`.
 - 2026-12-23 An arm that had held her ink lay under her as a black blot: `skin`.
+- 2026-12-22 The Dragonfish and the Loosejaw both stood there as the Gulper: `skin` "no hunter".
 - 2026-12-19 The ribs were shown before the turn of the story: `skin`.

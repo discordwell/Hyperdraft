@@ -2,6 +2,8 @@
 
 import { expect, it } from "vitest";
 import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { animalOf } from "../skin/roster.ts";
 import { install } from "./pen.ts";
 
 install();
@@ -30,4 +32,10 @@ it("no fight before the turn of the story shows the old bones as ribs, which giv
   const fights = story.scenes.filter((s) => s.act === 3 && s.fight && s.day < turn.day);
   expect(fights.map((s) => bonesOf(plateKind(bottomPlate(s.day))))).toEqual(fights.map(() => "ridge"));
   expect(fights.length).toBeGreaterThan(0);
+});
+
+it("no hunter stands there as the animal of another foe (2026-12-22: the Dragonfish and the Loosejaw both stood as the Gulper)", () => {
+  const foes = Object.values(game.content.enemies).map(({ id, name }) => ({ name, hunts: id.startsWith("hunter_"), animal: animalOf("foe", id) }));
+  const shared = foes.filter((a) => a.hunts && foes.some((b) => b.animal === a.animal && b.name !== a.name));
+  expect(shared.map((a) => `${a.name}: ${a.animal}`)).toEqual([]);
 });

@@ -88,6 +88,14 @@ describe("a card taken", () => {
     expect([all.includes(uidOf(s, "scraps")), all.includes(uidOf(s, "lanternfish"))]).toEqual([false, true]);
   });
 
+  it("in a new colour has a source of it come, in the place of another", () => {
+    const sources = (s: GameState): readonly string[] => Object.values(s.run.deck).map((c) => c.card as string).filter((k) => k.startsWith("source_"));
+    const before = fresh(game);
+    const after = taking(game, before, ["vent-shrimp"]);
+    expect([before, after].map((s) => sources(s).includes("source_heat"))).toEqual([false, true]);
+    expect(sources(after)).toHaveLength(sources(before).length);
+  });
+
   // The owner, 5.95 and 5.101.
   it("can be passed, for what the button says", () => {
     const s = offered(fresh(game), ["lanternfish"], ["lanternfish"]);

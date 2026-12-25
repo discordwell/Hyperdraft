@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
+import type { RunState } from "../../../packages/core/src/index.ts";
 import { modulesOf, rulesOf } from "../../../packages/core/src/index.ts";
 import { wikiFrom } from "../../../packages/wiki/bin/which-game.ts";
 import { buildWiki } from "../../../packages/wiki/src/build.ts";
@@ -17,9 +18,12 @@ import { FIGHTS, MET, hunterOf } from "../content/keys.ts";
 import { terms } from "../content/terms.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { deckView } from "../mechanics/fall/home.ts";
+import { numberWord } from "../mechanics/fall/words.ts";
 import { foe, huntOfFoe } from "../wiki/foes.ts";
 import { KIN_HELPS } from "../wiki/helps.ts";
 import { hints } from "../wiki/hints.ts";
+import { fresh, runOf } from "./helpers/run.ts";
 import { Water } from "./helpers/water.ts";
 
 const { cards, relics, enemies } = game.content;
@@ -45,6 +49,23 @@ it("no word gives a number that the game's rules do not say, and every word prin
 it("the hints name nothing the game does not have, and every hunter that is met has one", () => {
   const known = { cards: new Set(Object.keys(DECK_CARDS).map(idOf)), relics: new Set(Object.keys(relics)), foes: new Set([...MET.map((f) => idOf(hunterOf(f.key))), ...Object.keys(KIN_HELPS).map(idOf)]) };
   expect(hintFaults(hints, known)).toEqual([]);
+});
+
+it("how to play gives the numbers that are played", () => {
+  const lines = [...hints.play, ...hints.mistakes, ...hints.ways.flatMap((w) => w.lines)].join(" ");
+  const says = (of: RegExp): readonly string[] => of.exec(lines)?.slice(1) ?? [];
+  const w = new Water({ hunt: "a1-shark", first: "dealt" });
+  const [opening, sources] = [w.hand.length, w.s.lays];
+  const drawn = w.end().hand.length - opening;
+  expect(says(/draw (\w+) cards.*? hold (\w+) cards and lay (\w+) sources/)).toEqual([drawn, opening, sources].map(numberWord));
+  const inked = new Water({ hand: ["source-heat"], kin: ["kin-sponge-3"] });
+  const kin = (): number => inked.es.enc.enemies[1]!.hp;
+  const was = kin();
+  inked.ink("source-heat");
+  expect(says(/Heat does (\d+) to each kin and (\d+) to the hunter/).map(Number)).toEqual([was - kin(), inked.dealt]);
+  expect(says(/each food burned takes (\d+) off/).map(Number)).toEqual([new Water({ hand: ["hot-plume"], food: 1 }).cast("hot-plume").dealt]);
+  expect(says(/told to eat takes up to (\d+) food/).map(Number)).toEqual([9 - new Water({ floor: ["krill"], food: 9 }).end([["krill", "e"]]).food]);
+  expect(says(/Act 1 asks for (\d+) cards, Act 2 for (\d+) and Act 3 for (\d+)/).map(Number)).toEqual([1, 2, 3].map((act) => deckView(game, { ...fresh(game).run, act } as RunState, runOf(fresh(game))).least));
 });
 
 describe("a hunter's page", () => {
