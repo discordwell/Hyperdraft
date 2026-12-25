@@ -176,7 +176,7 @@ export const hints = {
     riverboat_queen: "She bets you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From two thirds of her health she bets on your Block, so keep Block cards for then.",
     medicine_show: "Each turn he gives you a free bottle. Drink it and he does this turn's act once more; leave it and he gets stronger for good. Look at his act before you decide, and don't let the fight get long: he gives you two a turn from turn 2, and three from turn 4.",
     // ---- Act 2 ----
-    model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
+    model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5. On Hard it moves before a Highball: Block first.`,
     rail_gang: "They put Drag on you one turn and hit hard the next. Highball on turns 2, 4 and 6, when the big hit comes: that clears the Drag.",
     committee_man: `He goes for your front carriage, and ${foe("chair")} for your third. Put ${c("brace")}s in those two places and the good cards elsewhere.`,
     chair: `The Chair goes for your third carriage, and ${foe("committee_man")} for your front one. Put ${c("brace")}s in those two places and the good cards elsewhere.`,
