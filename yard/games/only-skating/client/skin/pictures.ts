@@ -340,14 +340,16 @@ export function lineup(s:Stage) {
   });
 }
 
-/** The Two Brothers on their plank, the left one on the ground: their one picture. */
-export function brothers(s: Stage) {
+/** The Two Brothers on their plank, the left one on the ground; or both sat in the road before it, beaten (`down`). */
+export function brothers(s: Stage, down = false) {
   const tall = 2.9, lies = .06, drum = new T.Group(), board = new T.Group(), half = 1.98, foot = -2.2;
   play('plank', lies);
-  for (const [key, side] of [['brother', -1], ['brother_right', 1]] as const) s.place(key, side*half, foot, tall, 'idle');
-  for (const g of [drum, board]) { g.position.set(0, foot, 0); s.actors.add(g); }
+  for (const [key, side] of [['brother', -1], ['brother_right', 1]] as const) s.place(key, side*(down ? SAT : half), foot, tall, down ? 'defeat' : 'idle');
+  for (const g of [drum, board]) { g.position.set(0, foot, down ? BEHIND : 0); s.actors.add(g); }
   plankOver(drum, board)(lies, tall*DRAWN_SHARE, half); board.position.y += foot;
 }
+/** How far from the plank's middle each of them sits, and how far behind them it lies. */
+const SAT = 1.3, BEHIND = -1.4;
 
 const byKind = ['spin','grind','flip','hands'] as const;
 

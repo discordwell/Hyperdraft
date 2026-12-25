@@ -552,7 +552,9 @@ const onDaisy = (x: LogEntry): boolean => holdsOne(x, (e) => (e.e === "block" ||
  * showed that Block had been spent or that the carriage had taken anything. Where the carriage's leaving sets others off
  * and they change her Block, the leaving stays first, as it was, its `soak` before it. Of a hit that goes on from one
  * carriage into the next, the first of them soaks it all. Of a hit that was softened, or that a carriage took and stayed,
- * no carriage leaves: her Block and what is left for her are told.
+ * no carriage leaves: her Block and what is left for her are told. Where neither had any of it the hit is told as one
+ * stopped whole. Regression (filmed, 2026-12-25): of a Slag Ladle's 7 that a Cow Pie took nothing was told, so no blow
+ * landed, and the ladle stood tipped until the next page.
  */
 function soaks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
@@ -578,6 +580,10 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
     if (took === 0) {
       out.push(x);
       leaving = null;
+      continue;
+    }
+    if (leaving === null && took === x.amount) {
+      out.push({ ...x, absorbed: x.amount, taken: 0 });
       continue;
     }
     const left = leaving === null ? [] : out.splice(leaving.at);

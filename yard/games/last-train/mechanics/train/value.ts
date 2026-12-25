@@ -69,6 +69,7 @@ import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
 import { besideStays } from "./foe-words/beside.ts";
 import { energyStays, keepsAll, lightOn, putsOut, toHalf } from "./foe-words/moon.ts";
+import { allBut1, songEnds } from "./foe-words/sings.ts";
 import { enemyOpApply, foeOwn, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
@@ -336,9 +337,9 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       at.seen = null;
       return uid;
     },
-    mend: (uid) => {
+    mend: (uid, to) => {
       const x = hp.get(uid);
-      const whole = foes.find((f) => f.uid === uid)?.maxHp ?? 0;
+      const whole = Math.min(to ?? Infinity, foes.find((f) => f.uid === uid)?.maxHp ?? 0);
       if (x === undefined || x.hp <= 0 || x.hp >= whole) return 0;
       const n = whole - x.hp;
       x.hp = whole;
@@ -504,7 +505,8 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
       const more = (x.flagged > 0 ? leaf.takesMore / 10000 : 1) * lightOn(c.ctx, foe, own);
       if (more === 0) break;
       const half = toHalf(c.ctx, foe, own);
-      const t = Math.min(x.hp, half ?? Infinity, left * more);
+      const t = Math.min(x.hp, half ?? allBut1(c.ctx, foe, own) ?? Infinity, left * more);
+      if (t === 0) break;
       x.hp -= t;
       c.at.seen = null;
       if (t === half) putsOut(c.ctx, foe);
@@ -542,8 +544,10 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
     }
     // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand, out of its own
     // health, which the fight no longer needs taken, or throws its house, which the train runs into as the next turn ends.
-    // Its shelling and the house land nothing on the copy (`foeHit`): the Block share prices the foes' hits.
+    // Its shelling and the house land nothing on the copy (`foeHit`): the Block share prices the foes' hits. One that sings
+    // is back on its feet, and what the train took of it for that was for nothing.
     for (const f of c.ctx.port.foes()) {
+      songEnds(c.ctx, f.uid);
       if (f.role === "house" && c.s.thrown?.down === true) enemyOpApply(c.ctx, "crash", 0, f.uid);
       if (f.role !== "town") continue;
       enemyOpApply(c.ctx, "town", 0, f.uid);

@@ -35,13 +35,13 @@ export const WORDS = {
   lasts(v) {
     if (v.left == null) return null
     const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3, alone = !!v.him?.signs.some((q) => q.id === 'alone' && !q.turns)
-    return { of, half, near: v.left <= 4, ...(v.him && { alone, here: this.here(alone ? 0 : of), beaten: `With ${half} hull or less by then he is beaten, and at once if none of his ships is out.`, when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They break off', says: 'Whoever is left breaks off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
+    return { of, half, near: v.left <= 4, ...(v.him && { alone, here: this.here(alone ? 0 : of), beaten: `With ${half} hull or less by then he is beaten, and at once if none of his ships is out.`, when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He leaves after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They leave', says: 'Whoever is left leaves when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
   },
   /** What the turn at the top of the page means in this fight. */
-  turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} ${q.beaten}` : `After turn ${q.of} whoever is left breaks off, and she has won.` },
+  turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} ${q.beaten}` : `After turn ${q.of} whoever is left leaves, and she has won.` },
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
-  gone: { won: 'He breaks off, beaten', away: 'He gets away' },
-  ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
+  gone: { won: 'He leaves, beaten', away: 'He gets away' }, // "breaks off" stood beside "breaks" and was read as the same, or as something to press (a fresh player, 2026-12-24): whoever goes leaves, whoever is destroyed breaks
+  ran: (q) => (q.length === 1 ? `the ${q[0].name} leaves: you win` : 'they leave: you win'),
   rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, theirMine: given.things.theirMine /* what a Minelayer leaves: a captain lays the card */, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),

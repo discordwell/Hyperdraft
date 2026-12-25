@@ -183,10 +183,36 @@ describe("what is left of her last runs", () => {
 
   // Regression (a player's evening on Hard, 2026-12-24): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
   it("is read without pointing: who stood over her, in which act, and how much she landed", () => {
-    expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["receiver Act 4 41,865", "her Act 4 5,791"]);
+    expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["her Act 4 5,791", "receiver Act 4 41,865"]);
   });
   it("tells one remembered before this by its foe's name, and leaves out one given up for another", () => {
     expect(shown(past({ left: true, where: "in Act 1" }, { where: "in Act 4", by: "The Receiver" }))).toEqual(["receiver Act 4"]);
+  });
+
+  const day = (n: number): string => new Date(2026, 11, n, 20, 5).toISOString();
+  const lost = (n: number): PastRun => ({ won: false, difficulty: "hard", at: day(n), where: "in Act 2", by: "Suet", foe: "suet", best: 100 * n, run: `r-${n}` });
+  /** A browser that remembers these days' runs, and in which these were kept. */
+  function remembers(days: readonly number[], kept: readonly number[]) {
+    const storage = memoryStore();
+    writePast(storage, client.ns, days.reduce((past, n) => withRun(past, lost(n)).past, NO_PAST));
+    storage.setItem(storageKey(client.ns, KEY.runs), JSON.stringify(kept.map((n) => ({ runId: `r-${n}`, startedAt: null, endedAt: day(n), result: "lost", difficulty: "hard", actions: 1 }))));
+    return browser(storage);
+  }
+  /** What stands in the row, from the left: a kept one in brackets. */
+  const row = (page: Parameters<typeof renderToStaticMarkup>[0]): string[] => [...renderToStaticMarkup(page).matchAll(/<(button|span)[^>]*(?:aria-label="(\d+ December, 20:05)[^>]*data-past-run|data-control="kept-more")[^>]*>/g)].map(([, tag, when]) => (when === undefined ? "+" : tag === "button" ? `[${when}]` : when));
+
+  it("stands from the oldest to the newest, each by its date; one that was kept is a button, and those kept that have no mark are one before them", () => {
+    expect(row(remembers([1, 2, 3], []).page)).toEqual(["1 December, 20:05", "2 December, 20:05", "3 December, 20:05"]);
+    const { page } = remembers([1, 2, 3, 4, 5], [1, 2, 4]);
+    expect(row(page)).toEqual(["+", "3 December, 20:05", "[4 December, 20:05]", "5 December, 20:05"]);
+    expect(renderToStaticMarkup(page)).toMatch(/data-control="kept-more"[^>]*>\+(<!-- -->)?2</);
+  });
+
+  it("opens the page of the kept one that is pressed", async () => {
+    const { store, page } = remembers([3, 4], [3]), title = await mounted(page);
+    await title.point("data-control", "kept-r-3");
+    await title.click();
+    expect(store.getSnapshot().shell.drawer).toBe("kept:r-3");
   });
 });
 

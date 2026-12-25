@@ -88,7 +88,7 @@ const DONE = actOn("well_done", "coupled", "if").when.least ?? 1;
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the train ------------------------------------------------------------------------------------------------------
   "t:train": [
-    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No. Every fight starts with empty carriages, and the cards you coupled are back in your deck. Only a ${card("carry_on")} couples by itself as a fight starts, with the top card of your draw pile ahead of it.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "why are two cards coupled already as the fight starts", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
+    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No, except a ${card("carry_on")} and the card in a ${fit("first_class_berth")}: they start each fight coupled. A ${card("carry_on")} also couples the top card of your draw pile ahead of it. Every other carriage is empty, and the cards you coupled are back in your deck.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "why are two cards coupled already as the fight starts", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
   ],
   "t:locomotive": [
     { id: "locomotive-hit", q: "Can a foe hit the locomotive?", a: "No. No foe can hit the locomotive or the caboose. A hit lands on a carriage or on you.", also: ["can the engine be destroyed", "can my engine take damage", "does the locomotive have health"] },
@@ -231,7 +231,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn -------------------------------------------------------------------------------------------------------
   "t:start-of-turn": [
-    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No. Your hand goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
+    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No, unless something says you keep your hand, as a coupled ${card("baggage_car")} does. Otherwise it goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
   ],
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "later-whistle", q: `Do cards kept for next turn count for ${card("whistle_stop")}?`, a: `They count the turn your train draws them, not the turn you get them. So a ${card("whistle_stop")} behind a ${card("mail_car")} counts them in a Highball.`, also: ["does Whistle Stop work in a highball", "do kept cards count as extra cards"] },
   ],
   "t:energy": [
-    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}. Only a coupled ${card("carry_on")} keeps it for you.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No, unless something says you keep it, as a coupled ${card("carry_on")} does. Otherwise what you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
     { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes. In the pass it is yours to spend that turn, and energy it gives as you end your turn is there next turn.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
   ],
   // ---- hits -----------------------------------------------------------------------------------------------------------
@@ -360,6 +360,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "moon-when", q: "Which moon does my Highball hit him under?", a: "The one you see. The light changes as he moves at the end of your turn, after your Highball. The pass that opens your next turn hits him under the next moon, so what you couple at half moon counts double as the full one opens.", also: ["when does the moon change", "does Highball count double at full moon", "does my opening pass count double"] },
     { id: "moon-out", q: "Why did the moon go dark in the middle of my turn?", a: "The Devil was down to half his health, and there he pulls the cord. The hit that takes him to half takes no more than that, and nothing more can hurt him until you have had one turn in the dark. Then the moon is half full, and then full. He still makes the move he shows. If it was the pass that opens your turn, that turn is the dark one, and otherwise it is your next. He does it once in a fight, so as soon as he is at half, save the energy and the cards you have left.", also: ["what does the Devil in the Moon do at half his health", "what does the moon on the Devil's health bar mean", "why did my hit on the Devil do less", "why does my damage stop at half his health", "why is it dark two turns in a row"] },
     { id: "moon-marks", q: "Can I put Flagged on him in the dark?", a: "Yes. Flagged and Rattled stick to him in the dark as they do on any other turn. Only damage does nothing.", also: ["does Rattled work while the moon is dark", "do statuses work on the Devil in the dark"] },
+  ],
+  "e:night_rider": [
+    { id: "rider-song", q: `Why won't a ${foe("night_rider")} fall?`, a: `On Hard it can't fall in the turn it first sings, and its song brings it back to ${HARD.night_rider.data.sings!.health} health if it has less. The sign for it is two notes. Bring it down to that much before the song, use the turn it sings in to couple cards and to Block, and fell it in the next.`, also: ["why did the Night Rider get his health back", "why does it stay at 1 health", "what do the two notes on a foe mean", "what does can't fall while it sings mean"] },
   ],
   "e:vulture": [
     { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },

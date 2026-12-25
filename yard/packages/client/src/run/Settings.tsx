@@ -147,6 +147,13 @@ export function Settings() {
     if (asked === null) setAsked(e.timeStamp);
     else if (e.timeStamp - asked >= SURE_MS) store.giveUp();
   };
+  // On a phone, where nothing has room under the foot, it stands beside its button in place of the foot's other words.
+  const asks =
+    asked === null || run === undefined ? null : (
+      <span className="pad-say pad-asks" role="alert">
+        {givesUpOf(run, store.givesUp()?.ends ?? 0)}.
+      </span>
+    );
   const title = useTip({ page: null, title: "TITLE", line: "The run is saved after every action. CONTINUE on the title returns to this moment." });
   const at: CSSProperties = phone ? {} : { width: SHEET.w, height: SHEET.h, right: 40 * k, transform: `scale(${k})` };
   return (
@@ -196,7 +203,7 @@ export function Settings() {
             <Choice name="record" title="RECORD RUNS" options={ON_OFF} value={s.record ? "on" : "off"} onPick={(v) => store.setSettings({ record: v === "on" })} />
             <p className="pad-say">{RECORD_NOTE}</p>
           </div>
-          <div className="pad-foot">
+          <div className="pad-foot" data-asks={asks !== null || undefined}>
             {/* In a phone's fight the corner has no room for it (shared/ui/Corner.tsx). */}
             {phone && snap.screen === "encounter" && (
               <button type="button" data-control="casebook" onClick={() => store.openDrawer("casebook")}>
@@ -227,9 +234,12 @@ export function Settings() {
               </button>
             )}
             {inRun && !over && (
-              <button type="button" data-control="give-up" {...givesUp} aria-pressed={asked !== null} onClick={giveUp}>
-                GIVE UP
-              </button>
+              <span className="pad-ends">
+                <button type="button" data-control="give-up" {...givesUp} aria-pressed={asked !== null} onClick={giveUp}>
+                  GIVE UP
+                </button>
+                {phone && asks}
+              </span>
             )}
             {snap.obs !== null && (
               <button type="button" data-control="to-title" {...(inRun ? title : {})} onClick={() => store.toTitle()}>
@@ -237,11 +247,7 @@ export function Settings() {
               </button>
             )}
           </div>
-          {asked !== null && run !== undefined && (
-            <p className="pad-say pad-asks" role="alert">
-              {givesUpOf(run, store.givesUp()?.ends ?? 0)}.
-            </p>
-          )}
+          {!phone && asks}
         </div>
       </div>
     </Sheet>

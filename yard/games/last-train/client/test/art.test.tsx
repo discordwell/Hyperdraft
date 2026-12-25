@@ -42,6 +42,7 @@ import type { Staging } from "../staged.tsx";
 import { MOUTHS } from "../scenes.tsx";
 import { panelKey } from "../pages.tsx";
 import { STOP_SCENES } from "../../content/seams.ts";
+import { signs } from "../../wiki/signs.ts";
 import { Front, PAINTED_LOW, painted, shownOf } from "../staged.tsx";
 import { client } from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -395,6 +396,11 @@ describe("the glyphs", () => {
   it("draws the shell's unread stamp as the smoke", () => {
     expect(SHELL_GLYPHS).toContain("unread");
     expect(glyphs["unread"]?.title).toBe("In the smoke");
+  });
+
+  // Regression (2026-12-25): the luggage label was still in the wiki, with the rule it stood for, after Carry On had another.
+  it("draws every sign the wiki lists", () => {
+    expect(signs.map((s) => s.sign).filter((s) => !(s in glyphs))).toEqual([]);
   });
 
   // LN276 (T2 referee finding 4): "Boss" named both the Devil and the chart's last stop.

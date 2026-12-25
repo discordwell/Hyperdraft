@@ -54,28 +54,35 @@ export const PAD_CSS = `
 .pad-row.pad-say { gap: 14px; margin: 0; }
 .pad-row.pad-say input { width: 28px; height: 28px; margin: 0; accent-color: var(--form-ink); }
 .pad-foot { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--form-ink) 50%, transparent); color: var(--form-ink); }
-.pad-foot > * { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.pad[data-pad="phone"] { --row: 44px; --lab: 86px; --fs: 20px; --box: clamp(22px, 3.1vw, 27px); inset: 0; }
+.pad-foot > :not(.pad-ends), .pad-ends > button { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.pad[data-pad="phone"] { --row: 44px; --lab: 86px; --fs: 20px; --box: clamp(16px, 5.4vw - 19.4px, 27px); inset: 0; }
 .pad[data-pad="phone"] :is(.pad-under, .pad-tack) { display: none; }
 .pad[data-pad="phone"] .pad-paper { inset: 30px 0 0; }
 .pad[data-pad="phone"] .pad-top { height: 46px; padding: 0 6px 0 16px; }
 .pad[data-pad="phone"] .pad-top h2 { margin: 0; font-size: 28px; line-height: 40px; }
 .pad[data-pad="phone"] .pad-top button { width: 44px; height: 44px; margin: 0; font-size: 26px; line-height: 40px; }
 .pad[data-pad="phone"] .pad-staples { top: 37px; height: 17px; background-size: 203px 17px; }
-.pad[data-pad="phone"] .pad-form { inset: 54px 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-content: start; overflow-y: auto; }
+.pad[data-pad="phone"] .pad-form { inset: 54px 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 0 clamp(12px, 9vw - 48px, 28px); align-content: start; overflow-y: auto; }
 .pad[data-pad="phone"] .pad-part { margin: 0; }
 .pad[data-pad="phone"] .pad-part:first-child { grid-row: 1 / span 2; }
 .pad[data-pad="phone"] .pad-part:not(:first-child) { --lab: 108px; }
 .pad[data-pad="phone"] .pad-part:nth-child(2) { border: 0; padding: 0; }
 /* With the largest words the note is a line longer: the gaps round it close, and the foot stays on the page. */
 .pad[data-pad="phone"] .pad-part:nth-child(3) { padding-top: calc(4px - 13px * var(--text-more, 0)); }
-.pad[data-pad="phone"] .pad-words { margin-left: -10px; }
-.pad[data-pad="phone"] .pad-words button { min-width: 44px; padding: 0 10px; }
+/* The narrowest phone, 667 px, has the longest row of words beside the sounds whole. */
+.pad[data-pad="phone"] { --by: clamp(6px, 2.3vw - 9.4px, 10px); }
+.pad[data-pad="phone"] .pad-words { margin-left: calc(-1 * var(--by)); }
+.pad[data-pad="phone"] .pad-words button { min-width: 44px; padding: 0 var(--by); }
 .pad[data-pad="phone"] .pad-ring { stroke-width: 2.8px; }
 .pad[data-pad="phone"] .pad-boxes path { stroke-width: 3.8; }
 .pad[data-pad="phone"] .pad-say { margin-top: calc(4px - 13px * var(--text-more, 0)); font-size: ${asText(14)}; line-height: 1.21; }
 .pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: calc(6px - 20px * var(--text-more, 0)); padding-top: 0; }
-.pad .pad-asks { color: var(--mark); text-align: right; }
-.pad[data-pad="phone"] .pad-asks { grid-column: 1 / -1; }
-.pad[data-pad="phone"] .pad-foot > * { padding: 0 8px; text-underline-offset: 4px; }
+.pad .pad-asks { display: block; color: var(--mark); text-align: right; }
+/* On a phone the question stands left of GIVE UP, in place of the foot's other words: a second press finds the button where it was. */
+.pad-ends { position: relative; display: flex; }
+/* With GIVE UP among them a desk's seven stand closer: smaller, so that there is air between two. */
+.pad:not([data-pad="phone"]) .pad-foot:has(> .pad-ends) { font-size: 0.82em; }
+.pad[data-pad="phone"] .pad-ends > .pad-asks { position: absolute; right: 100%; top: 50%; translate: 0 -50%; width: max-content; max-width: min(62vw, 600px); margin: 0; }
+.pad[data-pad="phone"] .pad-foot[data-asks] > :not(.pad-ends, [data-control="to-title"]) { visibility: hidden; }
+.pad[data-pad="phone"] :is(.pad-foot > :not(.pad-ends), .pad-ends > button) { padding: 0 8px; text-underline-offset: 4px; }
 `;

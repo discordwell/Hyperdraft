@@ -11,7 +11,7 @@ import type { Asked, Has } from "../../art/take-in.ts";
 import { grownAfter, inTake, planOf, rowAfter, takesOf } from "../../art/take-in.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { flatActs } from "../../mechanics/types.ts";
-import { FINAL_NAMES } from "../art.tsx";
+import { FINAL_NAMES, paintedAtWork } from "../art.tsx";
 import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
 import { MOUTHS } from "../rail/mouths.ts";
@@ -196,7 +196,11 @@ describe("what every painted figure stands on", () => {
   });
 });
 
-it("a shot leaves a carriage that hits from inside its picture at work", () => {
+// Regression (a stranger's look, 2026-12-24): Headbutt, Trip Hammer and Buckshot struck at their front, and what they threw
+// came out from under their wagon: they had no row.
+it("a shot leaves every carriage that hits from inside its picture at work", () => {
+  const strikes = (Object.keys(KINDS) as (keyof typeof KINDS)[]).filter((id) => paintedAtWork(id) && flatActs(KINDS[id].coupled[0]).some((a) => a.do === "hit"));
+  expect(strikes.filter((id) => MOUTHS[id] === undefined)).toEqual([]);
   for (const [id, [x, up]] of Object.entries(MOUTHS)) {
     expect(flatActs(KINDS[id as keyof typeof KINDS].coupled[0]).some((a) => a.do === "hit"), id).toBe(true);
     const at = SIZES[`char.car_${id}.attack`]!, rest = SIZES[`char.car_${id}.idle`]!;
