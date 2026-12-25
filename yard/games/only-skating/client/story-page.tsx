@@ -195,7 +195,7 @@ export function OpeningBehind(props: { readonly box: DesignBox }) {
     }, ASKS);
     return () => clearInterval(at);
   }, [store, art]);
-  const page = useStrips(stands === true, props.box.size.h, () => setStands(false));
+  const page = useStrips(stands === true, props.box.size.w, () => setStands(false));
   const screens = words.intro === undefined ? [] : introScreens(words.intro), first = screens[0];
   if (stands !== true || first === undefined) return null;
   return (

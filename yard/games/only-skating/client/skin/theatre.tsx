@@ -18,6 +18,7 @@ import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
+import { readies } from './crosses.ts';
 import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
@@ -228,6 +229,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
+      if (key.split('/').pop()!.startsWith('lord')) readies(key.endsWith('deep') ? 'spill' : 'load');
       const waits = comes(key);
       if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
       const stands = bodied(key, drawn);

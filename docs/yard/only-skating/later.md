@@ -16,8 +16,10 @@ player stumbles over it. One line each, the most-met first.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
 - On a phone the sentence told once beside RIDE ON lies over the last card of the hand till the first press.
-- On a phone the Town Clock goes a little past the right edge for half a second as the page of a lost run opens: it is back in its
-  place before the picture has drawn back far enough to hold both.
+- The Town Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
+  a phone.
+- When the Framer ends a run the small frame that shuts round her melts away before she falls; some of it could lie about her.
+- On Fast Suet has his lid before his face in one picture, and the fire comes at once.
 - The small words that stand under RIDE ON the first times lie over the last card of a full hand.
 - In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.

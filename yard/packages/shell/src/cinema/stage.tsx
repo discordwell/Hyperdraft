@@ -127,7 +127,7 @@ export function makeStage(style:Cinema): Theatre {
         if (from === null || rig === undefined) return [];
         left.set(fx,from);
         const under = director.rigs.get(fx.to ?? fx.who) ?? rig, ground = (r:Rig):number => (latest.current.scene.rect.h/2-director.standsOn(r))*5/latest.current.scene.rect.h;
-        return [{...(fx.kind === "sent" ? {sent:{what:fx.what,ground:[ground(rig),ground(under)] as const}} : {}),art:rig.art,tall:(fx.kind === "sent" ? under : rig).height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
+        return [{...(fx.kind === "sent" ? {sent:{what:fx.what,...(fx.falls === undefined ? {} : {falls:fx.falls}),ground:[ground(rig),ground(under)] as const}} : {}),art:rig.art,tall:(fx.kind === "sent" ? under : rig).height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
       });
     }
     // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
