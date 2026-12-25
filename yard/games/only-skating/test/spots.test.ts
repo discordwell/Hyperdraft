@@ -56,15 +56,13 @@ describe("the table", () => {
 // Regression (2026-12-23, the test players' count): the hardest blows of a room fell in one turn, the turn after an easy
 // one, so it cost nothing most times and the run the next.
 describe("a room's hardest blows", () => {
-  it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
-    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"], ["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"]]);
-    const regular = { difficulty: "regular" } as const;
-    expect(turns(spotFight("a2-gravy", regular), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
-    expect(turns(spotFight("a2-trench", regular), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
-    // On Hard he bites on her second turn, and the other has his light one to make.
-    expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Take a Bite", "Pass It On"], ["Bib Up", "Lash Out"]]);
-    expect(turns(spotFight("a2-trench"), 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
-    expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
+  it.each(["hard", "regular"] as const)("fall in different turns on %s, and two Greedyguts tie their bibs on in front of her before they bite", (difficulty) => {
+    const of = (key: string, n: number) => turns(spotFight(key, { difficulty }), n);
+    expect(of("a2-larder", 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"], ["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"]]);
+    // He bites on her second turn, and the other has his light one to make.
+    expect(of("a2-gravy", 3)).toEqual([["Grab", "Pass It On"], ["Take a Bite", "Pass It On"], ["Bib Up", "Lash Out"]]);
+    expect(of("a2-trench", 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
+    expect(of("a2-air", 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
 });
 
