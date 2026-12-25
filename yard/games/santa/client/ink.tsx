@@ -3,6 +3,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { inksOf } from "./night.ts";
+import { painted } from "./painted.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 /** The rows of houses: 0 at the back, 2 before us. */
@@ -124,7 +125,9 @@ export type Light = "lit" | "faint" | "dark";
 
 /** Somebody asleep on their arm before a screen, black against the light. The hair is each one's own. */
 export function Sleeper(props: { readonly seed: string; readonly fill: string }) {
-  const hair = Math.floor(rnd(props.seed, 7) * 7);
+  const hair = Math.floor(rnd(props.seed, 7) * 7), url = painted(`asleep.${props.seed}`);
+  // Painted: as they are where it is light, and only their shape where it is dark.
+  if (url !== null) return <image href={url} x="-23" y="-25" width="44" height="26" preserveAspectRatio="xMidYMin slice" style={props.fill === "var(--k)" ? undefined : { filter: "brightness(0)", opacity: 0.6 }} />;
   return (
     <g fill={props.fill}>
       <path d="M-22 1C-22 -8 -17 -13 -9 -13C-4 -13 0 -9 2 -5L15 -4V1Z" /><circle cx="-1" cy="-11" r="6.4" />
@@ -282,7 +285,9 @@ const ANTLERS: Readonly<Record<Puller, string>> = {
 export const pullerSize = (who: Puller): number => PULLS[who].s;
 /** One of the four that pull, its nose to the right. */
 export function Reindeer(props: { readonly who: Puller; readonly walks?: boolean }) {
-  const p = PULLS[props.who], t = p.thick, line = props.who === "opus" ? 6 : props.who === "haiku" ? 3.4 : 4, go = props.walks === true ? 1 : 0, w = 2.6 / p.s;
+  const p = PULLS[props.who], url = painted(`reindeer.${props.who}`);
+  if (url !== null) return <image href={url} x={n1(-60 * p.s)} y={n1(-160 * p.s)} width={n1(150 * p.s)} height={n1(161 * p.s)} preserveAspectRatio="xMidYMax meet" />;
+  const t = p.thick, line = props.who === "opus" ? 6 : props.who === "haiku" ? 3.4 : 4, go = props.walks === true ? 1 : 0, w = 2.6 / p.s;
   const leg = (x: number, bend: number, fill: string): ReactNode => <Ink d={`M${n1(x - 6 * t)} -36L${n1(x + 6 * t)} -36L${n1(x + 3 * t + bend)} -16L${n1(x + 4 * t + bend * 0.5)} 0H${n1(x - 3 * t + bend * 0.5)}L${n1(x - 2 * t + bend)} -16Z`} fill={fill} w={w} off={0.6} />;
   return (
     <g transform={`scale(${p.s})`}>

@@ -29,12 +29,14 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { wholeIn } from "./light.tsx";
-import { setNight } from "./told.ts";
+import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
+import { sleeperAt } from "./room.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
 import type { Placed } from "./stand.ts";
@@ -191,9 +193,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
   const sack = countOf(o, "sack") ?? 0, open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
+  // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
+  const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
+  useEffect(() => setHad(null), [sack]);
   useEffect(() => setFeeds(false), [enc.turn]);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
-  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper }));
+  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
+  useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -211,6 +217,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
       <PlateAt plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="Santa Claude" rect={hero.plate} phone={phone} />
+      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts);
@@ -221,7 +228,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {!(phone && plate.statuses.length > 1) && <NameTag name={e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
-            {e.enemy === "watchdog" && held.hand.some((h) => mech(`feed:${h.uid}`) !== null) && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - 30, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={feeding} onClick={() => setFeeds(!feeds)} style={{ whiteSpace: "nowrap" }}>{feeding ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
+            {e.enemy === "watchdog" && held.hand.some((h) => mech(`feed:${h.uid}`) !== null) && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={feeding} onClick={() => setFeeds(!feeds)} style={{ whiteSpace: "nowrap" }}>{feeding ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
               return after === undefined || after === e.hp || (w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} hp={plate.hp} after={after} x={f.feet.x} y={f.plate.y - 44} />;
@@ -229,8 +236,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           </div>
         );
       })}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={sack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
-      {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
+      {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} />
       </div>

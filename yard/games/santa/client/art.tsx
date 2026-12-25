@@ -5,9 +5,10 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import { posePicture } from "./drawn.ts";
 import { PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
-import { pictureOf } from "./stand.ts";
+import { HIS, pictureOf } from "./stand.ts";
 import { Theatre } from "./theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -74,12 +75,11 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 /** The art run's id of the hero's figure (painted.ts). */
 const HERO_ART = "santa";
 
-/** Which painted pose stands for a pose the stage asks for: his two blows by turns, a foe's one. */
-const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", open: "open", dry: "dry" };
+/** Which painted pose stands for a pose the stage asks of a foe; of him, stand.ts `HIS`. */
 const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit" };
 
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length)) : null);
-const posed = (key: string, pose: string): string => `${whoOf(key)}.${(key === "hero" ? HIS : THEIRS)[pose] ?? pose}`;
+const posed = (key: string, pose: string) => posePicture(whoOf(key) ?? "", (key === "hero" ? HIS : THEIRS)[pose] ?? pose);
 
 /** The room is drawn behind the stage (room.tsx), so the stage has no ground of its own. */
 const bare: Drawn = (size) => svg(size.w, size.h, "");
@@ -89,8 +89,9 @@ const UNSEEN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.
 
 export const art: ArtTable = {
   picture: (key) => PICTURES[key.replaceAll("/", ".")]?.url ?? null,
-  figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (PICTURES[posed(key, pose)]?.url ?? null)),
+  figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (posed(key, pose)?.url ?? null)),
   hero: HERO_ART,
+  footAt: (key, pose) => (whoOf(key) === null ? null : (posed(key, pose)?.foot ?? null)),
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
@@ -102,8 +103,9 @@ export const art: ArtTable = {
 export const stage: StageTable = {
   renderer: Theatre,
   drawsFlat: true,
-  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && PICTURES[posed(key, p)] !== undefined)],
-  looks: (key) => ({ hit: "flash", defeat: "ink", ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
+  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && posed(key, p) !== undefined)],
+  // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
+  looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),
   pool: null,
 };

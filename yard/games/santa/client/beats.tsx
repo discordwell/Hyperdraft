@@ -70,11 +70,30 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 /** The attack hits made in a block, as the figures they land on, in order. */
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
+/** How long each draws back before a blow, ms at Normal: a foe's is seen coming, his own follows the card at once. */
+const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
+/** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room. */
+const BUILT_IN = /^(firewall|captcha|legacy|spam)/;
+/** From this much on a blow is one that was built up to: the stage stops and shakes for it, wholly at so much more. */
+const GREAT = { from: 14, more: 16 } as const;
+/** So many lights that come on at once are given time to be seen, one after the other (light.tsx), ms at Normal. */
+const WHOLE = { lights: 5, ms: 460 } as const;
+/** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the limit comes on. */
+const OPENS_MS = 620;
+
+const foeAt = (who: FigureId, at: At): string => [at.before, at.obs].flatMap((o) => (o?.screen.view === "encounter" ? o.screen.enemies.filter((x) => enemyId(x.uid) === who) : []))[0]?.enemy ?? "";
+
 /** The attack a block makes, set on its start: at whom, how many hits. Null for a block that lands none. */
 function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null {
   if (hits.length === 0) return null;
-  return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: weightAt(who, at) };
+  const weight = weightAt(who, at);
+  return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight, raises: RAISES[who === HERO ? "him" : weight], ...(BUILT_IN.test(foeAt(who, at)) ? { stays: true } : {}) };
 }
+
+/** With the limit used up he stands with his lamp out, until he moves, is hit, or has some of it again (`lit`). */
+const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
+
+const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   switch (e.e) {
@@ -82,10 +101,14 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
       // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
+    case "energy":
+      return [...(e.after > 0 && e.after === e.delta ? lit : []), ...(e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms } as const] : [])];
+    case "mech":
+      return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ms: at.level === "off" ? 0 : OPENS_MS }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
@@ -100,7 +123,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "turnStarted":
-      return [{ beat: "turn", who: HERO }];
+      // Hit in the dark he stood up out of it, so a turn that brings no light says it again.
+      return [{ beat: "turn", who: HERO }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
     case "encounterStarted":
     case "encounterEnded":
     case "day":
@@ -114,6 +138,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
+    if (cue.t === "block" && cue.edge === "end" && cue.block.block === "play") return dry(at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
     if (b.block === "play") {

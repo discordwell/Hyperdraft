@@ -6,16 +6,15 @@ import type { ReactNode } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PLOT_LINE, stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, pullerSize, rnd, topOf } from "./ink.tsx";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
-import { givesOf } from "./gives.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 type At = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row };
@@ -110,7 +109,7 @@ type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly
 
 /** What one is told of a house: what stands in the way; who sleeps there, what they did, what they give for a reset. */
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
-  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${givesOf(who)}`}`;
+  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${who.gets}`}`;
   const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined;
   return { title: s.name ?? (says === "" || who !== null ? word : `${word}: ${says}`), line: [people, who === null ? stopLine({ ...s, ...(s.name === undefined ? {} : { name: says === "" ? word : says }) }) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }
@@ -155,7 +154,7 @@ const TIMES = ["", " Tonight one.", " Tonight two.", " Tonight three.", " Tonigh
 function Follows(props: { readonly x: number; readonly y: number; readonly s: number; readonly glow: number; readonly opened: number }) {
   const tip = useTip({ title: "Krampus", line: `1. Santa Claude. Last year he opened one himself.${TIMES[Math.min(props.opened, 4)]}\n2. Everybody else.` }, { focusable: false });
   // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
-  const { x, y, s, glow } = props, url = painted("krampus-small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
+  const { x, y, s, glow } = props, url = painted("krampus.small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
   return (
     <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: 9 }}>
       {url === null ? <Piece x={wide * 0.5} y={high} s={s}><Krampus glow={glow} /></Piece> : (
@@ -193,7 +192,7 @@ export function Roofs(props: RoofsProps) {
   const roofOf = (s: MapStopFacts): number => (["house", "hard", "study"].includes(placeOf(s.kind)) ? topOf(houseOf(s.id)) + 4 : placeOf(s.kind) === "event" ? 56 : 48);
   const kAt = behind === undefined ? { x: w * 0.022, y: l.ground(0)(0) + 8 * l.s, s: 0.36 * l.s } : ((a) => ({ x: a.x, y: a.y - roofOf(behind) * a.s, s: 0.62 * a.s }))(l.at(behind.id));
   const pulls = night.pulls ?? "sonnet", hereStop = map.at === null ? undefined : byId.get(map.at), sl = 0.72 * l.s * (hereAt === null ? 1 : DEEP[hereAt.row]) * (0.9 + 0.1 / pullerSize(pulls));
-  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.2 } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
+  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.17 + 62 * sl * pullerSize(pulls) } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, d: track(l.at(a), l.at(b)), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };

@@ -1,4 +1,4 @@
-// A stop where something happens and nobody fights: what is there, then each choice as a tile with what it takes and what
+// A stop where something happens and nobody fights: the place (things.tsx), and beside it each choice as a note with what it costs and what
 // it gives, and the way out, which is free. The events are the game's own data (packages/mechanics/src/events); this page
 // draws whichever one the run stands at.
 
@@ -8,11 +8,17 @@ import type { EventAt, EventChoice, EventCost, EventGain } from "../../../packag
 import { eventAt } from "../../../packages/mechanics/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { Card, saidText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { game } from "../content/index.ts";
 import type { Model } from "./engine.tsx";
+import type { Size } from "./ink.tsx";
+import { Page } from "./ink.tsx";
 import { cardFace } from "./pack.tsx";
+import { painted } from "./painted.ts";
+import { PLACE_CSS, Scene } from "./places.tsx";
+import { Under } from "./things.tsx";
 
 /** The event the page stands at, or null on any other page. */
 export function eventOf(m: Pick<Model, "obs" | "shown">): EventAt | null {
@@ -20,69 +26,50 @@ export function eventOf(m: Pick<Model, "obs" | "shown">): EventAt | null {
   return screen?.view === "board" ? eventAt(game, screen.hub) : null;
 }
 
-type Size = { readonly tile: number; readonly card: { readonly w: number; readonly h: number }; readonly picture: number };
-const DESK: Size = { tile: 400, card: { w: 130, h: 181 }, picture: 96 };
-const PHONE: Size = { tile: 330, card: { w: 76, h: 106 }, picture: 48 };
-
-/** One thing of a trade: a number by its glyph, a card by its face, a relic by its picture with what it does. */
-function Thing(props: { readonly of: EventCost | EventGain; readonly size: Size }) {
-  const { of, size } = props;
+/** One thing of a trade: a number and what it is of, a card by its face, an artifact by its picture with what it does. */
+function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boolean; readonly phone: boolean }) {
+  const { glyphs } = useStore().game, { of, phone } = props, words = { fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.2 } as const;
   if ("health" in of || "gold" in of) {
-    const [glyph, n] = "health" in of ? (["health", of.health] as const) : (["gold", of.gold] as const);
-    return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-title)" }}><Glyph name={glyph} size={34} />{n}</span>;
+    const [n, what] = "health" in of ? [of.health, "minutes"] : [of.gold, "cookies"];
+    return <span style={{ ...words, display: "inline-flex", alignItems: "baseline", gap: 6 }}><b className="display" style={{ fontSize: phone ? "var(--fs-xl)" : 44, lineHeight: 1 }}>{props.gets ? "+" : "\u2212"}{n}</b>{what}</span>;
   }
   if ("relic" in of) {
-    const r = game.content.relics[relicId(of.relic)];
-    if (r === undefined) return null;
-    return (
-      <span className="col" style={{ alignItems: "center", gap: 6 }}>
-        <span aria-hidden="true" style={{ width: size.picture, height: size.picture, flex: "none" }}><Art artKey={`relic/${r.id}`} w={size.picture} h={size.picture} fit="contain" /></span>
-        <span className="display">{r.name}</span>
-        <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.3 }}>{relicText({ game, combat: null }, r)}</span>
-      </span>
-    );
+    const r = game.content.relics[relicId(of.relic)], s = phone ? 40 : 72;
+    return r === undefined ? null : <span style={{ ...words, display: "inline-flex", alignItems: "center", gap: 10, textAlign: "left" }}><span aria-hidden="true" style={{ width: s, height: s, flex: "none" }}><Art artKey={`relic/${r.id}`} w={s} h={s} fit="contain" /></span><span><b>{r.name}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-md)" }}>{relicText({ game, combat: null }, r)}</span></span></span>;
   }
   const face = cardFace(cardId("card" in of ? of.card : of.curse));
-  return face === null ? null : <Card face={face} w={size.card.w} h={size.card.h} zone="event" tips kindWord={false} />;
+  if (face === null) return null;
+  // On a phone a card is its name and its words: two whole ones do not go under each other.
+  return phone ? <span style={{ ...words, maxWidth: 200, textAlign: "left" }}><b>{face.title}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-sm)" }}>{saidText(wordsOf(face), glyphs)}</span></span> : <Card face={face} w={112} h={156} zone="event" tips kindWord={false} />;
 }
 
-/** One side of a trade, under its word. */
-function Side(props: { readonly word: string; readonly of: readonly (EventCost | EventGain)[]; readonly size: Size }) {
+function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly phone: boolean }) {
+  const { choice, phone } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x) => <Thing key={JSON.stringify(x)} of={x} gets={gets} phone={phone} />)}</span>;
   return (
-    <span className="col" style={{ flex: 1, alignItems: "center", gap: 10, minWidth: 0 }}>
-      <span style={{ opacity: 0.8 }}>{props.word}</span>
-      <span className="row" style={{ flex: 1, gap: 10, alignItems: "center", justifyContent: "center" }}>
-        {props.of.map((x) => <Thing key={JSON.stringify(x)} of={x} size={props.size} />)}
-      </span>
-    </span>
-  );
-}
-
-function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly size: Size }) {
-  const { choice, size } = props;
-  return (
-    <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." style={{ width: size.tile, display: "flex", flexDirection: "column", alignItems: "stretch", gap: 14, padding: 16, minHeight: 0, textTransform: "none", whiteSpace: "normal", ...(props.actionKey === null ? { opacity: 0.45 } : {}) }}>
-      <span className="display" style={{ fontSize: "var(--fs-lg)" }}>{choice.label}</span>
-      <span className="row" style={{ flex: 1, alignItems: "stretch", flexWrap: "nowrap", gap: 8 }}>
-        <Side word={choice.pays.some((p) => "curse" in p) ? "You take on" : "You give"} of={choice.pays} size={size} />
-        <span aria-hidden="true" style={{ alignSelf: "stretch", borderLeft: "var(--stroke-hair) solid var(--line)" }} />
-        <Side word="You get" of={choice.gets} size={size} />
+    <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." className="i-bare p-half" style={{ position: "relative", display: "block", width: "100%" }}>
+      <span className="i-note" style={{ display: "block", padding: phone ? "6px 14px 8px" : "16px 24px 18px" }}>
+        <span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1 }}>{choice.label}</span>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: phone ? "4px 18px" : "10px 34px", marginTop: phone ? 3 : 10, alignItems: "center" }}>{side(choice.pays.some((p) => "curse" in p) ? "with it" : "costs", choice.pays, false)}{side("gives", choice.gets, true)}</span>
       </span>
     </ActionButton>
   );
 }
 
-/** The event's page under the bar. `heading` is the pages' own, so its name stands as theirs do. */
-export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly heading: (name: string, says: ReactNode) => ReactNode }) {
-  const { def, keys, leave } = props.at;
-  const size = props.phone ? PHONE : DESK;
+/** The place, and beside what stands in its light the choices, each a note with its price. */
+export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly size: Size; readonly act: number }) {
+  const { def, keys, leave } = props.at, { phone, size } = props, from = painted(`event.${def.id}`) !== null ? (phone ? 0.5 : 0.58) : phone ? 0.42 : 0.47;
   return (
-    <>
-      {props.heading(def.name, def.says === undefined ? undefined : <span data-words="story">{def.says}</span>)}
-      <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
-        {def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} size={size} />)}
+    <Page act={props.act} region="event">
+      <style>{PLACE_CSS}</style>
+      <Scene size={size}><Under id={def.id} /></Scene>
+      <div style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 54 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 7 : 18 }}>
+        <div>
+          <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 66, lineHeight: 0.98, textShadow: "3px 3px 0 var(--k)" }}>{def.name}</h1>
+          {def.says !== undefined && <p data-words="story" style={{ textShadow: "0 0 5px var(--k), 0 0 5px var(--k)", margin: phone ? "2px 0 0" : "10px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
+        </div>
+        <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 7 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
+        <div><ActionButton actionKey={leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { padding: "4px 14px" } : undefined}>{def.leave}</ActionButton></div>
       </div>
-      <ActionButton actionKey={leave} moveOn="leave">{def.leave}</ActionButton>
-    </>
+    </Page>
   );
 }

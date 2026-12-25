@@ -16,7 +16,7 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { Page, Snow, moves } from "./ink.tsx";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 
 /** The picture's own size, and the panes of the windows at its right in it: they go out in this order. */
 const PICTURE = { w: 1672, h: 941 } as const;
