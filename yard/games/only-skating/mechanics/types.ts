@@ -565,6 +565,8 @@ export type LineState = {
   refused: Kind | null;
   /** What her last fights left on record (`LineRun.record`), as this one opened. */
   record?: Remembered;
+  /** The landings of the run that came nearest to what the gods ask for, those of this fight with them; absent before the first. */
+  near?: Near;
   /** The tricks done this fight, by kind; the kind done most, the later of two that are level; and the most done in one turn. */
   did: Bar;
   didMost: Kind | null;
@@ -576,7 +578,9 @@ export type LineState = {
 /** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
 /** Her biggest landing at an ordinary fight of the run, as LAND said it, and which fight that was (a case's id); and the most tricks she has landed in one line. */
-export type Remembered = { readonly best: number; readonly at?: string; readonly longest?: number };
+export type Remembered = { readonly best: number; readonly at?: string; readonly longest?: number; readonly near?: Near };
+/** For each line the gods ask for from Act 2 on, the bar of the landing that came nearest to it (`feats.ts` `nearer`): a 4x4 by the kind that leads it, and the Groove. */
+export type Near = Readonly<Partial<Record<Kind | "groove", BarRead>>>;
 /** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
 /** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home, each so much off the act's boss. `unseen`: nobody can say it was her. */
@@ -1034,6 +1038,8 @@ export type DebtView = {
   readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; /** The uid of its Bailiff while he stands. */ readonly stands: number | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string; /** The same as pictures: each way, filled by what lies on the bar, and why one of them pays nothing (feats.ts `asked`). */ readonly ways: readonly AskWay[]; readonly shut: string | null }[];
   readonly letGo: number;
   readonly seen: readonly Seen[];
+  /** Between fights, her landings that came nearest to what they ask for; absent before the first. */
+  readonly near?: Near;
   /** The Bailiffs who wait, by uid: on which turn each hits, and how many of their turns go by before it. */
   readonly waits: readonly { readonly uid: number; readonly turn: number; readonly n: number }[];
   /** The gods' line said in this fight's last step, or null. */
