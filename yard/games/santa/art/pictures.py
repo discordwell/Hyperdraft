@@ -19,7 +19,7 @@ ICE = (167, 193, 236)
 # A picture's pixel against the page's at the largest a figure is drawn, twice over for a sharp screen.
 SCALE = 0.5
 # What a pose must be drawn at to be as large as the same figure at rest: a wide sheet holds it smaller than a tall one does. Measured on the sheets.
-SAME = {"cron.blow": 1.37, "legacy.blow": 1.2, "zombie.blow": 1.17}
+SAME = {"cron.blow": 1.37, "legacy.blow": 1.2, "zombie.blow": 1.17} | {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
 PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
@@ -33,14 +33,15 @@ def place(stem):
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
-    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651}
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533}
 
 def key(p):
     if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
     if p.stem.startswith("dev-"): return f"asleep.{p.stem[4:]}"
     if p.stem.startswith("him-"): return f"santa.{p.stem[4:]}"
     if p.stem == "santa": return "santa.rest"
-    m = re.fullmatch(r"([a-z]+)-([a-z]+)", p.stem)
+    # Krampus as he sits in the last fight, by what he has with him.
+    m = re.fullmatch(r"(?:krampus-(?=[a-z]+-))?([a-z]+)-([a-z]+)", p.stem)
     return f"{m[1]}.{m[2]}" if m else f"{p.stem}.rest"
 
 def foot(im):
@@ -68,6 +69,9 @@ def screen(im):
     w, h = im.size; px = im.load()
     at = [(x, y) for y in range(0, h, 2) for x in range(int(w * 0.6), w, 2) if px[x, y][3] > 250 and px[x, y][0] < 24 and 26 < px[x, y][1] < 60 and 60 < px[x, y][2] < 110]
     if len(at) < 200: return None
+    # Of two screens side by side the larger: the frames between them break the run of columns.
+    cols = sorted({p[0] for p in at}); cuts = [0] + [i for i in range(1, len(cols)) if cols[i] - cols[i - 1] > 6] + [len(cols)]
+    at = max(([p for p in at if cols[i] <= p[0] <= cols[j - 1]] for i, j in zip(cuts, cuts[1:])), key=len)
     xs, ys = sorted(p[0] for p in at), sorted(p[1] for p in at); a, b = len(at) // 100, -len(at) // 100
     return [round(v, 3) for v in (xs[a] / w, ys[a] / h, (xs[b] - xs[a]) / w, (ys[b] - ys[a]) / h)]
 

@@ -65,6 +65,13 @@ const DRAWN: GlyphSet = {
   lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
   flat: { svg: line("M12 2v10M8 8l4 4 4-4M3 17h18M3 21h18"), title: "Flattens them" },
   pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
+  // What his cards have set going (kept.tsx).
+  sitsout: { svg: line("M5 4v16M5 14h12v6M17 14V9H8") + fill("M3 3h4v4H3Z"), title: "Sits this turn out" },
+  shift: { svg: line("M4 9a8.500 8.500 0 1 1-.5 6M4 3v6h6") + line("M12 9v6M9 12h6"), title: "One more turn" },
+  free: { svg: line("M12 3a6 9 0 1 0 .01 0ZM5 21L19 3"), title: "Cost 0" },
+  firstfree: { svg: line("M9 3h11v16H9zM4 6v15h11") + line("M14.500 7a2.500 4 0 1 0 .01 0"), title: "The first costs 0" },
+  alarm: { svg: line("M12 6a7.500 7.500 0 1 0 .01 0ZM12 9.500V14l3 2M4 6l3-3M20 6l-3-3"), title: "The alarm" },
+  lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
   reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Reads out names" },
   takes: { svg: line("M4 10h16l-2 11H6ZM4 10c2-3 14-3 16 0M12 2v5M9.500 5L12 7.500 14.500 5"), title: "Takes a card" },
   links: { svg: line("M9.500 14.500L14.500 9.500M10.500 6.500L13 4a4.950 4.950 0 0 1 7 7l-2.500 2.500M13.500 17.500L11 20a4.950 4.950 0 0 1-7-7l2.500-2.500"), title: "More links" },
