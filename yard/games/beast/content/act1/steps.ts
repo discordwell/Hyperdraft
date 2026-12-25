@@ -1,6 +1,5 @@
-// Act 1's optional steps (A4 r1, the act-one author, 2026-12-19; ask A1-optional-steps): each room's own, under the
-// bible's name for it (bible/story.ts 7.1 `optional`) and paying what the bible says it pays, with what the fight must
-// show for it. The core's optional step is filled by symbols (core content.ts `OptionalStepDef`), and the Beast's cards
+// Act 1's optional steps (A4 r1, the act-one author, 2026-12-19; ask A1-optional-steps): each room's own, its name, what it
+// pays and what the fight must show for it. The core's optional step is filled by symbols (core content.ts `OptionalStepDef`), and the Beast's cards
 // carry none, so these are data the cage module judges as the fight closes, from the cells it shut (mechanics/types.ts
 // `CageState.cells`, `cornered`). Each act writes its steps onto its cases with `cageStep` (A4 r1, the fixer), and the
 // cage judges, shows and pays them (mechanics/cage/steps.ts).
@@ -31,12 +30,12 @@ export type StepJudge =
 export type ActOneStep = {
   /** The piece's key (act1/index.ts `ACT_ONE_PIECES`). */
   readonly piece: string;
-  /** The bible's name for it, as the fight's page shows it. */
+  /** Its name, as the fight's page shows it. */
   readonly name: string;
   /** What to do, in his words' plain register, under the name. */
   readonly does: string;
   readonly judge: StepJudge;
-  /** What it pays, the bible's (`Optional.pays`). */
+  /** What it pays. */
   readonly pays: Pay;
 };
 
@@ -62,7 +61,7 @@ export const ACT_ONE_STEPS: readonly ActOneStep[] = [
 
 /**
  * A step of any act as the cage reads it on its case (`CaseData.step`; A4 r1, the fixer, 2026-12-19): its thing, where it
- * names one, by its enemy id (`idOf`, the act's own), and its pay of the bible's kinds the cage pays.
+ * names one, by its enemy id (`idOf`, the act's own), and its pay, of the kinds the cage pays.
  */
 export function cageStep<K extends string>(
   step: { readonly name: string; readonly does: string; readonly judge: { readonly judge: CageStep["judge"]["judge"]; readonly thing?: K }; readonly pays: Pay },

@@ -180,8 +180,6 @@ export const PICTURES = {
   "chain/next": { side: 64.4, over: 12.6 },
   "chain/open": { side: 79.8, over: 20.1 },
   "chain/loop": { side: 108.2, over: -1.1 },
-  "chain/left": { side: 74.7, over: 0 },
-  "chain/right": { side: 74.7, over: 0 },
 } as const;
 const LOCKS = { on: "chain/lock", next: "chain/next", off: "chain/open" } as const satisfies Readonly<Record<LockIs, keyof typeof PICTURES>>;
 
@@ -202,9 +200,6 @@ const LOCK_AT = 22, LOCK_W = 26, LOCK_DRAWN = 44;
  * so none lies on the next (asked for so with its paler body, 2026-12-24): those still shut are counted at one look.
  */
 const LOOSE = { lower: 8.9, turned: [10, 14, 8, 12, 9, 15, 11] } as const;
-/** Where its fingers are on the posts: how far from the middle, and under the rail. */
-const GRIPS = { x: 107.5, y: 97 } as const;
-
 /** Where along the rail the lock of a chain is, from the rail's middle, by when that chain comes off. */
 const spot = (i: number): number => (SPRUNG[i]! - 3) * APART;
 /** How one hangs, on a cage `k` times the sketch's. */
@@ -241,12 +236,12 @@ function useFallen(off: number): number {
 
 /**
  * What holds it, fixed to the cage and over its bars: a lock on the rail for each chain, shut, and open and loose once that
- * is off; under the next one, the only pink, what its push grows by; a loop of each chain, as much as is slack of it until its turn
- * comes; and its fingers round the posts, but for the hand it is hitting with. `bow`: how far the bars are bent
+ * is off; under the next one, the only pink, what its push grows by; and a loop of each chain, as much as is slack of it until its turn
+ * comes. `bow`: how far the bars are bent
  * (door.tsx). With no 3D the chains over the rail are here too.
  *
  * `opens`: the door has just shut the Doorman in for good (table.tsx `sprungNow`; 2026-12-24, as asked: "the seven locks are
- * open for good"). The locks still shut spring open one after another, their chains fall, and its fingers have let go.
+ * open for good"). The locks still shut spring open one after another, and their chains fall.
  */
 export function Chains(props: { readonly x: Chained; readonly opens: boolean; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
   const { cage, top, x, theatre, bow, opens } = props, moves = useMoves(), pace = usePace();
@@ -259,12 +254,9 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
   const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${each} harder.` }, { focusable: false });
   const px = Math.max(13, 16 * props.u);
   const isOf = (i: number): LockIs => (i < off ? "off" : i === off ? "next" : "on");
-  // The posts go out as the bars bend.
-  const out = bow * 0.13 * BODY;
   const lockY = (i: number): number => railAt(cage, i, bow) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
   // The number under the next lock, as wide as its figures: at an end of the rail it goes no further out than the lock does.
   const sign = { w: px * 1.6, h: px * 1.2 }, signX = Math.max(-1, Math.min(1, spot(off) / (3 * APART))) * Math.max(0, (sign.w - LOCK_W * k) / 2);
-  const bends = moves ? { transition: "transform 220ms" } : {};
   return (
     <>
       {!theatre && (
@@ -288,13 +280,6 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
             </div>
           );
         })}
-        {theatre && !opens && ([["chain/left", -1], ["chain/right", 1]] as const).map(([thing, side]) => (
-          <div key={thing} data-grip={thing.slice(6)} style={{ position: "absolute", left: mid + side * GRIPS.x * k, top: y + GRIPS.y * k, transform: `translateX(${side * out * k}px)`, ...bends, opacity: side < 0 && x.heaves?.does === "hits" ? 0 : 1 }}>
-            <div style={moves ? { animation: `beast-grips 200ms ${RISE_MS}ms both` } : {}}>
-              <Fixed thing={thing} big={k} x={0} y={0} />
-            </div>
-          </div>
-        ))}
         {Array.from({ length: of }, (_, i) => i).filter((i) => !thrown.includes(i)).map((i) => {
           const is = isOf(i), just = moves && i >= were - fell && i < were, now = moves && opens && i >= were, after = now ? ` ${at(i)}ms` : "";
           return (
@@ -317,9 +302,8 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
     </>
   );
 }
-/** A lock jumps open as its chain comes off, and its fingers take hold once it is up. */
+/** A lock jumps open as its chain comes off. */
 const HOLDS_CSS = `@keyframes beast-lock-springs { 0% { transform: rotate(0deg) scale(1.25); } 18% { transform: rotate(24deg) scale(1.12); } 40% { transform: rotate(-15deg); } 62% { transform: rotate(8deg); } 82% { transform: rotate(-3deg); } 100% { transform: none; } }
-@keyframes beast-grips { from { opacity: 0; transform: scale(.7); } }
 @keyframes beast-lock-shut { to { visibility: hidden; } }
 @keyframes beast-lock-open { from { visibility: hidden; } }`;
 

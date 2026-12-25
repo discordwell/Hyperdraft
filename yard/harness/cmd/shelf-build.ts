@@ -11,7 +11,7 @@
 // The static wiki of a game the shell draws is hosted beside its page, in wiki/: it is built here for it alone and put
 // there after the shell's build (`wikiBeside`). The first game's wiki is in the game, and its client's build writes what
 // it is read from (packages/client/vite.config.ts). A wiki that cannot be made is said on its own lines too, and holds
-// nothing back (2026-12-25: one room kept for its saved runs, and nothing of the Beast could go out).
+// nothing back (2026-12-25: for one room kept for its saved runs this command made nothing of the Beast at all).
 // The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
 // game's that names its terms, and the first game's gets its here, from its glossary and rules. A game with neither has none, as before.
 // A game with no client is refused: there is nothing to play. A client with its own build (the first game's) runs it;

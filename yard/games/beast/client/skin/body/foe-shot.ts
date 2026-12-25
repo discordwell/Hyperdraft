@@ -15,13 +15,13 @@ import { dressedAs } from "../prisoners.ts";
 import { LAMPS } from "../theatre.tsx";
 import { foeHere } from "./foe-files.ts";
 import { FOES, foeNow, type Fits, type FoeId } from "./foes.ts";
-import { LIES, frameOf, stillName } from "./foe-still.ts";
+import { ALSO, LIES, frameOf, stillName } from "./foe-still.ts";
 
 /** How large one stands in a fight, in the stage's units. */
 const STANDS = 2.2;
 /** Every picture there has to be: whose it is, which of several people, and its file's name. */
 export const foeShots = (): readonly { readonly id: FoeId; readonly who: number; readonly name: string }[] =>
-  (Object.entries(FOES) as [FoeId, Fits][]).flatMap(([id, { men }]) => Array.from({ length: men ?? 1 }, (_, who) => ({ id, who, name: stillName(id, who, men) })));
+  (Object.entries(FOES) as [FoeId, Fits][]).flatMap(([id, { men }]) => Array.from({ length: men ?? 1 }, (_, who) => ({ id, who, name: stillName(id, who, men) }))).concat(Object.entries(ALSO).map(([name, id]) => ({ id, who: 0, name })));
 
 /** A renderer and a scene in the fights' light, on nothing. */
 function studio(wide: number, high: number) {
@@ -85,11 +85,11 @@ export async function fallenShot(role: string, wide: number, quality: number): P
   return url;
 }
 
-/** One of them as a WebP's address, `high` pixels high; `asBuilt`: as it is built, for a book, and not as a fight begins with it (foes.ts `shown`). */
-export async function foeShot(id: FoeId, who: number, high: number, quality: number, asBuilt = false): Promise<string> {
+/** One of them as a WebP's address, `high` pixels high; `asBuilt`: as it is built, for a book, and not as a fight begins with it (foes.ts `shown`); `name`: its picture's, for one who stands in another's file. */
+export async function foeShot(id: FoeId, who: number, high: number, quality: number, asBuilt = false, name: string = id): Promise<string> {
   await foeHere(id);
   const frame = frameOf(id), { canvas, renderer, scene } = studio(Math.round((high * (frame.right - frame.left)) / (frame.high - frame.low)), high);
-  const { shown }: Fits = FOES[id], { root, animate } = makeCast(stanced(dressedAs(id === "a3_gate_one" ? PORTER : id === "ruth" ? "enemy/beast_a3_ruth" : `enemy/beast_${id}`, who), asBuilt ? null : shown ?? null));
+  const { shown }: Fits = FOES[id], { root, animate } = makeCast(stanced(dressedAs(id === "a3_gate_one" ? PORTER : id === "ruth" ? "enemy/beast_a3_ruth" : `enemy/beast_${Object.hasOwn(ALSO, name) ? name : id}`, who), asBuilt ? null : shown ?? null));
   animate(0, 0, 0);
   root.scale.setScalar(STANDS);
   root.position.set(0, 0, 0);

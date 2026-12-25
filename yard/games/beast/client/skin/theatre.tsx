@@ -67,7 +67,7 @@ const TITLE_ACROSS = .389;
 export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
 
 const show = {
-  makeWorld, makeCast: (key: string) => cast(key), ...LAMPS, accent: 0xff526c,
+  makeWorld, makeCast: (key: string) => cast(key), ...LAMPS, accent: 0xff526c, hisLamp: true as const,
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
   dusk: DUSK_OVER,
   // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).

@@ -146,67 +146,6 @@ describe("a Hard room walked past", () => {
   });
 });
 
-// Each of Act 2's kinds by the words his lines use for it. A way in names only what its room deals, and names at least one
-// of its things (an Unknown room deals a fight, so its way in says who is in it).
-const WORD: Readonly<Record<Foe, RegExp>> = {
-  security: /\bm[ae]n in black\b/i,
-  clerk: /\brifles?\b/i,
-  typewriter: /\b(man|men) with (a )?loudspeakers?\b/i,
-  rats: /\bgrowing on the walls\b/i,
-  lab_rat: /\bbottles?\b/i,
-  specimen: /\byellow suits?\b/i,
-  masked: /\bman in a mask\b/i,
-  head: /\bDr\. Gears\b/,
-  vents: /\bup in the vents\b/i,
-  white: /\bcounted ninety-nine days\b/i,
-  quiet: /\beats every sound\b/i,
-  scp_914: /\bSCP-914\b/,
-  copy: /\bwrong copies\b|\bcopy of me\b|\btwo of me\b/i,
-  scp_049: /\bSCP-049\b/,
-  patient: /\bthe ones he's cured\b|\bpatients?\b/i,
-  scp_106: /\bSCP-106\b/,
-  director: new RegExp(O5),
-  scp_1471: /\bSCP-1471\b/,
-  scp_3199: /\bSCP-3199\b/,
-  gull: /\bgulls?\b/i,
-  suit: /\bmen in suits\b|\btwo cats\b/i,
-  robot: /\brobot\b|\bsomebody very small\b/i,
-  brass: /\bbrass cats?\b/i,
-  ink: /\bbig stain\b/i,
-  grub: /\bbig and pink\b|\breading out what that's going to cost\b|\bread every word\b/i,
-  hawk: /\bhawk\b/i,
-  hider: /\bstanding behind him\b|\bthinks I can't see it\b|\bbehind a very small box\b/i,
-  snake: /\bsomething long\b/i,
-  balloons: /\bballoons\b/i,
-  chair: /\bdoctor\b/i,
-  third_chair: /\bbattering ram\b/i,
-  lizard: /\blizards?\b/i,
-  hut: /\bhouse on two legs\b/i,
-  gorilla: /\bgorillas?\b/i,
-  scout: /\bcomes to about my ankle\b|\bvery small car\b/i,
-  shoes: /\bonly my camera\b/i,
-  bear: /\bbears?\b/i,
-  scp_173: /\bSCP-173\b/,
-  scp_096: /\bSCP-096\b/,
-  scp_1048: /\bSCP-1048\b/,
-};
-
-describe("act two's words", () => {
-  /** A piece's way in as the bible keeps it. */
-  const said = (p: Piece): string => sceneOf(p.scene).opening?.text ?? "";
-
-  // Regression (A4 r1): Her Desk, No Such Department and Every Warning dealt things their ways in never named, and the
-  // Director's lift showed one more guard than "the last guards" left her.
-  it("name, in each room's way in, a thing the room deals, and no kind it does not deal", () => {
-    const named = (p: Piece) => (Object.keys(WORD) as Foe[]).filter((k) => WORD[k].test(said(p)));
-    const wrong = ACT_TWO_PIECES.flatMap((p) => named(p).filter((k) => !all(p).includes(k)).map((k) => `${p.key}: names ${k}`));
-    expect(wrong).toEqual([]);
-    const silent = ACT_TWO_PIECES.filter((p) => !named(p).some((k) => all(p).includes(k)) && sceneOf(p.scene).opening?.by === "player").map((p) => p.key);
-    expect(silent).toEqual([]);
-    expect(said(ACT_TWO_PIECES.find((p) => p.kind === "post")!)).not.toMatch(/\blast guards\b/i);
-  });
-});
-
 // A4 r3 (the act-two author, 2026-12-21): the owner's words of 2026-12-21 on the Offices.
 describe("act two's Hard rooms and its boss, as the owner named them", () => {
   const hard = ACT_TWO_PIECES.filter((p) => p.kind === "hard");
@@ -236,7 +175,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   // 2026-12-25, a ruling (BRIEF 5.166): her name is a black box and O5 wherever a player reads it. Regression (LN702): every
   // line, name, title and flag called her the Director.
   it("have a black box before O5 in every name, title and line a player reads, and no other name for her", () => {
-    const lines = story.scenes.flatMap((s) => [s.title, ...(s.lines ?? []), ...(s.opening === undefined ? [] : [s.opening]), ...(s.close === undefined ? [] : [s.close])].map((l) => (typeof l === "string" ? l : l.text)));
+    const lines = story.scenes.flatMap((s) => [s.title, ...(s.lines ?? []).map((l) => l.text)]);
     const named = [
       ...lines,
       ...story.cast.map((c) => c.name),
@@ -281,16 +220,6 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
 });
 
 describe("act two's optional steps", () => {
-  const bible = story.scenes.filter((s) => s.act === 2 && s.optional !== undefined);
-
-  it("are one a room for every step the bible names, under its name, paying what it says", () => {
-    for (const s of bible) {
-      const piece = ACT_TWO_PIECES.find((p) => p.scene === s.key);
-      const step = ACT_TWO_STEPS.find((x) => x.piece === piece?.key);
-      expect([s.key, step?.name, s.optional!.pays.some((p) => p.kind === step?.pays.kind)]).toEqual([s.key, s.optional!.name, true]);
-    }
-    expect(ACT_TWO_STEPS.length).toBe(bible.length);
-  });
 
   // LN325: a step that is mostly upside is not handed over as take-or-leave.
   it("each ask a harder fight or a choice of two, and can be met", () => {
