@@ -28,6 +28,7 @@ test("a turn of which no picture came, and one that never begins, hold the board
 // Regression (2026-12-22): Undo, Undo, and no hand could be taken up any more. (2026-12-24): after a look at an earlier turn the last act was played once more.
 test("after Undo, and after a look at an earlier turn, the board stands free in that fight and plays nothing twice", async () => {
   let jumps = 0; const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows, plays } = await page(first, { calm: false, jumps: () => jumps }), stands = (): unknown[] => [stage.busy, stage.view?.turn, stage.view?.arms.filter((a) => a.on !== null).length];
+  plays(first, "end"); shows(first); draw(1); expect(stands(), "it is taken back before its first picture").toEqual([false, first.turn, 0]);
   const turn = plays(first, "end"), second = turn.state; draw(2); shows(second, { played: turn.played }); draw(100);
   const grab = plays(second, acts(second).find((k) => k.startsWith("grab:"))!); draw(1); shows(grab.state, { played: grab.played }); draw(1);
   shows(second, { played: turn.played }); draw(20); expect(stands(), "the act is taken back").toEqual([false, second.turn, 0]);
