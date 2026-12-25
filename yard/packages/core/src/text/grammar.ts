@@ -3,6 +3,7 @@
 // Unit: operations and text (U2).
 
 import type { EnemyDef } from "../content.ts";
+import { EVERYTHING } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { EncSim, Game, TextCtx } from "../rules.ts";
 import type { EffectCtx } from "../state.ts";
@@ -19,6 +20,9 @@ import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** What is laid on a step going again, everywhere in the same words, and never as what the step asks: "empties 2 circles on X", "empties every circle on X". */
+export const empties = (n: number, which: string): string => `empties ${n >= EVERYTHING ? "every circle" : plural(n, "circle", "circles")} on ${which}`;
 
 function joinList(items: readonly string[], conj: string): string {
   if (items.length <= 1) return items[0] ?? "";

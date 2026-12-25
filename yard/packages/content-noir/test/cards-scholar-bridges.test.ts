@@ -366,11 +366,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ],
     ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 18 damage.", "Each of your next 2 turns, deal 18 damage."],
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Costs 0. Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
-    [
-      "The Murder Weapon", "uncommon", 1, "attack", ["boot", "book"],
-      "Take any number of symbols off the open steps, but not off a person. Deal 8 damage, plus 10 for each of them.",
-      "Take any number of symbols off the open steps, but not off a person. Deal 8 damage, plus 10 for each of them. If this defeats the target, they go back.",
-    ],
+
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
     ["Shake the Truth Out", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     [

@@ -7,7 +7,7 @@ import { SCHEMA, caseId, contentHash, createLog, initialRun, legalAction, observ
 import type { Strikes } from "@yard/mechanics";
 import { EMIL_OSTROW, noir } from "../src/index.ts";
 
-type Room = "union_hall_the_last_rally" | "bennys_envelope" | "the_undertaker";
+type Room = "union_hall_the_last_rally" | "bennys_envelope" | "the_undertaker" | "everybody_sit_down" | "crates_off_the_molly_b";
 
 function begin(room: Room, hand: readonly string[], difficulty: "hard" | "regular" = "hard", relics: readonly string[] = []): GameState {
   const deck = hand.map((card) => ({ card: card as never, upgraded: false }));
@@ -133,7 +133,7 @@ describe("The Undertaker on Hard", () => {
 // asks you something first may cost less by your answer, and never more.
 describe.each<[Room, (s: GameState) => void]>([
   ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; }],
-  ["bennys_envelope", (s) => { enc(s).mech["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
+  ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
   ["the_undertaker", () => undefined],
 ])("the price on a card in %s", (room, set) => {
   // The Umbrella gives its Block as the blow comes, and END TURN counts it.
@@ -164,6 +164,38 @@ describe.each<[Room, (s: GameState) => void]>([
     expect(struck).toBeGreaterThan(20);
   });
 });
+
+// Regression (a player, 2026-12-25): Voorhees was Shaken, his sign said 31, and 20 landed.
+describe("a sign that names a blow to come", () => {
+  type Says = { readonly now: { readonly sign?: { readonly n?: string | number } }; readonly says: { readonly sign: { readonly n?: string | number } } };
+  const signOf = (s: GameState): number => Number(String((view(s).mech!["case"] as unknown as Says).says.sign.n).replace("\u2212", ""));
+  const exposed = (s: GameState): void => { enc(s).player.statuses.exposed = 2; };
+  const ends = (s: GameState): string => view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")!.key;
+  it.each<[Room, (s: GameState) => void, (s: GameState) => number, (s: GameState) => string]>([
+    ["everybody_sit_down", (s) => {
+      const steps = enc(s).progress.beats.map((b) => b.steps as unknown as readonly { filled: boolean; placed: number; readonly def: { readonly goals: readonly { readonly count: number }[] } }[]);
+      for (const x of steps[0]!) x.filled = true;
+      steps[1]![0]!.placed = steps[1]![0]!.def.goals[0]!.count - 1;
+      enc(s).enemies.find((e) => (e.enemy as string) === "julian_voorhees")!.statuses.shaken = 2;
+    }, (s) => view(s).enemies.find((e) => (e.enemy as string) === "julian_voorhees")!.traits!.find((t) => t.n !== undefined)!.n!, (s) => view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload !== "")!.key],
+    ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
+    ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot"] } }; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
+    ["the_undertaker", exposed, signOf, (s) => keyOf(s, "shot_of_rye")],
+    ["crates_off_the_molly_b", (s) => { enc(s).mech!["case"] = "you"; exposed(s); }, signOf, ends],
+  ])("says what lands, before your Block, in %s", (room, set, says, deed) => {
+    const s = begin(room, ["jab", "jab", "shot_of_rye"]);
+    enc(s).player.block = 10;
+    set(s);
+    const lands = blowsOnYou(press(s, deed(s)).events);
+    expect(lands).toContain(says(s));
+    expect(says(s)).toBeGreaterThan(0);
+  });
+});
+
+/** Every hit on you, before your Block. */
+function blowsOnYou(events: readonly LogEntry[]): readonly number[] {
+  return events.flatMap((x) => ("block" in x ? blowsOnYou(x.children) : x.e === "hit" && x.target.unit === "player" ? [x.amount] : []));
+}
 
 /** What the room did for a play. */
 function roomBlows(events: readonly LogEntry[]): readonly EventBlock[] {

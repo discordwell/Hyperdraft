@@ -8,7 +8,7 @@ import type { Action, Observation } from "@yard/core";
 import type { SoundLog } from "../src/audio/engine.ts";
 import type { AudioHooks } from "../src/audio/install.ts";
 import { expected, shown } from "./displayed.ts";
-import { followMorning, followSeam, goBack, openFile, perform, performDraft, performLook, waitIdle } from "./drive.ts";
+import { followMorning, followSeam, goBackTo, openFile, perform, performDraft, performLook, waitIdle } from "./drive.ts";
 import { hooks, screenKind, watchErrors } from "./helpers.ts";
 
 /** The run in Node that the page is played beside (copy.ts, legs.ts). */
@@ -176,10 +176,7 @@ async function toCaseFile(page: Page, calls: boolean): Promise<void> {
   if (!calls) await expect(caller).toHaveCount(0);
   // The walk home ends by itself, and a touch meant to end it may land in the office a moment late and open the map there:
   // then it is one place more to go back from.
-  for (let i = 0; i < 8 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
-    await goBack(page);
-    await waitIdle(page);
-  }
+  await goBackTo(page, async () => (await page.locator("[data-region=office]").count()) > 0 || (await caller.count()) > 0);
   if (calls) return;
   // Asked again if it did not open: a key pressed while the calendar still turns is taken as "go on".
   const file = page.locator("[data-region=case-file]");

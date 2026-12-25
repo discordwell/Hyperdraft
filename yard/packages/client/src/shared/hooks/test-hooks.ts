@@ -258,7 +258,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     stage: (uids, optionalFirst = false) => store.setStaging(uids as readonly CardUid[], optionalFirst),
     staged: () => store.getSnapshot().staging,
     select: (uid) => store.select(uid as CardUid | null),
-    idle: () => idle() && aim.settled(document, performance.now()),
+    idle: () => idle() && store.endsTurn() && aim.settled(document, performance.now()),
     settle: async () => {
       store.timeline.finish();
       await untilIdle();

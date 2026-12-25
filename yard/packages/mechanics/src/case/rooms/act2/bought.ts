@@ -7,7 +7,7 @@ import type { Shown } from "../again.ts";
 import { chargeForAgain, shownNow } from "../again.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
-import { openStrike, strikesNow, strikesOpen } from "../strikes.ts";
+import { openStrike, roomBlow, strikesNow, strikesOpen } from "../strikes.ts";
 
 /** The turn you are paid to go slow in, and what he has seen of your tricks this turn. */
 type Slow = { readonly on?: number; readonly shown?: Shown };
@@ -50,7 +50,7 @@ export const boughtRule: RoomRule<Slow | null> = {
   },
   spendLimit: (es, s, n) => (slow(es, s) ? Math.min(n, ONE) : n),
   observe: (es, s) => {
-    const again = againOf(es);
+    const hits = againOf(es), again = hits === undefined ? undefined : roomBlow(es, hits);
     const going = slow(es, s) ? { short: "Going slow for Benny" } : {};
     if (again !== undefined) {
       const open = strikesOpen(es), shown = shownNow(es, s?.shown);

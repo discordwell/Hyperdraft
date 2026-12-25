@@ -139,8 +139,8 @@ The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
-- **Says:** "He shook your hand, and has your dearest card. Each turn he takes another, and each makes him hit 2 harder."
-- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and the dearest card of your first hand is gone before you play one; he takes another as each of your turns ends. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
+- **Says:** "He shook your hand, and has your dearest card. Each turn he takes another and then hits, 2 harder for each."
+- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and the dearest card of your first hand is gone before you play one; he takes another as each of your turns ends. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T1 says what is sure of T2's, with a plus: the card he takes as T2 ends is not in it. T4 his nephew, a Pickpocket. Junk is beneath him.
 - **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free, and stays there until you use it, and he has 2 Exposed. Beat him.
 - **Pays:** an elite's prize. His pockets turned out, one of the five cards offered is already upgraded: it was somebody else's. Knock him down first and there is none.
 - **Breaks:** leaving the big card for later.
@@ -1399,7 +1399,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Night Court | *The desk sergeant is watching.* | You can't lay a hand on the Nightbird until *June's story* fills. Before, she went down on T1, and the case was over. (Built, rule `under_his_eye`. She was to sit up in the gallery, and the courtroom has none) |
 | Down in the Wine Cellar | *The rats are eating your candle.* | Three rats, the drain's 1 or 2 a turn as he wrote them, and a Goon. The candle is 6: each rat standing as your turn ends eats 1. With it gone, every rat bites twice. (Built, rule `the_candle`, in place of a candle that went out as T4 started: that was a clock, and nothing you did moved it) |
 | The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn, the first of them turn 2, he reaches for it, *answer: key*, or a Goon comes, two at most. *Search the study* asks 5 and brings the driver, the cabinet asks 3. (Built) |
-| The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
+| The Packard on Pier Nine | *The tide's coming in.* | It empties 1 circle of *The crates* at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
 | No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 on the open step. *Who he was* asks 5. All of them on the floor and no name to him pays 3 to 7 gold and no card, and he is buried as Number Eleven. (Built, rule `the_sacks`) |
 | Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |

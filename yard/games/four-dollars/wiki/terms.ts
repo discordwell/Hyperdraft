@@ -591,7 +591,7 @@ export const terms: GameTerms = {
       page: [
         "Each circle on a step is one symbol. An empty one still needs its symbol.",
         "A slash between two symbols means the step takes either one.",
-        "What you have put on a step stays there until the case ends.",
+        "What you have put on a step stays there until the case ends, unless something empties it.",
         "Only the steps that are open now take symbols. The ones after them open when those are done.",
         "Some steps can be filled either of two ways: with symbols, or by beating somebody.",
         "When a step fills, whatever it says it does happens at once.",

@@ -3,6 +3,7 @@
 //
 // Regression (a reader, 2026-12-24, The Eleventh Day of the Dance): Major Farrell hits harder for every card you hold. His
 // grey number was worked out with the hand of the turn before: it said 14, and he hit for 29.
+// Regression (a player, 2026-12-25, Fingers Farrow): his counted a card he had yet to steal; with none left him he hit for less.
 
 import { expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView, PartView } from "@yard/core";
@@ -17,6 +18,16 @@ const encOf = (s: GameState): EncounterView | null => {
   return v.view === "encounter" ? v : null;
 };
 const hitsOf = (i: IntentView): readonly Hit[] => (i.nothing === null && !i.hesitate ? i.parts.filter((p): p is Hit => p.part === "hit") : []);
+
+/** The same turn once every card of `yours` is played or spent; what the room puts in your hand each turn (the marked man's hat) stays. */
+const emptied = (s: GameState, yours: GameState["run"]["deck"]): GameState => {
+  const t = structuredClone(s);
+  if (t.screen.screen !== "encounter") return t;
+  const { piles } = t.screen.enc, hand = piles.hand;
+  piles.hand = hand.filter((h) => yours[h.uid] === undefined);
+  piles.discard.push(...hand.filter((h) => yours[h.uid] !== undefined).map((h) => h.uid));
+  return t;
+};
 
 /** Turns ended with nothing done in them, of each fight. */
 const TURNS = 6;
@@ -37,19 +48,22 @@ it("is the number he shows as that turn comes, or the least of it with a plus, o
         const r = step(noir, s, end.action);
         const after = r.ok ? encOf(r.state) : null;
         if (!r.ok || after === null) break;
+        const empty = encOf(emptied(r.state, s.run.deck))!;
         s = r.state;
         // What stands in grey: the move of one just in, of one the end of the turn brings in, and the move told a turn ahead.
         const grey = plan.actors.flatMap((a) => (a.uid === null ? [] : a.justIn && !a.unknown ? [{ uid: a.uid, move: a.intent }] : a.next !== undefined ? [{ uid: a.uid, move: a.next }] : []));
         for (const { uid, move } of grey) {
-          const then = after.enemies.find((x) => x.uid === uid);
-          if (then === undefined || move === null || then.intent?.action !== move.action) continue;
-          const comes = hitsOf(then.intent);
-          hitsOf(move).forEach((h, i) => {
-            const n = comes[i];
-            if (n === undefined) return;
-            if (h.more === undefined ? n.perHit === h.perHit : n.perHit >= h.more.least) h.more === undefined ? same++ : least++;
-            else wrong.push(`${kase.id}${hard ? " (hard)" : ""}, turn ${before.turn}, ${then.name}: ${h.more === undefined ? h.perHit : `${h.more.least}+`} in grey, ${n.perHit} as it comes`);
-          });
+          for (const [when, there] of [["as it comes", after], ["with no card left in your hand", empty]] as const) {
+            const then = there.enemies.find((x) => x.uid === uid);
+            if (then === undefined || move === null || then.intent?.action !== move.action) continue;
+            const comes = hitsOf(then.intent);
+            hitsOf(move).forEach((h, i) => {
+              const n = comes[i];
+              if (n === undefined) return;
+              if (h.more === undefined ? n.perHit === h.perHit : n.perHit >= h.more.least) h.more === undefined ? same++ : least++;
+              else wrong.push(`${kase.id}${hard ? " (hard)" : ""}, turn ${before.turn}, ${then.name}: ${h.more === undefined ? h.perHit : `${h.more.least}+`} in grey, ${n.perHit} ${when}`);
+            });
+          }
         }
       }
     }
