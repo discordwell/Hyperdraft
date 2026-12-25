@@ -211,6 +211,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (name === null || paid === null) return;
     // The hand is at one from here on, whatever the page still says of the turn that is over.
     if (paid.thing === "falls" && own !== null && paid.to !== null) play(own, paid.to);
+    // What goes under the glass stands there before it comes down.
+    if (paid.thing === "case") play("kept", next?.things["kept"] ?? 0);
     if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
