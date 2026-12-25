@@ -42,7 +42,7 @@ describe("every hunter", () => {
   it("does what its number, its sign and its marks on her fish say it will", () => {
     const met = new Set<string>();
     for (const { key: hunt } of FIGHTS) for (const as of [{ kind: "s" }, null] as const)
-      for (const { was, now } of turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)) {
+      for (const { was, now } of [...turns({ hunt, first: "dealt", health: 60 }, 1, as), ...turns({ hunt, floor: ["grouper", "wreckfish", "rockfish", "goatfish", "krill"], food: 4, health: 60 }, 3, as)]) {
         const h = was.hunter!, at = `${hunt}, turn ${was.turn}, ${as === null ? "nobody" : "all"} sent`;
         // A sign is no number gone wrong.
         const sign = signOf(was), word = HUNTER_SPECS[hunt]!.own?.word;
