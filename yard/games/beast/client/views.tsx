@@ -1618,9 +1618,20 @@ const CAPTION_HALF = 190;
 const WAYS_PX = [LOUD_FS.lg, 24, 21, 18, 15] as const;
 
 /** A won run's end: its story as the other pages tell theirs (film/pages.tsx), then his block with everybody in it, and the card that offers the next one. */
+/** The ending's pages, the one that is shown, and how many of them, from the first, are painted pages of the story: all but the end card, and none of a lost run's. */
+function endingNow(m: Model) {
+  const o = pageObs(m), pages = endingPagesOf(o);
+  return { pages, n: Math.min(m.scene, pages.length - 1), films: o?.screen.view === "over" && o.screen.result === "won" ? pages.findIndex((p) => p.picture === ART.endCard) : 0 };
+}
+
+/** The corner of every page of a run; over the ending's painted pages without its signs, as every other page of the story is (seen on the Doorman's cap, 2026-12-25). */
+function CornerSigns(props: ViewProps<Shape>) {
+  const { n, films } = endingNow(props.model);
+  return <RunCorner {...props} signs={pageObs(props.model)?.screen.view !== "over" || n >= films} />;
+}
+
 function EndingPages(props: Dressed) {
-  const o = pageObs(props.model), pages = endingPagesOf(o), n = Math.min(props.model.scene, pages.length - 1);
-  const films = o?.screen.view === "over" && o.screen.result === "won" ? pages.findIndex((p) => p.picture === ART.endCard) : 0;
+  const { pages, n, films } = endingNow(props.model);
   if (n >= films) return <Ending {...props} />;
   const phone = props.box.form === "phone", small: CSSProperties = { opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) };
   const on = (to?: number) => props.send({ kind: "local", msg: { t: "scene", ...(to === undefined ? {} : { to }) } });
@@ -2011,8 +2022,10 @@ function SceneOver(props: Dressed) {
  * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, the page has turned from his
  * fight, and the run waits for one of its two ways (core `RunView.onward`). Regression (seen on film, 2026-12-25): it was read
  * off the newest observation, so the scene lay over the last door from the press that shut it, and its slam was never seen.
+ * And off the page alone, which is still the scene's once he has chosen: it held what he had chosen behind it for good, and
+ * neither way went on (played, 2026-12-25). So both have to stand at it.
  */
-export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => ((o) => o?.screen.view === "board" && o.run.onward !== undefined)(m.shown ?? m.obs);
+export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => [m.obs, m.shown ?? m.obs].every((o) => o?.screen.view === "board" && o.run.onward !== undefined);
 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
@@ -2186,7 +2199,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
-    corner: RunCorner,
+    corner: CornerSigns,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
