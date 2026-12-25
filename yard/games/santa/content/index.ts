@@ -59,16 +59,16 @@ const statuses: StatusTable = [
   { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit", note: "Grit: each of its hits deals that much more, for the rest of the fight." },
   { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed", note: "Exposed: attacks on it deal half as much again. It goes down by 1 each turn." },
   { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken", note: "Shaken: its attacks deal a third less. It goes down by 1 each turn." },
-  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Bug", note: "Bug: it loses that much health as its turn starts, then goes down by 1." },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "Fault: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up" };
 
 const content: Content = {
   name: "santa", economy, tuning,
   cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
   acts: [{ act: 1, name: "The Old Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, others: { bosses: ["fireplace", "window"].map((c) => ({ variants: [], fallback: caseId(c) })) }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
-  starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
+  starterDeck: ["fix", "fix", "fix", "fix", "check", "check", "check", "check", "refactor", "alarm"].map((k) => cardId(k)),
   // Who goes in front is chosen before the first house.
   firstChoice: { at: "start", relics: REINDEER },
   hardJunk: cardId("warning"),

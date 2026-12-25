@@ -3,6 +3,7 @@
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
+import { forGood } from "./deeds.ts";
 import { LETTER } from "./given.ts";
 import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
 
@@ -205,7 +206,7 @@ export const foes: FoeRules<Fight> = {
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
     const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
-    WAYS[was.enemy]?.beaten?.(es, was, place === -1 ? es.enc.enemies.length : place);
+    if (!forGood(es)) WAYS[was.enemy]?.beaten?.(es, was, place === -1 ? es.enc.enemies.length : place);
     if (es.enc.enemies.every((e) => WAYS[e.enemy]?.follows === true)) for (const e of [...es.enc.enemies]) defeatEnemy(es, e.uid, "fled");
   },
 };
@@ -218,7 +219,7 @@ export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, 
   keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1 });
   WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe));
 };
-export const fell = (es: EncSim, foe: EnemyState): void => WAYS[foe.enemy]?.fell?.(es, foe);
+export const fell = (es: EncSim, foe: EnemyState): void => { if (!forGood(es)) WAYS[foe.enemy]?.fell?.(es, foe); };
 export const turnStarts = (es: EncSim, fresh: boolean): void => {
   // Letters go by themselves with the reset, whoever's they were.
   if (fresh) dropLetters(es);
