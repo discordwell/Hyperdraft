@@ -1,4 +1,4 @@
-// The bodies out of paintings that the people of the Foundation and its task forces stand in (skin/body/foes.ts, worn.ts):
+// The bodies out of paintings that the people of the Foundation, its task forces and five of the big SCPs stand in (skin/body/foes.ts, worn.ts):
 // what can break with nobody seeing it. How they look is looked at on the makers' page (skin/body/try-foes.ts, `?foe=all`);
 // no test says anything of that. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/soldiers.test.ts
@@ -19,7 +19,8 @@ import { FOES, foeIs, foeNow, type Fits, type FoeId } from "../skin/body/foes.ts
 import { stillName } from "../skin/body/foe-still.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { makeCast } from "../skin/cast.ts";
-import { BURSTS, FLEES, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
+import { BURSTS, COMMANDS, COMMANDS_ALL, FLEES, SEAMS, SLAMS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
+import { PORTER } from "../skin/names.ts";
 import { casting, dressedAs, whoOf } from "../skin/prisoners.ts";
 import { engine, foesNext } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
@@ -27,6 +28,8 @@ import { walker } from "./walker.ts";
 
 const DIR = join(import.meta.dirname, "../skin/figures/foes"), IDS = Object.keys(FOES) as FoeId[];
 const fileOf = (id: FoeId): string => join(DIR, `${id}.glb`);
+/** The art key it stands as: its file's name, but the Doorman's, who has the Porter's. */
+const artOf = (id: FoeId): string => (id === "a3_gate_one" ? PORTER : `enemy/beast_${id}`);
 
 /** A body's joints as its file has them and what it says of itself, with a shape on them that is not looked at: its own is packed, and its pictures nothing here can read. */
 function bonesOf(id: FoeId, without: readonly string[] = []): Figure {
@@ -62,7 +65,16 @@ afterEach(() => IDS.forEach((id) => foeIs(id, null)));
 const STANCES: readonly Stance[] = ["braced", "shut", "shoves", "sleeps", "holds"];
 const GOES: readonly string[] = [FLEES, BURSTS, "follows", "rolls", "rams", "shutsDoor", "walksOut", "answers", "runsOff"];
 
-describe("the soldiers' bodies", () => {
+/** What only one of them does: its rule's stances and acts, and what readies its blows. */
+const OWN: Readonly<Partial<Record<FoeId, { readonly so: readonly Stance[]; readonly goes: readonly string[] }>>> = {
+  scp_096: { so: ["sobs", "seen", "huddles"], goes: [] },
+  director: { so: ["orders", "braced_2", "switches", "tooth_6", "penned"], goes: [COMMANDS, COMMANDS_ALL, "winds", "harder"] },
+  a2_scp_106: { so: ["in_wall", "braced_2", "braced_3", "penned"], goes: ["comesUp", "caught", "sinks", "winds"] },
+  a3_gate_one: { so: ["bows", "flaps", "winds", "reaches", "key_7", "penned"], goes: [SLAMS, SEAMS, "throws", "feeds"] },
+  a3_scp_035: { so: ["braced_2", "braced_3", "sheds", "fell", "penned"], goes: [] },
+};
+
+describe("the bodies out of paintings", () => {
   it.each(IDS)("%s: his file can stand in the game, his pictures lie beside it, and a build would say so if not", (id) => {
     expect(existsSync(fileOf(id)), `${id}.glb is not there`).toBe(true);
     const glb = readFileSync(fileOf(id)), { men }: Fits = FOES[id];
@@ -92,7 +104,7 @@ describe("the soldiers' bodies", () => {
     const figure = bonesOf(id), rest = new Map<string, THREE.Quaternion>();
     figure.scene.traverse((o) => { if (o instanceof THREE.Bone) rest.set(o.name, o.getWorldQuaternion(new THREE.Quaternion())); });
     foeIs(id, { figure, wears: worn });
-    makeCast(`enemy/beast_${id}`).root.traverse((o) => {
+    makeCast(artOf(id)).root.traverse((o) => {
       if (o instanceof THREE.Bone && /^(leg|shin|shoe)/.test(o.name)) expect(THREE.MathUtils.radToDeg(o.quaternion.angleTo(rest.get(o.name)!)), o.name).toBeLessThan(12);
     });
   });
@@ -101,7 +113,7 @@ describe("the soldiers' bodies", () => {
   // had numbers that are none in one bone, and all of him was gone from the fight.
   it.each(IDS)("%s: every bone has a place at every moment of all he does, and his feet stay on the floor", (id) => {
     foeIs(id, { figure: bonesOf(id), wears: worn });
-    const key = dressedAs(`enemy/beast_${id}`, 1);
+    const key = dressedAs(artOf(id), 1);
     const plays = (as: string, what: string, at: (t: number) => readonly [attack: number, hit: number, act: Act | null, told: Told | null]): void => {
       const f = makeCast(as), home = [f.root.position.clone(), f.root.quaternion.clone(), f.root.scale.clone()] as const, bones: THREE.Object3D[] = [];
       f.root.traverse((o) => { if (o instanceof THREE.Bone) bones.push(o); });
@@ -118,14 +130,14 @@ describe("the soldiers' bodies", () => {
     plays(key, "stands", () => [0, 0, null, null]);
     plays(key, "strikes", (t) => [Math.sin(t * 7), 0, null, null]);
     plays(key, "is struck", (t) => [0, 1 - t, null, { struck: { ms: t * 300, hard: 1, toward: 1, flash: false }, walked: null } as unknown as Told]);
-    for (const so of STANCES) plays(stanced(key, so), so, () => [0, 0, null, null]);
-    for (const name of GOES) plays(key, name, (t) => name === FLEES || name === BURSTS ? [0, 0, act(name, t, null), { struck: null, walked: { ms: t * 1000, of: 700 } } as unknown as Told] : [0, 0, act(name, t, foeActOf(name)!.aim === "none" ? null : -2), null]);
+    for (const so of [...STANCES, ...(OWN[id]?.so ?? [])]) plays(stanced(key, so), so, () => [0, 0, null, null]);
+    for (const name of [...GOES, ...(OWN[id]?.goes ?? [])]) plays(key, name, (t) => name === FLEES || name === BURSTS ? [0, 0, act(name, t, null), { struck: null, walked: { ms: t * 1000, of: 700 } } as unknown as Told] : [0, 0, act(name, t, foeActOf(name)!.aim === "none" ? null : -2), null]);
   });
 
   // The stage would lift all of one who does not say so with a breath of its own, his shoes too (the Beast did, filmed 2026-12-24).
   it.each(IDS)("%s breathes with his shoes on the floor", (id) => {
     foeIs(id, { figure: bonesOf(id), wears: worn });
-    const { root, animate, planted } = makeCast(dressedAs(`enemy/beast_${id}`, 0));
+    const { root, animate, planted } = makeCast(dressedAs(artOf(id), 0));
     expect(planted).toBe(true);
     const at = (name: string): THREE.Vector3 => { let bone: THREE.Object3D | null = null; root.traverse((o) => { if (o instanceof THREE.Bone && o.name === name) bone = o; }); return bone!.getWorldPosition(new THREE.Vector3()); };
     const seen = Array.from({ length: 120 }, (_, k) => { animate(5 + k / 30, 0, 0); root.updateMatrixWorld(true); return { shoes: [at("shoe1").y, at("shoe-1").y], crown: at("crown") }; });

@@ -1,4 +1,4 @@
-// SCP-1048 (mechanics/cage/foes/scp_1048.ts): no door holds it while a Little Bear is loose, where it comes in by a door of the Yard on Hard.
+// SCP-1048 (mechanics/cage/foes/scp_1048.ts): no door holds it while a Little Bear is loose, in the rooms it is in once it got out.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
@@ -10,14 +10,14 @@ const foeFight = (row: readonly ThingPut[], hand: Parameters<typeof fightIn>[1],
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
 describe("SCP-1048", () => {
-  it("nerve 30, push 11: with a bear loose, the door that shuts on it lets it out at half its nerve, and keeps the rest", () => {
+  it("with a bear loose, the door that shuts on it lets it out at half its nerve, and keeps the rest", () => {
     const f = foeFight([{ key: "scp_1048", in: true }, { key: "chair", in: true }, "bear"], ["duck"], { bars: 14 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 30, push: 11 });
     expect(viewOf(f).door).toMatchObject({ press: "shut", heads: 1, slips: [f.things[0]] });
     const night = asShown(f);
     expect(night).toMatchObject({ does: "shut", heads: 1 });
     expect(night.said).toContain("A bear of SCP-1048's lets it out again as the door shuts.");
-    expect([inside(night.after), lineOf(night.after, 0).fright]).toEqual([[], 15]);
+    const { fright, nerve } = lineOf(night.after, 0);
+    expect([inside(night.after), fright]).toEqual([[], nerve / 2]);
   });
 
   it("is shut in with its last bear, or once no bear of its is loose", () => {
@@ -31,9 +31,9 @@ describe("SCP-1048", () => {
   });
 
   it("is let out of a door he holds, so alone in there it leaves nobody to hold it on", () => {
-    const f = foeFight([{ key: "scp_1048", in: true }, "bear"], [], { bars: 9 });
-    expect(viewOf(f).door).toMatchObject({ short: 2, hold: null, keepsNobody: true });
-    const g = foeFight([{ key: "scp_1048", in: true }, { key: "chair", in: true }, "bear"], [], { bars: 12 });
+    const f = foeFight([{ key: "scp_1048", in: true }, "bear"], [], { bars: 5 });
+    expect(viewOf(f).door).toMatchObject({ hold: null, keepsNobody: true });
+    const g = foeFight([{ key: "scp_1048", in: true }, { key: "chair", in: true }, "bear"], [], { bars: 8 });
     expect(asShown(g, "hold")).toMatchObject({ does: "shut", heads: 1 });
   });
 

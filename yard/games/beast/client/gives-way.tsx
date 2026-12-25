@@ -9,6 +9,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { BOSSES_LATER } from "./acts.ts";
@@ -72,7 +73,8 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
     // The hatch she comes in by, in the measure the computer is drawn in (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`).
     const by = desk === undefined ? 0 : (0.92 * desk.height) / (DESK_ROOM.high[1] - DESK_ROOM.low[1]), middle = (DESK_ROOM.high[1] + DESK_ROOM.low[1]) / 2;
     const hatch = desk === undefined ? null : { x: (desk.feet.x + RUTH_AT.hatch.x * by - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - desk.feet.y + 0.53 * desk.height + (RUTH_AT.hatch.y + HATCH.up - middle) * by) * u, w: HATCH.w * by * u, h: HATCH.h * by * u };
-    roomIs({ hatch, seen: again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
+    // Once her finger has been on the key its eye is out, and one is no longer sure that there is anything behind the gap.
+    roomIs({ hatch, seen: again && !(gate.turn > 7 && closing(m) === null), again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
   }
   const now = useRef({ m, off, pace });
   now.current = { m, off, pace };
@@ -80,7 +82,8 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
 
   /** The room gives way, from here on. */
   const gives = (b: Blink, after = 0): void => {
-    if (store.clock.now() + after - last.current < APART.close) return;
+    // Where the page draws no 3D there is no other place to show (a browser that cannot, or that lost it).
+    if (!ownStage() || store.clock.now() + after - last.current < APART.close) return;
     ends.current?.();
     last.current = store.clock.now() + after;
     next.current = last.current + nextIn(Math.random());
@@ -140,7 +143,7 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
     return run(store.clock, () => {
       if (store.clock.now() < next.current) return true;
       // Not under a page that lies over the fight, nor in a window nobody looks at.
-      if (document.hidden || document.querySelector("[data-region=drawer], [role=dialog]") !== null) next.current = store.clock.now() + 2000;
+      if (document.hidden || document.querySelector("[role=dialog]") !== null) next.current = store.clock.now() + 2000;
       else gives(blinkBy(Math.random(), Math.random(), Math.random()));
       return true;
     });

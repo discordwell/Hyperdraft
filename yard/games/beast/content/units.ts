@@ -2,6 +2,8 @@
 // numbers are called beside their number, since nobody knows them by it. The names and the numbers
 // are the SCP wiki's own (credits: bible/story.ts). One who is in none has no row: the D-class, the staff and the Site's guards.
 
+import { enemyId } from "../../../packages/core/src/index.ts";
+
 /**
  * Who is met in another act too, at that act's size (2026-12-24): a kind of its own there, by its id, with the figure, the unit, the
  * nickname and the voice of the first. Its rule hangs on its key without the act (mechanics/cage/foes `keyOf`), so that is the same as well.
@@ -39,6 +41,9 @@ const UNITS: Readonly<Record<string, Unit>> = {
 };
 
 export const unitOf = (enemy: string): Unit | null => UNITS[firstOf(enemy)] ?? null;
+
+/** Whoever of those a room deals is one of the Foundation's people and no SCP (content/map.ts `PLAN.again`). */
+export const PEOPLE_MET = ["moth", "guard", "hands", "a2_chair", "a2_security", "a2_third_chair", "a3_hands", "a3_third_chair", "a3_captain"].map((k) => enemyId(`beast_${k}`));
 
 /** What each of the lesser-known numbers is called (2026-12-24): ours, and no title of an entry of the SCP Wiki. */
 const NICKS: Readonly<Record<string, string>> = {

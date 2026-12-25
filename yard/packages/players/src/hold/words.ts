@@ -153,5 +153,8 @@ export function whyNot(h: Hold, s: RunState, typed: string, why: string): string
   if (f === null) return why;
   const names = namesIn(h, f), called = calledIn(h, f, names), fits = (id: string): number => Math.max(0, ...called(id).filter((n) => said.startsWith(`${plain(n)} `)).map((n) => plain(n).length));
   const most = Math.max(0, ...f.arms.map((a) => fits(a.id))), meant = f.arms.filter((a) => most > 0 && fits(a.id) === most);
-  return meant.length > 0 && meant.every((a) => a.acted || a.limp) ? `${meant.map((a) => names(a.id)).join(" and ")} can do no more this turn` : why;
+  if (meant.length === 0) return why;
+  if (meant.every((a) => a.acted || a.limp)) return `${meant.map((a) => names(a.id)).join(" and ")} can do no more this turn`;
+  const full = meant.filter((a) => a.on !== null && f.things.some((x) => x.id === a.on));
+  return full.length === meant.length && /\b(take hold of|grab|hold)\b/.test(said) ? `${full.map((a) => `${names(a.id)} holds ${names(a.on!)}`).join(" and ")}: use an empty hand; ${why}` : why;
 }

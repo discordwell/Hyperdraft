@@ -78,7 +78,7 @@ describe("SCP-966", () => {
     const id = thingId("shoes");
     const def = pack.content.enemies[id]!;
     const hidden: Game = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, [id]: { ...def, mech: { cage: { ...(def.mech!["cage"] as object), hides: true } } } } } };
-    const f = playIn(foeFight(["shoes", "monitor"], ["duck", "surprise"], { game: hidden, before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "prizes" }) }) }), 0);
+    const f = playIn(foeFight(["shoes", "monitor"], ["duck", "surprise"], { game: hidden, before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "crates" }) }) }), 0);
     const g = playIn(f, 1, 0);
     expect([cageIn(g.s, g.game).found, fright(g)]).toEqual([[f.things[0]], [0, 1]]);
     expect(read(g.s, g.game).enc.piles.discard).toContain(g.hand[1]);

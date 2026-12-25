@@ -28,10 +28,10 @@ import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { behindCount, lastCaseOf } from "../behind.ts";
+import { behindHisDoors, lastCaseOf } from "../behind.ts";
 import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
-import { GATE_ACT, SitePlan, layerOf, mapGlyphs, opened, planOf, queueOf } from "../grid.tsx";
+import { GATE_ACT, SitePlan, layerOf, mapGlyphs, opened, planOf } from "../grid.tsx";
 import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
@@ -291,29 +291,16 @@ describe("the plan on each of the three acts", () => {
     }
   });
 
-  it("stands one mark at the gate for each hard room the run walked past, as many as the bar counts", () => {
-    for (const walked of [0, 1, 4]) {
-      const board = walked === 2 ? boards[2] : boardWithWays(atAct(start, 3, walked));
-      const o = obsOf(board);
-      const gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!;
-      expect(gate.waits?.n ?? 0, `${walked} walked past`).toBe(walked);
-      expect(behindCount(gameAt(o), o) ?? 0, `${walked} walked past`).toBe(walked);
-      const markup = renderPage(board, 1024, 768);
-      const marks = tagsWith(markup, "data-stop-mark", "waits");
-      expect(marks.length, `${walked} walked past`).toBe(walked === 0 ? 0 : 1);
-      if (walked === 0) continue;
-      expect(attrOf(marks[0]!, "data-mark-n")).toBe(String(walked));
-      expect(attrOf(marks[0]!, "data-mark-of")).toBe(gate.id);
-      const queue = markup.slice(markup.indexOf(marks[0]!));
-      expect([...queue.slice(0, queue.indexOf("</span></span>") + 14).matchAll(/data-queued=""/g)].length, `${walked} walked past`).toBe(walked);
+  // BRIEF 5.161 (2026-12-25), on whoever got out of a room he walked past: "no sign on the plan". The front gate had a mark for each of them, and named them.
+  it("says nothing at the front gate of who waits there, however many Hard rooms he walked past", () => {
+    const board = boardWithWays(atAct(start, 3, 4)), o = obsOf(board), gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!;
+    const names = behindHisDoors(gameAt(o), o);
+    expect(names).toHaveLength(4);
+    for (const [w, h] of [[1024, 768], [844, 390]] as const) {
+      const markup = renderPage(board, w, h), told = [...tagsWith(markup, "data-stop", gate.id), ...tagsWith(markup, "data-mark-of", gate.id)].join(" ");
+      expect(told).toContain("Doorman");
+      expect(names.filter((name) => told.includes(name)), `at ${w}`).toEqual([]);
     }
-  });
-
-  it("queues the marks that stand beside the room, and counts the rest on the last place", () => {
-    expect(queueOf(3, 16, 200)).toEqual({ drawn: 3, more: 0 });
-    // 16 px marks 2 px apart: 4 stand in 70 px, so 6 draw 3 and a count of 3.
-    expect(queueOf(6, 16, 70)).toEqual({ drawn: 3, more: 3 });
-    expect(queueOf(5, 16, 10)).toEqual({ drawn: 1, more: 4 });
   });
 
   // Regression (the unit run, G2, 2026-12-17): on the three acts a Hard room walked past in Act 1 said "It waits at the

@@ -46,6 +46,10 @@ export type Man = {
   readonly mouth: (into: THREE.Vector3) => THREE.Vector3;
   /** Has him a shape in one colour, his eyes and his teeth in another (staged.ts `Shade`), or as he is (null). */
   readonly shades: (as: readonly [dark: number, lit: number] | null) => void;
+  /** The light the room round him edges him with, in linear numbers; none until he is told. */
+  readonly lit?: (by: THREE.Color) => void;
+  /** Where the sole of each of his shoes is, in the world, the left one first. */
+  readonly shoes?: () => readonly THREE.Vector3[];
   /** Has him make one face as he stands there now, for whoever looks at it. */
   readonly makes?: (face: Face) => void;
   /** What he wears on his head hangs on this, built for the drawn one's. */

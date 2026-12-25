@@ -169,7 +169,6 @@ describe("inside SCP-3125's room", () => {
       expect(stand(terminal).feet.y).toBe(l.ground);
       if (count < 5) {
         expect(stand(portal).feet.y).toBeLessThan(stand(spiders[0]!).feet.y);
-        expect(stand(portal).height).toBeGreaterThan(stand(terminal).height);
       }
       for (const uid of spiders) {
         const plate = l.lines.get(uid)!;

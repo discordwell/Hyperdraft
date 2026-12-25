@@ -84,6 +84,8 @@ export type Held = {
    * any other it has that weight from the start (absent, every act).
    */
   readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true; readonly acts?: readonly number[] };
+  /** Shown once a run, wherever that is, whatever its pool lets go of (core `RelicDef.is`; the Beast's trophies that are SCPs, 2026-12-25). */
+  readonly unique?: true;
   /**
    * Of all in the pool that name the same here, one offer lays no second while the pool holds others (core `RelicDef.apart`).
    * Absent: it lies beside any (Harrow, 2026-12-25: its two that take the Hunch stood in 50 runs of a hundred, and come in 46).

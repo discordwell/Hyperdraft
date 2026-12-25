@@ -24,6 +24,8 @@ export function drawnOf(art: string): Drawn {
   const was = known.get(art);
   if (was !== undefined) return was;
   const { root, animate } = inFight(art);
+  // The arm a limb of SCP-3125 hangs on goes up out of the picture to the rest of it (skin/big/limb.ts): that is no part of it where it stands.
+  delete root.userData["hangs"];
   const built = { at: root.position.clone(), turn: root.quaternion.clone(), size: root.scale.clone() };
   const all = new THREE.Box3();
   for (const t of TIMES) {
