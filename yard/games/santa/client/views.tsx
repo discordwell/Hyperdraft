@@ -127,19 +127,21 @@ function Run(props: Dressed) {
   );
 }
 
+const giftsOf = (props: Props) => ({ on: props.model.gifts, press: () => props.send({ kind: "local", msg: { t: "gifts" } }) });
+
 /** The act's map. */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} />;
+  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} gifts={giftsOf(props)} />;
 }
 
 /** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
 export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} still /></div>;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still /></div>;
 }
 
 /** A rest just taken: an hour goes back. It goes by itself, or by a press. */

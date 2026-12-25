@@ -11,7 +11,7 @@ import type { Dug, Local, Shape } from "./engine.tsx";
 import { sleeperOf } from "./desk.tsx";
 import { dugOf } from "./grid.tsx";
 
-const NONE: Local = { aim: null, dug: [], rest: null, scene: 0, fired: null, paid: null, left: null, back: null };
+const NONE: Local = { aim: null, dug: [], rest: null, scene: 0, fired: null, paid: null, left: null, back: null, gifts: false };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -51,7 +51,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, fired: i.local.fired, paid: i.local.paid, left: i.local.left, back: i.local.back, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, fired: i.local.fired, paid: i.local.paid, left: i.local.left, back: i.local.back, gifts: i.local.gifts, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -66,6 +66,8 @@ export const slice: Slice<Shape> = {
         return { ...local, left: null };
       case "scene":
         return { ...local, scene: local.scene + 1 };
+      case "gifts":
+        return { ...local, gifts: !local.gifts };
     }
   },
   // A cell of the run layer picked digs its row; a rest taken opens the rest page with what it healed.
@@ -79,7 +81,7 @@ export const slice: Slice<Shape> = {
     const offer = step.before.screen.view === "board" ? step.before.screen.hub?.find((h) => `${h.key}` === `${step.key}` && h.key.endsWith("desk:leave")) : undefined;
     const paid = won ? step.after.run.gold - step.before.run.gold : step.before.screen.view === "reward" ? local.paid : null;
     const back = step.after.run.act > step.before.run.act ? step.after.run.hp - step.before.run.hp : step.action.t === "travel" ? null : local.back;
-    return { paid, back, left: offer === undefined || at === null ? null : { who: at.who.id, gives: offer.gives ?? "" }, aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0, fired: null };
+    return { gifts: local.gifts, paid, back, left: offer === undefined || at === null ? null : { who: at.who.id, gives: offer.gives ?? "" }, aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0, fired: null };
   },
   // A card in play lights as it does something: counted, so the same one twice lights twice.
   onCue: ({ cue }, local) =>
@@ -87,4 +89,6 @@ export const slice: Slice<Shape> = {
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,
   kept: { write: (local) => ({ dug: local.dug }), read: readDug },
+  // The button on the map stays as he left it, in the next act and on the next night too.
+  device: { write: (local) => ({ gifts: local.gifts }), read: (raw, local) => ({ ...local, gifts: (raw as { readonly gifts?: unknown } | null)?.gifts === true }) },
 };
