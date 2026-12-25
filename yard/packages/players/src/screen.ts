@@ -6,12 +6,17 @@
 // fundamental and has to be efficient, so a model reads no screen line twice
 // that it does not need.
 
-import { capitalize, cardLabel, clearedOtherwise, economyValue, heroHealthWord, movesSaid, observe, pluralOf, relicWord, step, wordsOf } from "@yard/core";
+import * as core from "@yard/core";
+import { capitalize, cardLabel, economyValue, heroHealthWord, observe, pluralOf, relicWord, step, wordsOf } from "@yard/core";
 import type { CardView, Game, GameState } from "@yard/core";
 import { renderObservation, shownCardTexts } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
-import { thingsGiven, wordsIn } from "./words.ts";
+import { comesUp, thingsGiven, wordsIn } from "./words.ts";
+
+// These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
+// left out there. Imported by name, a missing one would stop every command.
+const { clearedOtherwise, movesSaid }: Partial<Pick<typeof core, "clearedOtherwise" | "movesSaid">> = core;
 
 /** Names the encounter on screen, so the brief form forgets texts when a new one starts. */
 export function encounterId(state: GameState): string | null {
@@ -66,13 +71,15 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const known = o.brief === true && id !== null ? new Set(before) : undefined;
   const tells = rewardTells(game, state, o.all === true ? [] : shown.words);
   const body = [
-    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, moves: movesSaid(game, state), clearedOtherwise: clearedOtherwise(game, state), ...(known === undefined ? {} : { known }) }),
+    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
     ...tells.lines,
     ...(o.hint === undefined ? [] : [o.hint]),
     ...(page === null ? [] : thingsGiven(page, game, state)),
     ...(o.all === true ? [extras(game, state)] : []),
   ].join("\n");
-  const words = page === null ? { lines: [], ids: [] } : wordsIn(page, [...(o.above ?? []), body].join("\n"), o.all === true ? [] : shown.words, o.all);
+  const was = o.all === true ? [] : shown.words, up = page === null ? { lines: [], ids: [] } : comesUp(page, game, state, was);
+  const own = page === null ? { lines: [], ids: [] } : wordsIn(page, [...(o.above ?? []), body, ...up.lines].join("\n"), was, o.all);
+  const words = { lines: [...up.lines, ...own.lines], ids: [...up.ids, ...own.ids] };
   const told = words.lines.length === 0 ? "" : `\n${o.all === true ? "Words" : "New words (told once; show --all tells every word on a screen)"}:\n${words.lines.join("\n")}`;
   return {
     text: `== Screen after log line ${line} ==\n${body}${told}`,

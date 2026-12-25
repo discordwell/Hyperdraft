@@ -5,6 +5,7 @@ import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesVi
 import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healsFromHere, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
+import { marksLines, saidInViews, traitsSaid } from "./views.ts";
 import type { NamedAction } from "./names.ts";
 
 export type RenderOptions = {
@@ -24,6 +25,8 @@ export type RenderOptions = {
   readonly wordsTold?: boolean;
   /** What each move of a foe's order does, by the foe's uid (core `movesSaid`). */
   readonly moves?: ReadonlyMap<number, readonly string[]>;
+  /** The sentences that the modules' views hold for the page and no line has (views.ts). */
+  readonly viewsSaid?: boolean;
   /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
   readonly clearedOtherwise?: IfClearedView | null | undefined;
 };
@@ -356,32 +359,7 @@ function fromHand(v: EncounterView): string {
   return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
 }
 
-/**
- * What a game's module marks a foe with as the fight stands, where its view has the marks by the foe's uid ({ foes: { "2":
- * [...] } }, as Mothlight's does): the page draws them in the place of the bare trait. Regression (test players of
- * Mothlight's, 2026-12-25): "Hits half as hard if you end your turn with energy left" beside a blow of 9 was read as 4;
- * its mark has "With none: Snuff 18. With any: Snuff 9."
- */
-type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
-
-function marksOf(v: EncounterView, uid: number): readonly Mark[] {
-  const isMark = (x: unknown): x is Mark => typeof x === "object" && x !== null && "id" in x && "title" in x && "says" in x && typeof x.says === "string";
-  const lists = Object.values(v.mech ?? {}).map((view) => (view as { readonly foes?: Readonly<Record<string, unknown>> } | null)?.foes?.[String(uid)]);
-  return lists.flatMap((l) => (Array.isArray(l) ? l.filter(isMark) : []));
-}
-
-const markName = (m: Mark): string => (m.n === null ? m.title : `${m.title} ${m.n}`);
-
-/** A foe's traits, each as its mark has it now where it has one, and the marks that are no trait of its; not that it is just in, which its move says. */
-function traitsSaid(v: EncounterView, e: EncounterView["enemies"][number]): string[] {
-  const traits = e.traits ?? [], marks = marksOf(v, e.uid), said = (name: string, says: string): string => `${name} (${says.replace(/\.$/, "")})`;
-  return [
-    ...traits.map((t) => ((m) => (m === undefined ? said(t.name, t.says) : said(markName(m), m.says)))(marks.find((m) => m.id === t.id))),
-    ...marks.filter((m) => !traits.some((t) => t.id === m.id) && !(e.justIn && m.title === "Just in")).map((m) => said(markName(m), m.says)),
-  ];
-}
-
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, clearedOtherwise }: RenderOptions, names: Vocabulary, ends = 1): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, clearedOtherwise, viewsSaid }: RenderOptions, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
@@ -471,10 +449,18 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? `after ${blockWord(w)}`}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
-  const marked = new Set(v.enemies.map((e) => `#${e.uid}: ${marksOf(v, e.uid).map(markName).join(", ")}`));
+  const marked = marksLines(v);
   for (const l of v.mechLines ?? []) if (!marked.has(l)) lines.push(l);
+  if (viewsSaid === true) {
+    const { stands } = saidInViews(v, lines.join("\n")), arrivals = v.scene.tell?.arrivals ?? [];
+    // Who comes in is told once: where a module says it, with the blow it comes with, the plain line goes.
+    if (arrivals.length > 0 && stands.some((l) => arrivals.every((x) => l.includes(x.name)))) lines.splice(0, lines.length, ...lines.filter((l) => !l.startsWith("At the end of the enemy turn, ")));
+    // On the page they stand in the box of what is told above: "10 health, whatever you do." by itself read as a price paid now.
+    if (stands.length > 1) lines.push("What the page says of that when pointed at:");
+    lines.push(...stands.map((l) => `  ${l}`));
+  }
   if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
@@ -906,7 +892,10 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map(endingLine).join("")}`);
       break;
   }
-  if (named.length > 0) lines.push("Actions:", ...(s.view !== "encounter" ? choiceLines(named, r.deck) : opts.compactSpends === true ? compactActions(named) : named.map((n, i) => `  ${i + 1}. ${n.name}`)));
+  // What an answer takes stands beside it, and is no part of its name.
+  const { answers } = s.view === "encounter" && opts.viewsSaid === true ? saidInViews(s, "") : { answers: new Map<string, string>() };
+  const listed = answers.size === 0 ? named : named.map((n) => ({ ...n, name: `${n.name}${answers.get(n.legal.key) ?? ""}` }));
+  if (named.length > 0) lines.push("Actions:", ...(s.view !== "encounter" ? choiceLines(named, r.deck) : opts.compactSpends === true ? compactActions(listed) : listed.map((n, i) => `  ${i + 1}. ${n.name}`)));
   return lines.join("\n");
 }
 

@@ -4,21 +4,32 @@
 // Regression (test players of Mothlight, Delve! and Everybody Back In, 2026-12-25): cards that name Undermined, Firefly or
 // Hype were chosen blind, since a status was explained only once somebody in the fight had it, and other words never.
 
-import type { CardFaceView, Game, GameState } from "@yard/core";
-import { kindSaid, observe, offerView, relicText, topTier, wordsOf } from "@yard/core";
+import type { CardFaceView, EncounterView, Game, GameState } from "@yard/core";
+import { kindSaid, modulesOf, observe, offerView, relicText, rulesOf, topTier, wordsOf } from "@yard/core";
 import { offeredCard } from "@yard/protocol";
 import { termsOf } from "../../wiki/src/game-terms.ts";
 import type { AskRule, CompiledTerms, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms, termsUsed, thingNames } from "../../wiki/src/registry.ts";
 
-export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule> };
+/**
+ * `book`: the text of each rule of the game's modules by its id, where all of them together are short enough to be told.
+ * `loose`: those of them that no word rests on.
+ */
+export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[] };
+
+/** The most characters of a rule book that is told, each rule with the word that rests on it. Moult's has 1,029 and Delve!'s 13,641: a long one is read in the wiki. */
+const SHORT_BOOK = 1500;
 
 /** A game's words as its page finds them. `rules`: those its terms file gives as pages, told with the word that rests on them; a numbered rule book is read in the manual. */
 export function pageWords(game: Game, title: string, file: { readonly terms: GameTerms; readonly rules?: readonly AskRule[] }): PageWords {
-  const all = termsOf(game, file.terms);
+  const all = termsOf(game, file.terms), numbered = wordsOf(game).ruleNumbers === true;
+  const own = numbered || (file.rules ?? []).length > 0 ? [] : modulesOf(game).flatMap((m) => rulesOf(game, m));
+  const book = own.reduce((n, r) => n + r.text.length, 0) > SHORT_BOOK ? [] : own;
   return {
     terms: compileTerms(all, title, [...(all.names ?? []), ...thingNames(game)]),
-    rules: new Map(wordsOf(game).ruleNumbers ? [] : (file.rules ?? []).map((r) => [r.id, r])),
+    rules: new Map(numbered ? [] : (file.rules ?? []).map((r) => [r.id, r])),
+    book: new Map(book.map((r) => [r.id, r.text])),
+    loose: book.map((r) => r.id).filter((id) => !all.terms.some((t) => t.rules.includes(id))),
   };
 }
 
@@ -26,6 +37,9 @@ export function pageWords(game: Game, title: string, file: { readonly terms: Gam
 const SPOKEN = /^.*: “[^”]*”$/gm;
 
 export type Said = { readonly lines: readonly string[]; readonly ids: readonly string[] };
+
+/** A text with no sentence in it twice: a word's own line and the rule it rests on may share one. */
+const once = (text: string): string => [...new Set(text.split(/(?<=[.!?]) /))].join(" ");
 
 /** The words in `text` that `told` has not, a line each; with `on`, those that their pop-ups say in turn too. */
 export function wordsIn(w: PageWords, text: string, told: readonly string[] = [], on = false): Said {
@@ -40,11 +54,67 @@ export function wordsIn(w: PageWords, text: string, told: readonly string[] = []
   let texts: readonly string[] = [text.replace(SPOKEN, "")];
   do {
     texts = termsUsed(w.terms, ...texts).flatMap((t) => [
-      ...say(t.id, t.name, t.short),
+      ...say(t.id, t.name, once([t.short, ...(known.has(t.id) ? [] : t.rules.filter((id) => !known.has(`rule:${id}`)).flatMap((id) => {
+        const text = w.book.get(id);
+        if (text === undefined) return [];
+        known.add(`rule:${id}`);
+        ids.push(`rule:${id}`);
+        return [text];
+      }))].join(" "))),
       ...t.rules.flatMap((id) => w.rules.get(id) ?? []).flatMap((r) => say(`rule:${r.id}`, r.title, r.text)),
     ]);
   } while (on && texts.length > 0);
   return { lines, ids };
+}
+
+/** Each key in a module's view that holds something now, and each foe's id there. */
+function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<string>; readonly foes: ReadonlySet<string> } {
+  const parts = new Set<string>(), foes = new Set<string>();
+  const read = (x: unknown): boolean => {
+    if (typeof x === "string" && Object.hasOwn(game.content.enemies, x)) foes.add(x);
+    if (typeof x !== "object" || x === null) return x !== null && x !== undefined && x !== false && x !== 0 && x !== "";
+    if (Array.isArray(x)) return x.map(read).length > 0;
+    for (const [key, y] of Object.entries(x)) if (read(y)) parts.add(key);
+    return Object.keys(x).length > 0;
+  };
+  Object.values(v.mech ?? {}).forEach(read);
+  return { parts, foes };
+}
+
+/** A foe's name without the words that another's begins with too: "your old shell" of "Loy in your old shell", where there is a "Loy in the King's shell". */
+function ownName(game: Game, name: string): string {
+  const a = name.split(" "), alike = (other: string): number => ((b) => a.findIndex((word, j) => word !== b[j]))(other.split(" "));
+  return a.slice(Math.max(0, ...Object.values(game.content.enemies).filter((d) => d.name !== name).map((d) => alike(d.name)))).join(" ");
+}
+
+/**
+ * What the page tells of a fight beside its words, once, as it comes to matter: a rule of a short book that no word rests
+ * on, when the module's view first holds the part by its name (Moult's `moult.drags`, `drags`), once an act and again
+ * against its boss, since they differ; and the rules of the foe in the view that a sign on one who stands names as still to come. Regression (test players of
+ * Moult, 2026-12-25): nothing said that foes gain Might in a long fight, nor what Loy does in the next shell, until it was so.
+ */
+export function comesUp(w: PageWords, game: Game, state: GameState, told: readonly string[] = []): Said {
+  const { screen, run } = observe(game, state);
+  if (screen.view !== "encounter") return { lines: [], ids: [] };
+  const { parts, foes } = heldIn(game, screen), hard = run.difficulty === "hard";
+  const boss = state.screen.screen === "encounter" && game.content.cases[state.screen.enc.caseId]?.tier === "boss";
+  const rules = w.loose.filter((id) => parts.has(id.slice(id.indexOf(".") + 1))).map((id) => ({ id: `rule:${id}@${run.act}${boss ? " boss" : ""}`, line: `  ${w.book.get(id)!}` }));
+  const next = Object.values(game.content.enemies).filter((d) => foes.has(d.id)).flatMap((d) => {
+    if (screen.enemies.some((e) => e.enemy === d.id)) return [];
+    const own = ownName(game, d.name), signs = screen.enemies.flatMap((e) => e.traits ?? []);
+    if (!signs.some((t) => t.name.includes(own) || t.says.includes(own))) return [];
+    // Not one that stands on the screen, nor one that the game words anew as the fight stands: the kind's own words have
+    // Loy's blow as 7, 5 times where 10 come 9 times, and only the first of his hits sure where on Hard three are.
+    const says = (t: { readonly says: string; readonly hardSays?: string }): string => (hard ? t.hardSays : undefined) ?? t.says;
+    const known = (t: { readonly id: string; readonly says: string; readonly hardSays?: string }): boolean => screen.enemies.some((e) => {
+      const now = (e.traits ?? []).find((x) => x.id === t.id), kind = (game.content.enemies[e.enemy]?.traits ?? []).find((x) => x.id === t.id);
+      return now !== undefined && (now.says === says(t) || kind === undefined || now.says !== says(kind));
+    });
+    const traits = (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) }));
+    return traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, still to come: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }];
+  });
+  const news = [...rules, ...next].filter((x) => !told.includes(x.id));
+  return { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
 }
 
 /** The cards and relics that the answers on the screen give, by the names they are given by: all that a page draws beside them. */
