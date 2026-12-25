@@ -41,3 +41,9 @@ player stumbles over it. One line each, the most-met first.
 - LAND says which trick High Five fixes, not that High Five itself then leaves the deck: only its card says that. It could fly off as the trick is stamped.
 - At Suet, RIDE ON pointed at shows next turn's line but the ring still says what lacks today: it could say how many pots that line would tip.
 - On a phone with seven foes at the Last Park the plates of what the debts ask touch each other; every number still reads.
+- Pressed Men's slip could say that only men still standing when the clock is reached take health off it: somebody who felled them all in
+  one landing expected the health and got nothing.
+- WALK ON still says TAKE NONE under it once one of two blessings is taken.
+- Lord Alabaster's slip on the map gives only his rule in Act 3; that he takes the best places to skate and keeps them in his dome is one
+  touch further, in the wiki.
+- On its fall page the Giant still stands with its eyes lit while the line says it is down.
