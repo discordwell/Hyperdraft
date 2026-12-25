@@ -19,7 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 
 type Props = ViewProps<Shape>;
 
-/** Over Daisy's deck, of the card picked, and on the button that takes it. */
+/** Over Daisy's deck, on the button that takes the card picked, and said by that button. */
 export const REMOVE_WORDS = { ask: "Remove a card", gone: "Gone for good.", take: "Remove it" } as const;
 /** Said over the cards to sell. Regression (a player's run, 2026-12-23): two of fifteen stood there, and no word of the rest. */
 export const SELL_UNDER = "She buys none you started with.";
@@ -68,9 +68,9 @@ export function outOver(m: Model): Laying | null {
 /** Over the cards of a stop that takes some out. */
 const takesHead = (left: number): string => (left > 1 ? `Remove up to ${left} cards` : REMOVE_WORDS.ask);
 
-/** Her whole deck laid out for a card to be taken: those that can go first, then those that stay in, with why. `price`: what taking one costs, on its button. */
+/** Her whole deck laid out for a card to be taken, in its own order: one that stays in stands dim in its place and says why. `price`: what taking one costs, on its button. */
 export function outLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null, price: number | null): readonly Laid[] {
-  const all = wholeDeck(o).map((copies): Laid => {
+  return wholeDeck(o).map((copies): Laid => {
     const uid = copies.at(-1)!;
     const key = keyOf(uid);
     const billed = o.billed?.includes(uid) === true;
@@ -81,12 +81,11 @@ export function outLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null, pric
       face: deckFace(o, uid)!,
       key,
       why: junk ? "It never leaves your deck." : "It's your last attack.",
-      take: { word: REMOVE_WORDS.take, gone: billed ? `${REMOVE_WORDS.gone} ${HIS_BILL}` : REMOVE_WORDS.gone, price: price === null || key === null ? null : <Costs n={price} on={key} /> },
+      take: { word: REMOVE_WORDS.take, gone: REMOVE_WORDS.gone, also: billed ? HIS_BILL : "", price: price === null || key === null ? null : <Costs n={price} on={key} /> },
       berth: berthOfCard(o, uid),
       billed,
     };
   });
-  return [...all.filter((t) => t.key !== null), ...all.filter((t) => t.key === null)];
 }
 
 /** The price on the button that pays it. */

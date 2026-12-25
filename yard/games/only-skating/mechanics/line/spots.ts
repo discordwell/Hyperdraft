@@ -52,9 +52,11 @@ export const payWords = (pays: readonly SpotPay[], either = false): string => {
   return words.length < 3 ? words.join(`, ${last} `) : `${words.slice(0, -1).join(", ")}, ${last} ${words.at(-1)!}`;
 };
 
-/** What reads a spot's kinds where the spot pays none of them: a part of hers, or a card in her deck. */
-const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
-export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => parts.includes(READS_KINDS.part) || cards.includes(READS_KINDS.card);
+/** What reads a spot's kinds where the spot pays none of them: a part of hers, which goes by the first alone, or a card in her deck, which goes by each. */
+export const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
+/** Which of the two she has. */
+export const kindsReadBy = (parts: readonly string[], cards: readonly string[]): { readonly part: boolean; readonly card: boolean } => ({ part: parts.includes(READS_KINDS.part), card: cards.includes(READS_KINDS.card) });
+export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => Object.values(kindsReadBy(parts, cards)).includes(true);
 
 /** The longest a board's sentence may be: two lines of a desk's board, three of a phone's. */
 export const LONGEST = 75;

@@ -7,6 +7,8 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import { wayAt } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
+import type { TextSize } from "../../theme/text.ts";
+import { TEXT_ATTR, textPx, textShown } from "../../theme/text.ts";
 import type { LitThing, Pile, Reason, Stands } from "../lit-thing.ts";
 import type { WikiForm } from "../room.ts";
 import type { Draw } from "./draw.ts";
@@ -58,6 +60,19 @@ export const reading = {
   },
 };
 export const useReading = (): Reading => useSyncExternalStore(reading.subscribe, reading.get, reading.get);
+
+/** Told when the page says another size of the text. */
+const onText = (told: () => void): (() => void) => {
+  if (typeof MutationObserver === "undefined") return () => {};
+  const seen = new MutationObserver(told);
+  seen.observe(document.documentElement, { attributes: true, attributeFilter: [TEXT_ATTR] });
+  return () => seen.disconnect();
+};
+/** A size in design px as the player has the words, for what is laid out by it: the page says so, whatever client draws the frame. */
+export function useGrown(): (px: number) => number {
+  const text = useSyncExternalStore<TextSize>(onText, textShown, () => "normal");
+  return (px) => textPx(px, text);
+}
 
 /** Where a lit thing leads: to its page, or to the one of its ways that it is. */
 export const pageOfLit = (t: Pick<LitThing, "to" | "way">): string => (t.way === undefined ? t.to : wayAt(t.to, t.way));

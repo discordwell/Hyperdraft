@@ -12,7 +12,8 @@
 // a good deck a third of its health. They come back as the cards do.
 //
 // A foe's own standing rules (it stands in the way, it flies, it pricks, it goes mad) are its `data`, each a field of
-// `FoeData` with its badge; no move says one.
+// `FoeData` with its badge; no move says one. Those of content/foes.ts `HARDS` are Hard's alone, and a foe whose numbers
+// on Hard make room for one says what Regular has in their place (`regular`).
 //
 // Every attack says how it is done (`how`), and no other move does (core content lint). Names are the story's where it
 // names the foe (bible/story.ts) and cow puns where it does not. A key keeps no word of the title (keys.ts).
@@ -43,6 +44,8 @@ export type FoeRow = {
   readonly waits?: Move;
   readonly first?: Move;
   readonly cycle: NonEmpty<Move>;
+  /** What Regular has in place of its share of the numbers here (content/foes.ts `regularOf`). */
+  readonly regular?: Partial<Pick<FoeRow, "hp" | "waits" | "first" | "cycle">>;
   readonly apart?: number;
   /** The foe whose pictures it has: for one of two that are one kind to a player and differ by what they go for. */
   readonly drawnAs?: string;

@@ -437,16 +437,16 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     else if ((m = /^You tear loose for (\d+) Grip\.$/.exec(x)) !== null) {
       if (sum(line(d, FOE_EV.torn).map((y) => y.n)) !== Number(m[1])) out("ride/torn", `"${x}"`);
     } else if ((m = /^The line loses (.+)\.$/.exec(x)) !== null) read = true;
-    else if (/^Last Rail keeps your Block\.$/.test(x)) {
+    else if (/^Your grinds keep your Block: Last Rail\.$/.test(x)) {
       const over = d.evs.findIndex((y) => y.at === "start"), after = d.evs.slice(Math.max(0, over)).map((y) => y.e), fell = after.some((e, i) => e.e === "block" && e.unit.unit === "player" && e.delta < 0 && e.after === 0 && after[i - 1]?.e !== "hit");
       if (fell && !won) out("ride/keeps-block", `"${x}", and it fell`);
-    } else if ((m = /^Dead Hang: (?:(\d+) more hanging, )?(\d+) (?:in all|hanging)\.$/.exec(x)) !== null) {
+    } else if ((m = /^Your hand tricks hold off the closing-in hit: Dead Hang, (?:(\d+) more hanging, )?(\d+) (?:in all|hanging)\.$/.exec(x)) !== null) {
       if (after !== null && Number(m[2]) !== after.held && !won) out("ride/dead-hang", `"${x}", and ${after.held} hangs`);
     } else if ((m = /^Their hits take (\d+) points? off your line\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.crumpled).map((y) => y.n)) !== Number(m[1])) out("ride/off-line", `"${x}", and it was ${line(d, LINE_EV.crumpled).map((y) => y.n)}`);
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {
       if (!won && !gained(g, s, d.to).some((y) => y.n === Number(m![2]))) out("ride/learns", `"${x}", and it was ${JSON.stringify(gained(g, s, d.to))}`);
-    } else if (/^Four Under keeps the bar\.$/.test(x)) {
+    } else if (/^Your flips keep the bar: Four Under\.$/.test(x)) {
       if (line(d, LINE_EV.decayed).some((y) => y.n > 0)) out("ride/four-under", `"${x}", and decay took some`);
     }
     // What the place does with it is told as it does it.
