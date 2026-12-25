@@ -2,7 +2,7 @@
 // Drive Home four times on a Risen Stone: "4 more" stood under him, was read as four more foes, "and the rule that decides
 // the fight lies in there"). "In its place stands the ONE sign of the foe's own rule, from the first turn on, before any
 // card is laid ... every foe whose rule changes what my next card does or costs. A foe with no such rule shows health and
-// nothing." Nor does one whose rule stands on her block already (`NO_RULE_SIGN`).
+// nothing." Nor does one whose rule stands on her block already (`RULES`' last lines).
 //
 // One sign for one thing in the whole game: no two rules here share a glyph but where they are one rule (the two Diggers,
 // the two Menders), and what a foe does to a thing of hers wears the same glyph
@@ -93,13 +93,6 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   toad: (_f, at) => ((n) => ({ glyph: "gas" as const, n, title: `Breath, ${n} a block` }))(BREATH[at.hard ? 1 : 0]),
   toll: () => ({ glyph: "tolls", title: "Takes from your hand" }),
   watch: ({ beside }) => (beside === undefined ? null : { glyph: "spear", n: beside, title: `Spear ${beside}` }),
-};
-
-/** The foes whose rule has no sign, and why: what each does is seen on something else, or changes nothing she lays. */
-export const NO_RULE_SIGN: { readonly [ask: string]: string } = {
-  noonman: "the ore it has dug stands under it with its number",
-  // And a rock of Bluesilver (`as`), whose ore stands on the block it faces. As asked, 2026-12-24: "the same clock on both plates" of a first fight said twice what the block says once.
-  pebble: "the block it rolls down wears the roll and its number, in the turn it rolls",
 };
 
 /** What a foe with no question of its own but a snap says of it: a Starving Wolf, the Great Tor. */

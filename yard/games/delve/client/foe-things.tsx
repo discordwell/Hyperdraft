@@ -45,7 +45,7 @@ export const holesIn = (course: Pick<CourseView, "foes">): ReadonlySet<number> =
 const FLOOR = { desk: .8, phone: .93 };
 
 /** The strip at a cell's top where the chips of what stands there are, in two rows where the block is narrow (course.tsx `Built`). */
-export const CHIPS_H = 46;
+const CHIPS_H = 46;
 /**
  * Where a Crawler's feet hang, down from the top of its cell, for one `h` high: over a card's picture, or over a wall's
  * stones under its chips (`stands`). So it is on no figure of the block's, nor on the marks above the cell. Regression (a

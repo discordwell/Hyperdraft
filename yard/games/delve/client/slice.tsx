@@ -94,7 +94,7 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
  * coordinator: "As a fight opens with a larger hand than the last one had, the card more is seen to come in as the extra
  * one (once, no words)"). Any other step keeps the count and has none more.
  */
-export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
+function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
   const was = step.before.inner.screen;
   const now = step.after.inner.screen;
   const last = local.hand ?? null;

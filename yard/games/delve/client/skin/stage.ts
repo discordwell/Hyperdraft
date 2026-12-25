@@ -58,7 +58,7 @@ import { REST, wren, type Body, type Hands } from "./wren.ts";
 const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), adder: () => new Adder(), badger: () => new Badger(), maren: () => new Mason(), toad: () => new Toad(), geode: () => new Geode(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
-export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
+type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
 
 /** Where Wren's own place lies in her idle picture (cast.ts), which is stood by its middle and its foot. */
 const anchors = cached(6, key => {

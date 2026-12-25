@@ -70,7 +70,7 @@ function linesOf(name: string, px: number, room: number): readonly string[] {
 /** A small card's edge, the room beside its name, and the room round it on its tag or its plate. */
 const EDGE = 2, SIDE = 3, CARD_IN = 3;
 /** How high a small card is: a tag or a plate that holds one takes all of the signs' room. */
-export const cardHigh = (form: Form): number => signsRoom(form) - 2 * CARD_IN;
+const cardHigh = (form: Form): number => signsRoom(form) - 2 * CARD_IN;
 /** A small card named `name`, `h` high and `most` wide at most: no wider than its name, or than its picture is whole. */
 export function smallCard(name: string, most: number, h: number, { names }: Pick<Measures, "names">): { readonly w: number; readonly px: number; readonly line: number; readonly lines: readonly string[]; readonly pic: number; /** Whether each line of its name has the room. */ readonly whole: boolean } {
   const room = most - 2 * (EDGE + SIDE), tried = names.map(([px, line]) => {

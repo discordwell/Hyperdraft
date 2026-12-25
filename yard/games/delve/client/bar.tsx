@@ -78,7 +78,7 @@ export function oreShown(o: DelveObs): readonly { readonly metal: number; readon
  * left, and the bar stayed at 0 until the reward, so nothing showed what a dig had earned). `landed`: that ore as the Work
  * being replayed has it (shape.tsx `DelveView.ore`). 2026-12-22, played: what Lucky Find found showed only on the win page.
  */
-export function dugNow(o: DelveObs, landed?: number): { readonly metal: number; readonly n: number } | null {
+function dugNow(o: DelveObs, landed?: number): { readonly metal: number; readonly n: number } | null {
   const c = o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as { readonly seam: { readonly metal: number }; readonly dug: number; readonly loose: number; readonly extra?: number } | null) : null);
   if (c === null || c === undefined) return null;
   const n = landed ?? oreWonOf(c);

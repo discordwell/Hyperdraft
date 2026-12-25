@@ -520,7 +520,7 @@ const FallingStone = (props: { readonly face: Rect; readonly shape: string }) =>
  * Rime creeping in from a cell's edges, a ragged frame round what lies there: shards of uneven depth, `deep` at most, half
  * of that along the top, where a card's name is, so it covers no word and no number.
  */
-export function rimePath(w: number, h: number, deep: number): string {
+function rimePath(w: number, h: number, deep: number): string {
   // Each shard's depth and its place along the edge, uneven and the same every time.
   const shard = (i: number): number => [0.95, 0.4, 0.7, 0.3, 1, 0.55, 0.35, 0.8][i % 8]!;
   const pts: string[] = [];

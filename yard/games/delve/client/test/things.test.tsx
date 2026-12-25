@@ -24,10 +24,9 @@ import { KIT } from "../../content/kit.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { DEALS } from "../../deals/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
-import { OPS, isPoolOp } from "../../mechanics/course/ops/index.ts";
+import { OPS } from "../../mechanics/course/ops/index.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardText, faceWords } from "../../mechanics/course/words.ts";
-import type { CourseOp } from "../../mechanics/types.ts";
 import { NOISE, type NoiseCaseData } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
@@ -41,8 +40,7 @@ import { mapGlyphs } from "../grid.tsx";
 import { handReads, raisedWidth } from "../hand.tsx";
 import { LISTED } from "../listed.tsx";
 import { namedIn, takeWords } from "../named.tsx";
-import { POOL_LINES, poolLine } from "../ops/index.tsx";
-import { STUB_MARK } from "../ops/line.tsx";
+import { POOL_LINES } from "../ops/index.tsx";
 import { phoneNightLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { shared, titleOn } from "../reckon.ts";
@@ -74,8 +72,7 @@ const alike = (all: readonly (readonly [string, readonly boolean[]])[], most: nu
 
 describe("every thing of the game is whole", () => {
   it("each card has its words, its picture, its act and a line for every effect; each foe its blows; each keepsake and event a picture; each a page of the wiki", () => {
-    const t = courseTuning(game), ask = shellAskFile(game, "delve", MANIFEST.title, terms), pages = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
-    const opsOf = (ops: readonly CourseOp[]): readonly CourseOp[] => ops.flatMap((op) => [op, ...(op.op === "spendOre" ? opsOf(op.then) : [])]);
+    const ask = shellAskFile(game, "delve", MANIFEST.title, terms), pages = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
     const nothing = (kind: "event" | "relic") => (kind === "event" ? art.standIn("event/nobody_drew_this") : art.standIn(keepsakeArt("nobody_drew_this")))({ w: 96, h: 96 });
     expect({
       words: lacks(CARDS, (id) => cards[id as never]!.name !== "" && (cardText(game, cards[id as never]!, 1) ?? "") !== ""),
@@ -83,7 +80,7 @@ describe("every thing of the game is whole", () => {
       act: [...lacks(CARDS, (id) => id in ACTS), ...lacks(Object.keys(ACTS), (id) => id in cards)],
       // A card that works once the row has fired has an act for that too.
       late: lacks(CARDS.filter((id) => cardData(game, id)?.ops.some((op) => op.op === "roll" || ("after" in op && op.after === true))), (id) => id in SETS),
-      line: [...lacks(Object.keys(OPS), (op) => op in POOL_LINES), ...CARDS.flatMap((id) => ((d) => (d === null ? [] : opsOf([...d.ops, ...(d.onBuild ?? []), ...(d.onFace ?? [])]).filter((op) => isPoolOp(op) && poolLine(op, 1, t).startsWith(STUB_MARK)).map((op) => `${id}: ${op.op}`)))(cardData(game, id)))],
+      line: lacks(Object.keys(OPS), (op) => op in POOL_LINES),
       blows: lacks(Object.keys(enemies), (id) => id.replace("delve_", "") in FOE_BLOWS),
       woken: lacks(Object.values(cases).map((c) => (c.mech![NOISE] as unknown as NoiseCaseData).sends as string), hasHead),
       keepsake: lacks(KEEPSAKES, (id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }) !== nothing("relic")),

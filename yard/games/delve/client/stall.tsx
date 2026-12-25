@@ -149,7 +149,7 @@ export function stallOf(o: DelveObs, legal: readonly Legal<Shape>[]): Stall | nu
 }
 
 /** What the crusher's tooltip says, by what it is now. */
-export function removalLine(stock: RemovalStock, price: number, gold: number): string {
+function removalLine(stock: RemovalStock, price: number, gold: number): string {
   if (stock === "used") return "One card a visit.";
   if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
   if (stock === "none") return "No card of your deck can come out.";
@@ -395,14 +395,14 @@ const EASE = "box-shadow var(--t-fast), filter var(--t-fast)";
 export const lightOf = (as: Lit["as"], over: boolean): CSSProperties => ({ transition: EASE, borderRadius: "var(--radius-card)", ...(as === "lit" ? (over ? LIGHT_OVER : LIGHT) : as === "dark" ? DARK : {}) });
 
 /** What one of hers says when pointed at: what pays for it. `starter`: the gold a starting card takes on top (content `FenceDef.trade`). */
-export function tradeLine(c: FenceView["cards"][number], starter: number): string {
+function tradeLine(c: FenceView["cards"][number], starter: number): string {
   if (c.sold) return "You traded for it. It's in your deck now.";
   if (c.card.rarity === "common") return `A common card of yours pays for it. So does a starting card, and you add ${starter} gold.`;
   return `${c.card.rarity === "uncommon" ? "An uncommon" : "A rare"} card of yours pays for it.`;
 }
 
 /** What a card of the pack says it pays for. */
-export const worthLine = (w: TradeWorth | null): string =>
+const worthLine = (w: TradeWorth | null): string =>
   w === null ? "It pays for nothing here." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card here${w.gold > 0 ? `, and you add ${w.gold} gold` : ""}.`;
 
 /** What of the pack pays for a card of hers: one of its own rarity, a starting card with gold on top (0, none does), or either. */

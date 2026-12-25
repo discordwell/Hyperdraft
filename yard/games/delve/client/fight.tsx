@@ -118,7 +118,7 @@ export const ON_PLATE = { "--chip": "var(--plate)", "--chip-frame": "var(--plate
  * "10 123/123" read as one number and nothing said the 10 was Guard (T7 r9 p1 fixer, 2026-12-11, looker-screen 2;
  * L74). One shield a plate is a few edges in the figures' band, not the row of framed chips r7 took out.
  */
-export const PLATE_INKS = { ...ON_PLATE, "--chip": "var(--game-ink-guard)", "--chip-light": tone(INK.guard, 6), "--on-chip": "var(--game-ink-text)" } as CSSProperties;
+const PLATE_INKS = { ...ON_PLATE, "--chip": "var(--game-ink-guard)", "--chip-light": tone(INK.guard, 6), "--on-chip": "var(--game-ink-text)" } as CSSProperties;
 /** How a plate is drawn: a phone's keeps its health at its top, over its line. */
 export const plateInks = (phone: boolean): CSSProperties => (phone ? { ...PLATE_INKS, alignItems: "flex-start", "--plate-rows": "1px" } as CSSProperties : PLATE_INKS);
 
@@ -329,7 +329,7 @@ export const nextListed = (hero: Outcome["hero"], dark: number, won: boolean): L
 };
 
 /** Wren's tag's title, but on a Work that ends the fight: what she has when her next turn starts (ADDENDUM-13 item 1). */
-export const NEXT_TITLE = "When your next turn starts";
+const NEXT_TITLE = "When your next turn starts";
 
 /**
  * Wren's tag's words. As asked (2026-12-23): "The foes' hits take 8. More if the one in the dark hits you." The tag has her
@@ -350,7 +350,7 @@ export function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
 }
 
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
-export const AFTER_TITLE = "Once the cards activate";
+const AFTER_TITLE = "Once the cards activate";
 
 /** A foe that flees as its boss falls, in words. */
 const FLEES_LINE = "It flees as the boss falls, and the fight is won.";
@@ -408,7 +408,7 @@ export function afterLine(a: After, won = false, justIn = false): string {
 export const afterListed = (a: After, won: boolean, justIn = false): Listed => ({ glyph: "", lead: "→", title: AFTER_TITLE, line: afterLine(a, won, justIn) });
 
 /** Whether the Work as laid fells every foe standing and the fight goes on: a wave waiting for the cleared room comes in. */
-export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
+const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
 /** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
 export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true | "bone"; readonly drops?: number };
@@ -417,7 +417,7 @@ export type After = { readonly hp: number; readonly block: number; readonly down
  * What the Work as laid leaves of each foe, by its uid, the last to fall carrying how many of a waiting wave come in as
  * the room is cleared (`comes`).
  */
-export function aftersOf(after: Outcome | null): ReadonlyMap<number, Outcome["foes"][number] & Pick<After, "comes">> {
+function aftersOf(after: Outcome | null): ReadonlyMap<number, Outcome["foes"][number] & Pick<After, "comes">> {
   const last = clearsRoom(after) ? after!.foes.at(-1)!.uid : null;
   return new Map((after?.foes ?? []).map((f) => [f.uid, f.uid === last ? { ...f, comes: after!.came.length } : f]));
 }
@@ -480,7 +480,7 @@ function JoinedHead(props: { readonly figure: FigureId; readonly intent: HeadPro
 }
 
 /** A foe's intent's marks as its row reckons them (phone/fight.tsx `headRows`); the unread stamp is one mark. */
-export function headMarks(intent: HeadProps["intent"], names: boolean): HeadMark[] {
+function headMarks(intent: HeadProps["intent"], names: boolean): HeadMark[] {
   if (intent === null) return [];
   if (intent.unread) return [{ digits: 0, hits: 0, name: names ? glyphTitle("unread").length : 0 }];
   return intent.chips.map((c) => ({ digits: digitsOf(c.n) + (c.plus === true ? 1 : 0), hits: c.times > 1 ? digitsOf(c.times) : 0, name: names ? glyphTitle(c.glyph).length : 0, ...(c.ends === undefined ? {} : { ends: true as const }) }));
@@ -517,7 +517,7 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
  * One of the signs under a foe's feet: what this Work makes of him (a call, a light shaken loose, a foe he gets up), a status, or
  * a mark (`Mark`). `rule`: it stands in the place of his own rule's sign, whose glyph it wears, with that rule's words.
  */
-export type LineSign = { readonly sign: Sign; readonly n?: string; readonly rule?: TipWords } | { readonly chip: StatusChipModel } | { readonly mark: Mark };
+type LineSign = { readonly sign: Sign; readonly n?: string; readonly rule?: TipWords } | { readonly chip: StatusChipModel } | { readonly mark: Mark };
 
 /** The statuses that change what a card laid now does to their foe. Those that only make its blow are in its number. */
 const NOW_STATUS: ReadonlySet<string> = new Set(["cracks", "ravenous", "exposed"]);
@@ -530,7 +530,7 @@ const FOLDS: readonly string[] = ["exposed", "ravenous", "ore", "carried", "ring
 const isOf = (x: LineSign, glyph: string): boolean => !isRule(x) && ("sign" in x ? "sign" : "chip" in x ? x.chip.glyph : x.mark.glyph) === glyph;
 
 /** The least scale a foe's line is read at: its signs 13 px. Its numbers stand at `READ` whatever it is. */
-export const READ_SCALE = 0.65;
+const READ_SCALE = 0.65;
 
 /** A foe's line as its plate holds it: the signs drawn, those left to his hover, what the row laid leaves of it, and the scale. */
 export type HeldLine = { readonly shown: readonly LineSign[]; readonly folded: readonly LineSign[]; readonly after: After | null; readonly u: number };
@@ -542,7 +542,7 @@ const afterItem = (a: After, phone: boolean): LineItem => (u, least) => chipItem
 const lineTagK = (x: LineSign, phone: boolean, u: number, px: number): number => tagScale(phone, u, isRule(x) ? Math.max(px, 18 * RULE_U[phone ? "phone" : "desk"]) : px);
 
 /** What stands in a foe's line, left to right, each with its width. */
-export function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (glyph: GlyphName) => boolean = () => true, phone = false): LineItem[] {
+function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (glyph: GlyphName) => boolean = () => true, phone = false): LineItem[] {
   const item = (x: LineSign): LineItem => {
     if ("sign" in x) return (u, px = 0) => tagWidth(x.sign, phone, lineTagK(x, phone, u, px), x.n);
     if ("chip" in x) return chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "");
@@ -564,7 +564,7 @@ const phoneAfter = (a: After): After => ({ ...a, bite: 0, ...NO_BLOWS });
  * Regression (a fresh player, 2026-12-22): the Risen Stone's eight signs stood in one row at half their size and could not be
  * read. Regression (2026-12-23, four wolves at 844 by 390): every sign was drawn, in two rows over each wolf's body.
  */
-export function foeLineHeld(signs: readonly LineSign[], after: After | null, line: Pick<Rect, "w" | "h">, names: boolean, named: (glyph: GlyphName) => boolean = () => true, phone = false): HeldLine {
+function foeLineHeld(signs: readonly LineSign[], after: After | null, line: Pick<Rect, "w" | "h">, names: boolean, named: (glyph: GlyphName) => boolean = () => true, phone = false): HeldLine {
   const least = phone ? LINE_U : READ_SCALE;
   const drawn = (shown: readonly LineSign[], tag: After | null): HeldLine => {
     const held = { shown, folded: signs.filter((x) => !shown.includes(x)), after: tag };
@@ -741,7 +741,7 @@ const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
  */
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
 // `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts); `joins`: what it makes of one who waits there already.
-export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
+function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
   const steps = t.bone === undefined ? "steps in front of him" : "steps in behind him", hits = t.bone === undefined ? "" : ` It hits the front foe instead of you, for ${t.bone}.`;
   if (won && t.from === "noise" && came !== null) return `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, and the fight ends as he falls.`;
   if (won && t.from === "noise" && ahead !== null) return `Your cards as laid end the fight first, so it goes on ahead${aheadWords(ahead, joins, `, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}`)}`;
@@ -845,7 +845,7 @@ const waitsHere = (t: Waiting): { readonly title: string; readonly line: string 
 const toldWords = (t: Waiting, line: string): TipWords => ({ title: t.second === undefined ? `${upperFirst(an(t.name))} is coming` : t.name, line });
 
 /** The rim's column's title on a phone, whose tap lists each figure waiting past the light and what the noise wakes. */
-export const RIM_TITLE = "Past the light";
+const RIM_TITLE = "Past the light";
 
 /**
  * The rim of the light (2.10): over each figure waiting past it, what it is and its health; at the rim's top, what the
@@ -908,7 +908,7 @@ const HIS_MAN = "delve_hallminer" as EnemyId;
 const HIS_NAME = { after: COMES.stands, stands: COMES.home - COMES.stands } as const;
 
 /** How long the stage's line stands over the field at most, in ms: a line of up to 12 words, read once (ADDENDUM 10 item 6a). */
-export const STAGE_LINE_MS = 6000;
+const STAGE_LINE_MS = 6000;
 
 /** The room an opening keeps from what it must not cover, and its padding. */
 const OPENING_GAP = 8;
@@ -926,7 +926,7 @@ const titleEms = (s: string): number => 1.05 * capsEms(s);
  * looker-screen 1, looker-rules 6, looker-first-timer F6: centred near the stage's top, the card lay over the front foe's
  * intent, the first turn's one reading, for its 3.2 s).
  */
-export function openingRoom(l: FightLayout): Rect {
+function openingRoom(l: FightLayout): Rect {
   const top = Math.max(l.stage.y, ...l.figures.slice(1).map((f) => f.intent.y)) + OPENING_GAP;
   const bottom = Math.min(...l.figures.map((f) => f.plate.y)) - OPENING_GAP;
   const left = EDGE;
@@ -942,7 +942,7 @@ const LINE_H = 120;
  * Regression (the owner's fresh player at 1728 by 934, 2026-12-22): with the opening in the room's middle, the first
  * fight's line lay over its title.
  */
-export const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">): boolean => openingRoom(l).h >= openingBox(l, o).h + OPENING_GAP + LINE_H;
+const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">): boolean => openingRoom(l).h >= openingBox(l, o).h + OPENING_GAP + LINE_H;
 
 /** The opening's box in so much room, its title in these lines, and the size they are set at: the largest that fits, up to 40. */
 function openingIn(room: { readonly w: number; readonly h: number }, o: Pick<Opening, "over" | "title">, lines: readonly string[] = [o.title]): { readonly w: number; readonly h: number; readonly px: number; readonly lines: readonly string[] } {
@@ -961,7 +961,7 @@ function inTwo(title: string): readonly string[] {
 }
 
 /** The opening's box in its room: centred, or at the room's top where a line stands at its foot (`line`, `openingShares`). */
-export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number; readonly lines: readonly string[] } {
+function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number; readonly lines: readonly string[] } {
   const room = openingRoom(l), b = openingIn(room, o);
   return { ...b, x: Math.round(room.x + (room.w - b.w) / 2), y: Math.round(line ? room.y : room.y + (room.h - b.h) / 2) };
 }
@@ -978,7 +978,7 @@ const SKY_PX = 28;
  * (`figures`: she, and each foe, as wide as they stand); null where neither holds it. 2026-12-23: every fight opens with its
  * name since that day, and in the room under the marks it lay across who comes, for the three seconds they come in.
  */
-export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, figures: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
+function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, figures: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const y = l.stage.y + OPENING_GAP, foes = l.figures.slice(1), h = Math.min(...foes.map((f) => f.intent.y)) - HEAD_H - y;
   const b = openingBox(l, o);
   if (b.px < SKY_PX) return null;
@@ -1042,7 +1042,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
 }
 
 /** The least width a stage's line is given between figures; where no gap is as wide, it takes the opening's whole room. */
-export const LINE_LEAST = 200;
+const LINE_LEAST = 200;
 
 /**
  * The room a stage's line stands in: the opening's room (`openingRoom`), narrowed to the widest stretch of it that no
@@ -1075,7 +1075,7 @@ function widestGap(room: Rect, figures: readonly Rect[]): { readonly x: number; 
  * control; null when the stage holds none. `by` is who says it, null for narration (core `Line.narrated`: a pool piece's
  * line, G2 verifier finding 1; LN227).
  */
-export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly text: string } | null {
+function stageLineOf(o: DelveObs): { readonly by: string | null; readonly text: string } | null {
   const e = o.inner.screen;
   const line = e.view === "encounter" ? e.stage.line : null;
   return line === null ? null : { by: line.narrated === true ? null : line.name, text: line.says };
@@ -1172,7 +1172,7 @@ export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why:
 /** How far over the point a card was let go its line stands, in design px: clear of the card flying back from there. */
 const AWAY_LIFT = 44;
 /** How tall they stand at the most: two lines. */
-export const REFUSAL_H = 52;
+const REFUSAL_H = 52;
 
 /**
  * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
@@ -1180,7 +1180,7 @@ export const REFUSAL_H = 52;
  * block takes, pressed in the hand, they stand over the forecast's row too. Regression (2026-12-24): "Cairn does not stand
  * yet." lay over the cards beside the one pressed, which could be laid.
  */
-export function refusalBox(l: Pick<FightLayout, "course" | "size" | "hand">, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
+function refusalBox(l: Pick<FightLayout, "course" | "size" | "hand">, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
   const by = r.point === undefined ? Infinity : r.point.y - AWAY_LIFT, top = by + REFUSAL_H > l.hand.y ? l.course.y - 4 : Math.max(8, by);
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - STONE.desk.w - 8 - REFUSAL_W)), top, width: REFUSAL_W };
@@ -1191,8 +1191,8 @@ export function refusalBox(l: Pick<FightLayout, "course" | "size" | "hand">, r: 
  * let go: the course's own words where it can be laid on no block this turn, else where it goes. Regression: it flew back
  * to the hand with no word.
  */
-export const AWAY_LINE = "Lay it on a block.";
-export const awayWords = (turn: CourseTurn | null, uid: number): string => laysNowhere(turn, uid) ?? AWAY_LINE;
+const AWAY_LINE = "Lay it on a block.";
+const awayWords = (turn: CourseTurn | null, uid: number): string => laysNowhere(turn, uid) ?? AWAY_LINE;
 
 /**
  * Watches the page's drag for a hand card let go away from every block and outside the hand, which the shell flies back
@@ -1201,7 +1201,7 @@ export const awayWords = (turn: CourseTurn | null, uid: number): string => laysN
  * nothing here. `picked` is called as a card, any card, is picked up: the words of the one before go then, as on a phone
  * they lie over the hand (2026-12-24, seen at 667x331). Returns its unsubscribe.
  */
-export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void, picked: () => void): () => void {
+function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void, picked: () => void): () => void {
   let last: DragState | null = null, held = store.get() !== null;
   let seen = store.getBack()?.id ?? 0;
   return store.subscribe(() => {
@@ -1238,7 +1238,7 @@ export const besideBlocks = (_: readonly DropTarget[], p: { readonly x: number; 
  * a hand card anywhere else, nothing. `turn` is read at the drop, so a drop that lands after the
  * model it began on reads the newest turn.
  */
-export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => void, say: (why: string, block: number) => void): (held: Held) => "taken" | "none" {
+function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => void, say: (why: string, block: number) => void): (held: Held) => "taken" | "none" {
   return (held) => {
     const t = turn();
     const r = t === null ? null : letGo(t, held);
@@ -1294,7 +1294,7 @@ const HELD_PHONE = { w: SMALL.held, h: HELD_LEAST.h } as const;
  * height over every block, so it does not hop as the finger slides along the row. Regression (the first act played by
  * finger at 844 by 390, 2026-12-23): hung at the finger it lay on her plate, on the number it was being held there for.
  */
-export function overPlates(l: Pick<FightLayout, "course" | "figures">, y: number): number {
+function overPlates(l: Pick<FightLayout, "course" | "figures">, y: number): number {
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
   return Math.max(0, y - plates + 4);
 }
@@ -1408,7 +1408,7 @@ function useNearDeath(on: boolean, moves: boolean) {
 }
 
 /** That the hand goes down `after` ms, in the play numbered `session` (shell store `sessions`). */
-export type HandDown = { readonly after: number; readonly session: number };
+type HandDown = { readonly after: number; readonly session: number };
 /**
  * How long after now the hand goes down, or null where it is held: in the play it was won in, and in no other.
  * Regression (the joined game played by mouse, 2026-12-23): the lesson opens its next fight on the same page, and its

@@ -92,8 +92,6 @@ export const art: ArtTable = {
   },
 };
 
-export const portraitArt = (enemy: string): string => `enemy/${enemy}`;
-
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,

@@ -1,7 +1,6 @@
-// A pool op's line on a card's face (A3 r1, the contract seat, 2026-12-12): the type each family's client file fills,
-// and the stub a family's line is until its part builds it. The contract's; no part writes it. A line is glyphs and
-// numbers at a tier (table.tsx `opLine`); the card's sentence is its tooltip. Every op has its line, or the page goes
-// blank (LN107): a stub draws the op's name, so a card the contract test would fail still draws.
+// A pool op's line on a card's face (A3 r1, the contract seat, 2026-12-12): the type each family's client file fills. The
+// contract's; no part writes it. A line is glyphs and numbers at a tier (table.tsx `opLine`); the card's sentence is its
+// tooltip. Every op has its line, or the page goes blank (LN107).
 
 import type { CourseTuning, OpOf, Where, Who } from "../../mechanics/types.ts";
 import type { PoolOpName } from "../../mechanics/course/ops/family.ts";
@@ -29,12 +28,3 @@ export const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far",
  * smallest type, and cut at both sides.
  */
 export const THEN = "\n";
-
-/** The mark a stub line draws: the op's name after a lift, so the face is never blank and the stub is plain to see. */
-export const STUB_MARK = "{glyph:lift}";
-
-/** A stub line: the op's name. Its part replaces it with glyphs and numbers. */
-export const stubLine =
-  <K extends PoolOpName>(op: K): Line<K> =>
-  () =>
-    `${STUB_MARK}${op}`;

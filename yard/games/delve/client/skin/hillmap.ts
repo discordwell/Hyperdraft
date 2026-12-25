@@ -60,7 +60,7 @@ function about(middle: number, long: number): { readonly from: number; readonly 
 }
 
 /** Where a room lies in the rock: its box, in whole blocks. */
-export function roomSeat(o: About): Seat {
+function roomSeat(o: About): Seat {
   const across = about(o.x, o.w), up = about(o.y, o.h);
   return { x: across.from, y: up.from, w: across.long, h: up.long };
 }

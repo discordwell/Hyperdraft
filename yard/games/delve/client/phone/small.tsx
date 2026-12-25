@@ -27,7 +27,7 @@ const roomIn = (w: number): number => w - 2 * (SMALL.frame + SMALL.pad.x);
 const plusW = (face: Pick<Said, "upgraded" | "plus">): number => nameEms(plusesOf(face)) * SMALL.name;
 
 /** The size its name stands at, on one line with its pluses behind it: the largest that fits. */
-export function smallName(face: Pick<Said, "title" | "upgraded" | "plus">, w: number): number {
+function smallName(face: Pick<Said, "title" | "upgraded" | "plus">, w: number): number {
   return Math.max(SMALL.nameLeast, Math.min(SMALL.name, Math.floor(((2 * (roomIn(w) - plusW(face))) / nameEms(face.title)) - 0.1) / 2));
 }
 

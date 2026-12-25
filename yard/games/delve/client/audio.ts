@@ -90,7 +90,7 @@ const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? n
 /**
  * How loud the whole of it is: a session at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a
  * whole session at -20 LUFS, give or take 1.5, its peak under -1 dB"). It was -21.7 at the shell's own 2. Held by
- * test/loudness.test.tsx.
+ * test/audio.test.tsx.
  */
 const MIX = { gain: { master: 3.7 } } as const satisfies AudioMix;
 

@@ -63,14 +63,14 @@ export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { re
 export type PeekSide = "left" | "right" | "above";
 
 /** The room between a card and its peek, in design px, where the peek's mark stands. */
-export const PEEK_GAP = 16;
+const PEEK_GAP = 16;
 
 /**
  * How far a peek beside its card stands raised over the card's top, as a share of the peek's height, where the room
  * allows. Regression (G2 r1 p1, looker-screen 3): a reward card's peek stood in the reward's row at the cards' height, a
  * card's size, and the row read as four cards offered; raised, it stands out of the row.
  */
-export const PEEK_LIFT = 0.25;
+const PEEK_LIFT = 0.25;
 
 /** The size of the chip over a raised face's top edge that marks it as the card raised, in design px. */
 export const PEEK_BADGE = 28;

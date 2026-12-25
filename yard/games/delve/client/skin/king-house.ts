@@ -366,7 +366,7 @@ export class KingHouse extends Boss {
     const [px, py] = this.place(g, x-2, Math.min(0, up));
     v.stamp(dark, (Math.round(px/v.unit)-Math.floor(dark.width/2))*v.unit, (Math.round(py/v.unit)-Math.round(dark.height*.55))*v.unit, dark.width*v.unit, dark.height*v.unit, alpha*SHADE*(1-clamp(high/60)*.6));
   }
-  /** Out of the chimney, while it has one, and off to the right: his marks stand over his roofs, and nothing changes beside those (test/alive-stage.test.tsx). */
+  /** Out of the chimney, while it has one, and off to the right: his marks stand over his roofs, and nothing changes beside those. */
   private smokes(v: View, g: Ground, b: Walk) {
     if (this.lost > PIECES.indexOf("chimney")) return;
     const [x, y] = this.place(g, ...onHouse(b, 20, 31));

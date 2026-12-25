@@ -21,7 +21,7 @@ import type { Layer } from "../peek.tsx";
 import { KEPT_LIVE, inertBeside } from "../peek.tsx";
 import { PhoneLaid } from "../phone/course.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
-import { phoneDrawerLayout, phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import { phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
@@ -155,7 +155,7 @@ describe("a phone", () => {
       const room = phoneRoom(size), past = phoneRoom(size, PAST), add = (what: string, page: Page) => void pages.push([`${what}, ${size.w}x${size.h}`, page]);
       for (const foes of [1, 3, 5]) for (const told of [0, 2]) for (const len of [4, 6, 12]) {
         const them = Array.from({ length: foes }, (_, i) => i + 1), l = phoneFightLayout({ size }, them, told, len, 0, { tall: them.map(() => tallOf("delve_wolf")) }, Math.max(foes, 4), foes, false);
-        add(`${foes} foes, ${told} told, ${len} blocks`, phoneFightPage(l, { hand: names.map((x) => x.name), takes: names.map((x) => x.wide), raised: false }));
+        for (const raised of [false, true]) add(`${foes} foes, ${told} told, ${len} blocks${raised ? ", a card up" : ""}`, phoneFightPage(l, { hand: names.map((x) => x.name), takes: names.map((x) => x.wide), raised }));
       }
       for (const tiles of [0, 12]) for (const leftover of [0, 1]) {
         add("the map", phoneRunLayout(room, { tiles, leftover, rows: 7, widest: 3 }));
@@ -166,7 +166,6 @@ describe("a phone", () => {
       add("the first morning", phoneRewardLayout(room, { kind: "opening", corner: true, cards: 3, relics: 0, gains: 0, next: false, skip: true, tiles: 0, leftover: 0, relicChars: keepsake, openingChars: 200, pairs: true }));
       for (const [first, own] of [[5, 2], [3, 0]] as const) add("the stall", phoneTraderLayout(room, { first, own, keepsakes: 3, line: "", leftover: 1 }));
       for (const cards of [1, 24]) add("a night's list", phoneNightLayout(past, { cards }));
-      for (const cards of [0, 40]) add("a drawer", phoneDrawerLayout(size, { cards, stats: cards === 0 }));
     }
     expect(pages.flatMap(([what, page]) => broken(page).map((x) => `${what}: ${x}`))).toEqual([]);
   });

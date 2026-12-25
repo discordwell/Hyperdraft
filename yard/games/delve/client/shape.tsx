@@ -14,7 +14,7 @@
 // the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
 // their `VALUE` fields, the glyphs they need, a way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
-// (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
+// (LN108), and the composed screens of the voxel places.
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
 // (bible/screens.json): the local state of a card's peek and the credits (`Local`, `Msg`), the run's
@@ -284,7 +284,7 @@ export type Outcome = {
    * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
    * the forecast's own Work, so the page keeps no rule of its own on which thing leaves its block (LN106; the owner,
    * 2026-12-10, LN87: a light laid on the face was said to leave it open, and stood there for the fight). The fix is
-   * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
+   * yard/notes/delve-why/fix-face-cover.patch.
    */
   readonly onFace: number | null;
   /** The course's blocks as the Work leaves them, with what lies on each; none once the fight is won (on-block.tsx; 2026-12-24, before that the sanded ones alone). */
@@ -971,8 +971,7 @@ export const FRAME = {
   restSlept: "rest-slept",
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
-  // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
-  // each to the script).
+  // opened before.
   /** Her belt holding everything it can: gold, every metal of ore, a row of keepsakes. */
   barFull: "bar-full",
   /** Act 3's belt with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
@@ -1006,14 +1005,6 @@ export const FRAME = {
   credits: "credits",
 } as const;
 export type FrameId = (typeof FRAME)[keyof typeof FRAME];
-
-/**
- * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
- * meadow in the morning, the door at dusk, the King at night. Each uses its own scene under `panel/<id>`.
- */
-export const INTRO_PANELS = ["intro_meadow", "intro_dusk", "intro_night"] as const;
-export type IntroPanel = (typeof INTRO_PANELS)[number];
-export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 
 /**
  * The run's cross-section, which the run page was drawn over until 2026-12-23 (its map draws its own rock since,
@@ -1100,7 +1091,6 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
-// parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`

@@ -5,7 +5,7 @@
 // content/foes.ts's table, `ACT_ONE.act` and `ACT_ONE.leads` its act (content/acts.ts), and `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the run's map (content/map.ts).
 //
 // The seven fights the probe pack built keep their ids and their foes, so every frame, fixture and measure that plays
-// one still plays it (client/facts.tsx, client/test/rendered.test.tsx and the first-minute tests read fights 1, 2, 3, 5
+// one still plays it (client/facts.tsx and the first-minute tests read fights 1, 2, 3, 5
 // and 7). Each takes the story's name where the story names it: fight 2, one of the act's three middles, is An Old
 // Tunnel, where the rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
 // open Under the Floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up

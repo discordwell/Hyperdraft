@@ -30,7 +30,7 @@ import { CONTROL, DROP, ZONE } from "./shape.tsx";
 import { FREE } from "./views.tsx";
 
 /** A laid card's selector: the card on its first block. */
-export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
+const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;

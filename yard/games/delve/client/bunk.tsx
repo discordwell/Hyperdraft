@@ -66,7 +66,7 @@ type Props = ViewProps<Shape>;
 // ---- what the night offers ------------------------------------------------------------------------------------------
 
 /** A card one of the nights takes: its act, the card, and how many just like it the deck holds; for the fire, how many go, and which (`goes`). */
-export type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number; readonly goes?: readonly number[] };
+type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number; readonly goes?: readonly number[] };
 
 /** A card the forge could raise in the night, and the tier and words it would have. */
 export type RaisedCard = NightCard & { readonly to: { readonly tier: number; readonly text: string } };
@@ -152,11 +152,11 @@ export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. I
 export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
+const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
 
 /** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
-export const pickNight = (uid: number): Msg => ({ t: "night", open: "sit", pick: uid });
+const pickNight = (uid: number): Msg => ({ t: "night", open: "sit", pick: uid });
 /** The card picked to raise, or null while none is. */
 export const pickedOf = (picks: readonly RaisedCard[], uid: number | null): RaisedCard | null => picks.find((p) => (p.card.uid as unknown as number) === uid) ?? null;
 export const SHUT_NIGHT: Msg = { t: "night", open: null };

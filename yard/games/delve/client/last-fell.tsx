@@ -46,7 +46,7 @@ export function stageOf(m: Model, box: DesignBox): StageScene | null {
 /** So much of his height he lies over the line his feet stood on, at most: his legs, and his shadow. */
 const LEGS = 0.2;
 /** How many texels of the ground under the stage are painted: as far down as he lies, with what of him hangs over the edge, under the cards of the row. It ended over the row's marks, and on a phone cut him off at the back (seen on film, 2026-12-24). */
-export function underRows(stage: Rect, lies: LiesAt): number {
+function underRows(stage: Rect, lies: LiesAt): number {
   const unit = unitOf(stage), tall = Math.round(lies.tall / unit);
   return Math.ceil((lies.y - stage.y - stage.h) / unit + Math.max(tall * LEGS, hangsOf({ ...lies, tall })));
 }
