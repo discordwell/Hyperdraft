@@ -81,9 +81,16 @@ export function heldPuts(s: LineState): Bar[] {
   }).reverse();
 }
 
+/**
+ * The same with what its own words put there besides (`LineCard.also`), for what the page says of each card. Regression
+ * (2026-12-25, somebody new to it): the spins Tre Flip lays by its words stood before the first card, so the line seemed to
+ * have begun at more than twice what it had, and Tre Flip to have brought next to nothing.
+ */
+const saidPuts = (s: LineState): readonly Bar[] => heldPuts({ ...s, cards: s.cards.map((c) => (c.also === undefined ? c : { ...c, put: Object.fromEntries(KINDS.map((k) => [k, c.put[k] + c.also![k]])) as Bar })) });
+
 /** The bar as each card of the line went onto it, and as the last left it: first what lies there and no card of the line put there (a landing left it, a blessing brought it). */
 function barsOf(s: LineState): readonly Bar[] {
-  const bar = { ...s.bar }, puts = heldPuts(s);
+  const bar = { ...s.bar }, puts = saidPuts(s);
   for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
   return [{ ...bar }, ...puts.map((put) => {
     for (const k of KINDS) bar[k] += put[k];
