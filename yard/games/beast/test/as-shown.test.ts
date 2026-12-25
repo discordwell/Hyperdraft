@@ -2,19 +2,21 @@
 // the door does and to how many, the health he loses, and what a thing winds up for, out of a burst cage too.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyState, EventBlock, GameState, IntentView } from "../../../packages/core/src/index.ts";
-import { legalAction, legalActions, observe, relicId } from "../../../packages/core/src/index.ts";
+import type { Action, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, forecastTurn, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
+import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { trophyId } from "../content/keys.ts";
+import { CORNERED, trophyId } from "../content/keys.ts";
+import { STATUSES } from "../content/statuses.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
-import { cageIn, edit, flat } from "./helpers/cage-fixture.ts";
+import { act, cageIn, edit, flat, read } from "./helpers/cage-fixture.ts";
 import type { FoeFight } from "./helpers/foe-fight.ts";
 import { press, shown } from "./helpers/foe-fight.ts";
 
@@ -31,24 +33,44 @@ function dealer<T>(all: readonly T[], r: Rand): (n: number) => T[] {
 
 const signsIn = (events: readonly EventBlock[]): FoeSign[] => flat(events).flatMap((e) => signIn(e) ?? []);
 const inFight = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
-const signOf = (s: GameState, uid: number): IntentView | null => {
-  const { screen } = observe(game, s);
-  return screen.view === "encounter" ? (screen.enemies.find((e) => (e.uid as number) === uid)?.intent ?? null) : null;
+/** What each thing on the board is shown to do, as core reads it for the page (observe.ts `encounterView`). */
+const signs = (s: GameState): readonly PlanActor[] => {
+  if (inFight(s) === null) return [];
+  const es = read(s, game);
+  return planOf(es, forecastTurn(es)).actors.filter((a) => a.uid !== null && a.arrival === null);
 };
+const signOf = (s: GameState, uid: number): IntentView | null => signs(s).find((a) => a.uid === uid)?.intent ?? null;
+const calls = (i: IntentView | null): boolean => i?.parts.some((p) => p.part === "mech" && p.ev === "call") === true;
 /** What a sign says of a blow that is still to come: the next turn's, or the one's after it. */
 const winds = (i: IntentView | null, ev: "winds" | "windsLong"): number | null => i?.parts.flatMap((p) => (p.part === "mech" && p.ev === ev ? [p.n] : []))[0] ?? null;
 const hits = (i: IntentView | null): number => (i?.parts ?? []).reduce((sum, p) => sum + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
 
+/** What is on each thing: its marks that stay, and how often it got out, for which it hits harder. */
+const marks = (s: GameState): Readonly<Record<string, number>> =>
+  Object.fromEntries(inFight(s)!.enemies.flatMap((e) => [[`${e.uid} out`, cageIn(s, game).cornered[String(e.uid)] ?? 0], ...STATUSES.filter((d) => d.id !== CORNERED).map((d) => [`${e.uid} ${d.id}`, (e.statuses as Readonly<Record<string, number>>)[d.id] ?? 0])]));
+/** What a fight has come to, from nothing to all of it, as a test player and the page's music read it. */
+const comeTo = (s: GameState): number => ((es) => game.rules.mechanics.defining.progress!(es, mechState(es, game.rules.mechanics.defining)))(read(s, game));
+const addsUp = (from: GameState, events: readonly EventBlock[], to: GameState): boolean => JSON.stringify(foldEvents(projectView(from), events, statusTableOf(game))) === JSON.stringify(projectView(to));
+
 /** The turn ended, held to what was shown before it: what is apart, and the fight after. */
 function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: readonly string[]; readonly signs: readonly FoeSign[]; readonly next: GameState } {
   const f: FoeFight = { game, s, things: [], hand: [] };
-  const before = shown(f, payload), then = press(f, payload);
-  // The step again, held to all that is true of any step: its events add up to the state after it, and no card is lost.
-  tier0Step(game, s, legalAction(game, s, `endTurn:${payload}`)!, true);
+  const before = shown(f, payload), actors = signs(s), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
   // What a thing that hides means to do is shown to nobody.
-  const { screen } = observe(game, s), hidden = screen.view === "encounter" && screen.enemies.some((e) => e.intentHidden === true);
-  const apart = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
-  return { apart, signs: then.signs, next: then.after.s };
+  const hidden = actors.some((a) => a.unknown);
+  const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
+  // Who says it calls one more in does. Not mended yet (found 2026-12-25): SCP-035, met later as an ordinary foe, still says so in a room that
+  // holds nobody for it. Take this off with the mend.
+  const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
+  if (inFight(after) !== null && came < called && inFight(s)!.caseId !== pieceCaseId({ key: "a3_out_035" })) apart.push(`${called} call one more in, and ${came} came`);
+  if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
+  if (inFight(after) !== null) {
+    // The plan's promises 23 and 25: neither what the fight has come to nor what is on a thing runs out by a turn's end.
+    const [was, now] = [s, after].map((x) => marks(x)), less = Object.entries(was!).filter(([k, n]) => k in now! && now![k]! < n).map(([k]) => k);
+    if (less.length > 0) apart.push(`${less} ran out`);
+    if (comeTo(after) < comeTo(s)) apart.push(`the fight had come to ${comeTo(s)}, and comes to ${comeTo(after)}`);
+  }
+  return { apart, signs: then.signs, next: after };
 }
 
 const ROOMS = [1, 2, 3].flatMap((act) => (["regular", "hard"] as const).map((difficulty) => [act, difficulty] as const));
@@ -120,6 +142,24 @@ const got = (s: GameState, { uid }: EnemyState, out: number, inside: boolean): G
     cagePort(es, null).corner(uid as number, 1);
   }, game);
 const next = (s: GameState): GameState => press({ game, s, things: [], hand: [] }).after.s;
+
+// 2026-12-22: a room opened with three in the cage and no event said so, and the page showed them with nothing on them until the turn ended.
+it("a fight's first events add up to the state it starts in, in every room on Hard", () => {
+  const board = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" })), map = board.run.map!;
+  map.at = map.stops.find((s) => s.row === 0)!.id;
+  map.taken.push(map.at);
+  board.run.day = 2;
+  board.screen = { screen: "board" };
+  const stop = nextStops(map)[0]! as { id: string; kind: string; case?: string };
+  stop.kind = "odd";
+  const apart = Object.values(game.content.cases).filter((c) => c.enemies.length > 0).filter((c) => {
+    board.run.act = c.act;
+    stop.case = c.id;
+    const r = step(game, board, { t: "travel", stop: stop.id } as Action, { events: true });
+    return !r.ok || inFight(r.state)?.caseId !== c.id || !addsUp(board, r.events, r.state);
+  });
+  expect(apart.map((c) => c.id)).toEqual([]);
+});
 
 describe("what a thing winds up for is what it then hits for", () => {
   // Regression (2026-12-24): out of a burst cage their signs said 11 while he chose between the burst and holding the door, and they hit for 15.

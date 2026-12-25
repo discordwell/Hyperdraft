@@ -3,10 +3,8 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { Action, ActNo, Check, DeckEntry, Difficulty, EncSim, ExampleSetup, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, bossCase, bossesOf, cloneState, createLog, dealTable, legalActions, makeMap, newRun, observe, profileAfterRun, relicPool, seed, startEncounter } from "../../../../packages/core/src/index.ts";
-import { loadClientPart } from "../../../../packages/shell/node/load.ts";
 import { expect } from "vitest";
 import { story } from "../../bible/story.ts";
 import { UNDEALT } from "../../content/undealt.ts";
@@ -26,6 +24,8 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { edit, putIn, toHand } from "../helpers/cage-fixture.ts";
+import type { Pressed } from "../helpers/page.ts";
+import { page as client, pageOf } from "../helpers/page.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { HP, WON, atBoss, bars, board, cageOf, canHold, canPlay, card as c, cells, end, hand, hp, inFight, intent, many, now, onto, play, seen, take, thing, turn, won } from "../helpers/proof.ts";
 
@@ -93,18 +93,6 @@ export function room(key: string, cards: readonly KindKey[], health = HP): GameS
 
 // ---- UNDO ---------------------------------------------------------------------------------------------------------------
 
-/** The game's own client engine (client/engine.tsx): what the page reads of a state, and what UNDO may take back. */
-const clientEngine = async (): Promise<{ readonly observe: (s: GameState) => unknown }> => (await loadClientPart<{ readonly engine: { readonly observe: (s: GameState) => unknown } }>(readManifest("beast"), join(import.meta.dirname, "../../client/engine.tsx"))).part.engine;
-
-export type Pressed = { readonly act: (key: string) => { readonly ok: boolean }; readonly undoDepth: () => number; readonly undo: () => boolean };
-type ShellSession = { readonly fixture: (g: { readonly id: string; readonly ns: string; readonly engine: unknown }, state: GameState, profile: unknown) => Pressed };
-/** The page's own run of a fight: the shell's session over the game's client engine, as a press meets them. */
-export async function pageOf(): Promise<(s: GameState) => Pressed> {
-  const m = readManifest("beast"), shell = join(import.meta.dirname, "../../../../packages/shell/src/session/session.ts");
-  const engine = await clientEngine();
-  const { Session } = (await loadClientPart<{ readonly Session: ShellSession }>(m, shell)).part;
-  return (s) => Session.fixture({ id: "beast", ns: "beast", engine }, s, NEW_PROFILE);
-}
 /** The same run on this difficulty, which is how far UNDO goes. */
 export const on = (s: GameState, difficulty: Difficulty): GameState => {
   const as = cloneState(s);
@@ -737,10 +725,7 @@ export const PROOFS: Proofs = {
     says: "yes",
     shows: "On twenty runs the page's own reading of the map names, on the act's first stop, the boss the act's last fight then is. Each of the first two acts lists three, and over the runs each of the three is met.",
     run: async () => {
-      const m = readManifest("beast"), part = (file: string) => join(import.meta.dirname, "../../client", file);
-      const engine = await clientEngine();
-      const { lastCaseOf } = (await loadClientPart<{ readonly lastCaseOf: (g: typeof game, o: unknown) => (typeof game.content.cases)[keyof typeof game.content.cases] | undefined }>(m, part("behind.ts"))).part;
-      const { bossSays } = (await loadClientPart<{ readonly bossSays: (g: typeof game, kase: unknown) => { readonly title: string; readonly line: string } | null }>(m, part("boss-says.ts"))).part;
+      const { engine, lastCaseOf, bossSays } = (await client()).other;
       for (const act of [1, 2] as const) {
         const met = new Set<string>();
         for (let n = 1; n <= 20; n++) {

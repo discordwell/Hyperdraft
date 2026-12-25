@@ -507,7 +507,7 @@
       "text": "Put Up Bars, Duck and Hello, Everybody! are kept: the Shop never takes the last of each out, and its page says why.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 14"
+      "test": "test/stops.test.ts: takes out any copy of Put Up Bars, Duck and Hello, Everybody! but the last (promise 14)"
     },
     {
       "n": 15,
@@ -535,7 +535,7 @@
       "text": "A converter spends what it reads, and a route's reader has a floor.",
       "rules": [],
       "examples": [],
-      "test": "test/rules.test.ts: promise 17"
+      "test": "test/cards.test.ts: does something where what it counts is not there (promise 17)"
     },
     {
       "n": 18,
@@ -595,7 +595,7 @@
       "text": "`dare` writes none of `cage`'s state.",
       "rules": [],
       "examples": [],
-      "test": "test/pair.test.ts: promise 21"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 21)"
     },
     {
       "n": 22,
@@ -612,7 +612,7 @@
       "text": "`progress` never falls.",
       "rules": [],
       "examples": [],
-      "test": "test/cage.test.ts: promise 23"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 23)"
     },
     {
       "n": 24,
@@ -626,7 +626,7 @@
       "text": "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/marks.test.ts: no status counts turns (promise 25)"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 25)"
     }
   ]
 }

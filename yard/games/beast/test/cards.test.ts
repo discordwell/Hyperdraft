@@ -7,11 +7,11 @@ import { legalAction, legalActions, observe } from "../../../packages/core/src/i
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
-import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { CAGE, ROUTES, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageIn, edit, read } from "./helpers/cage-fixture.ts";
 import { faceFright, faceOthers } from "./helpers/face-fright.ts";
 import type { FoeFight } from "./helpers/foe-fight.ts";
@@ -45,11 +45,12 @@ const says = (f: FoeFight, on: number | null): string => {
   return cageCardText(game, game.content.cards[inst.card]!, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid as CardUid, card: uid }, on === null ? null : (f.things[on] as unknown as EnemyUid))!;
 };
 
-type Gives = { readonly Block: number; readonly Hype: number; readonly bars: number; readonly cards: number; readonly noise: number; readonly chills: readonly number[]; readonly fright: readonly number[] };
-function has(f: FoeFight): Gives {
+type Gives = { readonly marked: boolean; readonly Block: number; readonly Hype: number; readonly bars: number; readonly cards: number; readonly noise: number; readonly chills: readonly number[]; readonly fright: readonly number[] };
+function has(f: FoeFight): Omit<Gives, "marked"> & { readonly marks: string } {
   const c = cageIn(f.s, game), { things } = viewOf(f), { player, piles } = read(f.s, game).enc;
   const chills = f.things.map((uid) => Object.values(famOf(c, "dread").creep[String(uid)] ?? {}).reduce((a, b) => a + b, 0));
-  return { Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
+  const marks = JSON.stringify([things.map((t) => t.marks), { ...c.fam, turn: null }]);
+  return { marks, Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
 }
 
 /** The card played on a thing of the row, or on none where it aims at none, every choice it gives made: what it gave. Null where it cannot be played. */
@@ -60,7 +61,7 @@ function gives(f: FoeFight, on: number): Gives | null {
   while (s.screen.screen === "encounter" && s.screen.enc.pending !== null) s = act(s, (legalActions(game, s).find((l) => l.action.t === "chooseCard") ?? legalActions(game, s)[0]!).key, game).state;
   const [was, is] = [has(f), has({ ...f, s })], less = (a: readonly number[], b: readonly number[]) => a.map((x, i) => x - b[i]!);
   // The card itself has left the hand.
-  return { Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
+  return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
 }
 
 const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+) cards?/, chills: /Give (?:a thing|a loose thing|every loose thing|all loose things) (\d+) Chills?/ } as const;
@@ -85,16 +86,15 @@ const FIGHTS: readonly (readonly [string, Parameters<typeof room>[2]])[] = [
   ["a bare room", {}],
   ["one thing alone, with Foam Finger", { alone: true, trophies: ["foam_finger"] }],
   ["a fight where every count finds something", { rich: true }],
-  ["the same with Foam Finger and The Bullhorn", { rich: true, trophies: ["foam_finger", "bullhorn"] }],
-  ["the same with Second Camera and Everything Must Go", { rich: true, trophies: ["second_camera", "must_go"] }],
-  ["the same with Double or Nothing", { rich: true, trophies: ["double"] }],
+  ["the same with every trophy that adds to a card", { rich: true, trophies: ["foam_finger", "bullhorn", "second_camera", "must_go", "double"] }],
 ];
 
 describe("a card of the hand gives what its words say", () => {
   it.each(FIGHTS)("in %s", (_name, fight) => {
     const apart: string[] = [], held = new Set<KindKey>();
     for (const [k, tier] of FACES)
-      for (const on of fight.alone === true ? [0] : [0, 1]) {
+      // The second has Chills on it. A card that aims at nobody is held over one of them.
+      for (const on of fight.alone === true ? [0] : KINDS[k].aimed ? [0, 1] : [1]) {
         const f = room(k, tier, fight), text = says(f, on), got = gives(f, on);
         if (got === null) continue;
         const loud = Number(/Loud (\d+)[^.]*\.(?: Used up\.)?$/.exec(text)?.[1] ?? 0);
@@ -113,6 +113,38 @@ describe("a card of the hand gives what its words say", () => {
       }
     expect(apart).toEqual([]);
     expect(held.size).toBeGreaterThan(KIND_KEYS.length / 2);
+  });
+});
+
+describe("every card of the game", () => {
+  // BRIEF 5.77, 2026-12-22. The two that are their noise, or double it, may be louder.
+  it("does more on its better face, and is louder there only where its noise is what it does", () => {
+    const does = ({ loud, ops }: { readonly loud: number; readonly ops: readonly unknown[] }): string => JSON.stringify([loud, ops]);
+    expect(KIND_KEYS.filter((k) => does(KINDS[k].base) === does(KINDS[k].upgraded))).toEqual([]);
+    expect(KIND_KEYS.filter((k) => KINDS[k].upgraded.loud !== KINDS[k].base.loud)).toEqual(["lights_out", "mic_drop"]);
+  });
+
+  // 2026-12-24.
+  it("belongs to a way of building a deck that has common cards of its own", () => {
+    const common = (way: string): number => KIND_KEYS.filter((k) => KINDS[k].group === way && KINDS[k].rarity === "common" && !game.content.notOffered!.includes(kindId(k))).length;
+    expect([...ROUTES, "marks", "dare"].filter((way) => common(way) < 3)).toEqual([]);
+  });
+
+  // The plan's seventeenth promise.
+  it("does something where what it counts is not there, and spends what it turns into another thing (promise 17)", () => {
+    const role = (k: KindKey): unknown => (KINDS[k] as { readonly role?: string }).role;
+    // More than its noise, or it is refused.
+    const idle = KIND_KEYS.filter((k) => role(k) === "reader").filter((k) => {
+      const got = gives(room(k, 0, {}), 0);
+      return got !== null && !got.marked && got.Block + got.Hype + got.bars + got.cards + got.fright[0]! + got.fright[1]! <= 2 * got.noise;
+    });
+    expect(idle).toEqual([]);
+    const keeps = KIND_KEYS.filter((k) => role(k) === "converter").filter((k) => {
+      const f = room(k, 0, { rich: true }), got = gives(f, 0)!;
+      // What it does later in the turn or the fight, or finds nothing for here.
+      return !/This (turn|fight), |\(0 now\)/.test(says(f, null)) && Math.min(got.Block, got.Hype, got.bars, got.cards, ...got.chills, ...got.fright) >= 0;
+    });
+    expect(keeps).toEqual([]);
   });
 });
 
@@ -153,8 +185,10 @@ describe("a card that is used up is never spent for nothing", () => {
   it("in an empty cage, with no Hype, no bars and nothing used up, it does something or is refused with the reason", () => {
     const idle: string[] = [], refused = new Set<KindKey>();
     for (const [k, tier] of FACES) {
-      const f = room(k, tier, {}), { screen, legal } = observe(game, f.s), words = says(f, null);
-      if (screen.view !== "encounter" || !words.includes("Used up. ")) continue;
+      const f = room(k, tier, {}), words = says(f, null);
+      if (!words.includes("Used up. ")) continue;
+      const { screen, legal } = observe(game, f.s);
+      if (screen.view !== "encounter") throw new Error("no fight");
       const { why } = screen.hand.find((c) => c.uid === f.hand[0])!, plays = legal.filter((l) => l.action.t === "play" && l.action.card === f.hand[0]);
       if (why !== null) refused.add(k);
       if ((why === null) !== plays.length > 0 || why === "") idle.push(`${k} ${tier}: ${plays.length} ways, "${why}"`);

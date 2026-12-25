@@ -1,46 +1,79 @@
 // The trophies: each does something, and which of them are laid out (KEPT.md, bugs 47 and 48, rulings 15, 27 and 62).
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameState, Json } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, legalActions, newRun, seed, step } from "../../../packages/core/src/index.ts";
+import type { ActionKey, CaseDef, GameState, Json, RelicId, RewardRoll } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, legalActions, newRun, relicPool, rngKeys, seed, step } from "../../../packages/core/src/index.ts";
+import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, rand } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
-import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
+import { LOCKER_SURE, LOCKER_TEN } from "../content/relics.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
-import { cageIn } from "./helpers/cage-fixture.ts";
+import { act, cageIn, edit, putIn } from "./helpers/cage-fixture.ts";
 
-/** What a fight comes to, or the pay after it. */
-function comesTo(s: GameState): string {
+/** What a fight comes to, or the pay after it. Hype alone is nothing to a deck without a card for it. */
+function comesTo(s: GameState, withHype: boolean): string {
   if (s.screen.screen !== "encounter") return JSON.stringify([s.run.hp, s.run.gold, s.screen.screen === "reward" ? s.screen.queue.map((c) => c.options.length) : s.screen.screen]);
   const { enc } = s.screen, { bars, hype, inCage, panic } = cageIn(s, game);
-  return JSON.stringify([s.run.hp, enc.player.block, bars, hype, inCage, panic, enc.piles.hand.length, enc.enemies.map((e) => e.hp)]);
+  return JSON.stringify([s.run.hp, enc.player.block, bars, withHype ? hype : 0, inCage, panic, enc.piles.hand.length, enc.enemies.map((e) => e.hp)]);
 }
 const stepped = (s: GameState, key: ActionKey): GameState | null => {
   const l = s.screen.screen === "encounter" ? legalAction(game, s, key) : null, r = l === null ? null : step(game, s, l.action, { events: false });
   return r?.ok === true ? r.state : null;
 };
+/** The trophies that change nothing: the same presses come to the same with each and without it, in as many fights as it takes. */
+function idle(trophies: readonly TrophyKey[], rooms: readonly CaseDef[], deckOf: (r: Rand) => readonly KindKey[], withHype = true): readonly TrophyKey[] {
+  const r = rand(5), left = new Set(trophies);
+  for (let n = 1; n <= 60 && left.size > 0; n++) {
+    const c = rooms[r.below(rooms.length)]!, deck = deckOf(r).map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
+    const from = (held: readonly TrophyKey[]): GameState => encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50, act: c.act }, n);
+    const presses: ActionKey[] = [], bare = from([]), came = [comesTo(bare, withHype)];
+    for (let s = bare; presses.length < 40 && s.screen.screen === "encounter"; ) {
+      presses.push(greedyPolicy(r, legalActions(game, s), s, game).key);
+      s = stepped(s, presses.at(-1)!)!;
+      came.push(comesTo(s, withHype));
+    }
+    for (const k of left) {
+      let s: GameState | null = from([k]);
+      if (comesTo(s, withHype) !== came[0] || presses.some((key, i) => (s = s === null ? null : stepped(s, key)) === null || comesTo(s, withHype) !== came[i + 1])) left.delete(k);
+    }
+  }
+  return [...left];
+}
 
 describe("a trophy", () => {
+  const rooms = Object.values(game.content.cases);
+
   it("changes what the same presses come to in some fight, whichever it is", () => {
     // Studio Audience asks for a cell of an earlier fight, and Reading Glasses are for the page he reads at a Rest (stops.test.ts).
-    const r = rand(5), idle = new Set<TrophyKey>(TROPHY_KEYS.filter((k) => k !== "studio_audience" && k !== "reading_glasses")), rooms = Object.values(game.content.cases);
-    for (let n = 1; n <= 60 && idle.size > 0; n++) {
-      const c = rooms[r.below(rooms.length)]!, deck = Array.from({ length: 14 }, () => ({ card: kindId(KIND_KEYS[r.below(KIND_KEYS.length)]!), upgraded: false, tier: r.below(2) }));
-      const from = (held: readonly TrophyKey[]): GameState => encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50, act: c.act }, n);
-      const presses: ActionKey[] = [], bare = from([]), came = [comesTo(bare)];
-      for (let s = bare; presses.length < 40 && s.screen.screen === "encounter"; ) {
-        presses.push(greedyPolicy(r, legalActions(game, s), s, game).key);
-        s = stepped(s, presses.at(-1)!)!;
-        came.push(comesTo(s));
-      }
-      for (const k of idle) {
-        let s: GameState | null = from([k]);
-        if (comesTo(s) !== came[0] || presses.some((key, i) => (s = s === null ? null : stepped(s, key)) === null || comesTo(s) !== came[i + 1])) idle.delete(k);
-      }
-    }
-    expect([...idle]).toEqual([]);
+    const all = TROPHY_KEYS.filter((k) => k !== "studio_audience" && k !== "reading_glasses");
+    expect(idle(all, rooms, (r) => Array.from({ length: 14 }, () => KIND_KEYS[r.below(KIND_KEYS.length)]!))).toEqual([]);
+  });
+
+  // 2026-12-23: a player found that Icicles, of the three he was offered, "does nothing at all with starting cards".
+  it("that may lie in the run's first lockers does something for the deck he starts with", () => {
+    expect(idle(LOCKER_TEN, rooms.filter((c) => c.act === 1 && c.tier === "normal"), () => STARTER, false)).toEqual([]);
+  });
+
+  // 2026-12-13, LN340: the first lockers held the same three in every run. 2026-12-22: one time in six none was for the deck he has.
+  it("is his to choose in the first lockers, behind the first fight, other ones from run to run", () => {
+    const [sure, may] = [LOCKER_SURE.map(trophyId), LOCKER_TEN.map(trophyId)] as readonly (readonly RelicId[])[];
+    const offers = [1, 2, 3, 4].map((n) => {
+      let s = act(edit(newRun(game, { seed: seed(n), difficulty: "regular" }), (es, c) => {
+        for (const e of es.enc.enemies) putIn(es, c, e.uid);
+        es.enc.waves.splice(0);
+        c.bars = 200;
+      }, game), "endTurn:press", game).state;
+      while (s.screen.screen === "reward" && !("opening" in s.screen.queue[0]!)) s = act(s, legalActions(game, s)[0]!.key, game).state;
+      const now = s.screen.screen === "reward" ? s.screen.queue[0]! : null;
+      if (now?.choice !== "prizeRelic") throw new Error("the first lockers are not laid out");
+      return now.options;
+    });
+    for (const o of offers) expect([o.length > 1, o.some((r) => sure!.includes(r)), o.every((r) => may!.includes(r))]).toEqual([true, true, true]);
+    expect(new Set(offers.map((o) => [...o].sort().join())).size).toBeGreaterThan(1);
   });
 
   it("Studio Audience starts a fight with more, the fuller the run's fullest cell", () => {
@@ -56,5 +89,42 @@ describe("a trophy", () => {
     });
     expect([start[1]!.hype, start[1]!.block]).toEqual([3 * start[0]!.hype, 3 * start[0]!.block]);
     expect(start[0]!.hype).toBeGreaterThan(0);
+  });
+});
+
+// 2026-12-22: a trophy he had left was laid out again and again.
+describe("a trophy offered and left", () => {
+  /** Every choice of a run that leaves them all: so many Hard fights' and two bosses', in order; and the run after. */
+  function leavesAll(n: number, hard: number): { readonly offers: readonly (readonly RelicId[])[]; readonly state: GameState } {
+    const key = (id: string) => rngKeys.relic(id as Parameters<typeof rngKeys.relic>[0]);
+    const later: RewardRoll[] = [
+      ...Array.from({ length: hard }, (_, i): RewardRoll => ({ choice: "eliteRelic", key: key(`hard-${i}`) })),
+      { choice: "bossRelic", key: rngKeys.bossRelics(1) },
+      { choice: "bossRelic", key: rngKeys.bossRelics(2) },
+      { choice: "card", key: key("end"), tier: "normal" },
+    ];
+    let state: GameState = { ...cloneState(newRun(game, { seed: seed(n), difficulty: "hard" })), screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [] }], later, followUps: [], bossClosed: false } };
+    for (const offers: (readonly RelicId[])[] = []; ; ) {
+      const r = step(game, state, { t: "leaveRelic" });
+      if (!r.ok || r.state.screen.screen !== "reward") throw new Error("the rewards ended early");
+      state = r.state;
+      const open = r.state.screen.queue[0]!;
+      if (open.choice !== "eliteRelic" && open.choice !== "bossRelic") return { offers, state };
+      offers.push(open.options);
+    }
+  }
+
+  it("is offered no more while there are others, and each choice is whole", () => {
+    for (const n of [1, 2]) {
+      const { offers } = leavesAll(n, 12);
+      expect(offers.map((o) => o.length), `seed ${n}`).toEqual([...Array<number>(12).fill(2), 3, 3]);
+      expect(new Set(offers.flat()).size, `seed ${n}`).toBe(offers.flat().length);
+    }
+  });
+
+  it("comes again once every other has been left, so a choice is never short, but for one that is an SCP", () => {
+    const { offers, state } = leavesAll(1, 40), hard = offers.slice(0, 40);
+    expect(hard.filter((o) => o.length !== 2)).toEqual([]);
+    expect(new Set(hard.flat().filter((r) => game.content.relics[r]!.is === undefined))).toEqual(new Set(relicPool(game, state.run, ["common", "uncommon", "rare"])));
   });
 });

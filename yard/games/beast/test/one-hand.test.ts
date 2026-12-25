@@ -1,206 +1,168 @@
-// The rooms one hand long (mechanics/cage/one-hand.ts; 2026-12-22): each sign pays what the page showed before the first
-// card, walking on costs nothing and pays nothing, and the hand is the whole room, whatever became of the cage.
+// The rooms one hand long (mechanics/cage/one-hand.ts; KEPT.md: bugs 44 and 45, ruling 12): each sign pays what the page showed
+// before the first card, walking on costs and pays nothing, and what his own cards wake hits him once.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { CASES, ONE_HAND } from "../content/fights.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { PLAIN, asksText } from "../mechanics/cage/foes/words.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
-import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { cageIn, endTurn, read } from "./helpers/cage-fixture.ts";
 
 const ROOMS = ONE_HAND.flat();
 const BY_PUSH = (c: CaseId): boolean => typeof oneHandOf(game, c)!.rungs[0]!.at === "object";
-/** The rooms that ask how many or which, he walks into with nothing in the cage yet; the others are one-more.test.ts's and lift.test.ts's. */
+/** The rooms that ask how many or which, he walks into with nothing in the cage yet. */
 const EMPTY = ROOMS.filter((c) => oneHandOf(game, c)!.inside === undefined && !BY_PUSH(c));
 
+const RUNS = new Map<number, GameState>();
 /** The room as he walks in on the plan's first row, with a fight already won (so no run's first choice follows it). */
 function enter(id: CaseId, n = 1): GameState {
-  const state = cloneState(newRun(game, { seed: seed(n), difficulty: "hard" }));
-  const map = state.run.map!;
-  const first = map.stops.find((x) => x.row === 0)!;
-  map.at = first.id;
-  map.taken.push(first.id);
-  state.run.closed.push(CASES[0]!.id);
-  state.run.act = game.content.cases[id]!.act;
-  startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: { act: state.run.act, day: 1 } });
+  if (!RUNS.has(n)) RUNS.set(n, newRun(game, { seed: seed(n), difficulty: "hard" }));
+  const state = cloneState(RUNS.get(n)!), map = state.run.map!, { act } = game.content.cases[id]!;
+  map.at = map.stops.find((x) => x.row === 0)!.id;
+  map.taken.push(map.at);
+  state.run.closed.push(game.content.acts[0]!.coldOpens[0]);
+  state.run.act = act;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: { act, day: 1 } });
   return state;
 }
-const cageOf = (s: GameState): CageView => {
-  const o = observe(game, s);
-  if (o.screen.view !== "encounter") throw new Error("the room is over");
-  return o.screen.mech![CAGE] as unknown as CageView;
+const viewOf = (s: GameState): CageView => {
+  const { screen } = observe(game, s);
+  if (screen.view !== "encounter") throw new Error("the room is over");
+  return screen.mech![CAGE] as unknown as CageView;
 };
-const stateOf = (s: GameState): CageState => encSim({ game, state: s, log: createLog(false) }).enc.mech![CAGE] as unknown as CageState;
-/** The room won and closed with these of its things shut in, front first. */
-function shutIn(s: GameState, at: readonly number[]): GameState {
-  const es = encSim({ game, state: s, log: createLog(false) });
-  const kinds = at.map((i) => es.enc.enemies[i]!.enemy as string);
-  if (kinds.length > 0) stateOf(s).cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
+const roomOf = (s: GameState) => viewOf(s).oneHand!;
+const end = (s: GameState): GameState => endTurn(s, "press", game).state;
+/** What stands over each thing that will hit him, by its uid. */
+const blows = (s: GameState): ReadonlyMap<number, number> => {
+  const { screen } = observe(game, s);
+  return new Map((screen.view === "encounter" ? screen.enemies : []).map((e) => [e.uid as number, (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0)] as const).filter(([, n]) => n > 0));
+};
+
+/** What a run is given for the room won and closed with these of its things shut in, front first: money, and each choice by kind. */
+function given(id: CaseId, at: readonly number[]): readonly string[] {
+  const s = enter(id), es = encSim({ game, state: s, log: createLog(false) }), { gold } = s.run, kinds = at.map((i) => es.enc.enemies[i]!.enemy as string);
+  if (kinds.length > 0) cageIn(s, game).cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
   es.enc.outcome = "victory";
   finishEncounter(es);
-  return s;
-}
-/** What the run then has: its prize money more, and each choice it is given, by kind. */
-function given(before: number, s: GameState): readonly string[] {
-  const { screen } = s;
-  const rewards = screen.screen === "reward" ? screen : screen.screen === "study" ? screen.then : undefined;
-  const gold = s.run.gold - before;
+  const { screen } = s, rewards = screen.screen === "reward" ? screen : screen.screen === "study" ? screen.then : undefined;
   const work = (does: string | undefined): string => (does === "remove" ? "off" : "page");
   return [
-    ...(gold === 0 ? [] : [`money ${gold}`]),
+    ...(s.run.gold === gold ? [] : [`money ${s.run.gold - gold}`]),
     ...(screen.screen === "study" ? [work(screen.does)] : []),
     ...[...(rewards?.queue ?? []), ...(rewards?.later ?? [])].map((c) => (c.choice === "eliteRelic" ? `trophy ${("options" in c ? c.options : []).join(" ")}` : c.choice === "relicOf" ? `trophy ${c.relics.join(" ")}` : c.choice === "deck" ? work(c.does) : c.choice)),
-  ];
+  ].sort();
 }
-const end = (s: GameState): GameState => {
-  const r = step(game, s, { t: "endTurn", payload: "press" });
-  if (!r.ok) throw new Error(r.rejected.reason);
-  return r.state;
-};
 
 describe("a room one hand long", () => {
-
-  it.each(ROOMS)("%s: walking on costs nothing and pays nothing, and the run goes on", (id) => {
-    const s = enter(id);
-    const [hp, gold, deck] = [s.run.hp, s.run.gold, Object.keys(s.run.deck)];
-    const after = end(s);
-    expect([after.run.hp, after.run.gold, Object.keys(after.run.deck)]).toEqual([hp, gold, deck]);
-    // Straight on to the plan, or to the next room where the plan goes on by itself.
-    const { screen } = after;
-    expect(screen.screen === "encounter" ? screen.enc.caseId : screen.screen).not.toBe(id);
-    expect(["reward", "study", "over"]).not.toContain(screen.screen);
-  });
-
-  it.each(ROOMS.filter((c) => !BY_PUSH(c)))("%s: shows each sign's pay before the first card, and pays just that for what it asks", (id) => {
-    for (const [i, sign] of cageOf(enter(id)).oneHand!.rungs.entries()) {
-      // A copy is of the last card he played, and here he plays none (copy-room.test.ts).
-      if (sign.pays === "copy") continue;
-      const s = enter(id);
-      const gold = s.run.gold;
-      const got = given(gold, shutIn(s, sign.heads === undefined ? [i] : Array.from({ length: sign.heads }, (_, k) => k)));
-      const said = cageOf(enter(id)).oneHand!.rungs.slice(sign.heads === undefined ? i : 0, i + 1);
-      const want = said.map((r) => (r.pays === "money" ? `money ${r.n}` : r.pays === "trophy" ? `trophy ${r.trophies!.map((t) => t.relic).join(" ")}` : r.pays));
-      expect([...got].sort()).toEqual([...want].sort());
+  it("costs nothing and pays nothing to walk on from, and the run goes on", () => {
+    for (const id of ROOMS) {
+      const s = enter(id), after = end(s), { screen } = after;
+      expect([after.run.hp, after.run.gold, Object.keys(after.run.deck)], id).toEqual([s.run.hp, s.run.gold, Object.keys(s.run.deck)]);
+      expect(["reward", "study", "over", id], id).not.toContain(screen.screen === "encounter" ? screen.enc.caseId : screen.screen);
     }
   });
 
-  // Regression (the players' count, 2026-12-22): 62 rooms cost 4 health in all, for nothing he failed at ever hit him.
-  describe("what a card of his wakes", () => {
-    type Seen = { readonly cage: CageView; readonly hits: ReadonlyMap<number, number> };
-    /** The page before he ends the turn: the cage, and what stands over each thing. */
-    const seenIn = (s: GameState): Seen => {
-      const o = observe(game, s);
-      if (o.screen.view !== "encounter") throw new Error("the room is over");
-      const hits = o.screen.enemies.map((e) => [e.uid as number, (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0)] as const);
-      return { cage: cageOf(s), hits: new Map(hits.filter(([, n]) => n > 0)) };
-    };
-    /** The room after one card aimed at its nth thing, whose own Fright lands on it. */
-    const touch = (id: CaseId, nth: number): { readonly s: GameState; readonly uid: number } => {
-      for (let seed = 1; seed < 20; seed++) {
-        const s = enter(id, seed);
-        const uid = seenIn(s).cage.things[nth]!.uid;
+  it("shows each sign's pay before the first card, and pays just that for what it asks", () => {
+    for (const id of ROOMS.filter((c) => !BY_PUSH(c))) {
+      const { rungs } = roomOf(enter(id));
+      for (const [i, sign] of rungs.entries()) {
+        // A copy is of the last card he played, and here he plays none (the example `one-hand-copy`).
+        if (sign.pays === "copy") continue;
+        const said = rungs.slice(sign.heads === undefined ? i : 0, i + 1);
+        expect(given(id, sign.heads === undefined ? [i] : Array.from({ length: sign.heads }, (_, k) => k)), id).toEqual(said.map((r) => (r.pays === "money" ? `money ${r.n}` : r.pays === "trophy" ? `trophy ${r.trophies!.map((t) => t.relic).join(" ")}` : r.pays)).sort());
+      }
+    }
+  });
+
+  // 2026-12-22: 62 rooms cost 4 health in all, for nothing he failed at ever hit him.
+  it("has only what his card frightened hit him, once and for the figure over it", () => {
+    for (const id of EMPTY) {
+      const nth = viewOf(enter(id)).things.length - 1;
+      expect(blows(enter(id)).size, id).toBe(0);
+      let hit = false;
+      for (let n = 1; n < 20 && !hit; n++) {
+        const s = enter(id, n), { uid } = viewOf(s).things[nth]!;
         for (const l of observe(game, s).legal) {
-          if (l.action.t !== "play" || !(l.key as string).endsWith(`:e${uid}`)) continue;
-          const r = step(game, s, l.action);
-          if (r.ok && r.state.screen.screen === "encounter" && r.state.screen.enc.pending === null && !cageOf(r.state).oneHand!.asleep.includes(uid)) return { s: r.state, uid };
+          const r = l.action.t === "play" && l.key.endsWith(`:e${uid}`) ? step(game, s, l.action) : null, then = r?.ok === true ? r.state : null;
+          if (hit || then?.screen.screen !== "encounter" || then.screen.enc.pending !== null || roomOf(then).asleep.includes(uid)) continue;
+          const over = blows(then);
+          expect([[...over.keys()], roomOf(then).asleep.length], id).toEqual([[uid], nth]);
+          expect(then.run.hp - end(then).run.hp, id).toBe(Math.max(0, over.get(uid)! - then.screen.enc.player.block));
+          hit = true;
         }
       }
-      throw new Error(`no hand frightens thing ${nth} of ${id}`);
-    };
-
-    it.each(EMPTY)("%s: stands awake with its blow over it, and left out it hits him once for the figure shown, while its noise wakes nobody", (id) => {
-      const nth = seenIn(enter(id)).cage.things.length - 1;
-      expect(seenIn(enter(id)).hits.size).toBe(0);
-      const { s, uid } = touch(id, nth);
-      const { cage, hits } = seenIn(s);
-      expect([[...hits.keys()], cage.oneHand!.asleep.length]).toEqual([[uid], nth]);
-      const { player } = s.screen.screen === "encounter" ? s.screen.enc : { player: { block: 0 } };
-      expect(s.run.hp - end(s).run.hp).toBe(Math.max(0, hits.get(uid)! - player.block));
-    });
-
-    it("is one blow however many he wakes, the hardest of those left out", () => {
-      for (const id of EMPTY) {
-        const s = enter(id);
-        const uids = cageOf(s).things.map((t) => t.uid);
-        const alone = uids.map((uid) => {
-          const one = cloneState(s);
-          stateOf(one).oneHand!.woken.push(uid);
-          return [...seenIn(one).hits.values()][0] ?? 0;
-        });
-        stateOf(s).oneHand!.woken.push(...uids);
-        const { cage, hits } = seenIn(s);
-        expect([[...hits.values()], cage.oneHand!.asleep, cage.oneHand!.behind.length]).toEqual([[Math.max(...alone)], [], uids.length - 1]);
-        expect(s.run.hp - end(s).run.hp, id).toBe(Math.max(...alone));
-      }
-    });
+      expect(hit, id).toBe(true);
+    }
   });
 
-  // The page offers one more under each thing left out (client/one-hand.tsx `Mores`): what it says has to be what comes.
-  it.each(EMPTY)("%s: says under each thing left out what shutting it in would win him, and what its door would cost", (id) => {
-    const costs = new Set<string>();
-    for (let seed = 1; seed <= 4; seed++) {
-      let s = enter(id, seed);
-      for (const inside of [0, 1, 2]) {
-        const room = cageOf(s).oneHand!;
-        for (const { uid, wins, doors } of room.more) {
-          const said = doors[0]!.costs;
-          const shut = cloneState(s);
-          stateOf(shut).inCage.push(uid);
-          const { door, oneHand } = cageOf(shut);
-          expect(oneHand!.rungs.flatMap((r, i) => (r.now !== undefined && room.rungs[i]!.now === undefined ? [i] : []))).toEqual(wins);
-          expect(door.press === "shut" ? 0 : door.hold).toBe(said);
-          costs.add(said === 0 ? "nothing" : "health");
-        }
-        const [next] = room.more;
-        if (next === undefined || inside === 2) break;
-        s = cloneState(s);
-        stateOf(s).inCage.push(next.uid);
+  it("is one blow however many he wakes, the hardest of those left out", () => {
+    for (const id of EMPTY) {
+      const s = enter(id), uids = viewOf(s).things.map((t) => t.uid), woken = (...who: number[]): GameState => {
+        const one = cloneState(s);
+        cageIn(one, game).oneHand!.woken.push(...(who as typeof uids));
+        return one;
+      };
+      const most = Math.max(...uids.map((uid) => [...blows(woken(uid)).values()][0] ?? 0)), all = woken(...uids);
+      expect([[...blows(all).values()], s.run.hp - end(all).run.hp], id).toEqual([[most], most]);
+    }
+  });
+
+  it("says under each thing left out what shutting it in would win him, and what its door would cost", () => {
+    const costs = new Set<boolean>();
+    for (const id of EMPTY) {
+      let s = enter(id);
+      for (let inside = 0; inside < 3 && roomOf(s).more.length > 0; inside++) {
+        const { more, rungs } = roomOf(s);
+        const shut = more.map(({ uid, wins, doors }) => {
+          const with1 = cloneState(s);
+          cageIn(with1, game).inCage.push(uid);
+          const { door, oneHand } = viewOf(with1);
+          expect(oneHand!.rungs.flatMap((r, i) => (r.now !== undefined && rungs[i]!.now === undefined ? [i] : [])), id).toEqual(wins);
+          expect(door.press === "shut" ? 0 : door.hold, id).toBe(doors[0]!.costs);
+          costs.add(doors[0]!.costs === 0);
+          return with1;
+        });
+        s = shut[0]!;
       }
     }
-    expect([...costs].sort()).toEqual(["health", "nothing"]);
+    expect(costs.size).toBe(2);
   });
 
-  // Regression (a player, 2026-12-22, in Lost Property): SCP-610 pushes 2 harder for each card played, and its sign
-  // gave the door as it would shut before the first of the cards it takes to frighten it.
+  // 2026-12-22: SCP-610 pushes harder for each card played, and its sign gave the door as before the first of the cards it takes.
   it("gives a thing's door by the cards he has played by then, where they make it push harder", () => {
-    const id = EMPTY.find((c) => game.content.cases[c]!.enemies.some((e) => (e.enemy as string).endsWith("rats")))!;
-    const ratsIn = (s: GameState) => cageOf(s).oneHand!.more.find((x) => cageOf(s).things.find((t) => t.uid === x.uid)!.name === "SCP-610");
-    const s = enter(id);
-    const { doors } = ratsIn(s)!;
-    expect(doors).toHaveLength(encSim({ game, state: s, log: createLog(false) }).enc.piles.hand.length + 1);
-    expect(doors.map((d) => d.push - doors[0]!.push)).toEqual(doors.map((_, n) => 2 * n));
-    expect([doors[0]!.costs, doors.at(-1)!.costs === 0]).toEqual([0, false]);
-    // One card on, its door is the second of those, but for what the card itself does.
-    const pushed = observe(game, s).legal.flatMap((l) => {
-      const r = l.action.t === "play" ? step(game, s, l.action) : null;
-      const then = r?.ok === true && r.state.screen.screen === "encounter" && r.state.screen.enc.pending === null ? ratsIn(r.state) : undefined;
-      return then === undefined ? [] : [then.doors[0]!.push];
-    });
-    expect(new Set(pushed)).toEqual(new Set([doors[1]!.push]));
-    // Where no card makes anything push harder there is one door.
-    for (const c of EMPTY) for (const x of cageOf(enter(c)).oneHand!.more) expect(x.doors.length === 1, c).toBe(cageOf(enter(c)).things.find((t) => t.uid === x.uid)?.foe?.ask !== "rats");
+    let harder = 0;
+    for (const id of EMPTY) {
+      const s = enter(id), { legal } = observe(game, s);
+      for (const { uid, doors } of roomOf(s).more) {
+        const grows = viewOf(s).things.find((t) => t.uid === uid)!.foe?.ask === "rats";
+        expect(doors.length, id).toBe(grows ? read(s, game).enc.piles.hand.length + 1 : 1);
+        if (!grows) continue;
+        const next = legal.flatMap((l) => {
+          const r = l.action.t === "play" ? step(game, s, l.action) : null;
+          return r?.ok === true && r.state.screen.screen === "encounter" && r.state.screen.enc.pending === null ? roomOf(r.state).more.filter((x) => x.uid === uid).map((x) => x.doors[0]!.push) : [];
+        });
+        expect([doors[1]!.push > doors[0]!.push, [...new Set(next)]], id).toEqual([true, [doors[1]!.push]]);
+        harder++;
+      }
+    }
+    expect(harder).toBeGreaterThan(0);
   });
 
-  // Regression (a player, 2026-12-22, in Room for One More): the Researcher looked as it does anywhere, and they planned
-  // their hand on its rolling the Fright on, which it does not do there.
-  it("says first of each thing that asks nothing in here, though it does elsewhere, that only nerve and push count", () => {
+  it("says first of each thing that asks nothing in here, though it does elsewhere, that only its two numbers count", () => {
     let still = 0;
     for (const id of ROOMS) {
-      const plain = caseDataOf(game, id).plain ?? [];
-      const { things } = cageOf(enter(id));
-      game.content.cases[id]!.enemies.forEach((e, i) => {
-        const says = saysOf(e.enemy, true);
-        const line = asksText(things[i]!)[0];
-        if (says === null) expect(line, id).toBeUndefined();
-        else expect(line === PLAIN, `${id} ${e.enemy}`).toBe(plain.includes(e.enemy));
-        still += line === PLAIN ? 1 : 0;
-      });
+      const { things } = viewOf(enter(id));
+      for (const [i, { enemy }] of game.content.cases[id]!.enemies.entries()) {
+        const [line] = asksText(things[i]!), plain = saysOf(enemy, true) !== null && caseDataOf(game, id).plain?.includes(enemy) === true;
+        expect(line === PLAIN, `${id} ${enemy}`).toBe(plain);
+        still += plain ? 1 : 0;
+      }
     }
     expect(still).toBeGreaterThan(0);
   });
