@@ -128,6 +128,9 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
   );
 }
 
+/** The menu's choices, at a desk and on a phone: what one of them says stands at the side of them all (`TipWords.side`). */
+const CHOICES = "[data-region=title] nav button";
+
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
@@ -286,7 +289,7 @@ export function TitleMenu(props: TitleFacts) {
   const start = (d: Difficulty) => ({ ...begins(d), after: <InARow n={past.streaks[d].now} /> });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: CHOICES };
   };
   const both = (
     <>
@@ -337,7 +340,7 @@ export function TitleMenu(props: TitleFacts) {
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} among {...begins(toldOf(t), t.line !== undefined)} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t), t.line !== undefined)} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: CHOICES }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>
