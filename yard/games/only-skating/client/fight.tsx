@@ -498,7 +498,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
   const costs = `You are short of energy: it costs you ${h.health} health.`;
-  return { glyph: "health", says: `\u2212${h.health}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
+  return { glyph: "health", says: `\u2212${h.health + (stamp?.takes ?? 0)}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
 }
 function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMech | null, locals: boolean): Stamp | null {
   if (mech === null) return null;
@@ -515,11 +515,13 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
     const ban = m.bans.find((b) => b.kind === kind);
-    const net = mech.line.brings[String(h.uid)]?.netted;
+    // What all of it hits her for, however many tricks it is (`mechanics/line/tried.ts`).
+    const net = mech.line.brings[String(h.uid)]?.netted, hit = mech.line.brings[String(h.uid)]?.now?.hits ?? 0;
     const hits: Stamp | null = bare ? null
-      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
-      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` }
-      : m.long?.left === 0 ? { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` } : null;
+      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, takes: net.costs, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
+      : hit === 0 ? null
+      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${hit}`, takes: hit, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${hit}.` }
+      : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;
     const nothing: Stamp | null = bare ? null
       // Done twice, it is only the first time that scores nothing (`brings.ts`).
       : m.hush?.next === true && (mech.line.brings[String(h.uid)]?.goes ?? 1) === 1 ? { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." }
@@ -535,7 +537,8 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
-  if (now?.again != null) return { glyph: with_.waits?.uid === (h.uid as number) ? "put_by" : "trick", says: `\u00d7${now.goes}`, line: now.again };
+  // How many tricks it is: every number on it is for all of them, so none of them is to be multiplied by this.
+  if (now?.again != null) return with_.waits?.uid === (h.uid as number) ? { glyph: "put_by", says: null, line: now.again } : { glyph: "trick", says: String(now.goes), line: now.again };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
   if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." };

@@ -2,12 +2,14 @@
 // anything, whatever the page says before a thing is done is what then comes of it (truth/says.ts), at every step. The fights
 // are truth/boards.ts's, the same again from the same number. Those that stand here found something as this was made; a new
 // card or place deals every fight anew, so what they found is planted in the tests of the rule it was about besides
-// (../../test/said.test.ts most of all). More of them, run from yard/ (YARD_TRUTH_DEAL=deal-encore: all on that board):
+// (../../test/said.test.ts most of all). More of them, run from yard/ (YARD_TRUTH_DEAL=deal-encore: all on that board;
+// YARD_TRUTH_AT="a2-hunt a3": at those places alone; YARD_TRUTH_REAL=1: with decks as a run has them; YARD_TRUTH_HOLDS="twin_tail": with that part):
 //   YARD_TRUTH_FROM=1000 YARD_TRUTH_FIGHTS=500 node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/truth.test.tsx
 
 import { describe, expect, it } from "vitest";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
-import { boardOf, goesOn, moveOf, randOf, worn } from "./truth/boards.ts";
+import type { Asked } from "./truth/boards.ts";
+import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
 import type { Told } from "./truth/says.ts";
 import { cardHolds, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
@@ -16,13 +18,15 @@ const FOUND = [6, 35, 93, 346, 1138, 2034, 3067, 5500, 31135, 32268];
 /** And on the board where whoever falls gets up once more. */
 const FOUND_ENCORE = [43035, 43053, 58024], ENCORE = "deal-encore";
 const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
+const words = (x: string | undefined): readonly string[] => (x ?? "").split(" ").filter((k) => k !== "");
+const AT = words(process.env["YARD_TRUTH_AT"]), ASKED: Asked = { board: DEAL, real: process.env["YARD_TRUTH_REAL"] !== undefined, holds: words(process.env["YARD_TRUTH_HOLDS"]) };
 /** Fights with a space between: each step in them where something is not so is printed as it went, or with `<fight>:<step>:<key>` that one (the start of a key: every one that begins so). */
 const SHOW = (process.env["YARD_TRUTH_SHOW"] ?? "").split(" ").filter((x) => x !== "").map((x) => /^(\d+)(?::(\d+)(?::(.+))?)?$/.exec(x)!);
 
 type Found = Told & { readonly n: number; readonly at: string };
 
-function fightHolds(n: number, board: string | null): readonly Found[] {
-  const r = randOf(n + 1), found: Found[] = [], b = boardOf(n, r, board), { g } = b;
+function fightHolds(n: number, asked: Asked): readonly Found[] {
+  const r = randOf(n + 1), found: Found[] = [], b = boardOf(n, r, asked), { g } = b;
   let s = r.odds(0.4) ? worn(g, b.state, 0.15 + r.n() * 0.85) : b.state, turns = 0, plays = 0, fights = 1;
   const long = r.odds(0.12) ? 30 : 12;
   for (let i = 0; i < 400; i++) {
@@ -61,10 +65,10 @@ describe("what the page says before", () => {
   it("is what then comes, in every fight", () => {
     const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();
-    const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i);
-    const fights = some.length > 0 ? some.map((n) => [n, DEAL] as const) : [...FOUND.map((n) => [n, null] as const), ...FOUND_ENCORE.map((n) => [n, ENCORE] as const)];
-    for (const [n, board] of fights) {
-      const from = Date.now(), f = fightHolds(n, board);
+    const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i).filter((n) => isAt(n, AT));
+    const fights = some.length > 0 ? some.map((n) => [n, ASKED] as const) : [...FOUND.map((n) => [n, {}] as const), ...FOUND_ENCORE.map((n) => [n, { board: ENCORE }] as const)];
+    for (const [n, asked] of fights) {
+      const from = Date.now(), f = fightHolds(n, asked);
       took.push(`${n} ${((Date.now() - from) / 1000).toFixed(1)}`);
       if (f.length > 0) bad.add(n);
       all.push(...f);
