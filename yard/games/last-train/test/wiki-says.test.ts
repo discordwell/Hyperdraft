@@ -254,7 +254,7 @@ describe("what a person wrote of the foes", () => {
     expect(step("fire")).toMatch(/^For 3 energy/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
-    expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
+    expect([rules("energy").includes("get 3 each turn"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
     expect(["energy", "start-of-turn", "wide-open"].map((w) => /\b3\b/.test(plain(w)))).toEqual([true, true, true]);
     expect(card("handful_of_coal").tiers[0].cost).toBe("0");
     expect([card("headbutt").starts, card("brace").starts]).toEqual([5, 5]);
