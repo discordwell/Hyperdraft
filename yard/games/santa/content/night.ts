@@ -69,9 +69,9 @@ export type Fight = {
   readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
   /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
-  /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
+  /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
   readonly last?: Last; readonly also?: Also;
-  readonly back?: readonly string[];
+  readonly back?: readonly string[]; readonly called?: number;
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that

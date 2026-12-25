@@ -68,11 +68,12 @@ export function tonight(game: Game, run: RunState): Last["way"] | null {
 /** Everybody who got one tonight and has not given it back yet. */
 export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
 export const light = {
-  menu: (es: EncSim): string[] => lit(es).map((id) => `light:${id}`),
-  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : "Nobody has one for you there."),
+  // One a turn: they are asleep, and somebody has to wake them.
+  menu: (es: EncSim): string[] => (now(es).called === es.enc.turn ? [] : lit(es).map((id) => `light:${id}`)),
+  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "One a turn. The next one is awake next turn." : "Nobody has one for you there."),
   name: (payload: string): string => `${DEVELOPERS.find((d) => `light:${d.id}` === payload)?.name ?? "Somebody"} gives it back`,
   /** It is given; what a present does then is limit.ts's. */
-  apply: (es: EncSim, payload: string): void => set(es, { back: [...(now(es).back ?? []), payload.slice("light:".length)] }),
+  apply: (es: EncSim, payload: string): void => set(es, { called: es.enc.turn, back: [...(now(es).back ?? []), payload.slice("light:".length)] }),
 };
 /** A present, whoever's it was, breaks every link. */
 export const opened = (es: EncSim): void => { const chain = lastIs(es, "chain"); if (chain !== null) put(es, { ...chain, links: 0 }); };
