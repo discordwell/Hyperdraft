@@ -290,7 +290,7 @@ export const FIRST: Proofs = {
   },
   "upgrade-how": {
     says: "fact",
-    shows: "Study upgrades two cards and the day is over. The Hotel Night Man at the door sells one, and the day goes on. A Lesson upgrades the card that closes it.",
+    shows: "Study upgrades two cards and the day is over. The Hotel Night Man at the door sells one, and the day goes on. A Lesson upgrades a card you pick.",
     plays: [
       {
         setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 3 }, board: [open(TAR, 8)] },
@@ -305,7 +305,7 @@ export const FIRST: Proofs = {
       const deck = [...SOLVES, ...jabs(3)];
       const taught = solve(followed(TAR, "lesson", { deck, encounters: dealt("smoke_over_tar_street", deck) }));
       expect(taught.run.lastEncounter?.result).toBe("victory");
-      expect(better(taught)).toBe(1);
+      expect([better(taught), better(take(taught, (a) => a.t === "upgrade"))]).toEqual([0, 1]);
     },
   },
   "card-none": {

@@ -215,7 +215,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
   }, [uid]);
   // Why a dead symbol gives nothing is the room's rule, not the case's steps.
   const why = props.waste !== null && (face.struck ?? []).length === 0 ? props.waste : givesWords(face);
-  const tip = useTip({ ...cardWords(face), line: `${m.betters === uid ? "The case upgrades it as it closes. " : ""}${why} Press to return it to your hand.` }, { reduced: props.reduced });
+  const tip = useTip({ ...cardWords(face), line: `${why} Press to return it to your hand.` }, { reduced: props.reduced });
   return (
     <button
       type="button"
@@ -239,11 +239,6 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...(props.yields === true ? { pointerEvents: "none" } : {}), ...({ "--cut": "var(--band)" } as object) })}
     >
       <ClipFace face={face} symbols={face.symbols} struck={props.struck} earns={props.earns} dead={face.struck} act={m.act} w={r.w} h={r.h} />
-      {m.betters === uid && (
-        <span className="plus-stamp enc-better-stamp" data-better-stamp={uid} aria-hidden="true">
-          <Sym name="upgrade" size={Math.max(11, 17 * m.layout.u)} />
-        </span>
-      )}
     </button>
   );
 }

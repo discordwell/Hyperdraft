@@ -16,6 +16,7 @@ import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartV
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
+import { leaves } from "../shared/app/air.ts";
 import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
@@ -43,6 +44,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
+import { stageReach } from "../stage/reach.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
@@ -78,8 +80,12 @@ const endedAs = (r: CaseReceipt): string => (r.way === "unpaid" ? "EMPTY-HANDED"
 /** How long the stamp takes from the fight's file to the receipt's head, in ms at Normal, and how far the paper gives under it. */
 const STAMP = { fly: 240, give: 60, down: 4 } as const;
 
-/** The stamp the fight left on its file (ui/ClosedStamp.tsx) goes to the receipt's head and lands there, on the receipt's own. */
-function StampComes(props: { readonly size: Size; readonly text: string }) {
+/**
+ * The stamp the fight left on its file (ui/ClosedStamp.tsx) goes to the receipt's head and lands there, on the receipt's own.
+ * Whoever went out of the room before it closed was seen nowhere as it healed him: his leaf counts that as the stamp lands.
+ */
+function StampComes(props: { readonly size: Size; readonly text: string; readonly heal: number }) {
+  const store = useStore();
   const at = closedAt(props.size).stamp;
   const el = useRef<HTMLDivElement>(null);
   const [down, setDown] = useState(() => paced(1) === 0);
@@ -98,13 +104,16 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
     const y = (to.top + to.height / 2 - page.top) / zoom - at.y;
     const small = (parseFloat(getComputedStyle(head).fontSize) * (Number(head.parentElement?.style.zoom) || 1)) / at.letters;
     const goes = el.current.animate([{ translate: "0 0", scale: "1", rotate: "0deg" }, { translate: `${x}px ${y}px`, scale: String(small), rotate: `${STAMP_TURN - at.turn}deg` }], { duration: paced(STAMP.fly), easing: "cubic-bezier(0.4, 0, 0.9, 0.7)", fill: "forwards" });
+    const healed = props.heal > 0 && (stageReach(store).get()?.foot("augie") ?? null) !== null ? leaves("heart", props.heal) : null;
     const lands = () => {
       head.style.visibility = "";
       setDown(true);
+      healed?.();
     };
     goes.finished.then(() => {
       lands();
       sound("stamp");
+      if (healed !== null) sound("heal");
       paper.animate([{ translate: "0 0" }, { translate: `0 ${STAMP.down}px` }, { translate: "0 0" }], { duration: paced(STAMP.give) });
     }, lands);
     return () => goes.cancel();
@@ -175,15 +184,6 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
-      {/* The card it was closed with, as it is now, what changed on it marked; the stamp falls on it as the slip comes. */}
-      {r.bettered !== undefined && (
-        <div className="receipt-better" data-bettered={r.bettered.now.uid}>
-          <ScaledCard face={r.bettered.now} was={r.bettered.was} act={props.act} />
-          <span className="plus-stamp" aria-hidden="true">
-            <Sym name="upgrade" size={34} />
-          </span>
-        </div>
-      )}
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (
@@ -592,7 +592,7 @@ export function Reward(props: { readonly frame: Frame }) {
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>
-      {obs.screen.from === undefined && r !== null && !(phone && leads) && <StampComes size={props.frame.size} text={endedAs(r)} />}
+      {obs.screen.from === undefined && r !== null && !(phone && leads) && <StampComes size={props.frame.size} text={endedAs(r)} heal={r.heal} />}
     </RunScreen>
   );
 }

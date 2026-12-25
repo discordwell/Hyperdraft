@@ -3311,10 +3311,11 @@ export class Director {
     return { from: x - r.side * from, room: Math.min(Number.POSITIVE_INFINITY, ...next) - from, away: r.side === 1 ? -1 : 1 };
   }
 
-  /** Where a foe is on his way at `t` (reach.ts `Foot`). */
-  foot(uid: number, t: number): Foot | null {
-    const r = this.rigs.get(uid);
-    if (r === undefined) return null;
+  /** Where a foe is on his way at `t` (reach.ts `Foot`); Augie only once he goes out by the case's way out. */
+  foot(who: Who, t: number): Foot | null {
+    const r = this.rigs.get(who);
+    if (r === undefined || (who === "augie" && !this.gone)) return null;
+    if (who === "augie") return { off: 0, comes: false, light: Math.min(r.alpha.at(t), Math.max(0, (r.value.at(t) - r.value.final()) / (1 - r.value.final()))) };
     // The bar of one who runs stays where he stood, and goes out as he turns.
     if (r.flees !== null) return { off: 0, comes: false, light: Math.max(0, 1 - (t - r.flees) / (2 * RUNS.turns)), runs: true };
     // One who stays lying, and one he leaves standing, keeps his body and loses the light, and his bar goes out with it.

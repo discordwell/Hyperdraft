@@ -266,15 +266,15 @@ The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch
 #### 14. Ring the Bell
 Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
 
-*One blow of 18 rings the bell, and a better blow has a better prize.*
+*One blow of 18 rings the bell.*
 
-- **Says:** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34."
+- **Says:** "One blow of 18 rings the bell."
 - **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A Goon on T4 and another on T6.
 - **Asks:** one blow of 18 on Magnus, or *Ring the bell*, key or boot 7.
-- **Pays:** at 18, or by the symbols, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
+- **Pays:** 20 to 30 gold and a card, whichever way the bell is rung.
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
-- **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
-- **Cost** 8 to 16, for the size of the prize · its own pay · Built
+- **Best:** the big blow as soon as it is in the hand. **Wrong:** seven symbols while it lies there.
+- **Cost** 8 to 16 · its own pay · Built
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, a person's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
@@ -310,7 +310,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 
 *Two men with flowers have come to finish a patient, and they need the ward asleep.*
 
-- **Says:** "Every card you play puts 1 on Wake the ward." Pointed at: "Play more in a turn than there are of them, and they stand still." Beside End Turn it counts down: "2 more cards, and they stop".
+- **Says:** "Play more cards in a turn than there are of them, and they stand still." The sign at its head counts these down: "2 more cards, and they stop". Pointed at: "Every card you play puts 1 on Wake the ward." too.
 - **Who:** two visitors, 24 each, and a third on T3. On a noisy turn each stands still with 6 Block; on a quiet one, 7 each and 1 Grit.
 - **Asks:** *Wake the ward*, lips or boot 14, and every card played is 1 on it, whatever it is and wherever his symbols are marked to go first. Optional *What Frankie saw*, lens or book 3: a hot tip.
 - **Pays:** 14 to 20 gold and a card.
@@ -828,7 +828,7 @@ The last ferry out of the Cut · plate `district/cut`, the dock going away behin
 - **Says:** "From turn 2 the river hits you for what the boat weighs. Every card you exhaust is 2 less."
 - **Who:** Captain Peg Toomey at the wheel. The boat weighs 24, by END TURN and over the river. Two Bootleggers (24) sit on a crate that weighs 4 and hurt nobody till you hit them; it goes over when both are down. **Over the Side** comes back to your hand every turn (0: exhaust up to 2 cards).
 - **Asks:** *Hold her straight*, key or boot 5. *Talk the families aft*, lips or book 3: 3 less. Beating the two on the crate does not get you across.
-- **Pays:** 10 to 16 gold, and a card out of your deck for good. At 4 or less, Captain Toomey owes you one.
+- **Pays:** 10 to 16 gold, and a card out of your deck for good.
 - **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
 - **Best:** throw two of your worst every turn. **Wrong:** keep everything, and block 20 a turn.
 - **Cost** 9 played carefully, 10 blind · its own pay · Built (rule `weight`)
@@ -1412,7 +1412,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Down Number Nine | *They're Nell's men.* | Each step you fill brings one more of the deep shift out of the dark, three in all, and the cage asks 1 for each man on his feet. Each of them on his feet when it goes up is 2 more max health. The one you put down stays there. A turn in which you fill none brings one as it ends. (Built 2026-12-22, rule `cage`; a man for each step, 2026-12-25) |
 | The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (2 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it fills nothing. Keep it, and they are all the angrier: 2 Grit each, and you are Shaken. The hymn-singer, an Usher and a Lamplighter are on the car when you get on. (Built 2026-12-22, rule `hat`) |
 | The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
-| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. On Hard one card is all it wants: every other you keep costs you 8 as your turn ends, and Block takes it. (Built 2026-12-22, rule `fire`; the 8 since 2026-12-24. Since then too, on Hard, whoever comes in later only comes in, and those who came on turn 2 come on turn 3) |
+| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, and is back when the case is closed. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. It pays a card out of your deck too. On Hard one card is all it wants: every other you keep costs you 8 as your turn ends, and Block takes it. (Built 2026-12-22, rule `fire`; the 8 since 2026-12-24. Since then too, on Hard, whoever comes in later only comes in, and those who came on turn 2 come on turn 3) |
 
 **What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
 
@@ -1516,8 +1516,8 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### A Lesson
 *Somebody better than you wants to see it done properly.*
-- **Pays:** 8 to 12 gold, no new card, and the card that closes the case, by the last symbol or the last blow, is upgraded for good. **Risks:** you wait a turn for the right card. **Changes:** that card.
-- **Best:** with one card your deck lives on. **Wrong:** closing in a hurry with a Duck.
+- **Pays:** 8 to 12 gold, no new card, and one card of yours upgraded for good, the one you pick. **Risks:** none of its own. **Changes:** that card.
+- **Best:** with one card your deck lives on. **Wrong:** when the deck wants a new card more.
 
 #### A Grudge
 *He wants you, and the lead says what about you he can't stand.*
@@ -1561,7 +1561,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Sparrow Quinn | The Man on the Flagpole | Scry 8, then draw 2 | lens |
 | Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
-| Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
+| Captain Toomey | Lot Thirty-One, Dot's files | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
 | Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |

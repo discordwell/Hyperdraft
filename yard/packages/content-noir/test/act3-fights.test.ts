@@ -1016,7 +1016,6 @@ describe("Act 3's rooms", () => {
 });
 
 describe("the Reading Room", () => {
-  const size = (x: GameState): number => Object.keys(x.run.deck).length;
   const books = (x: GameState): number => (seen(x).mech!["case"] as { now: { left: { n: number } } }).now.left.n;
 
   /** The same turn with only the first `n` cards left in the hand. */
@@ -1027,7 +1026,7 @@ describe("the Reading Room", () => {
     return s;
   };
 
-  it("burns the cheapest card you kept as your turn ends, for good, or a book when you kept none; with every Lamplighter down it is out", () => {
+  it("burns the cheapest card you kept as your turn ends, or a book when you kept none; with every Lamplighter down it is out", () => {
     const s = start("the_reading_room", PUNCH);
     const kept = act(s, "endTurn:");
     expect([books(kept), seen(kept).exhausted.length]).toEqual([3, 1]);
@@ -1066,14 +1065,12 @@ describe("the Reading Room", () => {
     expect(s.run.hp - act(s, "endTurn:").run.hp).toBe(incoming.lost);
   });
 
-  it("pays ten for every book left, and the burned card is out of the deck", () => {
+  it("pays ten for every book left", () => {
     let s = start("the_reading_room", PUNCH);
-    const before = size(s);
     s = act(s, "endTurn:");
     for (let t = 0; t < 30 && s.screen.screen === "encounter"; t++) s = pitch(s, Math.min(3, seen(s).spendLimit));
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(40);
-    expect(size(s)).toBeLessThan(before);
   });
 
   it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
