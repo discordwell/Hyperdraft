@@ -44,7 +44,7 @@ import { signMeans } from "./spot-sign.tsx";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
-import { INK_EDGE, clamp01, figure, slam, useSince } from "./sum.tsx";
+import { INK_EDGE, clamp01, figure, sinceOf, slam, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers, ThingStands } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
@@ -181,7 +181,7 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
 export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; /** What hangs on their health, as the page shows that now. */ readonly live: SpotTrickView["things"]; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
-  const { turn, paid, guard, next } = props;
+  const { turn, paid, guard, next } = props, store = useStore();
   const now = props.trick.things;
   const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(hangsHere(props.trick) ? { [ASIDE]: +besideHim(props.l) } : {}), ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
   const { stage, foes } = props.l;
@@ -219,7 +219,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid.thing === "falls" && own !== null && paid.to !== null) play(own, paid.to);
     // What goes under the glass stands there before it comes down.
     if (name === "case") play("kept", paid.n / 10);
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests);
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests, () => sinceOf(store, paid) ?? 0);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);
@@ -229,7 +229,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   }, [down]);
   // Regression (2026-12-24): with motion off the stage draws only a new scene, and pointing at an end of the turn makes none: the
   // Giant held up the hammer of the end she had pointed at before.
-  const still = levelOf(useSnap().shell.settings.motion) === "off", store = useStore();
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
   useEffect(() => {
     if (still) store.stageApi?.draw();
   }, [still, things, turn, places, mark, when, down]);
