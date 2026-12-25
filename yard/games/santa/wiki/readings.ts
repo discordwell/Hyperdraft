@@ -2,7 +2,8 @@
 // and holds the one against the other.
 
 import type { Readings } from "../../../packages/wiki/src/own.ts";
+import type { Fight } from "../content/night.ts";
 
 export const readings: Readings = {
-  "Every drawer but the first that still stands stays shut.": ({ enc, uid }) => enc.enemies.find((e) => e.enemy === "legacy")?.uid !== uid,
+  "Every drawer stays shut but the first that stood as the turn began.": ({ enc, uid }) => (enc.mech!["limit"] as unknown as Fight).front !== uid,
 };

@@ -1,7 +1,7 @@
 // What a foe does beside the moves it shows: a tap that shuts, a head that draws back, an icicle that falls on somebody else. One entry
 // for each, by its id in foes.ts, asked by the module (limit.ts). Whatever of it can be known stands on the foe as a trait.
 
-import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { forGood } from "./deeds.ts";
 import { LETTER } from "./given.ts";
@@ -45,8 +45,8 @@ function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
   if (on && hesitate(es, uid)) keep(es, uid, { held: true });
   if (!on && keptOf(es, uid).held === true) { resume(es, uid); const { held: _, ...k } = keptOf(es, uid); set(es, { kept: { ...now(es).kept, [uid]: k } }); }
 }
-/** Its move for this of the three turns; one that opened on another place of its order stays that far on. */
-const byClock = (es: EncSim, e: EnemyState, turn: Turn): string => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly string[] }; return order[(TURNS.indexOf(turn) + (e.cursor.from ?? 0)) % order.length]!; };
+/** Its move for this of the three turns. */
+const byClock = (es: EncSim, e: Pick<EnemyState, "enemy">, turn: Turn): ActionId => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly ActionId[] }; return order[TURNS.indexOf(turn)]!; };
 const letters = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === LETTER).map((h) => h.uid);
 
 /** As much health in one turn shuts the leak's tap. */
@@ -112,8 +112,10 @@ const WAYS: Readonly<Record<string, Way>> = {
   },
   zombie: {
     beaten: (es, _, at) => {
-      const uid = addEnemy(es, enemyId("body"), { origin: arrivalOrigin(es, enemyId("body")), cast: null, ownStep: null, from: null, at, acts: true });
-      if (es.enc.phase === "player") showMove(es, uid, byClock(es, enemyByUid(es, uid)!, turnNow(now(es))) as never);
+      // Its order begins where the clock stands: on the dry turn it gets up at once.
+      const enemy = enemyId("body"), his = es.enc.phase === "player", opensOn = byClock(es, { enemy }, his ? turnNow(now(es)) : turnNext(now(es)));
+      const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, at, acts: true, opensOn });
+      if (his) showMove(es, uid, opensOn);
     },
   },
   body: { traits: (es) => [{ id: "up", name: "Gets up at the reset", says: "End it while it lies there, or it gets up again.", n: now(es).left }] },
@@ -172,12 +174,13 @@ const WAYS: Readonly<Record<string, Way>> = {
   legacy: {
     turn: (es, fresh) => {
       const drawers = here(es, "legacy");
+      set(es, { front: drawers[0]?.uid ?? null });
       if (!fresh) return;
       const cords = shuffled(es.run.seed, `santa/cords/${es.enc.key}/${now(es).resets}` as never, strung(drawers.length));
       set(es, { cords: Object.fromEntries(drawers.map((d, i) => [d.uid, cords[i]!])) });
     },
     hit: (es, foe, { blows }) => { if (blows === 1) CORDS[now(es).cords?.[foe.uid] ?? "nothing"].pull(es, foe); },
-    // It is one thing with many drawers: the first that still stands does what it does.
+    // It is one thing with many drawers: the first does what it does, and takes that with it for the turn in which it falls.
     move: (es, foe, its) => (here(es, "legacy")[0]?.uid === foe.uid ? its : "shut"),
     traits: (es, foe) => { const cord = now(es).cords?.[foe.uid]; return cord === undefined ? [] : [{ id: `cord_${cord}`, name: "Its cord", says: (keptOf(es, foe.uid).blows ?? 0) > 0 ? "Pulled for this turn." : CORDS[cord].says }]; },
   },
@@ -219,7 +222,7 @@ export const foes: FoeRules<Fight> = {
 
 /** What a rule of its own puts in the place of a move, in words, for the wiki. */
 export const PUTS: Readonly<Record<string, FoePut>> = {
-  legacy: { move: actionId("shut"), says: "Every drawer but the first that still stands stays shut." },
+  legacy: { move: actionId("shut"), says: "Every drawer stays shut but the first that stood as the turn began." },
 };
 
 /** A blow of his has landed: counted for this turn, and then whatever its rule makes of it. */
