@@ -7,15 +7,16 @@
 import type { CardFaceView, EncounterView, Game, GameState } from "@yard/core";
 import { kindSaid, modulesOf, observe, offerView, relicText, rulesOf, topTier, wordsOf } from "@yard/core";
 import { offeredCard } from "@yard/protocol";
+import type { FoeBook } from "./foe-book.ts";
 import { termsOf } from "../../wiki/src/game-terms.ts";
 import type { AskRule, CompiledTerms, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms, termsUsed, thingNames } from "../../wiki/src/registry.ts";
 
 /**
  * `book`: the text of each rule of the game's modules by its id, where all of them together are short enough to be told.
- * `loose`: those of them that no word rests on.
+ * `loose`: those of them that no word rests on. `foes`: its foes' own rules, where core has them not (foe-book.ts).
  */
-export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[] };
+export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly foes?: FoeBook | null };
 
 /** The most characters of a rule book that is told, each rule with the word that rests on it. Moult's has 1,029 and Delve!'s 13,641: a long one is read in the wiki. */
 const SHORT_BOOK = 1500;
@@ -87,6 +88,23 @@ function ownName(game: Game, name: string): string {
   return a.slice(Math.max(0, ...Object.values(game.content.enemies).filter((d) => d.name !== name).map((d) => alike(d.name)))).join(" ");
 }
 
+/** The part of a foes' book that holds for the whole of a fight, told as it begins: each kind's rules, and the module's rules that the page tells by a sign, once an act. */
+function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly id: string; readonly line: string }[] {
+  const { screen, run } = observe(game, state);
+  if (foes === undefined || foes === null || screen.view !== "encounter" || state.screen.screen !== "encounter") return [];
+  const book = modulesOf(game).flatMap((m) => rulesOf(game, m)), own = foes.of(game, state), fight = `${run.act}/${run.day}/${state.screen.enc.key}`;
+  const kinds = new Map(screen.enemies.flatMap((e) => ((own.get(e.uid)?.ever ?? []).length === 0 ? [] : [[e.name, own.get(e.uid)!.ever] as const])));
+  const aimed = screen.enemies.some((e) => e.intent?.parts.some((p) => p.part === "hit" && p.flags?.some((f) => f.startsWith("car:")) === true) === true);
+  const typed = foes.typed(game, state);
+  return [
+    ...[...kinds].map(([name, says]) => ({ id: `own:${fight}:${name}`, line: `  ${name}: ${says.join(" ")}` })),
+    ...[...(typed === null ? [] : foes.rules.always), ...(aimed ? foes.rules.atCarriage : [])].flatMap((id) => book.filter((r) => r.id === id)).map((r) => ({
+      id: `rule:${r.id}@${run.act}`,
+      line: `  ${r.text}${foes.rules.always.includes(r.id) ? ` Type it so at any time in your turn, and go on: ${typed!.map((x) => `"${x}"`).join(", ")}.` : ""}`,
+    })),
+  ];
+}
+
 /**
  * What the page tells of a fight beside its words, once, as it comes to matter: a rule of a short book that no word rests
  * on, when the module's view first holds the part by its name (Moult's `moult.drags`, `drags`), once an act and again
@@ -113,7 +131,7 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
     const traits = (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) }));
     return traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, still to come: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }];
   });
-  const news = [...rules, ...next].filter((x) => !told.includes(x.id));
+  const news = [...rules, ...next, ...ownBook(w, game, state)].filter((x) => !told.includes(x.id));
   return { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
 }
 

@@ -372,28 +372,55 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
   return out;
 }
 
+/** What the events beside a hit say of it: the health it took, whether that was the last there was and less than reached it, and whether something that stands in a place of its own, a carriage or a wall, was struck by it. */
+type HitOutcome = { readonly lost: number; readonly last: boolean; readonly struck: boolean };
+
+/**
+ * Regressions (three test players of Last Train, 2026-12-25): "Notice Man is hit for 5 and it takes 5" with 1 health left,
+ * beside a carriage that said it dealt 1; and "1 taken by your carriage" of a hit a fitting had softened, on a train whose
+ * carriages all stood. A module tells the thing struck by its place (core `MechAbout.block`), before the hit or after it.
+ */
+function hitOutcome(flat: readonly Flat[], at: number, reached: number): HitOutcome {
+  const { e: hit, actor } = flat[at]!;
+  if (hit.e !== "hit") return { lost: 0, last: false, struck: false };
+  const same = (a: UnitRef, b: UnitRef): boolean => a.unit === b.unit && (a.unit !== "enemy" || b.unit !== "enemy" || a.uid === b.uid);
+  const beside = (step: 1 | -1): GameEvent[] => {
+    const out: GameEvent[] = [];
+    for (let i = at + step; flat[i] !== undefined && flat[i]!.actor === actor; i += step) {
+      const { e } = flat[i]!;
+      if (e.e === "hit" && same(e.target, hit.target)) break;
+      out.push(e);
+    }
+    return out;
+  };
+  const after = beside(1);
+  const loss = after.find((e) => e.e === "hp" && e.cause === "damage" && same(e.unit, hit.target));
+  const lost = loss?.e === "hp" ? -loss.delta : reached;
+  return { lost, last: loss?.e === "hp" && loss.after === 0 && lost < reached, struck: [...beside(-1), ...after].some((e) => e.e === "mech" && e.about?.block !== undefined) };
+}
+
 /**
  * A hit told by what reached health (Words.hits "reached"; asks delve T5-take-partial, beast T5-hit-forms): "you take N"
  * always means N off health, one form whatever stopped part of it. "The Great Tor 1 hits for 16: 13 taken by your walls,
  * and you take 3.", "Night Guard 2 hits for 6 and you take 6.", "Sewer Rat 1 is hit for 6: 5 into Block, and it takes 1."
  */
-function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
+function reachedLine(e: Extract<GameEvent, { e: "hit" }>, of: HitOutcome, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
   const you = target === "you";
   const kind = e.attack ? "" : " (not an attack)";
   const hp = e.amount - (e.taken ?? 0) - e.absorbed;
   const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
-  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? w.takenBeforeBlock ?? `taken before ${bw}`}`] : [];
+  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock === undefined ? (w.takenBeforeBlock ?? `taken before ${bw}`) : of.struck ? w.takenAfterBlock : "taken off"}`] : [];
   const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
   // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
   // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
   // whole hit and says what reached health.
-  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount && !of.last) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
   // A blow with nothing in it ("Suet the Cook hits for nothing.").
   if (e.amount === 0) return `${head.replace(/0$/, "nothing")}${kind}.`;
   const takes = you ? "you take" : does(target, "it takes", "they take");
-  const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
+  const reached = `${takes} ${hp === 0 ? "nothing" : of.last ? `the ${of.lost} ${you ? "you" : does(target, "it", "they")} had left` : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;
 }
 
@@ -643,7 +670,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (w.hits === "reached") {
-          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
+          lines.push(reachedLine(e, hitOutcome(flat, at, hp), by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
           break;
         }
         if (e.taken !== undefined) {

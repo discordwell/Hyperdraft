@@ -74,7 +74,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const known = o.brief === true && id !== null ? new Set(before) : undefined;
   const tells = rewardTells(game, state, o.all === true ? [] : shown.words);
   const body = [
-    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
+    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(page?.foes == null ? {} : { foesOwn: new Map([...page.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }), ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
     ...tells.lines,
     ...(o.hint === undefined ? [] : [o.hint]),
     ...(page === null ? [] : thingsGiven(page, game, state)),

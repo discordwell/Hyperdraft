@@ -32,6 +32,8 @@ export type RenderOptions = {
   readonly moves?: ReadonlyMap<number, readonly string[]>;
   /** For a reader who has these lines and no page: the sentences that the modules' views hold and no line has (views.ts), and no id of a flag or a picture, nor a rule's number. */
   readonly viewsSaid?: boolean;
+  /** What a foe has of its own this turn and no trait of core's says, by its uid (players foe-book.ts). */
+  readonly foesOwn?: ReadonlyMap<number, readonly string[]>;
   /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
   readonly clearedOtherwise?: IfClearedView | null | undefined;
 };
@@ -375,7 +377,7 @@ function fromHand(v: EncounterView): string {
   return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
 }
 
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, clearedOtherwise, viewsSaid }: RenderOptions, names: Vocabulary, ends = 1): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, foesOwn, clearedOtherwise, viewsSaid }: RenderOptions, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
@@ -431,6 +433,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    const own = foesOwn?.get(e.uid) ?? [];
+    if (own.length > 0) lines.push(`    ${own.join(" ")}`);
     if (e.bribe !== undefined) lines.push(`    Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`);
     if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);

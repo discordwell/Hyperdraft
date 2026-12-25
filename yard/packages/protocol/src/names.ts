@@ -607,6 +607,10 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const begun = /^end( turn)?$/.test(want) ? [] : named.filter((n) => n.name.includes(": ") && (head(n) === want || head(n).replace(/ #?\d+$/, "") === want));
   if (begun.length === 1) return { ok: true, legal: begun[0]!.legal };
   if (begun.length > 1) return { ok: false, error: `"${s}" names more than one: ${begun.map((n) => n.name).join("; ")}` };
+  // Between fights a card is named alone, as a shop's list of those it takes out spells it, where one thing is done with it
+  // there. Regression (a test player of Last Train, 2026-12-25): "Headbutt #2" was an unknown command.
+  const alone = obs === undefined || obs.screen.view === "encounter" ? [] : named.filter((n) => SHORTENED.has(n.legal.action.t) && canon(n.name).replace(/^\S+ /, "").replace(/ for \D?\d+$/, "") === want);
+  if (alone.length === 1) return { ok: true, legal: alone[0]!.legal };
   // A play or an act of a fight in its module's words, listed or not: `step` checks it and says why it refuses.
   const own = obs === undefined || game === undefined ? null : typedPlay(s, obs, game);
   if (own !== null && "refused" in own) return { ok: false, error: `"${s}" cannot be done now: ${own.refused}` };
