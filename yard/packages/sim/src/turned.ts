@@ -13,21 +13,21 @@ import { mix } from "../src/model.ts";
 import { buttonKey, choiceName } from "./acts.ts";
 
 const HOW = ["never", "always", "once", "twice", "last", "any"] as const;
-type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, and from this act of the run on. */ readonly on?: number; readonly from?: number };
+type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, and from this act of the run on. */ readonly on?: number; readonly from?: number; /** Only while the deck holds so many cards or more. */ readonly cards?: number };
 
 /**
  * "never X", "always X" (the first X there is), "once X" and "twice X" (always, until the deck holds one or two of the card
  * X names), "last X" and "any X" (of those that begin so, where two or more are open), "; " between them; the first that
  * finds its choice open goes before the later ones; or what is wrong with them. In a fight a button can only be closed: "never act:x", with "on turn 1"
- * or "from act 2" or both after it where it is closed there alone.
+ * or "from act 2" or both after it where it is closed there alone. "with 14 cards" after any of them: only while the deck holds so many or more.
  */
 export function turnsOf(words: string): readonly Turn[] | string {
   const out: Turn[] = [];
   for (const w of words.split(";").map((x) => x.trim())) {
-    const [, how, what, on, from] = /^(\w+) (.+?)(?: on turn (\d+))?(?: from act (\d+))?$/.exec(w) ?? [];
+    const [, how, what, on, from, cards] = /^(\w+) (.+?)(?: on turn (\d+))?(?: from act (\d+))?(?: with (\d+) cards)?$/.exec(w) ?? [];
     if (!HOW.includes(how as never)) return `--turned takes ${HOW.join(", ")} and the beginning of a choice's name, not "${w}"`;
     if ((on !== undefined || from !== undefined) && (how !== "never" || !what!.startsWith("act:"))) return `--turned: a turn or an act goes with "never act:..." alone, not "${w}"`;
-    out.push({ how: how as Turn["how"], what: what!, ...(on === undefined ? {} : { on: Number(on) }), ...(from === undefined ? {} : { from: Number(from) }) });
+    out.push({ how: how as Turn["how"], what: what!, ...(on === undefined ? {} : { on: Number(on) }), ...(from === undefined ? {} : { from: Number(from) }), ...(cards === undefined ? {} : { cards: Number(cards) }) });
   }
   return out;
 }
@@ -79,7 +79,8 @@ export class Turned implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view === "encounter" || obs.legal.length < 2) return this.inner.decide(obs, model);
     let legal = obs.legal;
-    for (const { how, what } of this.turns) {
+    for (const { how, what, cards } of this.turns) {
+      if (cards !== undefined && obs.run.deck.length < cards) continue;
       const its = legal.filter((l) => choiceName(this.game, obs, l.action).startsWith(what));
       if (its.length === 0) continue;
       if (how === "never") {
