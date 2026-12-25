@@ -11,7 +11,9 @@ export const HUB_CSS = `
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
-.hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+.hot:hover, .hot:focus-visible, .hot[data-down] { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+/* Pressed, with the page it leads to still on its way, it fills with light from the left: of its own it has a frame only, and that shows no filling (the shell's press-fill.ts). */
+.hot[data-press-fills] { background: color-mix(in srgb, var(--spot) 24%, transparent); }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
 /* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
 :is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }

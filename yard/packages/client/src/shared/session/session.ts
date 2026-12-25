@@ -15,7 +15,7 @@ import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setu
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { PREVIEW_SEED, andThrown, eventsOf, pinPays, previewAction, revealOf } from "../preview/preview.ts";
+import { PREVIEW_SEED, andThrown, eventsOf, pinsOwe, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
@@ -567,7 +567,7 @@ export class Session {
     const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
     if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
     if (ended === "lost" && undoable) this.unlost = this.profile;
-    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events), this.game);
     if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
     this.eve = after.screen.view === "encounter" ? eveOf(this.game, fromView, events) : null;
     this.prior = this.state;
@@ -891,10 +891,10 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
-  /** Where the wilds of the man this play pins it on would lie, were he to fall now (preview.ts `pinPays`). */
-  pinPays(key: string): ReadonlyMap<StepKey, number> {
-    const action = this.observation.legal.find((l) => l.key === key)?.action;
-    return action?.t === "play" ? this.cached(`pin|${key}`, () => pinPays(this.game, this.state, action)) : new Map();
+  /** What everybody you have pinned it on will put on the steps as he falls (preview.ts `pinsOwe`), with this play made first; as things stand for null. */
+  pinsOwe(key: string | null): ReadonlyMap<StepKey, number> {
+    const action = key === null ? null : this.observation.legal.find((l) => l.key === key)?.action;
+    return action === null || action?.t === "play" ? this.cached(`pin|${key}`, () => pinsOwe(this.game, this.state, action)) : new Map();
   }
 
   /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */

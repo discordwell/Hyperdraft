@@ -1,0 +1,24 @@
+# Harrow, 1931: ideas that wait
+
+Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
+player stumbles over it. One line each, the most-met first.
+
+- The thread to Dot breaks on days 6 to 8 (no lead about her just after the clipping), and on day 9, when she is taken, none of
+  the three leads lets one act on it.
+- On a phone UNDO lies over the last row of the shop's and the Study's list: a place of its own beside them.
+- A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
+  board, a coat.
+- On Hard some rooms ask a strong deck nothing: The Bailiff Calls, The Undertaker, The Steward's Report. The Recorder's page is
+  always let be: it wants another kind of price.
+- The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
+- The dashed box in The Dance is not explained.
+- The stoker has no body of his own.
+- In Down Number Nine, laying the cards that fill two steps shows the two men who will come, and the cage's tile still asks
+  what it asks now: a pencil on it with how many more.
+- Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
+  one keep the hand as well.
+- On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
+- A page loaded again in the middle of a card's question forgets what he had taken out: after Throw the Book's cards he strikes with
+  his fist.
+- At a turn's start a keepsake that strikes several men at once is one blow of his, and the others reel with it: something that
+  goes from him to each of them.

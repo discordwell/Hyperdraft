@@ -1,5 +1,5 @@
-// A phone's hand where he can spend more cards than two: a witness's telling (Dot's: up to ten a turn) or a relic. Regression
-// (on a phone, 2026-12-24): each place was a slot 44 px wide in the hand's own row, so Dot's ten took the foot of
+// A phone's hand where he can spend more cards than two: a witness's telling (Dot's: as many as he has) or a relic. Regression
+// (on a phone, 2026-12-24): each place was a slot 44 px wide in the hand's own row, so ten in Dot's took the foot of
 // the screen, five cards were tabs with a number and a symbol, and ten were slivers 15 px wide.
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -66,7 +66,6 @@ describe("a phone's hand where he can spend many", () => {
   // And (the same day) on a desk each of the ten was 12 px wide.
   it.each([["a phone", phoneFrame], ["a desk", () => frameAt(1728, 934)], ["a small desk", () => frameAt(1024, 768)]] as const)("on %s keeps every card he spends in sight, no two on each other, in one large place to let go on until there is none", (_, frame) => {
     const { store } = told("deal-dot")!;
-    expect(enc(store).spendLimit).toBe(HAND);
     const can = enc(store).hand.map((c) => c.uid as CardUid).filter((u) => store.spendable().has(u));
     expect(can.length).toBeGreaterThan(7);
     for (const [n, next] of can.entries()) {

@@ -45,6 +45,7 @@ import { BlockShield, HpBar, HpNumbers, Lock, RowChip, StatusRow, bare, lockOf }
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
+import { firstOf } from "./plan.ts";
 
 type PlatesProps = {
   readonly m: EncounterModel;
@@ -240,7 +241,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
   const phone = layout.phone === true;
   // The plate acts on a press (its panel, or a card played on it), so by a finger its words open on a hold.
-  const tip = useTip(useEnemyTip(m, uid, title, untouchable ? "" : `${e.hp} of ${max}${after}.`), { reduced: props.reduced, acts: true });
+  const first = goesFirst(props.plan, uid);
+  const tip = useTip(useEnemyTip(m, uid, title, `${untouchable ? "" : `${e.hp} of ${max}${after}.`}${first ? ` ${GOES_FIRST}` : ""}`.trim()), { reduced: props.reduced, acts: true });
   // The mark that says a tap acts is the raised card's alone (below): without one a tap on a chip inside reads the chip.
   const { "data-tip-acts": _, onFocus, ...said } = tip;
   // A plate drawn narrower than a finger (eight foes on a small phone) still takes one where it stands. Its pad is its
@@ -272,9 +274,11 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
+  // One who lies beaten has his plate in the row too. Regression (a phone at 667 by 375, 2026-12-24): a deputy's face and the
+  // turns till he stands lay over two of Rooke's marks and their numbers.
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
-  const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
+  const room = Math.max(40, marksRoom([...layout.enemyPlates, ...m.lying.map((d) => d.plate)], layout.backdrop.w, u) - beside);
   const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} {...(laid?.open === true ? { extra: <LaidSign laid={laid} u={u} reduced={props.reduced} />, extras: `${laid.toGo}>${laid.then?.toGo ?? ""}` } : {})} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
@@ -330,6 +334,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
+      data-goes-first={first ? "true" : undefined}
       // With a card raised that plays on this foe, a tap anywhere on the plate plays it: the chips inside take no tap,
       // their words open on a hold (Tip.tsx actsOf). Regression (LN503; unit hermark-phone, verify r2): with Sweet Talk
       // raised, a tap on a plate's middle met its preview chip "Shaken 2", opened its words, and played nothing.
@@ -384,13 +389,13 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
  * the button that carries the action's key, so these areas carry none. Regression (2026-12-03, VERIFY-client
  * defect 9): a click or right-click on a sprite did nothing.
  */
-export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim; readonly reduced: boolean }) {
+export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const { pv, layout } = props.m;
   return (
     <>
       {pv.enemies.map((e, i) => {
         const r = layout.enemySlots[i];
-        return r === undefined ? null : <EnemyHit key={e.uid} m={props.m} aim={props.aim} uid={e.uid} hp={e.hp} r={r} reduced={props.reduced} />;
+        return r === undefined ? null : <EnemyHit key={e.uid} m={props.m} aim={props.aim} uid={e.uid} hp={e.hp} first={goesFirst(props.plan, e.uid)} r={r} reduced={props.reduced} />;
       })}
     </>
   );
@@ -401,13 +406,13 @@ export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim
  * plate's do (the owner's late notes, 2026-12-06, item 10: "only some enemies have the Wiki and the mouseover showing
  * their attack patterns": a figure answered neither). While aiming it plays the card instead and shows no tooltip.
  */
-function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly hp: number; readonly r: Rect; readonly reduced: boolean }) {
+function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly hp: number; readonly first: boolean; readonly r: Rect; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { m, uid } = props;
   const key = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const max = m.maxHpOf(uid) ?? props.hp;
-  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true ? "" : `${props.hp} of ${max}.`), { reduced: props.reduced, acts: true, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
+  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true ? "" : `${props.hp} of ${max}.${props.first ? ` ${GOES_FIRST}` : ""}`), { reduced: props.reduced, acts: true, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
   // Aimed, the figure shows no words; a raised card's figure still reads on a hold (its tip acts).
   const pointing = props.aim.keys.has(uid) ? {} : tip;
   return (
@@ -426,6 +431,10 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
     />
   );
 }
+
+/** Said of a man who moves before your cards land. 2026-12-24, room-turns.md 9: these words. */
+const GOES_FIRST = "He goes first: you're past your limit.";
+const goesFirst = (plan: ScreenPlan | null, uid: number): boolean => plan !== null && firstOf(plan.plan).includes(uid);
 
 /** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */
 function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string): TipWords {

@@ -16,6 +16,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { overlaps } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
 import { stepsOf } from "./beats.ts";
+import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
 import { chipBox } from "./LineBubble.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
@@ -61,8 +62,11 @@ export const doorAheadW = (door: number, chips: number): number => door + behind
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
-/** The door with NOW on it, and what each blow at them takes. */
-export const doorCallW = (chips: number): number => DOOR_W + CHIP_W + (chips - 1) * (CHIP_W + CHIP_GAP);
+/** The door with NOW on it before any face, and a count before the word, at u = 1. */
+const NOW_W = 106, COUNT_W = 24;
+/** The door with NOW on it, and what each blow at them takes. Regression (seen on a phone, 2026-12-25): reckoned a chip too wide, it found no room beside the Runner, and its −12 lay under his row. */
+export const doorCallW = (chips: readonly Chip[]): number =>
+  NOW_W + (chips[0]?.n === "NOW" ? 0 : COUNT_W) + chips.reduce((w, c) => w + c.faces.length * FACE_W, 0) + (chips.length - 1) * (CHIP_W + CHIP_GAP);
 
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {
@@ -155,14 +159,24 @@ export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor):
   return a.unknown ? 1 : move === null ? 0 : intentChips(move, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
 }
 
-/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip. */
-export function rowsAt(m: EncounterModel): Rect[] {
+/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip.
+ *
+ * `file`: the case's file as it is drawn. A big head's row that it hangs over goes beside the head (IntentChips.tsx
+ * `placeRow`), and that place is given too. Regression (seen on a phone, 2026-12-24): at Box Forty-One the first digger's
+ * stood there, on the rule's "Nine".
+ */
+export function rowsAt(m: EncounterModel, file?: Rect): Rect[] {
   const u = m.layout.u;
-  return m.layout.chips.map((c, i) => {
-    const e = m.enc.enemies[i], one = chipBox(c, u);
+  return m.layout.chips.flatMap((slot, i) => {
+    const e = m.enc.enemies[i];
     const n = e?.intent === null || e === undefined ? 1 : intentChips(e.intent, { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
-    const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
-    return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
+    const at = (c: ChipSlot): Rect => {
+      const one = chipBox(c, u);
+      const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
+      return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
+    };
+    const over = at(slot);
+    return slot.beside !== undefined && file !== undefined && overlaps(file, over) ? [over, at(slot.beside)] : [over];
   });
 }
 
@@ -262,7 +276,7 @@ export function bareOf(m: EncounterModel, plan: ScreenPlan | null): boolean[] {
   });
 }
 
-type Span = { readonly from: number; readonly to: number; readonly foot: number };
+type Span = { readonly from: number; readonly to: number };
 
 /**
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
@@ -275,13 +289,13 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const spot = s.spot;
   // A man's column is as wide as his row, and no narrower than one chip.
   const wide = rowsAt(m);
-  const enemies: Span[] = l.chips.flatMap((c, i) => bare[i] === true ? [] : [{ from: Math.min(wide[i]!.x, c.over - COLUMN_HALF * u), to: Math.max(wide[i]!.x + wide[i]!.w, c.over + COLUMN_HALF * u), foot: c.foot }]);
+  const enemies: (Span & { readonly top: number })[] = l.chips.flatMap((c, i) => bare[i] === true ? [] : [{ from: Math.min(wide[i]!.x, c.over - COLUMN_HALF * u), to: Math.max(wide[i]!.x + wide[i]!.w, c.over + COLUMN_HALF * u), top: wide[i]!.y }]);
   // On a phone the IN PLAY rail stands from the stage's top beside the left column: a row keeps off it as off a column
   // (unit hermark-phone, mend r1: a wave's clock lay over the rail's MORE).
-  const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w, foot: l.inPlay.y + l.inPlay.h }] : [];
+  const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w }] : [];
   // His health hangs under the file there, over the heads of who waits at the left: who comes in, and what the room does, is told beside it.
-  const slip: Span[] = l.phone === true && l.health !== undefined ? [{ from: l.health.x, to: l.health.x + l.health.w, foot: l.health.y + l.health.h }] : [];
-  const columns = [...enemies, ...rail, ...slip, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
+  const slip: Span[] = l.phone === true && l.health !== undefined ? [{ from: l.health.x, to: l.health.x + l.health.w }] : [];
+  const columns = [...enemies, ...rail, ...slip, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2 }))].sort((a, b) => a.from - b.from);
   // The free stretches along the chips' line, between the columns and the screen's edges.
   const gaps: { from: number; to: number }[] = [];
   // On a phone the left column (the piles under the left thumb) stands from the foot up: a row keeps right of it, so it
@@ -314,10 +328,10 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
     if (!under(sl.x, sl.w)) return;
     const chips = l.chips[i];
     const inColumn = chips !== undefined && bare[i] !== true && chips.over + COLUMN_HALF * u > x - half && chips.over - COLUMN_HALF * u < x + half;
-    foot = Math.min(foot, l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? chips.foot - CHIP_H * u - GAP * u : Infinity);
+    foot = Math.min(foot, l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? wide[i]!.y - GAP * u : Infinity);
   });
   // Stepped aside, it stands over the chips' line beside it too, so it never reads as one more chip of that row.
-  if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.foot - CHIP_H * u - GAP * u);
+  if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.top - GAP * u);
   if (under(l.augie.feet.x - l.augie.height * 0.2, l.augie.height * 0.4)) foot = Math.min(foot, l.augie.feet.y - l.augie.height - GAP * u);
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above the calling cards of whoever owes him one, where its foot would stand among them. Regression (2026-12-24, on a desk): what

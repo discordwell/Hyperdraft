@@ -145,6 +145,8 @@ export type ActorForecast = {
   readonly answered?: true;
   /** It was on the board as its turn came on the copy (an enemy that fell or fled first, or a case closed first, never comes). */
   readonly came: boolean;
+  /** He moves before the enemy turn, for a card this end of the turn spends past your limit (enemy-turn.ts `oneGoesFirst`). Absent for whoever does not. */
+  readonly first?: true;
 };
 
 export type TurnForecast = {
@@ -277,7 +279,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
   const plays = es.enc.phase === "player" && es.enc.outcome === null;
   // An actor that never comes to act keeps its intent as it stands now.
-  type Entry = { actor: IntentActor; intent: ShownIntent | null; at: EncSim; ran: boolean; didNothing: boolean; justIn: boolean; arrival: ActorForecast["arrival"]; unknown: boolean; hits: number; pastBlock: number; came: boolean; stopped?: true; answered?: true };
+  type Entry = { actor: IntentActor; intent: ShownIntent | null; at: EncSim; ran: boolean; didNothing: boolean; justIn: boolean; arrival: ActorForecast["arrival"]; unknown: boolean; hits: number; pastBlock: number; came: boolean; first?: true; stopped?: true; answered?: true };
   const now = (actor: IntentActor, intent: ShownIntent | null, justIn = false): Entry => ({ actor, intent, at: es, ran: false, didNothing: false, justIn, arrival: null, unknown: false, hits: 0, pastBlock: 0, came: false });
   const enemies = new Map<EnemyUid, Entry>(es.enc.enemies.map((e) => [e.uid, now({ actor: "enemy", uid: e.uid }, e.intent, e.justIn)]));
   const arrivals = new Map<EnemyUid, Entry>();
@@ -345,7 +347,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
           source.pastBlock += past;
         }
         const held = fromHand[fromHand.length - 1];
-        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn) {
+        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn && acting === null) {
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
           const by = held ?? early;
           by.hits += e.amount;
@@ -395,7 +397,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         // The move he makes now, kept as it is: his own swing may turn him to the next man (Both Sides of the Street).
         const intent = shows === null ? null : { ...shows };
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
-        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state, at.game), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
+        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state, at.game), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true, ...(enemyTurn ? {} : { first: true as const }) };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
         // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
         // (a spend staged), it shows what that end makes of it, and so it does where a step the end of the turn fills stops
@@ -409,7 +411,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if (actor.actor === "scene") scene = snapshot;
         else if (arrived) arrivals.set(actor.uid, snapshot);
         else if (entry !== undefined && !hiddenNow.has(actor.uid)) enemies.set(actor.uid, snapshot);
-        else if (entry !== undefined) entry.came = true;
+        else if (entry !== undefined) {
+          entry.came = true;
+          if (!enemyTurn) entry.first = true;
+        }
       } else if (moment === "runs") {
         acting = entry ?? null;
         mark = { events, swaps: at.enc.swaps.length };
@@ -507,7 +512,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     const does = x.intent === null ? null : intentAction(x.at, x.actor, x.intent).def;
     const named = does !== null && (x.actor.actor === "scene" || does.second !== undefined || does.answer !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
-    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came, ...(x.answered === true ? { answered: true } : {}) };
+    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came, ...(x.first === true ? { first: true } : {}), ...(x.answered === true ? { answered: true } : {}) };
   };
   /**
    * Rules 47 and 155: an actor the copy's enemy turn never runs does nothing if you end your turn now: its enemy is

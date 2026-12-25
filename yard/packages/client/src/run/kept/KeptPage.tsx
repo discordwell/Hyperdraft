@@ -6,9 +6,9 @@
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActNo, CardFaceView } from "@yard/core";
+import type { ActNo, CardFaceView, CaseId, RelicId } from "@yard/core";
 import type { CityDistrict } from "@yard/content-noir";
-import { DISTRICT_IDS, noirCity } from "@yard/content-noir";
+import { DISTRICT_IDS, noir, noirCity, whereOf } from "@yard/content-noir";
 import { SURE_MS } from "../../../../shell/src/app/starts.ts";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "../../../../shell/src/kept/story.ts";
@@ -26,6 +26,7 @@ import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { RelicEmblem } from "../../shared/ui/RelicTile.tsx";
 import { ScrollMore } from "../../shared/ui/ScrollMore.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
+import { printedCard } from "../../shared/wiki/pages.ts";
 import { Plus } from "../../shared/ui/card/Name.tsx";
 import { cardName, cardWords } from "../../shared/ui/card/words.ts";
 import type { TipWords } from "../../shared/ui/Tip.tsx";
@@ -67,7 +68,7 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
   const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : KEPT.told.part;
   const [at, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const days = story?.stops.filter((s) => s.act === act) ?? [];
+  const days = story?.stops.filter((s) => s.act === act).map(placed) ?? [];
   // A lost run is read from its end.
   useLayoutEffect(() => {
     const lay = (): void => {
@@ -197,6 +198,12 @@ type PinRoom = { readonly w: number; readonly h: number };
 /** Where a pin may stand whose place is taken: half a pin away or more, the nearest first, and never far from it. */
 const ASIDE = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].flatMap((x) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((y) => [x / 2, y / 2] as const)).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
+/** A stop with its place: of a run an older build played only its cases are known, and where each of them is. */
+function placed(stop: StopTold): StopTold {
+  const id = stop.spot !== undefined ? null : stop.parts.find((p): p is FightTold => p.t === "fight")?.id, where = id == null ? null : whereOf(id as CaseId);
+  return where === null ? stop : { ...stop, at: where.district, spot: where.spot };
+}
+
 type Pinned = { readonly i: number; readonly stop: StopTold; readonly x: number; readonly y: number };
 
 /** Where each day's pin is stuck: at its place, or as near to it as it covers no other. */
@@ -233,7 +240,7 @@ const districtOf = (at: string | null): string | null => (DISTRICT_IDS.includes(
 
 function DayPin(props: { readonly pin: Pinned; readonly on: boolean; readonly last: boolean; readonly press: () => void }) {
   const { stop, x, y } = props.pin;
-  const tip = useTip({ title: `Day ${stop.day ?? props.pin.i + 1}`, line: `${stop.name ?? ""}.`, page: null });
+  const tip = useTip({ title: stop.day === undefined ? nameOf(stop) : `Day ${stop.day}`, line: stop.day === undefined ? "" : `${nameOf(stop)}.`, page: null });
   return (
     <button type="button" {...tip} className="kept-pin num" data-on={props.on || undefined} data-last={props.last || undefined} style={{ left: `${(x / MAP.w) * 100}%`, top: `${(y / MAP.h) * 100}%` }} onClick={props.press}>
       {stop.day ?? props.pin.i + 1}
@@ -244,12 +251,14 @@ function DayPin(props: { readonly pin: Pinned; readonly on: boolean; readonly la
 // ---------------------------------------------------------------------------
 // The days
 
+const nameOf = (stop: StopTold): string => stop.name ?? stop.parts.find((p): p is FightTold => p.t === "fight")?.name ?? "";
+
 const KIND: Readonly<Record<string, string>> = { elite: "Elite", boss: "Boss" };
 
 function Day(props: { readonly nth: number; readonly stop: StopTold; readonly story: KeptStory; readonly point: (i: number | null) => void }) {
   const { stop, story, nth } = props;
   const fight = stop.parts.find((p): p is FightTold => p.t === "fight");
-  const name = stop.name ?? fight?.name ?? "";
+  const name = nameOf(stop);
   const place = districtOf(stop.at), kind = stop.kind === null ? undefined : KIND[stop.kind];
   return (
     <section data-kept-day={nth} className="kept-day" onPointerEnter={() => props.point(nth)} onPointerLeave={() => props.point(null)}>
@@ -257,10 +266,12 @@ function Day(props: { readonly nth: number; readonly stop: StopTold; readonly st
         {stop.day ?? nth + 1}
       </span>
       <div className="kept-told">
-        <h3>
-          {name}
-          <small>{[kind, place].filter((x) => x != null).join(", ")}</small>
-        </h3>
+        {name !== "" && (
+          <h3>
+            {name}
+            <small>{[kind, place].filter((x) => x != null).join(", ")}</small>
+          </h3>
+        )}
         {(stop.of?.length ?? 0) > 0 && <Else of={stop.of!} />}
         {fight !== undefined && stop.name !== null && fight.name !== stop.name && <p className="kept-case">{fight.name}</p>}
         {stop.parts.map((p, i) => (
@@ -362,7 +373,13 @@ function Case({ fight, story, act }: { readonly fight: FightTold } & Of) {
   );
 }
 
-const faceOf = (story: KeptStory, c: CardKey): CardFaceView | null => (story.faces[c] as { readonly own?: CardFaceView } | undefined)?.own ?? null;
+/** A card as it was drawn in the run; of a run an older build played, which left its id alone, as it is printed now. Null for one there is no more. */
+function faceOf(story: KeptStory, c: CardKey): CardFaceView | null {
+  const face: (KeptStory["faces"][CardKey] & { readonly own?: CardFaceView }) | undefined = story.faces[c];
+  if (face === undefined || face.own !== undefined) return face?.own ?? null;
+  const now = printedCard(face.id ?? ""), tier = face.tier ?? 0, to = now?.upgrade?.to;
+  return now === null || tier === 0 || to === undefined ? now : { ...now, ...to, upgraded: true, tier: 1, tierMark: { word: null, plus: 1 }, upgrade: null };
+}
 
 /** A card by its picture; where one points at it, all it says. */
 function CardPicture(props: { readonly face: CardFaceView; readonly act: number; readonly n?: number; readonly as?: "taken" | "left" }) {
@@ -387,7 +404,7 @@ const Ring = () => (
 
 const Relic = ({ id, story, act, as, size = 52 }: { readonly id: string; readonly as?: "taken" | "left"; readonly size?: number } & Of) => (
   <span className="kept-relic" data-kept-relic={id} data-kept-card={as ?? ""}>
-    <RelicEmblem relic={id} name={story.relics[id]?.name ?? id} text={story.relics[id]?.text ?? ""} act={act} size={size} />
+    <RelicEmblem relic={id} name={noir.content.relics[id as RelicId]?.name ?? story.relics[id]?.name ?? id} text={story.relics[id]?.text ?? ""} act={act} size={size} />
     {as === "taken" && <Ring />}
   </span>
 );

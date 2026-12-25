@@ -167,6 +167,10 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
 /* The same at the head of the slip's own words, standing in their first row. */
 .enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
+/* Whoever tells the run, at the head of what is different their way, two of its rows tall. */
+.enc-says-teller { float: left; width: 2.3em; height: 2.3em; margin: 0.1em 0.5em 0 0; box-sizing: border-box; border: 2px solid currentColor; overflow: hidden; background: var(--ink); }
+/* Its words may take one row; the paper is as tall as the photograph even so. */
+.enc-says:has(> .enc-says-teller) { display: flow-root; }
 /* What a first fight is told before its rule. */
 .enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
@@ -373,7 +377,10 @@ button.enc-block { --tick: 1.05; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 .enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
+/* A place past the limit, and a card laid there: the colour of the man who goes first for it. */
+.enc-clip-place[data-past="true"], button.enc-clip-slot[data-past="true"] { color: var(--chip-harm); border-color: var(--chip-harm); }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
+button.enc-clip-card[data-past="true"] { border-color: var(--chip-harm); box-shadow: 0 0 0 1.5px var(--chip-harm); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
 /* The slot the card he has in hand would lie in, as the steps are marked. */
 button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) dashed var(--slip-ink); --cut: var(--spot) !important; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }

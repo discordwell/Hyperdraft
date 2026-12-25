@@ -5,11 +5,12 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { WITNESSES, noir } from "@yard/content-noir";
 import { storedFacts } from "../../src/run/Door.tsx";
 import { pressTitle } from "../../src/run/Title.tsx";
 import { givesUpOf } from "../../src/run/starts.ts";
+import type { TitleFacts } from "../../src/run/TitlePage.tsx";
 import { TitlePage } from "../../src/run/TitlePage.tsx";
 import { DesignBox } from "../../src/shared/app/frame.tsx";
 import { Store } from "../../src/shared/app/store.ts";
@@ -18,8 +19,12 @@ import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { frameOf, pastOf, wholeOf } from "../../src/shared/layout/screens.ts";
 import { coverWide, titlePicture } from "../../src/shared/layout/title-picture.ts";
 import { Prologue } from "../../src/run/hub/Prologue.tsx";
+import type { InputKind } from "../../src/shared/app/input.ts";
+import { setInputKind } from "../../src/shared/app/input.ts";
+import { NO_PAST } from "../../src/shared/session/past.ts";
+import { mounted } from "../../../shell/test/mounted.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
-import { assets, frameAt, render } from "../encounter/helpers.ts";
+import { assets, frameAt, phoneFrame, render } from "../encounter/helpers.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
 const open = (storage: Kept): Store => {
@@ -224,6 +229,65 @@ describe("the title's picture", () => {
       expect(pic.y, name).toBeLessThanOrEqual(0);
       expect(pic.x + pic.w, name).toBeGreaterThanOrEqual(frame.size.w);
       expect(pic.y + pic.h, name).toBeGreaterThanOrEqual(frame.size.h);
+    }
+  });
+});
+
+// Regression (a stranger with a phone, 2026-12-24): one press on a face began the run, and what is different their way was
+// learned in its fourth turn. A pointer has read it before it clicks.
+describe("somebody who may tell the next run, chosen on the title", () => {
+  const RUN = "You have a run in act 2 on Hard. Press again to give it up";
+  const page = async (givesUp: string | null, line: string | null = "Anybody you beat gets up again.") => {
+    vi.stubGlobal("HTMLElement", class {});
+    const pressed: string[] = [];
+    const tellers = [{ id: "dot", tuning: "deal-dot", name: "Dot Pruitt", signed: false, line: line ?? undefined }, { id: "june", tuning: "deal-june", name: "June Lacey", signed: false, line: "You start in Act 3." }] as unknown as TitleFacts["tellers"];
+    const facts = { run: null, past: NO_PAST, fresh: false, tellers, givesUp, records: false, press: (what: string) => pressed.push(what), still: true, behind: null };
+    const at = await mounted(createElement(DesignBox, { frame: phoneFrame(), ask: null, past: NO_PAST, children: createElement(TitlePage, facts as unknown as Parameters<typeof TitlePage>[0]) }));
+    let t = 1000;
+    // Safari says of a finger's click that a mouse made it.
+    const press = async (control: string, by: InputKind, after = 1000) => {
+      setInputKind(by);
+      await at.point("data-control", control);
+      await at.click({ timeStamp: (t += after), pointerType: by === "keys" ? "" : "mouse", detail: by === "keys" ? 0 : 1 });
+    };
+    const told = () => at.of("button").filter((b) => b["data-region"] === "told-first").map((b) => b["data-control"]);
+    return { at, pressed, told, press };
+  };
+  it("is told large at a finger's first press, and begins at the next", async () => {
+    const { at, pressed, told, press } = await page(null);
+    await press("deal-dot", "touch");
+    expect([pressed, told()]).toEqual([[], ["deal-dot"]]);
+    expect(at.says()).toContain("Anybody you beat gets up again.");
+    // A finger that taps twice in one go has read nothing.
+    await press("deal-dot", "touch", 100);
+    expect(pressed).toEqual([]);
+    await press("deal-dot", "touch");
+    expect([pressed, told()]).toEqual([["deal-dot"], []]);
+    await at.away();
+  });
+  it("says what run is given up on the same paper, and not once more after it", async () => {
+    const { at, pressed, press } = await page(RUN);
+    await press("deal-dot", "touch");
+    expect(at.says()).toContain("Press again to give it up");
+    await press("deal-dot", "touch");
+    expect(pressed).toEqual(["deal-dot"]);
+    await at.away();
+  });
+  it("does not begin before its words have come", async () => {
+    const { at, pressed, told, press } = await page(null, null);
+    for (let i = 0; i < 3; i++) await press("deal-dot", "touch");
+    expect([pressed, told()]).toEqual([[], ["deal-dot"]]);
+    // What stands open is kept beside the page.
+    await at.tells("keydown", { key: "Escape", stopImmediatePropagation() {} });
+    expect(told()).toEqual([]);
+    await at.away();
+  });
+  it("begins at one click of a pointer, and at one key", async () => {
+    for (const by of ["mouse", "keys"] as const) {
+      const { at, pressed, told, press } = await page(null);
+      await press("deal-dot", by);
+      expect([pressed, told()]).toEqual([["deal-dot"], []]);
+      await at.away();
     }
   });
 });

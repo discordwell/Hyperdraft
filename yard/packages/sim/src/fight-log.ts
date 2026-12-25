@@ -43,7 +43,7 @@
 // players' read alike; and the run's wall time and, for each Habit drawn, how
 // often it was drawn and played (from the run's own stats, harness.ts).
 
-import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, StepKey, TriggerSource, WaveWhy } from "@yard/core";
+import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, StepDef, StepKey, TriggerSource, WaveWhy } from "@yard/core";
 import { cloneState, createLog, drunkFree, encSim, everyBeat, faceSymbols, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
@@ -389,7 +389,7 @@ export class FightLog {
           if (this.fight !== null) this.turnEnded(this.fight);
           break;
         case "enemyAct": {
-          const actor = this.actorOf(entry.label);
+          const actor = this.actorOf(entry);
           if (actor !== null && this.fight !== null) {
             // Ruling 17: the turn of its life this act is.
             const i = Math.min(actor.acts, LIFE_TURNS - 1);
@@ -644,10 +644,11 @@ export class FightLog {
     if (open.some((s) => !takes(s) && s.def.goals.some((g) => g.goal === "defeat"))) f.defeatTurns++;
   }
 
-  /** The enemy an `enemyAct` block belongs to: the next one, in board order as the enemy turn began, with that name (enemy-turn.ts opens one block per enemy left to right). */
-  private actorOf(label: string): Unit | null {
+  /** The enemy an `enemyAct` block belongs to, as it says; in the log of an older build the next one, in board order as the enemy turn began, with that name. */
+  private actorOf({ actor, label }: EventBlock): Unit | null {
     const f = this.fight;
     if (f === null) return null;
+    if (actor !== undefined) return f.units.get(actor) ?? null;
     while (this.actQueue.length > 0) {
       const uid = this.actQueue.shift()!;
       const u = f.units.get(uid);
