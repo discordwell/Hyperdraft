@@ -2020,6 +2020,11 @@ export type Intro = {
    * (`IntroDrawn`). A press anywhere, the keys and the focus go on as ever. Absent: the shell's page.
    */
   readonly draw?: (drawn: IntroDrawn) => ReactNode;
+  /**
+   * How the page under an introduction that covers it is painted while he reads (app/Under.tsx). Absent: in strips from its
+   * foot up, which suits a page of wide rows. `left`: in upright strips from its left edge, which suits cards side by side.
+   */
+  readonly paintedFrom?: "left";
 } & (
   | {
       /** The page's words, a short paragraph each. */
