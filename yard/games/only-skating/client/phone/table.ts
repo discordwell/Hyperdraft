@@ -161,8 +161,10 @@ const PERCHED_MOST = 3;
 /** One of them as he is laid: where his soles are, his height in Scuffs, the room his drawing takes to either side and the top of it in shares of his height, and how far down the stage is taken over him, without and with what he will do. */
 type Standing = { readonly uid: number; readonly contact: number; readonly scale: number; readonly span: ReturnType<typeof roomOf>; readonly crest: number; readonly head: number; readonly face: { readonly high: number; readonly side: number } | undefined; readonly raises: boolean; readonly top: number; readonly over: number };
 
-/** What one of a row has to either side of the middle of his column: the least his part of the stone asks, and his drawing. */
-type Beside = { readonly left: number; readonly right: number };
+/** What one of a row has to either side of the middle of his column: the least his part of the stone asks, and his drawing. `apart`: clear ground lies before him. */
+type Beside = { readonly left: number; readonly right: number; readonly apart?: true };
+/** So much of it, as a share of a column. Regression (2026-12-25): at The Teeming, Grown the two ends of the beam could not be told apart on a phone, where all of them stood as far from each other. */
+const CLEAR = 0.6;
 /**
  * The middles of the columns of the page the foes have, left to right as the row has them: one for each, and all that is a
  * foe's stands about it, his figure, what is over his head, his health and the landing on him. `least`: how wide one is at
@@ -176,8 +178,12 @@ export function columnsOf(sides: readonly Beside[], least: number, { from, to, f
   // A page after the last fight may have nobody left to stand there.
   if (n === 0) return { xs, roomy: true };
   /** From the edge or the one before (`i - 1`) to the middle of the `i`th: with room for the drawings, and at the least. */
-  const step = (i: number): { readonly want: number; readonly least: number } =>
-    i === 0 ? { want: Math.max(least / 2, free - from + sides[0]!.left), least: least / 2 } : i === n ? { want: Math.max(least / 2, sides[n - 1]!.right), least: least / 2 } : { want: Math.max(least, sides[i - 1]!.right + sides[i]!.left + PHONE.gap), least };
+  const step = (i: number): { readonly want: number; readonly least: number } => {
+    if (i === 0) return { want: Math.max(least / 2, free - from + sides[0]!.left), least: least / 2 };
+    if (i === n) return { want: Math.max(least / 2, sides[n - 1]!.right), least: least / 2 };
+    const own = sides[i]!.apart === true ? least * (1 + CLEAR) : least;
+    return { want: Math.max(own, sides[i - 1]!.right + sides[i]!.left + PHONE.gap), least: own };
+  };
   let roomy = true, at = from, first = 0;
   for (const end of [...[...pins.keys()].sort((a, b) => a - b), n]) {
     const steps = Array.from({ length: end - first + 1 }, (_, i) => step(first + i)), room = (end === n ? to : pins.get(end)!) - at;
@@ -275,13 +281,16 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   /** As far on as what stands over a head is clear of the signs at the page's corner: under them everyone is drawn at half the size. */
   const clear = Math.floor(cornerSizes(W, true).x - OVER_HEAD.half);
   // Two at the two ends of one thing (`hasEnds`) have more of it between them than a column.
-  const ends = hasEnds(place) && n >= 2 && n < CROWDED, narrowest = Math.min(PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, ends && n > 4 ? n + 0.6 : n), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };
+  const ends = hasEnds(place) && n >= 2 && n < CROWDED, groundsTo = (to: number): number => (ends || n >= CROWDED ? 0 : foes.slice(1, to).filter((f) => f.apart === true).length), grounds = groundsTo(n);
+  // Before who leads, on his perch, there is less than the whole of it for the others and that ground.
+  const lead = foes.findIndex((f) => f.uid === perch?.uid), upTo = groundsTo(lead + 1) === 0 ? Infinity : (at(perch!.perch).x - joint) / (lead + 0.5 + CLEAR * groundsTo(lead + 1));
+  const narrowest = Math.min(upTo, PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, n + CLEAR * (ends && n > 4 ? 1 : grounds)), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };
   /** Everybody's column with her drawn `u` high, and each with a place of his own at it. */
   const columnsAt = (u: number): ReturnType<typeof columnsOf> => {
     const pins = new Map<number, number>(), sides = all.map((s, i): Beside => {
       const d = drawnAt(s, u), left = d * s.span.left, right = d * s.span.right, own = s.uid === perch?.uid ? clamp(at(perch.perch).x, part.from + left, part.to - right) : null, aside = asideAt(s, d, own);
       if (own !== null) pins.set(i, own);
-      return { left: Math.max(left, OVER_HEAD.half - aside), right: Math.max(right, aside === 0 ? 0 : aside + OVER_HEAD.half) };
+      return { left: Math.max(left, OVER_HEAD.half - aside), right: Math.max(right, aside === 0 ? 0 : aside + OVER_HEAD.half), ...(grounds > 0 && foes[i]!.apart === true ? { apart: true as const } : {}) };
     });
     // One alone, and the second of those two, stands no further on than that; and the first of them where their part of the stage begins.
     if (n === 1 && pins.size === 0 && (joint + part.to) / 2 > clear && clear - sides[0]!.left >= part.from) pins.set(0, clear);
