@@ -1,6 +1,6 @@
 // The player who knows the genre and not the game (BRIEF 5.171, 2026-12-25), on a game of the core: `--draft genre`. What
 // goes on in that head is genre.ts, for any game; here is what it is shown (the cards' words as the page prints them, the
-// boss the map names) and what it decides by it: which card it takes and which it passes, which starting card it has
+// sign the board shows of the boss) and what it decides by it: which card it takes and which it passes, which starting card it has
 // taken out, what it buys, which card it makes better, and, of relics laid side by side, the one that has to do with its
 // deck. Every other choice is the player's under it.
 //
@@ -10,7 +10,7 @@
 // A kit file (kit.ts): a name some build lacks is read off the whole module and looked for first.
 
 import * as core from "@yard/core";
-import type { Action, ActionKey, CardId, CaseId, Game, LegalAction, Observation } from "@yard/core";
+import type { Action, ActionKey, CardId, Game, LegalAction, Observation } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import * as policy from "../src/policy.ts";
@@ -42,13 +42,6 @@ function adding(game: Game): (card: string, upgraded: boolean) => number {
     const its = middle.get(game.content.cards[card as CardId]?.rarity ?? "");
     return its === undefined || its.step < 1e-9 ? 0 : Math.max(-2, Math.min(2, (sum(card, upgraded) - its.mean) / its.step));
   };
-}
-
-/** Everything the page says of a foe in words: its traits, and what its moves say of themselves. */
-function saysOf(x: unknown, out: string[] = []): string[] {
-  if (Array.isArray(x)) for (const y of x) saysOf(y, out);
-  else if (typeof x === "object" && x !== null) for (const [k, y] of Object.entries(x)) if (typeof y === "string" ? /^(says|text|hint)$/.test(k) : true) typeof y === "string" ? out.push(y) : saysOf(y, out);
-  return out;
 }
 
 export class GenreDraft implements Bot {
@@ -108,14 +101,12 @@ export class GenreDraft implements Bot {
   }
   private deckOf(obs: Observation, but?: number): Face[] { return obs.run.deck.filter((c) => c.uid !== but).map((c) => this.face(c)); }
 
-  /** Who waits at the end of this act, once the map or the board says so. */
+  /** What the page shows of who waits at the end: in most games a name, which tells somebody new nothing; on Harrow's board also the symbol he asks for most. What a boss does is known once it was met, and that is too late to draft for. */
   private looksAhead(obs: Observation): void {
-    const map = obs.run.map, last = map?.stops.filter((s) => s.case !== undefined).at(-1)?.case ?? (obs.screen.view === "board" ? (obs.screen as { readonly ahead?: { readonly people?: { readonly boss?: { readonly case?: CaseId } } } }).ahead?.people?.boss?.case : undefined);
-    if (last === undefined || last === this.boss) return;
-    this.boss = last;
-    const its = this.game.content.cases[last] as unknown as { readonly waves?: readonly (readonly unknown[])[]; readonly enemies?: readonly unknown[] } | undefined;
-    const ids = [...new Set((JSON.stringify(its ?? {}).match(/"[\w-]+"/g) ?? []).map((x) => x.slice(1, -1)).filter((x) => Object.hasOwn(this.game.content.enemies, x)))];
-    this.head().faces(ids.flatMap((id) => saysOf(this.game.content.enemies[id as keyof typeof this.game.content.enemies])).join(" "), ids.length);
+    const boss = obs.screen.view === "board" ? (obs.screen as { readonly ahead?: { readonly people?: { readonly boss?: { readonly case: string; readonly hint: string | null } } } }).ahead?.people?.boss : undefined;
+    if (boss === undefined || boss.case === this.boss) return;
+    this.boss = boss.case;
+    this.head().faces("", 1, boss.hint === null ? [] : [boss.hint]);
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
