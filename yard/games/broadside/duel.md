@@ -136,6 +136,19 @@ On decks of one plan, 36 matches a plan, before that last change: flights 5.4, t
 
 More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 to 15). What did: a part that brings his own trick to her, and where he begins. Full Side's guns go off within three spaces, five from middle to middle; from ten away he never came there, and two or three loaded guns stayed silent the whole match. At six they go off in turn one at whoever does nothing, so he begins at seven.
 
+**On Hard a captain can have one thing more** (25 December): `hard` in `captains.mjs`, dealt on Hard only; Regular and act 1 stay. It is to ask something of whoever looks ahead, and is never more hull. Costs of 12 for the strongest player / for one who sees this turn only, 40 matches each (Headlong 36 to 39) on decks of whole runs; what was tried and left out is in `COUNTS.md`.
+
+| Captain | New on Hard | What it asks | Costs her | Before |
+|---|---|---|---|---|
+| Headlong | Begins right before her bow, 15 ahead | he is there in three turns, and she has to have turned by then | 2.1 / 2.2 | 1.4 / 1.4 |
+| Long Fuse | A Guard Flight out from the first turn | it takes her first hits: send something small first, and what is strong after it | 3.0 / 2.9 | 1.7 / 1.4 |
+| Full Side | Breakers come from ahead | her way lies between them and his guns | 2.7 / 3.1 | 1.1 / 1.7 |
+| Held Fire | Begins nearer, with three Grapple+ | whoever is held cannot leave before his guns go off | 2.4 / 3.0 | 1.0 / 2.0 |
+| Sealed | Two Boarders | flights stay at home for them while he is shut, and are away when he opens | 2.7 / 3.4 | 1.8 / 2.5 |
+| Ambush | Two Boarders in the rubble with him | whoever waits for him to come out has them at her bays | 3.1 / 3.1 | 2.5 / 3.0 |
+| Long Range | A Breaker comes at her | the way out of his guns is the way it comes | 2.7 / 2.9 | 1.3 / 1.3 |
+| Dead Stop | A Minelayer before her | she cannot wait far off, nor come straight in | 3.1 / 3.1 | 2.2 / 2.9 |
+
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
 **The worst single turn** (letter 43 of the lead, 24 December: "who takes 8 or more in a turn that nothing on the turn before could have halved is a fault, whatever he costs on average"). Every captain and end on 20 real decks of his act, hull as she came to him. For each turn of 8 or more her turn before was played again with every swing, the Throttle, and each card of her hand, and he answered anew.
