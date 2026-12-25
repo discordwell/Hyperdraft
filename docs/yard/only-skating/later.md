@@ -1,0 +1,23 @@
+# Only Skating: ideas that wait
+
+Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
+player stumbles over it. One line each, the most-met first.
+
+- How a won fight ends: the next foe walks through the one just felled (the kill should lie alone for a moment first), and the
+  fallen lie a little above the ground in every row. The Prizefighter stands 400 ms after his last blow. The last ordinary body
+  gets little time before the page comes.
+- An opened gods' row or shop ware keeps its place, dimmed, as on the hammock's page.
+- With a Bailiff come into a full fight some healths stand beside the man's middle; on a phone, in the Bailiffs' own room, who
+  comes next touches the place's ring.
+- The test player lands a turn too late when the line is already enough and landing costs health, so some fights are counted
+  longer than they are.
+- Pictures that look alike: Five-O, Handrail, Salad Grind and No Pads; Cover Shot, Photo Incentive, Hold My Drink and Show Off.
+  Most are being painted anew one by one.
+- Without 3D the last pages are weak (she stands small, a fist over her face).
+- The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
+- On a phone the Town Clock goes a little past the right edge for half a second as the page of a lost run opens: it is back in its
+  place before the picture has drawn back far enough to hold both.
+- The small words that stand under RIDE ON the first times lie over the last card of a full hand.
+- In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
+- On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
+- A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.

@@ -12,6 +12,7 @@ import { AGAIN, FOLLOWS } from "../../content/map.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
+import { plantHand } from "../helpers/fixture.ts";
 import type { FightOpts } from "../helpers/fight.ts";
 import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
@@ -345,7 +346,7 @@ export const PROOFS: Proofs = {
       const done = lands(lined(stair, 1, { spin: 1 }));
       expect([on(done), trickOf(done).state, done.run.gold]).toEqual([true, "done", stair.run.gold]);
       expect(pagesOf(wins(done))).toEqual(["card", "card"]);
-      expect(pagesOf(lands(lined(stair, HUGE)))).toEqual(["card", "card"]);
+      expect(pagesOf(lands(lined(stair, HUGE, { spin: 1 })))).toEqual(["card", "card"]);
       expect(pagesOf(lands(edit(game, three(stair), (es) => es.enc.enemies.forEach((e) => (e.hp = 1)))))).toEqual(["card"]);
       // A plain card stays up through their polish.
       const up = lands(rides(rides(plays(later(room("a2-bowl")), ["ollie"]))));
@@ -517,6 +518,26 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  dipped: {
+    says: "fact",
+    shows: "riding on under a pot costs the answer's health for each 100 of its heat, with Block for all that is thrown at her, on Regular and on Hard; landing on the pot costs its splash alone",
+    run: (a) => {
+      const [regular, hard] = /(\d+) health for each 100 of its heat, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      for (const [is, n] of [[false, regular], [true, hard]] as const) {
+        const s = room("a2-boss", { hard: is, block: 200 }), heat = trickOf(s).n;
+        expect(hp(s) - hp(rides(s))).toBe(Math.floor((heat * n) / 100));
+        expect(hp(s) - hp(endTurn(game, lined(s, heat), "thing").state)).toBe(Math.floor(heat / 100));
+      }
+    },
+  },
+  "more-than-the-pots": {
+    says: "fact",
+    shows: "a landing of the four pots' heat takes that off him, one of 100 more takes 100 more, and one of 50 more than the first pot takes the first pot's",
+    run: () => {
+      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(endTurn(game, lined(s, points), "thing").state, "cook").hp;
+      expect([1020, 1120, 200].map(takes)).toEqual([1020, 1120, 150]);
+    },
+  },
   "one-shot-the-lord": {
     says: "fact",
     shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",
@@ -588,22 +609,23 @@ export const PROOFS: Proofs = {
       }
     },
   },
-  "thrown-out": {
+  "tricks-kept": {
     says: "fact",
-    shows: "a landing that clears the room and the next fight's deck is short of its last trick; the same trick Fixed is there without its Fix; a landing that leaves one up takes nothing",
-    run: () => {
-      const s = room("a3-seen");
-      const last = Object.values(s.run.deck)[0]!.uid;
-      const next = (x: GameState): GameState => nextFight(game, wonHere(x), fight("a3-masks"));
-      const cleared = lands(lined(s, HUGE));
-      expect(next(cleared).run.deck[last]).toBeUndefined();
-      expect(inDeck(next(cleared))).toHaveLength(DECK.length - 1);
-      const fixed = lands(lined(room("a3-seen", { fixed: [0] }), HUGE));
-      expect(next(fixed).run.deck[last]!.tier).toBe(0);
-      expect(next(lands(lined(s, foeHp(s)[0]!))).run.deck[last]).toBeDefined();
-      // The last room's landing wins: nobody is left to step in.
-      const kept = edit(game, lands(lined(room("a3-seen", { fixed: [0] }), HUGE)), (es) => es.enc.waves.forEach((w) => (w.came = 1)));
-      expect(next(lands(lined(kept, HUGE))).run.deck[last]).toBeDefined();
+    shows: "tricks left in her hand are there again next turn and the plain card isn't; on turn 1 they cost nothing, on turn 2 the answer's number each past any Block, on Hard and on Regular; the landing that wins costs nothing",
+    run: (a) => {
+      const [from, hard, regular] = /from turn (\d+) on each of them costs you (\d+) health on Hard and (\d+) on Regular/.exec(a)!.slice(1).map(Number) as [number, number, number];
+      for (const [isHard, each] of [[true, hard], [false, regular]] as const) {
+        const held = (s: GameState): GameState => edit(game, plantHand(game, s, ["kickflip", "tail_grab", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.intent = null)));
+        const first = held(room("a3-first-brooms", { hard: isHard, block: 80 })), kept = read(game, first).enc.piles.hand.map((h) => h.uid as number);
+        const second = rides(first);
+        expect([hp(second), kept.map((uid) => pileOf(second, uid))]).toEqual([hp(first), ["hand", "hand", "discard"]]);
+        expect(read(game, second).enc.turn).toBe(from);
+        const now = edit(game, held(second), (es) => void (es.enc.player.block = 80));
+        expect(hp(now) - hp(rides(now))).toBe(2 * each);
+        const last = edit(game, now, (es) => es.enc.waves.forEach((w) => (w.came = 1)));
+        const won = lands(lined(edit(game, last, (es) => void es.enc.enemies.splice(1)), HUGE));
+        expect([on(won), won.run.hp]).toEqual([false, hp(last)]);
+      }
     },
   },
   // ---- the dark gods --------------------------------------------------------------------------------------------------------

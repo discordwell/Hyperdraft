@@ -236,6 +236,12 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
 /** What nobody is told of yet: no list, no search and no link says that it exists. */
 export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
 
+/** The same of a sign: it waits with what it leads to, for its name and its line say what that does. */
+export const signTold = (w: Wiki, s: SignEntry, at: Reached, opened: ReadonlySet<string>): boolean => {
+  const x = s.to === undefined ? undefined : w.at.get(s.to);
+  return !untold(x, at) && shutBy(x?.it, at, opened, s.to ?? "") === null;
+};
+
 // ---- two of one name --------------------------------------------------------------------------------------------------
 
 /** What one line says of an entry; of a card, on the level it has. */

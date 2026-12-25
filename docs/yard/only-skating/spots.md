@@ -806,43 +806,48 @@ first hit 2.4 times harder: [level.md](level.md).)
 
 ### The hard two (`a2-hunt`, `a2-road`)
 
-The Huntsman's has no trick of a place: what a turn costs there is his own.
+What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 
 - **The Huntsman** stands up again when he falls, a landing breaks his aim, and most decks that get here fell him in
-  three turns, so his knife seldom came. **His net**, which nothing breaks, hits for 17 where it hit for 8.
-- **The Teeming, Grown:** three Crawlers; then four more, who bite her for 6 each as they come up; then what they all
-  came out of and one of hers, who bite for 9 and 6. Before, she came second, and nobody bit as he came.
+  three turns, so his knife seldom came. **His net** goes over the kind of trick she did most as her turn ends, and in
+  her next turn each of that kind costs her 4 health as she plays it (2 on Regular), past her Block. `NET` makes it harder
+  (`mechanics/line/spots-hard.ts`).
+- **The Teeming, Grown** hold both ends of the beam: two Crawlers the left one, the Gorged Crawler the right. What a
+  landing has over runs on only at its own end, so the biggest one is over at the end of one. When an end is empty the next
+  ones climb up there: three Crawlers, then a second Gorged Crawler (`mechanics/line/spots-hard.ts`, `now.on`). *On the
+  stage:* they come up out of the pit at that end, each in his place. What is down there has its eyes half shut and does
+  nothing.
+- Before, they came in three lots one after another, each lot bit as it came up, and every sixth trick of a turn woke one
+  more (the numbers below are of those days).
 - **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15
   to 35, over 35, dead): the Huntsman 14, 3, 3, 3, 2, 0 before, on 25 of them; 9, 5, 11, 6, 2, 1 now, 11.0 health on
   average, 8 in the middle, 2.6 turns. The road 7, 2, 1, 0, 0, 0 before, on 10 of them; 12, 6, 5, 10, 1, 0 now, 9.6 on
   average for 0.9, 4.0 turns, and never more than 24 in one. With their bites at the act's own, 4 and 6, it was 5.9.
   Block meets all of it.
-- **The road's pit** has a price on noise: "Every sixth trick of a turn wakes a Crawler, and it bites you for 8." It bites as
-  her turn ends and climbs up beside the others, five at most. Block stops the bite. `NOISE` makes it harder
-  (`mechanics/line/spots-hard.ts`). *On the stage:* `eyes` open in the dark, one step a trick.
 
 ## Act 3
 
 ### 1. Attendants (`a3-first-brooms`, ledges; an opening fight)
-> **Ride on, and each takes a trick off your line instead of hitting you.**
-- **On the stage:** she rides the tops of three plinths in a museum of them, one with a rope round nothing. As she rides
-  the glass `case` comes down over her, lit from inside, with a card on it and her name spelt wrong. Two of them have
-  cloths.
-- **The rule:** the place's own, all fight. On a ride nobody closes in, and each of them who was about to do something
-  takes the last trick off the line instead of doing it. One who finds no trick left hits. Four Under keeps the line
-  whole, as it does from a polish.
-- **It asks:** 2 health for each card still in her hand as the one who steps in sweeps up. She plays them out, or takes the trick off
-  him by riding.
-- **Why:** what rides past in a museum is an exhibit: they may not strike it, and they can't leave it unpolished.
-- **Pays:** a ride for nothing, to whoever knows what to leave on the end.
-- **There:** two Gallery Attendants (211), then one more, then another.
-- **The turn:** *a grind deck* has 994 and lands. *A deck that rides* has 140 with 102 Block: it puts its two good
-  tricks first and two poor ones behind them, and they get the poor ones. A deck of three heavy tricks has nothing poor
-  to leave, and lands.
-- **Clears on turn 1:** 422, and the next one comes with his cloth.
-- **Changed:** it was "neither of them hits" for any ride at all, so an empty line rode for nothing for ever. A trick is
-  what each blow costs now, and the sentence says so.
-- **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
+> **Tricks you don't play stay in your hand. After turn 1, each costs 5 health.**
+- **On the stage:** she rides the tops of three plinths in a museum of them, one with a rope round nothing. As her turn
+  ends the tricks she keeps stand on that one and the glass `case` comes down over them, until her next turn. Two of
+  them have cloths.
+- **The rule:** the place's own, all fight. Every trick still in her hand as her turn ends stays there for the next, and
+  she draws her new cards on top of it, up to ten in hand. From turn 2 on each of them costs her 5 health (3 on Regular)
+  as that turn ends, past her Block. A trick is whatever would lie on the line as one. Plain cards go as ever and cost
+  nothing. The landing that wins costs nothing, whatever she holds.
+- **It asks:** how many cards this turn, and which one to hold. On turn 1 holding is free.
+- **Why:** in a museum what isn't in use is kept, and somebody pays for the keeping.
+- **Pays:** a hand with last turn's best trick in it.
+- **There:** two Gallery Attendants (211), then one more, then another. What they do is their own: a polish takes tricks
+  off the end of a line she rides on, here as anywhere.
+- **The turn:** *a strong deck* draws more than it can play and ends its turns with about four cards in hand: it saves
+  the trick that makes the next landing, stops drawing when the energy is out, and plays a poor trick rather than keep
+  it. *A middling one* has one or two left and pays now and then.
+- **Clears on turn 1:** 422, and what is over in that hand is kept for nothing.
+- **Changed:** on a ride each of them took a trick off her line instead of hitting her, and whoever stepped in cost 2
+  health for each card in her hand. A deck that lands every turn never met the first half
+  ([hard-asks.md](hard-asks.md)). That rule is More Attendants' now.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
 > **Land exactly three tricks of three kinds: the one you don't land on leaves.**
@@ -886,22 +891,24 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   health, where it was 18.
 
 ### 4. More Attendants (`a3-seen`, rail; comes back after the Plaza)
-> **Clear the room, and the next one throws your last trick out of your deck.**
+> **Ride on, and each takes a trick off your line instead of hitting you.**
 - **On the stage:** the same ledge, a frame and a rope round the scratch she made. Whoever is still to come stands behind
   a velvet `rope`, one for each of them, and it comes down as he steps in.
-- **The rule:** the place's own, all fight. When a landing leaves nobody up, the next Attendant steps in and throws out the
-  last trick of that landing: the card leaves her deck for the rest of the run. A Fixed one stays and only loses its Fix.
-  Plain cards don't count, and he takes nothing the shop wouldn't take. He does nothing else that turn.
-- **It asks:** which card pays, and so what lies last.
-- **Why:** whoever keeps a gallery decides what hangs in it.
-- **Pays:** a poor card gone, if that is what lies last.
+- **The rule:** the place's own, all fight. On a ride nobody closes in, and each of them who was about to do something
+  takes the last trick off the line instead of doing it. One who finds no trick left hits. Four Under keeps the line
+  whole, as it does from a polish.
+- **It asks:** which trick lies last on a line she rides.
+- **Why:** what rides past in a museum is an exhibit: they may not strike it, and they can't leave it unpolished.
+- **Pays:** a ride for nothing, to whoever knows what to leave on the end.
 - **There:** two Gallery Attendants (211), then one more, then another.
-- **The turn:** a poor trick last, and the room has cleaned the deck. A Fixed one last, and the deck keeps its card. Or
-  fell one and leave one, until the hand has something to give up.
-- **Clears on turn 1:** 422, and that is when it is asked first.
-- **Changed:** 2 health for each hand trick, and whoever a landing left standing was roped off for a turn, as were the two
-  who stepped in. One landing cleared the first room, and in the turn after it there was nobody to land on
-  ([act3-asks.md](act3-asks.md)).
+- **The turn:** *a grind deck* has 994 and lands. *A deck that rides* has 140 with 102 Block: it puts its two good
+  tricks first and two poor ones behind them, and they get the poor ones. A deck of three heavy tricks has nothing poor
+  to leave, and lands.
+- **Clears on turn 1:** 422, and the next one comes with his cloth.
+- **Changed:** the next one in threw the last trick of the landing out of her deck. What that was worth went by the card
+  she played last, so it paid to wait a turn for the right one. The rule it has now was Attendants', without the 2
+  health for each card in her hand as the next one steps in: with it strong decks stayed 5.0 turns for 3.5
+  ([hard-asks.md](hard-asks.md)).
 
 ### 5. The Forewarned (`a3-masks`, floor)
 > **A turn's third trick costs 4 health. Play a fourth and it counts double.**
@@ -924,22 +931,23 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 a flood takes them and hits you for 20.**
+> **Your damage fills the ditch. At 500 a flood takes them and costs 15 health.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.
 - **The rule:** the place's own, all fight: with the ditch between them a landing goes no further than the one it is on.
   All of it runs into the ditch, whatever he had left. Once 500 is in it (325 on Regular), it floods as that landing ends,
-  before they act: the water hits her for 20 (14), which Block stops, and everyone who stood there as she landed and still
-  stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
+  before they act: the flood costs her 15 health (8), which Block doesn't stop, and everyone who stood there as she landed
+  and still stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
 - **Why:** it is a drain, and what she lands runs off into it.
 - **It asks:** how large, on every turn, and on whom first.
 - **Pays:** whatever they had left.
 - **There:** a Gallery Attendant (211) and a Footsore Trooper (161), then two Footsore Troopers.
 - **The turn:** the first room holds 372. Whoever fells both with less than 500 in all has a ditch so full that the next
-  landing floods it and wins for nothing. Whoever lands past 500 on the way pays 20 for one man, or for nobody.
+  landing floods it and wins for nothing. Whoever lands past 500 on the way pays 15 for one man, or for nobody.
 - **Changed:** whoever she had landed on and left standing was wet, and a ride let the flood take the wet. A deck that
-  fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)).
+  fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)). Then it
+  hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)).
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing pays 20 coin at 250, 40 at 500, 60 at 1,000, and so on.**
@@ -1203,12 +1211,12 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 
 | It asks | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| Ride now? | Boots on the Stair, After the Bell, The Nave, The Closed Bridge | Scouts, The Long Trench, The Crater | Attendants, A Long Way for a Bag |
+| Ride now? | Boots on the Stair, After the Bell, The Nave, The Closed Bridge | Scouts, The Long Trench, The Crater | More Attendants, A Long Way for a Bag |
 | How much, or how many? | The Holy Stair, Sisters on the Stair, The Bell Tower, Fair Shares, The Statue | The Teeming, The Licensed, The Flyover | The Plaza, The Ditch, The Forewarned, First Night, The Stairs of Old |
 | On whom? | Pressed Men | More Licences, The Field Kitchen | Next in Line, Two Bidders |
-| Which kind or which card, and where in the line? | The Wrights' Shrine, Wrights, Wanted, Spoken For | The Floating Man, The Bought, Two Licences, The Larder | The Play, More Attendants, One for the Wall, The Bailiffs |
+| Which kind or which card, and where in the line? | The Wrights' Shrine, Wrights, Wanted, Spoken For | The Floating Man, The Bought, Two Licences, The Larder | The Play, One for the Wall, The Bailiffs |
 | On which turn? | The Morning Bell, Pressed Men Again | Gravy | |
-| What do you hold back? | Wrights at the Bottom | Acquired | Bad News, The Play, Again |
+| What do you hold back? | Wrights at the Bottom | Acquired | Attendants, Bad News, The Play, Again |
 
 **Forks on the map** then read like this:
 - *The Bell Tower or Wanted:* three landings for a tip and a bell on somebody each time, or a fight without your best
@@ -1242,13 +1250,13 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **Won in the fight** | The run's pay shown as it is won, on the board and flying to the deck, and claimed after. Core has the grants; the page has nothing for it. | the 28 that pay the run |
 | **A mark for the act** | A thing the run keeps until the act ends and a later fight reads: two men sent home, a face not known, a licence. | Pressed Men, Wanted, The Licensed |
 | **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, A Long Way for a Bag |
-| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
+| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
 | **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
 | **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |
 | **A foe who waits** | He has no move until a count is up, or his turn in a queue comes; the count is over him where his move would be. | More Licences, Next in Line |
 | **A foe out of reach** | No landing can be named on him or run on to him, for a turn. | The Oathless |
-| **Whom the rule passes over** | A Bailiff who comes for a debt stands in the place and is none of its people, so much of what it does it doesn't do to him. The row says what, in one short sentence (`passes`): it is under the pointer on him, he stands clear of the others, and the place's thing is over him struck out. | Boots on the Stair, The Bell Tower, After the Bell, Fair Shares, Pressed Men Again, Spoken For, Gravy, Attendants, The Play, The Ditch, Next in Line, Two Bidders, The Bailiffs, A Long Way for a Bag |
+| **Whom the rule passes over** | A Bailiff who comes for a debt stands in the place and is none of its people, so much of what it does it doesn't do to him. The row says what, in one short sentence (`passes`): it is under the pointer on him, he stands clear of the others, and the place's thing is over him struck out. | Boots on the Stair, The Bell Tower, After the Bell, Fair Shares, Pressed Men Again, Spoken For, Gravy, More Attendants, The Play, The Ditch, Next in Line, Two Bidders, The Bailiffs, A Long Way for a Bag |
 | **A thing in the row** | Something to land on that is no foe, and needn't fall. | The Field Kitchen |
 | **A place that closes** | A place in the row where nobody comes up again. | The Teeming |
 | **A landing remembered** | The run keeps the kinds of the last fight's biggest landing, in order, and the size of its biggest at an ordinary fight. | The Play, The Stairs of Old |

@@ -120,6 +120,13 @@ export function sceneActor(plan: EndTurnPlan): PlanActor {
 /** "A, B and C". */
 export const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
+/** Basis points as the Drunk chip prints them: "40%". */
+export const pct = (bps: number): string => `${bps / 100}%`;
+
+export type DrinkChances = { readonly miss: number; readonly dead: number };
+/** What being Drunk does to the hand you draw next, the same on the chip and in END TURN's row. */
+export const drinkChances = (c: DrinkChances): string => [...(c.miss > 0 ? [`each Attack you draw misses on ${pct(c.miss)}`] : []), ...(c.dead > 0 ? [`each card loses its symbols on ${pct(c.dead)}`] : [])].join(" and ");
+
 /** What cannot be known, in words, for the heart tag's tooltip and the forecast. */
 export function unknownLine(u: PlanUnknown): string {
   switch (u.why) {
@@ -150,8 +157,9 @@ function besides(plan: EndTurnPlan): string[] {
 /** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
 const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
-/** Whether somebody lands a blow as the case closes on this end of the turn, at you or at whoever you keep: nobody else acts then (core content CaseDef `lastBlows`). */
-export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts);
+/** Who lands a blow as the case closes on this end of the turn, at you or at whoever you keep: nobody else acts then (core content CaseDef `lastBlows`). Not one whose move comes to nothing (Mr. Pope, with too little owed him yet). */
+export const lastSwingers = (plan: EndTurnPlan): readonly PlanActor[] => (plan.closes ? plan.actors.filter((a) => a.acts && (a.intent === null ? a.unknown : a.intent.nothing === null)) : []);
+export const lastBlows = (plan: EndTurnPlan): boolean => lastSwingers(plan).length > 0;
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
@@ -304,7 +312,8 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (all.length > 0) rows.push(["YOU", all.join(". ")]);
   if (plan.trade !== undefined) rows.push(["SWAP", swapLine(plan.trade, enc)]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
-  // Rule 172: the Drunk the next turn reads, in the observation's words.
-  if (!plan.closes && enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
+  // Rule 172: what the Drunk the next turn reads does to the hand drawn then; nothing while it does nothing.
+  const drunk = enc.drinking.next;
+  if (!plan.closes && drunk !== null && drunk.miss + drunk.dead > 0) rows.push(["DRUNK", `next turn, ${drinkChances(drunk)}${drunk.mayRise ? ", or more" : ""}`]);
   return rows;
 }

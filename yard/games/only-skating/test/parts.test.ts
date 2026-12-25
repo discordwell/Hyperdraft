@@ -589,6 +589,8 @@ describe("the parts at work", () => {
     for (const k of ["double_set", "wire_pads", "two_tone_deck", "long_ride_home", "best_trick_medal", "provosts_whistle", "thin_soles", "kicker", "heavy_wheels"] as const) expect(fit(k), k).toBeNull();
     const tricks = ["fifty_fifty", "fifty_fifty", "five_forty", "blur"];
     expect(fit("shrine_nose", {}, [...tricks, "brace"])!.lit).toBe(3);
+    // Regression (2026-12-24, somebody new, on Hard): "4/11" stood on a page whose corner said 12. The Pebble was left out.
+    expect(fit("shrine_nose", {}, [...tricks, "brace", "pebble"])!.each.map((c) => c.lit)).toEqual([true, true, true, false, false, false]);
     // What she holds already changes what a part would do.
     expect(fit("twin_tail", {}, tricks)!.lit).toBe(1);
     expect(fit("twin_tail", { blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(3);

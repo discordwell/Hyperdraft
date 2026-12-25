@@ -34,6 +34,7 @@ import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
 import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
 import { gateOf } from "../mechanics/line/spot-verbs.ts";
 import { heldAt } from "../mechanics/line/spots2.ts";
+import { KEPT_FROM, keptAt } from "../mechanics/line/spots3.ts";
 import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -664,6 +665,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What does the ×2 mean?",
       a: "It's the multiplier. As you land, the points of your tricks count that many times. Damage goes on after it as it is.",
       also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
+    },
+    {
+      id: "times-on-a-card",
+      q: `What does +${spinAdds(2)}× on a card mean?`,
+      a: "Play that card now and your multiplier goes up by that much. It changes as you play, because a new kind or a fourth spin brings more. Point at your multiplier and each card of the line says what it brought.",
+      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "What does the + and × on my card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
     },
     {
       id: "bigger-multiplier",
@@ -1452,13 +1459,25 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `Then you can't land on it. It takes one landing of its heat or more, and it gets ${POT.grows[0]} hotter each turn it hangs there, ${POT.grows[1]} on Hard.`,
       also: ["Can I land on the pot with less than its heat?", "Why can't I tip the pot over?", "Can I hit the pot twice?", "Can I wear the pot down?", "Why can't I land on the pot?"],
     },
+    {
+      id: "dipped",
+      q: "Why did I lose health at the end of my turn with my Block up?",
+      a: `You rode on while a pot hung, and he dipped you in it: ${POT.dip[0]} health for each 100 of its heat, ${POT.dip[1]} on Hard, and Block doesn't stop it. Tip a pot that turn and nobody is dipped.`,
+      also: ["He dipped me in the pot", "Why did the pot hurt me?", "Does Block stop the pot?", "How do I not get dipped?", "What does it cost to ride on under the pot?"],
+    },
+    {
+      id: "more-than-the-pots",
+      q: "What happens to a landing that is bigger than all his pots?",
+      a: "What is over after the last pot goes on into him. What isn't enough for the next pot is lost.",
+      also: ["Is the rest of my landing wasted?", "Can I kill him with one landing?", "Do I hit him when the last pot goes over?", "Can one landing tip all the pots?"],
+    },
   ],
   "e:deep_attendant": [
     {
-      id: "thrown-out",
-      q: "Why is a card missing from my deck after a fight?",
-      a: `At ${place("a3-seen")}, whoever steps into a room you cleared throws the last trick of that landing out of your deck for the rest of the run. A Fixed card stays and only loses its Fix.`,
-      also: ["He threw my card out of my deck", "Can they take a card for good?", "How do I stop them throwing out my card?", "My card isn't fixed any more", "Where did my card go after the fight?"],
+      id: "tricks-kept",
+      q: `At ${place("a3-first-brooms")}, why do I lose health as my turn ends?`,
+      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${keptAt(true)} health on Hard and ${keptAt(false)} on Regular. Block doesn't stop it. The landing that wins the fight costs nothing.`,
+      also: ["Why did my cards stay in my hand?", "I had Block and still lost health", "Do I keep the tricks I don't play?", "How do I stop paying for the cards in my hand?", "Why is my hand so full?"],
     },
   ],
   "e:lord": [
