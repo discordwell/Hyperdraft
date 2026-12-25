@@ -598,6 +598,8 @@ describe("the bodies out of files", () => {
       boils.goesOn({ swing: { at: 0.9, left: 1, by: "blow", with: "flame" } });
       settle(boils.cast.root);
       expect(boils.cast.muzzle!.getWorldPosition(new Vector3()).distanceTo(middle(lidOf(boils.cast))), `${runs}`).toBeLessThan(0.1);
+      // Regression (filmed 2026-12-24): the blow that felled him lifted him off the road, and he stood on nothing while his knees gave.
+      expect(boils.cast.falls!.stays).toBe(true);
       // What he knows of the fight is in his face, and Block on him takes none of it.
       const plain = stood(), grim = stood();
       plain.goesOn({});

@@ -3,7 +3,7 @@
 import type { FightRows } from "./rows.ts";
 
 export const ACT2_FIGHTS = {
-  // Every turn it hits 3 harder. When do you stop building the train and hit it?
+  // Every turn it hits 3 harder, and before a Highball, not after. When do you stop building the train and hit it?
   a2_model: { kind: "open", trouble: "alongside", scene: "a2-first-model", room: ["model_one"] },
   // Drag, then the big one. Is this the turn for the Highball?
   a2_gang: { kind: "open", trouble: "ahead", scene: "a2-first-gang", room: ["rail_gang"] },
@@ -15,7 +15,8 @@ export const ACT2_FIGHTS = {
   a2_repo: { kind: "plain", trouble: "aboard", scene: "a2-paper", room: ["bailiff", "repo_man"] },
   // Your best carriage is on fire: twice the work next turn, and then it is gone. What do you do with the last of it?
   a2_slag: { kind: "plain", trouble: "ahead", scene: "a2-slag", room: ["slag_ladle", "slag_ladle"] },
-  // One on each end. The Drum is the soft one and makes both worse. Which one first?
+  // One on each end. The Drum is the soft one and makes both worse; the Tuba plays before a Highball. Which one first, and
+  // do you Highball now, or Block?
   a2_band: { kind: "plain", trouble: "aboard", scene: "a2-band", room: ["tuba", "drum"] },
   // Your Heat halves and the carriage you coupled last freezes. What do you spend before he does, and what do you lay last?
   a2_cold: { kind: "plain", trouble: "alongside", scene: "a2-cold", room: ["cold_front"] },

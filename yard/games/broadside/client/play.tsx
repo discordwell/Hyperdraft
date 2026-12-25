@@ -13,6 +13,9 @@ import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Run } from "../play/run/road.mjs";
 import { HIS } from "../play/run/undo.mjs";
+import { fileName, saveFile } from "../../../packages/shell/src/kept/file.ts";
+import { textOfRun } from "../../../packages/shell/src/kept/shelf.ts";
+import { tellKept } from "../../../packages/shell/src/kept/telling.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
@@ -102,6 +105,15 @@ export function Game(props: ViewProps<Shape>) {
         own.current = false;
       }
     };
+    /** The run that found no room, and why. */
+    let refused: { readonly of: string; readonly why: "full" | "shut" } | null = null;
+    // The same as `<KeepRun />` of the shell (packages/shell/src/kept/Keep.tsx), for a last page that is drawn in the window.
+    const kept: Host["kept"] = () => {
+      const run = store.endedRun()?.run;
+      if (run === undefined) return null;
+      if (store.shelf.runs().some((r) => r.runId === run.runId && r.endedAt === run.endedAt)) return "open";
+      return refused?.of === run.runId ? refused.why : "keep";
+    };
     const host: Host = {
       run: now,
       step(key) {
@@ -130,6 +142,16 @@ export function Game(props: ViewProps<Shape>) {
       trial: () => store.getSnapshot().shell.mode === "fixture",
       tutorial: () => store.inTutorial() !== null,
       taught: () => void store.leaveTutorial(),
+      kept,
+      keeps() {
+        const { run, lines } = store.endedRun()!;
+        const now = kept();
+        if (now === "open") return store.openKept(run.runId);
+        if (now !== "keep") return saveFile(fileName(store.game.id, run), textOfRun(lines));
+        const is = store.shelf.keep(lines);
+        if (is === "kept") void tellKept(store as never, run.runId, run.endedAt);
+        else refused = { of: run.runId, why: is };
+      },
       stands: () => setStands(true),
     };
     let gone = false;
