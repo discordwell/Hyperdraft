@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
+import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
@@ -379,3 +380,6 @@ it("no thing has the name of the wiki's own list of them", () => {
   const { cards, relics, enemies } = game.content;
   expect([cards, relics, enemies].flatMap((things) => Object.keys(things)).filter((id) => id === "index")).toEqual([]);
 });
+
+// Regression (the harness, 25 December 2026): a note on a desk read "After each of {next}".
+it("a note on a desk has every blank filled in", () => expect(DEVELOPERS.map((d) => d.gets).filter((t) => /[{}|]/.test(t))).toEqual([]));

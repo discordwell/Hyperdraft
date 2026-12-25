@@ -87,4 +87,4 @@ export const suitcaseSays = (left: number): string => (left <= 1 ? "You start yo
 export const REINDEER = ALL.filter((r) => r.rarity === "boss").map((r) => r.id);
 export const RELICS: readonly RelicDef[] = ALL.map(({ worth: _, ...r }) => r);
 export const WORTH: Readonly<Record<string, number>> = Object.fromEntries(ALL.map((r) => [r.id, r.worth]));
-export const saysOf = (id: string): string => ALL.find((r) => r.id === id)!.says!;
+export const saysOf = (id: string): string => { const { says, fights } = ALL.find((r) => r.id === id)!; return says!.replace("{next}", `your next ${fights} fights`); };
