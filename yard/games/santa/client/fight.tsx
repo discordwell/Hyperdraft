@@ -307,7 +307,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         row={row}
         spots={layHand(cards.length, row.w, l.cards)}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
+        ask={asks === "feed" ? "Give it a card: when it has had enough it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
         which="Which one?"
         heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
         ring={ringOf}
