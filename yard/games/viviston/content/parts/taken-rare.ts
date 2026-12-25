@@ -463,9 +463,9 @@ export const neverLetGo = part({
       if (a) begins(c, a, card);
     },
   },
-  /* its second sentence is asked for so, 2026-12-25 */ own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each of your bays, all as one. What isn't used up comes loose." },
+  /* its second sentence is asked for so, 2026-12-25 */ own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each bay, all as one. Thrown, one breaks and the others come back." },
   metal: { name: "Long Stowage", grip: 5, text: "Instead of a container it holds the wreck of the largest ship you have beaten. It does not pay." },
-  both: "Never tires on a container, wreck or missile. Begins each fight holding a container from each bay and the wreck of the largest ship you have beaten, all as one. What isn't used up comes loose. The wreck does not pay.",
+  both: "Never tires on a container, wreck or missile. Begins each fight holding a container from each bay and the wreck of the largest ship you have beaten, all as one. Thrown, one breaks and the others come back. The wreck does not pay.",
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";
