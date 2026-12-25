@@ -200,8 +200,8 @@ async function wholeHabits(): Promise<string> {
   return "full" in HABITS ? "full" : Object.keys(HABITS)[0]!;
 }
 
-/** The player who knows the genre and not the game (genre.ts), as flags of the sim: it thinks this turn through and no further, and knows no number counted in runs of the game. */
-const GENRE = ["--bot", "t2", "--policy", "prior"];
+/** The player who knows the genre and not the game (genre.ts), as flags of the sim: it thinks this turn through, plays the best few ways of it one turn on, no further, and knows no number counted in runs of the game. */
+const GENRE = ["--bot", "t2", "--policy", "prior", "--ahead", "4,4,600", "--max-steps", "5000"];
 /** And what is laid on it: which cards, by their words; the hard rooms while it is well, a rest when it is not; a foe's own rule unknown until it was met; and in one turn of five a thing overlooked. */
 const genreOf = (game: Game): Laid => ({ draft: "genre", overlooks: "0.2", ...(game.content.map === undefined ? { habits: "genre" } : { route: "bold", habits: "genre-rest-hard" }) });
 
