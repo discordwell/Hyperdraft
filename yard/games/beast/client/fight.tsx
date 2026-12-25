@@ -2394,6 +2394,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, pointEnd: setOnEnd, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, dealtHand, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], back: outOfCells, aimOver: early?.over ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, hides, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, givesTo, body }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage), beside = insideOf(l).length > 0;
+  // SCP-2317 pushes: the upper beam goes up with its head for as long as that lasts (skin/scp_2317.ts `pushes`).
+  const bent = tight || chained?.heaves?.does === "pushes";
   // As the last door shuts, its locks and its fingers go with the cell. Regression (seen on film, 2026-12-24): they hung in the open cage behind it.
   const holds = chained?.goes === true ? null : chained;
   // His locks spring open on the cage he is in, and go with it.
@@ -2516,10 +2518,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} preview={preview} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
       {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={beside} />}
       {holds !== null && !shutting && <ChainedSpot x={holds} cage={l.cage} top={l.stage.y} beside={beside} />}
-      <OpenCage stays={hides ? HE_HIDES : holds === null ? null : chainedSays(holds)} over={hides} onRolls={(what) => send({ kind: "local", msg: { t: "heard", what } })} wins={wonByThisStep(m)} his={hisCell(m)} rect={cageAt} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} on={door === "there" ? null : stoodOn(cageAt, l.stage)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
-      {chained !== null && (opens || (holds !== null && !shutting && door === null)) && <Chains x={chained} opens={opens} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} beside={beside} bow={cageBow(tight, burst)} />}
+      <OpenCage stays={hides ? HE_HIDES : holds === null ? null : chainedSays(holds)} over={hides} onRolls={(what) => send({ kind: "local", msg: { t: "heard", what } })} wins={wonByThisStep(m)} his={hisCell(m)} rect={cageAt} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={bent} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} on={door === "there" ? null : stoodOn(cageAt, l.stage)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
+      {chained !== null && (opens || (holds !== null && !shutting && door === null)) && <Chains x={chained} opens={opens} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} beside={beside} bow={cageBow(bent, burst)} />}
       {theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
-      {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(tight, burst)} theatre={theatre} stands={l.stands} />}
+      {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(bent, burst)} theatre={theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
       <GivesWay m={m} l={l} />
       {/* Under every number of the page. */}

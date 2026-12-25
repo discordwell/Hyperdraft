@@ -405,6 +405,7 @@ export const reptile: Build = kit => {
     toward(w, WAYS.knits, max(knits, step(grows, 0, .1) * (1 - step(grows, .85, 1)))); toward(w, WAYS.lowers, lowers); toward(w, WAYS.rears, rears);
     // Its bite from the first step to the last (foe-acts.ts `LUNGES`), or only how far it is into a blow.
     const o = shed === null && kit.mood.aim !== null ? mood.own : 0, shuts = ease(o, .47, .5);
+    const lunging = o;
     if (o > 0) {
       toward(w, WAYS.gapes, trip(o, .2, .42, .5, .53)); toward(w, WAYS.bites, trip(o, .455, .5, .57, .68)); w[I.jaw]! *= 1 - .97 * shuts;
       // It wrenches at what it has.
@@ -439,7 +440,7 @@ export const reptile: Build = kit => {
       for (const hind of [0, 1]) {
         const f = I.feet + 10 * hind + 5 * far, joint = LEGS[4 * hind]!, beat = time * 11 + (far === hind ? 0 : PI), goes = runs * sin(beat), high = runs * max(0, cos(beat));
         // On its way to him and home a foot that is down stays where it is.
-        const c = ((mood.across * -STRIDE + (far === hind ? 0 : .5)) % 1 + 1) % 1, walks = o > 0 ? min(1, 3 * abs(mood.across)) : 0, on = walks * (c < .6 ? STEP * (c / .3 - 1) : STEP * (1 - (c - .6) / .2)), up_ = walks * (c < .6 ? 0 : 9 * sin(PI * (c - .6) / .4));
+        const c = ((mood.across * -STRIDE + (far === hind ? 0 : .5)) % 1 + 1) % 1, walks = lunging > 0 ? min(1, 3 * abs(mood.across)) : 0, on = walks * (c < .6 ? STEP * (c / .3 - 1) : STEP * (1 - (c - .6) / .2)), up_ = walks * (c < .6 ? 0 : 9 * sin(PI * (c - .6) / .4));
         // Out in front of it on the way, down, and back under it.
         go.of(hind ? B.pelvis : B.chest, joint[0], joint[1], s * joint[2], from);
         go.leg(o(hind ? B.thigh : B.arm), from, mix(w[f]!, hind ? 34 : -34, runs) - 17 * goes + on, w[f + 1]! + 11 * high + up_, w[f + 2]!, w[f + 3]! + .3 * goes, w[f + 4]! + .4 * high, hind ? -.6 : .6, .7, 1.05 * s);
