@@ -3,7 +3,7 @@
 // card at a reward, a card to be made better, whichever of the deck it is, a shop's shelf.
 //
 // The fights seldom settle a question alone, and somebody has to choose: so it goes by what they say and by how the cards
-// read together (genre.ts), the reading counting for a few fights (worth.ts `guess`).
+// read together (genre.ts), the reading counting for so many fights (`comes`, `stays`).
 //
 // A kit file (kit.ts).
 
@@ -27,15 +27,15 @@ export type WeighDraftNumbers = {
   readonly comes: number;
   /**
    * And where a card of the deck is only made better or goes. That moves a fight by 0.02 or so, where a card moves it by 0.1 and
-   * luck by 0.6: with the reading at 30 the luckiest card was made better, three of four times a start card, while the same
-   * raises on the picked cards won a fight more in Delve!'s second act (2026-12-25).
+   * luck by 0.6: with the reading at 30 the luckiest card was made better, three of four times a start card, while twelve decks
+   * of Delve! with the same raises on their picked cards won 0.8 fights more in its second act (2026-12-25).
    */
   readonly stays: number;
   /** The most fights for one question. */
   readonly most: number;
   /**
-   * A coin is worth this part of a full health bar, spread over so many fights. In Delve!'s second act a start card less was worth
-   * 0.022 of it a fight, for 75 coins; and at 1/400 twice as much gold lay unspent there as with `--draft trials` (2026-12-25).
+   * A coin is worth this part of a full health bar, spread over so many fights. At 1/400 no start card was ever worth its 75 coins,
+   * and one less saved 0.022 of the bar a fight in Delve!'s second act (2026-12-25).
    */
   readonly coin: number;
   readonly spread: number;

@@ -5,10 +5,11 @@
 //
 //   the deck    is the one the run is becoming by then, with the cards it would take beside this one (becoming.ts)
 //   the foe     is made as big as that deck can just match (`Sizes`), so that the fight could go either way: in Delve!'s
-//               first rewards 57 of 100 trials of trial-draft.ts were lost whatever was taken (2026-12-25)
+//               first rewards 59 of 100 trials of trial-draft.ts were lost whatever was taken (2026-12-25)
 //
-// A card is tried as one copy. Three of it speak louder, but of a card that makes others stronger the second says nothing: at
-// Delve!'s rewards three copies agreed less with 72 fights of the whole search than one did.
+// A card is tried as one copy. Three of it speak louder, but of a card that makes others stronger the second says nothing: over
+// twelve rewards of Delve! three copies agreed far less with 72 fights of the whole search than one did (r 0.24 and 0.69). Over
+// eleven of the Beast they agreed better (0.71 and 0.56), and no way of trying picked better than the other there.
 //
 // A kit file (kit.ts).
 
