@@ -3,20 +3,18 @@
 // no test says anything of that. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/soldiers.test.ts
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { NEW_PROFILE, newRun, seed, type CaseId } from "../../../../packages/core/src/index.ts";
-import { open, overBudget, costsOf, wanting } from "../../../../packages/shell/node/figures.ts";
+import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { FALLEN_ROLES } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
-import { FOES, foeIs, foeNow, type Fits, type FoeId } from "../skin/body/foes.ts";
-import { stillName } from "../skin/body/foe-still.ts";
+import { FOES, foeIs, foeNow, type FoeId } from "../skin/body/foes.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { makeCast } from "../skin/cast.ts";
 import { BURSTS, COMMANDS, COMMANDS_ALL, FLEES, SEAMS, SLAMS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
@@ -75,29 +73,6 @@ const OWN: Readonly<Partial<Record<FoeId, { readonly so: readonly Stance[]; read
 };
 
 describe("the bodies out of paintings", () => {
-  it.each(IDS)("%s: his file can stand in the game, his pictures lie beside it, and a build would say so if not", (id) => {
-    expect(existsSync(fileOf(id)), `${id}.glb is not there`).toBe(true);
-    const glb = readFileSync(fileOf(id)), { men }: Fits = FOES[id];
-    expect(wanting(fileOf(id), glb)).toEqual([]);
-    expect(overBudget(costsOf(glb))).toEqual([]);
-    for (let who = 0; who < (men ?? 1); who++) expect(existsSync(join(DIR, `${stillName(id, who, men)}.webp`)), stillName(id, who, men)).toBe(true);
-    const row = (JSON.parse(readFileSync(join(DIR, "needs.json"), "utf8")) as { for: string[]; joints: string[] }[]).find((r) => r.for.includes(`${id}.glb`));
-    expect(row?.joints).toEqual(expect.arrayContaining([...BONES]));
-  });
-
-  it("whoever lies on a room's floor has his picture", () => {
-    for (const role of FALLEN_ROLES) expect(existsSync(join(DIR, `fallen-${role}.webp`)), role).toBe(true);
-  });
-
-  it("no file lies there that nobody stands in", () => {
-    expect(readdirSync(DIR).filter((f) => f.endsWith(".glb")).map((f) => basename(f, ".glb")).toSorted()).toEqual(IDS.toSorted());
-  });
-
-  it("tells which bone a body lacks", () => {
-    foeIs("guard", { figure: bonesOf("guard", ["fist1"]), wears: worn });
-    expect(() => makeCast("enemy/beast_guard")).toThrow("fist1");
-  });
-
   // Regression (2026-12-24): the Researcher and Site Security were painted with one leg all but straight, and it was wrung by
   // a quarter turn as they stood: the coat came apart at the belt.
   it.each(IDS)("%s: as he stands his legs are as his file has them", (id) => {

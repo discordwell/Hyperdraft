@@ -14,10 +14,10 @@ import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { CaseId, EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { act, cageIn, edit, frighten, putIn, read } from "../../test/helpers/cage-fixture.ts";
+import { act, cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, keyBy, lineOf, plain, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
@@ -40,7 +40,6 @@ import type { BeastEvent, BeastObs, EndOffer, Shape } from "../shape.tsx";
 import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, rodsOf, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
-import { CAST_AIR } from "../skin/reach.ts";
 import type { CardNumber } from "../table.tsx";
 import { sceneOf } from "../table.tsx";
 import { behindOf } from "./rods-behind.ts";
@@ -791,10 +790,6 @@ describe("END TURN, the slips and the turn's end say one number for SCP-7416", (
   const GRUB = "beast_a2_grub";
   const rooms = Object.values(pack.content.cases).filter((c) => JSON.stringify(c).includes(GRUB)).map((c) => c.id);
   const deck = pack.content.starterDeck.map((card) => ({ card, upgraded: false }));
-
-  it("knows the rooms it is in", () => {
-    expect(rooms.length).toBeGreaterThanOrEqual(2);
-  });
 
   it.each(rooms)("%s: with none, one or all of them in the cage, few bars or enough, over its first three turns", (caseId) => {
     let grubs = 0;

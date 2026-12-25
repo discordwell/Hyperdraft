@@ -138,16 +138,6 @@ describe("a run's end", () => {
     next.toTitle();
     expect(next.getSnapshot().model.history).toEqual(h);
   });
-
-  it("is made for the frames from finished runs, oldest first, with the plans they kept", () => {
-    const lost = finished("lost");
-    const won = finished("won");
-    const act1 = keepPlan(engine.observe(lost))!;
-    const h = historyOf([lost, { state: won, plans: [act1] }]);
-    expect(h.videos.map((v) => [v.n, v.result, v.seed])).toEqual([[1, "lost", lost.run.seed], [2, "won", won.run.seed]]);
-    expect(h.book).toEqual(["beast_moth", "beast_scp_173"]);
-    expect(() => historyOf([engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)])).toThrow(/has not ended/);
-  });
 });
 
 describe("what a device stored", () => {

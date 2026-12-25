@@ -7,8 +7,6 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { makeCast } from "../skin/cast.ts";
 import { FLEES, READY, REGROWS, type Stance, foeActOf, stanced } from "../skin/foe-acts.ts";
-import { Clay, type Skin } from "../skin/big/clay.ts";
-import { type Numbers, type Shape, numbersOf, shaped, takes } from "../skin/big/hide.ts";
 
 const KEYS = ["enemy/beast_scp_939", "enemy/beast_a3_scp_682", "enemy/beast_a2_scp_3199"] as const;
 type Figure = ReturnType<typeof makeCast>;
@@ -28,50 +26,6 @@ const skinOf = (f: Figure): THREE.SkinnedMesh => { let most: THREE.SkinnedMesh |
 const bonesOf = (f: Figure): THREE.Vector3[] => skinOf(f).skeleton.bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
 const far = (a: readonly THREE.Vector3[], b: readonly THREE.Vector3[]): number => Math.max(...a.map((x, i) => x.distanceTo(b[i]!)));
 const struckAt = (ms: number): Told => ({ struck: { ms, hard: 0.5, toward: 1, flash: false }, walked: null }) as unknown as Told;
-
-describe("a skin worked out of clay", () => {
-  /** Every edge of a skin belongs to two of its faces, but for those at the plane it is halved on. */
-  const holes = (s: Skin): number => {
-    const seen = new Map<string, number>();
-    for (let i = 0; i < s.index.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const [p, q] = [s.index[i + a]!, s.index[i + b]!], k = p < q ? `${p} ${q}` : `${q} ${p}`; seen.set(k, (seen.get(k) ?? 0) + 1); }
-    return [...seen.values()].filter((n) => n !== 2).length;
-  };
-  const arm = (): Clay => new Clay().lump(0, [0, 0, 0], [10, 0, 0], 4, 3).lump(1, [10, 0, 0], [18, 6, 0], 3, 2).lump(1, [6, 3, 0], [8, 6, 0], 1.4, 1, { cut: true });
-
-  it("is closed, looks outward everywhere, and hangs on its bones by whole shares", () => {
-    const s = arm().skin(0.8);
-    expect(s.count).toBeGreaterThan(300);
-    expect(holes(s)).toBe(0);
-    for (let n = 0; n < s.count; n++) {
-      expect(s.shares[n * 4]! + s.shares[n * 4 + 1]! + s.shares[n * 4 + 2]! + s.shares[n * 4 + 3]!).toBeCloseTo(1, 4);
-      expect(s.open[n]).toBeGreaterThanOrEqual(0);
-    }
-    // Its faces turn the way its points look, so none is seen from behind.
-    const p = (i: number): THREE.Vector3 => new THREE.Vector3().fromArray(s.position, i * 3), q = (i: number): THREE.Vector3 => new THREE.Vector3().fromArray(s.normal, i * 3);
-    let wrong = 0;
-    for (let i = 0; i < s.index.length; i += 3) { const [a, b, c] = [s.index[i]!, s.index[i + 1]!, s.index[i + 2]!]; if (p(b).sub(p(a)).cross(p(c).sub(p(a))).dot(q(a).add(q(b)).add(q(c))) < 0) wrong++; }
-    expect(wrong / (s.index.length / 3)).toBeLessThan(0.01);
-  });
-
-  it("made as one half ends on its middle, so that its mirror closes it", () => {
-    const s = arm().skin(0.8, { half: true });
-    expect(Math.min(...Array.from({ length: s.count }, (_, n) => s.position[n * 3 + 2]!))).toBeGreaterThan(-0.81);
-    expect(Array.from({ length: s.count }, (_, n) => s.position[n * 3 + 2]!).some((z) => z < 0)).toBe(true);
-  });
-});
-
-describe("what is shaped beside the page", () => {
-  it("comes back as the very skin the page would have made", () => {
-    const shape: Shape = { name: "a lump of the test", make: (flesh) => void flesh.clay(new Clay().lump(0, [0, 0, 0], [4, 0, 0], 2, 1).skin(0.7), (at, out) => { out.r = at.open; out.deep = 1; }) };
-    const { name, index, all } = numbersOf(shape) as Extract<Numbers, { name: string }>, made = shaped(shape);
-    takes({ name: "the same again", index, all });
-    const taken = shaped({ name: "the same again", make: () => expect.fail("it was there already") });
-    expect(name).toBe(shape.name);
-    expect(Object.keys(taken.attributes).sort()).toEqual(Object.keys(made.attributes).sort());
-    for (const [k, a] of Object.entries(made.attributes)) expect([taken.getAttribute(k).itemSize, taken.getAttribute(k).count], k).toEqual([a.itemSize, a.count]);
-    expect(taken.index!.count).toBe(made.index!.count);
-  });
-});
 
 describe("the three of clay", () => {
   it("are shaped once for all of a kind", () => {

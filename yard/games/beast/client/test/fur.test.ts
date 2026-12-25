@@ -2,16 +2,13 @@
 // of that. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/fur.test.ts
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { lacking } from "../../../../packages/shell/node/figures.ts";
-import { lighten, RECIPES } from "../../../../packages/shell/node/lighten.ts";
-import { furred } from "../skin/body/fur.ts";
 import { lateBones } from "../skin/body/fur-late.ts";
 import { paceOf, STEPS } from "../skin/body/fur-much.ts";
 import { peltOf, rootsOf, welded } from "../skin/body/fur-roots.ts";
@@ -68,32 +65,7 @@ async function read(glb: Buffer): Promise<{ readonly scene: THREE.Group; readonl
 const folder = mkdtempSync(join(tmpdir(), "fur-"));
 afterAll(() => rmSync(folder, { recursive: true }));
 
-describe("a body whose file says nothing of its fur", () => {
-  it("is drawn as it is, without", async () => {
-    const { scene, mesh } = await read(file(false)), { material } = mesh, compiles = (material as THREE.Material).onBeforeCompile;
-    expect(furred(scene, { scene })).toBeNull();
-    expect((mesh.material as THREE.Material).onBeforeCompile).toBe(compiles);
-    expect(mesh.geometry.getAttribute("furOut")).toBeUndefined();
-  });
-
-  it("is told of as the game is built, and one with it is not", () => {
-    writeFileSync(join(folder, "needs.json"), JSON.stringify({ for: ["beast.glb"], joints: ["body"], fur: true }));
-    const at = join(folder, "beast.glb");
-    expect(lacking(at, file(false)).join()).toContain("no _FUR");
-    expect(lacking(at, file(true))).toEqual([]);
-    expect(lacking(join(folder, "guard.glb"), file(false))).toEqual([]);
-  });
-});
-
 describe("a body with fur", () => {
-  it("keeps what its file says of it as the file is made light, point for point", async () => {
-    const saysOf = async (glb: Buffer): Promise<readonly string[]> => {
-      const { geometry: g } = (await read(glb)).mesh, p = g.getAttribute("position"), f = g.getAttribute("_fur"), at = (v: number): string => (Math.round(v * 100) / 100 + 0).toFixed(2);
-      return Array.from({ length: p.count }, (_, i) => `${at(p.getX(i))} ${at(p.getY(i))}: ${[0, 1, 2, 3].map((c) => Math.round(f.getComponent(i, c) * 127)).join(" ")}`).sort();
-    };
-    expect(await saysOf(await lighten(file(true), RECIPES.stage))).toEqual(await saysOf(file(true)));
-  });
-
   it("grows only where the file has it, every strand on the skin and held by its bones", async () => {
     const { geometry } = (await read(file(true))).mesh, pelt = peltOf(geometry, 0.16, welded(geometry))!, roots = rootsOf(pelt, 2000, 0.05);
     for (let i = 0; i < roots.many; i++) {

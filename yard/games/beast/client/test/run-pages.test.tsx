@@ -13,7 +13,7 @@ import type { Game, GameState, Observation } from "../../../../packages/core/src
 import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { Rect, ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
-import { CAPTION_WORDS, WAY_BACK } from "../../../../packages/shell/src/page.ts";
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -22,7 +22,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -56,8 +55,7 @@ import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf, stripPlan
 import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
-import { FRAME, GLYPHS, VALUE } from "../shape.tsx";
-import { art } from "../art.tsx";
+import { GLYPHS, VALUE } from "../shape.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
@@ -100,7 +98,6 @@ import {
   viewsOf,
 } from "../views.tsx";
 import { walker } from "./walker.ts";
-import { script } from "./scripted.ts";
 
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -463,7 +460,6 @@ describe("the run on the Site's plan", () => {
     }
   });
 
-
   it("draws the rooms open now, ahead, stood in and shut as the plan's key says", () => {
     const o = page("walkedHard");
     const map = planOf(o)!;
@@ -791,15 +787,6 @@ describe("the trophies in the bar", () => {
     const every = moreTrophiesTip(Array.from({ length: 29 }, (_, i) => ({ ...rest[0]!, relic: `r${i}` })), 58).extra!;
     expect(renderToStaticMarkup(createElement("div", null, every.node))).toContain("column-count:4");
     expect(every.wide).toBe(4 * tip.extra!.wide!);
-  });
-
-  it("is scripted with every trophy held on the plan, the reward and a fight, where the gate reads the bar whole", () => {
-    const frames = script().frames;
-    for (const id of [FRAME.shelfRun, FRAME.shelfReward, FRAME.shelfFight]) {
-      const f = frames.find((x) => x.id === id);
-      expect(f, id).toBeDefined();
-      expect((f!.save as BeastState).run.relics.length, id).toBeGreaterThan(10);
-    }
   });
 });
 
@@ -1443,7 +1430,6 @@ describe("the pages between fights", () => {
     expect(pages).toHaveLength(2);
     expect([pages[0]!.lines.length, pages[1]!.lines.length]).toEqual([endingLines(false).length, 0]);
   });
-
 });
 
 // Regression (the looker-screen, T7 r3, 2026-12-12): opened mid-fight, the map drawer drew the room being fought with

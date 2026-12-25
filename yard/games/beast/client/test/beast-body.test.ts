@@ -2,8 +2,7 @@
 // at on the makers' page (skin/body/try.ts, `?him`); no test says anything of that. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/beast-body.test.ts
 
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
@@ -33,7 +32,6 @@ import { shotOf } from "../skin/shots.ts";
 import { inFight } from "../skin/theatre.tsx";
 import { hopAt, thuds } from "../skin/thud.ts";
 import { placeFor, type Body } from "../skin/places.ts";
-import { signOf, takenOf, type Taken } from "../skin/plain/taken.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
 /** The act that has each of his motions. */
@@ -84,27 +82,6 @@ describe("his body", () => {
   const dir = join(import.meta.dirname, "../skin/figures");
   it("tells which bone a file lacks", () => {
     expect(() => makeOne(body(["fist1"]))).toThrow("fist1");
-  });
-
-  it("stops a build at a file that lacks a joint or its picture, or that names its block as the workshop does", () => {
-    const at = mkdtempSync(join(tmpdir(), "beast-body-")), file = join(at, "beast.glb");
-    copyFileSync(join(dir, "needs.json"), join(at, "needs.json"));
-    for (const name of ["still.webp", "plain.json"]) writeFileSync(join(at, name), "");
-    const glb = (joints: readonly string[], extras: object): Buffer => {
-      const words = Buffer.from(JSON.stringify({ nodes: joints.map((joint) => ({ extras: { joint } })), scenes: [{ extras }], buffers: [], bufferViews: [], accessors: [] })), head = Buffer.alloc(20);
-      head.write("glTF", 0, "latin1");
-      for (const [n, where] of [[2, 4], [20 + words.length, 8], [words.length, 12], [0x4e4f534a, 16]] as const) head.writeUInt32LE(n, where);
-      return Buffer.concat([head, words]);
-    };
-    try {
-      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual([]);
-      expect(wanting(file, glb(BONES.filter((b) => b !== "shin1"), { figure: {} }))).toEqual(["it has no joint shin1"]);
-      expect(wanting(file, glb(BONES, { kit: {} }))).toEqual([expect.stringContaining("`kit`")]);
-      rmSync(join(at, "still.webp"));
-      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual(["still.webp should lie beside it"]);
-    } finally {
-      rmSync(at, { recursive: true });
-    }
   });
 
   // The file itself, where it is here: a face it lacks is one he never makes, and nobody would be told.
@@ -523,18 +500,6 @@ describe("his fur as flat blades, for a page that draws no strands", () => {
 });
 
 describe("him on the wiki's cards", () => {
-  it("is as the game drew him, while the card and his body are as they were then", () => {
-    const taken: Taken = { of: "1-a", cards: { surprise: { sign: signOf("surprise"), url: "data:it" }, duck: { sign: "another", url: "data:old" } } };
-    expect(takenOf(taken, "1-a", "beast_surprise")).toBe("data:it");
-    // Another body, or another shot: it is drawn as the wiki is built, and is not shown as it was.
-    expect(takenOf(taken, "2-b", "beast_surprise")).toBeNull();
-    expect(takenOf(taken, "1-a", "beast_duck")).toBeNull();
-  });
-
-  it("stops the wiki's build at colours that are another body's", async () => {
-    await expect(plainBody({ glb: new TextEncoder().encode("one body"), paint: { of: markOf(new TextEncoder().encode("another")), paint: {} } })).rejects.toThrow("another body");
-  });
-
   it("is drawn where his bones have him, in the colours of his corners", () => {
     him();
     const set = makeSet(makeCast("hero", true, true), makeCast("enemy/hall_moth")), { eye } = pose(set, "shout_out", shotOf("shout_out"));

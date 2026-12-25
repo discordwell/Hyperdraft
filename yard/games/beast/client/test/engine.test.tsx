@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, caseId, cloneState, createLog, finishEndedEncounters, legalActions } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, caseId, cloneState, legalActions } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry, Namespace } from "../../../../packages/shell/src/game.ts";
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
@@ -24,7 +24,6 @@ import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
-import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { lostBy } from "../shape.tsx";
 import { slice, wonAfter } from "../slice.tsx";
@@ -663,34 +662,3 @@ describe("the slice", () => {
 
 // ---- a run in a later act (acts.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
 
-describe("a run in a later act", () => {
-  it("is stepped, observed and marked against the run's game: a later act's fight is named by its name, and its keys replay", () => {
-    // Act 2's cold open, won as the core closes a won fight: its rewards.
-    const s0 = cloneState(atAct(packRun({ seed: 3, difficulty: "regular", variant: null }), 2));
-    encOf(s0).outcome = "victory";
-    finishEndedEncounters({ game: gameOf(s0), state: s0, log: createLog(false) });
-    let s: BeastState = s0;
-    const keys: ActionKey[] = [];
-    while (s.screen.screen === "reward") {
-      const leave = engine.legal(engine.observe(s)).find((l) => l.action.t === "leaveRelic" || l.action.t === "skipCard")!;
-      keys.push(leave.key);
-      s = act(s, leave.key).state;
-    }
-    // A stop of the plan's next row, all of them fights: its step's marks name the fight as the page does.
-    const way = engine.legal(engine.observe(s)).find((l) => l.action.t === "travel")!;
-    const a = act(s, way.key);
-    keys.push(way.key);
-    const fight = engine.marks!(a.log, a.before, a.after).find((m) => m.t === "fight") as { readonly id: string; readonly name: string } | undefined;
-    const kase = gameOf(a.state).content.cases[encOf(a.state).caseId]!;
-    expect(kase.act).toBe(2);
-    // Regression (the fixtures unit, 2026-12-17): the marks read a game with no later act, and named the fight by its id.
-    expect(fight).toMatchObject({ id: kase.id, name: kase.name });
-    expect(a.after.screen.view).toBe("encounter");
-    const again = keys.reduce((x, k) => {
-      const r = engine.step(x, k);
-      if (!r.ok) throw new Error(`${k} was refused on replay: ${r.reason}`);
-      return r.state;
-    }, s0 as BeastState);
-    expect(again).toEqual(a.state);
-  });
-});

@@ -27,7 +27,7 @@ import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
-import { CHALK, PALETTE, gloss, skins, speakerSvg } from "../skin.tsx";
+import { PALETTE, gloss, skins, speakerSvg } from "../skin.tsx";
 import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
@@ -479,7 +479,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(others, named[i]).not.toContain(p);
     }
   });
-
 });
 
 describe("the skin", () => {
@@ -492,15 +491,6 @@ describe("the skin", () => {
   it("is led by no red, no orange and no near-black but his camera's glass, and no other ink of it is near-black (packet section 1)", () => {
     for (const s of skins.skins) expect(leads(s).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c))), s.id).toEqual([]);
     expect([...INKS].filter(nearBlack)).toEqual([PALETTE.glass]);
-  });
-
-  it("finds a near-black or a red planted in the skin's lead", () => {
-    // Written as numbers: a colour literal outside a skin file is the colour lint's to refuse, a test's too.
-    const hex = (...c: readonly number[]): string => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
-    const ember = hex(206, 52, 64);
-    const soot = hex(22, 24, 29);
-    const planted = { ...gloss, tokens: { ...gloss.tokens, ground: ember, ink: soot } };
-    expect(leads(planted).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c)))).toEqual([soot, ember]);
   });
 
   it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on his camera's glass", () => {

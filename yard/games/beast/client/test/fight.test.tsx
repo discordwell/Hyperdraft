@@ -40,14 +40,12 @@ import { putInBox } from "../../mechanics/cage/box.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
-import { DRESS, INKS, JOKE } from "../dress.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { DRESS, INKS } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
 import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, whyReason } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
-import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
@@ -369,14 +367,6 @@ describe("a first turn against SCP-173 and two moths", () => {
           expect(onPage(markup, g.to), `${l.key} at ${w}x${h}: to ${g.to}`).toBe(true);
         }
       }
-    }
-  });
-
-  it("leaves the cover joke out of the fight with either one or two ends of the turn", () => {
-    for (const state of [example(), bothIn()]) {
-      const { markup } = render(state);
-      expect(markup).not.toContain('data-region="by-end-turn"');
-      expect(markup.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&")).not.toContain(JOKE);
     }
   });
 
@@ -1041,9 +1031,6 @@ describe("a thing that holds a prize", () => {
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
 });
-
-/** The markup of the sign over a thing, and of its line's Counted chip. */
-const signOf = (markup: string, uid: number): string => /<div role="group" data-intent-of="[^"]*"[\s\S]*?(?=<div data-line-of|<div role="group"|$)/.exec(markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`) - 18))![0];
 
 describe("a thing whose own rule stops or changes its move", () => {
   it("shows a card held what aiming it there does to the next move: SCP-096's run at him", () => {

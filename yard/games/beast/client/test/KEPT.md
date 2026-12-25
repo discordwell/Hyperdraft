@@ -180,7 +180,7 @@ showed the line, written in the 181 files of that commit, 1,687 of them written 
 - **P1** The same presses give the same run, and each step told ends on the page after it. (2026-12-15)
   Shown by `engine` "replay to the same state". Before: 1 test in 1 file.
 - **P2** A saved run opens in every later build where it stood, in the middle of a fight too, and one that cannot be played on is refused. His kept videos, their maps and the book open after a reload. (2026-12-17 (LN40), 12-22 (two), 12-24, 12-25 (BRIEF 5.168))
-  Shown by `saved` "is opened where it stands", "lacks a field one of the cage's word families keeps" and "goes on in the fight it belongs to", `history` "is kept on the device by the slice", `phone-reads` "opens a past video's acts by tabs". Before: 30 tests in 11 files.
+  Shown by `saved` "is opened where it stands", "lacks a field one of the cage's word families keeps" and "goes on in the fight it belongs to", `history` "is kept on the device by the slice", `phone-reads` "opens a past video's acts by tabs". Before: 31 tests in 12 files.
 - **P3** Every card, page and drawer of the game draws, on a desk and on a phone. (2026-12-14, 12-19 (a blank page), 12-22 (a blank page), 12-23 (a drawer that fell))
   Shown by `pages` "no page throws, is blank or leaves the card out", `phone-pages` "draws a fight whose things the page has not shown yet", `phone-reads` "opens, each of his cards in it with its words". Before: 5 tests in 4 files.
 - **P4** The page gives nothing away: a hidden move, the next card, the order of the draw pile. (2026-12-17, 12-22)
@@ -197,7 +197,7 @@ showed the line, written in the 181 files of that commit, 1,687 of them written 
 - What a picture, a film or the ear shows: a pose, a colour, a height, a place in pixels, a time in milliseconds. 312 tests in 67 files.
 - What repeats the game's words, lists and tables. 35 tests in 18 files.
 - What looks inside: which helper ran, what a field holds, how a layout reckons. 77 tests in 37 files.
-- What tests the scripted frames, the screen list, the sweep, the makers' pages and the tools that make a figure's file. 86 tests in 26 files.
+- What tests the scripted frames, the screen list, the sweep, the makers' pages and the tools that make a figure's file. 85 tests in 26 files.
 
 59 of the 378 tests marked `Regression` are among them. Each was a real fault of its day, and a picture, a film or
 one of the tools above shows it. By file and line of that commit, for whoever reads the deleted tests:

@@ -6,8 +6,8 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/acts.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Action, CaseId, EndingPanel, GameEvent, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, panelsOf as corePanelsOf, relicText, travel } from "../../../../packages/core/src/index.ts";
+import type { Action, CaseId, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cloneState, createLog, finishEndedEncounters, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
 import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
@@ -24,9 +24,6 @@ import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastState } from "../shape.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
-
-const SEEDS = Array.from({ length: 40 }, (_, i) => i);
-const VARIANTS: readonly (string | null)[] = [null, ...engine.variants.map((v) => v.name)];
 
 const events = (log: Log<BeastEvent> | readonly LogEntry[]): GameEvent[] =>
   (log as readonly LogEntry[]).flatMap((x): GameEvent[] => ("children" in x ? events(x.children) : [x as GameEvent]));
@@ -102,18 +99,6 @@ const saidIn = (panels: readonly EndingPanel[]): string[] => panels.flatMap((p) 
 // ---- the game a run is read against ------------------------------------------------------------------------------------
 
 describe("a run of the pack", () => {
-  it("is read against the pack, by state and by observation, under each tuning, one game for each", () => {
-    for (const variant of VARIANTS) {
-      const s = packRun({ seed: 4, difficulty: "regular", variant });
-      expect(s).toEqual(engine.newRun({ seed: 4, difficulty: "regular", variant }, engine.profiles.fresh));
-      expect(gameOf(s)).toBe(gameForRun(game, s.run));
-      expect(gameOf(s)).toBe(gameOf(cloneState(s)));
-      expect(gameAt(engine.observe(s))).toBe(gameOf(s));
-      expect(gameOf(s).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
-    }
-    expect(gameAt(null)).toBe(game);
-  });
-
   it("names the later acts' bosses by the pack's own ids", () => {
     expect(game.content.acts[1]!.boss.fallback).toBe(BOSSES_LATER.cases.director);
     expect(game.content.acts[2]!.boss.fallback).toBe(BOSSES_LATER.cases.gate);
@@ -127,15 +112,6 @@ describe("a run of the pack", () => {
 // ---- the plans -----------------------------------------------------------------------------------------------------------------
 
 describe("the plans", () => {
-  it("of Acts 2 and 3 keep the plan's rules on every seed, each stop of its act's rooms", () => {
-    for (const act of [2, 3] as const)
-      for (const seed of SEEDS) {
-        const map = makeMap(game, { ...packRun({ seed, difficulty: "regular", variant: null }).run, act }, act);
-        expect([act, seed, mapFaults(game, map)]).toEqual([act, seed, []]);
-        for (const s of map.stops) if (s.case !== null) expect(game.content.cases[s.case]!.act).toBe(act);
-      }
-  });
-
   it("name every room of an act once, so a stop walked past is read by its name (behind.ts), and hold every room of the bible's later acts", () => {
     for (const act of [1, 2, 3]) {
       const names = Object.values(game.content.cases)

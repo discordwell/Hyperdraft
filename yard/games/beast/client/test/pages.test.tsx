@@ -17,11 +17,6 @@ import { unitSweep } from "./unit-sweep.ts";
 const out = unitSweep();
 
 describe("this client's pages, every card kind", () => {
-  it("reaches the game's pages from its pack", () => {
-    expect(out.blind).toBeNull();
-    expect(out.pages).toBeGreaterThan(0);
-  });
-
   it("draws every card in hand, laid and offered: no page throws, is blank or leaves the card out", () => {
     expect(out.renders.map((f) => `${atLine(f)}: ${f.fault}: ${f.message}`)).toEqual([]);
   });

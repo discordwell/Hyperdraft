@@ -126,13 +126,6 @@ function rendered(store: Store<Shape>, w: number, h: number): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, ...layers));
 }
 
-describe("the tips test's reading of markup", () => {
-  it("keeps a part after an svg leaf React closed inside the control that holds it", () => {
-    const els = elements('<button data-tip="Play"><svg><path d="M0 0"></path><circle r="1"></circle></svg><span>Loud</span></button>');
-    expect(els.find((e) => e.tag === "span")!.parent!.tag).toBe("button");
-  });
-});
-
 describe("every control this client draws", () => {
   const frames = script().frames;
 

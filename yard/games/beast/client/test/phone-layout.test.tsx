@@ -25,14 +25,14 @@ import { sizeOf } from "../table.tsx";
 import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName, tabNameRoom } from "../phone/fight.tsx";
+import { ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName, tabNameRoom } from "../phone/fight.tsx";
 import { nameW, setW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import type { Tagged } from "../in-locker.ts";
 import { inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
-import { ENDING_BUTTON_W, ROOM, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, saidTabs, sheetParts } from "../phone/pages.tsx";
+import { ENDING_BUTTON_W, ROOM, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
 import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
@@ -60,22 +60,12 @@ const CARDS = Object.values(played.content.cards);
 const NAMES = [...new Set(CARDS.flatMap((c) => [c.name, `${c.name}+`]))].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
 /** Every card's words at every tier, by its name made better: what the card picked and its sheet say. */
 const FACES = CARDS.flatMap((c) => Array.from({ length: TOP + 1 }, (_, tier) => ({ name: `${c.name}+`, text: cardTextAt({ game: played, combat: null }, c, tier) })));
-/** The longest, for the numbers the tests print. */
-const LONGEST = FACES.reduce((a, b) => (b.text.length > a.text.length ? b : a));
 /** Trophies as the tags of their lockers say them, longest words first. */
 const tagged = (of: readonly RelicDef[]): readonly Tagged[] => of.map((r) => ({ name: r.name, text: relicText({ game: played, combat: null }, r) })).sort((a, b) => b.text.length - a.text.length);
 /** Every trophy; a boss's, of which three are offered; and the storeroom's ten, of which the run's opening draws three (content `firstChoice`). */
 const TROPHIES = tagged(Object.values(played.content.relics));
 const BOSSES = tagged(Object.values(played.content.relics).filter((r) => r.rarity === "boss"));
 const LOCKED = tagged(LOCKER_TEN.map((k) => played.content.relics[trophyId(k)]!));
-
-it("reads the pool's longest words (the measures the phone is held to)", () => {
-  // A card's words and a trophy's both run past a hundred letters (a hundred and forty-five and a hundred and fifty until
-  // they were cut, 2026-12-23).
-  expect(LONGEST.text.length).toBeGreaterThan(100);
-  expect(TROPHIES[0]!.text.length).toBeGreaterThan(100);
-  expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
-});
 
 // ---- the rules every page keeps -------------------------------------------------------------------------------------
 
