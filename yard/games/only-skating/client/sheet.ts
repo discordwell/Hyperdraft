@@ -243,7 +243,8 @@ const leaves = `
 `;
 
 /** Where a card is on its way to in her hand nothing of it is seen yet, and it takes no press there: the card seen there does. */
-const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }`;
+const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }
+[data-hand-place]:has([data-flying]) :is([data-stale], [data-brings]) { visibility: hidden; }`;
 
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';

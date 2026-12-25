@@ -346,6 +346,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
     ...betterBy(land ?? thing),
     ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
+    ...(r.won || land?.besides === undefined ? {} : { besides: land.besides }),
     ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),
     ...(by?.signs === undefined || hidden ? {} : { signs: by.signs }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
