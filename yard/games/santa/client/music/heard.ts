@@ -32,7 +32,7 @@ function madeOf(who: string, at: At): string {
   return "legacy";
 }
 /** A small blow is lighter and higher, a great one lower and with all its force. */
-const weighed = (amount: number): Pick<SoundAsk, "rate" | "gain"> => ({ rate: 1.12 - 0.26 * Math.min(1, amount / 26), gain: -5 + 7 * Math.min(1, amount / 20) });
+const weighed = (amount: number): Pick<SoundAsk, "rate" | "gain"> => ({ rate: 1.12 - 0.26 * Math.min(1, amount / 26), gain: -1.5 + 4.5 * Math.min(1, amount / 20) });
 
 /** Who is at it now: a blow at him sounds like whoever strikes. */
 let acts: string | null = null;
@@ -45,7 +45,7 @@ function asks(b: Beat, at: At): readonly Heard[] {
     case "card":
       return b.to === "hand" ? [{ sound: "card.draw" }] : b.from === "hand" ? [{ sound: "card.away" }] : [];
     case "hit": {
-      if (b.who !== HERO) return b.blocked ? [{ sound: "door.holds", rate: 1.25, gain: -4 }] : [{ sound: "he.hits", ...weighed(b.amount), gain: (weighed(b.amount).gain ?? 0) - 3 }, { sound: `${madeOf(b.who, at)}.struck` as SantaSound, ...weighed(b.amount) }];
+      if (b.who !== HERO) return b.blocked ? [{ sound: "door.holds", rate: 1.25, gain: -4 }] : [{ sound: "he.hits", ...weighed(b.amount), gain: (weighed(b.amount).gain ?? 0) - 1 }, { sound: `${madeOf(b.who, at)}.struck` as SantaSound, ...weighed(b.amount) }];
       const by = acts === null ? null : (`${madeOf(acts, at)}.strikes` as SantaSound), how = weighed(b.amount);
       if (b.blocked) return [{ sound: "door.holds", ...how }, ...(by === null ? [] : [{ sound: by, ...how, gain: (how.gain ?? 0) - 9 }])];
       return [...(by === null ? [] : [{ sound: by, ...how }]), { sound: "cold", after: 70, gain: -6 + 7 * Math.min(1, b.amount / 18) }];
