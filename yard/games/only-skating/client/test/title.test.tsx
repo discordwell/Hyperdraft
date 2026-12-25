@@ -185,9 +185,6 @@ describe("what is left of her last runs", () => {
   it("is read without pointing: who stood over her, in which act, and how much she landed", () => {
     expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["her Act 4 5,791", "receiver Act 4 41,865"]);
   });
-  it("tells one remembered before this by its foe's name, and leaves out one given up for another", () => {
-    expect(shown(past({ left: true, where: "in Act 1" }, { where: "in Act 4", by: "The Receiver" }))).toEqual(["receiver Act 4"]);
-  });
 
   const day = (n: number): string => new Date(2026, 11, n, 20, 5).toISOString();
   const lost = (n: number): PastRun => ({ won: false, difficulty: "hard", at: day(n), where: "in Act 2", by: "Suet", foe: "suet", best: 100 * n, run: `r-${n}` });

@@ -67,8 +67,8 @@ counting ask it); `hub` finished no whole run in its four minutes. They ask the 
 
 - **What the page says before a thing is done is what then comes of it**: every number, every fall, every price on LAND, RIDE ON, END TURN, on a card
   and over a foe. `c/truth` (every fight, played through the page's words). What is said of the turn after: `c/would`
-- **The same seed gives the same run**: `c/engine` (a recorded run replays to the same state), `game` (Tier 0 on every fight)
-- **A step never changes what it was given, and looking ahead never changes the fight**: `game` (Tier 0), `c/engine`, `copy`
+- **The same seed gives the same run**: `c/undo` (a record is played again to the same end), `game` (Tier 0 on every fight)
+- **A step never changes what it was given, and looking ahead never changes the fight**: `game` (Tier 0), `copy`
 - **A saved run opens in the next build and goes on; a kept one opens too**: `c/saved`, `c/lost-page`
 - **No fight and no turn goes on for ever**, whoever plays and whatever she holds: `standoff`, `stale`
 - **On every turn there is an end she may take**, held, whistled or roped: `payload` (39)
@@ -366,7 +366,8 @@ takes one out reads it first, for a planted case may hide in it.
 - **Of the test players**, who are tools: `value`, `debt-value`, `weigh`, `forks`, `boss-habits`
 - **Rows of the game's own tables, said again**: `foes`, `pack`, `level`, `later-moves`, `late-cards`, `comes-in`, `deep-pool`, `undercity`,
   `c/shape`, `c/wheels`, `c/sign-told`, `c/shut-out`
-- **Of the graphics loop's frames**: `c/facts`, `c/frame-claims`, `c/frames`, `c/pages`, `c/unclaimed`
+- **Of the graphics loop's frames**: `c/unclaimed`; `c/facts`, `c/frame-claims` and `c/frames` are gone. `c/pages` stays: every card there is, drawn in the
+  hand, on the line and offered, and each claim it makes held to the step
 - **How it looks and sounds**: `c/fixer-r5p1`, `c/heard`, `c/pictures`
 - **Tools that wear a test's name**: `art/spans` (3 files) writes what each body reaches, the outlines and the drawings to files, for `measure.mjs`,
   which runs them. They stay

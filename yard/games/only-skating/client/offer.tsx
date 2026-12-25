@@ -1,5 +1,5 @@
 // The dark gods' offer between fights (LN262, LN317, LN321, LN324; mechanic synthesis 2.7; made more sinister by T7 r5's
-// unit pages, 2026-12-20, LN577 and packet-vigil.md section 7): wherever the observation lists it (shape.tsx `offerOf`: an
+// unit pages, 2026-12-20, after the owner's "It needs to be a bit more sinister", 2026-12-19, LN577 and packet-vigil.md section 7): wherever the observation lists it (shape.tsx `offerOf`: an
 // act's stash on the map, each Rest, the pump room). Each blessing shown is a slip of ink with a rim in the gods' violet
 // (the owner's sheet, 2026-12-24, section 10), read from left to right as a bargain: what she gets, held in long hands out
 // of the dark, with its god's name; and what he wants for it, his Bailiff, the word "land" and the kinds' symbols. How hard

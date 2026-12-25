@@ -1,5 +1,5 @@
 // Who steps in once the room is cleared, at a fight's top right: NEXT on ink and their heads on paper (docs/yard/only-skating/frame.md;
-// the owner's sheet, 2026-12-24). A landing carries nothing on to them, so she knows of them before she spends a huge one
+// the owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."). A landing carries nothing on to them, so she knows of them before she spends a huge one
 // on what stands now. One head for each of them; beside them what they do as they step in, a splash for what they take
 // from her and ink for the rest; then, behind a line, who comes after those: how long the road is. Every head is of one size,
 // and the splash is as large as a price's in the place's sign, which hangs in the same row (spot-sign.tsx). Their names and

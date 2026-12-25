@@ -1,6 +1,7 @@
 // The landing's sum, drawn (engines.md "The sum"): points times a multiplier, and what the multiplier is made of, each in
 // its symbol: "1, two spins +1, a grind +0.25, the two of them +0.5". Every number is the landing's own (mechanics/line/landing.ts), so
-// what stands by the line at rest, what counts up as she lands and what hits are one.
+// what stands by the line at rest, what counts up as she lands and what hits are one. With nothing on the line there is no
+// sum: "Two numbers stand alone and say nothing of what they are" (the owner, 2026-12-23).
 //
 // - `SumParts`: the multiplier's parts in symbols; `partsSaid`: the same in words, for a hover and a screen reader.
 // - `LandingCount`: a landing played back (playback.ts): beside her, the points and the multiplier climb as she does each
