@@ -256,12 +256,6 @@ export function loseForRun(es: EncSim, uid: CardUid): void {
   if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }
 
-/** A card a module takes the betterment off for the rest of the run: at its first tier again in the deck and wherever it lies in the fight, and still hers. */
-export function loseTier(es: EncSim, uid: CardUid): void {
-  const card = es.run.deck[uid];
-  if (card !== undefined) es.run.deck[uid] = { ...card, tier: 0 };
-}
-
 /** Out of every pile and into the hands of whoever takes it (engine/taken.ts). */
 export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid, keeps = false): void {
   move(es, uid, "taken", () => (es.enc.taken ??= []).push({ card: uid, by, ...(keeps ? { keeps: true as const } : {}) }) - 1);

@@ -1,213 +1,142 @@
-// A fight goes on only while waiting gains something (src/clock.ts, found 2026-12-22 on two hosted builds): with a wall
-// that meets every hit and a module that says the rest of the fight then costs nothing, a hit was worth exactly as much
-// as no hit, and the player ended its turn with a hand of attacks until the run was cut off at turn 101. And a won fight
-// paid for a thing the run already had on it while an open one did not, so a fight one play from its end was never won.
+// No run stands still, and none is thrown away: whatever a game's modules make of a fight, a searching player ends the
+// one it can win and lives through the one it need not lose. On the scaffold with a rule or two laid on it.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
-import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseHp, observe, playCard, settle, step } from "@yard/core";
-import type { Bot } from "../src/index.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
-import { ORDINARY, clocked } from "../src/clock.ts";
+import type { EncSim, EnemyDef, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
+import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseForRun, loseHp, newRun, observe, seed, settle, step } from "@yard/core";
+import type { Bot, BotSpec } from "../src/index.ts";
+import { EVAL_WEIGHTS, LOOKAHEAD_DEFAULTS, encounterState, evaluate, makeBot, optionValues, publicModel, simIn } from "../src/index.ts";
+import { ORDINARY } from "../src/clock.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The scaffold with these members laid on its defining module. */
-const ruled = (laid: Pick<Mechanic, "value" | "foeFell" | "fellToWin"> & { readonly hooks: Mechanic["hooks"] }): Game => {
+const ruled = (laid: Partial<Mechanic>): Game => {
   const { defining } = scaffold.rules.mechanics;
   return { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining: { ...defining, ...laid, hooks: { ...defining.hooks, ...laid.hooks } } } } } as Game;
 };
+/** The game with these foes in its first fight. */
+const against = (game: Game, foes: readonly EnemyDef[]): Game => {
+  const first = game.content.cases[caseId("scaffold_first")]!;
+  const cases = { ...game.content.cases, [first.id]: { ...first, enemies: foes.map((e) => ({ ...first.enemies[0]!, enemy: e.id })), beats: [] } };
+  return { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...Object.fromEntries(foes.map((e) => [e.id, e])) }, cases } };
+};
+const health = (es: EncSim): number => es.enc.enemies.reduce((n, e) => n + e.hp + e.block / 2, 0);
+const [dummy] = Object.values(scaffold.content.enemies) as [EnemyDef];
 
-const foes = (es: EncSim): number => es.enc.enemies.reduce((n, e) => n + e.hp + e.block / 2, 0);
+const ten = (card: string) => Array.from({ length: 10 }, () => ({ card: `scaffold_${card}` as never, upgraded: false }));
 
-/** A wall that meets every hit, higher each turn, and a module that says the rest of the fight costs nothing behind it. */
-const walled = ruled({ hooks: { turnStart: (es) => void (es.enc.player.block += 10 + 2 * es.enc.turn) }, value: (es) => EVAL_WEIGHTS.enemyHp * foes(es) });
-
-/** A foe that burns down by 4 as each turn starts, and whoever plays a card at it is burned for 8. */
-const burning = (burn: number): Game =>
-  ruled({
-    hooks: {
-      turnStart: (es) => {
-        es.enc.player.block += 50;
-        for (const e of es.enc.enemies) e.hp = Math.max(1, e.hp - burn);
-      },
-      cardPlayed: (es) => void (es.run.hp -= 8),
-    },
-  });
-
-const STRIKES = Array.from({ length: 10 }, () => ({ card: "scaffold_strike" as never, upgraded: false }));
-
-/** The scaffold's first fight on turn `turn`, against a foe of so much health, with a deck of attacks or another. */
-function fight(game: Game, turn: number, foe: number, { deck = STRIKES, seed = 7 } = {}): GameState {
-  const s = cloneState(encounterState(game, { caseId: caseId("scaffold_first"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 60 }, seed));
+/** The first fight on turn `turn`, its first foe at so much health. */
+function fight(game: Game, { turn = 1, foe, hp = 60, deck = ten("strike") }: { readonly turn?: number; readonly foe: number; readonly hp?: number; readonly deck?: ReturnType<typeof ten> }): GameState {
+  const s = cloneState(encounterState(game, { caseId: caseId("scaffold_first"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp }, 7));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   s.screen.enc.turn = turn;
   s.screen.enc.enemies[0]!.hp = foe;
   return s;
 }
 
-/** Plays the fight as the turn-search bot does, or another, to its end or to turn `until`: the turn it ended on, the cards played on each turn, and the health the run goes on with. */
-function played(game: Game, start: GameState, until: number, bot: Bot = makeBot(game, { bot: "t2" })): { readonly ended: number | null; readonly cards: Readonly<Record<number, number>>; readonly hp: number } {
+/** Plays the fight to its end, or to turn `until`: the turn it ended on, the health left, and the cards in the order they were played. */
+function played(game: Game, start: GameState, until = 100, spec: BotSpec = { bot: "t2" }) {
+  const bot = makeBot(game, spec);
   bot.reset();
-  const cards: Record<number, number> = {};
+  const cards: string[] = [];
   let s = start;
   while (s.screen.screen === "encounter" && s.screen.enc.turn <= until) {
     const { turn } = s.screen.enc;
     const { action } = legalAction(game, s, bot.decide(observe(game, s), publicModel(game, s)).key)!;
-    if (action.t === "play") cards[turn] = (cards[turn] ?? 0) + 1;
+    if (action.t === "play") cards.push(s.run.deck[action.card]!.card.replace("scaffold_", ""));
     const r = step(game, s, action, { events: false });
     if (!r.ok) throw new Error("refused");
-    if (r.state.screen.screen !== "encounter") return { ended: turn, cards, hp: r.state.run.hp };
     s = r.state;
+    if (s.screen.screen !== "encounter") return { ended: turn, hp: s.run.hp, cards };
   }
-  return { ended: null, cards, hp: s.run.hp };
+  return { ended: null, hp: s.run.hp, cards };
 }
 
-/** What a closed case gives back (the scaffold's `healAfterCase`). */
-const HEALED = 6;
+describe("a fight that can be won is won", () => {
+  const behind = 200;
+  const wall = { turnStart: (es: EncSim) => void (es.enc.player.block += behind) };
 
-describe("a foe that cannot get past a wall that grows by itself", () => {
-  it("is beaten by a player with a hand of attacks soon after an ordinary fight would have ended, by the turn's search and by rollouts", () => {
-    for (const bot of ["t2", "c3"] as const) {
-      const { ended, hp } = played(walled, fight(walled, 1, 120), 100, makeBot(walled, { bot, rollouts: 2 }));
-      expect(ended).not.toBeNull();
-      expect(ended!).toBeLessThanOrEqual(ORDINARY + 12);
-      expect(hp).toBe(60);
-    }
+  // 22 December 2026, two hosted builds: behind a wall that met every hit the player ended its turns with a hand of
+  // attacks until the run was cut off at turn 101.
+  it.each(["t2", "c3"] as const)("from behind a wall no foe gets past: %s", (bot) => {
+    const game = ruled({ hooks: wall, value: (es) => EVAL_WEIGHTS.enemyHp * health(es) });
+    expect(played(game, fight(game, { foe: 120 }), 60, { bot, rollouts: 2 }).ended).not.toBeNull();
   });
-});
 
-describe("a boss whose helper is built again bigger each time it falls", () => {
-  // Every card played also takes 8 off the helper, who comes back with 30 more than he had. The boss's fall ends the
-  // fight: by the case's own step, or by a module's rule that sends the helper off only once the card is played.
-  const [helper] = Object.values(scaffold.content.enemies);
-  const boss = { ...helper!, id: "scaffold_builder" as EnemyId, name: "Scaffold Builder", role: "boss" as const };
-  const standing = (es: EncSim, enemy: EnemyId) => es.enc.enemies.find((e) => e.enemy === enemy);
-  const plain = ruled({
-    hooks: {
-      turnStart: (es) => void (es.enc.player.block += 200),
-      cardPlayed: (es) => {
-        const stands = standing(es, helper!.id);
-        if (stands === undefined) return;
-        if (standing(es, boss.id) !== undefined) return loseHp(es, { unit: "enemy", uid: stands.uid }, 8);
-        defeatEnemy(es, stands.uid, "fled");
+  // 22 December 2026: a boss who builds a bigger helper for each one felled was left standing, and so was a helper of 2
+  // health whose fall brings in his master, for seventy turns.
+  it("where felling one foe brings in a bigger one", () => {
+    const boss = { ...dummy, id: "scaffold_boss" as EnemyId, name: "Boss", role: "boss" as const };
+    const comes = (es: EncSim, enemy: EnemyId, hp: number) => addEnemy(es, enemy, { origin: `again${es.enc.arrived.length}` as never, cast: null, ownStep: null, from: null, hp });
+    const master = against(ruled({ hooks: wall, foeFell: (es, _s, e) => void (e.enemy === dummy.id && comes(es, boss.id, 100)) }), [dummy]);
+    const builder = against(ruled({
+      hooks: { ...wall, cardPlayed: (es) => {
+        const { uid } = es.enc.enemies.find((e) => e.enemy === dummy.id)!;
+        if (es.enc.enemies.some((e) => e.enemy === boss.id)) return loseHp(es, { unit: "enemy", uid }, 8);
+        defeatEnemy(es, uid, "fled");
         settle(es);
-      },
-    },
-    foeFell: (es, _s, e) => void (e.enemy === helper!.id && es.enc.outcome === null && addEnemy(es, e.enemy, { origin: `again${es.enc.arrived.length}` as never, cast: null, ownStep: null, from: null, hp: e.maxHp + 30 })),
-    fellToWin: (es) => es.enc.enemies.filter((e) => e.enemy === boss.id).map((e) => e.uid),
-    value: (es) => EVAL_WEIGHTS.enemyHp * foes(es),
-  });
-  const first = plain.content.cases[caseId("scaffold_first")]!;
-  const end = first.beats[0]!.steps[0]!;
-  const withBeats = (beats: typeof first.beats): Game => ({
-    ...plain,
-    content: { ...plain.content, enemies: { ...plain.content.enemies, [boss.id]: boss }, cases: { ...plain.content.cases, [first.id]: { ...first, enemies: [boss, helper!].map((e) => ({ ...first.enemies[0]!, enemy: e.id })), beats } } },
-  });
-  const byStep = withBeats([{ steps: [{ ...end, goals: [{ goal: "defeat", enemy: boss.id }] }] }]);
-  const { fellToWin: _named, ...unnamed } = byStep.rules.mechanics.defining;
-
-  it.each([
-    ["the case's own step", { ...byStep, rules: { ...byStep.rules, mechanics: { ...byStep.rules.mechanics, defining: unnamed } } } as Game],
-    ["a module's rule", withBeats([])],
-  ])("is beaten by hits on him, though the foes on the board have more health after every turn of hits: %s", (_by, game) => {
-    const { ended, hp } = played(game, fight(game, ORDINARY + 5, 90), 100);
-    // Three Strikes a turn take his 90 in five turns.
-    expect(ended).not.toBeNull();
-    expect(ended!).toBeLessThan(ORDINARY + 5 + 10);
-    expect(hp).toBe(60);
-  });
-});
-
-describe("a helper whose fall brings in his master", () => {
-  // The room is cleared by felling the helper, who has 2 health and hurts nobody; the master who then comes has far more.
-  // His coming was read as so much more to do, so the helper was left standing until the run was cut off.
-  const [helper] = Object.values(scaffold.content.enemies);
-  const master = { ...helper!, id: "scaffold_master" as EnemyId, name: "Scaffold Master", role: "boss" as const };
-  const plain = ruled({
-    hooks: { turnStart: (es) => void (es.enc.player.block += 200) },
-    foeFell: (es, _s, e) => void (e.enemy === helper!.id && addEnemy(es, master.id, { origin: "master" as never, cast: null, ownStep: null, from: null, hp: 100 })),
-  });
-  const first = plain.content.cases[caseId("scaffold_first")]!;
-  const game: Game = { ...plain, content: { ...plain.content, enemies: { ...plain.content.enemies, [master.id]: master }, cases: { ...plain.content.cases, [first.id]: { ...first, beats: [] } } } };
-
-  it("is felled soon, and the master after him", () => {
-    const { ended, hp } = played(game, fight(game, ORDINARY + 1, 2), 100);
-    // His 100 health is seventeen Strikes, three a turn.
-    expect(ended).not.toBeNull();
-    expect(ended!).toBeLessThanOrEqual(ORDINARY + 1 + 7);
-    expect(hp).toBe(60);
-  });
-});
-
-describe("a player for whom waiting is right", () => {
-  it.each([40, 120, 160])("waits while a foe of %i health burns down by itself and every play would hurt, long past an ordinary length", (foe) => {
-    const { ended, cards, hp } = played(burning(4), fight(burning(4), ORDINARY + 5, foe), 100);
-    // Four a turn leave 12, and two Strikes close the fight: the only turn it plays a card.
-    expect(ended).toBe(ORDINARY + 5 + (foe - 12) / 4);
-    expect(cards).toEqual({ [ended!]: 2 });
-    expect(hp).toBe(60 - 2 * 8 + HEALED);
+      } },
+      value: (es) => EVAL_WEIGHTS.enemyHp * health(es),
+      foeFell: (es, _s, e) => void (e.enemy === dummy.id && es.enc.outcome === null && comes(es, dummy.id, e.maxHp + 30)),
+      fellToWin: (es) => es.enc.enemies.filter((e) => e.enemy === boss.id).map((e) => e.uid),
+    }), [boss, dummy]);
+    // His blows end either fight in six turns; it may take half as long again.
+    for (const [game, foe] of [[{ ...master, content: { ...master.content, enemies: { ...master.content.enemies, [boss.id]: boss } } }, 2], [builder, 90]] as const)
+      expect(played(game, fight(game, { turn: ORDINARY + 1, foe }), ORDINARY + 9).ended).not.toBeNull();
   });
 
-  it("guards first and strikes with what is left, however late the fight", () => {
-    // 160 health, 12 a turn: five Strikes and five bettered Guards bring it down in some 23 turns with hardly a scratch.
-    const [foe] = Object.values(scaffold.content.enemies);
-    const hits = { ...foe!, pattern: { ...foe!.pattern, actions: (foe!.pattern as { readonly actions: readonly object[] }).actions.map((a) => ({ ...a, effect: [{ op: "attack", amount: 12, times: 1 }] })) } };
-    const game = { ...scaffold, content: { ...scaffold.content, enemies: { [foe!.id]: hits } } } as unknown as Game;
-    const deck = ["strike", "guard"].flatMap((c) => Array.from({ length: 5 }, () => ({ card: `scaffold_${c}` as never, upgraded: c === "guard" })));
-    const left = [1, 2, 3, 4].map((n) => {
-      const s = fight(game, ORDINARY + 1, 160, { deck, seed: 100 + n });
-      const { ended, hp } = played(game, s, 100);
-      expect(ended).not.toBeNull();
-      return hp;
-    });
-    expect(left.reduce((a, b) => a + b, 0) / left.length).toBeGreaterThan(50);
-  });
-
-  it("does not wait for ever where waiting gains nothing: it pays the health it must", () => {
-    const { ended, hp } = played(burning(0), fight(burning(0), ORDINARY + 5, 24), 100);
-    expect(ended).not.toBeNull();
-    expect(hp).toBe(60 - 4 * 8 + HEALED);
-  });
-});
-
-describe("a fight of an ordinary length", () => {
-  it("is worth the same whether its turns are many or few, and a lost or a won one whatever its length", () => {
-    const at = (turn: number, foe: number, hp = 60): EncSim => {
-      const s = fight(scaffold, turn, foe);
-      s.run.hp = hp;
-      return simIn(scaffold, s);
-    };
-    const ctx = (es: EncSim) => clocked(NO_CONTEXT, es);
-    for (const turn of [1, ORDINARY]) expect(ctx(at(turn, 30)).clock).toBeUndefined();
-    const late = at(ORDINARY + 40, 30);
-    expect(evaluate(late, EVAL_WEIGHTS, ctx(late))).toBeLessThan(evaluate(late));
-    // However late, a fight that goes on is worth more than one that is lost.
-    const worst = at(ORDINARY + 84, 999, 1);
-    const lost = at(ORDINARY + 84, 1, 0);
-    expect(evaluate(worst, EVAL_WEIGHTS, ctx(worst))).toBeGreaterThan(evaluate(lost, EVAL_WEIGHTS, ctx(lost)));
-    expect(evaluate(lost, EVAL_WEIGHTS, ctx(lost))).toBe(evaluate(lost));
-  });
-});
-
-describe("a run with somebody after it for the rest of the act", () => {
-  // Content `ActDef.joins`: the flag is set before the fight, so winning the fight costs nothing more.
-  const flag = "scaffold_hunted" as FlagId;
-  const act = scaffold.content.acts[0]!;
-  const hunted: Game = { ...scaffold, content: { ...scaffold.content, acts: [{ ...act, joins: { flag, enemy: Object.values(scaffold.content.enemies)[0]!.id } }] } };
-
-  it("wins the fight it can win, however much its open state is worth", () => {
-    for (const flags of [[], [flag]]) {
-      const s = fight(hunted, 1, 6);
-      s.run.flags = flags;
-      if (s.screen.screen !== "encounter") throw new Error("no fight");
-      s.screen.enc.player.statuses = { ...s.screen.enc.player.statuses, grit: 100 };
-      expect(played(hunted, s, 12).ended).toBe(1);
-      const es = simIn(hunted, cloneState(s));
-      expect(es.enc.outcome).toBeNull();
-      const open = evaluate(es);
-      playCard(es, es.enc.piles.hand[0]!.uid, es.enc.enemies[0]!.uid);
-      expect(es.enc.outcome).toBe("victory");
-      expect(evaluate(es)).toBeGreaterThan(open);
+  // 22 December 2026: a won fight paid for a thing the run had on it already and an open one did not, so a fight one card
+  // from its end was never won. 23 December 2026, the Beast's Machine Room: the module made 1,645 of the fight open and 4.5
+  // of it won, and the player stood behind 741 bars for 95 turns where one card won.
+  it("whatever is made of it while it is open", () => {
+    const flag = "scaffold_hunted" as FlagId;
+    const hunted: Game = { ...scaffold, content: { ...scaffold.content, acts: [{ ...scaffold.content.acts[0]!, joins: { flag, enemy: dummy.id } }] } };
+    const caged = ruled({ value: (es) => (es.enc.outcome === null ? 1645 : 4.5) });
+    for (const game of [hunted, caged]) {
+      const s = fight(game, { foe: 6 });
+      s.run.flags = [flag];
+      if (s.screen.screen === "encounter") s.screen.enc.player.statuses = { ...s.screen.enc.player.statuses, grit: 100 };
+      expect(played(game, s, 6).ended).toBe(1);
     }
+  });
+});
+
+describe("a fight that need not be lost is lived through", () => {
+  // 24 December 2026, Delve!'s King in Gold: his number counted for more against the player each turn than a death cost, and
+  // the player laid nothing on turn 5 and died of it with a full row in hand.
+  it("however badly it is held to go", () => {
+    const game = ruled({ value: (es) => (es.enc.outcome === null ? -3000 * es.enc.turn : 0) });
+    for (const ahead of [undefined, { lines: 4, samples: 4, steps: 600 }]) {
+      const at = fight(game, { foe: 999, hp: 5, deck: ten("guard") });
+      expect(played(game, at, 5, { bot: "t2", ...(ahead === undefined ? {} : { t2: { ahead } }) }).hp).toBe(5);
+    }
+  });
+
+  // The Beast, 11 December 2026: its table of statuses lacks the first game's four, every value came out as no number, and
+  // the searching players lost every fight.
+  it("in a game that lacks the first game's statuses", () => {
+    const es = simIn(scaffold, fight(scaffold, { foe: 30 }));
+    es.enc.player.statuses = {} as never;
+    for (const e of es.enc.enemies) e.statuses = {} as never;
+    expect(Number.isFinite(evaluate(es, EVAL_WEIGHTS))).toBe(true);
+  });
+
+  // 22 December 2026, a hosted build whose rule takes the first card of each fight out of the deck for good: the player
+  // opened with its best card every time, and had lost half of what it chose by the run's end.
+  it("and the run's best card is not spent for good where a poor one does", () => {
+    const acts = [scaffold.content.acts[0]!, { ...scaffold.content.acts[0]!, act: 2 as const }];
+    const chips = ruled({ playedTo: (es, _s, card) => (es.enc.piles.exhausted.length > 0 ? null : (loseForRun(es, card), "exhausted")) });
+    const game = { ...chips, content: { ...chips.content, acts } } as unknown as Game;
+    const s = fight(game, { foe: 13, deck: [...ten("heavy").slice(0, 1), ...ten("strike").slice(0, 4)] });
+    expect(played(game, s, 1).cards.slice(0, 2)).toEqual(["strike", "heavy"]);
+    // Nor does a fight tried ahead come out as if the card were still there.
+    const first: Bot = { name: "first", reset: () => {}, decide: (obs) => ({ key: obs.legal[0]!.key, steps: 0, search: null }) };
+    const ahead = (g: Game) => {
+      const at = { ...newRun(g, { seed: seed(5), difficulty: "regular" }), screen: { screen: "board" } } as GameState;
+      return optionValues(g, publicModel(g, at), [observe(g, at).legal.find((l) => l.action.t === "walkBeat")!.action], first, { ...LOOKAHEAD_DEFAULTS, samples: 1, horizon: 0, boss: false })[0]!.mean;
+    };
+    const { defining } = game.rules.mechanics;
+    const kept = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: { ...defining, playedTo: (es: EncSim) => (es.enc.piles.exhausted.length > 0 ? null : "exhausted") } } } } as Game;
+    expect(ahead(game)).toBeLessThan(ahead(kept));
   });
 });

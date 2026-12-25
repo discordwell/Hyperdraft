@@ -1,11 +1,12 @@
-// The game's wiki in the game, by the mouse (ui/Words.tsx, wiki/Panel.tsx), on a fight of the game served, for a game that gives
+// The game's wiki in the game, by the mouse (ui/Words.tsx, wiki/frame/), on a fight of the game served, for a game that gives
 // its terms. The owner, 2026-12-19: "if I hover over them it pulls up a popout and if I click on the keyword it opens up the
 // wiki page for that mechanic".
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { wikiOpen } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { fightWhere, opened, openTip } from "./finger.ts";
+import { SHUTS_WIKI, fightWhere, opened, openTip } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -38,8 +39,6 @@ const termInSight = (): Term | null => {
 /** What the player sees now and how many steps the page has taken: equal before and after a look at the wiki. */
 const moment = (page: Page) => page.evaluate(() => ({ here: (window as unknown as Win).__yard.here(), revision: (window as unknown as Win).__yard.revision() }));
 
-const wikiPage = (page: Page) => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null);
-
 async function termFight(page: Page, query?: string): Promise<Term> {
   await opened(page, query);
   const t = await fightWhere(page, termInSight).catch(() => null);
@@ -58,13 +57,9 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
     return;
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
-  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
-  // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it.
-  const word = await page.evaluate((id) => {
-    const r = [...document.querySelectorAll(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)].find((e) => e.getClientRects().length > 0)!.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }, t.id);
-  await page.mouse.click(word.x, word.y);
+  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"][data-explain-page^="c:"]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it. It stands still first.
+  await page.locator(`#yard-tip[data-pinned="true"] [data-in-page="t:${t.id}"]:visible`).first().click();
 }
 
 test("a term rested on opens its popout, and a click opens its page over the fight, which closes to the same moment", async ({ page }) => {
@@ -76,12 +71,14 @@ test("a term rested on opens its popout, and a click opens its page over the fig
     // Regression (LN503, the owner, 2026-12-19): a click on a word in a hand card opened the word's page and took the card's click.
     await page.mouse.click(t.x, t.y);
     await page.waitForTimeout(300);
-    expect([await wikiPage(page), await moment(page)]).toEqual([null, before]);
+    expect([await wikiOpen(page), await moment(page)]).toEqual([null, before]);
+    // The card is up now, and the other button would lay it back.
+    await page.keyboard.press("Escape");
   }
-  for (const shut of [() => page.keyboard.press("Escape"), () => page.click("[data-region=wiki] [data-wiki-close]")]) {
+  for (const shut of [() => page.keyboard.press("Escape"), () => page.click(SHUTS_WIKI)]) {
     await page.mouse.move(t.x - 3, t.y);
     await clickToPage(page, t);
-    await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
+    await expect.poll(() => wikiOpen(page)).toBe(`t:${t.id}`);
     expect(await moment(page)).toEqual(before);
     await shut();
     await expect(page.locator("[data-region=wiki]")).toHaveCount(0);
@@ -91,7 +88,8 @@ test("a term rested on opens its popout, and a click opens its page over the fig
 
 /** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
 const thingInSight = (): (Point & { readonly id: string }) | null => {
-  const ACTS = "button, a[href], [role=button], [data-card]";
+  // Where a card picked up waits for a place, or a game wants no page over its fight, the clicks are the room's (ui/Tip.tsx `TAKES_CLICKS`).
+  const ACTS = 'button, a[href], [role=button], [data-card], [data-tip-acts="true"], [data-takes-clicks]';
   for (const el of document.querySelectorAll<HTMLElement>('[data-thing^="e:"], [data-thing^="r:"]')) {
     const r = el.getBoundingClientRect();
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -105,7 +103,7 @@ const thingInSight = (): (Point & { readonly id: string }) | null => {
 test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
   const file = await page.request.get("wiki/ask.json");
   test.skip(!file.ok(), "no wiki file stands beside the page");
-  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 50_000 });
+  const reads = page.waitForResponse((r) => /\/wiki\/(ask|entries)\.json$/.test(new URL(r.url()).pathname), { timeout: 50_000 });
   await opened(page);
   const thing = await fightWhere(page, thingInSight).catch(() => null);
   await reads;
@@ -114,6 +112,6 @@ test("the first click on a thing opens its page, with nothing held before it", a
   await page.mouse.move(thing!.x - 2, thing!.y);
   await page.mouse.move(thing!.x, thing!.y);
   await page.mouse.click(thing!.x, thing!.y);
-  await expect.poll(() => wikiPage(page)).toBe(thing!.id);
+  await expect.poll(() => wikiOpen(page)).toBe(thing!.id);
 });
 

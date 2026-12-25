@@ -2,7 +2,7 @@
 // engine says, however it is hurried.
 
 import { expect, it } from "vitest";
-import type { CueTable, Delivered, Log } from "../../src/game.ts";
+import type { CueTable, Delivered, Log, Speed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -71,6 +71,14 @@ it("the last blow of a fight is seen before the page turns, with motion off too"
     const cues = lay([...act("hero", "e1"), { e: "won" }], level), at = (beat: string) => cues.find((c) => c.beats.some((b) => b.beat === beat))!;
     expect(at("cut").at - at("hit").at - at("hit").dur, level).toBeGreaterThanOrEqual(LAST_BLOW_HOLD_MS[level]);
   }
+});
+
+// Last Train's lead, 2026-12-23: a control of its own moves by the page's clock, and at Fast what the move sets off came before it was over.
+it("a pause that goes by the page's own clock is as long at Fast, and any other is shorter", () => {
+  const total = (speed: Speed, real: boolean): number =>
+    layoutReplay<FxShape>(V, { shown: [{ e: "won" }], panels: [] }, { engine: fixtureEngine, cues: { ...fixtureCues, beats: () => [{ beat: "hold", ms: 300, ...(real ? { real } : {}) }] }, obs: V, timing: { level: "light", reach: () => 0 } }, speed).total;
+  expect(total("fast", true)).toBe(total("normal", true));
+  expect(total("fast", false)).toBeLessThan(total("normal", false));
 });
 
 // Regression (2026-12-24): of a foe that throws and then steps in to strike the last thing thrown was counted among the blows of the attack

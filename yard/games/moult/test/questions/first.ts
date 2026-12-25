@@ -424,8 +424,8 @@ export const PROOFS: Proofs = {
     expect([behind.stand!.hp > TWO, behind.p.view.stand]).toEqual([true, behind.stand]);
   }],
   "long-fight": ["fact", () => {
-    const TURNS = Array.from({ length: 16 }, (_, k) => k + 1), { from, boss, hard, might } = DRAGS;
-    for (const [room, act, onHard, starts] of [["a1_trapjaw", 1, false, from], ["a2_men", 2, false, from], ["a3_seam", 3, false, from], ["a1_stag", 1, false, boss], ["a3_seam", 3, true, hard[2]], ["a2_upholsterer", 2, true, boss]] as const) {
+    const TURNS = Array.from({ length: 16 }, (_, k) => k + 1), { from, boss, hard, might, loy } = DRAGS;
+    for (const [room, act, onHard, starts] of [["a1_trapjaw", 1, false, from], ["a2_men", 2, false, from], ["a3_seam", 3, false, from], ["a1_stag", 1, false, boss], ["a3_seam", 3, true, hard[2]], ["a2_upholsterer", 2, true, boss], ["a3_loy_you", 3, false, boss], ["a3_loy_you", 3, true, loy]] as const) {
       const p = at(room, FULL, { hp: 9000, hard: onHard });
       expect(TURNS.map(() => { const n = p.foe().statuses.grit; p.go("end"); return n; }), room).toEqual(TURNS.map((turn) => Math.max(0, turn - starts! + 1) * might[act - 1]!));
     }

@@ -52,16 +52,17 @@ function draw(): void {
   turned++;
 }
 
-const turns = (slow: boolean) => installTurns(store as never, { frozen: () => false, stand: () => () => {} }, undefined, undefined, { ...LOOKS, slow: () => slow, makes: () => 0 });
+/** Over a slow line. */
+const turns = () => installTurns(store as never, { frozen: () => false, stand: () => () => {} }, undefined, undefined, { ...LOOKS, slow: () => true, makes: () => 0 });
 
 /** Where the page's button leads, or null where a press is only counted. */
 let leads: string | null = null;
 export const leadsTo = (to: string): void => void (leads = to);
 
-/** Puts the page up on its title. `slow`: the line it came over is a slow one. */
-export function putUp(slow: boolean): void {
+/** Puts the page up on its title. */
+export function putUp(): void {
   document.body.innerHTML = `<style>${SHEET}</style><div data-region="app"></div>`;
-  turns(slow);
+  turns();
   store.page.subscribe(draw);
   draw();
   watchPressed(() => store.waits || store.turning !== null);
@@ -80,7 +81,7 @@ export function putUpEarly(): void {
 }
 /** The script stands, and takes the page over as the shell does (../../src/main.tsx): what was pressed there leads to `to`. */
 export function takesOver(to: string): void {
-  const atOnce = turns(true);
+  const atOnce = turns();
   void giveOver(root(), atOnce.first, () => false, (page) => {
     const { presses: left } = takeEarly(root(), page);
     root().innerHTML = `<div data-region="app"></div>`;

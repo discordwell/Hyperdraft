@@ -48,8 +48,8 @@ describe("a debt's Bailiff where the place's rule passes him over", () => {
   });
 
   // What each sentence says is what is so.
-  it("hits her in Next in Line, on the Stair, in the dark, On show and in a Bailiffs' own room, where the others don't", () => {
-    for (const key of ["a3-next", "a1-first-boots", "a1-curfew", "a3-first-brooms", "a3-early"]) {
+  it("hits her in Next in Line, on the Stair, in the dark, at More Attendants and in a Bailiffs' own room, where the others don't", () => {
+    for (const key of ["a3-next", "a1-first-boots", "a1-curfew", "a3-seen", "a3-early"]) {
       const s = lineFor(withHim(key), 10);
       expect(costs(s, "ride") - costs(without(s), "ride"), key).toBeGreaterThan(0);
     }

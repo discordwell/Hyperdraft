@@ -6084,3 +6084,31 @@ ship in none.
   the shop for what the plan lacks, looks at the way ahead, turns to defence when a blow is coming.
 - He stands between the careful beginner and the one who knows. Act 1 on Hard, and the whole of Hard, is
   tuned with him in the count. HOLD FAST first.
+
+### 5.172 Test players that think: guidance, a look ahead, trying a card (2026-12-25)
+
+> so this is where you read a bunch of MTG and deckbuilder articles and compress it into guidance and, more importantly, code tools it can use to, like, simulate how taking a card would affect the deck
+>
+> also it can play each turn tactically efficiently; you can give it a tool that'll let it look a few steps ahead in the combat math. It doesn't know precisely what cards it'll get but it knows the range & range of possible enemy actions. So it can math out something like "if I take 5 bleed to grab this enemy instead of tossing, how does my next turn look. This is a problem that is well-represented in literature there are algorithmic search trees.
+>
+> If we can make it fast we can even run it when the agent is considering which option to take.
+>
+> maybe, like, our gold standard agent has access to some figured-out combos and knowledge of "how does this perform across the expected future run," the educated beginner has general roguelike & deckbuilder guidance
+
+- Two players that think, each as a program that plays hundreds of runs and as a language model that plays
+  a few: the **beginner who knows the genre** (general guidance, both tools, knows only what the page has
+  shown) and the **gold standard** (the same tools, the combinations found so far, and how a card does
+  across whole runs).
+- Two tools for both: **looking ahead in a fight** over the range of hands and of what the foes may do,
+  and **trying a card**: the deck with and without it against what is to come, with the same luck for all
+  options. Quick enough to be asked at every choice.
+- The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 A Christmas game: Santa Claude (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- Its own game, id `santa`, made straight through: where HOW.md lets the owner pick, the lead picks and
+  goes on, and the page stays open for him.
+- An account reset makes a used-up usage limit whole at once. It is the present.
+- Playable first; the first hosting is asked for.

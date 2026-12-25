@@ -8,7 +8,9 @@ import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyStory, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
 import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
+import type { EarlySounds } from "../src/app/early-sound.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
+import { playable } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
@@ -320,8 +322,10 @@ export type OwnSheet = { readonly id: string; readonly css: string; readonly at:
 
 /** What the build puts in the page for it. `named`: the files its run's first page needs besides (game.ts `GameClient.firstFiles`), by their addresses here. `sheets`: those of the game's own its pages need besides the skin's. `shows`: the pictures the title itself draws in the largest window of its first form, by their addresses here. */
 export type EarlyTitle = { readonly named: readonly string[]; readonly shows: readonly string[]; readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
-/** The same before its script is written: that names the opening story's file, which the build has yet to put beside the page. */
-export type DrawnTitle = Omit<EarlyTitle, "script"> & { readonly story: Story | null; readonly scriptWith: (story?: EarlyStory) => Promise<string> };
+/** The same before its script is written: that names the files of the opening story and of the sounds, which the build has yet to put beside the page. */
+type DrawnTitle = Omit<EarlyTitle, "script"> & { readonly story: Story | null; readonly sounds: Sounds | null; readonly scriptWith: (story: EarlyStory | null, sounds: string | null) => Promise<string> };
+/** What its buttons are heard by, and the file that is in. */
+export type Sounds = Omit<EarlySounds, "src"> & { readonly file: Uint8Array };
 
 /**
  * The game's client read with the module that draws its pages, and the sheets its modules put in the document as they are
@@ -371,6 +375,7 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<DrawnTitle 
   let shows: readonly string[] = [];
   let named: readonly string[] = [];
   let story: Story | null = null;
+  let sounds: Sounds | null = null;
   try {
     const { client, other, sheets: all, named: its } = await clientForEarly(m);
     named = its;
@@ -382,11 +387,26 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<DrawnTitle 
     const { worn, bare } = dressFor(titles, css, all);
     sheets = worn;
     story = await storyFor(m, client, other, built, css, all, worn);
+    sounds = await soundsFor(client, titles);
     if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
   } catch (e) {
     return { none: e instanceof Error ? e.message : String(e), faces, named };
   }
-  return { named, shows, css, sheets, early: EARLY_CSS, scriptWith: (its) => scriptOf(its === undefined ? titles : { ...titles, story: its }), story, faces };
+  return { named, shows, css, sheets, early: EARLY_CSS, scriptWith: (its, src) => scriptOf({ ...titles, ...(its === null ? {} : { story: its }), ...(src === null || sounds === null ? {} : { sounds: { src, clips: sounds.clips, by: sounds.by } }) }), story, sounds, faces };
+}
+
+/** What a press on each control of these pages, and of the opening story, is heard by; null for a game that has no sound for it, or whose sounds are not drawn in Node: the first press is silent then. */
+export async function soundsFor(client: Client, titles: Pick<EarlyTitles, "pages">, drawn: () => Promise<typeof import("../../../tools/audio/press.ts")> = () => import("../../../tools/audio/press.ts")): Promise<Sounds | null> {
+  const { audio } = client;
+  if (!playable(audio)) return null;
+  const controls = new Set(titles.pages.flatMap(({ texts }) => texts.flatMap((t) => [...t.matchAll(/ data-(?:control|setting)="([\w-]+)"/g)].map((found) => found[1]!))));
+  try {
+    const { pressSounds } = await drawn();
+    return await pressSounds(audio, [...controls, ...(client.words.intro === undefined ? [] : ["intro-continue", "intro-skip"])]);
+  } catch (e) {
+    process.once("exit", () => console.warn(`${client.id}'s first press is silent, for its sound was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`));
+    return null;
+  }
 }
 
 /** The opening story before the script (node/early-story.ts). One that cannot be drawn in Node waits for the script as before, and the build says so last of all. */
@@ -476,14 +496,16 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
  * template, which asks for nothing until that script puts them in the page: the title's own pictures come before them.
  * `next`: what is asked for as soon as the title stands, before both: its letters, which would share the line with it from
  * the head. Each link says what its file weighs, for whoever tells how far they have come. `besides`: what a run's first page
- * needs that is no part of the script (node/first-files.ts), behind them.
+ * needs that is no part of the script (node/first-files.ts), behind them; and before those what the page has such a link for
+ * already (node/small.ts).
  */
 export function withStart(html: string, script: string, next: readonly string[] = [], kbOf: NonNullable<Built["kbOf"]> = () => 0, besides: readonly FirstFile[] = []): string {
-  const scripts: string[] = [];
+  const scripts: string[] = [], links: string[] = [];
   const weighed = (link: string): string => link.replace(/ href="([^"]+)"/, (at, url: string) => `${at} ${WEIGHS}="${Math.round(kbOf(url))}"`);
   const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(weighed(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`)), ""));
+  const own = bare.replace(new RegExp(`\\s*<link [^>]*${BESIDES}[^>]*>`, "g"), (link) => (links.push(weighed(link.trim())), ""));
   const behind = besides.map(({ url, part }) => weighed(`<link rel=${part ? '"modulepreload" crossorigin' : '"preload" as="script"'} ${BESIDES} href="${url}">`));
-  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${behind.join("")}</template>\n  </body>`);
+  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */

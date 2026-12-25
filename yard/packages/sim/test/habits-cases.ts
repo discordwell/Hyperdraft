@@ -1,4 +1,4 @@
-// Small cases for the players with habits (habits.test.ts, habits-full.test.ts), all on the map fixture.
+// Small cases for the players with habits (habits.test.ts), all on the map fixture.
 
 import type { Game, GameState, Json, MapRules, MapState, MapStop, Mechanic, RunState, Sim } from "@yard/core";
 import { LAST_STOP, newRun, observe, seed } from "@yard/core";
@@ -35,19 +35,17 @@ export function onMap(game: Game, at: string, ways: readonly string[], share: nu
 export const withModule = (game: Game, module: Partial<Mechanic> & { readonly id: string }): Game =>
   ({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: { role: "risk", secondWay: false, writes: [module.id], tuning: {}, rules: [], check: () => [], hooks: {}, ...module } } } }) as Game;
 
-/** The fixture with a module that offers a gift between fights, leavable: 30 gold for all but 1 health; `trap` says whether it names the catch. */
-export function withGift(trap: boolean): Game {
-  return withModule(stubMap, {
-    id: "gift",
-    hub: {
-      menu: (_g: Game, run: RunState) => (run.hp > 1 ? [{ payload: "purse", name: "A Purse", price: "all but 1 health", gives: "30 gold" }] : []),
-      apply: (sim: Sim) => {
-        sim.state.run.hp = 1;
-        sim.state.run.gold += 30;
-        return null as unknown as Json;
-      },
-      leave: {},
-      ...(trap ? { trap: (_g: Game, payload: string) => payload === "purse" } : {}),
+/** The fixture with a module that offers a gift between fights, leavable: 30 gold for all but 1 health, which it names as the catch. */
+export const gifted: Game = withModule(stubMap, {
+  id: "gift",
+  hub: {
+    menu: (_g: Game, run: RunState) => (run.hp > 1 ? [{ payload: "purse", name: "A Purse", price: "all but 1 health", gives: "30 gold" }] : []),
+    apply: (sim: Sim) => {
+      sim.state.run.hp = 1;
+      sim.state.run.gold += 30;
+      return null as unknown as Json;
     },
-  });
-}
+    leave: {},
+    trap: (_g: Game, payload: string) => payload === "purse",
+  },
+});

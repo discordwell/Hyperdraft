@@ -74,6 +74,7 @@ Of the first game: `build.test.ts`
 - Every rule in force is told, with the figures its design states; `data/rules.json` is the bible as it stands (Harrow's lead lives by these numbers)
 - The manual quotes every rule, names nobody met only after Act 1, and stays under 12,000 words (the owner, 2026-12-03)
 - What a fight pays is what the game pays (the wiki-v2 look: the last boss "paid" gold and a relic)
+- The page does not move as its letters come over a slow line (2026-12-23, the whole page rose by a row two seconds in)
 
 Of any game: `pack.test.ts`
 - A new game's wiki says nothing of the first game's (HO-B), and passes its own checks
@@ -139,6 +140,7 @@ A game that has a page of its own by copying the frame: `frame-alone.test.ts`
 - Its panel has a page's picture and its makers, one place at a time (2026-12-22, a page opened out of sight under an answer), the reason an action was refused, and the first fight's guide points at what its words ask for now (2026-12-22, a fresh player on Hard): `wiki.test.tsx`
 - A foe's page says the numbers of the run that is played (2026-12-23, 16 beside a foe about to hit for 18): `wiki.test.tsx`
 - A question goes to the site's model only on the site's pages, and a lost answer or a lost file leaves what the wiki itself says: `wiki.test.tsx`
+- Once a question is asked by a finger, the phone's own keyboard goes and the answer is seen (2026-12-22): `wiki.test.tsx`
 - A question in a player's words finds its page: a name before a word inside it (2026-12-20, Break Guard gave Guard), "how does it work" no term Work (2026-12-21, 189 pages of 190), who gives and who gets (2026-12-20 and 21), and what no page says is told as that (2026-12-22, 13 of 15): `search.test.ts`
 - What waits for a later act is told by its act alone and opens as the run comes there or its foe stands in a fight (asked for 2026-12-22; "how much health does the drowned queen have" was told what health is): `wiki-held.test.ts`
 

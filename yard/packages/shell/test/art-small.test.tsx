@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "vite";
+import { withStart } from "../node/early.ts";
 import { packed, yardSmall } from "../node/small.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
@@ -151,7 +152,7 @@ describe("the sheets a build makes", () => {
     try {
       const file = join(from, "card.webp");
       execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "nullsrc=s=300x200,geq=random(1)*255:128:128", "-frames:v", "1", file]);
-      writeFileSync(join(from, "index.html"), `<!doctype html><head></head><script type="module" src="./game.js"></script>`);
+      writeFileSync(join(from, "index.html"), `<!doctype html><head></head><body><script type="module" src="./game.js"></script></body>`);
       writeFileSync(join(from, "game.js"), `import card from "./card.webp";\ndocument.title = card;`);
       const made = await build({ root: from, configFile: false, logLevel: "error", base: "./", build: { write: false, assetsInlineLimit: 0 }, plugins: [yardSmall(join(from, "kept"), async () => ({ order: [file], poses: new Set<string>() }))] });
       const files = new Map((made as Extract<typeof made, { output: unknown }>).output.map((f) => [f.fileName, "source" in f ? String(f.source) : f.code] as const));
@@ -159,6 +160,9 @@ describe("the sheets a build makes", () => {
       const [sheet] = JSON.parse(files.get(`assets/${at}`)!) as { url: string; of: string }[];
       expect(files.has(`assets/${sheet!.url}`)).toBe(true);
       expect(sheet!.of.split(" ")[0]).toBe(keyOf([...files.keys()].find((f) => f.includes("card"))!));
+      // Regression (one game's lead on a slow line, 2026-12-25): the script asked for them, and they came two answers after it.
+      const later = /<template [^>]*>(.*)<\/template>/.exec(withStart(files.get("index.html")!, ""))![1]!;
+      expect(later.split("<link ").slice(2).map((link) => [/ as="(\w+)"/.exec(link)![1], / href="([^"]+)"/.exec(link)![1]])).toEqual([["fetch", `./assets/${at}`], ["image", `./assets/${sheet!.url}`]]);
     } finally {
       rmSync(from, { recursive: true, force: true });
     }

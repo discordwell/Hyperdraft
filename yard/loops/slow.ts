@@ -72,14 +72,15 @@ function watch(): void {
   const say = (what: string) => void w.said.push({ at: Math.round(performance.now()), what });
   const waits = new Map<string, number>();
   const look = (): void => {
-    const b = document.body;
-    if (b !== null) {
+    // The page before the script is a body of its own over the script's.
+    const b = [...document.querySelectorAll<HTMLElement>("html > body")].findLast((e) => e.checkVisibility({ visibilityProperty: true }));
+    if (b !== undefined) {
       const d = b.dataset, root = document.documentElement;
       const kind = `${d["pageKind"] ?? d["screen"] ?? ""}${document.querySelector('[data-region="intro"]') ? " story" : ""}${document.querySelector('[data-region="prologue"]') ? ` prologue ${document.querySelector<HTMLElement>('[data-region="prologue"]')!.dataset["phase"]}` : ""}`;
       const held = root.hasAttribute("data-waits") || document.querySelector('[data-loading-page], [data-region="prologue"]:is([data-coming], [data-phase="coming"])') !== null;
       const early = document.querySelector("[data-early-title]") !== null;
       if (kind !== w.now.kind) say(`PAGE ${kind}`);
-      if (early !== w.now.early) say(early ? "the title before its script" : "the script has the page");
+      if (early !== w.now.early) say(early ? "the page before the script" : "the script has the page");
       const hand = document.querySelector('[data-card-zone="hand"], [data-region="hand"] ~ * [data-card-uid], [data-card-uid]') !== null && d["busy"] === "false" && !held && !/story|prologue/.test(kind);
       if (hand && !w.now.hand) say("a hand to play");
       const heard = (window as unknown as { __ear?(): { db: number; past: readonly string[] } }).__ear?.(), sounds = heard !== undefined && (heard.db > -65 || heard.past.length > 0);
@@ -93,7 +94,7 @@ function watch(): void {
         if (r.width * r.height < 300 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight || !i.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         const from = i.currentSrc || i.src;
         if ((i.complete && i.naturalWidth > 1 && i.dataset["artComing"] === undefined) || from.startsWith("blob:")) continue;
-        now.set(`${i.dataset["art"] ?? from.split("/").at(-1)!.slice(0, 40)}`, getComputedStyle(i).backgroundImage === "none" && i.dataset["artComing"] === undefined ? "a HOLE" : "its stand-in");
+        now.set(`${i.dataset["art"] ?? from.split("/").at(-1)!.slice(0, 40)}`, getComputedStyle(i).backgroundImage === "none" && i.dataset["artComing"] === undefined ? "a HOLE" : /url\("?data:image\/(?!svg)/.test(getComputedStyle(i).backgroundImage) ? "its small copy" : "its stand-in");
       }
       // Harrow's stage counts every texture when it is asked, and here it is asked twelve times a second.
       const probe = d["pageKind"] === undefined ? undefined : (globalThis as { __yardStage?: { probe(): { figures: { id?: string; coming?: boolean }[] } } }).__yardStage?.probe();

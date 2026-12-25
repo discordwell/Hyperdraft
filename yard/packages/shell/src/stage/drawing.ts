@@ -64,10 +64,16 @@ export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round((img.naturalWidth || 100) * k));
       c.height = Math.max(1, Math.round((img.naturalHeight || 200) * k));
-      keepPainted(c, (g) => {
-        if (mirrored) g.setTransform(-1, 0, 0, 1, c.width, 0);
-        g.drawImage(img, 0, 0, c.width, c.height);
-      });
+      // To be read (`measure`). Regression (2026-12-25, after "2.3 seconds in which no picture is drawn" at the press on HARD on the owner's
+      // Mac): from the graphics card it was read back, and the page stood still until the card had done all it had to do, the programs of the next page among it.
+      keepPainted(
+        c,
+        (g) => {
+          if (mirrored) g.setTransform(-1, 0, 0, 1, c.width, 0);
+          g.drawImage(img, 0, 0, c.width, c.height);
+        },
+        true,
+      );
       resolve(c);
     };
     img.onerror = () => {

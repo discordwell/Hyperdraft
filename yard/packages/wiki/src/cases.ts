@@ -7,10 +7,10 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym, StepDef } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, hardFight, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, hardFight, goesByName, goldRange, goldText, grantText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
-import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
+import { aboutPercent, describePattern, hardSaid, healthIn, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
 import { healsBetween } from "./heals.ts";
@@ -207,6 +207,7 @@ function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behavio
       for (const st of b.steps) said(`Once the step “${st.name}” has filled, `, st.onFill);
     });
   }
+  sentences.push(...hardSaid(game, pattern.actions, "scene"));
   return { ...base, sentences, swapsBack: [...base.swapsBack, ...caseSwaps], ...(caseSwaps.length === 0 ? {} : { caseSwaps }) };
 }
 
@@ -223,9 +224,11 @@ const turnOnHard = (game: Game, turn: number, { hardLate, enemies }: CaseDef["wa
 
 /**
  * Rules 176-182 as the case's own sentences: when each later wave comes in on
- * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has.
+ * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has. `nextLot`: when the
+ * game says a later lot comes, if not once the room is clear (own.ts).
  */
-export function describeWaves(game: Game, c: CaseDef): string[] {
+export function describeWaves(game: Game, c: CaseDef, nextLot: WikiOwn["nextLot"] = () => null): string[] {
+  const [soon, soonOnHard] = [nextLot(c.id, "regular"), nextLot(c.id, "hard")];
   const tc = { game, combat: null } as const;
   // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
   const callersOn = (hard: boolean): string => andList(caseSteps(c).filter((s) => opsIn((hard ? s.hardOnFill : undefined) ?? s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`));
@@ -241,7 +244,8 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const quiet = w.ifQuiet === true ? "; on Hard with your next turn, once nobody is left standing who would ever hit you" : "";
     // Content `WaveDef.hardFromTheStart`.
     const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : w.hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, w.hardTurn, w)}`;
-    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}${there}`;
+    const next = hard ? soonOnHard : soon, other = hard || soonOnHard === soon ? "" : `; on Hard ${soonOnHard ?? "when the room is cleared (rule 180)"}`;
+    const when = own === null ? `${next === null ? "When the room is cleared (rule 180)" : capitalize(next)}${after}${called}${other}` : `${own}, or sooner ${next ?? "if the room is cleared (rule 180)"}${after}${called}${other}${quiet}${there}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
@@ -512,7 +516,7 @@ function openingFlags(game: Game, c: CaseDef): FlagId[] {
 }
 
 /** What the step of a man any symbol goes on in the end says of it on its case's page (rule 197). */
-const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} of his health.` : "");
+const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} health.` : "");
 
 /** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
 const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
@@ -525,7 +529,7 @@ function opensSaid(c: CaseDef, beat: number): string {
   return waits === "" ? "" : `${nextTurn === "hard" ? "On Hard it" : "It"} ${waits}.`;
 }
 
-export function caseFacts(game: Game): CaseFacts[] {
+export function caseFacts(game: Game, own: Pick<WikiOwn, "nextLot"> = {}): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
@@ -562,7 +566,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       hint: caseHint(c),
       steps,
       enemies,
-      waves: describeWaves(game, c).map((w) => asCited(game, w)),
+      waves: describeWaves(game, c, own.nextLot).map((w) => asCited(game, w)),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern, c) },
       optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(c.optional.does ?? clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
@@ -749,7 +753,12 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => {
+      const owes = way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`];
+      const gives = (way.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game, g));
+      const parts = [...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...owes, ...gives, ...(way.card ? [`1 of ${n} cards, ${skip}`] : [])];
+      return `${way.says}: ${parts.length === 0 ? "nothing" : andList(parts)}`;
+    });
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.

@@ -8,7 +8,8 @@
 //   --commit SHA       the build; --tree: this checkout as it stands. With neither, the build origin/main hosts
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
 //                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
-//                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
+//                      (src/blind.ts) and has the habits between fights. genre: a first run by somebody who knows such games
+//                      and not this one (src/genre.ts), who builds a deck by the cards' own words. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab". What strongest was measured to win more runs
 //                      of the game by (players/strongest.json) is laid on it, and rows name it: flags, on every build whose
 //                      sim takes them, unless the player names a --bot of its own; a route, on Hard, for just the player and
