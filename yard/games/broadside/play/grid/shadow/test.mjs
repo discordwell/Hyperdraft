@@ -324,6 +324,9 @@ test('a fight begins as it is laid down: he, his friends and the ground on one s
 test('every fight comes to an end, also against whoever holds the end of an act, for whom no turn is the last, and also when she gives no order', () => { // 23 December 2026: one stood at turn 40
   for (const { id } of rules.ROAD.lineups) if (rules.CAPTAIN_OF[id]?.stays) { let s = rules.start(1, id, 'regular'); while (!over(s) && s.turn < 40) s = press(s, `his:${dull(rules.veiled(rules.turned(s))).filter((k) => k !== 'end').join(';')}`, 'end'); assert.ok(over(s), `${id}: turn ${s.turn}`) }
 })
+test('what he has aboard is his, whatever bays of hers her parts work on', () => { // 23 December 2026, a player who won act 1: three captains had her Throttle, her Side Plates and her Standing Patrol in their box
+  const has = (more) => see(rules.start(3, 'match.headlong', 'hard', { deck: ['gun'], ...more })).him.parts.map((q) => q.id); assert.deepEqual(has({ parts: ['telegraph', 'patrol'], sits: [null, 'telegraph', null, 'patrol', null, null] }), has())
+})
 test('a match knows which captain sits there, also when he has the ship of another', () => { // 24 December 2026: the box of Ice Wall said what The Other One asks of her
   for (const id of Object.keys(rules.CAPTAIN_OF)) { const { who, form } = see(rules.start(1, id, 'hard', { deck: ['gun'] })).him; if (who) assert.equal(`match.${who}${form > 1 ? form : ''}`, id) }
 })

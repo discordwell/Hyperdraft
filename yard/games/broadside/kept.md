@@ -121,7 +121,7 @@ first, all from `play/`.
 | A stop that was no fight could not be named, and the page stood still | 22 Dec | `road.check` "the next stop may be of any kind" |
 | With the sound off the page threw, and the turn stood still | 23 Dec, 24 Dec | `silent.test` |
 | A worker without a place made a turn stand still | 23 Dec | `films.test` |
-| Two strangers let Fighters go right on a torpedo they were allowed to stop, and they went back | 23 Dec | `held.check` "any point of a ship" |
+| Two strangers let Fighters go right on a torpedo they were allowed to stop, and they went back | 23 Dec | `held.check` "let go" |
 | Ships let go on his stern, his nose or one of his bays went elsewhere than was shown | 23 Dec, 24 Dec | `held.check` "let go" |
 | A press that missed left a ship in the hand, and the next press sent that one | 23 Dec | `held.check` |
 | The press that sent a ship also pressed the ×2 that came up under it: the mouse, and on a phone the finger | 23 Dec, 25 Dec | `held.check` "an order of every kind" |
@@ -129,7 +129,7 @@ first, all from `play/`.
 | Two taps on End turn: the turn after went by unseen | 23 Dec | `held.check` |
 | The last End turn of the lesson of the swing never came to its end | 24 Dec | `held.check` |
 | The Railgun shot at nobody and the turn broke off | 24 Dec | `held.check` |
-| The signs said "stops it" over any space, though it did not | 24 Dec | `held.check` |
+| The signs said "stops it" over any space, though it did not | 24 Dec | `held.check` "what a sign says" |
 | A gun was laid and End turn still told the fight without it | 24 Dec | `sight.test` with `laid-gun.json` |
 | Two of the pictures of the ships were thrown away while their shaders were made, and the page waited for ever | 24 Dec | `compiled.test` |
 | The page read again in a match had lost Undo and the look back | 23 Dec | `held.check` |
@@ -142,3 +142,16 @@ first, all from `play/`.
 | At a window of 1000 the wiki and the menu lay beyond the edge | 24 Dec | `pages.check` "a small window" |
 | A press on the upper edge of a ship gave the order ×2, whose button stood above it | 24 Dec, 25 Dec | `held.check` "any point of a ship" |
 | On a phone her starboard bays lay under the edge at a foundry, and no finger hung a part there | 25 Dec | `road.check` "each order goes" |
+| What he orders was thrown away when he had answered before the turn was over: his ships simply lay elsewhere | 23 Dec | `open.check` "what he orders is seen" |
+| "The view jumps" from turn to turn (three strangers, eight times) | 24 Dec | `held.check` "from turn to turn" |
+| The box of three captains named her parts as theirs (a player who won act 1) | 23 Dec | fight: "what he has aboard is his" |
+| A finger just beside the ×2, "?", Menu or the piles hit nothing | 23 Dec | `held.check` "just beside a small button" |
+| The ×2 slid away from under the pointer (a stranger) | 23 Dec | `held.check` "the ×2 that is pointed at" |
+| A Corvette in the claws of a Grapple was not taken up; one let go on his Fighters behind his bow went to his side; 24 Dec: a press on "1, stops it" at a Boarding Pod sent the Fighters to his bow | 23 Dec, 24 Dec | `held.check` "who is seen half under" |
+| The bays that lie in his bow and his stern could not be reached by hand | 24 Dec | `held.check` "let go" |
+| With a Gun Deck Fire was lit, added nothing and took an order | 24 Dec | `held.check` "an order that would do nothing" |
+| His Guard Flight stood before her guns, and Fire was refused | 23 Dec, 24 Dec | `held.check` "his Guard Flight before her gun" |
+| Held by his ram and then by a Grapple: the clamp said 2 turns, and it was three | 24 Dec | `held.check` "what a sign says" |
+| The map that came up under a mouse that rests told of a match long over | 24 Dec | `road.check` "the map that comes under a mouse" |
+| A phone was turned, and her piles lay on his hull until the next order | 24 Dec | `pages.check` "a match of the run" |
+| A flight that came home moved the other cards, and twice the wrong one was laid (a stranger) | 23 Dec | `held.check` "a flight that comes home" |
