@@ -94,12 +94,6 @@ const SAYS: Readonly<Record<string, Says>> = {
 /** What strikes, or says that it will. All else a ship does its line speaks of, and so it does of the missiles of those who throw some. */
 const strikes = (a: Act): boolean => a.t === "shot" || a.t === "blast" || (a.t === "load" && a.n !== undefined);
 const loads = (acts: readonly Act[]): boolean => { const a = acts[acts.length - 1]; return a?.t === "load" && a.n !== undefined && a.in === 1; };
-/** Its blows without their bays: two turns with the same are one move. */
-function moveIn(acts: readonly Act[]): string {
-  let out = "";
-  for (const a of acts) if (strikes(a)) out += `${a.t}${a.n}${a.in ?? ""}${a.rib === null ? "?" : ""},`;
-  return out;
-}
 const none: Roll = () => 0;
 
 /** A ship's plan as somebody at the page may expect it: `hard`, it is the one it has on Hard alone. */
@@ -110,15 +104,10 @@ function mayPlan(kind: string, plan: Plan, hard: boolean): Plan {
     const as = SAYS[String(f.memo["job"] ?? kind)], may = as === undefined ? () => true : as(f, turn, c.s, hard), from = kind === "glasshouse" ? Number(f.memo["fell"] ?? 0) : 0;
     if (may === null) return own;
     // It has said on the page that it strikes now.
-    const due = loads(f.acts), moves = new Map<string, number>();
-    let before: readonly Act[] = [];
-    for (let u = from + 1; u <= from + ROUND; u++) {
-      const acts = plan(f, u, none, n, c);
-      if (may(u) && (!due || loads(before))) { const move = moveIn(acts); if (!moves.has(move)) moves.set(move, u); }
-      before = acts;
-    }
-    if (moves.size === 0 || (moves.size === 1 && moves.has(moveIn(own)))) return own;
-    const like = [...moves.values()][bits(deal, turn, FOR.which + f.slot) % moves.size]!, at = own.findIndex(strikes), blows = plan(f, like, luck(deal, turn, f.slot), n, c).filter(strikes);
+    const due = loads(f.acts), like: number[] = [];
+    for (let u = from + 1; u <= from + ROUND; u++) if (may(u) && (!due || (u > from + 1 && loads(plan(f, u - 1, none, n, c))))) like.push(u);
+    if (like.length === 0) return own;
+    const u = like[bits(deal, turn, FOR.which + f.slot) % like.length]!, at = own.findIndex(strikes), blows = plan(f, u, luck(deal, turn, f.slot), n, c).filter(strikes);
     const rest = (acts: readonly Act[]): readonly Act[] => acts.filter((a) => !strikes(a));
     return at < 0 ? [...own, ...blows] : [...rest(own.slice(0, at)), ...blows, ...rest(own.slice(at))];
   };
@@ -187,7 +176,8 @@ export function holdDoor({ known, engine, words, health }: Rules): FightDoor<Fig
     play(s, key) {
       const next = copy(s);
       // However many dice this turn threw, the next one's are the same.
-      const f = new Playing(on(s), s.deal !== undefined && key === "end" ? { ...next, dice: bits(s.deal, s.turn + 1, FOR.dice) } : next, true);
+      // Its events are kept, though nobody reads them here: a Throwing Iron counted its hits by them until the game's lead takes the change of 2026-12-25.
+      const f = new Playing(on(s), s.deal !== undefined && key === "end" ? { ...next, dice: bits(s.deal, s.turn + 1, FOR.dice) } : next);
       f.press(key);
       return f.s;
     },
