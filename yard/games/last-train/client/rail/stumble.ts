@@ -314,11 +314,11 @@ export function throwsUp(marks: Marks, t: number, f: Pick<StageFigure, "id" | "a
   puffs(marks, t, f, { at: () => at() ?? stands, gone }, kind === "boat" ? { ms: 460, wide: 0.4 * aspectOf(f.art), large: 1.9, ink: DRAW.white } : { ms: 330, wide: kind === "rider" || kind === "dog" ? 0.3 : 0.12, large: 1 }, k);
 }
 
-/** What one throws up who comes down beside her again after his blow, `t`: dust from under a dog's forefeet or a man's boots, scraps of iron from a handcar. */
+/** What one throws up who comes down beside her again, `t`, after his blow or off one of hers: dust from under a dog's or a horse's forefeet or a man's boots, scraps of iron from a handcar. */
 export function comesDown(marks: Marks, t: number, f: Pick<StageFigure, "id" | "art" | "feet" | "height">, { at, gone, wheel }: Where, k: number): void {
   const kind = stumblerOf(f.art), stands = at();
   if (kind === "man" || kind === "post") return scraps(marks, t, wheel, k);
-  if (stands !== null) puffs(marks, t, f, { at: () => at() ?? stands, gone }, { ms: 380, wide: kind === "dog" ? 0.3 : 0.05, large: 1.15 }, k);
+  if (stands !== null) puffs(marks, t, f, { at: () => at() ?? stands, gone }, { ms: 380, wide: kind === "dog" || kind === "rider" ? 0.3 : 0.05, large: 1.15 }, k);
 }
 
 /** Three puffs off the ground he stands on, `wide` of his height before the middle of his foot as it happens, left behind with the land. */

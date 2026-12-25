@@ -5,7 +5,7 @@ import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import { MENU_CARS, drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
-import { type Loop, type Stride, strideOf } from "./strides.ts";
+import { LANDING, type Loop, STRETCHED, type Stride, strideOf } from "./strides.ts";
 import { strides } from "./strides-drawn.ts";
 import { BOUND, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
@@ -273,16 +273,20 @@ function rider(id: string, sheet: Texture, group: Container, bare: boolean): Run
   };
 }
 
-/** How far off the ground one is in the air, as a share of its height. */
+/** How far off the ground one is in the air, as a share of its height: stretched out, and from so low on its way down reaching for the ground with its forefeet. */
 const ALOFT = 0.1;
+const REACHES = 0.65;
 
 /** One that runs in painted drawings of its stride, whole, its own drawing left out, while it does nothing but run; and one that throws a rope, as it has thrown it. */
 function runs(stride: Stride, sheet: Texture, group: Container, salt: number): Run {
   const stand = strides(stride, sheet, group, salt);
+  let was = 0;
   return (g, at, pose, _turned, lift, loop, trips) => {
+    const falls = lift < was;
+    was = lift;
     const threw = pose === "attack" && stride.throw !== undefined;
     group.visible = pose === "idle" || threw;
-    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: lift > ALOFT * at.h, threw, trips, loop });
+    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: lift <= ALOFT * at.h ? null : falls && lift < REACHES * at.h ? LANDING : STRETCHED, threw, trips, loop });
     return group.visible;
   };
 }

@@ -254,15 +254,16 @@ const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: n
 /** `under`: how much quieter it is asked for than it is made, dB; `most`: how many kinds are heard for one cue. */
 const GIVEN = { under: -3, most: 2 } as const;
 
-/** What each comes down on after his own blow at her, heard as his picture lands (rail/bearing.ts): lower and fuller than when it only gives. */
+/** What each comes down on after his own blow at her, or off a hard one of hers, heard as his picture lands (rail/bearing.ts): lower and fuller than when it only gives. */
 const COMES_DOWN: Partial<Readonly<Record<Stumbler, { readonly sound: Give; readonly rate: number; readonly gain: number }>>> = {
   dog: { sound: "gives.paws", rate: 1, gain: -2 },
   runner: { sound: "gives.boots", rate: 0.9, gain: 0 },
+  rider: { sound: "gives.hooves", rate: 0.88, gain: 0 },
   man: { sound: "gives.handcar", rate: 0.84, gain: 0 },
   post: { sound: "gives.handcar", rate: 0.74, gain: 0 },
 };
 
-/** The foe of that kind comes down beside her again: what is heard as his picture lands, or null where he never left the ground. */
+/** The foe of that kind comes down beside her again: what is heard as his picture lands, or null for one who has nothing to come down on. */
 export function comesDownOn(foe: string): SoundAsk | null {
   const how = COMES_DOWN[stumblerOf(`enemy/${foe}`) ?? "flier"];
   return how === undefined ? null : { sound: how.sound, rate: how.rate * (foeHeard(foe).rate ?? 1), gain: how.gain };
@@ -295,7 +296,7 @@ function given(cue: Told, at: At, hits: readonly (Extract<Beat, { readonly beat:
     const aboard = Object.values(at.view.boarders).some((uid) => FIG.foe(uid) === b.who);
     const kind = stumblerOf(`enemy/${enemy}`, aboard);
     if (kind === null) continue;
-    const { sound, after } = GIVES[aboard ? "runner" : kind];
+    const { sound, after } = GIVES[aboard && kind === "man" ? "runner" : kind];
     if (!sounds.has(sound)) sounds.set(sound, ask(sound, { rate: (foeHeard(enemy).rate ?? 1) * (sound === "gives.handcar" ? clankOf(cue, b, hp) : 1), gain: GIVEN.under, after }));
   }
   return [...sounds.values()].slice(0, GIVEN.most);

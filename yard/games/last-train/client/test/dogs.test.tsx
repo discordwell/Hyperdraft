@@ -34,7 +34,10 @@ describe("a pack beside the train", () => {
       const bearing = new Bearing();
       const [me, mate] = [dog("e2", 1000, art), dog("e1", 600, art)];
       const at = (x: number): number => {
-        bearing.saw("e2", x, 600 + (bearing.carry(me, still, 0, [mate, me]).dy ?? 0));
+        const { dy, beyond = 0 } = bearing.carry(me, still, 0, [mate, me]);
+        bearing.saw("e2", x, 600 + dy);
+        // Regression (a stranger's film, 2026-12-25): the stage was not told, and drew him in front, his shadow on the row he had left.
+        expect(Math.abs(beyond + dy), `${art} at ${x}: on the ground he is drawn on`).toBeLessThan(1);
         return bearing.carry(me, still, 0, [mate, me]).dy;
       };
       bearing.saw("e2", 600, 600);

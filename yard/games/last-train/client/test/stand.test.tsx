@@ -21,6 +21,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
+import { AtRest } from "../rail/at-rest.ts";
 import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
 import { sideTrack, trackUnder } from "../rail/land.ts";
@@ -463,6 +464,17 @@ describe("a man on a handcar, striking", () => {
   const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
   const LANDS_AT = 900;
   const film = (kind: string, size: readonly [number, number]) => filmed(kind, size, [{ beat: swing(1), t: 400, ms: LANDS_AT - 400 }, { beat: lands, t: LANDS_AT, ms: 300 }], 2200);
+
+  // Regression (a stranger's film, 2026-12-25): the second of two Brand Hands turned round in one picture, his torch in his
+  // other hand, every few seconds while nothing happened.
+  it("keeps the way he stands while nothing is done to him, each of two alike his own", () => {
+    const foes = [1, 2].map((uid) => ({ uid, kind: "brand_hand", place: { at: "alongside" } as FoePlace }));
+    const men = figuresOf(trainLayout({ size: { w: SIZES_SEEN[0][0], h: SIZES_SEEN[0][1] } } as Parameters<typeof trainLayout>[0], { flatcars: 3, cars: {}, foes }, aspectOf), foes).filter((f) => /^e\d$/.test(f.id));
+    const rest = new AtRest();
+    rest.stand(men);
+    const ways = men.map((f) => [...new Set(Array.from({ length: 2000 }, (_, i) => rest.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, 16 * i, 6 * i).about === true))]);
+    expect(ways).toEqual([[false], [true]]);
+  });
 
   it("is every one the game stands on a handcar who strikes", () => {
     expect(MEN.length).toBeGreaterThan(5);
