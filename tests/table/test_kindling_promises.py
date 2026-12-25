@@ -7,7 +7,7 @@ import random
 
 import pytest
 
-from src.ai.kindling.port import PORT, THINKING, KindlingGame, move_id, new_game
+from src.ai.kindling.port import PORT, KindlingGame, move_id, new_game
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
 from src.table.game import Setup, table_game
@@ -27,8 +27,8 @@ def test_every_move_offered_can_be_made_and_every_card_gets_played():
     rng, met, decks = random.Random(9), set(), list(DECKS)
     for seed in range(72):
         game = new_game((decks[seed % 6], decks[seed // 6 % 6]), seed)
-        while (d := THINKING.decision(game)) is not None and game.st.turn < 90:
-            THINKING.apply(game, rng.choice(THINKING.legal(game, d)))
+        while (d := PORT.decision(game)) is not None and game.st.turn < 90:
+            assert PORT.apply(game, rng.choice([a for a in PORT.legal(game, d) if not a.disabled_reason])).ok
             met |= {b.form.id for s in game.st.sides for b in s.beings()} | {c.id for s in game.st.sides for _, c in s.pile}
             met |= {game.st.place[1].id} if game.st.place else set()
     in_decks = {c for d in DECKS.values() for c in d.cards}
