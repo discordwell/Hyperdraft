@@ -71,6 +71,8 @@ it("what this reads is what the page loads: its title is in it", () => {
 // (client/later.tsx, client/between.ts).
 it.each([
   ["pelagic", /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|pages|story|drawn|fight|board\/stage))\.tsx?$/],
+  // What moves in the story's paintings: client/alive.tsx brings it once a painting is here.
+  ["last-train", /^games\/last-train\/client\/alive\//],
   ["only-skating", /^games\/only-skating\/client\/(?:between|views|shop|sellers|rest|stash|phone\/(?:pages|fight|line))\.tsx?$/],
 ])("nor for what comes after it: %s", (id, late) => {
   expect(lateIn(join(YARD, `games/${id}/client/index.tsx`), late)).toEqual([]);

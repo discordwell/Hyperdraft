@@ -98,7 +98,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     if (c.level === "off") return fixed(0);
     if (b.hits <= 0) return fixed((b.raises ?? 0) + 100);
     const first = b.at[0];
-    const step = melee(b.swing) && first !== undefined && b.there !== true ? Math.max(0, c.reach(b.who, first)) : 0;
+    const step = melee(b.swing) && first !== undefined && b.there !== true && b.stays !== true ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed((b.raises ?? 0) + ACT_LEAD[b.weight] + step + (b.swing === "shot" ? (b.flies ?? 0) : 0));
   },
   hit: (b, c) => {

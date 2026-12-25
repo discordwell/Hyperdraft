@@ -14,7 +14,7 @@ import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts
 import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
-import { standsOf } from "../content/keys.ts";
+import { drawnAs, standsOf } from "../content/keys.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -41,7 +41,7 @@ export const CAR_MOST = 0.735;
  * the rest of the train is drawn as large as the window lets it (the designer's play, 2026-12-21: at nine flatcars the
  * engine was drawn half its size, most of the row bare).
  */
-export const BARE = 0.62;
+const BARE = 0.62;
 /** A coupling's gap, as a share of the engine and tender's length (style/night-line/compose/screens.py `GAP`). */
 export const COUPLING = 0.012;
 /** The margin the train and every part keep inside each edge of the box. */
@@ -67,7 +67,7 @@ const railLeast = (H: number): number => BAR_H + (NEAR.sky + ENGINE_MOST) * H;
  * chips under that, whether it wears any or not, so none that comes moves it. Regression (a look at three frames,
  * 2026-12-23): the ponies' legs and the dogs' paws stood behind their plates.
  */
-export function groundOf(H: number): { readonly rail: number; readonly foe: number } {
+function groundOf(H: number): { readonly rail: number; readonly foe: number } {
   const most = H - BAND - FEET_OVER_BAND - meantRoom();
   const rail = Math.round(Math.max(railLeast(H), Math.min(RAIL * H, most - FOE_LEAST * H)));
   return { rail, foe: Math.min(FOE * H, most - rail) };
@@ -82,23 +82,23 @@ export const RIDER = 1.4;
  * A hound stands this many times the one height. Regression (filmed, 2026-12-23): three of one height with a man stood in one
  * another's legs, the forelegs of each in the hind legs of the one before it, and all of them running.
  */
-export const HOUND = 0.87;
+const HOUND = 0.87;
 /** How much of the rider's picture, a share of its width, stands empty before his horse's nose while it runs. */
 const RIDER_CLEAR = 0.14;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
-export const ALONG_FROM = 0.42;
+const ALONG_FROM = 0.42;
 /**
  * The least of its own width a foe alongside shows clear of the one before it: where the ground from ALONG_FROM is too
  * short for that, the foes take the ground further left, as far as Daisy's plate. Regression (early slice, verifier r3
  * finding 6): two Heelers stood one plate's width apart, each 416 px wide, and showed little more than one dog.
  */
-export const ALONG_SEEN = 0.8;
+const ALONG_SEEN = 0.8;
 /**
  * Where foes alongside want more ground than the engine's end leaves them, Daisy's plate stands as far left as keeps
  * this much of it past her feet, so the ground reaches further left (early slice, verifier r4 finding 4: at 1024 by 768
  * two Heelers overlapped by half, the ground stopping at the engine's end with open ground under the engine).
  */
-export const HERO_HOLD = 24;
+const HERO_HOLD = 24;
 /**
  * The foes ahead stand on a line of their own on this side of the track, at its left, facing the train that comes at them;
  * the train has the whole width. (On the track itself, past the cowcatcher, they took a third of it: the train was drawn at
@@ -144,7 +144,7 @@ export const RACK = { up: 13, lip: 13.5 } as const;
  * 30 px over the rail, their heads over the flatcars' wheels; a box 768 high holds the rail at 0.39, the band, a foe at
  * one height and its plate only with the plate at the band's edge, and 20 px of the foe still over the rail.
  */
-export const FEET_OVER_BAND = PLATE.gap + PLATE.h + RACK.up;
+const FEET_OVER_BAND = PLATE.gap + PLATE.h + RACK.up;
 /** The least a foe alongside's feet stand over the band: they never stand in it. */
 export const FEET_LEAST = 2;
 
@@ -155,7 +155,7 @@ export const FEET_LEAST = 2;
  * feet. Regression (T7 r2 looker-screen 1, first-timer 2): at 1024 by 768 and 1280 by 720 a Heeler stood 20 and 37 px
  * over the rail, its drop over the flatcars' deck, and a press or a drop on a drawn flatcar played the card at the dog.
  */
-export function feetAlongside(rail: number, bandTop: number, h: number): number {
+function feetAlongside(rail: number, bandTop: number, h: number): number {
   const row = bandTop - FEET_OVER_BAND;
   const floor = bandTop - FEET_LEAST;
   const clear = rail + DROP_UNDER + 1 + h;
@@ -186,7 +186,7 @@ export const NUMBER = { over: 6, share: 0.42, least: 14, most: 20 } as const;
  * A chip's whole box, its number's disc included: what the layout keeps clear of intents (T6 referee finding 6, on the
  * style's drafts: a foe's intent covered a car's number). A chip lifted clear of an intent lifts its number clear too.
  */
-export function chipBox(chip: Rect): Rect {
+function chipBox(chip: Rect): Rect {
   return { x: chip.x - NUMBER.over, y: chip.y, w: chip.w + NUMBER.over, h: chip.h + NUMBER.over };
 }
 /** How high a car hops as it goes to work, px (packages/shell/src/stage/director.ts `showPose`). */
@@ -220,7 +220,7 @@ export const COUNT = { w: 56, h: 26 } as const;
 export const DROP_UNDER = 8;
 
 /** The band's columns: the counters at the left, the hand's row, the lever at the right (`endColumn`). */
-export const HAND_X = 150;
+const HAND_X = 150;
 /**
  * A hand card's size (faces.ts): the tallest the band's 214 px holds. Regression (early slice, verifier r1 finding 1): at
  * the template's 120 by 170, seventeen of Last Train's thirty-two cards, whose faces say a Play and a Couple, cut their
@@ -250,8 +250,10 @@ export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil
  * Town's), and as tall as the least a figure of a fight may stand (layout.test.tsx `STRUCK_LEAST`).
  */
 const HOUSE = 0.74;
+/** One drawn with another's pictures (content/foes/rows.ts `drawnAs`) stands a little nearer, so two alike are not one man twice (2026-12-25, as asked). */
+const TWIN = 1.06;
 /** How many times the one height a foe on the ground stands. */
-export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
+export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : drawnAs(kind) === kind ? 1 : TWIN);
 /** Whether a foe stands under her engine, with a train of its own under hers (content/foes/rows.ts `stands`). */
 export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
 /** Whether a foe's own train runs beside hers, and it on the last carriage of that (types.ts `FoeData.beside`). */
@@ -828,7 +830,7 @@ export function leverPlace(size: { readonly w: number; readonly h: number }): Le
  * 124 px wide at 1024 by 768, and Cowcatcher's name ran 1.08 px past its box; at 227 they stand 126, a width the face table
  * measures (art/faces.ts `WIDTHS`).
  */
-export const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
+const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
 
 /** UNDO's size on a desk: its word, 33 px wide, with 4 clear on either side of it inside the plate's edge. */
 export const UNDO = { w: 46, h: 40, edge: 2.5 } as const;
@@ -852,7 +854,7 @@ export function leverRows(p: LeverPlace): readonly Rect[] {
 }
 
 /** The part of the lever that stands over the band's edge: its rim, from where it steps up to its right end. */
-export const leverRim = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.step * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.step + LEVER.right) * p.k, h: LEVER.top * p.k });
+const leverRim = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.step * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.step + LEVER.right) * p.k, h: LEVER.top * p.k });
 
 /** The box the lever's casting fills. */
 export const leverRect = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.top + LEVER.foot) * p.k });

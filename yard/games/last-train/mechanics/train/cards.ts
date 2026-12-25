@@ -111,10 +111,10 @@ export function cardOf(key: string, row: CardRow): ActionCardDef {
 }
 
 /** The card definition of a kind of the game. */
-export const cardDefOf = (key: CardKey): ActionCardDef => cardOf(key, CARDS[key]);
+const cardDefOf = (key: CardKey): ActionCardDef => cardOf(key, CARDS[key]);
 
 /** The Cinder (3.6): junk, gone when the fight ends. Its words are the train's (words.ts). */
-export const CINDER_DEF: JunkCardDef = {
+const CINDER_DEF: JunkCardDef = {
   type: "junk",
   id: CINDER,
   name: "Cinder",
