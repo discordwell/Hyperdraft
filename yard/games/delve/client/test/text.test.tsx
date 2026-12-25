@@ -2,12 +2,14 @@
 // 25 December 2026: balance is judged by players at the text). What the page gets later has to be told there too.
 
 import { expect, it } from "vitest";
-import { observe } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { observe, relicId } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { RULE_COUNTS } from "../../mechanics/course/foes/counts.ts";
 import type { SignKind } from "../../mechanics/course/foes/said.ts";
 import { counted, signLine } from "../../mechanics/course/foes/said.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { foeListed } from "../../mechanics/course/names.ts";
 import { ruleSign } from "../rule-signs.ts";
 import { signsOf } from "../signs.tsx";
@@ -19,11 +21,13 @@ import { storeAt } from "./drawn.tsx";
 const ELSEWHERE: readonly SignKind[] = ["trodden", "hangs", "lies", "staffed", "piece", "gassed", "cracked"];
 const sentences = (line: string): readonly string[] => line.split(/(?<=\.) (?=[A-Z])/);
 const bare = (line: string): string => line.replace(/\.$/, "");
+/** Every second state holds the keepsake that raises every card. */
+const raised = (s: GameState, i: number): GameState => (i % 2 === 0 ? s : { ...s, run: { ...s.run, relics: [...s.run.relics, relicId(keepsakeId("bargain"))] } });
 
 // Regression (2026-12-25): with a keepsake that raises everything the text said "Guard 9" of a card whose face said 37.
 it("what the page says of each card in the hand, of each mark the foes make and of a foe's own count is in the text", () => {
   const missing = new Set<string>(), told = { card: 0, mark: 0, count: 0 };
-  for (const s of [...toLastAct(1), ...played(2, () => false).states]) {
+  for (const s of [...toLastAct(1), ...played(2, () => false).states].map(raised)) {
     if (s.screen.screen !== "encounter" || s.screen.enc.pending !== null) continue;
     const m = storeAt({ inner: s, row: [] }).getSnapshot().model, o = m.obs!, enc = s.screen.enc, course = courseOf(o)!;
     if (o.inner.screen.view !== "encounter") continue;
