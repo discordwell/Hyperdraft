@@ -178,7 +178,7 @@ export const hints: Hints = {
     captain_nye: "He turns the lamp. Save your biggest hit for the turn the light is on him. With him beaten nobody turns it.",
     cyril_voss: "Spend two kinds of symbol one turn and the other three the next, since last turn's are dead. A key stops him when he pulls your plug.",
     the_owls_doorman: "Knock with cards that show different symbols, for each symbol is a try, but every wrong one makes him hit 2 harder. Beating him counts as a knock too.",
-    alden_rooke: "Spend cards with a single symbol, both of the same kind. They count twice, and he hits harder for each different one.",
+    alden_rooke: "Spend cards with a single symbol, all of the same kind. They count twice, and he hits for each different one. On Hard have Block ready for the turn that closes the case.",
     court_deputy: "Block him and go on answering. When Rooke's questions are answered the case is over, with him still standing.",
     jimmy_zelenko: "He is on your side. Put a weak card on the box each turn: every try that falls short leaves one more pin up for the good hand.",
     perley_hoyt: "You can't hit him. Spend a lips card on him when he lifts his nightstick, and that blow doesn't come.",
