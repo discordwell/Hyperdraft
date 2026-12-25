@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { away } from "../content/limit.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { EVENTS } from "../content/events.ts";
+import { ahead, away } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...cards, ...Array.from({ length: n - cards.length }, () => "fix")];
@@ -33,6 +35,13 @@ describe("whoever is sent", () => {
     const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, { t: "doneChoosing" } as Action, END);
     expect(health(home)).toBeLessThan(health(s));
     expect(left(home)).toBe(left(s));
+  });
+
+  // Regression (an agent's random fights, 25 December 2026): with the first card chosen the page could not be drawn.
+  it("can be chosen one after the other, with the next turn told in between", () => {
+    const s = choose(play(into("clock", fill(5, "fan", "think", "check")), "fan"), "think");
+    expect(observe(game, s).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(s, "check"))).toBe(true);
+    expect(ahead(game, s)).toHaveLength(3);
   });
 });
 
@@ -110,4 +119,10 @@ describe("a foe", () => {
     expect(lies("refactor")).toBe(true);
     expect(lies("quit")).toBe(false);
   });
+});
+
+// Regression (an agent's walk through whole nights, 25 December 2026): the whiteboard gave a card that had another name by then.
+it("what lies on the road names cards that there are", () => {
+  const named = EVENTS.flatMap((e) => e.choices.flatMap((c) => [...c.pays, ...c.gets])).flatMap((x) => ("card" in x ? [x.card] : "curse" in x ? [x.curse] : []));
+  expect(named.filter((id) => game.content.cards[id as never] === undefined)).toEqual([]);
 });

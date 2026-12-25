@@ -135,7 +135,8 @@ function playsAtHome(es: EncSim, card: CardUid): void {
   const foe = its(es).sent[card];
   put(es, { sent: without(its(es).sent, card) });
   toHandFree(es, card);
-  if (zoneOf(es.enc, card) !== "hand") return;
+  // Another card is still being played only where the next turn is looked at from the middle of its choice.
+  if (zoneOf(es.enc, card) !== "hand" || es.enc.piles.resolving !== null) return;
   if (cannotPlay(es, card) !== null) return toDiscard(es, card);
   const ways = waysOf(es, card), at = ways.filter((w) => w.target === foe), way = ways.length === 1 ? ways[0]! : at.length === 1 ? at[0]! : null;
   if (way !== null) playCard(es, card, way.target, way.how === "" ? undefined : way.how);
