@@ -788,11 +788,19 @@ export function Hand(props: HandProps) {
       e.stopPropagation();
       latest.current.click(e);
     };
+    // A browser tells of no click on a control that is shut, so the mouse's press is let go there as a click anywhere else is.
+    // Regression (2026-12-24): with a card carried, a click on UNDO with nothing to undo did nothing, and the card stayed with the mouse.
+    const onShut = (e: PointerEvent): void => {
+      const on = e.target instanceof Element ? pageControl(e.target) : null;
+      if (e.pointerType === "mouse" && e.button === 0 && goesByItself() && !latest.current.blocked && on?.hasAttribute("disabled") === true) latest.current.laysBack();
+    };
     const other = (e: PointerEvent): void => void (e.pointerType !== "mouse" && ends(false));
     page.addEventListener("click", click, { capture: true });
+    window.addEventListener("pointerup", onShut, { capture: true });
     window.addEventListener("pointerdown", other, { capture: true });
     return () => {
       page.removeEventListener("click", click, { capture: true });
+      window.removeEventListener("pointerup", onShut, { capture: true });
       window.removeEventListener("pointerdown", other, { capture: true });
     };
   }, [someUp]);

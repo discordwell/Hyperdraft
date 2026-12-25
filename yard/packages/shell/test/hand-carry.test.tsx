@@ -66,7 +66,7 @@ async function hand(kind: Kind, how: { readonly foes?: readonly Place[]; readonl
       if (takesUp(uid)) setUp(uid);
     };
     const own = (name: string) => createElement("button", { "data-control": name, onClick: () => void pressed.push(name) });
-    return createElement("div", {}, own("rules"), createElement(Money), createElement("div", { "data-figure-of": "e1" }, own("foe")), createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props }));
+    return createElement("div", {}, own("rules"), createElement("button", { "data-control": "undo", disabled: true }), createElement(Money), createElement("div", { "data-figure-of": "e1" }, own("foe")), createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props }));
   };
   const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Page)));
   /** The mouse clicks what carries this attribute, at this point of the page. */
@@ -305,6 +305,17 @@ describe("a control of the page pressed while a card is up", () => {
       await h.click("data-control", "rules", OPEN, { pointerType });
       expect([h.pressed, h.ups(), sent(), drags.get()]).toEqual([["rules"], [2, null], [], null]);
     });
+
+  // Regression (2026-12-24): a browser tells of no click on a control that is shut. The card stayed with the mouse after one on
+  // UNDO with nothing to undo.
+  it("lays the card back where it is shut too, though no click comes of it", async () => {
+    const h = await hand("skill"), undo = (document.body as unknown as Knot).all().find((k) => k.attrs.get("data-control") === "undo");
+    await h.takes();
+    await h.moves(OPEN);
+    await h.page.press("data-control", "undo", pointer(OPEN, { buttons: 1 }));
+    await h.page.tells("pointerup", pointer(OPEN, { target: undo }));
+    expect([h.ups(), sent(), drags.get(), drags.getBack()?.uid]).toEqual([[2, null], [], null, 2]);
+  });
 
   it("is a foe's own where it stands on him: the click is one on the place", async () => {
     const h = await hand("skill");
