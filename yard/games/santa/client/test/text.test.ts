@@ -3,12 +3,14 @@
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
+import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { FIGHTS, LAST_FIGHTS } from "../../content/fights.ts";
 import { homeOf, laterOf, outOf, partsShown, paysFor, presentsIn } from "../../content/signs.ts";
+import { krampusTold, sackTold } from "../../content/stops.ts";
 import { type Tried, engine } from "../engine.tsx";
 import { deedChips } from "../kept.tsx";
+import { nightOf } from "../people.ts";
 import { enemyPlate } from "../table.tsx";
 import { END, after, game, into } from "../../test/fight.ts";
 
@@ -39,4 +41,8 @@ it("the page's signs are told in the text", () => {
       s = after(s, at % 3 === 0 && o.screen.pending === null || plays.length === 0 ? END : plays[(at * 7 + k) % plays.length]!.action);
     }
   }
+  // On the map: whoever sleeps in the houses ahead and what they give for a present, who comes after him, and the sack.
+  const begun = newRun(game, { seed: seed(7), difficulty: "regular" }), s = after(begun, observe(game, begun).legal[0]!.action), o = observe(game, s), text = renderObservation(o), night = nightOf(engine.observe(s)), waits = o.run.map!.stops.flatMap((x) => night.at(x.id) ?? []);
+  expect(waits.length).toBeGreaterThan(5);
+  for (const line of [...waits.flatMap((d) => [`${d.name}: `, d.gets]), krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }), sackTold(night.sack).line]) expect(text).toContain(line);
 });
