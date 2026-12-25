@@ -4,7 +4,7 @@ type Spot = { readonly x: number; readonly y: number };
 /** A name by its middle and its line, over a hand that is up and under one that hangs; `rim`: the outline of that hand with its thing. */
 type Named = { readonly name: string; readonly mid: number; readonly half: number; readonly line: number; readonly hangs: boolean; readonly rim: readonly Spot[] };
 
-export const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
+const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
 
 /** How much of a name `tall` high lies on what other hands have, in points along its two edges. */
 export const on = <N extends Named>(q: N, [mid, line]: readonly [number, number], tall: number, seats: readonly (N | null)[]): number =>
