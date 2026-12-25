@@ -14,7 +14,8 @@ import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fi
 import { plantHand } from "./helpers/fixture.ts";
 
 type Row = { readonly part?: PartKey; readonly card?: CardKey; readonly fixed?: true; readonly deal?: string };
-const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }];
+const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }, { part: "hat_on_the_ground" }, { part: "finders_keepers" },
+  { card: "cover_shot" }, { card: "cover_shot", fixed: true }, { card: "whiplash_claim" }, { card: "whiplash_claim", fixed: true }, { deal: "the-same-ten" }];
 
 const DECK: readonly CardKey[] = ["ollie", "fifty_fifty", "five_forty", "five_forty", "kickflip", "triple_flip", "brace"];
 /** The line that wins: a 720. */
@@ -34,6 +35,7 @@ function begun(g: Game, row: Row): { readonly s: GameState; readonly wins: reado
   // She has landed longer lines than any of these, so no golden hand comes.
   s = edit(g, s, (es) => (void ((es.enc.mech!["line"] as unknown as { longest: number }).longest = 99), void (es.enc.enemies[0]!.hp = 1)));
   s = does(g, s, [...first1, "ollie", "fifty_fifty"]);
+  s = edit(g, s, (es) => void (es.enc.player.block = 0));
   return { s: endTurn(g, s, first(g, s)).state, wins: first1.length > 0 ? WINS : [...card, ...WINS] };
 }
 

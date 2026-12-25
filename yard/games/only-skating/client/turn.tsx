@@ -271,7 +271,7 @@ function goesOver(g: Game, state: GameState, blows: readonly Of<"hit">[], landin
   return first.map((e, i) => ({ uid: on(e), n: thing ? his.filter((x) => on(x) === on(e)).reduce((n, x) => n + blowSays(x, null), 0) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
 }
 
-/** The tricks a landing makes better for good, and what it says of them: by the golden hand (High Five), and by what she skates on (the Notched Deck). */
+/** The tricks a landing makes better for good, and what it says of them: by a card of the line (High Five), and by what she skates on (the Notched Deck). */
 function betterBy(price: LandPrice | ThingPrice | null): Pick<End, "fixes"> {
   const notches = price !== null && "notches" in price ? price.notches : undefined, by = [...(price?.fixes === undefined ? [] : [price.fixes]), ...(notches === undefined ? [] : [{ of: [notches.of], says: notches.says }])];
   return by.length === 0 ? {} : { fixes: { of: [...new Set(by.flatMap((b) => b.of))], says: by.map((b) => b.says).join(" ") } };

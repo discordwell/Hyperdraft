@@ -46,7 +46,7 @@ import { countedFx } from "../mechanics/line/boards.ts";
 import { setLinePoints } from "../mechanics/line/counts.ts";
 import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
-import { clauseWords } from "../mechanics/line/effects.ts";
+import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { againLine, wornFx } from "../mechanics/line/stale.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
@@ -610,7 +610,7 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
+    const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => (x.if === "once" && v.onceDone.includes(c.uid) ? ONCE_DONE : clauseWords(x, false)));
     const closes = fx.flatMap((x) => (x.on === "while" ? x.do : [])).reduce((n, d) => n + (d.act === "closingTimes" ? d.n : 0), 0);
     const off = Object.fromEntries(KINDS.flatMap((k) => {
       const n = Math.min(gone[k], c.put[k] ?? 0);

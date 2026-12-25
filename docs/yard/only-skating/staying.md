@@ -1,6 +1,6 @@
 # Staying in a won fight: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built. Eight changes, the most-met first. Each can be built without asking.
+Written on 2026-12-25 and built the same day, all eight; `test/staying.test.ts` holds them. The most-met comes first. "Now" is what stood before, "Then" is what stands.
 
 **The question** (the owner, 24 December 2026: "this leads to optimal play being unfun"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended. Every card, part, gift, deal and place was held against it.
 

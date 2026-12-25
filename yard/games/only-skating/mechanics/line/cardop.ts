@@ -17,7 +17,7 @@ import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, paysOnly, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -193,7 +193,7 @@ const PONY = "pony";
 const PLACE = "place";
 /** The play is counted, and a card she has played in this line before does less (`stale.ts`). A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
-  const effect = waited(s, card, wornOps(once, playCounts(es, s, card)));
+  const effect = waited(s, card, wornOps(once, playCounts(es, s, card)), paysOnly(es, card) !== null);
   const { twin, pony } = againNow(es, s, cost);
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
   const place = spotMinds(es, s) ? [again(PLACE)] : [];
