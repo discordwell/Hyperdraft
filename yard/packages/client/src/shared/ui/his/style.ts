@@ -102,4 +102,7 @@ button.undo-press:hover { background: var(--slip-lit); }
 .paper-tab.paper-tab:hover::after { background: var(--slip-lit); }
 .paper-tab[data-open]::before, .paper-tab[data-open]::after { bottom: -7px; }
 .his-unsaved { position: absolute; right: var(--tabs-right); top: calc(var(--his-head) + 12px); padding: 4px 10px; background: var(--slip); color: var(--slip-ink); letter-spacing: 0; font-family: var(--font-body); }
+/* In a fight the signs over his foes hang there: it is said as each begins, and gives them back their place. */
+.fight-kept ~ .his-unsaved { animation: unsaved-said 0.3s 10s forwards; }
+@keyframes unsaved-said { to { opacity: 0; visibility: hidden; } }
 `;

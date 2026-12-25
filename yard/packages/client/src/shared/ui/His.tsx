@@ -215,6 +215,11 @@ export function HisLeaf(props: { readonly obs?: Observation | undefined; readonl
   );
 }
 
+/** Said where the run is no longer saved, by what the browser answered: a full one is not one that lets the game store nothing. */
+function Unsaved({ why }: { readonly why: string | null }) {
+  return why === null ? null : <span className="his-unsaved small" role="status">{/quota/i.test(why) ? "Not saving: this browser has no room left." : "Not saving: this browser blocked storage."}</span>;
+}
+
 /** His things on a page. `home`: in the office, where the wall and the desk have them. `obs`: a page that shows another moment than the one on the screen; `day`: another day's leaf. */
 export function HisThings(props: { readonly home?: boolean; readonly obs?: Observation; readonly day?: number | undefined }) {
   const snap = useSnap();
@@ -242,7 +247,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           </div>
         </>
       )}
-      {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
+      <Unsaved why={snap.saveError} />
     </div>
   );
 }
@@ -276,7 +281,7 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
         <VariantMark fight />
         <Kept run={run} size={size} sign={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : kept} />
       </div>
-      {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
+      <Unsaved why={snap.saveError} />
     </div>
   );
 }

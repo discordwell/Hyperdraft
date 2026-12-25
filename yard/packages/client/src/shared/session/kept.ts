@@ -93,7 +93,8 @@ function told(game: Game): Told<Noir> {
         const r = legal === null ? null : step(g, s, legal.action);
         return r === null || !r.ok ? { ok: false, reason: "" } : { ok: true, state: r.state, action: legal!.action, log: r.events as never };
       },
-      name: (o, key) => spokenName(o, key),
+      // What cost nothing gave nothing up: the page says it of no choice.
+      name: (o, key) => spokenName(o, key).replace(/, for free$/, ""),
       marks: (log, before) => coreMarks(game, log as never, before),
       opening: (first) => coreOpening(first),
       ended,
