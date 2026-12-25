@@ -152,8 +152,8 @@ function opensPart(id: string): readonly OwnPart[] {
 export function foeParts(id: string): readonly OwnPart[] {
   const marks = marksOf(id), foe = content.enemies[id as never] as EnemyDef | undefined, more = foe === undefined ? [] : moreOf(foe);
   // Its moves are written with the hits they have on Regular, and the numbers over it in a fight are those of the run.
-  const often = foe !== undefined && foe.role !== "boss" && foe.acts.some((act) => act >= ONCE_MORE) && foe.pattern.actions.some((x) => x.effect.some((o) => o.op === "attack" && o.flags === undefined));
-  return [...leafPart(id), ...(often ? [{ title: "On Hard", lines: ["Its attacks hit once more than this page says. One that hits once here hits twice there, for two thirds as much each time."] }] : []), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  const often = foe !== undefined && foe.acts.some((act) => act >= ONCE_MORE) && foe.pattern.actions.some((x) => x.effect.some((o) => o.op === "attack" && o.flags === undefined));
+  return [...leafPart(id), ...(often ? [{ title: "On Hard", lines: [`${isLoy(id) ? "Loy's" : "Its"} attacks hit once more than this page says. One that hits once here hits twice there, for two thirds as much each time.`] }] : []), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);

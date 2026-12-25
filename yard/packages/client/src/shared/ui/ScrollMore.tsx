@@ -25,6 +25,9 @@ function overflows(el: HTMLElement, strip: boolean): boolean {
   return el.scrollHeight - el.clientHeight - (strip ? STRIP : 0) > 4;
 }
 
+/** Whether what is in it is still on its way to where it lies (run/goods.ts): how much there is can be read once it lies there. */
+const laying = (el: HTMLElement): boolean => el.dataset["laying"] !== undefined;
+
 /** The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. */
 export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string }) {
   const [more, setMore] = useState(false);
@@ -35,7 +38,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   useLayoutEffect(() => {
     const el = props.list.current;
-    if (el === null) return;
+    if (el === null || laying(el)) return;
     setMore(moreBelow(el));
     setStrip((s) => overflows(el, s));
   });
@@ -43,6 +46,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     const el = props.list.current;
     if (el === null) return;
     const read = () => {
+      if (laying(el)) return;
       setMore(moreBelow(el));
       setStrip((s) => overflows(el, s));
     };

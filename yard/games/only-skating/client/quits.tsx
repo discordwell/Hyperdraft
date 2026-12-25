@@ -35,7 +35,7 @@ export const FIGURES = {
 /** Each of them who quits. */
 type Quitter = Figure & { readonly who: string };
 const QUITS: Readonly<Record<RoadPart, Quitter>> = {
-  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many" },
+  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many's worms" },
   finders_keepers: { ...FIGURES.lost, who: "Lost Property" },
   stamp_of_approval: { ...FIGURES.inspector, who: "The Inspector" },
 };
@@ -79,7 +79,7 @@ const SAID = { head: 32, line: 19.2, letter: 6.6 } as const;
 export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean; readonly says: boolean }): ReactNode {
   const phone = useForm() === "phone";
   const q = quitterOf(props.relic);
-  const tip = useTip({ title: q === null ? "" : `${q.name}: beat Old No and it is yours`, line: q === null ? "" : `${q.who} wants out. ${q.words}` }, { focusable: false, page: `r:${relicId(props.relic)}` });
+  const tip = useTip({ title: q === null ? "" : `${q.name}: win the last fight down here and it is yours`, line: q === null ? "" : `${q.who} wants out. ${q.words}` }, { focusable: false, page: `r:${relicId(props.relic)}` });
   if (q === null) return null;
   // The low ones stand as large as the tall ones: by their breadth.
   const stout = (q.wide * q.broad) / q.tall, gap = phone ? 6 : 12;

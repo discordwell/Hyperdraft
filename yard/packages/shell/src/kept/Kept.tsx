@@ -6,9 +6,11 @@
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "../app/context.tsx";
+import type { Later } from "../app/later.ts";
+import { useLater } from "../app/later.ts";
 import { SURE_MS } from "../app/starts.ts";
 import type { Store } from "../app/store.ts";
-import type { CardFace, GameShape } from "../game.ts";
+import type { CardFace, GameShape, GlyphSet, KeptOwn, KeptOwnProps } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { askingOf } from "../lookback/asking.ts";
 import type { FightKept } from "../lookback/kept.ts";
@@ -29,11 +31,12 @@ import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
+import { Coming } from "./Layer.tsx";
 import { fileName, saveFile } from "./file.ts";
 import { KEEP_WORDS } from "./Keep.tsx";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
-import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "./story.ts";
+import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
 import { logOf, tellKept, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
 
@@ -76,13 +79,14 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
   const note = told === undefined ? null : told === null ? NO_LINES : told.from === "summed" ? OLD : told.story.whole ? null : PART;
+  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{COMING}</Looking></div>;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
       {told === undefined ? (
-        <div role="status" style={{ margin: "auto" }}>
-          <Looking>{COMING}</Looking>
-        </div>
+        reads
+      ) : own !== undefined && story?.own !== undefined ? (
+        <OwnPage of={own} story={story.own} won={run.result === "won"} room={body} phone={phone} note={note} />
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
           {note}
@@ -94,6 +98,13 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
       )}
     </>
   );
+}
+
+/** The run as the game draws it, once that part of its script is here. */
+function OwnPage({ of, ...props }: KeptOwnProps & { readonly of: Later<KeptOwn> }) {
+  const { it, lost } = useLater(of);
+  useEffect(() => void of.want(), [of]);
+  return it === null ? <Coming lost={lost} again={() => void of.want()} phone={props.phone} /> : <it.Page {...props} />;
 }
 
 function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly phone: boolean; readonly h: number }) {
@@ -116,9 +127,10 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
   useLayoutEffect(() => void strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), []);
   return (
     <header style={{ flex: "none", height: h, display: "flex", alignItems: "center", gap: phone ? 8 : 16 }}>
-      <h2 style={{ flex: "none", display: "flex", alignItems: "baseline", gap: 10, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {/* One block of words, not a row of boxes: a game's sheet may write a heading's first letter large (`::first-letter`). */}
+      <h2 style={{ flex: "none", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
         {how}
-        {when !== null && <small style={{ fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
+        {when !== null && <small style={{ marginLeft: 10, fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
       </h2>
       <div ref={strip} role="group" aria-label="The runs you kept, the oldest first" data-region="kept-runs" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
         {runs.length > 1 &&
@@ -233,8 +245,8 @@ function Stop({ stop, story, map, phone, first }: { readonly first: boolean; rea
   const { game } = useStore();
   const glyph = stop.kind === null ? null : (game.stopGlyphs?.()[stop.kind] ?? stop.kind), kind = stop.kind === null ? null : (map?.kinds[stop.kind] ?? null);
   const fight = stop.parts.find((p): p is FightTold => p.t === "fight");
-  // A fight's name is its own; where the stop has one too, it is the stop's that stands over it.
-  const name = stop.name ?? fight?.name ?? kind;
+  // A fight's name is its own; where the stop has one too, it is the stop's that stands over it. What came before the first step on the map has no place on it.
+  const name = stop.name ?? fight?.name ?? kind ?? (map !== null && stop.at === null ? "Start" : null);
   const tip = useTip({ title: kind ?? name ?? "", line: "" });
   return (
     <section data-kept-stop={stop.at ?? ""} style={{ display: "flex", gap: phone ? 8 : 12, ...(first ? {} : { paddingTop: phone ? 8 : 12, borderTop: "var(--stroke-hair) solid currentColor" }) }}>
@@ -273,9 +285,29 @@ function Deed({ name, of }: { readonly name: string; readonly of: readonly strin
   return <span {...tip}>{name}</span>;
 }
 
+/** What health or gold is called in this game, by the name of its sign: a ship's is her hull. */
+const wordOf = (glyphs: GlyphSet, of: "health" | "gold"): string => glyphs[of]?.title ?? (of === "health" ? "Health" : "Gold");
+/** The same inside a sentence. Letters alone (HP) stay as they are. */
+const within = (word: string): string => (word === word.toUpperCase() ? word : word.charAt(0).toLowerCase() + word.slice(1));
+
+/** What a turn of a fight says when it is pointed at. */
+export function turnLine({ did, cost }: Pick<TurnTold, "did" | "cost">, glyphs: GlyphSet): string {
+  const health = within(wordOf(glyphs, "health"));
+  const came = cost === 0 ? "" : cost > 0 ? ` It cost you ${cost} ${health}.` : ` You got ${-cost} ${health}.`;
+  return `${did.length === 0 ? "You played nothing" : did.map((d) => (d.n > 1 ? `${d.name} ×${d.n}` : d.name)).join(", ")}.${came}`;
+}
+
+/** What a fight cost, and in how many turns. */
+export function fightLine({ cost, from, took }: Pick<FightTold, "cost" | "from" | "took">, glyphs: GlyphSet): string {
+  const health = within(wordOf(glyphs, "health"));
+  const came = cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} ${health}` : cost < 0 ? `You came out with ${-cost} more ${health}` : "The fight cost you nothing";
+  return `${came}${took === 0 ? "" : ` in ${turnsOf(took)}`}.`;
+}
+const turnsOf = (n: number): string => `${n} ${n === 1 ? "turn" : "turns"}`;
+
 /** Health or money that came or went: the game's sign and the number, or the word where the game has no sign for it. */
 function Change({ of, n, line }: { readonly of: "health" | "gold"; readonly n: number; readonly line?: string }) {
-  const { glyphs } = useStore().game, sign = glyphs[of], word = sign?.title ?? (of === "health" ? "Health" : "Gold");
+  const { glyphs } = useStore().game, sign = glyphs[of], word = wordOf(glyphs, of);
   const tip = useTip({ title: word, line: line ?? (n < 0 ? `You lost ${-n}.` : `You got ${n}.`) });
   return (
     <span {...tip} data-kept-change={of} role="img" aria-label={`${word} ${signed(n)}`} style={CHIP}>
@@ -296,8 +328,7 @@ function Foe({ foe, name, n, px }: { readonly foe: string | null; readonly name:
 }
 
 function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; readonly phone: boolean }) {
-  const cost = turn.cost === 0 ? "" : turn.cost > 0 ? ` It cost you ${turn.cost} health.` : ` You got ${-turn.cost} health.`;
-  const tip = useTip({ title: `Turn ${turn.n}`, line: `${turn.did.length === 0 ? "You played nothing" : turn.did.map((d) => (d.n > 1 ? `${d.name} ×${d.n}` : d.name)).join(", ")}.${cost}` });
+  const tip = useTip({ title: `Turn ${turn.n}`, line: turnLine(turn, useStore().game.glyphs) });
   return (
     <span {...tip} data-kept-turn={turn.n} style={{ boxSizing: "border-box", minWidth: phone ? 40 : 34, minHeight: phone ? 40 : 34, padding: "2px 5px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1, border: "var(--stroke-hair) solid currentColor", borderRadius: "calc(var(--radius) / 2)" }}>
       <small style={{ opacity: 0.75 }}>{turn.n}</small>
@@ -307,17 +338,15 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 }
 
 function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: boolean }) {
-  const { cost, from, took } = fight;
-  const turns = took === 0 ? null : `${took} ${took === 1 ? "turn" : "turns"}`;
-  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"}${turns === null ? "" : ` in ${turns}`}.`;
+  const line = fightLine(fight, useStore().game.glyphs);
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
         {fight.foes.map((f) => (
           <Foe key={`${f.foe}:${f.name}`} {...f} px={phone ? 44 : 60} />
         ))}
-        <Change of="health" n={-cost} line={line} />
-        {fight.turns.length === 0 && turns !== null && <span>{turns}</span>}
+        <Change of="health" n={-fight.cost} line={line} />
+        {fight.turns.length === 0 && fight.took > 0 && <span>{turnsOf(fight.took)}</span>}
         {fight.result === "lost" && <b style={{ padding: "0 8px", background: "var(--hot)", color: "var(--on-hot)", borderRadius: "calc(var(--radius) / 2)" }}>LOST</b>}
       </div>
       {fight.turns.length > 0 && (
@@ -399,7 +428,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
   const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
   const held = (of: "health" | "gold", says: string) => (
     <span style={CHIP}>
-      {glyphs[of] === undefined ? <small>{of === "health" ? "Health" : "Gold"}</small> : <Glyph name={of} size={18} />}
+      {glyphs[of] === undefined ? <small>{wordOf(glyphs, of)}</small> : <Glyph name={of} size={18} />}
       {says}
     </span>
   );

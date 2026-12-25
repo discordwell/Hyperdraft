@@ -454,20 +454,20 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.first-hand (a pile) ---------------------------------------------------------------------------------
   {
     id: "first-hand",
-    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, and the rest come in the shuffle's order",
+    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, Keld's Favour is there from the bottom of the pile, and the rest come in the shuffle's order",
     teaches: [],
     setup: fight(
       4,
-      [card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Hone", "hone"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold")],
+      [card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Hone", "hone"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Favour", "commission")],
       {
-        shuffles: [["PickA", "Hone", "BraceA", "PickB", "Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Cairn", "WallA", "Fold"]],
+        shuffles: [["PickA", "Hone", "BraceA", "PickB", "Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Cairn", "WallA", "Fold", "Favour"]],
         enemies: { Bear: 1 },
       },
     ),
     script: [
       {
         expect: [
-          { check: "hand", is: ["Cairn", "WallA", "PickA", "Hone", "BraceA", "PickB"] },
+          { check: "hand", is: ["Cairn", "WallA", "Favour", "PickA", "Hone", "BraceA", "PickB"] },
           { check: "pile", pile: "draw", is: ["Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Fold"] },
         ],
       },

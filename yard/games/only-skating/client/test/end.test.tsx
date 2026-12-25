@@ -59,20 +59,24 @@ describe("what beat her", () => {
     s.run.hp = 1;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     const names = s.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name);
-    const beat: (string | undefined)[] = [];
+    const beat: (string | undefined)[] = [], says = new Map<string | undefined, string | undefined>();
     for (let block = 0; block < 90; block++) {
       const at = structuredClone(s);
       if (at.screen.screen === "encounter") at.screen.enc.player.block = block;
       const r = engine.step(at, "endTurn:ride" as Parameters<typeof engine.step>[1]);
       if (!r.ok || engine.ended(r.log) !== "lost") break;
       const end = { before: engine.observe(at), after: engine.observe(r.state), shown: engine.shown(r.log, engine.observe(at), engine.observe(r.state)) };
-      beat.push(runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]).by?.name);
+      const { by } = runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]);
+      beat.push(by?.name);
+      says.set(by?.name, by?.says);
     }
     // Each in the order they come at her, as her Block takes the ones before.
     const order = beat.filter((x, i) => x !== beat[i - 1]);
     expect(order[0]).toBe("The foes closing in");
     expect(order.at(-1)).toBe(names.at(-1));
     expect(order.length).toBeGreaterThan(2);
+    // The lot of them are nobody by name: "The foes closing in beat you." was said of it.
+    expect([says.get(order[0]), says.get(order.at(-1))]).toEqual(["They closed in.", undefined]);
   });
 });
 

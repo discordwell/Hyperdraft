@@ -71,7 +71,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { LastCorner, RunCorner } from "./frame/corner.tsx";
+import { RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -442,7 +442,7 @@ export const nextWords = (next: Next): string => (next.act === null ? `Next: ${n
 /** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const heal = next.heal ?? 0;
-  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
+  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health${next.share === undefined ? "" : `, ${next.share} of what you have lost`}` : ""}.` };
 }
 
 /** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */
@@ -588,7 +588,6 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
-      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
@@ -1252,7 +1251,8 @@ function Ending(props: Props) {
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
         <div style={{ position: "absolute", left: 8, right: phone ? STONE.phone.w : 8 + WALL.desk, bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits, phone ? inSky : NO_ROOM.over)}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, minHeight: DEALS_H[form] })}
+        {/* A phone's corner stones reach down beside them. Regression (2026-12-24): the third wager ended 10 px under the settings' stone. */}
+        {deals({ position: "absolute", left: "4%", right: phone ? STONE.phone.w + 8 : "4%", bottom: LIP[form] + rock, minHeight: DEALS_H[form] })}
       </div>
     </Page>
   );

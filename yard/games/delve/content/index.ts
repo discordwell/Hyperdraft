@@ -57,6 +57,14 @@ const MAX_HP = 70;
 const HARD_HEALS = { 1: 6, 2: 6, 3: 6 } as const;
 const REGULAR_HEALS = Math.round(MAX_HP / 4);
 
+/**
+ * What a beaten boss gives back on Hard of the health she has lost, by the act it opens; Regular gives back all of it. Half
+ * of it into Act 3, 2026-12-24, as asked: "today nearly everything, on Hard from now on only a part of what she has lost",
+ * and "one plain rule". With nine tenths the strongest began Act 3 at 66 of 70 whatever Act 2 had cost them; with half, those
+ * it had hurt begin at about 52, and nobody of the recorded runs under 35. Into Act 2 it is as it was, as asked.
+ */
+const HARD_BOSS_HEALS = { 2: 9000, 3: 5000 } as const;
+
 const economy: Economy = {
   maxHp: MAX_HP,
   startGold: 99,
@@ -72,8 +80,8 @@ const economy: Economy = {
   healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[1] },
   // Between acts (B5.14-seams: "the player heals fully or nearly"): all the health missing on Regular, nine tenths of it
   // on Hard, as the story's seams say (bible/story.ts `seams`). A4 r1 (the integrator, 2026-12-18): Hard was 7500, under
-  // the story's 0.9; A6 tunes it.
-  bossHealMissing: { regular: 10000, hard: 9000 },
+  // the story's 0.9. Act 3 states its own (`acts` below).
+  bossHealMissing: { regular: 10000, hard: HARD_BOSS_HEALS[2] },
   restHeal: 3000,
   // LN540, LN541 (the owner, 2026-12-19: a fight's gold "varies a little within a range, more for an elite and more again
   // for a boss, as in Slay the Spire"): Spire's own ranges (docs/yard/research/spire-economy.md, its Gold page), each
@@ -182,10 +190,14 @@ const tuning: DelveTuning = {
 };
 
 /**
- * Cards no run is offered any more (2026-12-24), since a card with a job of its own came in the place of each: One Last Job,
- * Elbow Grease and Both Hands. Whoever holds one keeps it, and it plays as ever.
+ * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for a card
+ * with a job of its own: One Last Job, Elbow Grease and Both Hands.
  */
-const LEFT = (["findgrain", "luckyfind", "breakguard"] as const).map(kindId);
+const LEFT = ([
+  "findgrain", "luckyfind", "breakguard",
+  // As asked, 2026-12-24: each paid more ore for every turn a won fight was drawn out.
+  "cart", "shake",
+] as const).map(kindId);
 
 const content: Content = {
   name: "delve-probe",
@@ -201,7 +213,7 @@ const content: Content = {
   people: {},
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
-  acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] } }],
+  acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] }, healsIn: { regular: 10000, hard: HARD_BOSS_HEALS[3] } }],
   starterDeck: STARTER.map(kindId),
   hardJunk: RUBBLE.id,
   // The course's rule light.order (LN53; LN67, 2026-12-10; promise 27): the dark hides a foe's next move, never the

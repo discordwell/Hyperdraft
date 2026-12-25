@@ -9,6 +9,7 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { dataFn } from "../mechanics/course/data.ts";
+import { FOES } from "../mechanics/course/foes/index.ts";
 import { lightsLit } from "../mechanics/course/ops/counts.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
@@ -126,6 +127,42 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     const turn = asShown(f);
     expect(turn.signs.map((x) => [x.kind, x.on])).toEqual([["takes", { light: uid(f, 0) }]]);
     expect([lights(turn.next), courseIn(turn.next, game).built.map((b) => b.uid), sack(turn.next, f)]).toEqual([0, [uid(f, 0)], 6]);
+  });
+
+  // As asked, 2026-12-24, a question a standing row of walls does not answer: with none of her lights lit he takes the thickest.
+  describe("on Hard, with no light of hers lit", () => {
+    const WALLS: Row = [{ stands: { kind: "wall", health: 9 } }, { stands: { kind: "wall", health: 40 } }, { stands: { kind: "wall", health: 40 } }];
+    const from = (turn: number) => (es: EncSim): void => void ((es.enc.turn = turn), (es.run.hp = es.run.maxHp = 500));
+    const third = (f: FoeFight) => [["takes", { card: uid(f, 2) }]];
+
+    it("he takes her thickest wall from turn two, of two alike the one further right, and it is no light in his sack", () => {
+      const f = fight(WALLS, { move: "Snatch", before: from(2) }), turn = asShown(f);
+      expect(turn.signs.map((x) => [x.kind, x.on])).toEqual(third(f));
+      expect([courseIn(turn.next, game).built.map((b) => b.uid), sack(turn.next, f), stateOfFoe(turn.next, f.foes[0]!)?.holds]).toEqual([[uid(f, 0), uid(f, 1)], 5, [uid(f, 2)]]);
+      expect(FOES["thief"]!.has!(stateOfFoe(turn.next, f.foes[0]!)!, () => "", false)).toBe("His sack holds 5 lights. He has a wall of yours.");
+    });
+
+    it("no wall on turn one, none while a light burns or he has lost his move, and never on Regular", () => {
+      expect(signs(fight(WALLS, { move: "Slip Away", before: from(1) }))).toEqual([]);
+      const lit = fight([...WALLS, "lamp"], { move: "Slip Away", before: from(2) });
+      expect(signs(lit)).toEqual([["takes", { light: uid(lit, 3) }]]);
+      expect(signs(fight(WALLS, { before: from(2), foes: [{ key: "thief", stilled: true }] }))).toEqual([]);
+      expect(signs(fight(WALLS, { move: "Slip Away", hard: false, before: from(4) }))).toEqual([]);
+    });
+
+    it("every wall he took is in her hand as her next turn starts once he has fallen", () => {
+      const f = fight([...WALLS, "pick"], { move: "Slip Away", foes: [{ key: "thief", move: "Slip Away" }, { key: "hound" }], before: from(2) });
+      const one = asShown(f), two = press({ ...f, s: one.next, payload: "" });
+      const held = stateOfFoe(two.next, f.foes[0]!)!.holds!;
+      expect([...held].sort()).toEqual([uid(f, 1), uid(f, 2)]);
+      const s = edit(two.next, (es) => {
+        es.enc.enemies[0]!.hp = 1;
+        toHandOrDiscard(es, uid(f, 3) as CardUid);
+      }, game);
+      const last = asShown({ ...f, s, payload: `${uid(f, 3)}@5` });
+      expect(last.signs.filter((x) => x.kind === "gives" && "card" in x.on).map((x) => x.on)).toEqual(held.map((card) => ({ card })));
+      expect(read(last.next, game).enc.piles.hand.map((h) => h.uid)).toEqual(expect.arrayContaining([...held]));
+    });
   });
 
   // The design's own fight against him (its fight 20), turn 1.

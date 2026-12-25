@@ -1,11 +1,12 @@
 // The numbers of a fight in the title's blocks (2026-12-23, as asked: "The title's blocks as digits, over the wound: 28 px
 // for 5, 50 for 18, 80 for 30. Down in 100 ms, stands 800; the next stands beside it"): a blow of 2 and one of 30 were
 // equally small, at the feet, and gone after 400 ms. The shell says when one lands and how much (stage/fx/numbers.ts); this
-// says how large it is, where it stands, and draws it. A number never covers a plate, an intent or a card's words: where it
+// says how large it is, where it stands, and draws it. Beside the first the next stands while that is over the same body, else
+// above it (2026-12-24, `standsOn`). A number never covers a plate, an intent or a card's words: where it
 // would, it stands higher.
 
 import { memo, useLayoutEffect, useRef } from "react";
-import type { NumberDrawn, NumberLook, NumberOf, NumberSaid } from "../../../packages/shell/src/stage/fx/numbers.ts";
+import type { NumberDrawn, NumberLook, NumberOf, NumberSaid, NumberStands } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { usePace } from "./lively.ts";
@@ -24,8 +25,10 @@ const GAINED = 34;
 
 /** It comes down, stands, and goes, ms at Normal (2026-12-23, as asked: "Down in 100 ms, stands 800"). */
 export const NUMBER_MS = { down: 100, stands: 800, goes: 120 } as const;
-/** As the next blow's number comes down beside it, one steps back: so much of its size, and no smaller than the smallest. Two of one size side by side read as one number, "-144-240" (seen on film, 2026-12-24). */
+/** As the next blow's number comes down over it, one steps back: so much of its size, and no smaller than the smallest. Two of one size side by side read as one number, "-144-240" (seen on film, 2026-12-24). */
 const BACK = { to: 0.7, ms: 90 } as const;
+/** So much of the size of digits `tall` px tall. */
+const steppedTo = (tall: number): number => Math.min(1, Math.max(BACK.to, LEAST / tall));
 
 /** How tall the digits of `n` stand where Wren stands `wren` tall, in design px. */
 export function digitsTall(of: NumberOf, n: number, wren: number): number {
@@ -70,6 +73,10 @@ export function numberSize(of: NumberOf, n: number, tall: number): { readonly w:
   return { w: (blocksOf(signsOf(of, n)).w + 2 * EDGE.x) * cell, h: (5 + EDGE.top + EDGE.under) * cell };
 }
 
+/** How tall the digits of a number are that fills a box `h` high; and where one stands once it has stepped back. */
+const digitsIn = (h: number): number => h / (1 + (EDGE.top + EDGE.under) / 5);
+const stepped = (r: Rect): Rect => { const k = steppedTo(digitsIn(r.h)); return { x: r.x + (r.w * (1 - k)) / 2, y: r.y + r.h * (1 - k), w: r.w * k, h: r.h * k }; };
+
 /** Each kind's face, its lit top, the seam between two blocks and the side under them. */
 const PAINT: Readonly<Record<"hit" | "guard" | "heal", readonly [face: string, top: string, seam: string, side: string]>> = {
   hit: [INK.paper, "#FFFFFF", "#B7CBD6", "#7F9AAE"], guard: [INK.guard, "#CFF3FF", "#58B2D3", "#2C7BA3"], heal: [INK.health, "#E0F7AC", "#83B63E", "#557F26"],
@@ -94,10 +101,10 @@ const Blocks = memo(function Blocks(props: { readonly of: NumberOf; readonly n: 
 /** It comes down on the wound from over it, gives a little as it lands, stands, and goes. */
 function Draw(props: NumberDrawn) {
   const { down, goes } = NUMBER_MS, f = Math.min(1, props.age / down), lands = props.age < down ? 0 : Math.max(0, 1 - (props.age - down) / 90), out = Math.min(1, Math.max(0, props.left / goes));
-  const digits = props.h / (1 + (EDGE.top + EDGE.under) / 5), least = Math.min(1, Math.max(BACK.to, LEAST / digits)), back = 1 - (1 - least) * Math.min(1, (props.next ?? 0) / BACK.ms);
+  const least = steppedTo(digitsIn(props.h)), back = props.next === undefined ? 1 : props.still ? least : 1 - (1 - least) * Math.min(1, props.next / BACK.ms);
   const drop = (1 - f * f) * props.h, wide = (1 + 0.7 * (1 - f) + 0.1 * lands) * back, high = (1 + 0.7 * (1 - f) - 0.16 * lands) * back;
   return (
-    <div style={{ width: "100%", height: "100%", ...(props.still ? {} : { opacity: out, transformOrigin: "50% 100%", transform: `translateY(${-drop * 0.6}px) scale(${wide}, ${high})` }) }}>
+    <div style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", ...(props.still ? { transform: `scale(${back})` } : { opacity: out, transform: `translateY(${-drop * 0.6}px) scale(${wide}, ${high})` }) }}>
       <Blocks of={props.of} n={props.n} />
     </div>
   );
@@ -163,12 +170,27 @@ function bodyOf(who: string): Rect | null {
   return box === null ? null : { ...box, h: Math.min(box.y + box.h, plate === null || plate.y <= box.y ? Infinity : plate.y) - box.y };
 }
 
-/** How far down a body its wounds are, and how far to a side of one the next number may go, as shares of its height and of Wren's. */
+/**
+ * Where a blow's number stands on a body whose wound is at `on`, `w` wide: over the wound, and the next one above it, or beside
+ * it where that is over the body still (as asked, 2026-12-24). It went to the next free place: a -284 off the Gas Toad stood over Wren, and a -321 beside the King's house. With no room over
+ * the first it takes its place (stage/fx/numbers.ts `NumberLook.place`). `taken` are the others' numbers, `own` those of the same body.
+ */
+export function standsOn(size: { readonly w: number; readonly h: number }, on: { readonly x: number; readonly y: number; readonly w: number }, room: Rect, keeps: readonly Rect[], taken: readonly Rect[], own: readonly Rect[]): Rect {
+  const side = Math.max(0, (on.w - size.w) / 2), left = (x: number): number => Math.max(room.x, Math.min(room.x + room.w - size.w, x)), x0 = left(on.x - size.w / 2), y0 = Math.max(room.y, Math.min(room.y + room.h - size.h, on.y - size.h / 2));
+  for (const others of [[...taken, ...own], taken]) for (let y = y0; y >= room.y; y -= STEP) {
+    const xs = [x0, ...others.flatMap((t) => [t.x + t.w + GAP.number, t.x - GAP.number - size.w])].filter((x) => left(x) === x && Math.abs(x - x0) <= side).sort((a, b) => Math.abs(a - x0) - Math.abs(b - x0) || b - a);
+    const x = xs.find((x) => !keeps.some((k) => meets({ x, y, ...size }, k, GAP.page)) && !others.some((t) => meets({ x, y, ...size }, t, GAP.number)));
+    if (x !== undefined) return { x, y, ...size };
+  }
+  return { x: x0, y: y0, ...size };
+}
+
+/** How far down a body its wounds are, and how far to a side of one the next number of another kind may go, as shares of its height and of Wren's. */
 const WOUND = 0.44, REACH = 0.9;
 /** How far before the middle of a body its Guard holds, as a share of Wren's height. */
 const BEFORE = 0.24;
 
-function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
+function place(said: NumberSaid, taken: readonly NumberStands[]): Rect | null {
   // A blow that takes nothing shows no figure.
   if (said.n <= 0) return null;
   const wren = bodyOf(HERO), page = one('[data-region="app"]'), tall = wren?.h ?? WREN;
@@ -181,7 +203,11 @@ function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   const wound = said.of === "guard" || said.of === "heal" ? { x: said.at.x, y: said.at.y - size.h / 2 - GAP.page - 1 }
     : said.of === "blocked" ? { ...over, x: over.x + (said.who === HERO || said.who === HERO_OUT ? 1 : -1) * BEFORE * tall } : over;
   const room = page === null ? { x: 0, y: 0, w: 1440, h: 900 } : { x: 4, y: 40, w: page.w - 8, h: page.h - 44 };
-  return standsAt(size, wound, room, seen(KEEPS), taken, Math.max(tall * REACH, 2.2 * size.w));
+  // As this one comes down, those of the blows before it on the same body step back, and so have those over another's. What Guard held keeps its size (stage/fx/FxLayer.tsx).
+  const blow = said.of === "hit" || said.of === "blocked", mine = (t: NumberStands): boolean => blow && t.of === said.of && t.who === said.who;
+  const stand = taken.map((t, i) => (t.of === "hit" && (mine(t) || taken.slice(i + 1).some((x) => x.of === "hit" && x.who === t.who)) ? { ...stepped(t), who: t.who, of: t.of } : t));
+  if (blow) return standsOn(size, { ...wound, w: body?.w ?? wren?.w ?? tall / 2 }, room, seen(KEEPS), stand.filter((t) => !mine(t)), stand.filter(mine));
+  return standsAt(size, wound, room, seen(KEEPS), stand, Math.max(tall * REACH, 2.2 * size.w));
 }
 
 export const numbers: NumberLook = { stands: NUMBER_MS.down + NUMBER_MS.stands + NUMBER_MS.goes, then: THROUGH, place, Draw };
