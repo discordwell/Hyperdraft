@@ -44,6 +44,14 @@ function leftBelow(es: EncSim): number {
   return steps.reduce((n, x, i) => n + (!isUnseen(x) ? 0 : i < deepest ? LEFT_BELOW : LEFT_DEEPEST), 0);
 }
 
+/** The last deck wants two turns: what it holds, by how much of their air is still in the tank. */
+function keptForBelow(es: EncSim): number {
+  const { below } = dataOf(es);
+  if (below === undefined || paysGold(es.game)) return 0;
+  const two = 2 * below.takes;
+  return (LEFT_DEEPEST * Math.min(es.enc.player.energy, two)) / two;
+}
+
 /** What is left, and once a turn takes some of it, what the next one takes. */
 function leftNow(es: EncSim, s: Dive | null): string {
   const { energy } = es.enc.player, next = es.enc.turn + 1, n = takes(es, s, next);
@@ -80,8 +88,8 @@ export const tankRule: RoomRule<Dive | null> = {
     else if (step === dataOf(es).below?.step) keep(es, { ...s, below: es.enc.turn });
   },
   carries: true,
-  // A dive the next turn has no air for is as over as one he comes up from himself.
-  value: (es, s) => (s?.up === true || runsOut(es, s, es.enc.turn + 1) ? -leftBelow(es) : A_BREATH * es.enc.player.energy),
+  // A dive the next turn has no air for is as over as one he comes up from himself; and whoever goes below keeps air for it.
+  value: (es, s) => (s?.up === true || runsOut(es, s, es.enc.turn + 1) ? -leftBelow(es) : A_BREATH * es.enc.player.energy + keptForBelow(es)),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
   observe: (es, s) => ({ short: s?.up === true ? "Going up" : leftNow(es, s), sign: { n: es.enc.player.energy }, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };

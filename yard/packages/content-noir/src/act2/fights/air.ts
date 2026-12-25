@@ -30,6 +30,8 @@ const got = (key: string) => [{ cond: "stepDone" as const, step: stepKey(key) }]
 const gold = { min: 14, max: 20 };
 const deepGold = { min: 35, max: 45 };
 const slab = [{ grant: "exhibit" as const, flag: BLACK_GLASS_SLAB }];
+/** Two relics, not the sheet's one (counted 2026-12-25): whoever got there paid what a hard case takes, and for one relic the trunk was always the better bet. */
+const strongroom = [{ grant: "relic" as const, tier: "normal" as const }, ...slab];
 
 const diver: EnemyDef = {
   id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],
@@ -64,7 +66,7 @@ const dive = (deep: boolean): CaseDef => ({
   // Beating the divers gets you nothing: what they came for is still down there.
   shut: true,
   pays: [
-    deep ? { when: got(STRONGROOM), says: "The strongroom", gold: deepGold, card: true, relic: true, gives: slab } : { when: got(TRUNK), says: "What the divers came for", gold, card: true, relic: true, gives: slab },
+    deep ? { when: got(STRONGROOM), says: "The strongroom", gold: deepGold, card: true, relic: true, gives: strongroom } : { when: got(TRUNK), says: "What the divers came for", gold, card: true, relic: true, gives: slab },
     ...(deep ? [{ when: got(TRUNK), says: "What the divers came for", gold, card: true, gives: slab }] : []),
     { when: got(HOLD), says: "The hold", gold, card: true },
     { when: [], says: "The first deck", gold, card: false },
