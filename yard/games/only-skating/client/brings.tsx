@@ -27,7 +27,7 @@ type Box = { readonly left: number; readonly top: number; readonly right: number
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
  * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs,
  * what a card takes, and what it is stamped with. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
- * goes under that, beside the wheel; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
+ * goes under that, beside the wheel, or left of it; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
 export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): Lies | null {
@@ -41,7 +41,10 @@ export function pieceLies(on: { readonly left: number; readonly right: number; r
   const marks = hit.filter((o) => o !== wheel);
   if (marks.length === 0) return { left: right - w * px, top, px };
   const under = Math.max(...marks.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
-  return small * h < 8 ? null : { left: right - w * small, top: foot - h * small, px: small };
+  if (small * h >= 8) return { left: right - w * small, top: foot - h * small, px: small };
+  // Nor under them: beside them, as on a card of two signs, whose plate lies at the picture's foot.
+  const by = Math.min(...marks.map((o) => o.left)) - 3, beside = holds(by - left, foot - top), at = { left: by - w * beside, top, px: beside };
+  return beside < on.least || (wheel !== null && wheel.right > at.left && wheel.left < by && wheel.top < top + h * beside && wheel.bottom > top) ? null : at;
 }
 
 const OUTLINE = "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)";
