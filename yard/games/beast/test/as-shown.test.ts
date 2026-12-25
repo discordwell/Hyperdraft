@@ -6,7 +6,6 @@ import type { Action, EnemyState, EventBlock, GameState, IntentView, PlanActor }
 import { cloneState, foldEvents, forecastTurn, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
-import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, trophyId } from "../content/keys.ts";
 import { STATUSES } from "../content/statuses.ts";
@@ -59,10 +58,9 @@ function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: read
   // What a thing that hides means to do is shown to nobody.
   const hidden = actors.some((a) => a.unknown);
   const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
-  // Who says it calls one more in does. Not mended yet (found 2026-12-25): SCP-035, met later as an ordinary foe, still says so in a room that
-  // holds nobody for it. Take this off with the mend.
+  // 2026-12-25: SCP-035, met later in a room that holds nobody for it, said it calls one more in, and nobody came.
   const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
-  if (inFight(after) !== null && came < called && inFight(s)!.caseId !== pieceCaseId({ key: "a3_out_035" })) apart.push(`${called} call one more in, and ${came} came`);
+  if (inFight(after) !== null && came < called) apart.push(`${called} call one more in, and ${came} came`);
   if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
   if (inFight(after) !== null) {
     // The plan's promises 23 and 25: neither what the fight has come to nor what is on a thing runs out by a turn's end.

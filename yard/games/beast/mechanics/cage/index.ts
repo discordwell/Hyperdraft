@@ -64,7 +64,7 @@ import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
 import { goesOn } from "./to-come.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -289,6 +289,17 @@ function holdRefusal(es: EncSim): string {
 }
 
 /**
+ * Whom a call for the `n`th on the case's list brings in as things stand, or null: each place on the list comes once a
+ * fight, or every time where the case says `again`. At the front gate the list stands in the line, so it is the first in
+ * line, while there is room for one more.
+ */
+function whoComes(es: EncSim, s: CageState, n: number): string | null {
+  const data = caseDataOf(es.game, es.enc.caseId);
+  if (data.queue === true) return es.enc.enemies.length < OPEN_MOST ? (s.waiting?.[0] ?? null) : null;
+  return s.called.includes(n) && data.again !== true ? null : ((data.calls ?? [])[n] ?? null);
+}
+
+/**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
  * fight (they are `written` from the start), so a place called again, or past the list, brings no one, but where the case
@@ -299,8 +310,8 @@ function holdRefusal(es: EncSim): string {
 function call(es: EncSim, s: CageState, n: number): void {
   const data = caseDataOf(es.game, es.enc.caseId);
   if (data.queue === true) return open(es, s, OPEN_MOST, null);
-  const enemy = (data.calls ?? [])[n];
-  if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
+  const enemy = whoComes(es, s, n);
+  if (enemy === null) return;
   if (data.again === true) (keepsReach(s), s.written++);
   if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
@@ -748,8 +759,9 @@ export const cage: Mechanic = {
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
+    // Regression (2026-12-25): SCP-035, met later in a room that holds nobody for it, said it called one more in, and nobody came.
     now: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid): number =>
-      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : n,
+      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : ev === "call" && whoComes(es, cageOf(s), n) === null ? NOBODY_COMES : n,
   },
   // A4 (story 6.2; ask G2-gate-crowd): a front gate cleared with things still waiting brings the next of them, as many as
   // the gate's door lets stand at once, so every thing marked for the gate is fought and none is lost. Core lets a

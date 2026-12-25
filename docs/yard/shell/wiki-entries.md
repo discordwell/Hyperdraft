@@ -83,7 +83,7 @@ way, on every page but its own. A thing that is renamed later then needs no text
 **Two of one name** are told apart after the name, wherever a list has both: by their acts, else by `beside`, which you write in a
 few words ("on the ferry"), else by a foe's health, else by the first word in which their lines differ.
 
-**A picture** (`pic`, `ground`, `shows`) is an address, whose card or foe the game draws; `glyph:<name>` for a sign; or a key of
+**A picture** (`pic`, `ground`, `shows`, and a step's `scene`, one picture 2 by 1 that fills its place) is an address, whose card or foe the game draws; `glyph:<name>` for a sign; or a key of
 the game's own table of pictures, or a name its dress draws itself (`WikiFrame.Pic`, told how wide and how high; `OwnEntries.drawn` lists those names, so the check of the entries knows them). No picture is named on a card, a foe, a relic or a word: the page has it from the address.
 
 **What waits.** What is still ahead in the run stays behind one press. `waits` on an entry or a fight says what has to have been
@@ -144,8 +144,9 @@ plays every fight for the turns. `games/<id>/wiki/entries.ts` adds what no rule 
 `packages/wiki/src/entries-own.ts`, says of each field what comes when it is left out. An empty object is enough to begin
 with. `events.ts` (`events`, `eventKinds`, `stops`) and `hints.ts` beside it are read where they are there, and win over it.
 
-A builder that throws stops no build. The game then goes out with no wiki in it, and whoever presses WIKI is told that it did
-not come. The build says so in one line, and `pnpm yard playable` among the first of its advice (`site.no-wiki`).
+A wiki that cannot be made stops no build. The game then goes out without it, and whoever presses WIKI is told that it did not
+come. The site's build says so at its end, on lines that begin with `!!`, and `pnpm yard playable` among the first of its advice
+(`site.no-wiki`).
 
 A foe that is kept for saved runs alone goes on the list `undealt` (`PackWikiData`, `packages/wiki/src/pack.ts`): nothing is
 told of it, nor of a fight that holds it.

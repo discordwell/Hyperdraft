@@ -3,7 +3,7 @@ import type { Build } from '../kit.ts';
 import { Clay, type V3 } from './clay.ts';
 import { Gait, toward } from './gait.ts';
 import { Creature, lensOf, type Flesh, type Shape, type Hung, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
-import { ease, heave } from '../foe-pose.ts';
+import { ease, heave, trip } from '../foe-pose.ts';
 
 // SCP-682, the Hard-to-Destroy Reptile (2026-12-24, after its painting): as long as a bus, low, slow and heavy under plates of its own dead hide,
 // and new underneath: a foreleg, its flank and the white spines on its back have just grown. A blow knocks a plate off it for good and
@@ -132,7 +132,7 @@ function rows(x: number, y: number, z: number): number {
   return 0;
 }
 
-const OLD = lit(0x3f3a36), DARK = lit(0x1a1817), PALE = lit(0x7c7265), BELLY = lit(0x696050), YOUNG = lit(0x8e966e), YOUNGDARK = lit(0x4d5738), CRACK = lit(0x9a6845), IVORY = lit(0xe4d6b4), HORN = lit(0x8a7154), GUM = lit(0x6e3a35);
+const OLD = lit(0x3f3a36), DARK = lit(0x1a1817), PALE = lit(0x7c7265), BELLY = lit(0x696050), YOUNG = lit(0x8e966e), YOUNGDARK = lit(0x4d5738), CRACK = lit(0x9a6845), IVORY = lit(0xe4d6b4), FANG = lit(0xb99a5c), STAIN = lit(0x5a3a1c), HORN = lit(0x8a7154), GUM = lit(0x6e3a35);
 const put = (out: Look, [r, g, b]: Rgb, k = 1): void => { out.r = r * k; out.g = g * k; out.b = b * k; };
 /** Where its flesh is new: all of its near forearm and foot, and patches of its flank where the old plates are gone. */
 function young(x: number, y: number, z: number): number {
@@ -155,7 +155,17 @@ const mouthed = (below: boolean): Paint => (p, out) => {
   skinned(p, out);
   if (inside > 0 || p.tint[T.mouth]! > .3) { const k = max(inside, p.tint[T.mouth]!); put(out, mixed([out.r, out.g, out.b], GUM, k)); out.wet = mix(out.wet, .4, k); out.deep *= 1 - .6 * k; out.rim = mix(out.rim, -1, k); }
 };
-const toothed = (y: number, way: number): Paint => (p, out) => { put(out, mixed(HORN, IVORY, step(way * (y - p.y), -.4, 2.6))); out.wet = .55; out.glow = .04; };
+/** A tooth, pointed and a little bent, or broken off with a ragged end. */
+function fang(flesh: Flesh, bone: number, root: V3, point: V3, thick: number, paint: Paint, broken: boolean, s: number): void {
+  if (!broken) { flesh.thorn(bone, root, point, thick, paint, { bend: [-.35, 0, s * .4], round: 6, rows: 4 }); return; }
+  const a = new THREE.Vector3(...root), to = new THREE.Vector3(...point).sub(a), long = to.length(), g = new THREE.CylinderGeometry(thick * .82, thick, long, 6, 1), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) + long * .34 * (Math.abs((i * 7) % 5) / 2 - 1));
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.normalize())).translate(...a.addScaledVector(to, long / 2).toArray());
+  g.computeVertexNormals();
+  flesh.shape(g, bone, paint);
+}
+/** Yellow-brown and stained from its root, some darker than others; `old` 0 to 1. */
+const toothed = (y: number, way: number, old = .4): Paint => (p, out) => { put(out, mixed(mixed(STAIN, FANG, step(way * (y - p.y), -.6, 3.4)), STAIN, .55 * old)); out.wet = .5; out.glow = .02; };
 const clawed: Paint = (p, out) => { put(out, mixed(lit(0x3a2d26), HORN, step(4 - p.y, .4, 3))); out.wet = .45; };
 
 // ---- what it wears ---------------------------------------------------------------------------------------------------------------
@@ -280,11 +290,14 @@ const make = (flesh: Flesh): void => {
     // An eye, small and amber, deep under its brow, its pupil a slit.
     const eye = big([-72.4, 46.7, s * 8.9]), size = 1.8;
     flesh.shape(new THREE.SphereGeometry(size, 14, 10).translate(...eye), B.head, (p, out) => { const u = (p.x - eye[0]) / size + .3, v = (p.y - eye[1]) / size, slit = abs(u) < .19 && abs(v) < .8, r = hypot(u, v); put(out, slit ? lit(0x120a08) : r > .8 ? lit(0x2a130b) : mixed(lit(0xd06a12), lit(0x7a2a08), step(r, .15, .8))); out.wet = 1; out.glow = slit ? 0 : .42; });
-    // Its teeth, no two as long, shut past one another over its lips.
+    // Its teeth, no two as long, shut past one another over its lips, and some of them broken off short. The two sides are not alike.
     for (let i = 0; i < 15; i++) {
-      const t = i / 14, x = -103.8 + 37.6 * t, w = (i === 0 ? 3 : 5.4 + 6.8 * t ** .8) + .3, y = lipAt(x), long = [3.4, 6.6, 2, 3, 7.8, 2, 3.2, 7, 2.2, 2.6, 5.4, 1.8, 2.4, 1.6, 1.4][i]!;
-      flesh.thorn(B.head, big([x, y + 1.2, s * w]), big([x + .8, y - .2 - long, s * (w + .9)]), .9 + .11 * long, toothed(big([0, y, 0])[1], 1), { bend: [-.4, 0, s * .5], round: 6, rows: 4 });
-      if (i < 14) flesh.thorn(B.jaw, big([x + 1.4, y - 2.6, s * (w - 1.4)]), big([x + 1.6, y - 1.6 + .8 * [4.4, 2.6, 6.8, 3, 3, 6.6, 2.4, 3, 6, 2.6, 2.8, 4, 2, 1.8][i]!, s * (w - .8)]), 1.2, toothed(big([0, y - 2, 0])[1], -1), { round: 6, rows: 4 });
+      const t = i / 14, x = -103.8 + 37.6 * t + .8 * (chance(i, s + 41) - .5), w = (i === 0 ? 3 : 5.4 + 6.8 * t ** .8) + .3, y = lipAt(x), old = chance(i, s + 43);
+      const whole = [2.6, 4.6, 1.5, 3.6, 5.6, 1.2, 3.8, 4.2, 1.6, 3.2, 3.8, 1.2, 2, 1.1, 1.3][i]! * (.8 + .45 * chance(i, s + 45)), broken = chance(i, s + 47) < .24 && i !== 4, long = broken ? .42 * whole : whole;
+      fang(flesh, B.head, big([x, y + 1.2, s * w]), big([x + .9 * (chance(i, s + 49) - .1), y - .2 - long, s * (w + .8)]), .8 + .13 * whole, toothed(big([0, y, 0])[1], 1, old), broken, s);
+      if (i >= 14) continue;
+      const lower = .72 * [3, 1.6, 4.8, 2, 2.6, 4.4, 1.4, 2.2, 3.8, 1.8, 1.6, 2.8, 1.4, 1.2][i]! * (.8 + .45 * chance(i, s + 51)), snapped = chance(i, s + 53) < .22;
+      fang(flesh, B.jaw, big([x + 1.4, y - 2.6, s * (w - 1.4)]), big([x + 1.2 + .9 * chance(i, s + 55), y - 1.6 + (snapped ? .45 : 1) * lower, s * (w - .8)]), .75 + .12 * lower, toothed(big([0, y - 2, 0])[1], -1, chance(i, s + 57)), snapped, s);
     }
     for (const [ball, bone] of [[[-26, 4.6, s * 36], B.toes], [[36, 5, s * 34], B.claws]] as const) for (let k = 0; k < 5; k++) { const { on, out, long, z } = toe(k, ball, s); flesh.thorn(o(bone), [ball[0] + on * (long + .4), 3.6, z + out * (long + .4)], [ball[0] + on * (long + 7.4), .3, z + out * (long + 7.4)], 1.9, clawed, { bend: [0, 1.5, 0], round: 7, rows: 5 }); }
   }
@@ -322,13 +335,13 @@ const I = { loin: 3, back: 4, neck: 5, nape: 6, head: 7, jaw: 8, turns: 9, feet:
 
 /** Low, one foot before the other, its head to him and its tail round it: as it is painted. */
 const RESTS: Way = {
-  hips: [0, 0, 0], loin: 0, back: 0, neck: -.04, nape: -.04, head: .02, jaw: .1, turns: [.1, .14],
+  hips: [0, 0, 0], loin: 0, back: 0, neck: -.04, nape: -.04, head: .02, jaw: .03, turns: [.1, .14],
   feet: [[-24, 4.6, 37, 0, 0], [-45.6, 4.6, -33, -.1, 0], [44, 5, 36, .1, 0], [22, 5, -34, -.1, 0]],
   round: [-.5, -.68, -.76, -.76, -.62, -.44], tail: [0, 0, .02, .04, .06, .05], bristles: 0,
 };
-/** Before it bites: all of it down and back on its haunches, its jaws coming open. */
+/** Before it bites: all of it down and back on its haunches, its jaws hardly open. They go wide on the way (`GAPES`). */
 const LOWERS: Way = {
-  ...RESTS, hips: [9, -7, -.05], loin: -.02, back: .02, neck: .14, nape: .1, head: .06, jaw: .46, turns: [.05, .1],
+  ...RESTS, hips: [9, -7, -.05], loin: -.02, back: .02, neck: .14, nape: .1, head: .02, jaw: .12, turns: [.05, .1],
   feet: [[-22, 4.6, 40, .1, 0], [-46, 4.6, -36, 0, 0], [46, 5, 38, .1, 0], [28, 5, -36, 0, 0]],
   round: [-.62, -.62, -.66, -.66, -.6, -.45], tail: [.1, .06, .04, .02, 0, 0], bristles: .35,
 };
@@ -344,6 +357,8 @@ const BITES: Way = {
   feet: [[-52, 4.6, 40, -.2, 0], [-64, 4.6, -34, -.2, 0], [44, 5, 36, .5, .1], [26, 5, -34, .3, 0]],
   round: [-.06, -.1, -.16, -.2, -.26, -.3], tail: [.2, .16, .1, .06, 0, -.04], bristles: .5,
 };
+/** The end of the way to him: low behind its open jaws. */
+const GAPES: Way = { ...BITES, hips: [-10, -5, .06], neck: .02, nape: -.12, head: -.12, jaw: 1.02, turns: [.02, .06], bristles: .8 };
 /** Hurt: thrown back over its hind legs, its head round and away. */
 const FLINCHES: Way = {
   ...RESTS, hips: [9, -3, .16], loin: .04, back: .06, neck: .22, nape: .2, head: .16, jaw: .6, turns: [-.26, -.34],
@@ -352,23 +367,28 @@ const FLINCHES: Way = {
 };
 /** In flight: long and low, its head down. */
 const RUNS: Way = { ...RESTS, hips: [0, -7, -.02], neck: -.1, nape: .02, head: .1, jaw: .34, turns: [0, 0], round: [-.1, -.14, -.16, -.16, -.16, -.16], tail: [.12, .1, .08, .06, .04, .02], bristles: .3 };
-/** In a cage: down on its belly, its feet out beside it, its tail tight round it and its chin on the floor. */
+/** In a cage: down on its belly and bent round it (`BENT`), its head at the front bars with its eye on us, its plates out between them. */
 const LIES: Way = {
-  hips: [2, -16.6, 0], loin: 0, back: 0, neck: -.1, nape: -.02, head: .1, jaw: .05, turns: [.16, .26],
+  hips: [2, -15, 0], loin: .02, back: .02, neck: -.06, nape: -.02, head: .06, jaw: .03, turns: [-.06, -.22],
   feet: [[-34, 4.6, 42, -.3, 0], [-46, 4.6, -36, -.3, 0], [34, 5, 44, -.4, 0], [28, 5, -40, -.4, 0]],
-  round: [-.62, -.78, -.84, -.84, -.74, -.6], tail: [.02, .12, .1, .06, .04, 0], bristles: 0,
+  round: [-.7, -.8, -.8, -.7, -.5, -.3], tail: [.02, .12, .1, .06, .04, 0], bristles: .55,
 };
-/** What grows, grows while it stands quite still: braced on all four, its head low and turned to its own flank. */
-const KNITS: Way = { ...RESTS, hips: [1, -3, .02], neck: .02, nape: -.02, head: -.02, jaw: .12, turns: [.3, .42], bristles: .3 };
-const WAYS = { rests: flat(RESTS), lowers: flat(LOWERS), rears: flat(REARS), bites: flat(BITES), flinches: flat(FLINCHES), runs: flat(RUNS), lies: flat(LIES), knits: flat(KNITS) } as const;
+/** What grows, grows while it stands quite still: braced on all four, its head low to him and its jaws shut. */
+const KNITS: Way = { ...RESTS, hips: [2, -5, -.02], neck: .12, nape: .06, head: .02, jaw: 0, turns: [.02, .06], bristles: .3 };
+const WAYS = { rests: flat(RESTS), lowers: flat(LOWERS), rears: flat(REARS), bites: flat(BITES), gapes: flat(GAPES), flinches: flat(FLINCHES), runs: flat(RUNS), lies: flat(LIES), knits: flat(KNITS) } as const;
 
 /** How far it is turned to the lens as it stands, in radians. */
 const TURNED = .56;
+/** And how much further in the cage: its length goes away from us there. */
+const BENT = .78;
 /** How long a plate that was struck off is in the air, and how long what is under it takes to be there, in seconds. */
 const FLIES = .62, GROWS = .5;
 
 /** What is shaped once for all of its kind (ahead.ts). */
 export const SHAPES = [{ name: 'a3_scp_682', make }] as const satisfies readonly Shape[];
+
+/** Its steps to him and back: how many to one of its heights, and how far a foot goes back under it in one, from its middle. */
+const STRIDE = 1.1, STEP = 22;
 
 export const reptile: Build = kit => {
   const { mood } = kit;
@@ -380,10 +400,17 @@ export const reptile: Build = kit => {
   kit.move((time, attack, hit) => {
     // Pointed at it turns its head to who does it, and nothing else of it.
     const seen = lens(time);
-    const lowers = kit.stands('lowers', time), rears = kit.stands('rears_up', time), knits = kit.stands('knits', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), caged = max(kit.stands('coiled', time), sleeps, mood.down), blow = min(1, max(0, attack)) * (1 - shoves), fright = min(1, 1.6 * hit), runs = min(1, abs(mood.flees)), grows = mood.own;
+    const lowers = kit.stands('lowers', time), rears = kit.stands('rears_up', time), knits = kit.stands('knits', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), caged = max(kit.stands('coiled', time), sleeps, mood.down), blow = min(1, max(0, attack)) * (1 - shoves), fright = min(1, 1.6 * hit), runs = min(1, abs(mood.flees)), grows = mood.aim === null ? mood.own : 0;
     w.set(WAYS.rests);
     toward(w, WAYS.knits, max(knits, step(grows, 0, .1) * (1 - step(grows, .85, 1)))); toward(w, WAYS.lowers, lowers); toward(w, WAYS.rears, rears);
-    toward(w, WAYS.bites, ease(blow, .1, .9)); toward(w, WAYS.lies, caged); toward(w, WAYS.runs, runs); toward(w, WAYS.flinches, fright * (1 - .6 * caged));
+    // Its bite from the first step to the last (foe-acts.ts `LUNGES`), or only how far it is into a blow.
+    const o = shed === null && kit.mood.aim !== null ? mood.own : 0, shuts = ease(o, .47, .5);
+    const lunging = o;
+    if (o > 0) {
+      toward(w, WAYS.gapes, trip(o, .2, .42, .5, .53)); toward(w, WAYS.bites, trip(o, .455, .5, .57, .68)); w[I.jaw]! *= 1 - .97 * shuts;
+      // It wrenches at what it has.
+      w[I.turns]! += .16 * trip(o, .5, .52, .53, .555) - .12 * trip(o, .53, .545, .56, .6);
+    } else toward(w, WAYS.bites, ease(blow, .1, .9)); toward(w, WAYS.lies, caged); toward(w, WAYS.runs, runs); toward(w, WAYS.flinches, fright * (1 - .6 * caged));
     // At the bars that will not hold: down, and all of it up against them, over and over.
     const heaves = shoves * heave(time * 1000);
     if (shoves > 0) { toward(w, WAYS.lies, shoves * (1 - .7 * heaves)); w[I.jaw]! += .5 * heaves; w[0]! -= 7 * heaves; w[I.bristles] = heaves; }
@@ -403,7 +430,7 @@ export const reptile: Build = kit => {
     const [turn, more] = [w[I.turns]! + sways + .22 * seen, w[I.turns + 1]! + .3 * seen + idle * .05 * sin(time * .62 - .8) + .3 * mood.seeks];
     go.hang(B.neck, B.chest, up(I.neck) + .012 * heavy, turn, -.12 * shakes); go.hang(B.nape, B.neck, up(I.nape), turn, 0); go.hang(B.head, B.nape, up(I.head) - .014 * heavy, more, .1 * shakes);
     // Its jaws open on the way over, and shut as it is there.
-    const wide = blow * (1 - step(blow, .72, 1)) * 1.5;
+    const wide = o > 0 ? 0 : blow * (1 - step(blow, .72, 1)) * 1.5;
     go.hang(B.jaw, B.head, max(0, w[I.jaw]! + .92 * wide + idle * .035 * (1 + breath) * (1 - sleeps) + .12 * mood.eyes - .12));
     const deep = 1 + .018 * idle * breath * (1 + .8 * knits) + .02 * knits * sin(time * 5);
     for (const bone of [B.chest, B.back, B.loin]) go.swell(bone, 1, deep, deep);
@@ -412,9 +439,11 @@ export const reptile: Build = kit => {
       const o = (bone: number): number => (far ? other(bone) : bone), s = far ? -1 : 1;
       for (const hind of [0, 1]) {
         const f = I.feet + 10 * hind + 5 * far, joint = LEGS[4 * hind]!, beat = time * 11 + (far === hind ? 0 : PI), goes = runs * sin(beat), high = runs * max(0, cos(beat));
+        // On its way to him and home a foot that is down stays where it is.
+        const c = ((mood.across * -STRIDE + (far === hind ? 0 : .5)) % 1 + 1) % 1, walks = lunging > 0 ? min(1, 3 * abs(mood.across)) : 0, on = walks * (c < .6 ? STEP * (c / .3 - 1) : STEP * (1 - (c - .6) / .2)), up_ = walks * (c < .6 ? 0 : 9 * sin(PI * (c - .6) / .4));
         // Out in front of it on the way, down, and back under it.
         go.of(hind ? B.pelvis : B.chest, joint[0], joint[1], s * joint[2], from);
-        go.leg(o(hind ? B.thigh : B.arm), from, mix(w[f]!, hind ? 34 : -34, runs) - 17 * goes, w[f + 1]! + 11 * high, w[f + 2]!, w[f + 3]! + .3 * goes, w[f + 4]! + .4 * high, hind ? -.6 : .6, .7, 1.05 * s);
+        go.leg(o(hind ? B.thigh : B.arm), from, mix(w[f]!, hind ? 34 : -34, runs) - 17 * goes + on, w[f + 1]! + 11 * high + up_, w[f + 2]!, w[f + 3]! + .3 * goes, w[f + 4]! + .4 * high, hind ? -.6 : .6, .7, 1.05 * s);
       }
     }
     // Plates: each on its place, standing up a little as it bristles, or on its way through the air; and what is new under them.
@@ -435,6 +464,7 @@ export const reptile: Build = kit => {
     });
     // Whoever is as long as this is not leaned into a blow whole: its feet would go through the floor.
     kit.body.rotation.z *= .1; kit.body.rotation.x *= .3;
+    kit.body.rotation.y += BENT * caged;
     it.worn.warms(1 + .5 * knits * (.5 + .5 * sin(time * 3)) + .8 * grows * (1 - back));
   });
 };

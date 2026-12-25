@@ -22,7 +22,7 @@ const USAGE = `usage:
   put-it-down-session act     --dir D "<command>; <command>; ..."
   put-it-down-session show    --dir D [--all]
   put-it-down-session summary --dir D
-A command is a line of the screen's list in its words, as in "Shove at the boy w2; her end to 3; end the turn". The first one of a call may be its number.`;
+A command is a line of the screen's list in its words, as in "Shove at the boy B; her end down to rung 3; end the turn". The first one of a call may be its number.`;
 class UsageError extends Error {}
 
 const VERBS = ["new", "act", "show", "summary"] as const;
@@ -73,7 +73,7 @@ function cmdNew(a: Args, p: Pid): void {
 
 function cmdAct(a: Args, p: Pid): void {
   const commands = splitCommands(a.rest.join(";"));
-  if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "Shove at the boy w2; her end to 3; end the turn"');
+  if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "Shove at the boy B; her end down to rung 3; end the turn"');
   const { lines, way } = load(p, a.dir), done = play(p, way, commands, lines.length + 1), last = lines.length + done.lines.length;
   record(a.dir, done.lines);
   for (const l of done.lines) {

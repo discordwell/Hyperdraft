@@ -76,7 +76,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 |---|---|---|---|
 | 1 | Under the Grey Man's field every second card of a turn takes one from the hand at random. It counts from one each turn, and ends as he is shut in. | BRIEF 5.69; LN698, LN701, LN741 | the example `field-grey`; `gate` "lets go of the hand once the Grey Man is shut in" |
 | 2 | The Doorman is fought alone. Shut in, he unlocks his cell and comes back changed, and lets in what the run walked past; shut in again it is over, and whoever he let in goes. | BRIEF 5.69; LN696, LN697 | `gate` "is fought alone, comes back changed"; the proof `doorman-unlocks` |
-| 3 | The three Hard rooms of an act are three famous SCPs, SCP-173 early and SCP-682 late, each credited with its page. | BRIEF 5.69; LN703, LN709, LN716 | `map` "has an SCP lead each Hard room"; `story` "credits every number a thing or a trophy" |
+| 3 | The three Hard rooms of an act are three famous SCPs, SCP-173 early and SCP-682 late, each credited with its page. | BRIEF 5.69; LN703, LN709, LN716 | `map` "has an SCP lead each Hard room"; `story` "have a line for every number that a thing or a trophy goes by" |
 | 4 | One Hard room stands a row or two before the middle room and two after it, each reached by more than one way. | BRIEF 5.76; LN39, LN729, LN730 | `map` "stands one Hard room a row or two before the middle room" |
 | 5 | A thing that breaks out breaks one bar for each point of its hit, and only the rest reaches him. The bars it does not break stay. | BRIEF 5.71; LN704, LN717, LN719 | `card-rules` "a thing that breaks out breaks a bar for each point"; the examples `burst`, `forfeit-bars` |
 | 6 | Duck takes off half of the extra push, and a calm that is found takes all of it. | BRIEF 5.73; LN743 | the example `panic-duck`; the proofs `duck-half`, `two-ducks` |
@@ -131,7 +131,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 55 | Lost Episodes takes back a card used up in this fight, never another of itself. | 2026-12-24 | `card-rules` "Lost Episodes takes back one card used up" |
 | 56 | What fills on a thing is its Fright, and it breaks at a number: no card, trophy, rule, line or page has another word for either. | 2026-12-23, 12-24 | `words` "calls what fills on a thing its Fright" |
 | 57 | No card says more than leaves its picture in the hand, and a trophy says one thing, a boss's its price besides. | 2026-12-21, 12-22, 12-24 | `words` "says no more than leaves a card its picture" |
-| 58 | Every SCP the game takes is credited with its page, trophies too. | LN709; BRIEF 5.164 | `story` "credits every number a thing or a trophy"; `wiki` "with its page, a trophy too" |
+| 58 | Every SCP the game takes is credited with its page, trophies too. | LN709; BRIEF 5.164 | `story` "have a line for every number that a thing or a trophy goes by"; `wiki` "with its page, a trophy too" |
 | 59 | SCP-106 never takes the deck's last card that frightens nor its last that puts up bars, and he shows the card he goes to next. | 2026-12-23 | `foes` "never takes the deck's last card", "goes to the card shown as next" |
 | 60 | A choice of trophies or cards never forces a hand: he can always leave it. | BRIEF 5.104 | the proofs `pick-none`, `skip-pays` |
 | 61 | The map says ahead what each stop is, what a Rest offers among it. Only an Unknown stays one, until he stands beside it. | LN22; 2026-12-24 | `map` "says ahead what a Rest offers" |

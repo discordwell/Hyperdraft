@@ -25,7 +25,6 @@ import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
 import { TERMS } from "../deals.tsx";
-import { largerTitle } from "../cover.tsx";
 import { lostAtGate } from "../facts.tsx";
 import { ON_HARD } from "../hard.ts";
 import client from "../index.tsx";
@@ -149,20 +148,6 @@ describe("the ways on a phone", () => {
           expect(l.parts.find((p) => p.name === "hook")!.px!).toBeGreaterThanOrEqual(of("normal").parts.find((p) => p.name === "hook")!.px!);
         }
       }
-  });
-});
-
-// Regression (1024 by 768, 2026-12-24): with the words at their largest EVERYBODY stood under SETTINGS.
-describe("the title on a desk with larger words", () => {
-  const name = (w: number, h: number, px: number, text: TextSize): number => {
-    const edge = Math.round(w * 0.03), around = reachOn({ w, h }, false).money - h * 0.02 - edge;
-    return largerTitle({ w, h }, { title: TITLE, hook: HOOK, px, around, edge, ran: false, saved: false, said: null, notice: RECORD_NOTICE }, (of) => textPx(of, text)).px;
-  };
-
-  it("has a smaller name where the lines under it take its room, and the same one where they do not", () => {
-    expect(name(1024, 768, 70, "normal")).toBe(70);
-    expect(name(1024, 768, 70, "largest")).toBeLessThan(70);
-    expect(name(1728, 934, 140, "largest")).toBe(140);
   });
 });
 

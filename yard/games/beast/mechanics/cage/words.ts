@@ -2049,13 +2049,16 @@ export const stepLine = (v: StepView): string => `Bonus, ${v.name}: ${stepSays(v
 
 // ---- the run line and an enemy's words ---------------------------------------------------------------------------
 
+/** The number of a call that nobody answers as things stand (index.ts `whoComes`): a call's own is a place on the case's list. */
+export const NOBODY_COMES = -1;
+
 /** An enemy word's clause in an intent (`enemyOp.text`): "cuts 2 bars". `open` and `forget` are A4's to build, and are worded so an intent never reads as a code. */
 export function enemyOpText(ev: string, n: number): string {
   switch (ev) {
     case "cut":
       return `cuts ${n} ${barsNoun(n)} off the cage`;
     case "call":
-      return "calls one more in";
+      return n === NOBODY_COMES ? "" : "calls one more in";
     // A4: what each does as its rule plays it (index.ts `open`, `forget`), its condition said, so the intent is true
     // whether or not it lands this turn.
     case "open":
