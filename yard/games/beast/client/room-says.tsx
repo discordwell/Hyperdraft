@@ -191,10 +191,12 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
   if (him === undefined) return null;
   const spots = scriptSpots({ him, her: null, room, clear: [], phone }), { px } = spots;
   const pair = props.lines.filter((x) => x.line.by === "player" || x.line.by === "keeper");
-  const tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, spots.him.w).h + 10, 0);
-  const there = [...standing(m), ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
-  // Where Ruth stands beside him they end over her head. Regression (looked at 2026-12-25): on a phone her own line lay over her face.
-  const column: Rect = { ...spots.him, y: her === null ? spots.him.y : Math.max(room.y + 4, Math.min(spots.him.y, her.feet.y - her.height - tall)), h: tall };
+  const loose = standing(m), there = [...loose, ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
+  // They end short of whoever is loose, and of what is over its head, and where Ruth stands beside him over hers.
+  // Regression (looked at 2026-12-25): on a phone her own line lay over her face, and over the Doorman's.
+  const short = loose.flatMap((e) => ((s) => (s === undefined ? [] : [Math.min(s.intent.x - INTENT_REACH / 2, s.feet.x - 0.24 * s.height) - spots.him.x - 16]))(l.stands.get(thingFigure(e.uid as unknown as number))));
+  const w = Math.max(12 * px, Math.min(spots.him.w, ...short)), tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, w).h + 10, 0);
+  const column: Rect = { ...spots.him, w, y: her === null ? spots.him.y : Math.max(room.y + 4, Math.min(spots.him.y, her.feet.y - her.height - tall)), h: tall };
   const bubble = (x: Said, from: SpotOf["from"] | "over" | "none", more: { readonly tail?: number; readonly name?: string } = {}): ReactNode => (
     <Bubble key={x.line.text} line={{ by: typeof x.line.by === "string" ? x.line.by : "thing", text: x.line.text }} since={x.since} px={px} from={from} {...more} onPress={props.onPress} />
   );
