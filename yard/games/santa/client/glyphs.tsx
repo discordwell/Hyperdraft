@@ -68,8 +68,6 @@ const DRAWN: GlyphSet = {
   // What his cards have set going (kept.tsx).
   sitsout: { svg: line("M5 4v16M5 14h12v6M17 14V9H8") + fill("M3 3h4v4H3Z"), title: "Sits this turn out" },
   shift: { svg: line("M4 9a8.500 8.500 0 1 1-.5 6M4 3v6h6") + line("M12 9v6M9 12h6"), title: "One more turn" },
-  free: { svg: line("M12 3a6 9 0 1 0 .01 0ZM5 21L19 3"), title: "Cost 0" },
-  firstfree: { svg: line("M9 3h11v16H9zM4 6v15h11") + line("M14.500 7a2.500 4 0 1 0 .01 0"), title: "The first costs 0" },
   alarm: { svg: line("M12 6a7.500 7.500 0 1 0 .01 0ZM12 9.500V14l3 2M4 6l3-3M20 6l-3-3"), title: "The alarm" },
   lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
   reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Reads out names" },

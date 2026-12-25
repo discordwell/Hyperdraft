@@ -14,8 +14,6 @@ export function deedChips(d: Deeds | undefined): readonly StatusChip[] {
   return [
     ...chip(d.skip !== null, "sitsout", 1, "You sit this turn out", d.skip === "stays" ? "You play no cards and no foe acts. The clock goes on. You keep your hand." : "You play no cards and no foe acts. The clock goes on."),
     ...chip(d.shift !== null, "shift", 1, d.shift === "now" ? "Your second turn" : "One more turn", d.shift === "now" ? "The foes act after this one." : "After this turn you take another one, before the foes act."),
-    ...chip(d.free > 0, "free", d.free, "Cost 0", `Your next ${d.free === 1 ? "card costs" : `${d.free} cards cost`} 0 this turn.`, false),
-    ...chip(d.first, "firstfree", 1, "The first card costs 0", "The next card you play costs 0."),
     ...chip(d.alarm > 0, "alarm", d.alarm, "The alarm is set", `On your dry turn you gain ${d.alarm} Block.`, false),
     ...chip(d.lights, "lightson", 1, "The lights stay on", "Your Block stays until the reset."),
   ];
