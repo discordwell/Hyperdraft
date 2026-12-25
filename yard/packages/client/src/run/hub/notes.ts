@@ -30,7 +30,7 @@ const told = (s: Snapshot) => s.encounter?.scene.tell ?? null;
 const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** How many the sign tells, in words: "Two more come in next turn." `sooner`: and at once into an empty room. */
-export function comeNext(tell: TellView | null, sooner = false): string {
+function comeNext(tell: TellView | null, sooner = false): string {
   const n = tell?.arrivals.reduce((sum, a) => sum + a.count, 0) ?? 1;
   const when = sooner ? "next turn, or as soon as nobody is left standing." : "next turn.";
   if (n === 1) return `Another one comes in ${when}`;

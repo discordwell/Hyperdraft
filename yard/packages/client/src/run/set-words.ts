@@ -82,7 +82,7 @@ const isQuad = (at: Box | Quad): at is Quad => typeof at[0] !== "number";
  * whole in the source once, so the census reads it at one key, as the table holds it. Throws when the lines do not
  * take every word, once.
  */
-export function laid(run: Run, places: readonly Place[]): WordBlock[] {
+function laid(run: Run, places: readonly Place[]): WordBlock[] {
   const words = run.text.split(" ");
   let i = 0;
   const blocks = places.map((p): WordBlock => {
@@ -143,7 +143,7 @@ const CRATES: Run = { text: "Consigned to C. Ashworth · Civic Improvement Leagu
  * code, two crate ends stacked by the track at the right, clear of Nell's coat (x 1335 and less below y 650), each with
  * a blank for its half of the stencil. `end` and `panel` in the painting's pixels (1672 x 941).
  */
-export const WALT_HOME_CRATES: readonly { readonly end: Box; readonly panel: Box }[] = [
+const WALT_HOME_CRATES: readonly { readonly end: Box; readonly panel: Box }[] = [
   { end: [1356, 622, 304, 152], panel: [1380, 650, 256, 96] },
   { end: [1348, 780, 318, 156], panel: [1374, 808, 266, 100] },
 ];

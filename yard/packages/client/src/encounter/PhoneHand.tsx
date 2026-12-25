@@ -107,7 +107,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
  * needs one line, so that a picture is not a strip over an empty foot (five cards on the smallest phone). One height for
  * the whole hand. A letter of the display face is counted a little wide, so a name that is near its room keeps two lines.
  */
-export function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
+function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
   const LETTER = 0.42 * PHONE.text;
   const short = hand.every((c) => tabLines(c.w, c.symbols).symbols === "beside" && c.name.length * LETTER <= c.w - 4);
   return short ? PHONE_ENC.row - 15 : PHONE_ENC.row;

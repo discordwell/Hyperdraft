@@ -186,7 +186,7 @@ const CARD = '[data-tip][data-thing^="c:"]';
  * on a hand card or a scried card that lands on a symbol of its face would open the symbol's words and swallow the tap,
  * so the card would not be picked (the shell's touch notes say the same of a card's kind tag; unit hermark-phone).
  */
-export function actsOf(el: Element, acts?: boolean): boolean {
+function actsOf(el: Element, acts?: boolean): boolean {
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (el.matches(ACTING)) return !((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true");

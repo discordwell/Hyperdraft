@@ -15,7 +15,7 @@ const ANY = [-1, 2] as const;
 const GREY = { hue: [0, 0.6], sat: [-1, 0.2] } as const;
 
 /** The other coats of a picture, by the id it is drawn as, in the order they are worn. */
-export const COATS: Readonly<Record<string, readonly (readonly Dye[])[]>> = {
+const COATS: Readonly<Record<string, readonly (readonly Dye[])[]>> = {
   ragpicker: [
     [{ hue: [0.6, 0.09], sat: [0.35, 2], light: ANY, to: [0.03, 0.72, 0, 1.05] }, { ...GREY, light: [0.12, 0.5], to: [0.08, 1, 0.3, 0.95] }, { hue: [0.11, 0.035], sat: [0.16, 0.5], light: [0.6, 2], to: [0.09, 1, 0.16, 0.74] }],
     [{ hue: [0.6, 0.09], sat: [0.35, 2], light: ANY, to: [0.3, 0.5, 0, 0.95] }],

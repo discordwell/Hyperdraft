@@ -100,7 +100,7 @@ export type RowPlace = { readonly slot: ChipSlot; readonly lines: 1 | 2; readonl
  * (`others`) lies there. Asked anew each time. Regression (seen on a phone, 2026-12-24): at Lindauer's the Doorway's stood
  * beside her head for the file's sake, at under half its size and on the next man's 26, with her own place free.
  */
-export function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
+function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
   const at = (s: ChipSlot, under: readonly Rect[]): RowPlace => {
     const { lines, natural, k, from } = rowFit(row, gap, s, apart, under, first ? SPILLS : 0);
     const w = natural * k;
