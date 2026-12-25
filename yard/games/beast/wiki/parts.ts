@@ -57,20 +57,21 @@ export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): st
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
-/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says `again`. */
+/**
+ * The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says
+ * `again`. One met later in a room that holds nobody for it (SCP-035) calls nobody there.
+ */
 function callsIn(game: Game, c: CaseDef): string[] {
-  const calls = caseDataOf(game, c.id).calls ?? [];
-  if (calls.length === 0) return [];
-  const out: string[] = [];
-  for (const id of [...new Set(c.enemies.map((s) => s.enemy as string))]) {
-    const e = enemyOf(game, id);
-    if (e === undefined) continue;
-    for (const a of e.pattern.actions) {
-      const brings = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [calls[op.n]] : [])).filter((x): x is string => x !== undefined);
-      if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
-    }
-  }
-  return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
+  const { calls, again, queue } = caseDataOf(game, c.id);
+  const theirs = [...new Set(c.enemies.map((s) => s.enemy as string))].flatMap((id) =>
+    (enemyOf(game, id)?.pattern.actions ?? []).flatMap((a) => a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [{ id, move: a.name, nth: op.n }] : []))),
+  );
+  if (calls === undefined) return queue === true ? [] : [...new Set(theirs.map((x) => `${cap(thingSaid(game, x.id))} calls nobody in here.`))];
+  const out = theirs.flatMap(({ id, move, nth }) => {
+    const brings = calls[nth];
+    return brings === undefined ? [] : [`${cap(thingSaid(game, id))}'s “${move}” calls in ${aName(enemyOf(game, brings)?.name ?? brings)}.`];
+  });
+  return out.length === 0 || again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
 /** What a rung of a room one hand long pays, before anybody has walked in: the trophies are drawn there. */
