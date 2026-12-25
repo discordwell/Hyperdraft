@@ -359,6 +359,17 @@ describe("One More Crisp", () => {
     }, dealt);
     expect(handKinds(playOne(dealt, shut, "surprise", 0).state, dealt)).toEqual(["duck"]);
   });
+
+  // Regression (found 2026-12-25): each of these was refused, and all he could do was end the turn.
+  it("a card that finds nothing to do is played for nothing, and the next one comes up", () => {
+    const { dealt, s } = laid("padded", ["group_photo", "final_round", "duck"], ["group_photo", "final_round"]);
+    const caged = edit(s, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid), dealt);
+    expect(handKinds(playAll(dealt, caged, [["group_photo"], ["final_round"]]), dealt)).toEqual(["duck"]);
+    // SCP-3125's second fight starts with the portal alone, which nobody can aim at.
+    const last = laid("a3_last_again", ["surprise", "duck"]);
+    const none = playOne(last.dealt, last.s, "surprise");
+    expect([cageEvents(none.events), handKinds(none.state, last.dealt)]).toEqual([[], ["duck"]]);
+  });
 });
 
 describe("A Cell for Two", () => {

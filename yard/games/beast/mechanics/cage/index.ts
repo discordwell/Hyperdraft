@@ -230,8 +230,7 @@ function nothingWhy(face: CardFace): string {
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
-  // Under One More Crisp the one card he holds is played for nobody too, or no next one would come up.
-  const more = holdsOne(es.game) || goesOn(es, s);
+  const more = goesOn(es, s);
   for (const { ev, n } of cageOps(face.effect)) {
     const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0, more });
     if (why !== null) return why;
@@ -356,6 +355,12 @@ const swaps = (es: EncSim, card: CardUid): boolean => says(es, card, "swap", "sw
 
 /** Whether a card changes him for nobody: Switcheroo with an empty cage, which aims at nobody (rules.ts `swapsHimself`). */
 const himself = (es: EncSim, s: CageState, card: CardUid): boolean => swapsHimself(s) && swaps(es, card);
+
+/**
+ * Whether the one card he holds under One More Crisp goes to nobody, as only what stands aside is there: SCP-3125's second
+ * fight starts with the portal alone. Regression (2026-12-25): a card that aims could not be played then, and no next one came up.
+ */
+const forNobody = (es: EncSim): boolean => holdsOne(es.game) && es.enc.enemies.every((e) => thingDataOf(es.game, e.enemy)?.aside === true);
 
 /** The loose things a card aimed at this one would land on now (`landsOn`), read with nothing changed. */
 function wouldLand(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): readonly ThingView[] {
@@ -502,7 +507,7 @@ export const cage: Mechanic = {
   atZero: "stays",
   // Every loose thing, one kept waiting at its nerve too, and nothing in the cage (cage/foes; 2026-12-22). A4 r3 (the
   // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`). Under One
-  // More Crisp, with nobody loose, what is in the cage: the card he holds can always be played.
+  // More Crisp, with nobody loose, what is in the cage, and with nobody there at all nobody (`atNobody`): the card he holds can always be played.
   // 2026-12-24: Trick or Treat goes on a thing in the cage too, once a turn. A card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`; You Won a House!, `staysHome`).
   aimable: (es: EncSim, s: Json, enemy: EnemyUid, card: CardUid): boolean => {
     const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
@@ -519,7 +524,7 @@ export const cage: Mechanic = {
     if (eitherSide(es, card)) return !stillNow(cageOf(s), enemy);
     return holdsOne(es.game) && !es.enc.enemies.some(can(false));
   },
-  atNobody: (es: EncSim, s: Json, card: CardUid): boolean => himself(es, cageOf(s), card),
+  atNobody: (es: EncSim, s: Json, card: CardUid): boolean => himself(es, cageOf(s), card) || forNobody(es),
   // 13.1 `writes`: its own state; enemies' health (Fright, a burst's half nerve); statuses (Cornered, Starstruck, the
   // count); intents (a prize); the defeated (a door); arrivals (a boss's call); the hand (draws); his health (a held door);
   // the run's money (what a thing asks for walking in).
@@ -656,9 +661,9 @@ export const cage: Mechanic = {
   canPlay: (es: EncSim, s: Json, card: CardUid, face: CardFace): string | null => {
     const st = cageOf(s);
     // One More Crisp (deals.ts): the one card he holds may always be played, for nothing too, or no next one would come up.
-    if (holdsOne(es.game) && st.inCage.length === 0) return null;
+    // Regression (2026-12-25): with somebody in the cage Group Photo and Force It Shut were refused, and all he could do was end the turn.
+    if (holdsOne(es.game)) return null;
     const evs = cageOps(face.effect).map((o) => o.ev);
-    if (holdsOne(es.game)) return swaps(es, card) ? null : refusedByPool(es, st, face);
     if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty(st.inCage.length === 0);
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
