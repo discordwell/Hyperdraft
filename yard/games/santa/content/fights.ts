@@ -13,7 +13,7 @@ const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
 /** Everybody is met alone, or with one other that makes what he asks sharper: the reason stands beside it. */
 export const FIGHTS: readonly CaseDef[] = [
   // The easy ones, for the first two houses.
-  fight("first", "The Flat over the Bakery", "normal", ["flaky", 68]),
+  fight("first", "The Flat over the Bakery", "normal", ["flaky", 60]),
   fight("clock", "The Hall Clock", "normal", ["cron", 80]),
 
   fight("puddle", "The Bathroom Floor", "normal", "leak"),
