@@ -42,14 +42,18 @@ def test_what_is_printed_on_a_card_is_on_the_board():
         assert told.get("breaks", []) == list(card.breaks) and told["text"] == card.text and told["art"].endswith(f"{card.art}.png")
 
 
-# A monster in a cell says what it needs by now, whether it can be locked up, and what it takes from whoever carries it out.
+# A monster in a cell says what it needs by now, whether it can be locked up, and what it takes from whoever carries it out. 23: the guards were not told that
+# the thieves had looked at it.
 def test_a_monster_in_a_cell_says_what_stands_ready():
-    at = At("clockwork 1", "saint 2", "knife 3", guards=True, old=6, hand=FIVE)
+    at = At("clockwork 2", "saint 2", "knife 3", guards=True, old=6, hand=FIVE)
     told = at.board("guards")["cards"]
     for place, key in enumerate(("clockwork", "saint", "knife"), 1):
         card = told[f"k{at.id(key)}"]
         assert card["can_lock"] == (at.heat(place) >= card["need"]) == at.can("lock", place), key
         assert card["burns"] == 5 - At(f"{key} 0", hand=FIVE).run(1).cards(), key
+        assert not card["known"]
+    looked = At("saint 0", crew="ilya").do(("use", "ilya", 1))
+    assert looked.board("guards")["cards"][f"k{looked.id('saint')}"]["known"], "the thieves have seen it"
 
 
 # 23: the hand said 2 on a door that Warden Vela Cross closed for nothing.
@@ -155,7 +159,7 @@ def test_a_line_that_ends_the_match_is_worth_all_or_nothing_to_whoever_plays_it(
 
 
 # 22: a fourth door slid back to the hand without a word. 23: "No actions left" stood on a card that also cost more than there was. 24: "Break in past one
-# door" went back without a word when it was let go on that door.
+# door" went back without a word when it was let go on that door. 22: a monster laid tonight said only that it cannot be locked up, and not that the next turn can.
 def test_a_card_that_goes_to_a_place_goes_there_or_says_why_not():
     at = At(theirs="zero zero zero desk", guards=True, acts=9)
     at.do(*[("door", c, 2) for c in at.ids["zero"]])
@@ -166,6 +170,14 @@ def test_a_card_that_goes_to_a_place_goes_there_or_says_why_not():
     past = At("saint 0", "saint 0 zero", hand="sideways")
     doors = [past.board()["office"]["doors"][0], past.board()["cells"][1]["doors"][0]]
     assert [(m.targets, m.placement) for m in offered(past, "sideways") if not m.disabled_reason] == [((d,), None) for d in doors]
+    fresh = At("saint 5", guards=True, old=0)
+    told = [(m.placement, m.disabled_reason) for m in HAND.legal(Game(fresh.s), HAND.decision(Game(fresh.s))) if m.kind == "lock"]
+    assert [place for place, _why in told] == ["lock/1"] and "turn it was laid" in told[0][1]
+    back = At("saint 0", acts=2).run(OFFICE, "back")
+    assert [m.placement for m in HAND.legal(Game(back.s), HAND.decision(Game(back.s))) if m.disabled_reason == "No actions left"] == [], "there is one left"
+    for crew, why in (("sato", f"It costs {C.BOOK['zero'].strength - C.BOOK['sato'].power}, and you have 0"), ("", "Nobody in your crew breaks a wall")):
+        shut = At("saint 0 zero+", crew=crew, money=0).run(1)
+        assert [m.disabled_reason for m in HAND.legal(Game(shut.s), HAND.decision(Game(shut.s))) if m.kind == "break"] == [why]
     # wherever one of these is let go, it goes there, or that place has one reason why not
     for key in ("sideways", "blackout", "fire", "oracle", "photograph", "press", "coldtrail", "drill", "relocation", "saint"):
         guards = C.BOOK[key].side == GUARDS
@@ -236,12 +248,13 @@ def test_nothing_that_is_said_or_offered_hangs_on_what_lies_hidden():
         for n, s in enumerate(played(seed)):
             side = s.to_move()[0]
             world = dealt_again(s, side, n)
-            assert world.moves() == s.moves() == [move_of(HAND.action(s, m).id) for m in s.moves()]
+            here, there = Game(s), Game(world)
+            assert s.moves() == [move_of(HAND.action(s, m).id) for m in s.moves()]
+            assert HAND.legal(here, HAND.decision(here)) == HAND.legal(there, HAND.decision(there))
             for m in s.moves():
                 if m[0] == "lay":
                     assert s.cards[m[1]].name not in PORT.action(s, m).label
             if side == THIEVES and n % 3 == 0:
-                here, there = Game(s), Game(world)
                 assert reading(s) == reading(world) and GAME.odds(here, "thieves") == GAME.odds(there, "thieves")
                 assert GAME.unseen(here, "thieves", "guards") == GAME.unseen(there, "thieves", "guards")
                 assert GAME.board(here, "thieves") == GAME.board(there, "thieves")
