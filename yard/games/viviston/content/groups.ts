@@ -58,8 +58,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   usualChannels: boss(1, "usualChannels"),
   // The hands that hold it off are the ones that close wounds.
   capstan: boss(1, "capstan", "chain"),
-  // Twelve small ones by fours, on turns 1 to 3 (asked for so, 2026-12-24).
-  muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 8 }, (_, i) => ({ foe: 4 + i, turn: 2 + Math.floor(i / 4) })) },
+  // Twelve small ones by threes, on turns 1 to 4, on Regular and on Hard: by fours it ended two of three first runs that were lost in act 1 (asked for so, 2026-12-25).
+  muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 9 }, (_, i) => ({ foe: 3 + i, turn: 2 + Math.floor(i / 3) })) },
 
   // One hull can't be finished alone, and hands are in one place.
   // On Hard there are three, and one that breaks alone comes back: two have to break in one turn (asked for so, 2026-12-24).

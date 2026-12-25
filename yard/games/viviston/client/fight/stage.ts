@@ -527,7 +527,7 @@ export class Stage {
   private approaches(v: Fight, at: Map<string, Spot>, entry: Entry): void {
     this.speaks(entry); if (entry.stiff(this.now)) this.lag += this.passed;
     const ranked = entry.ranked(this.now); if (ranked !== null) {
-      // They are one great ship over her, the first of them along its keel; the first four fall off it one after the other into the row, and with the first the others go back behind it.
+      // They are one great ship over her, the first of them along its keel; the first three fall off it one after the other into the row, and with the first the others go back behind it.
       const way = { x: 1.02 * this.w * ranked.off, y: -0.25 * this.w * ranked.off }; this.massed = ranked.gone === 0; this.plate = this.massed ? 1 - ranked.open : 0; const put = (id: string, p: Spot): void => { const q = { x: p.x + way.x, y: p.y + way.y }; at.set(id, q); this.pos.set(id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now }); };
       v.foes.toSorted((a, b) => a.slot - b.slot).forEach((f, i) => { if (i >= ranked.gone) { this.formed.add(f.id); put(f.id, this.inGreat(f.kind, i, ranked.open)); } else if (this.formed.delete(f.id)) { this.landing.set(f.id, { t: this.now, as: f.id, size: this.massedSize() / this.bulk(f), from: this.p(f.id), lit: true }); this.jolt(0.35); } });
       if (this.massed) lateFoes(v).filter((f) => isBehind(f.slot)).forEach((f, i) => put(f.id, this.inGreat(f.kind, v.foes.length + i, ranked.open)));

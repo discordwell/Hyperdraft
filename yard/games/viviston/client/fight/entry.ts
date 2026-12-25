@@ -27,7 +27,7 @@ type Way = { readonly light: "shadow" | "cold" | "strips" | "ranks" | "niches" |
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
-/** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of four falls off it, the others so long after each other; and what is left goes back behind the row. */
+/** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of three falls off it, the others so long after each other; and what is left goes back behind the row. */
 const MUSTER = { sets: 0.2, there: 1.45, opens: 2.2, parts: 2.45, apart: 0.2, falls: 0.5 } as const;
 /** The Capstan comes as it fights (asked for so, 2026-12-23): its hook is thrown out of the dark, and is in her; then the ship winds itself in, one length at a time, and stands still at once whenever one is in, until five are left.
  *  Each is in as its link is heard to go tight (`tugs`), so long after the ship is heard; `far`: how many lengths go with it, for before the first it is out of the picture. Then its press opens as wide as it can, and shuts on nothing: that is what waits at the end of them. */
@@ -47,7 +47,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   orchard: { light: "none", comes: BEARS.sets, heard: 0.55, stiff: false, over: BEARS.first + RIPE * BEARS.apart + BEARS.swells },
   capstan: { light: "none", comes: CASTS.heard, heard: CASTS.heard, stiff: false, over: CASTS.over },
   glasshouse: { light: "none", comes: GLASS.sets, heard: GLASS.stands, stiff: false, over: GLASS.over },
-  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
+  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 2 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },

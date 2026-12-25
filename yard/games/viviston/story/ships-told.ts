@@ -201,7 +201,7 @@ export const BOSSES_TOLD = {
   // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
   muster: {
     looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
-    does: "Twelve small ships instead of one big one. Every turn four more come, however many are left. Each hits for as many as are loose.",
+    does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
     half: "All twelve have come.",
     asks: "How many can you finish at once?",
   },
