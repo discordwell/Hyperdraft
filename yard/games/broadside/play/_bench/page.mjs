@@ -30,7 +30,7 @@ export async function opened({ finger = false, calm = true, painted = false, fas
     /** Two pictures later: what was pressed has been answered. */
     drawn: () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())))),
     /** The fight stands, and it is the player's turn. */
-    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }),
+    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters,.tb-hand .waits') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }),
     /** This fight lies on the board. */
     begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),
