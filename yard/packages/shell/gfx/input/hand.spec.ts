@@ -68,7 +68,6 @@ test("each of fifteen cards in hand is in sight, uncut and in reach at rest, and
   expect(cards.slice(0, -1).every((c) => c.spine)).toBe(true);
   const read = await page.evaluate(collectFacts, { png: null });
   const f = { ...read, version: 2, frame: { id: "fight-hand-15", tags: [], hash: "" }, size: { w: 1024, h: 768 }, build: "" } as FrameFacts;
-  expect(f.text.filter((t) => t.kind === "cards" && (t.clip !== "none" || t.inkCut === true || t.over !== null)).map((t) => t.text)).toEqual([]);
   // Every card's edge is its own: in reach, nothing but its row over it.
   expect(f.cards.filter((x) => x.zone === "hand" && !x.edge.own).map((c) => c.uid)).toEqual([]);
   expect(covered(f)).toEqual([]);

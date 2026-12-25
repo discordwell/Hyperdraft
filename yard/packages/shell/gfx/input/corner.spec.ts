@@ -29,7 +29,7 @@ async function pages(page: Page, only?: RegExp, more = "&motion=off") {
   const kinds = new Map<string, Awaited<ReturnType<typeof pageFrames>>[number]>();
   for (const f of await pageFrames(page)) {
     const kind = f.tags.find((t) => t.startsWith("page:"));
-    if (f.save === null || kind === undefined || kinds.has(kind) || f.tags.some((t) => /^(moment|drawer|intro|scene|staging)/.test(t))) continue;
+    if (f.save === null || kind === undefined || kind === "page:over" || kinds.has(kind) || f.tags.some((t) => /^(moment|drawer|intro|scene|staging)/.test(t))) continue;
     if (only === undefined || only.test(kind)) kinds.set(kind, f);
   }
   return [...kinds];

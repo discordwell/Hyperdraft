@@ -1360,7 +1360,10 @@ export type Drawn = (size: Size) => string;
  * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
  * checks read that stage. `part`: what draws it, where that comes behind the title (cinema/later.tsx `laterTheatre`).
  */
-export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown> };
+export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown>; /** Makes ready what the fight that comes next opens with, while another page stands; null: none comes next. */ readonly ahead?: (next: NextScene | null) => Promise<void> };
+
+/** The scene a fight will open with, told to its stage beforehand (app/next-fight.ts). `spare`: resolves in a moment the page has to spare, for one short piece of work in each. */
+export type NextScene = { readonly scene: StageScene; readonly scale: number; readonly form: Form; readonly spare: () => Promise<void> };
 
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */

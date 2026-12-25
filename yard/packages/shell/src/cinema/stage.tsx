@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
 import { stageGaveUp, stageThrew } from "./available.ts";
+import { madeAhead } from "./ahead.ts";
 import { type Easel, keptEasel } from "./easel.ts";
 import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
-import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
+import type { NextScene, Rect, Shot, StageProps, StageProbe, Theatre, Travelled } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import type { Rig } from "../stage/director.ts";
@@ -47,9 +48,19 @@ const ROW = .25;
 /** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
 
-export function makeStage(style:Cinema) {
+/** Draws a scene as it opens: everybody in his place, and nobody has moved yet. */
+function opens(on:ReturnType<typeof world>, {scene:{rect,figures,below = 0,mood,scenery},scale,form}:NextScene): void {
+  const unit = 5/rect.h;
+  on.size(scale,form,rect.h/(rect.h+below),[rect.w,rect.h+below]);
+  for (const {id,art,feet,height} of figures) on.place(id,art,(feet.x-rect.w/2)*unit,(rect.h/2-feet.y+height*MIDDLE)*unit,height*UNIT*unit,0,0,0,0,1);
+  on.draw(0,0,[0,0],mood,scenery);
+}
+
+export function makeStage(style:Cinema): Theatre {
   const easels = keptEasel(style);
-  return function CinemaStage(props:StageProps) {
+  const next = madeAhead(easels,(on,backdrop) => world(on,style,backdrop),opens);
+  return Object.assign(CinemaStage,{ahead:(coming:NextScene | null) => unavailable() ? Promise.resolve() : next.ahead(coming)});
+  function CinemaStage(props:StageProps) {
   const latest = useRef(props);
   latest.current = props;
   const whole = useRef<HTMLDivElement>(null);
@@ -83,13 +94,14 @@ export function makeStage(style:Cinema) {
     driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
-      on = easels.take();
+      const made = next.take(backdrop);
+      on = made?.on ?? easels.take();
       Object.assign(on.canvas.dataset,{cinema:"fight",coast:backdrop});
       // For the check of the picture's size (gfx/resize.ts): the most a game asks for under this place's lamp.
       const {widest} = litAt(style,backdrop) ?? {};
       if (widest === undefined) delete on.canvas.dataset["widest"]; else on.canvas.dataset["widest"] = String(widest);
       frame.prepend(on.canvas);
-      scene = world(on,style,backdrop);
+      scene = made?.scene ?? world(on,style,backdrop);
     } catch (error) { stageThrew(error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;

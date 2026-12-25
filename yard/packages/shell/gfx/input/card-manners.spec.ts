@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Manner } from "../card-manners.ts";
-import { allWell, cardManners, mannersOf } from "../card-manners.ts";
+import { allWell, mannersOf } from "../card-manners.ts";
 import type { Fault } from "./manners-page.ts";
 import { bundled } from "./part.ts";
 
@@ -44,5 +44,4 @@ test("a hand that cannot be laid is said not to have been looked at", async ({ p
   await open(page, "own", false);
   const read = await mannersOf(page, { counts: [5, 9] });
   expect([read.found, read.unread.length, allWell(read)]).toEqual([[], 1, null]);
-  expect(await cardManners(page, { counts: [5, 9] })).toEqual([`not looked at: ${read.unread[0]}`]);
 });

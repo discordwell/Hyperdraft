@@ -70,7 +70,7 @@ import { RULE_BACK, Struck, useCrossing, whyNot } from "./crossed.tsx";
 import { LentRow, REACHED, reached } from "./lent.tsx";
 import { FIRST_CORNER, markSize, saysOnlyThen, stepAside, stepsOf, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
+import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit, pastAt } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -1108,7 +1108,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const tip = useTip(words, { page });
   const lands = useTip(words, { page, focusable: false });
   const from = tagOf(b, props.u, w);
-  const end = along(w.way, w.way.len - 46);
+  const end = pastAt(w.way);
   const says = tagged(b, lane);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };
   const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;

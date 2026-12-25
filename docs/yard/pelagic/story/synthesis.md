@@ -95,7 +95,7 @@ whole run sinks through. Draft-3 weighed *Eight Arms Down* (nothing found; it pu
 
 Neither the title nor the hook is in any identifier. The bible's keys name roles (`player`, `villain`, `mate`,
 `scout`, `elder`, `guide`, `boss-1`, `boss-2`), facts name the part they play (`hook.*`, `boss-1.*`, `turn.*`), and
-scenes are act and slot. `yard/games/pelagic/test/story.test.ts` holds it.
+scenes are act and slot.
 
 ## 3. The villain, and why each boss must fall
 
@@ -706,7 +706,7 @@ Caption: each name the research or the story proposes, searched on 2026-12-19 in
 | L15 | A fixed spine, a pool of variants, Act 1's the largest | Pools of 15, 12 and 9, with 2, 1 and 1 Treasure stops |
 | L23 | A lopsided deck picks its fights | Families marked on the page (6.2) |
 | L32, L80 | Research before design; reasons, and figures from memory as directions | Built on the research; 6.6; section 14 lists the figures from memory |
-| L75 | No timer | 1, 5.1; no deed counts turns; `story.test.ts` reads every line for a clock |
+| L75 | No timer | 1, 5.1; no deed counts turns |
 | L111 | Every encounter has an opening and a passage | Every fight and Unknown has a way in and a way out (the gate `story.pieces-read-as-intended`) |
 | P17 | A report ends with what was done and what is open | Section 15, and the stage's report |
 | B5.14-seams | Cutscenes close and set up, a heal, no forced fight after a boss | 8.2, 8.3 |
@@ -725,7 +725,7 @@ Caption: each name the research or the story proposes, searched on 2026-12-19 in
 | B5.17-hook-swept | The hook lives everywhere at once | The hook is new here: `game.json`, the intro, every page's whale, the ending |
 | LN309, LN2001 | The title is Pelagic | Section 2 |
 | LN2002 | Fighting through the deep sea | The run is the way down; every act is below the sunlit top |
-| LN2015 | Events from a random pool, two or three options, no card handed over | 7.5, held by `story.test.ts` |
+| LN2015 | Events from a random pool, two or three options, no card handed over | 7.5 |
 | LN2027 | Pelagic is its own game; nothing of Magic's | 5.3; section 10; no card name, symbol, colour or frame is taken |
 
 ## 12. What was taken from each draft, and what was dropped
@@ -843,7 +843,7 @@ Each decision says how to overrule it.
 
 ## 15. Checked, and left
 
-**Checked.** `yard/games/pelagic/test/story.test.ts` (33 tests): no key or declared name carries the title, a name or
+**Checked** as the story was written, by tests that have gone since: no key or declared name carries the title, a name or
 a word of the hook's objects; all fifteen story rules find nothing on the bible; every Unknown has two or three ways,
 none does nothing, none hands over a card, and two stay with an empty purse, no follower or trick to give and every
 tipped fight spent; each tipped fight stands on the row right below its one Unknown; the eel is no stop; no piece is

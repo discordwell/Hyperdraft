@@ -47,6 +47,7 @@ import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
 import { LIES_OVER, holdPage } from "./held.ts";
 import { PressAhead, browserAhead } from "./ahead.ts";
+import { followNextFight } from "./next-fight.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
@@ -648,6 +649,7 @@ export function App() {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
   }, [variant?.name, store.commit]);
 
+  useEffect(() => followNextFight(store), [store]);
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
   const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {
