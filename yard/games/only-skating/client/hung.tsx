@@ -6,13 +6,14 @@ import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { COLLECTION, DOWN, HAULS, LOOSE, PAST, PIECE, UP, bringsDown, doubles, pieceHits, piecePast } from "../mechanics/line/spots-bosses.ts";
+import { COLLECTION, DOWN, HAULS, LOOSE, PAST, PIECE, UP, bringsDown, doublesAll, falls, pieceHits, piecePast } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { FLOOR, PIECES, STANDS_TALL, TALL, overHer } from "./hung-at.ts";
+import { PIECES, STANDS, STANDS_TALL, TALL, besideHim, overHer, pieceIs } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
+import type { FightLayout } from "./shape.tsx";
 import { KIND_NAME } from "./line.tsx";
 import { UNSURE, wouldCome } from "./num.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -34,10 +35,12 @@ export const hangsHere = (trick: Pick<SpotTrickView, "key"> | null): boolean => 
 
 /** How high a piece's label is, in px of the page as drawn and on a phone. */
 const LABEL = { desk: 36, phone: 18 } as const;
+/** Where the foot of a piece is that hangs over the pool, as shares of the stage. */
+const footOf = (k: Kind, l: Pick<FightLayout, "stage" | "foes">): { readonly x: number; readonly y: number } => (({ hangs, size }) => ({ x: hangs.x, y: hangs.y + TALL * size }))(pieceIs(k, l.stage.w / l.stage.h, +besideHim(l)));
 /** How far down a phone's page the pieces that hang reach with their labels, or 0 where none does: a line is said under them. */
-export function hungFoot(trick: SpotTrickView, stage: Rect): number {
-  const up = spotOfFight(trick.key) === ID ? KINDS.filter((_, i) => (trick.on[i] ?? UP) === UP) : [];
-  return Math.max(0, ...up.map((k) => Math.round(stage.y + (PIECES[k].hangs.y + TALL) * stage.h) + LABEL.phone));
+export function hungFoot(trick: SpotTrickView, l: Pick<FightLayout, "stage" | "foes">): number {
+  const { stage } = l, up = spotOfFight(trick.key) === ID ? KINDS.filter((_, i) => (trick.on[i] ?? UP) === UP) : [];
+  return Math.max(0, ...up.map((k) => Math.round(stage.y + footOf(k, l).y * stage.h) + LABEL.phone));
 }
 
 /** How far across the page the pieces that hang over her reach with their labels, or 0 with none there. */
@@ -50,12 +53,12 @@ export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partia
   const kinds = bringsDown(trick.on, symbols);
   if (kinds.length === 0) return null;
   const [n, past] = [kinds.length * addsOf(trick, "harder"), kinds.length * addsOf(trick, "costs")];
-  return { glyph: "hit", says: `+${n + past}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n} on his hit, and ${past} health that Block doesn't stop. From your next turn on ${doubles(...kinds)}.` };
+  return { glyph: "hit", says: `+${n + past}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you ${falls(n + past, past, ...kinds)}` };
 }
 
 /** The labels, one to a piece. `then`: the place with the card looked at played; `paid`: what the place did last; `named`: his name stands over them now. */
-export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly stage: Rect; readonly paid: { readonly thing: string | null } | null; readonly named?: boolean; readonly hard: boolean; readonly phone?: boolean }) {
-  const { trick, stage } = props;
+export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly l: Pick<FightLayout, "stage" | "foes">; readonly paid: { readonly thing: string | null } | null; readonly named?: boolean; readonly hard: boolean; readonly phone?: boolean }) {
+  const { trick, l } = props;
   if (spotOfFight(trick.key) !== ID) return null;
   // As the first comes down none of them hangs over her any more, and as he has those in the pool hauled up none stands where it was.
   const n = pieceHits(props.hard), then = props.then?.on, moves = props.paid?.thing ?? "", fall = moves.startsWith("fall-") || moves === PAST, went = asked.get(HAULS), hauled = moves === HAULS || (went !== undefined && "to" in went);
@@ -66,17 +69,16 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
       {KINDS.map((k, i) => {
         const now = trick.on[i] ?? UP;
         if ((now === LOOSE && fall) || (now === DOWN && hauled)) return null;
-        return <Label key={`${k}${now}`} kind={k} n={n} past={piecePast(props.hard)} now={now} comes={now === UP && then !== undefined && then !== UNSURE && then[i] === LOOSE} stage={stage} named={props.named === true} phone={props.phone === true} />;
+        return <Label key={`${k}${now}`} kind={k} n={n} past={piecePast(props.hard)} now={now} comes={now === UP && then !== undefined && then !== UNSURE && then[i] === LOOSE} l={l} named={props.named === true} phone={props.phone === true} />;
       })}
     </div>
   );
 }
 
-function Label(props: { readonly kind: Kind; readonly n: number; readonly past: number; readonly now: number; readonly comes: boolean; readonly stage: Rect; readonly named: boolean; readonly phone: boolean }) {
-  const { kind, n, now, comes, stage, phone: p } = props, all = `${n}, and ${props.past} of it gets past your Block`;
-  const at = PIECES[kind];
-  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over, y: overHer(stage.w / stage.h) };
-  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${all}. From then on ${doubles(kind)}.` : now === DOWN ? `${capitalize(doubles(kind))}.` : `It comes down on you as your turn ends: ${all}. From then on ${doubles(kind)}.`;
+function Label(props: { readonly kind: Kind; readonly n: number; readonly past: number; readonly now: number; readonly comes: boolean; readonly l: Pick<FightLayout, "stage" | "foes">; readonly named: boolean; readonly phone: boolean }) {
+  const { kind, n, now, comes, l, phone: p } = props, { stage } = l, is = pieceIs(kind, stage.w / stage.h, +besideHim(l));
+  const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - (STANDS_TALL / STANDS) * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
+  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you ${falls(n, props.past, kind)}` : now === DOWN ? `${capitalize(doublesAll(kind))}.` : `It comes down on you ${falls(n, props.past, kind)}`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
   const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;
