@@ -8,7 +8,7 @@ const MORE: Readonly<Record<string, string>> = {
   "c:pelican_eel": "Two of these do no more than one.",
   "c:shape_in_the_ink": "An ink that happens twice makes one copy all the same.",
   "c:trade_teeth": "A Dazzle on that strike halves what it was before the trade. The smaller number lands.",
-  "c:king_tide": "Mana stones skip that turn too. Two of these laid in one turn make them skip two turns.",
+  "c:king_tide": "Mana stones skip that turn too. If you lay two of these in one turn, two turns are skipped.",
   "r:squid_pen": "It goes by what a follower costs at that moment, so one made cheaper can join too.",
   "r:jawbone": "It goes to the biggest that eats, so never to a ghost. What a card makes a follower gulp at once stays as the card says.",
   "r:driftwood": "Once for each source, even where the ink happens twice.",

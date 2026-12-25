@@ -159,7 +159,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const often = times < 2 ? null : <Often n={times} works={keysOf(view!, (key) => listed.has(key), held?.now.uid === h.uid ? held.key : null).some((key) => doesAgain(t!, key))} />;
     const face = faceInHand(h, h.uid, then ?? view);
     // One that finds nothing to cross out says so before it is played.
-    const rule = [meant(o.terms, face.text), moreOf(THING.card(face.card)), view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
+    const more = moreOf(THING.card(face.card));
+    const rule = [`${meant(o.terms, face.text)}${more === "" ? "" : `${more}\n`}`, view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
     const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);
