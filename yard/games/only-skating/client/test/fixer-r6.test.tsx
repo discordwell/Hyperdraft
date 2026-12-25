@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
 import { afterLine, partLine, rideLine } from "../bill-words.ts";
 import { vigil } from "../skin.tsx";
-import { drawnAs, fallOf } from "../fall.tsx";
+import { drawnAs, fallOf, fallPicture } from "../fall.tsx";
 import type { Shape, Took } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, wonOf } from "../diary.ts";
@@ -288,14 +288,15 @@ describe("a boss beaten", () => {
     const boss = (enemy: string) => ({ enemy, name: "he" }), html = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
     const ways: readonly ((enemy: string) => string)[] = [
       (enemy) => html(createElement(FightWon, { coin: 0, boss: boss(enemy) })),
-      (enemy) => ((page) => html(createElement(Fragment, null, createElement(Art, { artKey: page.picture!, w: 720, h: 480 }), page.front)))(drawnAs(fallOf(boss(enemy)), "bg/city/stair")),
+      (enemy) => ((page) => html(createElement(Fragment, null, createElement(Art, { artKey: page.picture!, w: 720, h: 480 }), page.front)))(drawnAs(fallOf(boss(enemy)), "bg/city/stair", client.art)),
     ];
     for (const lies of ways) {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).toContain("<img");
       // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).not.toContain("data:image/svg");
-      const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => [...lies(k).matchAll(/src="([^"]+)"/g)].at(-1)?.[1]);
-      expect(new Set(pictures).size).toBe(1);
+      // Each way its own, where that is painted.
+      const hisWays = ["lord", "lord_deep", "lord_collection"], pictures = hisWays.map((k) => [...lies(k).matchAll(/src="([^"]+)"/g)].at(-1)?.[1]);
+      expect(pictures).toEqual(hisWays.map((k) => client.art.picture(fallPicture(client.art, k)!.key)));
     }
   });
 });

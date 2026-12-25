@@ -18,7 +18,7 @@ import { INTRO } from "../intro.ts";
 import { kerbH } from "../kerb.tsx";
 import { underCorner } from "../margins.ts";
 import type { Shape } from "../shape.tsx";
-import { drawnAs, fallOf } from "../fall.tsx";
+import { drawnAs, fallOf, fallPicture } from "../fall.tsx";
 import { overPictures } from "../over.tsx";
 import { bibleScene, slice } from "../slice.tsx";
 import { StoryPage } from "../story-page.tsx";
@@ -86,13 +86,29 @@ describe("a picture of the story", () => {
       const fall = fallOf({ enemy, name });
       expect(fall.lines.map((l) => l.text)).toEqual([`${name.charAt(0).toUpperCase()}${name.slice(1)} is down.`]);
       for (const [w, h, form] of [[844, 390, "phone"], [712, 300, "phone"], [1728, 934, "desk"], [1024, 768, "desk"]] as const) {
-        const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair"), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
+        const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair", client.art), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
         expect(high / H, at).toBeGreaterThan(0.7);
         if (page.wide !== undefined) expect(Math.abs(wide / high - page.wide), `${at}: nothing of it is cut`).toBeLessThan(0.02);
         if (form === "phone") expect(picture.to, `${at}: under the words`).toBeLessThanOrEqual(said.x);
         else expect(picture.x, `${at}: in the middle`).toBeCloseTo(box.size.w - picture.to, 0);
       }
     }
+  });
+
+  // He has a page of 16 to 9 as soon as its file is there, whatever stood in for it, and it lies as a scene does: cut at its foot and never at its head.
+  it("is a boss's own page once that is painted, for the way he fought", () => {
+    const painted = (...keys: readonly string[]) => ({ picture: (key: string) => (keys.includes(key) ? `${key}.webp` : null) });
+    const was = painted("felled/cook/cut", "felled/giant/print", "felled/lord/cut"), now = painted("felled/cook/cut", "felled/cook", "felled/giant/print", "felled/giant", "felled/lord/cut", "felled/lord_deep");
+    expect(["cook", "giant", "lord", "lord_deep"].map((k) => fallPicture(was, k)?.key)).toEqual(["felled/cook/cut", "felled/giant/print", "felled/lord/cut", "felled/lord/cut"]);
+    expect(["cook", "giant", "lord", "lord_deep"].map((k) => fallPicture(now, k)?.key)).toEqual(["felled/cook", "felled/giant", "felled/lord/cut", "felled/lord_deep"]);
+    const page = drawnAs(fallOf({ enemy: "cook", name: "Suet the Cook" }), "bg/front/trench", now);
+    expect(page.picture).toBe("felled/cook");
+    for (const [w, h, form] of [[844, 390, "phone"], [1728, 934, "desk"]] as const) {
+      const box = boxOf(w, h, form), { picture } = drawn(box, { picture: page, strips: false });
+      if (form === "desk") expect([picture.x, picture.to - picture.x]).toEqual([0, box.size.w]);
+      else expect((picture.to - picture.x) / (picture.foot - picture.y)).toBeCloseTo(16 / 9, 1);
+    }
+    expect(client.art.middle!("felled/cook")![1]).toBe(0);
   });
 
   it("of a boss's fall comes with the blow that felled him, every time, and once", () => {

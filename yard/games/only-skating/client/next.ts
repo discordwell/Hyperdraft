@@ -10,6 +10,7 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
+import { fallPicture } from "./fall.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import { printOf } from "./paper-map.tsx";
@@ -40,6 +41,9 @@ const dealtAt = (o: SkateObs | null, act: number): string | undefined => (o?.run
 /** Whether a scene's picture may be this run's, who was dealt `boss` for its act: another boss's never is. */
 const mayPlay = (name: string, boss: string | undefined): boolean => boss === undefined || (ASKS.get(name) ?? []).every((c) => c.cond !== "boss" || (c.case === boss) === c.is);
 
+/** The page of the fall of whoever ends the act. */
+const fallAt = (boss: string | undefined): Picture => { const who = boss === undefined ? null : bossFoe(boss), fell = who === null ? null : fallPicture(art, who); return fell === null ? null : art.picture(fell.key); };
+
 /** The pictures of an act's story, in the order it is played, and its plate. */
 function storyOf(act: number, boss: string | undefined): readonly Picture[] {
   const played = (scenes: readonly string[]): readonly Picture[] =>
@@ -47,7 +51,9 @@ function storyOf(act: number, boss: string | undefined): readonly Picture[] {
   return [
     ...played(SCENES.slice(0, 2)),
     art.picture(ART.plate(act)),
-    ...played(SCENES.slice(2)),
+    ...played(SCENES.slice(2, -1)),
+    fallAt(boss),
+    ...played(SCENES.slice(-1)),
     ...FINAL_NAMES.filter((n) => n.startsWith(`scene.a${act}-`) && mayPlay(n, boss)).map(final),
   ];
 }
