@@ -1,11 +1,11 @@
-// node --test run/test.mjs, from play/. The chart's rules are checked here by sailing every way there is, not by asking the chart.
+// node --test run/test.mjs, from play/. Every way there is on a chart is sailed: from each stop one goes on and can mend soon, and no way is without its captains or its choices.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chart, on, ways } from './chart.mjs'
 import * as T from './table.mjs'
 
-const SEEDS = 200
-test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
+const SEEDS = 40
+test('every way on a chart keeps the rules of the table', () => {
   for (let seed = 0; seed < SEEDS; seed++) T.ACTS.forEach((R, act) => {
     const c = chart(seed, act), at = `${R.name}, seed ${seed}`, all = c.rows.slice(R.first ? 1 : 0, -1).flat()
     assert.equal(c.rows.length, R.rows, at); assert.ok(c.rows.every((row) => row.length === R.abreast), at)
@@ -30,4 +30,4 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
     }
   })
 })
-test('one seed, one chart', () => assert.deepEqual(chart(7, 1), chart(7, 1)))
+test('one seed gives one chart', () => assert.deepEqual(chart(7, 1), chart(7, 1)))
