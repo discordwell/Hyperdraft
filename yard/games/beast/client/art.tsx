@@ -1069,7 +1069,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_marquee: "long_legs",
   beast_a3_cash: "scanner",
   beast_a3_raining: "storm_drains",
-  beast_a3_out_173: "lamp_post",
+  // Not under the lamp post (2026-12-25): SCP-173 stands before the post and its hood, and the man who sits up there looked hanged.
+  beast_a3_out_173: "floodlights",
   beast_a3_out_914: "last_van",
   beast_a3_out_049: "kennels",
   beast_a3_out_079: "levers",

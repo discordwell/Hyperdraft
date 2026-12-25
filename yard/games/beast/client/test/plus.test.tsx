@@ -78,13 +78,12 @@ describe("the + of a card made better", () => {
       const [none, some] = [without(html), wrongly(html)];
       if (none + some > 0) wrong.push(`${what}: ${none} without, ${some} with one they have not`);
     };
-    let drawers = false;
     for (const f of script().frames) {
       if (f.save === null) continue;
       const store = framed(f, size);
       look(f.id, drawn(store, size, (box) => createElement(Page, { box })));
-      if (drawers || f.id !== "fight") continue;
-      drawers = true;
+      // The drawers of a fight, and of the next one where the better card was dealt to the hand and none is left to draw.
+      if (!f.id.startsWith("fight") || (seen.get(DRAWER.draw) ?? 0) > 0) continue;
       for (const name of [DRAWER.deck, DRAWER.draw, DRAWER.discard])
         look(name, drawn(store, size, (box) => createElement(client.views.drawers[name]!, { box, model: store.getSnapshot().model, send: sendOf(store as unknown as Store<GameShape>) } as never)));
     }

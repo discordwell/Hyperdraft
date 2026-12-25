@@ -1281,7 +1281,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "blind-breath",
       q: "Why does SCP-939 bite me when I play nothing Loud?",
-      a: "It hears you breathe. After two turns running without a Loud card it bites you once, after three twice, and once more for each quiet turn after that. One Loud card covers it, and it has to start listening again.",
+      a: "It hears you breathe. After three turns running without a Loud card it bites you once, after four twice, and once more for each quiet turn after that. On Hard it starts after two. One Loud card covers it, and it has to start listening again.",
       also: ["Why did 939 bite me after a quiet turn?", "How long can I stay quiet before SCP-939 finds me?", "How many turns do I have in front of SCP-939?"],
     },
     {

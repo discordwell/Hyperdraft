@@ -4,8 +4,8 @@ import { inFight } from "./game.ts";
 import type { Hold, RunState } from "./game.ts";
 import { happened } from "./happened.ts";
 import { groupName } from "./screen.ts";
-import { hashOf, replayed } from "./store.ts";
-import type { Line, Meta } from "./store.ts";
+import { hashOf, replayed, standing, UNDO, undoable } from "./store.ts";
+import type { Line, Loaded, Meta } from "./store.ts";
 import { offersOn, read, whyNot } from "./words.ts";
 
 export type Played = {
@@ -27,18 +27,25 @@ function pageIs(s: RunState): string {
   return `${s.place.at} ${s.place.group ?? s.place.id ?? s.at}`;
 }
 
-export function play(h: Hold, from: RunState, commands: readonly string[], first: number): Played {
-  const lines: Line[] = [];
-  let state = from;
+export function play(h: Hold, from: Loaded, commands: readonly string[]): Played {
+  const lines: Line[] = [], next = (): number => from.lines.length + lines.length + 1;
+  let state = from.state;
   for (let i = 0; i < commands.length; ) {
-    const offers = offersOn(h, state), one = commands[i]!, next = commands[i + 1];
+    if (commands[i]!.toLowerCase() === UNDO) {
+      const all = [...from.lines, ...lines], last = undoable(all), command = commands[i++]!;
+      if (last === null) return { lines, state, stop: { refused: true, command, why: all.length === 0 ? "nothing has been done yet" : "what was done last showed something that was hidden, or ended a turn, a fight or the run" }, left: commands.slice(i) };
+      state = replayed(h, from.meta, standing(all).slice(0, -1));
+      lines.push({ line: next(), key: UNDO, words: `Undo "${last.words}"`, happened: [], after: hashOf(state) });
+      continue;
+    }
+    const offers = offersOn(h, state), one = commands[i]!, second = commands[i + 1];
     // Some choices of a signal have a semicolon in them.
-    const both = next === undefined ? null : read(offers, `${one}; ${next}`, false), r = both?.ok === true ? both : read(offers, one, i === 0), command = both?.ok === true ? `${one}; ${next}` : one;
+    const both = second === undefined ? null : read(offers, `${one}; ${second}`, false), r = both?.ok === true ? both : read(offers, one, i === 0), command = both?.ok === true ? `${one}; ${second}` : one;
     const done = i + (both?.ok === true ? 2 : 1), stepped = r.ok ? h.run.step(state, r.offer.key) : null;
     if (!r.ok || stepped === null || !stepped.ok) return { lines, state, stop: { refused: true, command, why: r.ok ? (stepped as { readonly why: string }).why : whyNot(h, state, command, r.why) }, left: commands.slice(done) };
     const { key, words } = r.offer, was = state;
     state = stepped.state;
-    lines.push({ line: first + lines.length, key, words, happened: happened(h, was, state, stepped.events, key), after: hashOf(state) });
+    lines.push({ line: next(), key, words, happened: happened(h, was, state, stepped.events, key), after: hashOf(state), ...(stepped.reveals || h.run.ended(state) !== null ? { stays: true } : {}) });
     i = done;
     if (i >= commands.length) break;
     const own = OWN.has(state.asks[0]?.ask ?? "") && !stepped.reveals;

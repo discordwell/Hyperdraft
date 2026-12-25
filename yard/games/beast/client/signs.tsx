@@ -788,10 +788,12 @@ function Rams(props: { readonly n: number; readonly block: number; readonly who:
   const tip = { title: `${who} rams you for ${n}`, line: block > 0 ? `A door shuts without it. Your Block takes ${Math.min(block, n)}, and ${left} reaches you.` : "A door shuts without it, so it hits you at once. Block stops it." };
   return <Lands tip={tip} attrs={{ "data-rams": String(n), "data-rams-left": String(left) }} left={left} faint={props.faint} him={props.him} u={props.u} />;
 }
+/** Why SCP-173 hits him for this card: said without a count, which is one more while he carries The Eye Pods. */
+const NO_MORE = "It lets no more cards pass that aren't aimed at it.";
 /** SCP-1471's blow, with the card held its last step (mechanics/cage/foes/scp_1471.ts), and SCP-173's, with it the third that isn't aimed at it (scp_173.ts). */
 function Strikes(props: { readonly blow: Blow; readonly who: string; readonly him: Rect; readonly u: number }) {
   const { n, left } = props.blow;
-  const tip = { title: `${props.who} hits you for ${n}`, line: `${props.blow.kind === "snaps" ? "It lets no more cards pass that aren't aimed at it." : "This card is its last step."}${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
+  const tip = { title: `${props.who} hits you for ${n}`, line: `${props.blow.kind === "snaps" ? NO_MORE : "This card is its last step."}${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
   return <Lands tip={tip} attrs={{ "data-strikes": String(n), "data-strikes-left": String(left) }} left={left} faint him={props.him} u={props.u} />;
 }
 
@@ -1270,7 +1272,7 @@ const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
 /** What the slip under a card says when pointed at: what the card costs him if it is left in his hand, or, `brings`, as he plays it. */
 function slipWords(n: number, who: string, brings: Blow["kind"] | undefined): TipWords {
-  if (brings === "snaps") return { title: `SCP-173 hits you for ${n} as you play this`, line: `It's the third card in a row that isn't aimed at it.${n > 0 ? "" : " Your Block takes all of the hit."}` };
+  if (brings === "snaps") return { title: `SCP-173 hits you for ${n} as you play this`, line: `${NO_MORE}${n > 0 ? "" : " Your Block takes all of the hit."}` };
   if (brings !== undefined) return { title: `It hits you for ${n} as you play this`, line: n > 0 ? "This card brings it the last step, and then it is right behind you." : "This card brings it right behind you, and your Block takes all of the hit." };
   return n > 0 ? { title: `Left in your hand: ${n}`, line: `${who} hits you for ${n} if this card is still here as your turn ends.` } : { title: "Left in your hand: 0", line: `With ${who} in the cage, this card costs you nothing.` };
 }
