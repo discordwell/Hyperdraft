@@ -5,6 +5,7 @@ import { PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import { KINDS } from "../content/foes.ts";
 import type { State } from "../fight/types.ts";
 import { Fight, keys } from "../fight/engine.ts";
+import { broughtUpFight } from "../fight/older.ts";
 import { board, type Board, end, events, K, press } from "./board.ts";
 
 const on = (o: Omit<Board, "hand">, hard: boolean): State => board({ hand: Array.from({ length: 5 }, () => "palm:9"), deck: Array.from({ length: 20 }, () => "palm"), hits: 1.56, hulls: 1.3, blood: 500, hard, ...o });
@@ -65,13 +66,21 @@ it("a shutter pulls harder with each turn that a hand holds it, and as at first 
 });
 
 // What is marked is what happens (asked for so, 2026-12-25).
-it("whom Absolute marks it shuts in and nobody else: they do nothing for as many turns as it says, stay on it, and are free after that", () => {
-  const absolute = "everythingInItsPlace", marked = (s: State): string[] => ship(s, absolute).acts.flatMap((a) => (a.t === "shutsIn" && a.id !== undefined ? [a.id] : [])).sort();
-  const works = (s: State, id: string): boolean => keys(K, s).some((key) => key.split(":")[1] === id), lasts = KINDS[absolute]!.hard!.n!["turns"] as number;
+it("whom Absolute marks lets go and nobody else, and for as many turns as it says one new hand fewer comes for each", () => {
+  const absolute = "everythingInItsPlace", lasts = KINDS[absolute]!.hard!.n!["turns"] as number, marked = (s: State): string[] => ship(s, absolute).acts.flatMap((a) => (a.t === "loosens" && a.id !== undefined ? [a.id] : [])).sort();
   const met = on({ foes: [absolute, "station"], on: { a0: "f1", a1: "f1", a2: "f1" } }, true), grips = [50, 60, 40, 70, 30], s = press({ ...met, arms: met.arms.map((a, i) => ({ ...a, grip: grips[i]! })) }, "grab:a4:f1");
   expect(marked(s)).toEqual(["a0", "a1"]);
-  let now = press(s, "grab:a3:f1"); const shut = marked(now); expect(shut).toEqual(["a1", "a3"]);
-  now = end(now); expect(["a0", "a2", "a4"].every((id) => works(now, id))).toBe(true);
-  for (let i = 0; i < lasts; i++) { expect(shut.filter((id) => works(now, id) || !now.arms.some((a) => a.id === id && a.on === "f1"))).toEqual([]); now = end({ ...now, blood: 500 }); }
-  expect(shut.every((id) => works(now, id))).toBe(true);
+  let now = press(s, "grab:a3:f1"); expect(marked(now)).toEqual(["a1", "a3"]);
+  now = end(now); expect(now.arms.filter((a) => a.on === "f1").map((a) => a.id).sort()).toEqual(["a0", "a2", "a4"]);
+  const fewer: number[] = []; for (let i = 0; i <= lasts; i++) { fewer.push(now.places.length - now.arms.length); now = end({ ...now, blood: 500, arms: now.arms.map((a) => ({ ...a, on: null })) }); }
+  expect(fewer).toEqual([...Array.from({ length: lasts }, () => 2), 0]);
+});
+
+// Until 2026-12-25 it shut them in, and a fight can have been saved then.
+it("a fight saved while Absolute had two hands shut in goes on: both are free, and those it had marked let go", () => {
+  const met = on({ foes: ["everythingInItsPlace", "station"], on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1" } }, true), marks = ["a2", "a3"];
+  const saved: State = { ...met, arms: met.arms.map((a, i) => (i < 2 ? { ...a, stuck: "f1", out: 2 } : a)), foes: met.foes.map((f) => (f.id === "f1" ? { ...f, acts: [...f.acts.filter((a) => a.t !== "loosens"), ...marks.map((id) => ({ t: "shutsIn", id, always: true as const }))] } : f)) };
+  const s = broughtUpFight(KINDS, saved), free = (id: string): boolean => keys(K, s).some((key) => key.split(":")[1] === id);
+  expect(["a0", "a1"].every(free)).toBe(true);
+  expect(end(s).arms.filter((a) => a.on === "f1").map((a) => a.id)).toEqual(["a0", "a1"]);
 });

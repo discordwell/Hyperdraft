@@ -134,33 +134,31 @@ const SHUTTERS = {
       if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
     }
   },
-} satisfies FoeHooks<{ half: number; lit: number; both: number; most: number; shuts: number; turns: number }>;
+} satisfies FoeHooks<{ half: number; lit: number; both: number; most: number; loosens: number; turns: number }>;
+/** The turns in which a hand on it let go, each as often as hands did. */
+const loosened = (f: SeenFoe): readonly number[] => String(f.memo["loosened"] ?? "").split(",").filter(Boolean).map(Number);
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, shuts: 0, turns: 0 },
+  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, loosens: 0, turns: 0 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
   // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
   hard: {
     pieces: 5,
-    n: { shuts: 2, turns: 2 },
-    // These words (asked for so, 2026-12-24); what it shuts in, 2026-12-25.
-    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
-    plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n), ...Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true }))],
+    n: { loosens: 2, turns: 2 },
+    // These words (asked for so, 2026-12-24); which hands let go, and that fewer new ones come, 2026-12-25.
+    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, the {loosens:word} strongest hands on it let go, and for {turns:word} turns one new hand fewer comes for each. Nothing shoves it.",
+    plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n), ...Array.from({ length: n.loosens }, (): Act => ({ t: "loosens", always: true }))],
     // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
-    does: { shutsIn: { text: "Shuts in one of the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },
+    does: { loosens: { text: "One of the strongest hands on it lets go.", run: (c, f, _n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id) { c.letGo(a, "made"); c.memo(f, "loosened", [...loosened(f), c.s.turn].join()); } } } },
     on: {
       ...SHUTTERS,
-      // What is marked is what is shut in.
+      // What is marked is what lets go.
       look: (c, f, n) => {
         SHUTTERS.look(c, f, n);
-        // One that was made to let go is no longer in it.
-        for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
-        const best = c.holders(f.id).filter((a) => a.stuck === null && a.out <= 0).sort((a, b) => b.grip - a.grip);
-        names(c, f, "shutsIn", best, true);
+        names(c, f, "loosens", [...c.holders(f.id)].sort((a, b) => b.grip - a.grip), true);
       },
-      // Whoever is free again next turn holds it still.
-      night: (c, f) => { for (const a of c.s.arms) if (a.stuck === f.id && a.out <= 1) c.stick(a, null); },
+      room: (c, f, n, r) => r - loosened(f).filter((turn) => c.s.turn - turn <= n.turns).length,
     },
   },
   plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n)],

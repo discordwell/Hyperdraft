@@ -63,10 +63,6 @@ const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+/);
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
-/** The ship that hangs on this hand, as a Limpet does; one that has shut the hand in is held by it (asked for so, 2026-12-25). */
-export const clings = (a: Hand): string | null => (a.stuck != null && a.stuck !== a.on ? a.stuck : null);
-/** A hand that the ship it holds has shut in. */
-export const isShutIn = (a: Hand): boolean => a.stuck != null && a.stuck === a.on;
 /** For how long a hand is no use. */
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");
 /** A ship no hand can grab now. Hits and throws may get there all the same, and only where they do not is it "out of reach". `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
