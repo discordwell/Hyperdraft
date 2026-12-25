@@ -11,7 +11,7 @@ from pathlib import Path
 
 from src.table import store
 from src.table.match import Match
-from tests.table.test_match import GAMES, begin, walk
+from tests.table.matches import GAMES, begin, walk
 
 what, folder = sys.argv[1], Path(sys.argv[2])
 bad = 0
