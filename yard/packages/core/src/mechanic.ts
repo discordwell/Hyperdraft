@@ -948,6 +948,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /** Its events that only mark for the page where something begins or ends, and do nothing: an example's list of events passes them over. */
+  readonly marks?: ReadonlySet<string>;
   /**
    * After a hit on the player its `beforeBlock` met has landed (its `hit`, `block` and `hp` events said), before the
    * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:

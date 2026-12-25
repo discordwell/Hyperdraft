@@ -163,6 +163,8 @@ describe("the Devil's hat on the page", () => {
   });
 
   // Regression (the same look): on a phone his badge lay on the right end of his plate, over what the turn leaves him.
+  /** What a badge covers of the plate it stands on: the plate's own edge, and none of its numbers. */
+  const EDGE = 4;
   it("his badge is clear of what stands at the right of his plate, on a phone, on every carriage he may take", () => {
     const under = new Set<number>();
     // Health for as many turns as there are carriages.
@@ -174,11 +176,11 @@ describe("the Devil's hat on the page", () => {
         const at = boxFor(size, "phone", true);
         if (!at.ok) throw new Error("no box");
         const { plate, intent } = phoneTrainLayout(at.box, layoutInputOf(storeOn(stands).getSnapshot().model)!, aspectOf).foes[0]!;
-        const style = /data-foe-badge="twice"[^>]*? style="([^"]*)"/.exec(markupOf(stands, at))![1]!;
+        const [, style, drawn] = /data-foe-badge="twice[^"]*"[^>]*? style="([^"]*)"[^>]*><span style="width:([\d.]+)px/.exec(markupOf(stands, at)) as unknown as readonly [string, string, string];
         const [x, y, w, h] = ["left", "top", "width", "height"].map((k) => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style)![1])) as [number, number, number, number];
         // Drawn at the foot of its press over an intent, in the middle of it on the plate's edge.
         const [top, foot] = style.includes("place-items:end") ? [y + h - SIGHT, y + h] : [y + h / 2 - SIGHT / 2, y + h / 2 + SIGHT / 2];
-        const onNumber = x + w / 2 + SIGHT / 2 > plate.x + plate.w / 2 && top < plate.y + PLATE_ROW && foot > plate.y;
+        const onNumber = x + w / 2 + Number(drawn) / 2 > plate.x + plate.w / 2 && top < plate.y + PLATE_ROW && foot > plate.y + EDGE;
         expect(onNumber, `on ${on}, ${size.w} by ${size.h}`).toBe(false);
         if (intent.y > plate.y + plate.h) under.add(on);
       }

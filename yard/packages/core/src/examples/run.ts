@@ -232,9 +232,10 @@ function failsMechCheck(game: Game, check: MechCheck, state: GameState, labels: 
       if (moduleOf(check.id) === undefined) return `the game has no module ${check.id}`;
       return differs(`carried ${check.id}.${check.at} ${canonical(jsonAt(state.run.mech?.[check.id] ?? null, check.at))}`, `carried ${check.id}.${check.at} ${canonical(check.is)}`);
     case "events": {
-      if (moduleOf(check.id) === undefined) return `the game has no module ${check.id}`;
+      const m = moduleOf(check.id);
+      if (m === undefined) return `the game has no module ${check.id}`;
       if (last === null) return "events needs an action before it";
-      const found = mechEventsBy(last, check.id).map((e) => writtenEvent(e, name));
+      const found = mechEventsBy(last, check.id).filter((e) => m.marks?.has(e.ev) !== true).map((e) => writtenEvent(e, name));
       return differs(`events ${check.id} [${found.join(", ")}]`, `events ${check.id} [${check.are.join(", ")}]`);
     }
     case "can": {

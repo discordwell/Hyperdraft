@@ -363,10 +363,12 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   return [paceBeat(b, within, at), ...(cars[0] === b && fires ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shotsNext(b, 0, at), ...(cars[0] === b && fires ? [heard("train.chuff")] : []), ...works, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
 }
 
+/** What is seen for its whole time wherever it is told: a carriage burning up, the Devil pulling the moon's cord, one who climbs back up. */
+const WHOLE: ReadonlySet<string> = new Set(["burnUp", "lampOut", "comesBack"]);
 /** How soon what follows an event of a carriage's turn begins: the next of a handful, the next carriage, the player. Null where it takes its full time. */
 function lapsCar(told: readonly Beat[]): number | null {
   const hits = told.filter((b) => b.beat === "hit");
-  if (told.some((b) => b.beat === "defeat" || (b.beat === "scenery" && b.cue === "burnUp")) || hits.some((b) => sizeTold(b) === 3)) return null;
+  if (told.some((b) => b.beat === "defeat" || (b.beat === "scenery" && WHOLE.has(b.cue))) || hits.some((b) => sizeTold(b) === 3)) return null;
   if (told.some((b) => b.beat === "scenery" && b.cue.startsWith("shot:"))) return LAPS_MS.handful;
   return hits.some((b) => sizeTold(b) === 2) ? LAPS_MS.heavy : LAPS_MS.carriage;
 }

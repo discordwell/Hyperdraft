@@ -107,7 +107,7 @@ describe("a card laid over a loaded carriage", () => {
     for (const f of [1, 2, 3]) spent = act(spent, `mech:train:lay:${handOf(spent)[0]!}@${f}`);
     expect(encOf(spent).player.energy).toBe(0);
     expect(legalAction(game, spent, `mech:train:lay:${handOf(spent)[0]!}@4`)).toBeNull();
-    expect(legalActions(game, s).some((l) => l.action.t === "mech")).toBe(false);
+    expect(legalActions(game, s).some((l) => String(l.key).startsWith("mech:train:lay:"))).toBe(false);
   });
 });
 

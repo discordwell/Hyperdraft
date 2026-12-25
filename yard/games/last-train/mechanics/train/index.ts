@@ -27,7 +27,7 @@
 import type { CardFace, CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, defOf, enemyByUid, enemyDef, gainPlace, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
-import { TRAIN, at } from "../types.ts";
+import { at, MARKS, TRAIN } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
@@ -264,6 +264,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;
     return hitWords(flag, at === undefined || s === undefined ? undefined : foesCar(ctxOf(at.es, s), "mine", at.enemy));
   },
+  marks: MARKS,
   beforeBlock: (es, s, hit) => carHit(ctxOf(es, s), { amount: hit.amount, flags: hit.flags, source: hit.source.src === "enemy" ? hit.source.enemy : null }, es.enc.player.block),
   afterHit: (es, s, hit) => hitLanded(ctxOf(es, s), hit.source.src === "enemy" ? hit.source.enemy : null),
   afterFoeHit: (es, s, hit) => {

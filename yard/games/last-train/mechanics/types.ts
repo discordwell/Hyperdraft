@@ -633,6 +633,8 @@ export type RoadRun = {
 
 // ---- what the train tells ------------------------------------------------------------------------------------------
 
+/** The page's marks of where an answer begins and ends (train/hear.ts), which do nothing: a forecast and an example's list of events pass them over. */
+export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
 /**
  * The train's public events (port `emit`), each with n and what it is about; `words.ts` `TRAIN_TELLS` says each, and the
  * page and the forecast read them. Those of `first`, beside the ones run.ts, whistle.ts and foes.ts list:

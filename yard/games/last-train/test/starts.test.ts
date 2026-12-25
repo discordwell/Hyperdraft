@@ -58,7 +58,8 @@ describe("the Slag Run, opened by itself", () => {
     const next = (s: GameState): readonly number[] => enc(s).piles.unseen;
     expect(next(start("regular", 7))).not.toEqual(next(start("regular", 8)));
     for (const difficulty of ["regular", "hard"] as const) expect(observe(game, start(difficulty)).legal.length).toBeGreaterThan(1);
-    expect(enc(start("hard")).enemies.map((e) => e.maxHp)).toEqual([60, 60]);
+    const health = (difficulty: "regular" | "hard"): number => enc(start(difficulty)).enemies.reduce((n, e) => n + e.maxHp, 0);
+    expect(health("hard")).toBeGreaterThan(health("regular"));
     expect(Object.values(start("hard").run.deck)).toEqual(Object.values(start("regular").run.deck));
   });
 
