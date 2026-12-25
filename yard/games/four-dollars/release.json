@@ -1,14 +1,14 @@
 {
- "commit": "2f919a2387c40d0fe92149df774aea5176bf89a7",
+ "commit": "878e67f463590097bb5f4dd1beb53c55b925c83a",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T11:44:19Z",
+ "moved": "2026-12-25T12:45:23Z",
  "news": {
-  "said": "Nobody stays for the bishop",
-  "at": "2026-12-25T11:44:19Z"
+  "said": "The signs keep up with the turn",
+  "at": "2026-12-25T12:45:23Z"
  }
 }
