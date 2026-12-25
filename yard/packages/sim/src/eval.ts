@@ -1051,10 +1051,10 @@ const hounded = (es: EncSim): boolean => {
   const joins = es.game.content.acts.find((a) => a.act === es.run.act)?.joins;
   return joins !== undefined && es.run.flags.includes(joins.flag);
 };
-/** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
+/** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). A way whose gold is counted pays, though the count stands at nothing now. */
 function paysNothing(es: EncSim): boolean {
   if (es.enc.job !== undefined) return false;
-  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.counts !== undefined || w.each !== undefined;
   const way = wayPaid(es);
   return way !== null && !pays(way) && waysHere(es)!.some(pays);
 }

@@ -264,7 +264,10 @@ export class Session {
    * day turned: the run as its office shows it, with no lead to follow, no day off to take and nobody waiting.
    */
   morning(): Observation {
-    const o = observe(this.game, { ...this.state, screen: { screen: "board" } });
+    // Nor are the cards his own that the case has lent him. Regression (2026-12-25): on Captain Royce's day the deck on his
+    // desk had the pen's "Sign It" in it, a card he had never seen.
+    const deck = Object.fromEntries(Object.entries(this.state.run.deck).filter(([, c]) => c.lifetime === "run"));
+    const o = observe(this.game, { ...this.state, run: { ...this.state.run, deck }, screen: { screen: "board" } });
     if (o.screen.view !== "board") return o;
     const { caller: _nobody, door: _noSeller, ...board } = o.screen;
     return { ...o, legal: [], screen: { ...board, leads: [], mustFollow: null, offDutyUsable: 0, offDutyNot: `“${this.caseTitle() ?? ""}” is today` } };

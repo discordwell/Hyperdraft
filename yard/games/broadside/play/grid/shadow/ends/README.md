@@ -29,7 +29,7 @@ The strongest test player, with the same ships against each end of an act (17 in
 
 In act 1 both new ones are kind to torpedoes and only The Carrier is not. The next one there should ask something of them.
 
-**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most. First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
+**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most. (On Hard his front goes two spaces a turn and has Grapples, since 25 December 2026: `RULE.front` in `halves.mjs` and `hard` in `../captains.mjs`.) First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
 
 ## Which place does what
 

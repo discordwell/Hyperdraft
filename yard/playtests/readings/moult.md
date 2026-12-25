@@ -1,9 +1,10 @@
-# Moult: first runs on Hard and on Regular (fa0e5946f), read by 07:57 UTC on 25 December 2026
+# Moult: first runs on Hard and on Regular (live, 06ad2e758; the rules are those of 821680496), read by 10:57 UTC on 25 December 2026
 
-- **Regular is nearly as shut as Hard for a first run.** Somebody who knows such games and has never seen this one won 3 of 40 on Regular, where about 30 of 100 is the aim, and none of 40 on Hard.
-- **Most of these runs end in Act 2:** 20 of 40 on Regular, 31 of 40 on Hard. Act 1 ended three and four.
-- **The plain rooms of Act 2 are the wall.** One takes 16 blood on Regular and 18 on Hard, where one of Act 1 takes 3 and 5. Long-legs and Blackbeetle ended six of the 12 that met them on Hard.
-- **Loy ends the rest on Regular:** nine of the 12 runs that reached him.
-- **For good players, on Hard:** the strongest won 19 of 96 and the one that chooses as people do 4 of 96, by its lead's count. Loy holds both.
-- **What to change first:** on Regular fewer sure hits for Loy, and kinder plain rooms in Act 2 on both levels.
-- How: forty whole runs on each level from the same starts. He sees only what a player sees, looks one turn ahead and slips now and then.
+- **Regular is nearly where it should be.** Somebody who knows such games and has never seen this one won 25 of 98 runs its lead played and 2 of 20 of ours. The aim is about 30 of 100, and 25 to 45 will do.
+- **Hard is a little too hard for a first run:** 1 of 98 by its lead's count and none of our 20, where about 4 of 100 is the aim. Nobody lost our twenty in Act 1.
+- **No single room on Hard stands in the way any more.** Our twenty ended in sixteen different fights, none of them more than twice. The three Gentlemen of the Seam ended one of the nine runs that met them, six before they were softened.
+- **What wears a first run down on Hard is Act 2 as a whole:** an ordinary fight takes 15 blood there, 4 in Act 1, and its boss 30. Eleven of our twenty ended in it. The other nine came to Act 3 with 56 blood of 65.
+- **On Regular Loy is still the hardest door,** and ended 18 of the 43 runs that met Loy in its lead's count, 24 of 42 before. As the squire Loy takes 34 blood in five turns, in four shells 64 in nine.
+- **For good players, on Hard,** by its lead's counts: the strongest won 34 of 96 on 4ecf50aa0, by habit 9 of 96. So Hard is a little kind to the strongest.
+- **What to change first:** nothing until the owner has played it. After that, on Hard, what an ordinary fight of Act 2 takes.
+- How: whole runs, a new start each. Twenty can be some twenty in a hundred off either way, ninety-eight some ten. The player sees only what a player sees, looks one turn ahead and slips now and then.

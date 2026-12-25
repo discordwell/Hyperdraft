@@ -1,0 +1,89 @@
+// The presents he carries, in the open sack beside him: white parcels with one big red push button on the lid. The first press takes one up and
+// says what it does, the second, on its button, opens it; Escape or a press elsewhere puts it back. One stands behind the others that cannot be
+// taken up: it has a name on it.
+
+import { useEffect, useRef, useState } from "react";
+import type { ActionKey, Point } from "../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { HAND, LIMIT } from "../content/limit.ts";
+import { say } from "./audio.ts";
+import { LimitStrip } from "./light.tsx";
+
+const c = (name: string): string => `var(--game-${name})`;
+
+/** A parcel, 100 by 84: its lid, its front and its side in shade, green string, light in its seams, and the button. `named`: with a tag in place of the button; `tagged`: with both, in the last house, and there it is `pressed`. */
+export function Parcel({ w, named = false, bare = false, tagged = false, pressed = false }: { readonly w: number; readonly named?: boolean; readonly bare?: boolean; readonly tagged?: boolean; readonly pressed?: boolean }) {
+  return (
+    <svg width={w} height={w * 0.84} viewBox="0 0 100 84" aria-hidden="true" style={{ display: "block", overflow: "visible" }} strokeLinejoin="round">
+      <path d="M5 33L64 40V81L5 72Z" fill={c("snow")} /><path d="M64 40L95 27V65L64 81Z" fill={c("shade")} /><path d="M5 33L38 21L95 27L64 40Z" fill={c("snow")} />
+      <path d="M33 36.500V77M33 36.500L65 24M80 33V73" fill="none" stroke={c("fir")} strokeWidth="5" />
+      <path d="M5 33L64 40L95 27M64 40V81" fill="none" stroke={c("ink")} strokeWidth="6.500" /><path d="M8 33.500L64 40L92 28.300" fill="none" stroke={c("light")} strokeWidth="2.600" />
+      <path d="M5 33L38 21L95 27V65L64 81L5 72Z" fill="none" stroke={c("ink")} strokeWidth="3.600" />
+      {!bare && !named && <g stroke={c("ink")} strokeWidth="3"><path d="M33 30v-4a17 7.500 0 0 1 34 0v4a17 7.500 0 0 1-34 0Z" fill={c("grey")} /><path d={`M37 25v${pressed ? -2 : -8}a13 6.500 0 0 1 26 0v${pressed ? 2 : 8}a13 6.500 0 0 1-26 0Z`} fill={c("red-dark")} /><ellipse cx="50" cy={pressed ? 23 : 17} rx="13" ry="6.500" fill={c("red")} /></g>}
+      {(named || tagged) && <g stroke={c("ink")} strokeWidth="2.600"><path d={tagged ? "M68 25C70 16 73 11 78 9" : "M50 28C58 12 68 8 78 9"} fill="none" /><path d="M74 0L108 4L105 22L71 18L67 8Z" fill={c("snow")} /><path d="M78 8L100 10.500M77 13.500L94 15.500" strokeWidth="2.200" /></g>}
+    </svg>
+  );
+}
+
+/** Where the parcels stand in the sack, the nearest last: at the foot of each, from the sack's left, and up from its mouth. */
+const STAND = [[70, 40], [18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
+
+/** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
+export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; readonly w: number; readonly onTake: () => void }) {
+  const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length - 1), can = props.open !== null;
+  const tip = useTip({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your limit is whole at once, and you get a new hand. Then there is one less to give away." }, { page: "t:present" });
+  const name = useTip({ title: "Not this one", line: "It has a name on it." }, { page: "t:present" });
+  return (
+    <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
+      <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
+      <span {...name} data-control="named-present" role="img" aria-label="Not this one. It has a name on it." style={{ position: "absolute", left: 78 * u, top: 2 * u, cursor: "help" }}><Parcel w={72 * u} named /></span>
+      <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 0, padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
+        {Array.from({ length: Math.max(0, shown) }, (_, i) => STAND[i + 1]!).map(([x, y], i, all) => (
+          <span key={i} data-parcel={i === all.length - 1 ? "next" : ""} className="santa-parcel" style={{ position: "absolute", left: (x - 4) * u, top: (40 - y - 14) * u }}><Parcel w={76 * u} /></span>
+        ))}
+        <svg width={w} height={146 * u} viewBox="0 30 200 146" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} strokeLinejoin="round">
+          <path d="M12 90C30 104 62 98 84 106C112 114 148 98 188 90C198 122 194 156 180 170C130 178 62 177 20 170C4 152 4 118 12 90Z" fill={c("grey")} stroke={c("ink")} strokeWidth="5" />
+          <path d="M188 90C198 122 194 156 180 170C150 175 120 176 92 175.500C140 160 158 130 158 97C170 95 180 92 188 90Z" fill="#4d5870" />
+          <path d="M30 104C34 122 32 138 26 152M60 104C62 114 61 122 58 130M150 104C150 116 154 126 160 134" fill="none" stroke={c("ink")} strokeWidth="3.500" strokeLinecap="round" />
+        </svg>
+        <span className="display" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 80 * u, fontSize: 52 * u, lineHeight: 1, color: c("snow"), textAlign: "center", WebkitTextStroke: `${8 * u}px ${c("ink")}`, paintOrder: "stroke" }}>{n}</span>
+      </button>
+    </div>
+  );
+}
+
+/** A present taken up: large, with its button to press, and what that does beside it. */
+export function TakenUp(props: { readonly open: ActionKey; readonly n: number; readonly at: Point & { readonly w: number }; readonly phone: boolean; readonly onOpen: () => void; readonly onBack: () => void }) {
+  const me = useRef<HTMLDivElement>(null), back = useRef(props.onBack), { w } = props.at;
+  back.current = props.onBack;
+  const away = (): void => { say({ sound: "parcel.back" }); back.current(); };
+  useEscape(away);
+  useEffect(() => {
+    const off = (e: PointerEvent) => { if (!(e.target instanceof Node && me.current?.contains(e.target))) away(); };
+    addEventListener("pointerdown", off, true);
+    return () => removeEventListener("pointerdown", off, true);
+  }, []);
+  const line = { display: "flex", alignItems: "center", gap: 10, minHeight: props.phone ? 26 : 34 } as const;
+  return (
+    <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
+      <div className="santa-up" style={{ position: "relative", flex: "none", filter: "drop-shadow(5px 6px 0 var(--ink))" }}>
+        <Parcel w={w} bare />
+        <ActionButton actionKey={props.open} control="open-present" onPressed={props.onOpen} style={{ position: "absolute", left: w * 0.29, top: -w * 0.03, width: w * 0.44, height: w * 0.25, minHeight: 0, padding: 0, borderRadius: "50%", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1, boxShadow: `0 ${w * 0.045}px 0 ${c("red-dark")}, 0 ${w * 0.045}px 0 2.5px ${c("ink")}, 0 ${w * 0.07}px 0 7px ${c("grey")}, 0 ${w * 0.07}px 0 10px ${c("ink")}` }}>OPEN</ActionButton>
+      </div>
+      <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
+        <div style={line}><LimitStrip left={LIMIT} h={16} /><span>Your limit is whole: <b className="display" style={{ fontSize: "1.35em" }}>{LIMIT}</b></span></div>
+        <div style={line}><span><b className="display" style={{ fontSize: "1.35em" }}>{HAND}</b> new cards. The hand you hold goes.</span></div>
+        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>Then you have {props.n - 1 === 0 ? "none" : props.n - 1} left to give away.</span></div>
+      </div>
+    </div>
+  );
+}
+
+/** Whether a present is taken up, and only while one can be opened. */
+export function useTaken(open: ActionKey | null): readonly [boolean, (up: boolean) => void] {
+  const [up, setUp] = useState(false);
+  useEffect(() => { if (open === null) setUp(false); }, [open]);
+  return [up && open !== null, setUp];
+}

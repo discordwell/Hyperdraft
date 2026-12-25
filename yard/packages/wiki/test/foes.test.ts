@@ -8,6 +8,7 @@ import { noir } from "@yard/content-noir";
 import { describeEnemy, describePattern, foeHealth, foeOrder, healthMet, movesAhead, pickOdds, sameOnHard, traitLines } from "../src/behaviour.ts";
 import type { Called } from "../src/behaviour.ts";
 import { describeWaves, foesOf } from "../src/cases.ts";
+import { actionChips } from "../src/intents.ts";
 import { calledIn } from "../src/made/called.ts";
 import { foesSaid } from "../src/plan/words.ts";
 import { foeMoves, moveDoes } from "../src/said.ts";
@@ -50,6 +51,8 @@ it("says once what three moves or more do in the same words, and gives no figure
   const said = (n: number) => says(describePattern(noir, { ...pattern("", ["A4", "B5", "C6"].slice(0, n).join(" ")), actions: some(["A4", "B5", "C6"].slice(0, n).map((x) => move(x, puts))) }));
   expect([said(3), said(2)].map((s) => s.split(junk.name).length - 1)).toEqual([1, 2]);
   expect(page("", "A0 B5")).toBe("Alternates A and B 5, starting with A.");
+  // 2026-12-25, Moult's Stag, whose throw takes as much as the Shell you wear: its sign said 0.
+  expect([[], ["its own"]].map((flags) => actionChips(noir.content, { ...move("A"), effect: [{ op: "attack", amount: 0, times: 1, flags }] })[0]!.n)).toEqual(["0", ""]);
   expect([["Bite", "Bite 8"], ["Tear", "Tear 4x2"], ["Howl", "Howl: gains 2 Rise"], ["Reload", "Reload"]].map(([name, text]) => moveDoes(name!, text!))).toEqual(["8 damage", "4 damage twice", "gains 2 Rise", "does nothing"]);
 });
 

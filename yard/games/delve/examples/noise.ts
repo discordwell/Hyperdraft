@@ -248,9 +248,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       work("{Swing}@0,{Room}@1,{Mattock}@3"),
       expect(noiseSaid("marked:3"), heard("level", 3), { check: "enemies", are: ["Watch"] }),
       work(braces(5, 4)),
-      // Three levels above the first: 90% more health, and each of its hits 6 harder. A crawler at the first level bites 10: the Stair Watch's lamp
+      // Three levels above the first: 90% more health, and each of its hits 6 harder. A crawler at the first level bites 15: the Stair Watch's lamp
       // settles the dark's Ravenous.
-      expect(noiseSaid("marked:4", "arrived:4"), { check: "enemyHp", enemy: "Crawler", is: 63 }, { check: "intent", actor: "Crawler", is: "Bite 16" }),
+      expect(noiseSaid("marked:4", "arrived:4"), { check: "enemyHp", enemy: "Crawler", is: 63 }, { check: "intent", actor: "Crawler", is: "Bite 21" }),
     ],
   },
   {

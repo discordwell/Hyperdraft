@@ -1,0 +1,46 @@
+// What somebody is told who passed the Tutorial by: three lines, each once on this device, at the moment it would have helped, and gone with the
+// next press. In the Tutorial the same moments come, and are told there.
+
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { storageKey } from "../../../packages/shell/src/game.ts";
+import { HAND, LIMIT } from "../content/limit.ts";
+
+const SAYS = {
+  // As a turn begins with lights out.
+  out: (when: string) => `What you used stays used. All of it is back ${when}.`,
+  // Nothing in the hand can be played any more, with a present to open.
+  dry: () => `Not enough left? Open a present: all ${LIMIT} back, and ${HAND} new cards.`,
+  desk: () => "The same presents. One you leave here is one less to open yourself.",
+} as const;
+export type HintId = keyof typeof SAYS;
+
+/** Whether the moment has come for the first time: it is remembered then, told or not. */
+function useFirst(id: HintId, now: boolean): boolean {
+  const store = useStore(), [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!now) return setOn(false);
+    try {
+      const kept = store.deviceStore(), key = storageKey(store.game.ns, "hinted"), had = (kept?.getItem(key) ?? "").split(" ");
+      if (had.includes(id)) return;
+      kept?.setItem(key, [...had, id].join(" ").trim());
+    } catch {
+      // A store that refuses: it is told in each fight.
+    }
+    if (store.inTutorial() === null) setOn(true);
+  }, [now]);
+  useEffect(() => {
+    if (!on) return;
+    const off = (): void => setOn(false);
+    addEventListener("pointerdown", off, true);
+    addEventListener("keydown", off, true);
+    return () => { removeEventListener("pointerdown", off, true); removeEventListener("keydown", off, true); };
+  }, [on]);
+  return on;
+}
+
+export function Hint(props: { readonly id: HintId; readonly now: boolean; /** When the limit is whole again. */ readonly whole?: string; readonly phone: boolean; readonly style: CSSProperties }) {
+  const { phone } = props;
+  return useFirst(props.id, props.now) ? <div className="tip santa-in" role="status" data-region="hint" data-words="line" style={{ position: "absolute", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none", padding: phone ? "2px 9px" : "4px 13px", fontSize: phone ? 15 : 19, fontWeight: 700, lineHeight: 1.25, background: "var(--game-snow)", color: "var(--game-ink)", ...props.style }}>{SAYS[props.id](props.whole ?? "")}</div> : null;
+}

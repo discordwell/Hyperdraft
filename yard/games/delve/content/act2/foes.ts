@@ -20,7 +20,7 @@ import { GEODE, GEODE_MOVES } from "../../mechanics/course/foes/geode.ts";
 import { BREAKS_FOR } from "../../mechanics/course/foes/maren.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
 import type { Num } from "../hard.ts";
-import { hardBase, onEither } from "../hard.ts";
+import { hardBase, onEither, rulesBlow } from "../hard.ts";
 import { RISE } from "../statuses.ts";
 import type { TurnOne } from "../turn-one.ts";
 import { slotOn } from "../turn-one.ts";
@@ -76,7 +76,7 @@ export type ActTwoFoe = {
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
 /** What the Gas Toad's breath hits for, for each block its gas lies over (mechanics/course/foes/toad.ts). */
-export const BREATH = [5, 10] as const;
+export const BREATH = rulesBlow(5, 10);
 
 /** The Foreman's blow at her walls, which two of his ids name (below). */
 const DRIVE = move("Drive", "club", batter([14, 22]));

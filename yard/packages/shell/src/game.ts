@@ -29,7 +29,7 @@ import type { RunLook } from "./kept/look.ts";
 import type { StopSaid } from "./kept/story.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
-import type { RunKept, RunSaid } from "./session/past.ts";
+import type { Past, RunKept, RunSaid } from "./session/past.ts";
 import type { TextSize } from "./theme/text.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
@@ -962,7 +962,8 @@ export type Beat =
    * `raises`: it draws back on its own spot this long before it sets out, or before an act that strikes nobody, ms at
    * Normal, and the attack takes that much longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
-   * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
+   * still to come; that one is `there`, and strikes from where it stands. A swing that strikes nobody is held out as long, and a
+   * sweep that is `there` swings no more: what it lets go comes of that one. `home`: it is in its place again this long after
    * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
@@ -1381,6 +1382,8 @@ export type StageTable = {
    * (places to drag a figure to, 2026-12-22), which the 2D stage knows nothing of.
    */
   readonly drawsFlat?: true;
+  /** With nothing on the 2D stage on the move but its idles, it is drawn this often, ms. Absent: up to 60 times a second. */
+  readonly idleEvery?: number;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): {
@@ -2230,11 +2233,12 @@ export type AudioSound = {
  * again, so that a fight's music heard twenty times an evening does not always open with the same bars. Absent: at its start.
  * `bus`: "effects" for a bed that is no music (a train's wheels, rain): the player's volume for the sounds moves it, and the
  * one for the music does not. It stands down under a blow as the music does. `level`: how much louder or softer than it is
- * made it stands beside the game's other beds, dB.
+ * made it stands beside the game's other beds, dB. `live`: the page has it play itself into `to` from `at` on instead of a
+ * loop of it, note by note as the game goes; what comes back is called with when it is to be still. `draw` stays what the tools hear.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
@@ -2526,6 +2530,11 @@ export type GameClient<G extends GameShape> = {
   readonly numbers?: NumberLook;
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
+  /**
+   * The named tuning a new run plays, by the runs this browser remembers and the level it is played on: for a game that asks more after each run won.
+   * Its runs count as the game's own. Absent: the page's or the new-run page's choice. A tuning the page's address names goes before it.
+   */
+  readonly startsUnder?: (past: Past, difficulty: Difficulty) => string;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

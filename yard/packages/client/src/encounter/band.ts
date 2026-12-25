@@ -493,4 +493,18 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
   return out;
 }
 
+/**
+ * The steps that will ask another number once the turn is over, with the cards on the clip, beside what coming moves do to
+ * them (`comingRewrites`). Regression (somebody at Down Number Nine on Hard, 2026-12-25): a step filled in the same spend
+ * brought one more man, and the cage asked for 4 as five came up.
+ */
+export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming: ReadonlyMap<string, ComingRewrite>): ReadonlyMap<string, ComingRewrite> {
+  const out = new Map(coming), steps = enc.beats.flatMap((b) => b.steps);
+  for (const { step, size } of landing?.asks ?? []) {
+    const n = size - (steps.find((s) => s.key === step)?.size ?? size), was = coming.get(step);
+    if (n !== 0) out.set(step, was !== undefined && !was.later ? { ...was, n } : { n, later: false, stop: null, against: false, says: `It asks ${size} once this turn is over.` });
+  }
+  return out;
+}
+
 const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

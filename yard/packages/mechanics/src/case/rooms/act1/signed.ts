@@ -4,7 +4,7 @@
 // next move on, and the pen with them (EnemyDef `deals`); this has him show them, and says what a paper costs a player who
 // looks no further than the fight.
 
-import type { ActionId, CardId, EncSim, EnemyUid, RelicId } from "@yard/core";
+import type { ActionId, CardId, CardUid, EncSim, EnemyUid, RelicId } from "@yard/core";
 import { cardText, enemyByUid, giveRelic, hesitate, lendToHand, progressSteps, relicInHealth, relicPool, relicView, rngKeys, rollRelics, showMove } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -42,7 +42,8 @@ function holdsBackOne(es: EncSim): void {
 const papers = (es: EncSim): number => Object.values(es.run.deck).filter((c) => c.lifetime === "run" && c.card === his(es).paper).length;
 
 /** Whether there is a pen in your hand to sign with. */
-const offered = (es: EncSim): boolean => es.enc.piles.hand.some((h) => es.run.deck[h.uid]?.card === his(es).pen);
+const offered = (es: EncSim): boolean => es.enc.piles.hand.some((h) => isPen(es, h.uid));
+const isPen = (es: EncSim, uid: CardUid): boolean => es.run.deck[uid]?.card === his(es).pen;
 
 const HOLDS_BACK = "Captain Royce holds back one blow this turn";
 const LAST_BOSS = "Each paper makes the last boss ask 1 more.";
@@ -87,7 +88,7 @@ export const signed: RoomRule<Drawer | null> = {
     if (top !== null) {
       const { name, text } = relicView(es.game, top, es.run);
       const [lies, its] = many(name) ? ["lie", "they're"] : ["lies", "it's"];
-      return { line: `On top of his drawer ${lies} the ${name}: Sign It now and ${its} yours, but the paper stays in your deck.`, more: `${name}: ${text} ${LAST_BOSS}`, short: `Sign It: the relic is yours`, sign: { relic: top } };
+      return { line: `On top of his drawer ${lies} the ${name}: Sign It now and ${its} yours, but the paper stays in your deck.`, more: `${name}: ${text} ${LAST_BOSS}`, short: `Sign It: the relic is yours`, sign: { relic: top }, marked: { cards: es.enc.piles.hand.filter((h) => isPen(es, h.uid)).map((h) => h.uid), says: `The ${name}`, line: text } };
     }
     // Until he offers it there is nothing to sign, and a player told to looks for the card.
     return offered(es) ? null : { short: papers(es) === 0 ? "He'll bring you a paper" : "He'll bring you another paper" };

@@ -63,7 +63,7 @@ describe("a save of a tuning the game no longer has", () => {
     expect(continueRetired(noir, old)).toEqual(now);
     const { anyBuild: _any, ...listed } = noir;
     expect(continueRetired(listed, old)).toBeNull();
-    expect(continueRetired(noir, now)).toBeNull();
+    expect(continueRetired(noir, now)).toEqual(now);
   });
 
   it("is only one of the retired hashes under the tuning that hash was", () => {
@@ -89,7 +89,7 @@ describe("a save of a tuning the game no longer has", () => {
     const taken = newRun(game, { seed: seed(8), difficulty: "hard", tuning: "deal-four-cards" });
     expect(taken.run.tuning).toBe("deal-four-cards");
     expect(continueRetired(game, moved(taken, "another-build", "deal-four-cards"))).toEqual(taken);
-    expect(continueRetired(game, taken)).toBeNull();
+    expect(continueRetired(game, taken)).toEqual(taken);
     // The Beast asks under the deal, with its name taken off: the deal stays.
     expect(continueRetired(gameForRun(game, taken.run), moved(taken, "another-build"))).toEqual(taken);
     expect(continueRetired(game, moved(taken, "another-build", "deal-gone"))).toBeNull();

@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { arch, legs, shades, walls } from "./drawn-room.ts";
+import { OPEN_CEILING, polygon, shades, walls } from "./drawn-room.ts";
+import { hatchWay } from "./hatch.ts";
+import { ownPlace } from "./own-place.ts";
 
 /** `onWall`: a wall as a texture, painted by its own px (world.ts). */
 export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => void) => THREE.CanvasTexture) {
@@ -11,9 +13,25 @@ export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => v
       colors.forEach((c,i) => gradient.addColorStop(i/(colors.length-1),c));
       fills[name] = gradient;
     }
+    let holed = false;
     walls((d,fill) => {
       paint.fillStyle = fills[fill] ?? fill;
       paint.fill(new Path2D(d));
+      // What hangs from its edge is drawn after the hole is there.
+      if (holed || fill !== "floor") return;
+      holed = true;
+      const hole = new Path2D(polygon(...OPEN_CEILING));
+      paint.save();
+      paint.globalCompositeOperation = "destination-out";
+      paint.fill(hole);
+      paint.restore();
+      paint.save();
+      // The thickness of what is left of it.
+      paint.lineJoin = "bevel";
+      paint.lineWidth = 17; paint.strokeStyle = "#1a2839"; paint.stroke(hole);
+      paint.translate(0, -5);
+      paint.lineWidth = 6; paint.strokeStyle = "#4a6079"; paint.stroke(hole);
+      paint.restore();
     }, (x,y,rx,ry,color,opacity) => {
       paint.save();
       paint.translate(x,y);
@@ -36,7 +54,8 @@ export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => v
     paint.fillStyle = shade;
     paint.fillRect(-1920, 0, 3840, 1080);
   });
-  if (map.image.width < 3840) root.scale.x = 1.32;
+  const room = new THREE.Group();
+  if (map.image.width < 3840) room.scale.x = 1.32;
   map.colorSpace = THREE.SRGBColorSpace;
   // Overscan for very wide phones. Clamp the edges of the same reduced texture.
   const plane = new THREE.PlaneGeometry(75.6,10.8);
@@ -44,38 +63,15 @@ export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => v
   map.offset.x = (1-map.repeat.x)/2;
   const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({map, alphaTest:.5}));
   wall.position.z = -5.8;
-  const dark = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({color:0x030514}));
-  dark.position.z = -6.2;
-  root.add(wall, dark);
-  const material = new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
-  const limbs = legs.map((leg,i) => {
-    const {ridge,belly} = arch(leg);
-    const p = [], colors = [], indices = [];
-    const stripe = [0x77659c,0x453973,0x242349,0x0e1029,0x05081a,0x201b3c].map(c => new THREE.Color(c));
-    for (let j = 0; j < ridge.length; j++) {
-      const a = ridge[j]!, b = belly[j]!;
-      for (const [k, f] of [0,.04,.19,.54,.92,1].entries()) {
-        p.push((a[0]+(b[0]-a[0])*f)/100,(540-a[1]-(b[1]-a[1])*f)/100,0);
-        const {r,g,b:blue} = stripe[k]!;
-        const light = (i+3)/7 * (.8+.23*Math.sin(.8*j+i));
-        colors.push(r*light, g*light, blue*light);
-        const h = j*6+k;
-        if (j && k) indices.push(h-7,h-6,h,h-7,h,h-1);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
-    geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-    geo.setIndex(indices);
-    const limb = new THREE.Mesh(geo, material);
-    limb.position.z = -6.1+i*.04;
-    root.add(limb);
-    return limb;
-  });
+  const way = hatchWay();
+  room.add(wall);
+  root.add(way.root);
+  const { behind, place, animate } = ownPlace();
+  root.add(room, behind, place);
   return {root, animate(t: number) {
-    limbs.forEach((limb,i) => {
-      limb.position.x = .17*Math.sin(t*.18+i*2);
-      limb.rotation.z = .04*Math.cos(t*.21+i*3);
-    });
+    const gone = animate(t);
+    way.animate();
+    room.visible = behind.visible = !gone;
+    if (gone) way.root.visible = false;
   }};
 }

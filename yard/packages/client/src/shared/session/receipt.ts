@@ -117,6 +117,10 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
     if (x.e === "stepFilled") ofOptional = x.optional;
     else if (x.e === "gold" && x.delta > 0 && !ofOptional) gold += x.delta;
   }
+  // And what its steps paid as they filled on the turns before. Regression (six fights on Hard, 2026-12-25): the Night
+  // Exchange's slip said +12, and the calls he had taken had paid 44 more.
+  const steps = before.screen.view === "encounter" ? before.screen.beats.flatMap((b) => b.steps) : [];
+  for (const s of steps) if (s.filled && s.over !== true) for (const p of s.onFillParts) if (p.part === "reward" && p.grant.grant === "gold") gold += p.grant.amount;
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;

@@ -1,0 +1,51 @@
+// What shows only after a turn or two in Act 3 and in the last house, and would go wrong without a word.
+
+import { describe, expect, it } from "vitest";
+import type { Action } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { fightOf } from "../content/limit.ts";
+import { END, after, enc, game, hand, into, left, play } from "./fight.ts";
+
+const press = (payload: string): Action => ({ t: "mech", id: "limit", payload }) as Action;
+const checks = Array.from({ length: 10 }, () => "check");
+
+describe("on call", () => {
+  it("a robot that was there in the middle of a turn does not come again as it ends", () => {
+    let s = into("socket", checks);
+    const cards = Math.max(...Object.values(fightOf(s)!.red!.dues!)), whole = s.run.hp;
+    for (let i = 0; i < cards; i++) s = play(s, "check");
+    expect(whole - s.run.hp + 5 * cards - enc(s).player.block).toBe(16);
+    expect(after(s, END).run.hp).toBe(s.run.hp);
+  });
+
+  it("a shutter that is down deals him no hand, once", () => {
+    let s = after(into("shutter"), END, END, END);
+    expect(hand(s)).toHaveLength(0);
+    s = after(s, END);
+    expect(hand(s)).toHaveLength(5);
+  });
+
+  it("chairs leave after a turn without a card, and after no other", () => {
+    expect(enc(after(into("boardroom"), END)).enemies).toHaveLength(3);
+    expect(enc(after(play(into("boardroom", checks), "check"), END)).enemies).toHaveLength(5);
+  });
+
+  it("what is borrowed is missing from the next reset, and 1 more", () => {
+    const s = after(into("debt"), press("loan"));
+    expect(left(s)).toBe(11);
+    expect(left(after(s, END, END, END))).toBe(8);
+  });
+});
+
+describe("the last house", () => {
+  it("one a turn gives a present back", () => {
+    let s = into("krampus_chain");
+    s = { ...s, run: { ...s.run, mech: { limit: { ...(s.run.mech!["limit"] as object), gave: ["bao", "meera"] } } } } as typeof s;
+    const calls = (): number => observe(game, s).legal.filter((l) => l.key.includes("light:")).length;
+    expect(calls()).toBe(2);
+    s = after(s, press("light:bao"));
+    expect(calls()).toBe(0);
+    s = after(s, END);
+    expect(calls()).toBe(1);
+  });
+});

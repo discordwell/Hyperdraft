@@ -230,7 +230,8 @@ function CardPart(props: { readonly face: CardFaceView; readonly mark: TipWords[
   const k = props.phone ? Math.min(PHONE_FACE, props.room / h) : Math.max(DESK_FACE, drawn === null ? 0 : Number.parseFloat(getComputedStyle(drawn).getPropertyValue("--face-k")) || 0);
   const shown = up ?? now;
   const marked = props.marks.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
-  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}\n${ruleOf(props.face)}` })])];
+  // The upgraded card is drawn only when held, and its words are explained only beside it.
+  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${props.held ? shown.text : ""}\n${ruleOf(props.face)}` })])];
   const brief = props.only !== undefined && !props.held;
   const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
   // What has stood here long enough to be read is known from then on (wiki/terms.ts `newTerms`): marked as it goes, for a

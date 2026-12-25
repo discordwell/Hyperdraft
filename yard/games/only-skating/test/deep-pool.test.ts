@@ -6,6 +6,7 @@ import type { Difficulty, GameState } from "../../../packages/core/src/index.ts"
 import { hesitate, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
+import { REGULAR } from "../content/level.ts";
 import { DEEP, depthAt, downFrom } from "../mechanics/line/deep-pool.ts";
 import { edit, endTurn, fightOf, read } from "./helpers/fight.ts";
 import { lineFor, trickNow, viewOf } from "./helpers/spots.ts";
@@ -23,7 +24,7 @@ const shown = (s: GameState): number => {
   const [part] = o.view === "encounter" ? o.enemies[0]!.intent!.parts : [];
   return part!.part === "hit" ? part!.perHit : 0;
 };
-const BLOW: Readonly<Record<Difficulty, number>> = { hard: DEEP.blow, regular: Math.round(DEEP.blow / 2) };
+const BLOW: Readonly<Record<Difficulty, number>> = { hard: DEEP.blow, regular: Math.round(DEEP.blow * REGULAR.hit[3]) };
 /** What runs in past her Block, for each step. */
 const SAND: Readonly<Record<Difficulty, number>> = { hard: DEEP.sand, regular: Math.round(DEEP.sand / 2) };
 const whole = (d: Difficulty): number => BLOW[d] + SAND[d];

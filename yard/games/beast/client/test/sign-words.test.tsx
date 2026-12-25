@@ -37,7 +37,7 @@ function pageOf(f: { readonly save: unknown; readonly tags: readonly string[] },
 /** Pages of words: the title, the page where a run begins, the story between acts, the ends, his videos and the book. */
 const PAGES_OF_WORDS = /^(title|new-run|intro|opening|seam|ending|video|book|cover|lesson)/;
 /** What may say a sentence where it stands: the story, somebody's own line, a card, a trophy's words and the lesson. */
-const SPEAKS = ["data-caption", "data-card-uid", "data-card-zone", "data-its-tag", "data-trophy-of", "data-on-hard"];
+const SPEAKS = ["data-caption", "data-reading", "data-card-uid", "data-card-zone", "data-its-tag", "data-trophy-of", "data-on-hard"];
 const REGIONS = new Set(["captions", "scene", "guide", "raised", "read-band"]);
 /** What he is asked to do on a page that waits on one pick: its heading, with no sign beside it. */
 const ASKS = new Set(["Pick the card to take out."]);

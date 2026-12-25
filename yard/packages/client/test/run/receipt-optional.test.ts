@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { firstTurnSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { receiptOf } from "../../src/shared/session/receipt.ts";
@@ -32,12 +33,28 @@ describe("the receipt says what the case paid", () => {
     ];
     expect(receiptOf(closing, s.obs(), s.obs())?.gold).toBe(42);
   });
+
+  // Regression (six fights on Hard, 2026-12-25): the Night Exchange's slip said +12 while the purse had risen by 56, for each
+  // call he takes is paid as he takes it.
+  it("counts what the steps of the turns before have paid: the slip is what the purse has risen by", () => {
+    const s = firstTurnSession(noir, "the_night_exchange", { cards: ["sweet_talk", "sweet_talk", "legman", "jab", "duck"] });
+    const had = s.obs().run.gold;
+    let turnsPaid = 0;
+    for (let turn = 0; turn < 8 && s.obs().screen.view === "encounter"; turn++) {
+      const o = s.obs();
+      const ends = o.legal.flatMap((l) => (l.action.t === "endTurn" ? [{ key: l.key, fills: s.plan(parseSpendPayload(l.action.payload)!.spend, false)?.landing.filled.length ?? 0 }] : []));
+      s.act(ends.sort((a, b) => b.fills - a.fills)[0]!.key);
+      turnsPaid += s.obs().run.gold > o.run.gold ? 1 : 0;
+    }
+    expect(turnsPaid).toBeGreaterThan(1);
+    expect(s.receipt?.gold).toBe(s.obs().run.gold - had);
+  });
 });
 
 describe("the receipt keeps the optional step's pay", () => {
   // Regression (a player's log, 2026-12-22): The Pot's slip said +60, and +20 beside it for his dice, which were in the 60.
-  it("does not say again what went into the case's own pay (The Pot's dice)", () => {
-    const o = before("the_pot", true);
+  it("does not say again what went into the case's own pay (what is carried back in to Mrs. Toth)", () => {
+    const o = before("mrs_toths_furniture", true);
     expect(o.screen.view === "encounter" && o.screen.optional!.rewardParts.map((p) => p.part)).toEqual(["mech"]);
     expect(receiptOf(won(false), o, o)?.optional?.parts).toEqual([]);
   });

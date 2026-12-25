@@ -58,7 +58,7 @@ describe("rules 47 and 155 against an enemy that will not live to act", () => {
     expect(shownHits(v)).toBe(v.incoming.total);
     const zero = { text: "Bite 3", nothing: "falls", parts: [{ part: "hit", how: null, hits: 0, perHit: 0, byThen: [] }] };
     expect(v.enemies.map((e) => e.intent)).toMatchObject([zero, zero]);
-    expect(renderObservation(observe(g, s))).toContain("“Bite 3” does nothing now: it will not live to act (rule 155)");
+    expect(renderObservation(observe(g, s))).toContain("“Bite 3” does nothing now: it is gone before it can act (rule 155)");
   });
 
   it("an enemy turn the case's close comes before shows each Bite with 0, the case closing first", () => {

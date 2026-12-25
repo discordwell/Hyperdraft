@@ -49,6 +49,7 @@
 | 32 | One choice moves no roll that has nothing to do with it. | 2026-12-03 | `unrelated-rolls`, all |
 | 33 | A game whose folder names a client that is not there is refused by name. | 2026-12-08 | `manifest` "with %s is refused by name" |
 | 34 | What a module makes likelier for a run, a card or a keepsake, comes that much more often. | 2026-12-23 | `run/offered` "a thing its module makes likelier" |
+| 35 | A run saved by another build goes back the way it came: what a fight no longer keeps is gone from it, with other content and with the same. | 2026-12-25 | `saves` "of %s goes back the way it came" |
 
 ## Rulings
 

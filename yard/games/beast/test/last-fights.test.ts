@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
-import { encounterState } from "../../../packages/sim/src/index.ts";
+import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
+import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
 import { AFTER_FIVE, FIGHT_TURNS, LAST_TURN, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
@@ -106,14 +106,17 @@ describe("the run's last fights", () => {
 describe("SCP-3125's field", () => {
   // "raises their antimemetic effect to discard 2 every time you play"; "Draw a replacement for every forced discard."
   it("takes one card for each he plays, then two, which are replaced; and what it will do is known before the card is let go", () => {
-    for (const [kase, takes, anew] of [[FIRST, 1, false], [AGAIN, 2, true]] as const) {
+    // A card played gives 2 Block in either: the one that is taken gives 2, or each of the two gives 1 (2026-12-25, as asked).
+    for (const [kase, takes, anew, block] of [[FIRST, 1, false, 2], [AGAIN, 2, true, 1]] as const) {
       let s = begin(kase);
       for (let n = 0; n < 9 && sim(s).enc.piles.hand.length > 0; n++) {
         const hand = sim(s).enc.piles.hand.length, says = fieldAhead(sim(s))!;
-        expect(says).toMatchObject({ takes, anew, next: Math.min(takes, hand - 1) });
+        expect(says).toMatchObject({ takes, anew, block, next: Math.min(takes, hand - 1) });
         const r = act(s, firstPlay(s));
         const [taken, drawn] = [mech(r.events, "field").length, r.events.filter((e) => e.e === "cardMoved" && e.from === "unseen" && e.to === "hand").length];
         expect([taken, drawn], `${kase}, card ${n + 1}`).toEqual([says.next, anew ? says.next : 0]);
+        const gave = r.events.flatMap((e, i) => (e.e === "block" && mech(r.events.slice(i - 1, i), "field").length > 0 ? [e.delta] : []));
+        expect(gave).toEqual(Array.from({ length: says.next }, () => block));
         // What is taken is taken first.
         const order = r.events.flatMap((e) => (e.e !== "cardMoved" ? [] : e.from === "hand" && e.to === "discard" ? ["taken"] : e.from === "unseen" ? ["drawn"] : []));
         expect(order).toEqual([...order].sort().reverse());
@@ -185,6 +188,21 @@ describe("SCP-3125's second fight", () => {
     expect([cage(s).gate!.stage, fieldAhead(sim(s)), endTurnPlan(game, caged(s, [], 0, 0), "press")!.lost]).toEqual(["script", null, 0]);
     const last = end(s);
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
+  });
+
+  // Regression (the count of 2026-12-25): with nobody loose on the turn to prepare, a searching player held every bar, power and Hype for worthless there, and on the last turn that hurts it paid health to frighten limbs that would never hit again.
+  it("are worth to a searching player what is still to come: bars for the limb that comes next, and nothing off a limb that has had its last hit", () => {
+    const worth = (s: GameState, change: (c: GameState) => void): number => {
+      const c = caged(s, [], 0);
+      change(c);
+      const es = sim(c);
+      endTurnThroughEnemyTurn(es, "press");
+      return evaluate(es);
+    };
+    const bars = (n: number) => worth(begin(AGAIN), (c) => void (cage(c).bars = n));
+    expect(bars(20)).toBeGreaterThan(bars(0));
+    const scared = (t: number) => worth(at(t), (c) => { for (const e of sim(c).enc.enemies) if ((e.enemy as string) === WHOLE.limb) e.hp = 10; }) - worth(at(t), () => {});
+    expect([scared(6) > 1, Math.abs(scared(7)) < 1e-6]).toEqual([true, true]);
   });
 
   it("keeps a limb that is shut in, and the ending knows of it", () => {

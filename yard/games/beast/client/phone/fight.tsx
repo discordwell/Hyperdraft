@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { underRoof } from "../table.tsx";
+import { overItsEye, underRoof } from "../table.tsx";
 import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
@@ -394,7 +394,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     bandTop: crowded ? upperTop : plateTop,
     ground,
     ...(furnace === null ? {} : { furnace }),
-    ...(gapAt === undefined ? {} : { gapAt }),
+    ...(gapAt === undefined ? {} : { gapAt: overItsEye(stage) }),
     hero: { figure: HERO, box: boxOf(heroStand, 0.32) },
     heroPlate,
     cage,

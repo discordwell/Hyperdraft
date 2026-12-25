@@ -21,8 +21,8 @@ export const DEMO_BEATS = { aRise: 400, aSlide: 1300, aLight: 2000, aSpent: 2400
 type Plan = {
   /** The card that fills the step, its symbols, where it sits in the hand, where it stops, and the open step's tile. */
   readonly a: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly rest: Box; readonly tile: Box } | null;
-  /** The card that hits, where it sits, the enemy's plate and its HP now and after the card. */
-  readonly b: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: Box; readonly hp: Box; readonly now: number; readonly after: number } | null;
+  /** The card that hits, where it sits, where it goes, and the enemy's HP now and after the card. */
+  readonly b: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: { readonly x: number; readonly mid: number; readonly foot: number }; readonly hp: Box; readonly now: number; readonly after: number } | null;
   /** The waiting figure's chip, «1» on it. */
   readonly wait: Box | null;
 };
@@ -64,7 +64,10 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
     const hp = box(root.querySelector(`[data-enemy-uid="${opt.target}"] [data-enemy-hp]`));
     const from = box(root.querySelector(`[data-hand-uid="${f.uid}"]`));
     if (after === undefined || now === undefined || after >= now || plate === null || hp === null || from === null) continue;
-    b = { symbols: f.face.symbols, from, to: plate, hp, now, after };
+    // At his middle, as a card is thrown, and over his health at the least. Regression (seen on a desk, 2026-12-25): it lay
+    // on the Ragpicker's feet, close over his bar.
+    const man = box(root.querySelector(`[data-enemy-hit="${opt.target}"]`));
+    b = { symbols: f.face.symbols, from, to: { x: plate.x + plate.w / 2, foot: plate.y - 8, mid: man === null ? Infinity : man.y + man.h / 2 }, hp, now, after };
     break;
   }
   return { a, b, wait: box(root.querySelector("[data-tell]")) };
@@ -148,8 +151,8 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
     const slide = span(t, DEMO_BEATS.bRise, DEMO_BEATS.bSlide);
     const h = lerp(from.h, from.h * 0.6, slide);
     const w = (from.w / from.h) * h;
-    const cx = lerp(from.x + from.w / 2, to.x + to.w / 2, slide);
-    const cy = lerp(from.y + from.h / 2 - lift * rise, to.y - h / 2 - 8, slide);
+    const cx = lerp(from.x + from.w / 2, to.x, slide);
+    const cy = lerp(from.y + from.h / 2 - lift * rise, Math.min(to.mid, to.foot - h / 2), slide);
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   };
   const a = t < DEMO_BEATS.aSpent ? aBox() : null;

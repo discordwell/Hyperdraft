@@ -19,6 +19,7 @@ import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
 import { LEAVES, PLACES } from "./leaves.ts";
 import { marksOf } from "./marks.ts";
+import { asTold, called } from "./when.ts";
 
 const { content } = game, { economy: eco } = content;
 const list = (xs: readonly string[], and = "and"): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)!}`);
@@ -96,11 +97,11 @@ const eventsOf = (act: 1 | 2 | 3): OwnPart => ({ title: `Events in ${act === 3 ?
 
 /** One of his shells: its health, what it does and its rules. The game itself is asked, since the site's has none of them. */
 function shell(whole: Game, id: string): string[] {
-  const d = whole.content.enemies[id as never]!, { regular, hard } = foeHealth(whole, d);
+  const d = asTold(whole.content.enemies)[id as never]!, { regular, hard } = foeHealth(whole, d);
   return [
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
-    describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
+    describeEnemy(whole, d, called).sentences.map(plainSentence).join(" "),
     ...traitLines(game, d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
@@ -153,7 +154,7 @@ export function foeParts(id: string): readonly OwnPart[] {
   const marks = marksOf(id), foe = content.enemies[id as never] as EnemyDef | undefined, more = foe === undefined ? [] : moreOf(foe);
   // Its moves are written with the hits they have on Regular, and the numbers over it in a fight are those of the run.
   const often = foe !== undefined && foe.acts.some((act) => act >= HITS_MORE.act) && foe.pattern.actions.some((x) => x.effect.some((o) => o.op === "attack" && o.flags === undefined));
-  return [...leafPart(id), ...(often ? [{ title: "On Hard", lines: [isLoy(id) ? `Each of Loy's attacks hits ${HITS_MORE.loy} more times than this page says. One that hits twice here hits 3 more times there, and one that hits once 2 more, for two thirds as much each time.` : `From stop ${HITS_MORE.from[0]} on its attacks hit once more than this page says, and from stop ${HITS_MORE.from[1]} on twice more. One that hits once here hits for two thirds as much there each time.`] }] : []), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  return [...leafPart(id), ...(often ? [{ title: "On Hard", lines: [isLoy(id) ? `Loy's attacks hit once more each turn, up to ${HITS_MORE.loy} times more than this page says. One that hits twice here comes to 3 more, and one that hits once to 2 more, for two thirds as much each time.` : `From stop ${HITS_MORE.from[0]} on its attacks hit once more than this page says, and from stop ${HITS_MORE.from[1]} on twice more. One that hits once here hits for two thirds as much there each time.`] }] : []), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);
