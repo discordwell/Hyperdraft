@@ -31,20 +31,20 @@ export const WHOLES: Readonly<Record<string, Whole>> = {
 };
 export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy in WHOLES ? enemy : null);
 
-const COMMON = 310, PLATE = 216, PLATE_LEAST = 148, GAP = 14;
+const COMMON = 310, GAP = 14;
 const shape = (picture: string): { readonly wide: number; readonly foot: number } => { const p = PICTURES[`${picture}.rest`]; return p === undefined ? { wide: 0.5, foot: 0.5 } : { wide: p.w / p.h, foot: p.foot ?? 0.5 }; };
 
-/** `from`, `to`: the part of the floor that is the foes'. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
-export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number }): readonly Placed[] {
-  const base = Math.min(COMMON, on.room / 1.14);
+/** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes'. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
+export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
+  const base = Math.min(COMMON * on.u, on.room / 1.14), PLATE = on.u < 1 ? 128 : 216, PLATE_LEAST = on.u < 1 ? 92 : 148, low = on.u < 1 ? 16 : 26;
   type Slot = { readonly of: readonly Body[]; readonly whole: string | null; readonly h: number; readonly w: number; readonly foot: number; readonly room: number };
   const slots: Slot[] = [];
   for (const b of bodies) {
     const whole = wholeOf(b.enemy);
     if (whole !== null && slots.some((s) => s.whole === whole)) continue;
     const s = shape(pictureOf(whole ?? b.enemy)), h = Math.min(on.room, base * (whole === null ? (SIZE[b.enemy]?.tall ?? 1) : WHOLES[whole]!.tall)), w = h * s.wide;
-    const of = whole === null ? [b] : bodies.filter((x) => wholeOf(x.enemy) === whole), sides = whole !== null && WHOLES[whole]!.at.some((a) => a.side !== undefined);
-    slots.push({ of, whole, h, w, foot: s.foot, room: sides ? w + 2 * (PLATE + GAP) : Math.max(w, whole === null ? PLATE_LEAST : 2 * PLATE_LEAST + GAP) });
+    const of = whole === null ? [b] : bodies.filter((x) => wholeOf(x.enemy) === whole), sides = whole !== null && on.u === 1 && WHOLES[whole]!.at.some((a) => a.side !== undefined);
+    slots.push({ of, whole, h, w, foot: s.foot, room: sides ? w + 2 * (PLATE + GAP) : Math.max(w, of.length * (PLATE_LEAST + GAP) - GAP) });
   }
   // Too wide for the floor, all are drawn smaller alike; room to spare goes between them, but no more than a stride.
   const free = on.to - on.from - GAP * (slots.length - 1), wide = slots.reduce((n, s) => n + s.room, 0), k = Math.min(1, free / Math.max(1, wide));
@@ -58,11 +58,12 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
       return [{ id: `e${b.uid}`, art: `enemy/${b.enemy}`, feet: { x: left + w * s.foot, y: on.floor }, height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(hangs ? { lift: over / h } : {}) }];
     }
     const def = WHOLES[s.whole]!;
-    return s.of.map((b): Placed => {
+    return s.of.map((b, i): Placed => {
       const at = def.at[def.part(b)]!, cx = mid + at.x * h, y = on.floor - at.up * h, part = { id: `e${b.uid}`, art: `enemy/${s.whole}~${def.part(b)}`, feet: { x: cx, y: at.side === undefined ? on.floor : y + h * 0.2 }, height: at.side === undefined ? h * at.up : h * 0.25, width: h * 0.3, left: cx - h * 0.15 };
-      if (at.side === undefined) return { ...part, plate: { x: Math.round(mid + (at.x < 0 ? -room / 2 : GAP / 2)), y: on.plateY, w: Math.round(room / 2 - GAP / 2), h: on.plateH }, intent: { x: cx, y: y - 10 } };
+      const one = (room - GAP * (s.of.length - 1)) / s.of.length, row = mid - room / 2 + i * (one + GAP);
+      if (at.side === undefined || on.u < 1) return { ...part, plate: { x: Math.round(row), y: on.plateY, w: Math.round(one), h: on.plateH }, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
       const px = at.side < 0 ? left - GAP - PLATE * k : left + w + GAP;
-      return { ...part, plate: { x: Math.round(px), y: Math.round(y + 26), w: Math.round(PLATE * k), h: on.plateH }, intent: { x: px + (PLATE * k) / 2, y: y + 18 } };
+      return { ...part, plate: { x: Math.round(px), y: Math.round(y + low), w: Math.round(PLATE * k), h: on.plateH }, intent: { x: px + (PLATE * k) / 2, y: y + low - 26 } };
     });
   });
 }

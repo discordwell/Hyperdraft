@@ -55,7 +55,7 @@ export function Sack(props: { readonly n: number; readonly open: ActionKey | nul
 
 /** A present taken up: large, with its button to press, and what that does beside it. */
 export function TakenUp(props: { readonly open: ActionKey; readonly n: number; readonly at: Point; readonly phone: boolean; readonly onBack: () => void }) {
-  const me = useRef<HTMLDivElement>(null), back = useRef(props.onBack), w = props.phone ? 150 : 210;
+  const me = useRef<HTMLDivElement>(null), back = useRef(props.onBack), w = props.phone ? 140 : 210;
   back.current = props.onBack;
   useEscape(props.onBack);
   useEffect(() => {
@@ -63,9 +63,9 @@ export function TakenUp(props: { readonly open: ActionKey; readonly n: number; r
     addEventListener("pointerdown", off, true);
     return () => removeEventListener("pointerdown", off, true);
   }, []);
-  const line = { display: "flex", alignItems: "center", gap: 10, minHeight: 34 } as const;
+  const line = { display: "flex", alignItems: "center", gap: 10, minHeight: props.phone ? 26 : 34 } as const;
   return (
-    <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", gap: props.phone ? 8 : 14 }}>
+    <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
       <div className="santa-up" style={{ position: "relative", flex: "none", filter: "drop-shadow(5px 6px 0 var(--ink))" }}>
         <Parcel w={w} bare />
         <ActionButton actionKey={props.open} control="open-present" onPressed={props.onBack} style={{ position: "absolute", left: w * 0.29, top: -w * 0.03, width: w * 0.44, height: w * 0.25, minHeight: 0, padding: 0, borderRadius: "50%", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1, boxShadow: `0 ${w * 0.045}px 0 ${c("red-dark")}, 0 ${w * 0.045}px 0 2.5px ${c("ink")}, 0 ${w * 0.07}px 0 7px ${c("grey")}, 0 ${w * 0.07}px 0 10px ${c("ink")}` }}>OPEN</ActionButton>
