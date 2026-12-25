@@ -1,8 +1,9 @@
 // A run of HOLD FAST through the command line, for a language model: `node packages/players/bin/hold-session.ts VERB --dir D ...`.
 // That game's engine is its own (games/viviston), so session.ts, which plays the games on our core, cannot play it.
 //
-//   new     --dir D --seed N [--hard] [--knows page|all]   begins a run in D (whoever plays it must not see this command: its seed
-//                                       says what comes; --knows: what weigh goes by, only what this run has met, or the wiki too, the default)
+//   new     --dir D --seed N [--hard] [--knows page|all|none]   begins a run in D (whoever plays it must not see this command: its
+//                                       seed says what comes; --knows: what weigh goes by, only what this run has met, or the wiki too, the
+//                                       default; none: the run is played without look and weigh)
 //   act     --dir D "c1; c2; ..."       does them in order, and stops where something new is to be seen; prints what happened and the screen
 //   show    --dir D [--all]             the screen; --all adds the rules, every part, person and arm with its words, and what lies ahead
 //   summary --dir D                     how the run stands or ended, as JSON
@@ -16,10 +17,11 @@ import type { Hold, RunState } from "../src/hold/game.ts";
 import { play, splitCommands, summarize } from "../src/hold/play.ts";
 import { rulesText, screenOf } from "../src/hold/screen.ts";
 import { costsOf, create, load, metaOf, logOf, record, refuse } from "../src/hold/store.ts";
+import type { Knows, Meta } from "../src/hold/store.ts";
 import { FILES, StoreError } from "../src/store.ts";
 
 const USAGE = `usage:
-  hold-session new     --dir D --seed N [--hard] [--knows page|all]
+  hold-session new     --dir D --seed N [--hard] [--knows page|all|none]
   hold-session act     --dir D "<command>; <command>; ..."
   hold-session show    --dir D [--all]
   hold-session summary --dir D
@@ -68,7 +70,7 @@ function print(h: Hold, dir: string, state: RunState, line: number, all: boolean
 function cmdNew(a: Args, h: Hold): void {
   const typed = a.values.get("--seed"), seed = Number(typed), knows = a.values.get("--knows") ?? "all", difficulty = a.flags.has("--hard") ? "hard" : "regular";
   if (typed === undefined || !/^\d+$/.test(typed) || seed > 0xffffffff) throw new UsageError("--seed takes a whole number from 0 to 4294967295");
-  if (knows !== "page" && knows !== "all") throw new UsageError(`--knows takes page or all: "${knows}"`);
+  if (knows !== "page" && knows !== "all" && knows !== "none") throw new UsageError(`--knows takes page, all or none: "${knows}"`);
   const state = h.run.newRun({ seed, difficulty });
   create(a.dir, { game: GAME, seed, difficulty, knows }, state);
   out(`New run on ${difficulty}. Its log is ${join(a.dir, FILES.log)}.\n`);
@@ -98,14 +100,20 @@ function cmdSummary(a: Args, h: Hold): void {
   out(JSON.stringify(summarize(h, metaOf(a.dir), logOf(a.dir), rejected), null, 2));
 }
 
+function withTools(meta: Meta): Exclude<Knows, "none"> {
+  if (meta.knows === "none") throw new UsageError("this run is played without look and weigh");
+  return meta.knows;
+}
 async function cmdLook(a: Args, h: Hold): Promise<void> {
-  const { state } = load(h, a.dir), { look } = await import("../src/hold/tools.ts"), lines = await look(h, state, a.rest);
-  out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Blood in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
+  const { meta, state } = load(h, a.dir);
+  withTools(meta);
+  const { look } = await import("../src/hold/tools.ts"), lines = await look(h, state, a.rest);
+  out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. They are compared by blood; what a win brings home stands under each. Blood in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
   for (const l of lines) out(l);
 }
 async function cmdWeigh(a: Args, h: Hold): Promise<void> {
-  const { meta, state } = load(h, a.dir), { weigh } = await import("../src/hold/tools.ts");
-  for (const l of (await weigh(h, state, meta.knows)).lines) out(l);
+  const { meta, state } = load(h, a.dir), knows = withTools(meta), { weigh } = await import("../src/hold/tools.ts");
+  for (const l of (await weigh(h, state, knows)).lines) out(l);
 }
 
 async function main(argv: readonly string[]): Promise<number> {

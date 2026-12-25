@@ -11,9 +11,13 @@ import { apartIn, tellWeighed, weighBy } from "../../../sim/src/weigh.ts";
 import { inFight, pageOf } from "./game.ts";
 import type { Hold, Meeting, Rank, RunState } from "./game.ts";
 import type { Knows } from "./store.ts";
+import { groupName } from "./screen.ts";
 import { splitCommands } from "./play.ts";
-import { offersOn, read } from "./words.ts";
+import { offersOn, read, whyNot } from "./words.ts";
 import type { Fought, Order } from "./worker.ts";
+
+/** What a run that has the tools may go by. */
+type Tools = Exclude<Knows, "none">;
 
 /** A line that can't be played, in words for whoever typed it. */
 export class CannotError extends Error {}
@@ -21,20 +25,24 @@ export class CannotError extends Error {}
 export async function look(h: Hold, state: RunState, typed: readonly string[]): Promise<string[]> {
   const fight = inFight(state);
   if (fight === null) throw new CannotError("look needs a fight on the screen");
-  const { door } = await openDoor(), at = fight as unknown as Parameters<typeof door.play>[0];
-  const run = (f: typeof at): RunState => ({ ...state, place: { at: "fight", rank: state.place.rank!, group: state.place.group!, fight: f as unknown as typeof fight } });
+  const { door: bare } = await openDoor(), at = fight as unknown as Parameters<typeof bare.play>[0];
+  // Two lines with the same blood at their end may differ in what they bring home, and that is what a fight is for.
+  const leaves = (f: typeof at): string => { const { containers, wrecks } = h.book.door.result(f as unknown as typeof fight), ships = wrecks.map((w) => h.tongue.name(w.foe)).sort(); return `${ships.length === 0 ? "no wreck" : `${ships.length} ${ships.length === 1 ? "wreck" : "wrecks"} (${ships.join(", ")})`}, ${containers} ${containers === 1 ? "container" : "containers"}`; };
+  const door = { ...bare, leaves };
+  // Nothing that was done before this look can be taken back in it.
+  const { since: _, ...place } = state.place, run = (f: typeof at): RunState => ({ ...state, place: { ...place, fight: f as unknown as typeof fight } });
   const keysOf = (line: string): string[] => {
     let now = door.might(at, 0);
     return splitCommands(line).map((c) => {
-      const r = read(offersOn(h, run(now)), c, false);
-      if (!r.ok) throw new CannotError(`"${c}" in "${line}": ${r.why}`);
+      const here = run(now), r = read(offersOn(h, here), c, false);
+      if (!r.ok) throw new CannotError(`"${c}" in "${line}": ${whyNot(h, here, c, r.why)}`);
       const key = r.offer.key.slice(2);
       now = door.play(now, key);
       return key;
     });
   };
   const looks = typed.length === 0 ? findLines(door, at) : lookAhead(door, at, typed.map(keysOf));
-  return tellLook(door, at, looks, (now, key) => offersOn(h, run(now)).find((o) => o.key === `f:${key}`)?.words ?? door.says(now, key));
+  return tellLook(door, at, looks, (now, key) => offersOn(h, run(now)).find((o) => o.key === `f:${key}`)?.words ?? door.says(now, key)).map(said);
 }
 
 // ---------------------------------------------------------------------------
@@ -63,7 +71,7 @@ export function answersOn(h: Hold, from: RunState): readonly Answer[] {
       // What a signal's dice will bring nobody knows before the press.
       if (!r.ok || (verb === "choose" && r.reveals)) continue;
       const now = [...path, o], ask = r.state.asks[0]?.ask, mine = r.state.asks.length > 0 && r.state.asks[0] !== s.asks[0];
-      const goesOn = verb === "lift" || (mine && ((verb === "deal" && ask === "further") || (verb === "further" && ask === "further") || (verb === "pick") || (verb === "home" && i === "") || (ask === "room" && s.asks[0]?.ask !== "room")));
+      const goesOn = verb === "lift" || (mine && (((verb === "deal" || verb === "yes") && ask === "further") || (verb === "further" && ask === "further") || (verb === "pick") || (verb === "home" && i === "") || (ask === "room" && s.asks[0]?.ask !== "room")));
       if (goesOn && now.length < DEEP) {
         // For a part that needs a cubicle a container goes, if there is one: which part might go instead is that page's own question.
         const loose = ask === "room" && r.state.containers > 0 ? h.run.step(r.state, "over:container") : null;
@@ -97,8 +105,8 @@ const ROLE: Readonly<Record<Rank, Role>> = { fight: "plain", hard: "hard", boss:
 const PLAIN = 4;
 /** Lights that a run which goes well has left at the last fight, before its containers light more (`CITY` in the game's wiki). */
 const LAST_LIGHTS = 12;
-/** Rounds at the most: a page is answered by so many fights, however fast the machine is. */
-const ROUNDS = 4;
+/** Rounds at the most, more where a round is short: a page is answered by so many fights, however fast the machine is. */
+const ROUNDS = 4, SOME = 48;
 
 const spots = (role: Role, times: number, of: readonly One[]): Spot[] => (of.length === 0 ? [] : Array.from({ length: times }, (_, i) => ({ role, of: of.map((_, k) => of[(i + k) % of.length]!) })));
 const lastLights = (h: Hold, s: RunState): number => Math.min(s.lights, LAST_LIGHTS) + s.containers * h.book.numbers.relights;
@@ -135,39 +143,51 @@ function meeting(h: Hold, s: RunState, x: One): Meeting {
 
 /** Fights a thread is given at a time: few, for one may last as long as ten others. */
 const AT_A_TIME = 4;
-/** Threads that fight for as long as `use` runs, as many as this machine has slots free. */
+/**
+ * Threads that fight for as long as `use` runs: one at once, for somebody waits for this page and a long job may hold every slot of the
+ * machine (it did for two minutes and more, 2026-12-25), and the others as slots come free.
+ */
 async function withThreads<T>(use: (fight: (orders: readonly Order[]) => Promise<readonly number[]>) => Promise<T>): Promise<T> {
-  const slots = lease(Math.min(8, availableParallelism()), { what: "hold weigh" });
   const threads: Worker[] = [];
+  let put: (w: Worker) => void = () => {}, over = false;
+  const more = (n: number): void => { for (let i = 0; i < n && !over; i++) { const w = new Worker(new URL("./worker.ts", import.meta.url)); threads.push(w); put(w); } };
+  more(1);
+  const slots = lease(Math.min(8, availableParallelism()) - 1, { what: "hold weigh", onGrant: more, onWait: () => {} });
   try {
-    const n = await slots.ready();
-    slots.setWant(n);
-    for (let i = 0; i < n; i++) threads.push(new Worker(new URL("./worker.ts", import.meta.url)));
     return await use((orders) => new Promise((done, failed) => {
       const scores: number[] = Array.from({ length: orders.length }, () => 0);
       let next = 0, out = orders.length;
       const feed = (w: Worker): void => { if (next < orders.length) { const from = next; next += AT_A_TIME; w.postMessage({ from, orders: orders.slice(from, next) }); } };
-      for (const w of threads) {
+      put = (w) => {
         w.removeAllListeners();
         w.on("error", failed);
         w.on("message", ({ from, scores: got }: Fought) => { got.forEach((x, i) => (scores[from + i] = x)); out -= got.length; if (out === 0) done(scores); else feed(w); });
         feed(w);
-      }
+      };
+      for (const w of threads) put(w);
       if (out === 0) done(scores);
     }));
   } finally {
-    await Promise.all(threads.map((w) => w.terminate()));
+    over = true;
     slots.release();
+    await Promise.all(threads.map((w) => w.terminate()));
   }
 }
 
-const BY: Readonly<Record<Knows, string>> = {
-  all: "the ships that can still come in this act by the chart and the wiki, plain ones once, prison ships twice and the one across the way out four times, and one of the last ships",
-  page: "the ships this run has met, as they were; for what it has not met yet the same made bigger: a prison ship 1.3 times the hull, the way out 3 times, the next act 2.2 times, with blows 1.2, 1.2 and 1.5 times as hard",
-};
+/** Who the answers were tried against, in words. */
+function foughtBy(h: Hold, s: RunState, knows: Tools, round: readonly Spot[]): string {
+  if (knows === "all") return "They are the fights that can still come in this act, by the chart and the wiki: a plain one once a round, a prison ship twice, the ship across the way out four times, and one of the last ships";
+  const its = round.flatMap((x) => x.of.map((one) => ({ ...one, role: x.role }))), named = (of: typeof its): string => [...new Set(of.map((x) => groupName(h, x.group, s.difficulty)))].join("; ");
+  const as = its.filter((x) => x.hull === 1 && x.blows === 1), n = (x: number): string => String(Math.round(10 * x) / 10), KINDS: Readonly<Record<Role, string>> = { plain: "a plain fight", hard: "a prison ship", boss: "the way out", ready: "the next act" };
+  const more = [...new Set(its.filter((x) => !as.includes(x)).map((x) => `${n(x.hull)} times the hull and ${n(x.blows)} times the blows for ${KINDS[x.role]}`))];
+  return `They are ${[...(as.length === 0 ? [] : [`fights you have met (${named(as)})`]), ...(more.length === 0 ? [] : [`a guess at what you have not met, made of ${as.length === 0 ? named(its) : "them"}: ${more.join(", ")}`])].join(", and ")}`;
+}
+/** @yard/sim's words for a fight, in this game's. */
+const HERE = [["against the boss", "at the way out"], ["in hard fights", "at prison ships"], ["health", "blood"]] as const;
+const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
 
 export type Weighing = { readonly lines: readonly string[]; readonly fights: number };
-export async function weigh(h: Hold, state: RunState, knows: Knows): Promise<Weighing> {
+export async function weigh(h: Hold, state: RunState, knows: Tools): Promise<Weighing> {
   if (inFight(state) !== null || h.run.ended(state) !== null) throw new CannotError("weigh needs a page between two fights; in a fight there is look");
   const answers = answersOn(h, state);
   if (answers.length === 0) return { lines: ["Nothing on this page changes what you fight with, as far as it can be known before."], fights: 0 };
@@ -184,12 +204,12 @@ export async function weigh(h: Hold, state: RunState, knows: Knows): Promise<Wei
     fights += orders.length;
     let i = 0;
     return asked.map(({ which, from, to }) => { const its = got.slice(i, (i += to - from)); scores[which]!.push(...its); return its; });
-  }, { least: round.length, most: ROUNDS * round.length }, round.length));
+  }, { least: round.length, most: round.length * Math.max(ROUNDS, Math.ceil(SOME / round.length)) }, round.length));
   const roles = [...new Set(round.map((x) => x.role))], apart = apartIn(its, scores, roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, apart: apart[i]!, played: null }));
   return { fights, lines: [
-    `Nothing has changed. Each answer fought ${BY[knows]}. All had the same luck, full blood at the start and a quick, plain player (what a rest gives is not in it, nor what two answers would do together):`,
-    ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${l.replaceAll("health", "blood")}`),
+`Nothing has changed. Each answer fought the same fights with the same luck, from full blood, played by a quick, plain player: what a rest, containers or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(h, state, knows, round)}:`,
+    ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l)}`),
   ] };
 }
 /** Whether one may go on from here with what one has. */

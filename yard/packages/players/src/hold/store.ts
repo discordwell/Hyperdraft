@@ -19,7 +19,8 @@ import type { Hold, RunState, SeenStop } from "./game.ts";
 import { costLine } from "./screen.ts";
 import type { Cost } from "./screen.ts";
 
-export type Knows = "page" | "all";
+/** What `look` and `weigh` go by: what this run has met, or the wiki too; "none": the run is played without them. */
+export type Knows = "page" | "all" | "none";
 export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: "regular" | "hard"; readonly knows: Knows };
 /** `after`: the hash of the run once it was done. */
 export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string };

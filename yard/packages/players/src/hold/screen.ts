@@ -12,6 +12,8 @@ const list = (of: readonly string[]): string => (of.length < 2 ? of.join("") : `
 const big = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 const counted = (names: readonly string[]): string => [...names.reduce((by, n) => by.set(n, (by.get(n) ?? 0) + 1), new Map<string, number>())].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ");
 const ACTS = ["The Approach", "The Cordon", "The Shadow"];
+/** From here on the engine's pull is no number, but says that no grip catches that ship (fight/types.ts). */
+const NEVER = 90;
 const BAYS = ["the bay nearest your head", "the second bay from your head", "the middle bay", "the second bay from your tail", "the bay nearest your tail"];
 const WHY: Readonly<Record<string, string>> = {
   racks: "no cubicle is free", containers: "too few containers", whole: "your blood is full", hands: "too few free hands", grown: "no part can be made better", done: "done", price: "you cannot pay that",
@@ -56,7 +58,7 @@ export function rulesText(h: Hold): string[] {
     "A turn: the free places are filled with hands from the top of your deck, and the ships show what they will do. Each hand acts once: take hold of something, change to something else, take something out of another hand, throw what it holds, or hit, if its words say so. What it took hold of this turn it can throw next turn at the earliest. Letting go is free, but after that the hand does nothing more this turn. Putting what a hand holds before another bay is free.",
     "Grip is how hard a hand holds, and for how many turns: as the turn ends a ship loses that much hull, a wound gets that much smaller, and then the hand has 1 grip less; at 0 it lets go. Several hands may hold the same thing. Pull: with that much grip on it a ship is caught. It does not strike, it can be put before a bay to take what comes there, and it can be thrown if it was caught when the last turn ended too.",
     `A blow goes to one of your five bays. What stands before that bay stops as much as its number (a ship: its hull) and loses that much; the rest gets through. It opens a wound, which bleeds its number at every end of a turn until hands have closed it, or, if the blow is blunt, takes the blood at once. A missile is a blow that takes a turn to land: a hand can take it, and throw it. A container (${crate}) taken out of its cubicle stands before that bay, or goes to the unguarded bay that is struck hardest.`,
-    `Throwing: what is thrown and the ship it hits both lose the smaller of their two numbers; a container or wreck is gone after it. In the turn in which the last ship breaks, the containers thrown at a ship come back whole. A ship at 0 hull breaks and leaves a wreck, in the strongest hand on it, or adrift. What nobody holds drifts for ${drift} turns more and is gone.`,
+    `Throwing: all hands on a thing throw it together, and can do no more that turn. What is thrown and the ship it hits both lose the smaller of their two numbers; a container or wreck is gone after it. In the turn in which the last ship breaks, the containers thrown at a ship come back whole. A ship at 0 hull breaks and leaves a wreck, in the strongest hand on it, or adrift. What nobody holds drifts for ${drift} turns more and is gone.`,
     `Stowing puts a held container or wreck into a free cubicle: the hand is empty then, with ${stowing} grip less, and stays a turn. What your hands hold and your cubicles have when the fight ends is yours: each wreck gives one thing, a part, blood or a container.`,
     `As a turn ends, in this order: hands squeeze what they hold; wounds bleed; if no ship is left you have won; missiles land, then each ship not caught does what it showed; hands tire by 1; empty hands go among the spent, which become the deck when it is out. A hand that holds stays, so one fewer is drawn. ${least} places are always left to you. From turn ${dark} on, each turn puts out a light.`,
   ];
@@ -112,13 +114,13 @@ function fightList(offers: readonly Offer[]): string[] {
 function fightScreen(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" }>, offers: readonly Offer[]): string[] {
   const f = page.fight, { door } = h.book, ask = door.ask(f), name = namesIn(h, f), out: string[] = [], say = (id: string): string => { const { words, now = "" } = ask.tell(id); return [words, now].filter((x) => x !== "").join(" "); };
   const onIt = (id: string): string[] => f.arms.filter((a) => a.on === id || a.also.includes(id)).map((a) => `${name(a.id)} (${ask.power(a.id, id)})`);
-  const rank = { fight: "a fight", hard: "a hard fight, at a prison ship", boss: obs.act === obs.acts ? "the last fight" : "the ship across the way out" }[page.rank];
+  const rank = { fight: "a fight", hard: "a hard fight, at a prison ship", boss: obs.act === obs.acts ? "the last fight" : "the fight at the way out" }[page.rank];
   out.push(`TURN ${f.turn} of ${rank}: ${groupName(h, page.group, obs.difficulty)}.${f.city > 0 ? ` The city fires: each turn's end takes ${f.city} hull off the last ship, or off the one with the most hull.` : ""}${f.turn >= h.engine.RULES["dark"]! && f.lights > 0 ? " A light goes out as this turn ends." : ""}`, "");
 
   out.push("Ships:");
   for (const x of f.foes) {
     const { words, now, next } = ask.tell(x.id), held = onIt(x.id);
-    out.push(`  ${name(x.id)}: hull ${x.hull} of ${x.max}, pull ${ask.pull(x.id)}, ${held.length === 0 ? "no hand on it" : `grip on it ${ask.gripOn(x.id)}: ${held.join(", ")}`}${ask.caught(x.id) ? `. Caught${x.tame ? ", and can be thrown" : ""}` : ""}${x.rib === null ? "" : `. It stands before ${BAYS[x.rib]}`}.`);
+    out.push(`  ${name(x.id)}: hull ${x.hull} of ${x.max}, ${ask.pull(x.id) >= NEVER ? "no grip catches it" : `pull ${ask.pull(x.id)}`}, ${held.length === 0 ? "no hand on it" : `grip on it ${ask.gripOn(x.id)}: ${held.join(", ")}`}${ask.caught(x.id) ? `. Caught${x.tame ? ", and can be thrown" : ""}` : ""}${x.rib === null ? "" : `. It stands before ${BAYS[x.rib]}`}.`);
     if (words !== "") out.push(`    Always: ${words}`);
     out.push(`    This turn: ${now === undefined || now === "" ? "nothing." : now}`);
     if (next !== undefined && next !== "") out.push(`    Next turn: ${next}`);
@@ -126,11 +128,12 @@ function fightScreen(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" }>,
   if (f.foes.length === 0) out.push("  None is left.");
   for (const x of f.comes ?? []) { const { title, words, now = "" } = ask.tell(`late${x.slot}`); out.push(`  Still to come: ${title}. ${words} ${now}`); }
 
+  const wide = (c: FightCard): number => h.tongue.card(c.card, faceOf(c)).places;
   // Like hands on one line: a page shows them side by side, and their words once.
   out.push("", `Your hands (${s(f.places.length, "place")}):`);
   const state = (a: Hand): string => {
     const on = a.on === null ? [] : [a.on, ...a.also], full = on.map((id) => { const p = ask.power(a.id, id); return `${name(id)}${p === a.grip ? "" : ` with ${p}`}`; });
-    return [`grip ${a.grip}`, on.length === 0 ? "empty" : `holds ${full.join(" and ")}`, ...(a.stuck !== null ? [`held fast by ${name(a.stuck)}`] : a.out > 0 ? [`no use for ${s(a.out, "turn")}`] : a.waits !== null ? ["its act is put off to the next turn"] : a.limp ? ["does nothing more this turn"] : a.acted ? ["has acted"] : []),
+    return [`grip ${a.grip}`, ...(wide(a) > 1 ? [`takes ${wide(a)} places`] : []), on.length === 0 ? "empty" : `holds ${full.join(" and ")}`, ...(a.stuck !== null ? [`held fast by ${name(a.stuck)}`] : a.out > 0 ? [`no use for ${s(a.out, "turn")}`] : a.waits !== null ? ["its act is put off to the next turn"] : a.limp ? ["does nothing more this turn"] : a.acted ? ["has acted"] : []),
       ...(f.places[a.at] !== undefined && f.places[a.at] !== "plain" ? [`in ${h.tongue.name(f.places[a.at]!)}`] : [])].join(", ");
   };
   const hands = new Map<string, string[]>();
@@ -152,8 +155,8 @@ function fightScreen(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" }>,
 
   const cards = (of: readonly FightCard[]): string => counted(of.map((c) => name(c.id).slice(0, -c.id.length - 1)));
   out.push("", `In your deck, order unknown (${f.deck.length}): ${f.deck.length === 0 ? "nothing" : cards(f.deck)}. Spent (${f.gone.length}): ${f.gone.length === 0 ? "nothing" : cards(f.gone)}.`);
-  const seen = new Set(f.arms.map((a) => a.card)), lying = [...new Map([...f.deck, ...f.gone].filter((c) => !seen.has(c.card)).map((c) => [`${c.card} ${c.way}`, c])).values()].filter((c) => h.words.cardText(door.known, c) !== "");
-  if (lying.length > 0) out.push(...lying.map((c) => `  ${name(c.id).slice(0, -c.id.length - 1)}: ${h.words.cardText(door.known, c)}`));
+  const seen = new Set(f.arms.map((a) => a.card)), lying = [...new Map([...f.deck, ...f.gone].filter((c) => !seen.has(c.card)).map((c) => [`${c.card} ${c.way}`, c])).values()].map((c) => ({ c, does: [...(wide(c) > 1 ? [`Takes ${wide(c)} places.`] : []), h.words.cardText(door.known, c)].filter((x) => x !== "").join(" ") })).filter(({ does }) => does !== "");
+  if (lying.length > 0) out.push(...lying.map(({ c, does }) => `  ${name(c.id).slice(0, -c.id.length - 1)}: ${does}`));
   for (const c of f.deck) if (c.ever["soon"] === 1) out.push(`  ${name(c.id)} is the next to come.`);
   for (const p of f.people) { const { title, words, now = "" } = ask.tell(`q${p.id}`); if (words !== "") out.push(`Aboard: ${title}. ${words} ${now}`.trimEnd()); }
   f.places.forEach((a, i) => { if (a !== "plain") out.push(`Place ${i + 1}, ${whoLine(h, a)}`); });
@@ -162,7 +165,12 @@ function fightScreen(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" }>,
   out.push("", `If you end the turn now: ${told.length === 0 ? "nothing happens." : told.join(" ")}`);
   if (then.state.over === "lost") out.push("THIS KILLS YOU: too little blood is left for the end of this turn.");
   else out.push(`After it: blood ${then.state.blood} of ${then.state.max}${then.state.foes.length === 0 ? "" : `; ${then.state.foes.map((x) => `${name(x.id)} hull ${x.hull}`).join(", ")}`}.`);
-  if (page.next !== undefined || then.state.over === "won") { const pays = door.ask(f).keeps(); out.push(`Ending the turn wins the fight. What you hold and have in your cubicles is yours: ${pays.length === 0 ? "nothing" : counted(pays.map((id) => name(id).replace(/ [a-z]\d+$/, "")))}. What drifts is lost.`); }
+  // As the page reckons it: with the widest hands on top of her deck and with the narrowest, for which it is nobody knows.
+  if (then.state.over === null) {
+    const [least = 0, most = 0] = [-1, 1].map((up) => { const by = (of: readonly FightCard[]): FightCard[] => [...of].sort((a, b) => up * (wide(b) - wide(a))); return h.engine.step(door.known, { ...f, deck: [...by(f.gone), ...by(f.deck)], gone: [] }, "end").events.filter((e) => e.t === "draw").length; }).sort((a, b) => a - b);
+    out.push(`New hands next turn: ${least === most ? least : `${least} to ${most}, by how many places they take`}.`);
+  }
+  if (page.next !== undefined || then.state.over === "won") { const pays = door.ask(f).keeps(); out.push(`Ending the turn wins the fight. What you hold and have in your cubicles is yours: ${pays.length === 0 ? "nothing" : counted(pays.map((id) => name(id).replace(/ [a-z]\d+$/, "").replace(/^Wreck, (.*)$/, "Wreck of $1")))}. What drifts is lost.`); }
   out.push("", "What you can do now (any other container can be named the same way, and so can a cubicle):", ...fightList(offers));
   return out;
 }
@@ -268,7 +276,9 @@ function bodyOf(h: Hold, obs: Seen, page: Exclude<Page, { kind: "fight" }>): Bod
       shut: page.things.filter((t) => !t.open).map((t) => shutLine(`lift ${thingLine(h, t, t.words)}`, t.why)),
     };
     case "signal": {
-      const tale = h.signals[page.id]!, comes = (c: (typeof page.choices)[number]): string => [`Price: ${c.price === "" ? "nothing." : c.price}`, `Gain: ${c.gain === "" ? "nothing now." : c.gain}`, ...c.brings.map((b) => h.said.COMES_BACK.where(b))].join(" ");
+      const tale = h.signals[page.id]!, comes = (c: (typeof page.choices)[number]): string => [`Price: ${c.price === "" ? "nothing." : c.price}`, `Gain: ${c.gain === "" ? "nothing now." : c.gain}`, ...c.brings.map((b) => h.said.COMES_BACK.where(b)),
+        // The part or the person that it gives by name stands beside it on the page.
+        ...c.gives.flatMap(({ v, id, way = null }) => (id === undefined ? [] : v === "card" ? [`(${partLine(h, { id, level: way === null ? 0 : 1, way })})`] : v === "gain" ? [`(${whoLine(h, id)})`] : []))].join(" ");
       return { head: [`A SIGNAL: ${h.signalNames[page.id] ?? ""}. ${tale.says.join(" ")}`], beside: (key) => { const c = page.choices.find((x) => key === `choose:${x.id}`); return c === undefined ? "" : comes(c); }, shut: page.choices.filter((c) => !c.open).map((c) => shutLine(`${tale.choices.find((x) => x.id === c.id)!.label}. ${comes(c)}`, c.why)) };
     }
     case "seam": return { head: [`THE END OF ACT ${obs.act}. On the way to ${ACTS[obs.act] ?? "Viviston"} ${page.mends} blood comes back. ${s(obs.lights, "light")} left, ${s(obs.containers, "container")} aboard.`] };

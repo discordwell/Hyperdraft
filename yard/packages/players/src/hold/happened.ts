@@ -103,7 +103,7 @@ function tellRun(h: Hold, after: RunState, events: readonly RunEvent[]): string[
   return events.flatMap((e): string[] => {
     const n = Number(e["n"]), id = String(e["id"] ?? "");
     switch (e.e) {
-      case "sailed": return [`Went by ${(e["way"] as readonly string[]).join(", ")}.`];
+      case "sailed": { const way = (e["way"] as readonly string[]).slice(1), by = way.slice(0, -1); return [`You come to ${way.at(-1)}${by.length === 0 ? "" : ` by ${by.join(", ")}`}.`]; }
       case "days": return [...(n > 0 ? [`${s(n, "day")} went by.`] : []), ...(Number(e["lights"]) > 0 ? [`${s(Number(e["lights"]), "light")} of the city went out.`] : Number(e["lights"]) < 0 ? [`${s(-Number(e["lights"]), "light")} of the city came on again.`] : [])];
       case "blood": return [n > 0 ? `${n} blood back.` : `${-n} blood lost.`];
       case "bloodMax": return [`You can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood.`];

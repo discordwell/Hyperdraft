@@ -6,7 +6,7 @@ import { happened } from "./happened.ts";
 import { groupName } from "./screen.ts";
 import { hashOf, replayed } from "./store.ts";
 import type { Line, Meta } from "./store.ts";
-import { offersOn, read } from "./words.ts";
+import { offersOn, read, whyNot } from "./words.ts";
 
 export type Played = {
   readonly lines: readonly Line[]; readonly state: RunState;
@@ -17,15 +17,15 @@ export type Played = {
 
 export const splitCommands = (typed: string): string[] => typed.split(/[;\n]/).map((c) => c.trim()).filter((c) => c !== "");
 
-/** What a page is: with several wrecks, or a part whose way is asked next, it is still the same one. */
-function pageIs(s: RunState): string {
-  const [ask] = s.asks;
-  if (ask !== undefined) return ask.ask === "wrecks" || ask.ask === "further" ? ask.ask : JSON.stringify(ask);
-  return `${s.place.at} ${s.place.group ?? s.place.id ?? s.at}`;
-}
-
 /** Questions that a command itself brings up, and that show nothing the page before did not have: whoever knew the answer may say it in the same call. */
 const OWN: ReadonlySet<string> = new Set(["further", "home", "room"]);
+
+/** What a page is: with several wrecks, or a question of its own in front, it is still the same one. */
+function pageIs(s: RunState): string {
+  const ask = s.asks.find((a) => !OWN.has(a.ask));
+  if (ask !== undefined) return ask.ask === "wrecks" ? ask.ask : JSON.stringify(ask);
+  return `${s.place.at} ${s.place.group ?? s.place.id ?? s.at}`;
+}
 
 export function play(h: Hold, from: RunState, commands: readonly string[], first: number): Played {
   const lines: Line[] = [];
@@ -35,14 +35,14 @@ export function play(h: Hold, from: RunState, commands: readonly string[], first
     // Some choices of a signal have a semicolon in them.
     const both = next === undefined ? null : read(offers, `${one}; ${next}`, false), r = both?.ok === true ? both : read(offers, one, i === 0), command = both?.ok === true ? `${one}; ${next}` : one;
     const done = i + (both?.ok === true ? 2 : 1), stepped = r.ok ? h.run.step(state, r.offer.key) : null;
-    if (!r.ok || stepped === null || !stepped.ok) return { lines, state, stop: { refused: true, command, why: r.ok ? (stepped as { readonly why: string }).why : r.why }, left: commands.slice(done) };
+    if (!r.ok || stepped === null || !stepped.ok) return { lines, state, stop: { refused: true, command, why: r.ok ? (stepped as { readonly why: string }).why : whyNot(h, state, command, r.why) }, left: commands.slice(done) };
     const { key, words } = r.offer, was = state;
     state = stepped.state;
     lines.push({ line: first + lines.length, key, words, happened: happened(h, was, state, stepped.events, key), after: hashOf(state) });
     i = done;
     if (i >= commands.length) break;
-    const asks = state.asks[0]?.ask, own = asks !== undefined && OWN.has(asks) && !stepped.reveals;
-    const why = h.run.ended(state) !== null ? "the run is over" : pageIs(was) !== pageIs(state) && !own ? "another page came" : key === "f:end" ? "the turn ended" : stepped.reveals ? "something new came up" : null;
+    const own = OWN.has(state.asks[0]?.ask ?? "") && !stepped.reveals;
+    const why = h.run.ended(state) !== null ? "the run is over" : !own && pageIs(was) !== pageIs(state) ? "another page came" : key === "f:end" ? "the turn ended" : stepped.reveals ? "something new came up" : null;
     if (why !== null) return { lines, state, stop: { refused: false, command, why }, left: commands.slice(i) };
   }
   return { lines, state, stop: null, left: [] };

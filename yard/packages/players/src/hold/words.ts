@@ -26,7 +26,8 @@ function calledIn(h: Hold, f: Fight, names: Names): (id: string) => readonly str
 /** The verbs of a fight: what the page says of each, and what is understood besides. `who` and `to` stand for the names. */
 function saysOf(verb: string, to: string, from: string): readonly string[] {
   switch (verb) {
-    case "grab": return ["WHO: take hold of TO", "WHO: grab TO", "WHO: hold TO"];
+    // A hand whose ship was just thrown has nothing left to let go of, and a line thought out before may still say so.
+    case "grab": return ["WHO: take hold of TO", "WHO: grab TO", "WHO: hold TO", "WHO: let go, and take hold of TO"];
     case "move": return ["WHO: let go, and take hold of TO", "WHO: take hold of TO", "WHO: grab TO", "WHO: hold TO"];
     case "pass": return [`WHO: take TO from ${from}`, "WHO: take TO"];
     case "throw": return ["Throw WHO at TO"];
@@ -145,3 +146,12 @@ export function read(offers: readonly Offer[], typed: string, byNumber: boolean)
   return { ok: false, why: `that can't be done now${close.length === 0 ? "" : `; what comes near it: ${some(close)}`}` };
 }
 const some = (its: readonly Offer[]): string => `${its.slice(0, 5).map((o) => `"${o.words}"`).join(", ")}${its.length > 5 ? ` and ${its.length - 5} more` : ""}`;
+
+/** What `read` can't know of a command that it refused: that the hand it is for is done for this turn. */
+export function whyNot(h: Hold, s: RunState, typed: string, why: string): string {
+  const f = inFight(s), said = plain(typed);
+  if (f === null) return why;
+  const names = namesIn(h, f), called = calledIn(h, f, names), fits = (id: string): number => Math.max(0, ...called(id).filter((n) => said.startsWith(`${plain(n)} `)).map((n) => plain(n).length));
+  const most = Math.max(0, ...f.arms.map((a) => fits(a.id))), meant = f.arms.filter((a) => most > 0 && fits(a.id) === most);
+  return meant.length > 0 && meant.every((a) => a.acted || a.limp) ? `${meant.map((a) => names(a.id)).join(" and ")} can do no more this turn` : why;
+}

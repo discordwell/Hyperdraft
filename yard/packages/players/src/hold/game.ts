@@ -18,7 +18,7 @@ export type RunThing = { readonly hands: number; readonly lifted: boolean; reado
 export type Meeting = { readonly act: number; readonly rank: Rank; readonly group: string; readonly blood: number; readonly bloodMax: number; readonly begins: readonly string[]; readonly rules: Readonly<Record<string, number>> };
 
 // A fight, as its engine keeps it.
-export type FightCard = { readonly id: string; readonly card: string; readonly way: string | null; readonly plus: number; readonly learned: readonly { readonly card: string; readonly way: string | null }[]; readonly ever: Readonly<Record<string, number | string>> };
+export type FightCard = { readonly id: string; readonly card: string; readonly way: Way | null; readonly plus: number; readonly learned: readonly { readonly card: string; readonly way: string | null }[]; readonly ever: Readonly<Record<string, number | string>> };
 export type Hand = FightCard & { readonly grip: number; readonly on: string | null; readonly also: readonly string[]; readonly acted: boolean; readonly limp: boolean; readonly stuck: string | null; readonly out: number; readonly waits: string | null; readonly at: number };
 export type Foe = { readonly id: string; readonly kind: string; readonly hull: number; readonly max: number; readonly rib: number | null; readonly tame: boolean; readonly bleeds: number; readonly still: number; readonly acts: readonly { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number }[] };
 export type Thing = { readonly id: string; readonly kind: string; readonly n: number; readonly of: string | null; readonly rib: number | null; readonly home: number | null; readonly rack?: number; readonly land: number | string | null; readonly by: string | null; readonly memo: Readonly<Record<string, unknown>> };
@@ -36,7 +36,7 @@ export type Asked = {
   tell(id: string): Told;
 };
 type Known = { readonly foes: ReadonlyMap<string, unknown> };
-export type FightDoor = { readonly known: Known; start(o: Meeting & { readonly seed: number }): Fight; see(f: Fight): Fight; won(f: Fight): boolean; ask(f: Fight): Asked; health(f: Fight): { readonly foes: number; readonly foesMax: number } };
+export type FightDoor = { readonly known: Known; start(o: Meeting & { readonly seed: number }): Fight; see(f: Fight): Fight; won(f: Fight): boolean; ask(f: Fight): Asked; health(f: Fight): { readonly foes: number; readonly foesMax: number }; result(f: Fight): { readonly containers: number; readonly wrecks: readonly { readonly foe: string }[] } };
 
 // A run.
 export type Ask = { readonly ask: string } & Readonly<Record<string, unknown>>;
@@ -75,7 +75,7 @@ export type Pages = {
   port: { readonly deals: readonly ({ readonly key: string; readonly who: string; readonly price: number; readonly goods: Goods; readonly done: boolean; readonly gets: number } & Can)[]; readonly home: Can & { readonly price: number; readonly next: number } };
   quiet: { readonly days: number; readonly after: After; readonly heal: Can & { readonly n: number; readonly to: number }; readonly further: Can; readonly grow: Room & { readonly n: number } };
   graveyard: { readonly hands: number; readonly held: number; readonly overboard: number; readonly behind: number; readonly things: readonly (RunThing & Can & { readonly key: string; readonly words: string })[] };
-  signal: { readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; readonly brings: readonly Coming[] } & Can)[] };
+  signal: { readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; readonly gives: readonly { readonly v: string; readonly id?: string; readonly way?: Way }[]; readonly brings: readonly Coming[] } & Can)[] };
   seam: { readonly mends: number };
   end: { readonly won: boolean; readonly arrived: number };
 };
@@ -98,7 +98,7 @@ export type Hold = {
   readonly run: { newRun(o: { readonly seed: number; readonly difficulty: "regular" | "hard" }): RunState; legal(s: RunState): Keys; step(s: RunState, key: string): Stepped | { readonly ok: false; readonly why: string }; ended(s: RunState): "won" | "lost" | null; observe(s: RunState): Seen };
   readonly book: { readonly door: FightDoor; readonly groups: Readonly<Record<string, Group>>; readonly arms: Readonly<Record<string, { readonly fight?: { readonly on?: object } }>>; readonly numbers: { readonly relights: number; readonly heal: number } };
   readonly tongue: { name(id: string): string; card(id: string, way: Way | "both" | null): CardView; more(id: string): boolean; personGives(id: string): string; personAsks(id: string): string | null };
-  readonly engine: { readonly RULES: Readonly<Record<string, number>>; keys(k: Known, s: Fight, every?: boolean): readonly string[]; forecast(k: Known, s: Fight): { readonly state: Fight; readonly events: readonly FightEvent[] }; kindIn(k: Known, s: { readonly hard?: true }, id: string): Kind | undefined };
+  readonly engine: { readonly RULES: Readonly<Record<string, number>>; keys(k: Known, s: Fight, every?: boolean): readonly string[]; forecast(k: Known, s: Fight): { readonly state: Fight; readonly events: readonly FightEvent[] }; step(k: Known, s: Fight, key: string): { readonly state: Fight; readonly events: readonly FightEvent[] }; kindIn(k: Known, s: { readonly hard?: true }, id: string): Kind | undefined };
   readonly words: { nameOf(k: Known, s: Fight, id: string): string; actText(k: Known, s: Fight, key: string): string; tell(k: Known, s: Fight, id: string): Told; cardText(k: Known, c: Pick<FightCard, "card" | "way" | "learned">): string };
   readonly fill: (text: string, n: Readonly<Record<string, unknown>>) => string;
   readonly fullHull: (kind: Kind, times: number, hard?: boolean) => number;
