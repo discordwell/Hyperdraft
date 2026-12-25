@@ -19,8 +19,12 @@ export type Turn = "full" | "middle" | "dry";
 export const TURNS: readonly Turn[] = ["full", "middle", "dry"];
 export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn", middle: "the middle turn", dry: "the dry turn" };
 
-/** What the rule keeps of one foe: the health and the blows it took this turn. */
-export type Kept = { readonly lost?: number; readonly blows?: number };
+/** What the rule keeps of one foe for a turn: the health and the blows you took it, the cards it was fed, and whether its own rule holds its move back. */
+export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly held?: true };
+/** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
+export type Door = "small" | "middling" | "large";
+/** What hangs at the other end of a drawer's cord. */
+export type Cord = "nothing" | "next" | "you" | "limit";
 
 /**
  * `left`: turns until the clock resets the limit, this one counted; `fresh`: it did as this turn began; `resets`: how often it has.
@@ -32,6 +36,11 @@ export type Fight = {
   readonly sack: number; readonly opened: number;
   readonly used: number; readonly owed: number; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
+  /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer. */
+  readonly banner?: number;
+  readonly doors?: readonly Door[];
+  readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
+  readonly cords?: Readonly<Record<string, Cord>>;
 };
 /** `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. */
 export type Night = {
