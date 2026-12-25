@@ -1,14 +1,14 @@
 {
- "commit": "f1a61a66b7fc04fc8cbd9bc8f69636edc6ca2ad2",
+ "commit": "a2c46714e7dff88eaca8e3e901aacd6ed60e5244",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T10:34:37Z",
+ "moved": "2026-12-25T10:40:59Z",
  "news": {
-  "said": "New rooms, and SCP-173 counts your cards",
-  "at": "2026-12-25T10:34:37Z"
+  "said": "The Doorman opens his coat",
+  "at": "2026-12-25T10:40:59Z"
  }
 }
