@@ -185,7 +185,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(count(reading, "data-reading")).toBe(1);
     // The run may hold Reading Glasses, which make it four.
     const said = studyTip(studyAll(o));
-    expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
+    expect(html2text(reading)).toContain(`aria-label="${said.title}. `);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
     expect(count(reading, 'data-goods="upgrade:')).toBe(count(free, 'data-goods="upgrade:'));

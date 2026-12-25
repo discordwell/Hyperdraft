@@ -73,7 +73,7 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
  * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
  * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs">): BedAt {
+export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs" | "shown">): BedAt {
   // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
   if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
