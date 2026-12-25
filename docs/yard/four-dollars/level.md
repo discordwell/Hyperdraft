@@ -33,18 +33,18 @@ Counted at 807607d164, with nothing after a case and a Rest still of 30: 22 of 4
 
 Not raised: a blow that counts something, and one whose number the fight's own line says. Those are the Undertaker, the Barber in Five Chairs, the sleepers in The Quiet House, the Croupier, the Other Mr. Sloane, Yes or No, The Night Exchange, Mr. Pope, the house itself, Lott's blow with tags, the man at the gate, the truck in Both Sides of the Street, the shot in Everybody Sit Down and the judge's nephews. Two moves with a number of their own for Hard stay as well: Hale's Speech on his train, and the lamplighter who comes for the name.
 
-A first run's player on 124 real boards out of both counts, each played as printed, at 1.4 and with Hard's own hits; health a fight takes, give or take one standard error:
+A first run's player on 194 real boards out of both counts, each played as printed, at 1.4 and with Hard's own hits; health a fight takes, give or take one standard error:
 
 | | Boards | As printed | 1.4 | Hard's hits |
 | --- | --- | --- | --- | --- |
-| Act 2, ordinary | 45 | 5.7 | 8.7 (+3.0 ± 1.0) | 9.2 (+3.4 ± 1.5) |
-| Act 2, hard and boss | 22 | 14.5 | 17.3 | 19.9 |
-| Act 3, ordinary | 37 | 6.1 | 8.1 (+2.0 ± 1.3) | 5.8 (-0.3 ± 1.8) |
-| Act 3, hard and boss | 20 | 29.7 | 27.1 | 27.9 |
-| All | 124 | 11.3 | 13.0 (+1.8 ± 1.0) | 13.1 (+1.8 ± 1.2) |
+| Act 2, ordinary | 70 | 5.2 | 8.0 (+2.9 ± 1.2) | 8.8 (+3.6 ± 1.4) |
+| Act 2, hard and boss | 38 | 13.6 | 17.8 (+4.3 ± 1.5) | 19.9 (+6.4 ± 1.8) |
+| Act 3, ordinary | 55 | 9.3 | 9.8 (+0.5 ± 1.1) | 9.4 (+0.1 ± 1.5) |
+| Act 3, hard and boss | 31 | 28.5 | 27.0 (-1.4 ± 3.6) | 28.0 (-0.5 ± 3.3) |
+| All | 194 | 11.7 | 13.5 (+1.8 ± 0.8) | 14.2 (+2.5 ± 0.9) |
 
-- Hard's own hits take no more than 1.4 does, so the smaller number stands. The worst single turn on any of these boards took 42 health as printed, 48 at 1.4 and 59 with Hard's hits.
-- **No size of this number reaches 40 of 100.** That would take about 9 health more from every fight. Runs drawn anew say 57 where they say 64 for the game before, and they are about 7 too kind; the very runs say 51 and 52 where they say 55. So expect about 50 first runs won of 100.
+- Hard's own hits take 0.7 ± 0.7 more a fight than 1.4 does, which this many boards cannot tell from nothing, so the smaller number stands. The worst single turn on any of these boards took 42 health as printed, 48 at 1.4 and 59 with Hard's hits.
+- **No size of this number reaches 40 of 100.** That would take about 9 health more from every fight. Runs drawn anew say 60 where they say 64 for the game before, and they are about 7 too kind; the very runs say 52 and 53 where they say 55. With Hard's hits it is 58, and 51 and 52. So expect a little over 50 first runs won of 100.
 - The free cases stay free: 56 of 100 fights cost 5 or less before, 54 at 1.4. On Regular a case closes before its people act, so whoever closes it on turn 2 never meets the blow, however heavy it is. What would reach them is how long an ordinary case holds before it closes (what its steps ask), or Hard's rule that a blow already shown lands as the case closes.
 
 Regular rests now until the owner has said what it should be.
