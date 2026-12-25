@@ -187,7 +187,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         const alone = e === undefined ? null : outcomeOf(m.obs, goes.find((x) => x.target === e.uid)?.key ?? null), would = tried ?? alone;
         const taken = e === undefined ? null : tried === null ? aloneOn(alone, e.uid) : tried.foes[e.uid];
         const next = e === undefined ? null : would?.next[e.uid];
-        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, marks, would?.missing[e!.uid]);
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, would?.marks[e!.uid] ?? marks, would?.missing[e!.uid]);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate, e?.enemy ?? "", l.stage.y + 27);
         return (
           <div key={id} data-at-once="" data-column="" data-coming={e === undefined ? undefined : isComing(m, e.uid)}>

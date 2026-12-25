@@ -34,7 +34,7 @@ import type { Hers } from "./stage/reach.ts";
 import { backBy, castsAt, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { sidesOf } from "./book/on.ts";
 import { frameOf } from "./pages/frame.ts";
-import type { Sign } from "./plates.ts";
+import type { Letters, Sign } from "./plates.ts";
 import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, signsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
@@ -259,11 +259,16 @@ export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `$
 const tellsOf = (c: StatusChip) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip });
 export const toldOf = (p: PlateModel) => [...signsOn(p), ...p.statuses.filter(rests)].map(tellsOf);
 
+/** How wide it says how much of somebody is left: the health and what it is out of, or a suit's sign and its Shell, which ran into the next one's name on a phone while its health was measured. */
+const lifeOf = ({ hp, maxHp, instead }: PlateModel, by: Letters, measure: Measure): number =>
+  instead !== undefined && instead.bar !== true ? SUIT_SIGN + 4 + measure(instead.said.replace(/\D/g, ""), by.health, "pen") : measure(`${hp}`, by.health, "pen") + measure(`/${maxHp}`, by.most, "pen");
+/** How large the sign of a suit's Shell is, that stands in its health's place. */
+const SUIT_SIGN = 24;
 /** The layout with what stands at everybody's feet. */
 export function withSigns(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
   const by = phone ? PHONE : DESK, signsOf = ({ plate }: Told): readonly Sign[] => signsOn(plate).map((c) => ((n) => ({ key: c.glyph, number: n === "" ? 0 : measure(n, by.number, "pen") }))(numberOf(c)));
   const row = l.figures.filter((f) => told.has(f.id) && f.face === undefined && f.plate.y === l.feet.y).sort((a, b) => a.plate.x - b.plate.x);
-  const owners = row.map((f) => ((t) => ({ mid: f.feet.x + (f.behind - f.before) / 2, long: f.plate.w, signs: signsOf(t), name: t.foe === true ? measure(t.name, by.name, "pen") : 0, health: measure(`${t.plate.hp}`, by.health, "pen") + measure(`/${t.plate.maxHp}`, by.most, "pen") }))(told.get(f.id)!));
+  const owners = row.map((f) => ((t) => ({ mid: f.feet.x + (f.behind - f.before) / 2, long: f.plate.w, signs: signsOf(t), name: t.foe === true ? measure(t.name, by.name, "pen") : 0, health: lifeOf(t.plate, by, measure) }))(told.get(f.id)!));
   const lines = new Map(linesAt(owners, l.feet.from, l.feet.to, by).map((line, i) => [row[i]!.id, line]));
   const written = new Map<FigureId, Written>();
   const figures = l.figures.map((f) => {
@@ -606,7 +611,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
   const long = beastsIn(enc)?.drags[e.uid];
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={24} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: next };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: next };
 }
 
 /** The plate of a foe as the page shows it: as the replay has told it, and while the moult is pointed at as it will be after that. The Second in the Queue stood at 51 of 74, and is whole then (a player, 2026-12-24). */

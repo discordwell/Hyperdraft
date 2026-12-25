@@ -4,7 +4,7 @@
 // comes, goes on at a press anywhere and by the keys, and draws SKIP, RULES and CONTINUE (its app/Intro.tsx).
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IntroDrawn, IntroScreen, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -19,7 +19,7 @@ import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import type { Past } from "./covers.ts";
 import { covers, pastOf } from "./covers.ts";
-import { AFTER, JAW, STILLS, fetchNow } from "./telling.ts";
+import { AFTER, JAW, STILLS, fetchNow, openingLeft } from "./telling.ts";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX } from "./text.ts";
 import { TURNS } from "./turn.tsx";
@@ -239,14 +239,23 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => standing.drawn(performance.now(), TURNS.leaves * k))));
     return () => cancelAnimationFrame(frame);
   }, [n]);
+  /** Stops the fetching of the paintings. */
+  const stops = useRef(() => {});
   const pressed = (e: MouseEvent): void => {
-    if ((e.target as Element).closest('[data-opening-press="skip"]') !== null || standing.goesOn(performance.now())) return;
+    // One who skips it is not shown them: the cab has the line. Its page stays till that is here (next.ts `needs`).
+    const skips = (e.target as Element).closest('[data-opening-press="skip"]') !== null;
+    if (skips) stops.current();
+    if (skips || standing.goesOn(performance.now())) return;
     e.stopPropagation();
     setEnded(n);
   };
   useEffect(() => {
     const [first, ...others] = [...screens.map((s) => s.picture), AFTER].flatMap((picture) => art.picture(picture) ?? []);
-    return first === undefined ? undefined : fetchNow([first], others);
+    if (first !== undefined) stops.current = fetchNow([first], others);
+    return () => {
+      stops.current();
+      openingLeft();
+    };
   }, []);
   const [go, skip]: [Rect, Rect] =
     form === "desk" ? [{ x: W - 360 * d, y: H - 128 * d, w: 320 * d, h: 92 * d }, { x: 40 * d, y: H - 84 * d, w: 400 * d, h: Math.max(44, 50 * d) }] : [{ x: W - 186, y: H - 64, w: 170, h: 52 }, { x: 14, y: H - 56, w: 260, h: 44 }];
