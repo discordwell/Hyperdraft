@@ -5,7 +5,7 @@ import { bodies } from './future.js'
 
 const FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]], same = (a, b) => String(a) === String(b)
 /** How something ends that is gone for good. */
-export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost'])
+export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost', 'under' /* her own torpedo or mine that she comes over */])
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }, ends = (g) => (g.long ? { ...END, bow: [g.long[1] - 0.3, 0], stern: [g.long[0] + 0.2, 0] } : END) /* half of a great ship: ../shadow/ends/halves.mjs */
 const pose = (g) => g && { at: g.at, facing: g.facing }
 export const turned = (a, b) => !!a && !!b && String(a.facing) !== String(b.facing)

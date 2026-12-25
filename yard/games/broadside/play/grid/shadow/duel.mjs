@@ -182,7 +182,7 @@ function rammed(s, way, by) {
  *  (The lead, 23 December 2026: "where a deck has no turn that makes one laugh, change ONE card so that it has". The deck of the ram had its bow in him once in four matches and won 21 of 100.) */
 function pushed(s, way, bow, had) {
   const first = !bow && !had, n = loses(s, !first ? CARDS.ahead2.pushes : s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = first ? them(s, () => loses(s, costs(s))) : 0
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); reached(s, sideOf(s, way), Infinity); if (bow && !s.still) s.still = 2
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0], ...(bow && { bow: 1 }) }); reached(s, sideOf(s, way), Infinity); if (bow && !s.still) s.still = 2
   s.him.still = 2; return budge(s, D[way], 'him')
 }
 
