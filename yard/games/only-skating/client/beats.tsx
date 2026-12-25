@@ -457,9 +457,9 @@ const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => i
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
-/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). */
-const TIPS_IT = { raises: 110 } as const;
-const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", raises: TIPS_IT.raises }]);
+/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
+const TIPS_IT = { raises: 110, holds: 1600 } as const;
+const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", ...TIPS_IT }]);
 /** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
 const CALLS = 620;
 function calledIn(at: At): readonly Beat[] {
@@ -913,7 +913,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   // A piece of the park he lets go over her is a thing of the place: all he does is to let it go.
   const shown = actOf(uid, at)?.shown, lets = fallsOn(at) > 0, sends = shown === undefined || lets ? undefined : sentBy(shown);
   const more = sends === "load" && (at.view.encounter?.turn === 1 || endsIn(evs, at)) ? LETS_GO.shown : null;
-  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(lets || falls(sends) ? { flies: more?.falls ?? LETS_GO.falls } : {}), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises + (more?.raises ?? 0) }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
+  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(sends === "spill" ? { there: true as const } : {}), ...(lets || falls(sends) ? { flies: more?.falls ?? LETS_GO.falls } : {}), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises + (more?.raises ?? 0) }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
 }
 
 /**
