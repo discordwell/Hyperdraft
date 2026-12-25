@@ -460,9 +460,9 @@ const TAB_MARKS_H = 13;
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
-export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most));
-export const tabName = (name: string, w: number): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w));
+/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. `larger`: how many times the normal size the player has the text. */
+export const tabNamePx = (w: number, larger = 1): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most * larger));
+export const tabName = (name: string, w: number, larger = 1): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w, larger));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };

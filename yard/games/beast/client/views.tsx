@@ -44,7 +44,7 @@ import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS, HandedContract, useContractH } from "./deals.tsx";
-import { Card } from "./pictured.tsx";
+import { Card, Together } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -447,21 +447,15 @@ export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.c
 
 /** Cards laid in rows of a fixed count, each the control `k` gives it. */
 function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly still?: boolean }) {
-  const { w, h, perRow } = props.size;
-  if (props.still === true)
-    return (
-      <div className="row" data-zone={props.zone} data-glide="" style={{ gap: STILL.gap, flex: "none" }}>
+  const { w, h, perRow } = props.size, { still } = props;
+  return (
+    <Together cards={props.cards.map((c) => offeredFace(c.card, c.uid, props.o))}>
+      <div className="row" data-zone={props.zone} data-glide="" style={still === true ? { gap: STILL.gap, flex: "none" } : { justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
         {props.cards.map((c) => (
-          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} still />
+          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} {...(still === true ? { still } : {})} />
         ))}
       </div>
-    );
-  return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
-      {props.cards.map((c) => (
-        <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} />
-      ))}
-    </div>
+    </Together>
   );
 }
 
@@ -1175,21 +1169,23 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   return (
     // The machine stands in the dark behind it, in the page's own window.
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
-      <TakeOut
-        cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: "" }}
-        price={<Price n={parts.removal ?? 0} />}
-        zone="remove"
-        top={props.top}
-        onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-        onTaken={(uid) => {
-          const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
-          props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
-        }}
-        holds
-        list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
-        draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
-      />
+      <Together cards={cards.map((c) => c.face)}>
+        <TakeOut
+          cards={cards}
+          words={{ ...TAKE_OUT_WORDS, gone: "" }}
+          price={<Price n={parts.removal ?? 0} />}
+          zone="remove"
+          top={props.top}
+          onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+          onTaken={(uid) => {
+            const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+            props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} among={[face]} w={w} h={h} zone="chute" /> } });
+          }}
+          holds
+          list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+          draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} among={[face]} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
+        />
+      </Together>
     </div>
   );
 }
