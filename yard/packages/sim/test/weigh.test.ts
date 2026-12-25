@@ -16,6 +16,14 @@ it("stops with what is plainly worse, and says where two come to the same", () =
   expect(weigh(2, (_, round) => luck(round)).map((x) => [x.verdict, x.fights])).toEqual([["best", 12], ["same", 12]]);
 });
 
+it("fights no more than the better half of a shop's twenty answers to the end", () => {
+  // Each a little better than the one before, and each with some luck of its own.
+  const its = weigh(20, (which, round) => luck(round) + which / 50 + luck(977 * which + round) / 2);
+  expect(its.filter((x) => x.fights > 12).length).toBeLessThanOrEqual(10);
+  expect(its.filter((x) => x.fights > 24).length).toBeLessThanOrEqual(5);
+  expect(its.findIndex((x) => x.verdict === "best")).toBeGreaterThan(13);
+});
+
 it("does not call a winner where luck alone decides", () => {
   let called = 0;
   for (let n = 0; n < 200; n++) called += weigh(2, (which, round) => luck(1000 * n + 77 * which + round)).some((x) => x.verdict === "less") ? 1 : 0;
