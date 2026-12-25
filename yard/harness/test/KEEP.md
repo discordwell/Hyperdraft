@@ -141,6 +141,7 @@ What every new game starts with (`scaffold/`)
 - The site's music is made from downloads kept once and checked by their bytes, and one that fails holds nothing back (2026-12-23): `audio/site-beds.test.ts`
 - The audio report hears what the page plays, and names a sound that is missing, never played, too loud or not free to use: `audio/report.test.ts`
 - A gain that a curve has brought somewhere stays there until the next begins (2026-12-24, beds 15 dB too loud under a dip): `audio/session.test.ts`
+- A batch of pictures: one at a time on this machine, whoever waited longest next; run again it makes only what is missing; it stops where it only fails, and stopped it leaves nothing running; no picture is lost with its record (2026-12-23), none records a path of this machine, and the ground comes off without the edge of dark hair or a green dress (2026-12-23): `art/test_codex_image.py`
 - Research: a proposed name no source answered for counts as not searched (2026-12-13): `research/test_names.py`
 - Research: Commons is asked fifty titles a request (429s, 2026-12-13); prints with no colour are grey, not red; a figure edited by hand breaks the seal; a picture is measured as the art check measures it: `research/test_refs.py`
 - Research: a claim, a number, a reader, a file or an address the papers may not hold is listed (2026-12-10 to 13); so is a name, an entry or a title that belongs to another work, however it is written: `research/test_tools.py`
