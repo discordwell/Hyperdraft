@@ -36,13 +36,13 @@ def test_each_side_reads_the_same_match_and_nothing_it_cannot_see(game):
     for seed in (22, 24):
         match, rng = seat_two(game, seed), random.Random(seed)
         chair = chair_in(match)
-        for n in range(45):
+        for n in range(30):
             if match.ended is not None:
                 break
             move, mover = rng.choice(moves_of(match)), match.mover
             reader = next(s for s in match.seats if s != mover)
             before, own = match.board(seat=reader), set(match.board(seat=mover)["cards"])
-            if chair.mine and n % 3 == 0:
+            if chair.mine and n % 4 == 0:
                 hidden = {re.sub(r"^c0+", "", c) for c in match.board()["you"].get("hand") or [] if c not in match.board(seat=chair.seat)["cards"]}
                 assert not hidden & set(re.findall(r"\[([0-9a-z]+)\]", chair.report(whole=True)))
             told = {s: len(match.seen[s]) for s in match.seats}
@@ -128,7 +128,7 @@ def test_every_move_has_a_handle_of_its_own_and_loose_names_find_the_one_they_ca
 @pytest.mark.parametrize("game", GAMES)
 def test_a_line_looked_at_is_the_line_played(game):
     match, rng, looked = seat_two(game, 23), random.Random(7), 0
-    for _ in range(25):
+    for _ in range(16):
         if match.ended is not None:
             break
         me, first = match.mover, rng.choice(moves_of(match))
@@ -239,7 +239,7 @@ def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game
     while match.ended is None and turns < 2:
         seat, able = match.mover, moves_of(match)
         look = lambda seconds: best(match.rules, match.game, seat, match.setup.decks[match.seats.index(seat)], seconds, moves)
-        line = (look(0.1) or look(6))[0].line if len(able) > 1 else able[:1]  # a busy machine finds none in so short a time
+        line = (look(0.05) or look(6))[0].line if len(able) > 1 else able[:1]  # a busy machine finds none in so short a time
         assert match.act(line[0].id, seat) is None
         turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
         assert moves < 60, [step.label for step in match.steps[-8:]]

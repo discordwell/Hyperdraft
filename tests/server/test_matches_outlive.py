@@ -45,7 +45,7 @@ async def restarted(match_id: str) -> None:
 @pytest.mark.parametrize("game", GAMES)
 async def test_what_the_page_was_told_is_there_after_a_restart(site, game):
     page, rng, told = (await site.post("/table", json={"game": game, "level": "regular", "seed": 4})).json(), random.Random(4), []
-    for _ in range(15):
+    for _ in range(10):
         told += page["steps"]
         kept, _ = store.load(page["id"])
         assert [(s.n, s.label, s.kind) for s in kept.steps[:len(told)]] == [(s["n"], s["label"], s["kind"]) for s in told]

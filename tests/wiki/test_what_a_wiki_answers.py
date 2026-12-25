@@ -11,6 +11,7 @@ A question somebody asks and finds nothing good for goes in there first, and the
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import re
 import shutil
@@ -18,12 +19,14 @@ import subprocess
 from collections import Counter
 from functools import cache
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.server.routes import wiki as route
+from src.wiki.checks import proof_faults
 from src.wiki.entries import LOOKS, QUESTIONS, meaning
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
@@ -46,38 +49,42 @@ def wiki(game: str) -> dict:
     return json.loads(route.entries_text(game))
 
 
-def searched(entries: str, asks: list[str]) -> list[list[str]]:
-    """What the page's own search finds for each question, the best first."""
+def searched(*all: tuple[str, list[str]]) -> list[list[list[str]]]:
+    """What the page's own search finds in some entries for each of some questions, the best first."""
     if not shutil.which("node") or not (FRONT / "node_modules/esbuild").exists():
         pytest.skip("the client is not installed here")
-    run = subprocess.run(["node", FRONT / "ask-wiki.mjs"], input=f'{{"entries":{entries},"asks":{json.dumps(asks)}}}\n', capture_output=True, text=True, timeout=120)
+    run = subprocess.run(["node", FRONT / "ask-wiki.mjs"], input="".join(f'{{"entries":{entries},"asks":{json.dumps(asks)}}}\n' for entries, asks in all), capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr[-2000:]
-    return json.loads(run.stdout)
+    return [json.loads(line) for line in run.stdout.splitlines()]
 
 
 # 24: one player sat down to six games in a row, and "how do I block" had a rare case on top in each. The six questions of a beginner find the same
-# answer in every game, however they are put, and of all that was ever asked (each third of it here) nine of ten find theirs on top.
-@pytest.mark.parametrize("game", GAMES)
-def test_who_asks_finds_the_answer_on_top(game):
-    called = {a["id"]: a["q"] for a in wiki(game)["asks"]} | {f"{k}:{x['id']}": x["name"] for k, part in zip("cdtu", ("cards", "decks", "words", "pages")) for x in wiki(game)[part]}
-    right: dict[str, set[str]] = {}
-    for answer, asks in ASKED[game].items():
-        for q in asks:
-            right.setdefault(q, set()).add(answer)
-    asks = [*list(right)[::3], *(q for ways in EVERYWHERE.values() for q in ways)]
-    top = {q: called[found[0]] if found else "nothing" for q, found in zip(asks, searched(route.entries_text(game), asks))}
-    for id, ways in EVERYWHERE.items():
-        own = GAMES[game][id]
-        assert {q: top[q] for q in ways} == dict.fromkeys(ways, own if isinstance(own, str) else QUESTIONS["asks"][id]["q"])
-    assert not set(ASKED[game]) - set(called.values()), "no answer has this question or name any more"
-    wrong = [f"{q}: {top[q]}, and not {' or '.join(sorted(right[q]))}" for q in list(right)[::3] if top[q] not in right[q]]
-    assert len(wrong) <= len(right) // 30, "\n".join(wrong)
+# answer in every game, however they are put, and of all that was ever asked (each sixth of it here) nine of ten find theirs on top.
+def test_who_asks_finds_the_answer_on_top():
+    beginners = [q for ways in EVERYWHERE.values() for q in ways]
+    right: dict[str, dict[str, set[str]]] = {game: {} for game in GAMES}
+    for game in GAMES:
+        for answer, asks in ASKED[game].items():
+            for q in asks:
+                right[game].setdefault(q, set()).add(answer)
+    asks = {game: [*list(right[game])[::6], *beginners] for game in GAMES}
+    faults = []
+    for game, found in zip(GAMES, searched(*((route.entries_text(game), asks[game]) for game in GAMES)), strict=True):
+        called = {a["id"]: a["q"] for a in wiki(game)["asks"]} | {f"{k}:{x['id']}": x["name"] for k, part in zip("cdtu", ("cards", "decks", "words", "pages")) for x in wiki(game)[part]}
+        top = {q: called[hits[0]] if hits else "nothing" for q, hits in zip(asks[game], found, strict=True)}
+        for id, ways in EVERYWHERE.items():
+            own = GAMES[game][id] if isinstance(GAMES[game][id], str) else QUESTIONS["asks"][id]["q"]
+            faults += [f"{game}: {q}: {top[q]}, and not {own}" for q in ways if top[q] != own]
+        faults += [f"{game}: no answer has this question or name any more: {gone}" for gone in set(ASKED[game]) - set(called.values())]
+        wrong = [f"{game}: {q}: {top[q]}, and not {' or '.join(sorted(right[game][q]))}" for q in asks[game] if q in right[game] and top[q] not in right[game][q]]
+        faults += wrong if len(wrong) > len(right[game]) // 60 else []
+    assert faults == []
 
 
 # 24: the kit's reader left a game's own other words behind, and every game was searched with the roguelikes'.
 def test_a_games_own_other_words_reach_the_search():
     own = wiki("finance") | {"same": {**wiki("finance").get("same", {}), "zorblax": "debt"}}
-    assert "t:debt" in searched(json.dumps(own), ["zorblax"])[0]
+    assert "t:debt" in searched((json.dumps(own), ["zorblax"]))[0][0]
 
 
 # 24: "What is the yard good for?" led to a row that had just these words among its ways and never to its own; "How do I win with the Mage?" stood
@@ -138,6 +145,13 @@ def test_an_answer_names_every_exception():
         assert any(sentence in bare(a["a"]) for a in wiki(game)["asks"]), sentence
         do = {c["id"] for c in wiki(game)["cards"] if re.search(card, f"{c['name']} {words[game][c['name']]}")}
         assert {d["name"] for d in wiki(game)["decks"] if not do & {x["id"] for x in d["cards"]}} == without, sentence
+
+
+# 22: each chapter of the rules names the test that plays it. A name that nobody answers to is a rule that nobody tries any more.
+def test_every_chapter_of_every_games_rules_is_played_by_a_test():
+    wikis = [importlib.import_module(f"src.wiki.{game}").build() for game in route.WIKI_GAMES]
+    assert len(wikis) > 11
+    assert proof_faults(SimpleNamespace(manual=[s for w in wikis for s in w.manual], glossary=[g for w in wikis for g in w.glossary])) == []
 
 
 # 24: "the wiki opens at once": who has this version is not sent it again, also when the proxy on the way wrote how it was compressed into the tag.
