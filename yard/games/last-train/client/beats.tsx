@@ -17,7 +17,7 @@
 //   A turn ended with nothing on the train has each empty flatcar knock (`hollow`).
 // - A blow is told by its size (blow.ts): its number, its star, its throw and the land's shake go by that. `shot` names
 //   each foe the blow about to land strikes: what the car throws lands as the cue ends. A blow on several foes lands on
-//   all of them at once. A carriage taken off leaves with the blow that takes it (`torn`; `hooked`: on the hook of `n`).
+//   all of them at once. A carriage taken off leaves with the blow that takes it (`torn`; `hooked`: on the hook of `n`; `slung`: by her own crane, that hurls it with the next shot).
 // - What rides the train (rail/fire.ts, cows.ts, wide.ts) hears five more, each told by the rules' event of its name:
 //   `wide` as the lever is thrown, held while the firebox opens; `light` as a carriage catches; `burnUp` as one goes, its
 //   card to the discard pile and its damage on every foe in the same blow; `cows` and `cab` as cows come to stand there.
@@ -49,6 +49,7 @@ import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS,
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES, saysFalling } from "./said.ts";
 import type { Fling } from "./rail/drives.ts";
+import { flungOf } from "./flung.ts";
 import { goesUnder, inMoon, runsBeside } from "./layout.tsx";
 import { LEAPS } from "./rail/leaps.ts";
 import { gaitOf } from "./rail/ride.ts";
@@ -148,8 +149,28 @@ function fedByPan(b: Block<LtEvent>, i: number): boolean {
   const told = eventsIn(b), blows = blowsOf(told), blow = blows[i]?.[0], last = blows[i - 1]?.at(-1);
   return blow !== undefined && told.slice(last === undefined ? 0 : told.indexOf(last), told.indexOf(blow)).some(isOut);
 }
-/** What a block throws for its `i`th blow as the cue before it is told; nothing where a Cinder of the pan burns for it first: a carriage throws once that has got there (`burnedBeats`), and from the hand that is the shot. */
-const shotsNext = (b: Block<LtEvent>, i: number, at: At): readonly Beat[] => (at.level !== "off" && fedByPan(b, i) ? [] : shots(blowsOf(eventsIn(b))[i], b.block === BLOCK.car ? Number(b.label) : 0));
+/** Where a block's shots come from: its carriage's flatcar, or 0 for the hand. */
+const thrownFrom = (b: Block<LtEvent>): number => (b.block === BLOCK.car ? Number(b.label) : 0);
+/** What takes time of its own between two blows: a carriage that comes off, a Cinder of her own that burns. */
+const takesTime = (e: LtEvent): boolean => isTrain(e) && (e.ev === "burned" || (["loose", "saved", "pull", "tip", "cut", "kick"].includes(e.ev) && flatcarOf(e) !== null));
+/**
+ * What is told last before the `i`th blow of a block and takes time of its own: the shot leaves with that, for it lands as
+ * its cue ends. All a card played does before its first blow is one long throw, from the press on.
+ * Regression (a probe of the cues, 2026-12-25): the shot left with the blow before, and Wrecking Crane's second throw was
+ * on him a quarter of a second before its number, each of Ashes to Ashes' 150 ms.
+ */
+function shotWith(b: Block<LtEvent>, i: number): LtEvent | undefined {
+  const told = eventsIn(b), blows = blowsOf(told), blow = blows[i]?.[0], last = blows[i - 1]?.at(-1);
+  if (blow === undefined || (last === undefined && b.block !== BLOCK.car)) return undefined;
+  return told.slice(last === undefined ? 0 : told.indexOf(last), told.indexOf(blow)).findLast(takesTime);
+}
+/** What a block throws for its `i`th blow as the cue before it is told; nothing where that leaves with something told between them (`shotWith`), or a Cinder of the pan burns for it first (`burnedBeats`). */
+const shotsNext = (b: Block<LtEvent>, i: number, at: At): readonly Beat[] => ((at.level !== "off" && fedByPan(b, i)) || shotWith(b, i) !== undefined ? [] : shots(blowsOf(eventsIn(b))[i], thrownFrom(b)));
+/** What a block throws as `e`, one of its own events, is told. */
+function shotsWith(e: LtEvent, b: Block<LtEvent>, at: At): readonly Beat[] {
+  const i = !takesTime(e) ? -1 : blowsOf(eventsIn(b)).findIndex((_, i) => shotWith(b, i) === e);
+  return i < 0 || (at.level !== "off" && fedByPan(b, i)) ? [] : shots(blowsOf(eventsIn(b))[i], thrownFrom(b));
+}
 
 /** The card a play block plays: the one its first move takes from the hand to resolve; null for a choice's block. */
 function playedCard(b: Block<LtEvent>): number | null {
@@ -768,6 +789,14 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
 
 /** A carriage torn off the train by the blow that lands now (rail/lost.ts). */
 const torn = (flatcar: number): Beat => ({ beat: "scenery", cue: "torn", who: FIG.car(flatcar) });
+/** Whether a carriage that comes off is hoisted, to be hurled at a foe (flung.ts `hurls`): by the card that gives it up for its next blow, or by the carriage whose turn comes next. */
+function isSlung(e: LtEvent, parent: Block<LtEvent> | undefined, at: At): boolean {
+  if (parent === undefined || at.level === "off") return false;
+  const next = parent.children.slice(parent.children.indexOf(e) + 1).find(isBlock);
+  const by = blowsOf(eventsIn(parent)).findIndex((_, i) => shotWith(parent, i) === e);
+  const card = by >= 0 ? playedCard(parent) : next?.block === BLOCK.car && blowsOf(eventsIn(next)).length > 0 ? (cardOf(next) ?? null) : null;
+  return card !== null && flungOf(kindOf(card, at), by >= 0, Math.max(0, by))?.way === "hurls";
+}
 /** How long a blow on a carriage is watched. */
 const SOAK_MS = 260;
 
@@ -857,7 +886,7 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "kick": {
       if (n === null || soaked) return [];
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
-      return card === undefined ? [struck] : [struck, ...(e.ev === "uncouple" ? [] : [torn(n)]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
+      return card === undefined ? [struck] : [struck, ...(e.ev === "uncouple" ? [] : [isSlung(e, parent, at) ? { beat: "scenery", cue: "slung", who: FIG.car(n) } as Beat : torn(n)]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
     }
     // It takes the blow and stands: struck as one that goes, with what it took over it.
     case "worn":
@@ -1029,7 +1058,7 @@ function ownOf(e: LtEvent, parent: Block<LtEvent> | undefined): { readonly own: 
 const doesIt = (e: LtEvent): boolean => ["hit", "block", "status"].includes(e.e) || (isTrain(e) && e.ev === "heat");
 
 /**
- * How long the turn waits for one out of the pan: for those that burn for a carriage's blows less and less, so they go up
+ * How long the turn waits for one out of the pan: for those that burn for blows less and less, so they go up
  * in one stream; for one thrown, till it lands; for a handful that does nothing one by one, a blink for each and the last
  * till it is there.
  */
@@ -1044,15 +1073,19 @@ function outBeats(e: Mech, within: readonly Block<LtEvent>[], at: At): readonly 
   const inCar = parent?.block === BLOCK.car;
   const hit = own.find((x) => isHit(x) && x.target.unit === "enemy") as (LtEvent & Hit) | undefined;
   const off = own.some((x) => x.e === "cardMoved" && (x as Extract<GameEvent, { e: "cardMoved" }>).card === card && (x as Extract<GameEvent, { e: "cardMoved" }>).to === "discard");
-  const who = inCar ? FIG.car(Number(parent.label)) : hit === undefined ? FIG.hero : whoOf(hit.target);
+  const flung = own.some((x) => isTrain(x) && x.ev === "fling");
+  // One flung is the shot itself. One that burns for a blow goes into the fire of whoever strikes it: the carriage's, or the engine's.
+  // Regression (a player's look, 2026-12-25): from the hand it flew at the first foe in the card's stead, so Ash Hopper and Spark Shower
+  // threw the same cinder, and the second foe of Spark Shower was struck by nothing.
+  const who = inCar ? FIG.car(Number(parent.label)) : hit === undefined ? FIG.hero : flung ? whoOf(hit.target) : FIG.engine;
   const all = nth + 1 + beside(e, parent).after.filter(isOut).length;
-  const ms = hit !== undefined ? (inCar ? OUT_MS.feeds[Math.min(nth, OUT_MS.feeds.length - 1)]! : COAL_MS.out) : last ? COAL_MS.out : Math.min(OUT_MS.each, OUT_MS.all / all);
+  const ms = hit !== undefined ? (flung ? COAL_MS.out : OUT_MS.feeds[Math.min(nth, OUT_MS.feeds.length - 1)]!) : last ? COAL_MS.out : Math.min(OUT_MS.each, OUT_MS.all / all);
   const rate = own.some(doesIt) && !(inCar && timesBefore(parent, within.slice(0, -1), at) > 0) ? HURRIES.find(([from]) => from === nth)?.[1] : undefined;
-  const thrown = own.some((x) => isTrain(x) && x.ev === "fling") ? shotAt(FIG.hero, foesHit(own)) : null;
+  const thrown = flung ? shotAt(FIG.hero, foesHit(own)) : null;
   return [...(rate === undefined ? [] : [{ beat: "pace", rate } as Beat]), ...(thrown === null ? [] : [thrown]), { beat: "status", who, glyph: off ? COAL.tossed : COAL.out, delta: 1, ms }];
 }
 
-/** A Cinder put on the fire takes with a small breath of it, and is gone. One out of the pan takes as it gets there, and the carriage's shot leaves with it. */
+/** A Cinder put on the fire takes with a small breath of it, and is gone. One out of the pan takes as it gets there, and the shot it burns for leaves with it. */
 function burnedBeats(e: LtEvent, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] {
   const out = at.level === "off" ? undefined : beside(e, parent).before.find((x) => !["cardMoved", "cardGained"].includes(x.e));
   const takes = { rate: 1.45, gain: -5 } as const;
@@ -1061,8 +1094,8 @@ function burnedBeats(e: LtEvent, parent: Block<LtEvent> | undefined, at: At): re
   const hit = own.find((x) => isHit(x) && x.target.unit === "enemy");
   if (hit === undefined && !last) return [heard("fire.catch", { ...takes, after: COAL_MS.out - OUT_MS.each })];
   if (hit === undefined) return [heard("fire.catch", takes), { beat: "hold", ms: 90 }];
-  if (parent.block !== BLOCK.car) return [heard("fire.catch", takes)];
-  return [heard("fire.catch", takes), ...shots(blowsOf(eventsIn(parent)).find((blow) => blow.includes(hit as LtEvent & Hit)), Number(parent.label)), { beat: "hold", ms: LAPS_MS.handful }];
+  if (own.some((x) => isTrain(x) && x.ev === "fling")) return [heard("fire.catch", takes)];
+  return [heard("fire.catch", takes), ...shots(blowsOf(eventsIn(parent)).find((blow) => blow.includes(hit as LtEvent & Hit)), thrownFrom(parent)), { beat: "hold", ms: LAPS_MS.handful }];
 }
 
 /** Whether a card is a Cinder of the ash pan on its way to the discard pile: it was no card, so none flies from the deck. */
@@ -1385,7 +1418,7 @@ export const cues: CueTable<Shape> = {
       const { event, within = [] } = cue;
       const parent = within.at(-1);
       if (event.e !== "defeated" && afterHisFall(event, within, at)) return [];
-      const told = eventBeats(event, at, within);
+      const told = [...eventBeats(event, at, within), ...(parent === undefined ? [] : shotsWith(event, parent, at))];
       if (parent === undefined || told.every((b) => b.beat === "sound")) return told;
       const laps = (ms: number | null): readonly Beat[] => (ms === null ? [] : [under(ms)]);
       // One on its way out of the pan is waited for as long as it says, and so is the Town's house.

@@ -3,7 +3,7 @@
 // at on film, not tested here.
 
 import type { ImageSource } from "pixi.js";
-import { Texture } from "pixi.js";
+import { Rectangle, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { flatActs } from "../../mechanics/types.ts";
@@ -12,6 +12,7 @@ import { SHOT_MS, shotOf } from "../blow.ts";
 import { FLUNG, flungOf, partsOf, thrownBy } from "../flung.ts";
 import { strikesWith } from "../heard.ts";
 import { FLY_CUTS } from "../rail/fly-cuts.ts";
+import type { Broken } from "../rail/broken.ts";
 import { Flies, largeOn } from "../rail/flies.ts";
 import { Marks } from "../rail/marks.ts";
 import { FIG } from "../shape.tsx";
@@ -24,22 +25,27 @@ const all = Object.keys(FLUNG).flatMap((kind) => [true, false].flatMap((played) 
 
 const [FROM, TO] = [{ x: 900, y: 560 }, { x: 420, y: 480 }];
 const [STARTS, LANDS] = [1000, 1000 + SHOT_MS];
+/** A carriage to throw, two pieces of load on it. */
+const LOAD = { texture: Texture.WHITE, x: 60, y: 40, w: 100, h: 60 };
+const CARRIAGE = { texture: new Texture({ source: Texture.WHITE.source, frame: new Rectangle(0, 0, 1, 1) }), breaks: { k: 1, wreck: { ...LOAD, x: 150, y: 50, w: 300, h: 100 }, pieces: [LOAD, { ...LOAD, x: 200 }] } satisfies Broken, long: 180 };
+/** What is drawn by hand, with no picture. */
+const drawn = (way: string): boolean => way === "loops" || way === "pours" || way === "showers";
 /** What stands on the stage of one throw, `t` ms along: how many pictures, and the nearest and the furthest of them from him. */
 function thrown(kind: string, o: { readonly played?: boolean; readonly ms?: number; readonly nth?: number } = {}) {
   const flies = new Flies(new Marks());
   for (const [name, row] of Object.entries(FLY_CUTS)) flies.has(name, row, Texture.WHITE.source as unknown as ImageSource);
   const flung = flungOf(kind, o.played ?? true, o.nth)!;
   const lands = STARTS + (o.ms ?? SHOT_MS);
-  const throwIt = (starts: number, end: number): boolean => flies.throws({ flung, size: 1, by: FIG.hero, who: FIG.foe(1), from: () => FROM, to: () => TO, starts, lands: end, k: 1 });
+  const throwIt = (starts: number, end: number): boolean => flies.throws({ flung, size: 1, by: FIG.hero, who: FIG.foe(1), from: () => FROM, to: () => TO, starts, lands: end, k: 1, ...(flung.way === "hurls" ? { carriage: CARRIAGE } : {}) });
   expect(throwIt(STARTS, lands)).toBe(true);
   const seen = (t: number): readonly { readonly x: number; readonly y: number; readonly turn: number; readonly far: number }[] => {
     flies.draw(t, true);
     return flies.root.children.slice(2).filter((c) => c.visible).map((c) => ({ x: c.x, y: c.y, turn: c.rotation, far: Math.hypot(c.x - TO.x, c.y - TO.y) }));
   };
-  /** Whether what is drawn, a rope or a gush, is on him. */
+  /** Whether what is drawn, a rope, a gush or sparks, is on him. */
   const roped = (t: number): boolean => {
     flies.draw(t, true);
-    const b = flies.root.children[1]!.getLocalBounds();
+    const b = flies.root.children[flung.way === "showers" ? 0 : 1]!.getLocalBounds();
     return b.width > 0 && b.x < TO.x && b.x + b.width > TO.x && b.y < TO.y && b.y + b.height > TO.y;
   };
   return { flies, seen, roped, throwIt, lands };
@@ -69,12 +75,12 @@ describe("what comes at a foe", () => {
   it("is on him as the blow lands, whichever way it comes, and has left him before the next act", () => {
     for (const { kind, played, nth, flung } of all) {
       const { seen, roped, lands } = thrown(kind, { played, nth });
-      if (flung.way === "loops" || flung.way === "pours") {
+      if (drawn(flung.way)) {
         expect([roped(STARTS), roped(lands), roped(lands + 640)], kind).toEqual([false, true, false]);
         continue;
       }
       expect(seen(STARTS).every((p) => p.far > 200), `${kind} sets out`).toBe(true);
-      if (flung.way !== "swings" && flung.way !== "slams" && flung.way !== "bites") expect(Math.min(...seen(lands).map((p) => p.far)), `${kind} lands`).toBeLessThan(60);
+      if (flung.way !== "swings" && flung.way !== "slams" && flung.way !== "bites" && flung.way !== "roars") expect(Math.min(...seen(lands).map((p) => p.far)), `${kind} lands`).toBeLessThan(60);
       expect(seen(lands).length, kind).toBeGreaterThan(0);
       expect(seen(lands + 640), `${kind} is gone`).toEqual([]);
     }
@@ -83,7 +89,7 @@ describe("what comes at a foe", () => {
   it("keeps the time the blow has, at Fast as at Normal", () => {
     for (const { kind, played, nth, flung } of all) {
       const { seen, roped, lands } = thrown(kind, { played, nth, ms: SHOT_MS / 2 });
-      expect(flung.way === "loops" || flung.way === "pours" ? roped(lands) : seen(lands).length > 0, kind).toBe(true);
+      expect(drawn(flung.way) ? roped(lands) : seen(lands).length > 0, kind).toBe(true);
       expect(seen(lands + 400), kind).toEqual([]);
     }
   });
