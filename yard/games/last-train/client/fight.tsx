@@ -620,7 +620,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
  * alone.
  */
 function markedLine(does: string, kind: InputKind = "mouse", stays: StaysFor | null = null, waits = false): string {
-  return `${does === "" ? "" : `${does}\n`}Coupled this turn. ${waits ? "It works from your next turn. " : ""}${stays === "foe" ? "It stays here now." : stays === "counted" ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
+  return `${does === "" ? "" : `${does}\n`}Coupled this turn. ${waits ? "It works from your next turn. " : ""}${stays === "foe" ? "It stays here now." : stays === "counted" ? "A card you played counted it, so it stays here." : stays === "full" ? "Your hand is full, so you can't take it back now." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
 /**

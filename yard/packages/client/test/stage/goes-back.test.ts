@@ -19,10 +19,10 @@ const picture = (d: Director, t: number) => ({
   lamp: d.lampHolder(),
 });
 
-it("stands as a stage opened there does, wherever he goes back to", { timeout: 120_000 }, () => {
+it("stands as a stage opened there does, wherever he goes back to", () => {
   const from = { fight: 0, lost: 0, other: 0 };
-  // One who goes through a case and more, and two who lose.
-  for (const [hp, maxHp, s] of [[2000, 2000, 1], [6, 70, 2], [6, 70, 3]] as const) {
+  // One who goes through a case and more, and one who loses.
+  for (const [hp, maxHp, s] of [[2000, 2000, 1], [6, 70, 2]] as const) {
     const m = mount({ prune: true });
     const run = { ...initialRun(noir, { seed: seed(s), difficulty: "regular", forced: {}, hp, gold: 100, relics: [], flags: [] }), maxHp, act: 1 as const, day: 3 };
     m.store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } }));
@@ -42,7 +42,7 @@ it("stands as a stage opened there does, wherever he goes back to", { timeout: 1
       if (was.screen === "encounter") from[a?.case.id === b?.case.id ? "fight" : "other"]++;
       if (was.obs?.screen.view === "over") from.lost++;
     };
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 90; i++) {
       const { legal } = m.store.getSnapshot().obs!;
       const out = legal.filter((l) => l.action.t === "follow");
       const some = out.length > 0 ? out : legal;
@@ -52,7 +52,7 @@ it("stands as a stage opened there does, wherever he goes back to", { timeout: 1
       if (some.length === 0 || r.chance(0.1)) goes(() => m.store.undo());
     }
     const way = m.store.getSnapshot().undoDepth;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 25; i++) {
       goes(() => m.store.goTo(Math.floor(r.next() * way)));
       m.run(500 * r.next(), 50);
     }

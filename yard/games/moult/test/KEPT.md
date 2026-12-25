@@ -163,3 +163,14 @@ that went red; where more than one did, the one that names the fault.
 | 24 | The Thumb-splitter's arm comes down at a moult that called its meal off | `mechanics/beasts/hasp.ts` | foes: a moult that calls the Thumb-splitter off its food |
 | 24 | A copy of the fight has other orders of the King's Tongue than the page | `mechanics/beasts/king.ts` | foretold: in every room |
 | 25 | On Hard the boathook strikes twice as Loy takes the cast | `mechanics/beasts.ts` | loy: out in the open he runs for the best old shell she has |
+| 25 | With the Tin Funnel, Twice-Ground Pepper does no more than without | `mechanics/moult.ts` | cards: with the Tin Funnel, Twice-Ground Pepper works twice |
+| 25 | With the Chained Collars, hits cut to nothing on a foe that still stands strike another | `mechanics/things.ts` | cards: with the Chained Collars nothing goes on |
+| 25 | "It makes no move this turn" at the Lord at the Claw, and the claw falls | `mechanics/beasts/king.ts` | foes: a lord on its knees that is marked to make no move |
+| 25 | A shell that comes down goes past an old shell in front, once Loy is in hers | `content/foes/act3.ts` | loy: an old shell in front takes all of a shell that comes down |
+| 25 | The box on Loy's next shell says Regular's numbers on Hard, and the sign for next turn leaves out Forty-legs' legs and the Might of a long fight | `mechanics/beasts.ts` | client, ahead: the shell he goes into next says every rule |
+| 25 | Loy's sign gives the Shell of an old shell that the Shell Soup Pot boils, or the Lodger halves, before Loy is at it | `mechanics/beasts/loy.ts` | loy: the sign for the shell Loy runs to reckons with what her own relics do |
+| 25 | Kept from moving while a shell is still to come down, Loy is said to know her | `mechanics/beasts/loy.ts` | loy: an old shell in front takes all of a shell that comes down |
+| 25 | "Kill it now and it fires 28" at the Master Gunner, and it fires 41 | `mechanics/beasts/king.ts` | foes: a Master Gunner fires as it falls what its sign says |
+| 25 | With the Shoehorn the moult by the button costs 2 health after a card's moult while she is Soft, and none with Shell on | `mechanics/things.ts` | cards: with the Shoehorn the first moult she makes by herself |
+| 25 | With the Oilcloth Cover the Shell that events have her walk in with counts once | `mechanics/road.ts` | road: with the Oilcloth Cover the Shell an event has her walk in with |
+| 25 | Drop Your Guard says that nothing is about to hit her while three lords are | `mechanics/moult.ts` | cards: Drop Your Guard does not say that nobody is about to hit her |

@@ -39,21 +39,24 @@ export type ScreenOptions = {
 
 /**
  * What a won fight's reward tells beside its choice: what each won fight gives back, told once (`told`), and that the act
- * ends with this choice, and with it what the next one starts with. Which fight that is stays the game's to say.
+ * ends with this choice, and with it what the next one starts with. Which fight that is stays the game's to say. And who
+ * owes you one for the fight, who is on the page's receipt beside the cards and in the run only once one is taken.
  * Regression (test players of Delve!, 2026-12-25): health came back without a word on why, and acts 2 and 3 began on a
  * fight that nobody had seen coming.
  */
 function rewardTells(game: Game, state: GameState, told: readonly string[]): { readonly lines: readonly string[]; readonly id: string | null } {
-  const { screen, legal } = observe(game, state);
+  const { screen, legal, run } = observe(game, state);
   if (screen.view !== "reward" || screen.opening === true) return { lines: [], id: null };
   const w = wordsOf(game), heals = economyValue(game, state.run, "healAfterCase"), id = heals > 0 ? `heals:${heals}` : null;
   const choice = legal.find((l) => l.action.t === "skipCard") ?? legal.find((l) => l.action.t === "takeCard");
   const went = choice === undefined ? null : step(game, state, choice.action, { events: false });
+  const owing = went?.ok === true ? (observe(game, went.state).run.favors ?? []).filter((f) => run.favors?.some((x) => x.favor === f.favor) !== true) : [];
   const next = went?.ok === true && went.state.run.act !== state.run.act ? went.state : null;
   const back = next === null ? 0 : next.run.hp - state.run.hp;
   return {
     lines: [
       ...(id === null || told.includes(id) ? [] : [`Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.`]),
+      ...owing.map((f) => `${f.name} owes you one, whichever you choose: ${f.text}`),
       ...(next === null ? [] : [`Act ${state.run.act} ends with this choice, and act ${next.run.act} starts${next.screen.screen === "encounter" ? ` at once with a ${w.fight}` : ""}${back > 0 ? `. You get ${back} ${heroHealthWord(w)} back as it does` : ""}.`]),
     ],
     id,
@@ -71,7 +74,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const known = o.brief === true && id !== null ? new Set(before) : undefined;
   const tells = rewardTells(game, state, o.all === true ? [] : shown.words);
   const body = [
-    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
+    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(page?.foes == null ? {} : { foesOwn: new Map([...page.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }), ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
     ...tells.lines,
     ...(o.hint === undefined ? [] : [o.hint]),
     ...(page === null ? [] : thingsGiven(page, game, state)),
@@ -97,7 +100,7 @@ export function extras(game: Game, state: GameState): string {
   for (const r of obs.run.relics) lines.push(`  ${r.name}: ${r.text}`);
   // A game whose content has no flags sets none, so it prints no line for them (HG; ask T5-chassis-text 3).
   if (Object.keys(obs.run.flagMeanings).length > 0)
-    lines.push(obs.run.flags.length === 0 ? "Flags set: none" : "Flags set:", ...obs.run.flags.map((f) => `  ${obs.run.flagNames?.[f] ?? `*${f}*`}: ${obs.run.flagMeanings[f] ?? ""}`.trimEnd()));
+    lines.push(obs.run.flags.length === 0 ? "Noted so far: nothing" : "Noted so far:", ...obs.run.flags.map((f) => [obs.run.flagNames?.[f], obs.run.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== "").map((x) => `  ${x}`));
   lines.push(`Deck (${obs.run.deck.length}):`, ...obs.run.deck.map(cardLine));
   if (obs.screen.view === "encounter") {
     const s = obs.screen;

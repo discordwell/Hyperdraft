@@ -1,5 +1,5 @@
 // The rule's own numbers a place has chalked on it, and where on the page each stands. They are how its rule is read: nothing
-// of the page lies on one, on any form (test/chalked.test.tsx), so whatever stands near one asks here first.
+// of the page lies on one, on any form, so whatever stands near one asks here first.
 
 import type { RefObject } from "react";
 import { useLayoutEffect, useSyncExternalStore } from "react";

@@ -215,6 +215,19 @@ describe("words that said more or less than they did", () => {
     const left = (room: string, relics: readonly string[]) => enc(go(fight(room, "four", { hard: true, relics, foes: [1, 50] }), "four")).enemies.map((e) => e.hp);
     expect([left("a3_coursers", []), left("a3_coursers", ["couple"])[0]! < 50, left("a2_beetles", [])]).toEqual([[50], true, [1, 50]]);
   });
+  it("25: with the Tin Funnel, Twice-Ground Pepper works twice as every jar does: the next card happens three times", () => {
+    const took = (relics: readonly string[]) => new Play(fight("t_still", "cut", { relics, jars: ["pepper"] })).go("jar:pepper").took("cut"), { n } = hitOf("cut");
+    expect([took([]), took(["funnel"])]).toEqual([2 * n, 3 * n]);
+  });
+  it("25: with the Chained Collars nothing goes on to another foe from hits that came to nothing on one that still stands", () => {
+    // The Lord at the Claw goes no lower than a quarter till the claw has come down, and all four hits are more than that.
+    const s = wears(fight("a3_nineteen", "four", { hard: true, relics: ["couple"] }), 0, 500);
+    enc(s).enemies[0]!.block = 0;
+    // The three who stand before it have to be out of the way, or the hits would go on to itself.
+    s.screen = { ...s.screen, enc: { ...enc(s), enemies: [...enc(s).enemies].sort((x, y) => Number((x.enemy as string) === "lord_claw") - Number((y.enemy as string) === "lord_claw")) } } as never;
+    const others = (at: GameState): number[] => enc(at).enemies.filter((e) => (e.enemy as string) !== "lord_claw").map((e) => e.hp);
+    expect(others(go(s, "four@lord_claw"))).toEqual(others(s));
+  });
   it("23: Feel It Tomorrow has every blow of every foe wait, whatever it goes past", () => {
     const took: string[] = [], late = new Set<string>();
     for (const room of Object.keys(game.content.cases).filter((c) => c.startsWith("a"))) for (let s = fight(room, "", { hard: true, hp: 9000 }), turn = 1; turn <= 4; turn++, s = end(wears(s, 400))) {
@@ -246,6 +259,10 @@ describe("words that said more or less than they did", () => {
     const next = (relics: readonly string[], script: string) => enc(go(opens("a1_watchman", "notyet plate cut cut crusher", { relics }), script)).player.energy;
     expect([next(["belt"], "end"), next(["belt"], "notyet")]).toEqual([next([], "notyet"), next([], "notyet")]);
   });
+  it("25: Drop Your Guard does not say that nobody is about to hit her while those in the suit are, whom she cannot reach", () => {
+    const s = fight("a3_nineteen", "drop", { shell: 20 }), pull = moult(s);
+    expect([page(s).incoming!.lost > 0 || page(pull).incoming!.lost > 0, able(pull, "drop"), inHand(pull, "drop").why]).toEqual([true, false, "You cannot reach whoever is about to hit you."]);
+  });
   it("24: a foe shut in is hit by nothing that hits back or holds on", () => {
     expect(new Play(go(fight("a1_watchman", "isthat shutin holding arm", { shell: 15 }), "isthat holding arm moult shutin")).took("end")).toBe(0);
   });
@@ -259,6 +276,12 @@ describe("relics and jars", () => {
   it("24: the Shoehorn lets her press Moult again in the same turn, for 2 health, and without it she cannot", () => {
     const again = (relics: readonly string[]) => { const s = wears(moult(fight("a1_watchman", "", { shell: 20, relics })), 20); return able(s, "moult") ? s.run.hp - moult(s).run.hp : null; };
     expect([again([]), again(["shoehorn"])! > 0]).toEqual([null, true]);
+  });
+  it("25: with the Shoehorn the first moult she makes by herself asks no health, though a card has moulted before it, Soft or not", () => {
+    for (const on of [0, 20]) {
+      const s = wears(go(fight("a1_watchman", "split", { shell: 20, relics: ["shoehorn"] }), "split"), on), first = moult(s), again = wears(first, on);
+      expect([view(s).moult.health, s.run.hp - first.run.hp, again.run.hp - moult(again).run.hp], `${on} Shell`).toEqual([0, 0, 2]);
+    }
   });
   it("23: the Belt Hook keeps the card that costs the most, and none that cannot be played", () => {
     expect(hand(end(fight("a1_watchman", "grit_in cut crusher plate", { relics: ["hook"], shell: 15, draws: "cut cut cut cut cut cut" })))).toEqual(expect.not.arrayContaining(["grit_in"]));

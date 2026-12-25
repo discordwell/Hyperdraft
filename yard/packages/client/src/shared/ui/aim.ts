@@ -23,6 +23,11 @@
 // page came, and it lay there, he meant it, and it is taken as soon as its face is up and it stands. Regression (a run on
 // film, 2026-12-24): a card of the folder pressed in its first half second did nothing and said nothing, face down or
 // just turned.
+//
+// And a press belongs to the page it began on: one made twice in one place, or once more because a slow page had not
+// answered yet, is no press on what the first one brought there or laid bare, be it a button that only picks a thing up.
+// Regression (a day off on a phone, 2026-12-25): the second of two taps on the lamp picked up the card that lay under it
+// on the page the first had opened, and of two on PUT IT BACK the card that lay under that.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
 import { paced, pageHeld } from "../app/pace.ts";
@@ -30,7 +35,7 @@ import { paced, pageHeld } from "../app/pace.ts";
 /** How long what has just come stands before it takes a press, in ms. */
 export const SETTLE_MS = 500;
 /** How long what came up under a hand that has not moved stands before that hand presses it: a click to go on, sent twice 1.4 seconds apart, sold a letter unread. */
-export const STILL_MS = 2000;
+const STILL_MS = 2000;
 /** How far the hand goes, in window px, before it has moved. */
 export const STILL_PX = 40;
 /** How long a choice has stood in one place before it takes a press, in ms: sooner, he pressed what he had seen there before. */
@@ -52,6 +57,8 @@ const SPENDS = '[data-action-key], [data-look-key], [data-control="again"], [dat
 const PICTURES = "[data-region=prologue], [data-region=cutscene]";
 /** UNDO: at one place on every page. */
 const UNDO = '[data-control="undo"]';
+/** Anything to press, be it no control of these. */
+const BUTTON = "button";
 /** What names the page an element shows: another value, another page. */
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
@@ -73,6 +80,12 @@ function pressedOf(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null;
   const el = target.closest(`${CONTROLS}, ${PICTURES}`);
   return el === null || (el.closest(FIGHT) !== null && !el.hasAttribute("data-move-on")) ? null : el;
+}
+
+/** The button outside a fight that a press on `target` goes to, whether the rule is for it or not. */
+function buttonOf(target: EventTarget | null): Element | null {
+  const el = target instanceof Element ? target.closest(BUTTON) : null;
+  return el === null || el.closest(FIGHT) !== null ? null : el;
 }
 
 /** Whether a press on `el` cannot be taken back, outside a fight. */
@@ -108,6 +121,11 @@ export class Aim {
   private page: Element | null = null;
   /** What took the last press: its click goes there and nowhere else. */
   private taken: Element | null = null;
+  /** The button the last press came down on. */
+  private down: Element | null = null;
+  /** What the last press that went somewhere was on, and when that went from the page and laid bare what is under it. */
+  private on: Node | null = null;
+  private bared = -Infinity;
   private showed = "";
   /** Where each choice stands, and since when. */
   private readonly place = new WeakMap<Element, { readonly at: number; readonly x: number; readonly y: number }>();
@@ -161,9 +179,12 @@ export class Aim {
     return this.stands(el, at) && (!still || this.rested(el, at));
   }
 
-  /** Whether a press at `p` is the second of a double click, the first of which has just brought this page. */
-  private again(at: number, p: Point): boolean {
-    return this.page !== null && this.last !== null && !this.left && near(this.last, p) && !this.quick.settled(this.page, at);
+  /** Whether a press at `p` on `el` is the second of a double click, the first of which has just brought this page, or the button that lies there now, or laid it bare. */
+  private again(el: Element | null, at: number, p: Point): boolean {
+    if (this.last === null || this.left || !near(this.last, p)) return false;
+    if (this.down !== null && at - this.bared < SETTLE_MS) return true;
+    const come = this.down ?? this.page;
+    return el === null && come !== null && !this.quick.settled(come, at);
   }
 
   /** Whether what stands at `box` came up under his hand, which has not moved since (`p`: where he presses it). */
@@ -212,9 +233,10 @@ export class Aim {
   press(target: EventTarget | null, at: number, p: Point, finger = false): boolean {
     const el = pressedOf(target);
     const undo = target instanceof Element && target.closest(UNDO) !== null;
+    this.down = buttonOf(target);
     this.kept = el !== null && this.meant(el, at, p) ? el : null;
     // Regression (somebody who tried to break UNDO, 2026-12-24): of six quick clicks on it one took a step back, the rest went for doubled.
-    if (el === null && !(undo && this.undoes) && this.again(at, p)) return false;
+    if (!(undo && this.undoes) && this.again(el, at, p)) return false;
     const goes = el === null || this.kept !== null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);
@@ -222,6 +244,7 @@ export class Aim {
       this.quick.pressed(at, false);
       if (el !== null) this.rests = null;
       this.went(p, finger);
+      this.on = target instanceof Element ? target : null;
       this.undoes = undo;
       this.keepLights(at);
       if (this.kept !== null) this.lit.get(this.kept)?.finish();
@@ -239,12 +262,18 @@ export class Aim {
     this.last = p;
     this.left = false;
     this.undoes = false;
+    this.on = null;
+    this.bared = -Infinity;
   }
 
   /** A click at `at` on `target`, its press asked before: whether it goes there, or a page came up between the two. A choice takes only a press that came down on it. */
   click(target: EventTarget | null, at: number): boolean {
     const el = pressedOf(target);
-    if (el === null) return true;
+    if (el === null) {
+      const button = buttonOf(target);
+      // A finger beside a button presses it all the same: its press came down on none.
+      return button === null || button === this.down || (this.down === null && this.quick.settled(button, at));
+    }
     if (el === this.kept) {
       this.takesKept(el, this.showed);
       return false;
@@ -315,6 +344,11 @@ export class Aim {
   }
   private readonly coming: { readonly el: Node; readonly by: number }[] = [];
 
+  /** `el` goes from the page at `at`. */
+  goes(el: Node, at: number): void {
+    if (this.on !== null && el.contains(this.on)) this.bared = at;
+  }
+
   /** Notes what comes into `root` until the returned stop is called. */
   watch(root: Element): () => void {
     let until = 0;
@@ -344,7 +378,10 @@ export class Aim {
       moves();
       for (const m of all) {
         const el = m.target as Element;
-        if (m.type === "childList") m.addedNodes.forEach((n) => this.arrives(n));
+        if (m.type === "childList") {
+          m.addedNodes.forEach((n) => this.arrives(n));
+          m.removedNodes.forEach((n) => this.goes(n, performance.now()));
+        }
         // END TURN names what is staged for it, a card at a time: the same button still.
         else if (m.attributeName === "inert" ? !el.hasAttribute("inert") : el.closest(FIGHT) === null && m.oldValue !== null && el.getAttribute(m.attributeName!) !== null && el.getAttribute(m.attributeName!) !== m.oldValue) this.arrives(el);
       }

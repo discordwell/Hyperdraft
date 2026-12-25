@@ -118,7 +118,7 @@ const PULL = 22;
  * A man's blow reaches this far (today's was 90). The motion look (2026-12-07) found light's blows no bigger than before,
  * and the owner wants things that pop (BRIEF 5.10): every class reaches further, the heavy ones furthest.
  */
-export const REACH = 110;
+const REACH = 110;
 const DEG = Math.PI / 180;
 
 /**
@@ -127,7 +127,7 @@ const DEG = Math.PI / 180;
  * painting holds after the pause and how long it takes to recover, the knock a blocked hit gives it, its walk's bob,
  * the height its contact point stands at, and the stage punch its blows give.
  */
-export const CLASS: Readonly<
+const CLASS: Readonly<
   Record<
     Weight,
     {
@@ -156,7 +156,7 @@ export const CLASS: Readonly<
  * negative), how far it leans back, and its squash (a crouch is positive, a heavy figure's rise a stretch). The motion
  * look found a heavy's and a boss's wind-up read as a pause: they draw back further and never stop moving before the blow.
  */
-export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lift: number; readonly lean: number; readonly squash: number }>> = {
+const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lift: number; readonly lean: number; readonly squash: number }>> = {
   small: { pull: 8, lift: 0, lean: 0, squash: 0.1 },
   medium: { pull: 30, lift: 0, lean: 5 * DEG, squash: 0.06 },
   heavy: { pull: 46, lift: -14, lean: 7 * DEG, squash: -0.07 },
@@ -192,7 +192,7 @@ const SLACK = 1.25;
  * which read as a figure sliding backwards. `ms` is a stride's length walking, `bob` its lift by class (px at 1440 wide;
  * lively half as high again), `squash` its landing.
  */
-export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
+const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
 
 /**
  * The owner, 2026-12-07 (BRIEF 5.16): "and the same for attacking". Augie's dash to the enemy his Attack is aimed at
@@ -200,7 +200,7 @@ export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 }
  * store times his play by it (`dash`). The join's look (defect 2) saw him cross 902 px of the wine cellar in 150 ms, 238
  * px in one frame; a near dash (336 px in about 110 ms) read well.
  */
-export const DASH = { pace: 3, stride: 100 } as const;
+const DASH = { pace: 3, stride: 100 } as const;
 /** In the diving dress he wades: at this share of his pace, each stride that much longer. */
 const WADES = 0.5;
 const paceOf = (a: Rig): number => (a.weight === "heavy" ? WADES : 1);
@@ -222,7 +222,7 @@ function dashMs(px: number, pace = 1): number {
 /**
  * Between two blows of his, in ms at Normal: with no more than `quick` he is under way from the one to the other all the time;
  * with more he stands by the man he has hit until it is time for the next, and with more than `stays` from when he is done with
- * that one he goes home first: he is not left standing among them. Two men closer than `near` px (at 1440 wide) he strikes from
+ * that one he goes home first, where he can be there before he sets out again (`staysFor`): he is not left standing among them. Two men closer than `near` px (at 1440 wide) he strikes from
  * one place.
  */
 const BETWEEN = { quick: 420, stays: 300, near: 40 } as const;
@@ -265,14 +265,14 @@ const WAVE_HOLD = 3200;
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
-export const RAISE_MS = 300;
+const RAISE_MS = 300;
 /**
  * A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut
  * back (motion look, defect 9: Augie cut between his hurt and idle paintings between the cellar's rats' bites). 320 until
  * enemies stepped out of the row to strike: each step out spaces the bites of a row further apart (the cellar's 730 to 860
  * ms), so a flurry is held through as before.
  */
-export const HOLD_GAP = 700;
+const HOLD_GAP = 700;
 /** A wince before the figure's own raise returns to rest only when it would stand there this long (ms) first. */
 const REST_MIN = 100;
 /** How one wakes on his feet: how far he is sunk as his eyes open and how far past his height he comes, in `up` ms; how bright he is then, and how long the light takes to go. */
@@ -358,7 +358,7 @@ const FIST_BACK = 240;
  * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
  */
-export const FALL_MS = KNEE_MS;
+const FALL_MS = KNEE_MS;
 /**
  * One who falls and is not the last lies there in his colours this long, then the light goes off him in `FALLEN_DRAIN`, on
  * under whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
@@ -411,9 +411,9 @@ const GIVES = { px: 24, lean: 0.12, least: 0.4, full: 5, in: 60, keeps: 0.6, set
  * and the stage's task, "the head never jumps more than a few pixels in a frame". Never under 120 ms or over 480 (a gap
  * over 80 px moves faster). Without the heads' places, 180 ms.
  */
-export const BLEND = { perPx: 6, min: 120, max: 480, unknown: 180 } as const;
+const BLEND = { perPx: 6, min: 120, max: 480, unknown: 180 } as const;
 /** A recover painting (art top-up 5) shows as painted this long between coming in from the hit and going back to rest. */
-export const RECOVER_HOLD = 60;
+const RECOVER_HOLD = 60;
 /** One reaching for a card of yours holds his hand out this long: until the card is in it. */
 const REACH_HOLD = 520;
 
@@ -781,7 +781,7 @@ function hurtPose(r: Rig): string {
  * A figure's own share of a move, 0.9 to 1.1 by who it is (one per `salt`): two Goons never lunge the same 95 px and
  * four rats never bite with one hop (motion look, defect 9).
  */
-export function own(r: Pick<Rig, "who">, salt: number): number {
+function own(r: Pick<Rig, "who">, salt: number): number {
   return 0.9 + 0.2 * hash01(r.who, salt);
 }
 
@@ -1507,7 +1507,7 @@ export class Director {
     const a = this.rigs.get("augie");
     if (a === undefined || a.leaveAt !== null || this.gone || this.after(a, t)) return;
     const v = next === null ? undefined : this.rigs.get(next.on);
-    if (this.waits !== null && t >= this.waits && (next === null || v === undefined || next.t - t > BETWEEN.stays)) {
+    if (this.waits !== null && t >= this.waits && (next === null || v === undefined || !this.staysFor(a, next, t))) {
       // Nothing for him to wait for after all: he goes home.
       this.waits = null;
       this.walksBack(a, t);
@@ -1557,6 +1557,14 @@ export class Director {
     else if (to !== 0) this.drawsBack(a, from, blow, to - way * this.lv(AGAIN.back) * this.scale(), to + way * COMES.share * this.stepIn());
     else this.augieWindUp(a, from);
     a.arm = { from: Math.max(from, blow - COCKS), blow, pose: this.strikePose(a, 1) };
+  }
+
+  /**
+   * Whether he stands by the man he has hit, done with him at `t`, until his `next` blow. Regression (2026-12-25): where nobody
+   * acted between two of his blows he turned round half of the way home, on the stairs to strike the same man again.
+   */
+  private staysFor(a: Rig, next: Coming, t: number): boolean {
+    return next.t - t <= Math.max(BETWEEN.stays, this.wayHome(a, t) + SETS_OUT);
   }
 
   /** Whether Augie can be at the man his `next` blow is on in time for it, from where he is at `t`. */
@@ -2714,7 +2722,7 @@ export class Director {
     this.nextBlow = null;
     const goesOn = a?.who === "augie" && (a.throws === "sweep" || a.throws === "blow") && coming !== null && !this.reduced;
     const onward = goesOn && coming.t - t - hs <= BETWEEN.quick && this.comesTo(a, coming, t + LEAVES * (coming.t - t)) ? coming : null;
-    const stands = goesOn && onward === null && a.approach !== 0 && coming.t - t - dur <= BETWEEN.stays;
+    const stands = goesOn && onward === null && a.approach !== 0 && this.staysFor(a, coming, t + dur);
     const last = coming === null || coming.extra === true;
     if (a?.who === "augie") this.waits = stands ? t + dur : null;
     if (a?.who === "augie") this.laid = onward === null ? null : { t: onward.t, from: t, on: onward.on };
@@ -3263,11 +3271,12 @@ export class Director {
       return;
     }
     const boss = r.role === "boss";
-    // Killed out of the row (its own blow's step out, its walk home): it falls where it stands, never sliding home as it
-    // drains.
+    // Killed out of the row (its own blow's step out, its walk home, or to where the row closes up): it falls where it
+    // stands, never sliding home as it drains.
     if (how === "killed" && !this.reduced) {
       r.lunge.set(t, r.lunge.at(t));
-      if (r.walk !== null && t >= r.walk.t0) r.walk = null;
+      r.slot.set(t, r.slot.at(t));
+      r.walk = null;
       r.homing = Number.NEGATIVE_INFINITY;
     }
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is

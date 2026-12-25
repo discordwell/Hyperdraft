@@ -335,10 +335,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepByQuiet":
       return `give every loose thing 1 Chill, +1 for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     case "takeBack":
-      return `take back the cards you played this turn from your discard pile, Loud +${num} this fight`;
+      // As Turn It Up says it (a reader, 2026-12-25: his quiet cards came back loud, and the card had not said so).
+      return `take this turn's cards back from your discard pile, Loud +${num} this fight, quiet ones too`;
     // In these words as asked, 2026-12-24: a line shorter than with the plain face's, so its picture has room in the hand.
     case "takeBetter":
-      return `take this turn's cards back from your discard pile, upgraded and Loud +${num} this fight`;
+      return `take this turn's cards back from your discard pile, upgraded and Loud +${num} this fight, quiet or not`;
     default:
       return ev;
   }

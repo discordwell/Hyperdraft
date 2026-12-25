@@ -4,7 +4,7 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { DRAGS } from "../mechanics/beasts.ts";
-import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, shell, sum, until, wears } from "./helpers/fight.ts";
+import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, seen, shell, shows, sum, until, wears } from "./helpers/fight.ts";
 
 const ROOMS = Object.keys(game.content.cases).filter((id) => /^a[123]_/.test(id)), LOYS_NINE = "loy_number_nine";
 const foeAt = (s: GameState, uid: number) => page(s).enemies.find((e) => e.uid === uid);
@@ -123,10 +123,29 @@ it("the Doorhead and the Master Gunner say a turn before what they strike for", 
   expect(struck).toBeGreaterThan(0);
 });
 
+// 25: "Kill it now and it fires 28 as it falls", and it fired 41: so late on Hard its blow is three hits, and the shot as it falls is one.
+it("a Master Gunner fires as it falls what its sign says, and shows its blow as it comes, on every stop", () => {
+  for (const stop of [1, 12]) for (const cast of [0, 17]) {
+    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop }), "master_gunner", "fires"), "cut")), gunner = foe(s, "master_gunner");
+    her(s).cast = cast;
+    Object.assign(gunner, { hp: 1, block: 0 });
+    const [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${hit.perHit} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
+    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
+  }
+});
+
 // 23: both looked at once, the bite of the first took her under the Shell it takes, and the second then said 54 for a run of 27.
 it("two Coursers that look at once both say what they then run for", () => {
   const s = fight("a3_coursers", "", { shell: 15, shows: "looks looks" }), told = page(s).enemies.map((e) => sum(e.intent!.parts.map((p) => (p.part === "mech" ? p.n! : 0))));
   expect([told[0]! > 0, page(end(s)).enemies.map(hits)]).toEqual([true, told]);
+});
+
+// 25: "On its knees: It makes no move this turn" stood at the Lord at the Claw, and the claw it had lifted the turn before took 18 health.
+it("a lord on its knees that is marked to make no move makes none", () => {
+  const s = moult(wears(fight("a3_nineteen", "", { hard: true, shell: 15 }), 15)), down = wears(end(s), 0);
+  const lords = ["lord_claw", "lord_legs", "lord_head"].filter((id) => foes(down, id).length > 0);
+  expect(lords.map((id) => [id, says(down, id, "knees")!.includes("no move")])).toEqual(lords.map((id) => [id, shows(down, id) === "kneels"]));
+  expect(lords.map((id) => shows(down, id))).toContain("falls");
 });
 
 // 23: Loy in the Victualler said "it eats you for 50" and took 63.

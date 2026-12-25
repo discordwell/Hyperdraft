@@ -7,15 +7,16 @@
 import type { CardFaceView, EncounterView, Game, GameState } from "@yard/core";
 import { kindSaid, modulesOf, observe, offerView, relicText, rulesOf, topTier, wordsOf } from "@yard/core";
 import { offeredCard } from "@yard/protocol";
+import type { FoeBook } from "./foe-book.ts";
 import { termsOf } from "../../wiki/src/game-terms.ts";
 import type { AskRule, CompiledTerms, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms, termsUsed, thingNames } from "../../wiki/src/registry.ts";
 
 /**
  * `book`: the text of each rule of the game's modules by its id, where all of them together are short enough to be told.
- * `loose`: those of them that no word rests on.
+ * `loose`: those of them that no word rests on. `foes`: its foes' own rules, where core has them not (foe-book.ts).
  */
-export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[] };
+export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly foes?: FoeBook | null };
 
 /** The most characters of a rule book that is told, each rule with the word that rests on it. Moult's has 1,029 and Delve!'s 13,641: a long one is read in the wiki. */
 const SHORT_BOOK = 1500;
@@ -67,11 +68,16 @@ export function wordsIn(w: PageWords, text: string, told: readonly string[] = []
   return { lines, ids };
 }
 
-/** Each key in a module's view that holds something now, and each foe's id there. */
-function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<string>; readonly foes: ReadonlySet<string> } {
-  const parts = new Set<string>(), foes = new Set<string>();
+type Rule = { readonly name: string; readonly says: string };
+const areRules = (x: unknown): x is readonly Rule[] => Array.isArray(x) && x.every((t: Partial<Rule> | null) => typeof t?.name === "string" && typeof t.says === "string");
+
+/** Each key in a module's view that holds something now, and each foe's id there: with its rules as they will stand on it, where the view has them beside its `next` (Moult's `loy`), else null. */
+function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<string>; readonly foes: ReadonlyMap<string, readonly Rule[] | null> } {
+  const parts = new Set<string>(), foes = new Map<string, readonly Rule[] | null>();
+  const isFoe = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(game.content.enemies, x);
   const read = (x: unknown): boolean => {
-    if (typeof x === "string" && Object.hasOwn(game.content.enemies, x)) foes.add(x);
+    if (isFoe(x) && !foes.has(x)) foes.set(x, null);
+    if (typeof x === "object" && x !== null && "next" in x && isFoe(x.next) && "rules" in x && areRules(x.rules)) foes.set(x.next, x.rules);
     if (typeof x !== "object" || x === null) return x !== null && x !== undefined && x !== false && x !== 0 && x !== "";
     if (Array.isArray(x)) return x.map(read).length > 0;
     for (const [key, y] of Object.entries(x)) if (read(y)) parts.add(key);
@@ -85,6 +91,23 @@ function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<str
 function ownName(game: Game, name: string): string {
   const a = name.split(" "), alike = (other: string): number => ((b) => a.findIndex((word, j) => word !== b[j]))(other.split(" "));
   return a.slice(Math.max(0, ...Object.values(game.content.enemies).filter((d) => d.name !== name).map((d) => alike(d.name)))).join(" ");
+}
+
+/** The part of a foes' book that holds for the whole of a fight, told as it begins: each kind's rules, and the module's rules that the page tells by a sign, once an act. */
+function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly id: string; readonly line: string }[] {
+  const { screen, run } = observe(game, state);
+  if (foes === undefined || foes === null || screen.view !== "encounter" || state.screen.screen !== "encounter") return [];
+  const book = modulesOf(game).flatMap((m) => rulesOf(game, m)), own = foes.of(game, state), fight = `${run.act}/${run.day}/${state.screen.enc.key}`;
+  const kinds = new Map(screen.enemies.flatMap((e) => ((own.get(e.uid)?.ever ?? []).length === 0 ? [] : [[e.name, own.get(e.uid)!.ever] as const])));
+  const aimed = screen.enemies.some((e) => e.intent?.parts.some((p) => p.part === "hit" && p.flags?.some((f) => f.startsWith("car:")) === true) === true);
+  const typed = foes.typed(game, state);
+  return [
+    ...[...kinds].map(([name, says]) => ({ id: `own:${fight}:${name}`, line: `  ${name}: ${says.join(" ")}` })),
+    ...[...(typed === null ? [] : foes.rules.always), ...(aimed ? foes.rules.atCarriage : [])].flatMap((id) => book.filter((r) => r.id === id)).map((r) => ({
+      id: `rule:${r.id}@${run.act}`,
+      line: `  ${r.text}${foes.rules.always.includes(r.id) ? ` Type it so at any time in your turn, and go on: ${typed!.map((x) => `"${x}"`).join(", ")}.` : ""}`,
+    })),
+  ];
 }
 
 /**
@@ -103,17 +126,19 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
     if (screen.enemies.some((e) => e.enemy === d.id)) return [];
     const own = ownName(game, d.name), signs = screen.enemies.flatMap((e) => e.traits ?? []);
     if (!signs.some((t) => t.name.includes(own) || t.says.includes(own))) return [];
+    const line = (head: string, traits: readonly Rule[]) => (traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, ${head}: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }]);
+    const stands = foes.get(d.id) ?? null;
+    if (stands !== null) return line("still to come, as it would stand there next turn", stands.filter((t) => !signs.some((x) => x.says === t.says)));
     // Not one that stands on the screen, nor one that the game words anew as the fight stands: the kind's own words have
-    // Loy's blow as 7, 5 times where 10 come 9 times, and only the first of his hits sure where on Hard three are.
+    // Loy's blow as 7, 5 times where his sign has 10, 9 times, and only the first of his hits sure where on Hard three are.
     const says = (t: { readonly says: string; readonly hardSays?: string }): string => (hard ? t.hardSays : undefined) ?? t.says;
     const known = (t: { readonly id: string; readonly says: string; readonly hardSays?: string }): boolean => screen.enemies.some((e) => {
       const now = (e.traits ?? []).find((x) => x.id === t.id), kind = (game.content.enemies[e.enemy]?.traits ?? []).find((x) => x.id === t.id);
       return now !== undefined && (now.says === says(t) || kind === undefined || now.says !== says(kind));
     });
-    const traits = (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) }));
-    return traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, still to come: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }];
+    return line("still to come", (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) })));
   });
-  const news = [...rules, ...next].filter((x) => !told.includes(x.id));
+  const news = [...rules, ...next, ...ownBook(w, game, state)].filter((x) => !told.includes(x.id));
   return { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
 }
 

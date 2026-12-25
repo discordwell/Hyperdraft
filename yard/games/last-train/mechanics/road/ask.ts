@@ -102,7 +102,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
     enough: "That's enough repenting",
   },
   sell: {
-    says: () => "She buys any fitting for its full price, and any card for half, but none you started with.",
+    says: () => "She buys any fitting for its full price, and any card for half, but none you started with. Sell her as many as you like.",
     none: "You have nothing to sell.",
     choices: ({ game, run }) => [
       ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: moneyWorth(run, fittingPrice(game, id)) - fits(game, run, id as RelicId) })),

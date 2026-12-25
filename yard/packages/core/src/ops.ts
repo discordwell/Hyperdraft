@@ -50,8 +50,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
-  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out. */
-  | { readonly count: "beaten"; readonly only?: "down" }
+  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out: those down now, or (`everDown`) also who has got up since. */
+  | { readonly count: "beaten"; readonly only?: "down" | "everDown" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
   /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
@@ -359,6 +359,8 @@ export type AttackOp = {
   readonly counting?: true;
   /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
   readonly landed?: true;
+  /** The engine's own too (`SizedAttack.more`): what the player's own turn may still add to it. */
+  readonly more?: string;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on

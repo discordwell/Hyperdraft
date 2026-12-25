@@ -1,6 +1,6 @@
 // Act 3's things (A4, the acts rough, the act-three author, 2026-12-19): every kind the Yard's story shows (story 7.3;
 // bible/story.ts `act3`), its last boss among them (LN196, LN197). None of the probe's eight stands in the Yard: each
-// room's things are its own, each a figure of its own for the art plan (`ACT_THREE_CAST` in act3/index.ts).
+// room's things are its own, each a figure of its own.
 //
 // Numbers are drafts (A6 tunes them), at Act 3's size (synthesis 12.5; players/sizes.ts `ACT_SIZES[3]`): a thing's nerve
 // and push 1.7 times the Act 1 thing it is drawn from, its hits three tenths harder, rounded. Each line's comment names
@@ -69,7 +69,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { hardNerveOf } from "../hard.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
-import { CARDS } from "../pool/skeleton.ts";
+import { MARKS_KINDS } from "../../mechanics/cage/pool/marks.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { FIELD_BLOCK, FROM_THE_PORTAL, ONE_LIMB } from "../../mechanics/cage/room-words.ts";
 import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
@@ -79,7 +79,7 @@ import { ringSays } from "../../mechanics/cage/ring.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
-export const ACT_THREE_THING_KEYS = [
+const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
   "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "terminal", "portal", "scrap",
   "squid", "corgi", "goat", "gator", "truck", "crab",
@@ -172,13 +172,13 @@ export const ELITE_TURN = 250;
  * shuts him in: in 63 of those fights he stood at 1 nerve on 35 turns, each asking for one more scare and nothing else.
  */
 export const DOOR_SWINGS = 65;
-export const ALL_ONE = 75;
+const ALL_ONE = 75;
 /**
  * How much harder each door in his coat the Doorman Unlocked reaches through makes his hits than the one before (mechanics/cage/ring.ts): 4, 8, 12
  * and so on. 2026-12-22, in the place of his nerve in three parts: 19 of 22 fights at 45 health or more were won without the
  * parts and 17 with them, for about 3 health less, and nobody ran out of a part in one turn.
  */
-export const KEY_STEP = 4;
+const KEY_STEP = 4;
 /**
  * What a burst does to him, in either form (2026-12-22; the coordinator: "each time he is out of a cage again he is worse,
  * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
@@ -199,7 +199,7 @@ const STAB_DOWN = move("Put Its Foot Down", "club", 14);
 const ROLL_OVER = move("Arms Everywhere", "reach", 5, 3);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
-const HUNDRED = CARDS.hundred_days.name;
+const HUNDRED = MARKS_KINDS.hundred_days.name;
 
 /**
  * What A Hundred Days does to the gate's bosses and to SCP-3125's room, each said as a trait, which its hover on the
@@ -209,9 +209,10 @@ const HUNDRED = CARDS.hundred_days.name;
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Way Out", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
-  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and SCP-2317 goes back behind his door.` },
-  gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
-  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and the furnace falls shut.` },
+  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. SCP-2317 goes back behind his door, and the fight is won.` },
+  // A reader, 2026-12-25: nothing said that he alone wins it (mechanics/cage/gate.ts `afterDoors`).
+  gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. Everything else runs off, and the fight is won.` },
+  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. The furnace falls shut, and the fight is won.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one of them whatever the bars, and leaves the bars up for the next.` },
 };

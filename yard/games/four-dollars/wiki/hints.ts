@@ -1,7 +1,6 @@
 // Harrow's hints, in the one form every wiki reads (packages/wiki/src/hints.ts): how to play, ways to win, what beginners get
 // wrong, what helps against each foe, what goes well with a card. Each line is true of the rules in the pack as they are now,
-// on Regular and on Hard; whoever changes a fight reads its lines again. A step is named in “ ”, as its case names it
-// (test/hints.test.ts looks each one up). The ways and the pairs are those the counts in docs/yard/four-dollars/acts.md and
+// on Regular and on Hard; whoever changes a fight reads its lines again. A step is named in “ ”, as its case names it. The ways and the pairs are those the counts in docs/yard/four-dollars/acts.md and
 // pairs.md bear out.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
@@ -62,7 +61,7 @@ export const hints: Hints = {
   mistakes: [
     "Ending the turn with cards you could have spent. The rest of your hand is discarded anyway, so spend as many as you may, unless the case's rule makes you pay for it.",
     "Waiting several turns for a Hunch. The four different symbols must all be spent in the same turn, and a wild is not one of them.",
-    "Spending nothing because no card fits. Spend two cards that fit no open step, and you get a wild on the case.",
+    "Spending nothing because no card fits. Spend two or more, and if none of them fits an open step, you get a wild on the case.",
     "Blocking on turn 1. In nearly every case nothing hits you until turn 2, and that Block is gone by then. Play your Habits and work on the case instead.",
     "Hitting a man who already has his Block up. Many swing one turn and take cover the next: hit them on the turn they show the Block, before they have it.",
     "Beating the last man in the room too early. If more men are to come, they come in at once, though they don't swing that same turn. So look first whether you can finish the steps instead.",
@@ -112,7 +111,7 @@ export const hints: Hints = {
     skeets_marsh: "Bring him to 8 health or less and stop. Then beat his pal, so that he is alone when your turn ends.",
     visitor: "Every card you play is 1 on the step, so play the small ones and spend the rest. More cards in a turn than there are visitors, and they stand still.",
     pick_hanratty: "Beat him if you back another horse. While he stands he brings the Favorite, which pays least, one length nearer every turn.",
-    silk_dunphy: "Don't hit him. Hold back your dear cards: the first turn they cost his number or more, you have won.",
+    silk_dunphy: "Don't hit him. Hold back your dear cards: the first turn they cost his number or more together, you have won.",
     nickels: "Every blow that gets through takes $10 out of the pot. His is the lighter one: 5 Block stops it.",
     the_butcher: "Stop his blow, or be gone before he lands two. You need not beat him.",
     sawyer: "Fill “Take the saw” first and play no Attacks. Each Attack shakes the pole as much as one of these men does.",
@@ -135,7 +134,7 @@ export const hints: Hints = {
     bootlegger: "Hit him on the turn he shows Stack Crates. A turn later he has 8 Block and more Grit.",
     torpedo: "Block the Spray, then beat him on the next turn, when he only reloads. Every Spray adds 1 Grit, and it counts on all three hits.",
     sandhog: "Hit him on the turn he shows Shore Up. A turn later he has 10 Block and the Pickaxe ready.",
-    picket_captain: "Beat him first. He calls a Miner over, and later he gives Grit to everybody in the room.",
+    picket_captain: "Beat him first. He calls a Miner over, and later he gives Grit to everybody in the room. At the Last Rally on Hard, play your three best cards a turn and spend the others: each one after the third gets a chair thrown at you.",
     flatfoot: "He does nothing the first time, so deal with the others. Hit him when he shows Collect, before he has the Block.",
     precinct_dick: "Beat him on the turn he shows Book Him. Otherwise a Bruise lies on top of your draw pile and takes the place of a card.",
     bouncer: "Spend a key on him when he shows Bounce. On the other turn, hit him before he folds his arms.",
@@ -148,7 +147,7 @@ export const hints: Hints = {
     man_at_the_switch: "Spend a boot on him when he goes for the light. That saves you the blow and everything already on the step.",
     coyle: "Put at least one symbol on “The pages that haven't burned” every turn, or it asks 1 more.",
     gus: "Fill “Get the men out of the forms”, and he never pours again.",
-    benny_lusk: "Spend a lips card on him when he offers you a drink or money. Take it only when he is nearly beaten: it costs you energy and gives him Grit.",
+    benny_lusk: "Spend a lips card on him when he offers you a drink or money. Take it only when he is nearly beaten: it costs you energy and gives him Grit. On Hard, play cards with different symbols and spend the doubles: a symbol you play twice in a turn hits you.",
     mayor_hale: "Fill “Close the gate” early. The water hits you harder the more of his boxes are full, and after that it drains.",
     the_numbers_man: "Hit him in the first turns. You get $4 for each 10 damage, up to $40, and he leaves on turn 4.",
     man_with_a_bag: "Fill “Find the right bag” before you beat any of them. Beat the wrong man, and the one with the money walks off.",
@@ -221,7 +220,7 @@ export const hints: Hints = {
     the_wrong_one: "Save your big turn for him. He swings hard every turn and never takes cover.",
     lt_strand: "Play no Attacks, and put at least one symbol on “Tell him” every turn. Then he never closes a cuff.",
     guest_on_the_stairs: "Block and Shake them. An Attack on one of them closes a cuff as well.",
-    amos_crale: "Don't beat his Pallbearers: for every man you beat in here he hits harder. On Hard, fill “The register” before you beat him, or they have him on his feet again at once.",
+    amos_crale: "Don't beat his Pallbearers: for every man you beat in here he hits harder. On Hard, fill “The register” before you beat him, or they have him on his feet again at once. Cards that cost 0 are for the case there: play one, and his bill hits you for 10.",
     pallbearer: "Don't beat him. Block or Shake him instead, for each man down makes Amos Crale hit harder.",
     drowned_miner: "Beat one, then pay him while he is down. He costs 1 symbol then, and not 2.",
     ashworth_in_court: "Swear the witnesses first. Each one puts out a window that mends him 10 every turn. A book stops him when he Objects.",
@@ -243,9 +242,9 @@ export const hints: Hints = {
     night_sorter: "Don't chase him, for he gets up again. Block him and work on the steps.",
     window_dummy: "Wait with your lens until one is about to reach you. A lens on the case holds one of them still, a scry holds them all.",
     dummy_in_the_door: "Spend a lens on it on every turn it stands in the doorway. Otherwise the open step asks 2 more.",
-    man_in_the_glass: "Don't hit him before turn 3 ends, when you change places: what you leave him is what you get. Hit him after that, and be done before turn 6 ends, when you change again.",
+    man_in_the_glass: "Don't hit him on turn 1. As it ends you change places, and what you leave him is what you get. Hit him from turn 2 on.",
     orderly: "Don't stop to beat them, they get up again. Work on the steps, and give blood only for the last few symbols.",
-    man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Only the case keeps what you did, so spend.",
+    man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Block only what would kill you, for you leave with the health you came with.",
     man_on_the_lid: "Beat him with the cards you can spare. Every card he took falls back into your hand, free.",
     hired_mourner: "Spend the symbol over his head on him, and your card comes back to your hand, free. Start with the one who would stand up next.",
     mrs_van_alst: "Spend your dearest cards on the lot, for a card pays what it costs. She and Mr. Thorne raise it three times in all, and then nobody bids.",
@@ -253,13 +252,13 @@ export const hints: Hints = {
     buckled_shoes: "Judge Amory is under this towel. Leave it on, for while he is up your lips count for nothing.",
     hobnailed_boots: "Commissioner Haig is under this towel. Leave it on, or he whistles for a Flatfoot.",
     crocodile_shoes: "Mr. Lindauer is under this towel. Leave it on and spend the card elsewhere.",
-    red_sandals: "Lift this towel early. Bishop Carrow is under it. He heals you 5 every turn, and on Hard he takes 5 off every blow instead.",
+    red_sandals: "Lift this towel early. Bishop Carrow is under it, and while he is up every blow at you is 5 less.",
     man_under_a_towel: "Lift this towel first. It is Ashworth, and “Whose gloves are on the tray” is done.",
     the_club_barber: "He hits 5 harder for each of the judge, the commissioner and Mr. Lindauer who is up, and 7 on Hard. Beat one of them, and the razor takes less.",
     judge_amory: "Beat him before you spend lips. While he is up they count for nothing.",
     commissioner_haig: "Beat him and not his Flatfoot. While he stands he whistles for the next one.",
     mr_lindauer: "Hit him on the turn he sizes you up. After it you are Shaken and hit a third weaker, and then his blow comes.",
-    bishop_carrow: "You can't hit him. He heals you 5 every turn, and on Hard he takes 5 off every blow instead. The sooner he is up, the more you get.",
+    bishop_carrow: "You can't hit him. While he is up, every blow at you is 5 less, so wake him early.",
     ashworth_in_the_chair: "You can't hit him. Spend boots and lips on “Serve the papers”.",
     usher_at_the_station: "He hits hard every turn from the second. Block him while you fill the steps. On Hard he has half as much health again here, and beating him takes most of two hands.",
     guy_merrill: "Leave him for last. Spend the card he reads out, for he only stops you playing it: on the step, or with lips on the Lamplighter. With him beaten two are read, and with all three down at once the case is over. On Hard each step opens the turn after the one before it, and what is over is lost: fill one, and give the rest of the turn to the men.",

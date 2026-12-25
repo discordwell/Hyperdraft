@@ -29,3 +29,7 @@ room costs a player who goes by habit three to six times as much, so more compan
 does not answer in passing, and that would be a new foe with its pictures.
 
 **The Annis has no picture for the moment she draws back.** She holds the pose she had until the blow lands.
+
+**Rooms in which nothing pressed.** A careful reader on a first run called these the dullest: three Victualler's Men, the Trap-jaw on day 1, Watchman
+and Squire. Each took four to five turns in which no turn asked for anything. The two who won on Hard thought least of Bet Hannaway in act 3,
+with two empty turns waiting for the next foe, and of the Two Blackbeetles in act 2, with two turns in which there was nothing to be hurt.

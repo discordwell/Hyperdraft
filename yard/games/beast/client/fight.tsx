@@ -58,16 +58,10 @@ import { foePage, thingAttr } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { nameAndUnit } from "../content/units.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
-import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
-import { LOST_SIGHT } from "../mechanics/cage/foes/hider.ts";
-import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
-import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
-import { NOBODY_LOOSE } from "../mechanics/cage/ops/build.ts";
-import { NOBODY_COMES } from "../mechanics/cage/ops/crowd.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
-import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { HIM, bodies, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
@@ -491,7 +485,8 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", 
 
 /** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
 export const PILE_TIPS = {
-  draw: { title: "Draw pile", line: "You draw five each turn." },
+  // Regression (a reader, 2026-12-25): one counted on the cards he had just played to come up again.
+  draw: { title: "Draw pile", line: "You draw five each turn. If it runs out, the cards you played this turn aren't shuffled in." },
   discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
   played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
@@ -638,13 +633,13 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly none
 /**
  * Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2".
  * Asked for in these words (2026-12-23): "USE UP 1 OR NONE" and "USE UP AT MOST 2", where a phone's one line read "USE UP UP TO 1".
- * Behind its NONE what the card then gives (`none`; as asked, 2026-12-24: its face says what it gives with one).
+ * Under it what the card gives with none, as its face says, and with a card used up (`none`; 2026-12-25).
  * On a phone all of it is one line (2026-12-24): a second one stood below its shade, behind the signs over a full cell.
  */
 function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow: boolean }) {
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
-  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}.` }, { focusable: false });
+  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}. With one, ${props.none.one}.` }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", ...(props.oneRow ? { justifyContent: "center", alignItems: "baseline", columnGap: 12 } : { flexDirection: "column", alignItems: "center", gap: 4 }), textAlign: "center" }}>
       <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
@@ -657,7 +652,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
         {props.none !== null && (
           <span data-with-none={props.none.glyph} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
             <Glyph name={props.none.glyph} size={18} />
-            {props.none.n}
+            {props.none.n}→{props.none.one}
           </span>
         )}
       </span>
@@ -721,19 +716,16 @@ export function RestedNote(props: { readonly heal: Healed | null; /** How large 
 
 /**
  * The forfeits owed from the last fight that landed as this one began (the run's `owed`), on the fight's first turn, on
- * a chip of paper by his plate: what each took, or that the Stunt Mat took the first. Regression (round 1's first-timer,
+ * a chip of paper by his plate: the health they took past the Block he started it with (`DareView.took`). Regression (round 1's first-timer,
  * 2026-12-12): a forfeit owed from a dare lost as a room cleared landed at the next fight's first turn, 55 health became
  * 48, and nothing on the screen said why.
  */
-export function forfeitLanded(o: Pick<BeastObs, "owed">, dare: Pick<DareView, "mat"> | null, turn: number): { readonly n: number; readonly line: string } | null {
+export function forfeitLanded(o: Pick<BeastObs, "owed">, dare: Pick<DareView, "took"> | null, turn: number): { readonly n: number; readonly line: string } | null {
   const owed = o.owed ?? [];
   if (turn !== 1 || owed.length === 0) return null;
-  const matTook = dare?.mat === false;
-  const took = matTook ? owed.slice(1) : owed;
-  const n = took.reduce((a, b) => a + b, 0);
+  const all = owed.reduce((a, b) => a + b, 0), n = dare?.took ?? all;
   const what = owed.length === 1 ? "The forfeit of the dare you lost last fight" : "The forfeits of the dares you lost last fight";
-  if (matTook) return { n, line: n === 0 ? `${what} landed as this fight began, and the Stunt Mat took it.` : `${what} landed as this fight began. The Stunt Mat took the first, and the rest cost ${n} health.` };
-  return { n, line: `${what} landed as this fight began: ${n} health.` };
+  return { n, line: `${what} landed as this fight began${n === 0 ? ", and your Block stopped it all" : `: ${n} health${n < all ? " past your Block" : ""}`}.` };
 }
 
 /**
@@ -749,8 +741,8 @@ export function ForfeitNote(props: { readonly landed: { readonly n: number; read
   return (
     <span {...tip} data-forfeit-landed={String(props.landed.n)} role="img" aria-label={props.landed.line} className="display" style={{ ...RESTED_CHIP, gap: 6, fontSize: "var(--fs-lg)", ...props.style }}>
       <Glyph name="forfeit" size={22} />
-      {/* The Stunt Mat took it all: its trophy, never "−0" (round 1's looker-screen, 2026-12-12). */}
-      {props.landed.n === 0 ? <Glyph name="trophy" size={20} /> : <span>−{props.landed.n}</span>}
+      {/* His Block stopped it all: its sign, never "−0" (round 1's looker-screen, 2026-12-12). */}
+      {props.landed.n === 0 ? <Glyph name="block" size={20} /> : <span>−{props.landed.n}</span>}
     </span>
   );
 }
@@ -859,10 +851,11 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
 }
 
 /**
- * Why a hand card cannot be played now, in a player's words: a junk card never can; a card that is aimed has nothing loose
- * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)), and so
- * does a second aimed card in a row before SCP-9404; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
- * can't be played", though it only lacked a loose thing that turn.
+ * Why a hand card cannot be played now, in a player's words: a junk card never can; else the reason the rules give, whichever
+ * card it is. Only the engine's general words are put another way here: a card that is aimed has nothing loose to aim at.
+ * Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card can't be played",
+ * though it only lacked a loose thing that turn. Regression (2026-12-24, 2026-12-25): the page kept a list of the reasons it knew,
+ * and each card whose reason was not on it (eight of them, Squeeze In and The Big Reveal among them) said only NOT_NOW.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
   if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
@@ -870,21 +863,16 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
-  // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = OWN_WHY.find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  if (why === "" || THE_MOMENT.test(why)) return { never: false, line: NOT_NOW };
+  if (/^it (needs a target|targets an enemy)/.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
+  if (/^you have played \d+ cards? this turn/.test(why)) return { never: false, line: "You can't play another card this turn." };
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
-  if (own !== undefined) return { never: false, line: sentence(own) };
-  if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
-  if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
-  return { never: false, line: NOT_NOW };
+  return { never: false, line: sentence(why) };
 }
 const NOT_NOW = "You can't play it right now.";
-/** The reasons a card has of its own, each with nothing more to ask. */
-const OWN_WHY: readonly string[] = [
-  REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), LOST_SIGHT, NOT_TWICE, NOBODY_TO_SWAP, HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(),
-  NOBODY_SHUT_IN, ...Object.values(REFUSED.noHouse), REFUSED.staysHome(), REFUSED.lastStays(), ...Object.values(NOBODY_COMES),
-];
+/** The engine's reasons that say nothing of the card (packages/core/src/engine/encounter.ts `cannotPlay`): it is not his turn, or a choice is open. */
+const THE_MOMENT = /^(it is not your turn|finish the |take one of the cards you look at|it is not in your hand|it cannot be played)/;
 
 /**
  * Whether a refused card's Why has anything to add: only where its line gives no reason. Regression (a first fight by

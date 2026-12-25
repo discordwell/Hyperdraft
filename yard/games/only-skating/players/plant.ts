@@ -12,8 +12,7 @@ import { closeCase, makeMap, newRun, rollFenceStock, seed } from "../../../packa
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, fight } from "../content/keys.ts";
-import { fightOf, read } from "../test/helpers/fight.ts";
-import { plantHand } from "../test/helpers/fixture.ts";
+import { fightOf, plantHand, read } from "../test/helpers/fight.ts";
 
 type Plant = { readonly at: string; readonly parts?: readonly string[]; readonly deck?: readonly string[]; readonly fixed?: readonly number[]; readonly hand?: readonly string[]; readonly gold?: number; readonly hp?: number; readonly energy?: number; readonly seed?: number; readonly foes?: readonly number[]; readonly owes?: boolean };
 

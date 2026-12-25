@@ -286,7 +286,7 @@ export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: re
  * Where a line stands at the first of `shapes`, its words largest first, at which it is whole on the page and lies on no
  * text, sign or number; as the last where there is none. Regression (2026-12-24, seen on a phone with the largest words): a boss's line stood half off it.
  */
-export function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[], sceneChips: boolean, drawn: Drawn | null, stood: Stood | null = null): BubblePlace & Shape {
+function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[], sceneChips: boolean, drawn: Drawn | null, stood: Stood | null = null): BubblePlace & Shape {
   const l = m.layout;
   const things = [...(drawn === null ? [] : [...drawn.walls, ...drawn.blocks]), ...l.chips.map((c) => chipBox(c, l.u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health])];
   let at: (BubblePlace & Shape) | null = null;
@@ -298,7 +298,7 @@ export function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[
 }
 
 /** The tail's wedge in the bubble's frame: its foot's two corners on the bubble's edge and its point on the face. */
-export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
+function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
   const k = TAIL_W * u;
   if (t.side === "bottom") return [{ x: t.from - k, y: h - 1 }, t.to, { x: t.from + k, y: h - 1 }];
   if (t.side === "right") return [{ x: w - 1, y: t.from - k }, t.to, { x: w - 1, y: t.from + k }];
@@ -309,7 +309,7 @@ export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: num
 const CHIP_HALF = 58;
 
 /** What the page draws that a bubble keeps off, in design pixels: `walls` it is never on, `blocks` on only where nothing else is left. */
-type Drawn = { readonly walls: readonly Rect[]; readonly blocks: readonly Rect[]; /** Augie's head (`headDrawn`). */ readonly head?: EncounterModel["augie"]["head"] };
+type Drawn = { readonly walls: readonly Rect[]; readonly blocks: readonly Rect[]; /** The odd rule's slip, while it is out (Says.tsx). */ readonly rule?: Rect; /** Augie's head (`headDrawn`). */ readonly head?: EncounterModel["augie"]["head"] };
 
 /**
  * What the page draws that a bubble stands on none of, in design pixels: the case band's panel and its tabs, and every
@@ -327,7 +327,8 @@ function measured(): Drawn {
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
   // name of somebody he meets for the first time.
   const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-found-step], [data-face-up] > *, [data-name-under]");
-  return { walls, blocks: drawnAt(SIGNS, true) };
+  const [rule] = drawnAt("[data-region=says][data-out]");
+  return { walls, blocks: drawnAt(SIGNS, true), ...(rule === undefined ? {} : { rule }) };
 }
 
 /** Where the page draws everything the selector finds, in design pixels; `whole`: each with whatever stands out of it. */
@@ -368,7 +369,7 @@ export function headDrawn(m: EncounterModel, face: ReturnType<StageReach["face"]
 const PROFILE_LINES: readonly { readonly by: string; readonly says: string; readonly act: number; readonly then: string }[] = [
   { by: "strand", says: "This is company business, Mr. Sloane. Go home.", act: 2, then: "This is company business, Mr. Sloane. Go home, and stay out of Number Nine." },
 ];
-export function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
+function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
   const swap = PROFILE_LINES.find((p) => line.who.by === "person" && line.who.person === p.by && line.says === p.says && deaths.some((d) => d.act === p.act));
   return swap?.then ?? line.says;
 }
@@ -464,7 +465,7 @@ export function LineBubble(props: { readonly m: EncounterModel; readonly speaks:
     if (e === null || placed === null) return;
     const whole = (r: Rect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
     const now = measured();
-    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), head: headDrawn(props.m, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
+    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), ...(now.rule === undefined ? {} : { rule: whole(now.rule) }), head: headDrawn(props.m, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
     const same = ready && Math.abs(placed.w - e.offsetWidth) <= 0.5 && Math.abs(placed.h - e.offsetHeight) <= 0.5;
     const head = line === null ? null : speakerHead(m, line);
     stood.current = !same || head === null ? null : { key, dx: placed.x - head.x, dy: placed.y - head.top, w: placed.w, h: placed.h, tail: placed.tail };
@@ -476,6 +477,11 @@ export function LineBubble(props: { readonly m: EncounterModel; readonly speaks:
   const uid = m.pv.enemies.find((e) => saysIt(m, line, e.uid))?.uid;
   // The tail: a wedge from its foot on the bubble's edge to the point on the speaker's face.
   const wedge = t === null ? null : tailWedge(t, bw, bh, u);
+  // On a phone the odd rule's slip may leave no place beside it: then the line waits until the slip is back in the file
+  // (styles.ts), or the words of the one lie on those of the other. Regression (seen by thumb at the Last Rally on Hard,
+  // 2026-12-25): what a fourth card costs there could not be read before one was played.
+  const rule = m.layout.phone === true && hook === null ? drawn?.rule : undefined;
+  const onRule = rule !== undefined && (overlaps({ x: p.x, y: p.y, w: bw, h: bh }, rule) || (wedge !== null && triangleMeetsRect(wedge.map((q) => ({ x: p.x + q.x, y: p.y + q.y })), rule)));
   return (
     <div
       ref={el}
@@ -483,6 +489,7 @@ export function LineBubble(props: { readonly m: EncounterModel; readonly speaks:
       {...(uid === undefined ? {} : along(uid))}
       data-region={hook === null ? undefined : "hook"}
       data-words="line"
+      data-on-rule={onRule ? "true" : undefined}
       data-speaker={line.who.by === "augie" ? "augie" : line.who.by === "person" ? line.who.person : line.who.enemy}
       data-tail-to={t === null ? undefined : `${Math.round(p.x + t.to.x)},${Math.round(p.y + t.to.y)}`}
       className="enc-say"

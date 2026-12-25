@@ -216,7 +216,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7, "sting"), heavy(11), light(4)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 32,
-    own: { word: "told", says: "It eats 2 food on turn 4, and strikes harder for each." },
+    own: { word: "told", says: "If food lies on the sand as turn 4 starts, it eats up to 2 and strikes harder for each." },
     turns: again([[grow(1)], [light(3), light(1)], [heavy(10), light(4), light(2)], [eat(2), light(5), light(4), light(3)], [heavy(12), light(5), light(3), light(2)], [light(8), light(5), light(4)], [heavy(13), light(5), light(4)], [light(9), light(6), light(4)]]),
     frenzy: [[light(8), heavy(12), light(4)]] },
   // An answer to a full pack.
@@ -416,7 +416,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "You win once it is out of breath, and a guard that lives through its first strike costs it one." },
+    own: { word: "breath", at: 7, says: "You win once it is out of breath. A guard that lives through the first strike of a turn costs it one." },
     turns: [[grow(1)], [light(18), light(16)], [heavy(24), light(19)], [light(19), light(16), light(14)], [heavy(25), light(18), light(15)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
     frenzy: [[heavy(22), light(16), light(15), light(13)], [heavy(25), light(17), light(16), light(14)]], easier: { health: 85, strike: 5 } },

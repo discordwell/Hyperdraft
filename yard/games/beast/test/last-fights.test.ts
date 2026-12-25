@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 import type { CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
 import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
-import { AFTER_FIVE, FIGHT_TURNS, LAST_TURN, SCRIPT } from "../content/act3/script.ts";
+import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { fieldAhead } from "../mechanics/cage/field.ts";
+import { inThere } from "../mechanics/cage/gate.ts";
 import type { CageState, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -20,9 +21,9 @@ const WHOLE = caseDataOf(game, AGAIN).gate as WholeGate;
 const PART = foeId("scp_3125") as string;
 const DECK = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"];
 
-function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = []): GameState {
+function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = [], hard = false): GameState {
   const deck = [...DECK, ...extra].map((k) => ({ card: kindId(k as "duck"), upgraded: false, tier: 0 }));
-  const s = encounterState(game, { caseId: kase as CaseId, difficulty: "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
+  const s = encounterState(game, { caseId: kase as CaseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
   s.run.act = 3;
   return s;
 }
@@ -70,6 +71,26 @@ describe("the run's last fights", () => {
     hurt.run.hp = 20;
     const { state } = act(hurt, "mech:cage:enter");
     expect([board(state), state.run.hp]).toEqual([[PART], s.run.maxHp]);
+  });
+
+  // 2026-12-25: nothing told how much Fright SCP-3125 takes or how hard it hits, and two readers took the win for it.
+  it.each([false, true])("say before he goes in what stands there and how hard it hits (Hard: %s)", (hard) => {
+    /** The nerve of each of these as it comes, and what a turn's hits come to, for one who only stands there. */
+    const met = (kase: CaseId, who: string, turns: number): { readonly nerve: readonly number[]; readonly hits: readonly number[] } => {
+      const nerve = new Map<number, number>(), hits: number[] = [];
+      for (let s = begin(kase, [], [], hard), n = 0; n < turns; n++) {
+        s = caged(s, [], 0, 0);
+        s.run.hp = s.run.maxHp = 9999;
+        for (const e of sim(s).enc.enemies) if ((e.enemy as string) === who) nerve.set(e.uid, e.maxHp);
+        const r = act(s, "endTurn:press");
+        hits.push(r.events.reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount : 0), 0));
+        s = r.state;
+      }
+      return { nerve: [...nerve.values()], hits };
+    };
+    const one = met(FIRST, PART, 4), two = met(AGAIN, WHOLE.limb, 6);
+    expect(inThere(game, { difficulty: hard ? "hard" : "regular" }).match(/\d+/g)!.map(Number)).toEqual([one.nerve[0], Math.max(...one.hits), two.nerve[0], two.nerve.at(-1), two.hits.find((n) => n > 0)]);
+    expect(two.nerve).toHaveLength(FIGHT_TURNS.length);
   });
 
   // "two separate fights so your deck & properties are reset after each one"
@@ -190,6 +211,13 @@ describe("SCP-3125's second fight", () => {
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
   });
 
+  it("remembers a limb that was shut in, to the run's end", () => {
+    let s = end(at(3), [WHOLE.limb]).state;
+    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
+    while (s.screen.screen === "encounter") s = end(s).state;
+    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
+  });
+
   // Regression (the count of 2026-12-25): with nobody loose on the turn to prepare, a searching player held every bar, power and Hype for worthless there, and on the last turn that hurts it paid health to frighten limbs that would never hit again.
   it("are worth to a searching player what is still to come: bars for the limb that comes next, and nothing off a limb that has had its last hit", () => {
     const worth = (s: GameState, change: (c: GameState) => void): number => {
@@ -203,12 +231,5 @@ describe("SCP-3125's second fight", () => {
     expect(bars(20)).toBeGreaterThan(bars(0));
     const scared = (t: number) => worth(at(t), (c) => { for (const e of sim(c).enc.enemies) if ((e.enemy as string) === WHOLE.limb) e.hp = 10; }) - worth(at(t), () => {});
     expect([scared(6) > 1, Math.abs(scared(7)) < 1e-6]).toEqual([true, true]);
-  });
-
-  it("keeps a limb that is shut in, and the ending knows of it", () => {
-    let s = end(at(3), [WHOLE.limb]).state;
-    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
-    for (let t = 4; t <= LAST_TURN; t++) s = end(s).state;
-    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
   });
 });

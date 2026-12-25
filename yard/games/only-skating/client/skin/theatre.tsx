@@ -254,5 +254,4 @@ function cinema(mode: Step): Cinema & { step: Step } {
   };
 }
 export const vigil = cinema(step);
-export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);

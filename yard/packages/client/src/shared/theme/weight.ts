@@ -68,7 +68,7 @@ export function actLead(w: Weight, points: number | null): number {
  * ms for 300 to 500 px). A man covers 300 px in 143 ms and 700 in 254; a heavy 300 in 180; a boss 300 in 197; a rat
  * scurries. A blow that reaches from where it stands grows nothing.
  */
-export const STEP_OUT: Readonly<Record<Weight, { readonly base: number; readonly pace: number }>> = {
+const STEP_OUT: Readonly<Record<Weight, { readonly base: number; readonly pace: number }>> = {
   small: { base: 50, pace: 4 },
   medium: { base: 60, pace: 3.6 },
   heavy: { base: 80, pace: 3 },

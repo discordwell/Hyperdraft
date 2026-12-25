@@ -16,9 +16,9 @@ function spotVars(skin: Skin, act: SpotAct): string {
 
 /**
  * Every custom property the skin defines, by name. The colours are the skin's tokens; a component reads no colour
- * that is not one of these (test/shared/theme.test.ts).
+ * that is not one of these.
  */
-export function skinVars(skin: Skin): Readonly<Record<string, string>> {
+function skinVars(skin: Skin): Readonly<Record<string, string>> {
   const c = skin.color;
   const f = skin.fontSize;
   const t = skin.time;
@@ -170,11 +170,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
 const SMALL = ["2xs", "xs", "sm", "md"] as const;
 const sizes = (px: Readonly<Record<(typeof SMALL)[number], number>>): string => SMALL.map((k) => `--fs-${k}: ${asText(px[k])};`).join(" ");
 
-/** The custom properties css.ts sets per act on the root. */
-export const SPOT_VARS = ["--spot", "--on-spot", "--spot-on-ink"] as const;
-
-/** The whole stylesheet for a skin. Pure, so a test can read it. */
-export function skinCss(skin: Skin): string {
+/** The whole stylesheet for a skin. */
+function skinCss(skin: Skin): string {
   const vars = Object.entries(skinVars(skin))
     .map(([k, v]) => `${k}: ${v}`)
     .join("; ");
@@ -255,7 +252,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
   [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { ${sizes({ "2xs": 16, xs: 16, sm: 16, md: 16 })} }
-  [data-form="desk"] :is(.lead-hook, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: ${asText(16)}; }
+  [data-form="desk"] :is(.lead-hook, .lead-rule, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: ${asText(16)}; }
   [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: ${asText(16)} !important; }
 }
 [data-form="desk"] :is(.enc-card, .face[data-card]) { ${sizes(skin.fontSize)} }

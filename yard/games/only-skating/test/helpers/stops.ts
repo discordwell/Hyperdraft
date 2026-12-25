@@ -1,6 +1,6 @@
 // A run's stops without its fights: each fight is won where it stands.
 
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState, Profile } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import { createLog } from "../../../../packages/core/src/engine/log.ts";
 import { finishEndedEncounters } from "../../../../packages/core/src/engine/step.ts";
@@ -53,8 +53,8 @@ export const onward = (keys: readonly string[]): string => keys.find((k) => k ==
 /** To a stop of this kind wherever one is next. */
 export const to = (kind: string): Way => (keys, s) => keys.find((k) => k.startsWith("travel:") && s.run.map!.stops.find((x) => x.id === k.slice(7))!.kind === kind);
 /** Every state of a run from its first stop on, each fight won where it stands. */
-export function* run(n: number, difficulty: "regular" | "hard" = "regular", way: Way = () => undefined): Generator<GameState, void> {
-  let s = newRun(game, { seed: seed(n), difficulty, profile: { ...NEW_PROFILE, coldOpensSeen: [fight("a1-new-boots")] } });
+export function* run(n: number, difficulty: "regular" | "hard" = "regular", way: Way = () => undefined, profile: Profile = { ...NEW_PROFILE, coldOpensSeen: [fight("a1-new-boots")] }): Generator<GameState, void> {
+  let s = newRun(game, { seed: seed(n), difficulty, profile });
   for (let i = 0; i < 400; i++) {
     yield s;
     if (s.screen.screen === "over") return;
@@ -62,7 +62,7 @@ export function* run(n: number, difficulty: "regular" | "hard" = "regular", way:
   }
   throw new Error("the run goes on");
 }
-export const until = (n: number, stop: (s: GameState) => boolean, difficulty: "regular" | "hard" = "regular", way?: Way): GameState => {
-  for (const s of run(n, difficulty, way)) if (stop(s)) return s;
+export const until = (n: number, stop: (s: GameState) => boolean, difficulty: "regular" | "hard" = "regular", way?: Way, profile?: Profile): GameState => {
+  for (const s of run(n, difficulty, way, profile)) if (stop(s)) return s;
   throw new Error(`no such stop in run ${n}`);
 };

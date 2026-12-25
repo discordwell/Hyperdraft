@@ -54,7 +54,7 @@ import { scp939 } from "./scp_939.ts";
 import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
-import { runner } from "./runner.ts";
+import { runner, stepsIn } from "./runner.ts";
 import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
@@ -354,6 +354,9 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   });
   return sent ? [...new Set(on)] : null;
 }
+
+/** What a loose thing asks that steps in front of anyone he aims at but its own kind (runner.ts `stepsIn`); undefined with none. */
+export const stepperIn = (s: CageState): FoeState["ask"] | undefined => asking(s).find((a) => a.foe.reaches === stepsIn && !s.inCage.includes(a.uid))?.me.ask;
 
 /** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
 export function foeMisses(s: CageState, uid: number): boolean {

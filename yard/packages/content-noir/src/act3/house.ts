@@ -16,7 +16,7 @@ export type HouseKind = Exclude<PieceKind, "book">;
 export const HOUSE_KINDS: readonly HouseKind[] = ["bell", "candle", "chant", "chalk"];
 
 /** Rules 189 to 192: every kit at the boss holds the book and two or three of the four (the cap of three, the top-up to two). */
-export const HOUSE_KITS: readonly (readonly HouseKind[])[] = [
+const HOUSE_KITS: readonly (readonly HouseKind[])[] = [
   ["bell", "candle"],
   ["bell", "chant"],
   ["bell", "chalk"],
@@ -98,7 +98,7 @@ const theGuests = wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WA
 const hisReflection = { name: "His reflection steps out", meter: 3, advancedBy: [ASHWORTH], result: [summon(ASHWORTHS_REFLECTION, 1, 1)] } as const;
 
 /** The Ashworth House for a kit's non-book kinds (two or three of HOUSE_KINDS). */
-export function houseFor(kinds: readonly HouseKind[]): CaseDef {
+function houseFor(kinds: readonly HouseKind[]): CaseDef {
   return {
     id: houseId(kinds), name: "The Ashworth House", act: 3, tier: "boss", street: false,
     mech: saysOnHard(rule(A_TURN), rule(A_TURN_ON_HARD)),

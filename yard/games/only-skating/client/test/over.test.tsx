@@ -1,0 +1,115 @@
+// What lies over what, where `pnpm yard playable` does not look (loops/page-run.ts goes from page to page as each stands):
+// with a card taken up, with a step held in its middle, in the hand's own row, and under words that are open.
+// Regressions, all played by thumb or seen on film, 2026-12-24.
+
+import type { ComponentProps } from "react";
+import { expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { newRun, seed } from "../../../../packages/core/src/index.ts";
+import type { Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { LIMITS } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
+import { FIGHT_KEYS, STARTER } from "../../content/keys.ts";
+import { edit } from "../../test/helpers/fight.ts";
+import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
+import { HAND_PLACE } from "../hand-on.ts";
+import { landWide } from "../land.tsx";
+import { position } from "../lesson.ts";
+import { MARK_H } from "../marks.tsx";
+import { ON_HEAD, STRIP_ON_HEAD } from "../on-head.ts";
+import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
+import { zineSize } from "../phone/pages.tsx";
+import { landTop } from "../phone/table.ts";
+import type { Shape } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
+import { SIZES, boxAt, live, markup, storeAt } from "./page.tsx";
+
+const phone = boxAt("phone"), [W, H] = SIZES.phone;
+const px = (v: unknown): number => Number.parseFloat(String(v));
+const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const layoutAt = (s: GameState) => phoneLayoutFor(storeAt(s).getSnapshot().model, phone)!;
+
+// The third card of five lay on the line's total, those after it on the first foe's health and half his bar; LAND's strip
+// lay across the picture of the card, and took the press that plays it.
+it("a card taken up covers neither what her line comes to, nor a foe's bar, nor the landing on him, and the stage is its own to press", async () => {
+  const CARDS = ["ollie_flip", "ollie_180", "boneless", "feeble", "ollie", "brace", "ollie_flip", "ollie_180", "feeble"] as const, FOES = [["trooper"], ["trooper", "trooper"], ["trooper", "attendant", "sergeant"]] as const;
+  /** How far a style's `translate` takes it up. */
+  const upBy = (s: Readonly<Record<string, unknown>>): number => (["none", undefined].includes(s["translate"] as string) ? 0 : -px(String(s["translate"]).split(" ")[1]));
+  const boxOf = (s: Readonly<Record<string, unknown>>): Rect => ({ x: px(s["left"]), y: px(s["top"]) - upBy(s), w: px(s["width"]), h: px(s["height"]) });
+  /** The least room a line's total takes, two figures, and a landing's strip, from its middle and its top. */
+  const TOTAL = { w: 30, h: 34 }, STRIP = { half: 30, h: 28 };
+  for (const n of [3, 5, 9]) for (const foes of FOES) for (let i = 0; i < n; i++) {
+    const store = storeAt(position({ ...(foes.length > 2 ? { at: "a1-first-boots" } : {}), foes: foes.map((foe) => ({ foe, shows: 0 })), line: ["ollie_flip", "ollie_180"], hand: CARDS.slice(0, n), energy: 3 }));
+    store.send({ kind: "local", msg: { t: "aim", card: encounterOf(store.getSnapshot().model.obs)!.hand[i]!.uid as number } });
+    const on = await live(store, "phone"), { line } = phoneLayoutFor(store.getSnapshot().model, phone)!, what = `card ${i + 1} of ${n}, ${foes.length} foes`;
+    const card = boxOf(on.styles("data-peek")[0]!), all = on.styles(ON_HEAD), bars = all.filter((s) => px(s["width"]) > 0), lands = on.styles("data-land"), strips = on.styles(STRIP_ON_HEAD);
+    expect([bars.length, all.length, lands.length, strips.length], what).toEqual([foes.length, foes.length + 1, foes.length, foes.length]);
+    const total = { ...TOTAL, x: line.x + line.w - TOTAL.w, y: line.y + line.h - TOTAL.h - upBy(all.find((s) => px(s["width"]) === 0)!) };
+    const landings = strips.map((s, k) => ({ x: px(lands[k]!["left"]) - STRIP.half, y: px(lands[k]!["top"]) - upBy(s), w: 2 * STRIP.half, h: STRIP.h }));
+    expect([...bars.map(boxOf), total, ...landings].filter((r) => meet(r, card)), what).toEqual([]);
+    expect(new Set(lands.map((s) => s["pointerEvents"])), what).toEqual(new Set(["none"]));
+  }
+});
+
+// The plaques of her Styles lay over the sum as it climbed; GETS BACK UP lay across the sign over his plate that says with
+// how much, and over him as he knelt.
+it("a step held in its middle has what it shows clear of what stands there: the sum of a landing, and GETS BACK UP", () => {
+  /** A fight's page `t` ms into a moment of a replay, which `is` lays on the model. */
+  const midway = (state: GameState, t: number, is: (foe: number) => Partial<Shape["model"]>): string => {
+    const store = storeAt(state, { replayer: (...of) => ({ ...fakeReplayer(...of), progress: () => ({ replay: 1, t, factor: 1, total: 99_999 }) }) }), { model } = store.getSnapshot();
+    return markup(store, phone, <PhoneFight {...({ box: phone, model: { ...model, ...is(model.view!.encounter!.enemies[0]!.uid as number) }, send: () => {} } as unknown as ViewProps<Shape> & ComponentProps<typeof PhoneFight>)} />);
+  };
+  const style = lineFor(edit(game, spotFight("a3-deep", {}, [...STARTER, "muscle_memory"]), (es) => {
+    const p = es.enc.piles, uid = [...p.hand.map((c) => c.uid), ...p.unseen].find((u) => es.run.deck[u]!.card === "muscle_memory")!;
+    Object.assign(p, { habits: [uid], hand: p.hand.filter((c) => c.uid !== uid), unseen: p.unseen.filter((u) => u !== uid) });
+  }), 5);
+  const shows = (t: number) => {
+    const html = midway(style, t, (foe) => ({ landed: { foe, replay: 1, at: 0 } }));
+    expect(html).toContain('data-region="in-play"');
+    return { sum: html.includes("data-landing-count"), styles: !/<div data-makes-room[^>]*opacity:0[^>]*><div data-region="in-play"/.test(html) };
+  };
+  expect([1, 300, 99_000].map(shows)).toEqual([{ sum: true, styles: false }, { sum: true, styles: false }, { sum: false, styles: true }]);
+  for (const k of ["a3-deep", "a2-boss"]) {
+    const state = spotFight(k), l = layoutAt(state), html = midway(state, 400, (foe) => ({ fallen: { uid: foe, up: 2000, ms: 900, replay: 1, at: 0 } }));
+    const [, left, top, high] = /data-fallen="up"[^>]*?[;"]left:([\d.]+)px;top:([\d.]+)px;font-size:([\d.]+)px/.exec(html)!, f = l.foes[0]!;
+    expect(Number(top) + (Number(high) * 1.2) / 2, k).toBeLessThan(f.plate.y - l.kerb.iron - MARK_H.phone);
+    expect(Number(left), k).toBeLessThan(f.feet.x - f.height * 0.2);
+  }
+});
+
+it("of a hand of as many cards as the game holds a thumb's width of each is in sight, on a phone, and a mouse's at a desk", async () => {
+  const most = game.content.economy.handCap, CARDS = Array.from({ length: most }, (_, i) => ["ollie", "brace", "kickflip", "boneless", "feeble"][i % 5]!);
+  for (const [form, least] of [["phone", (LIMITS["screen.phone-press"].value as number) * 0.88], ["desk", 24]] as const) {
+    const places = (await live(storeAt(position({ line: [], hand: CARDS as never, energy: 3 })), form)).styles(HAND_PLACE).map((s) => px(s["left"]));
+    expect(places, form).toHaveLength(most);
+    for (const [i, x] of places.slice(1).entries()) expect(x - places[i]!, `${form}, card ${i + 1}`).toBeGreaterThanOrEqual(least);
+  }
+});
+
+// The words of a held RIDE ON lay over two of the three LANDs and the bars, and what the first tap on a stop said lay on the stop.
+it("words that are open on a phone leave free what they are weighed against: every LAND and bar of a fight, and the stop on the map", () => {
+  for (const key of FIGHT_KEYS) {
+    const s = lineFor(spotFight(key), 40), html = markup(storeAt(s), phone), l = layoutAt(s), bars = l.foes.map((f) => f.plate), wide = landWide({ size: "phone", parts: 1 }) * l.u;
+    const lands = bars.map((b) => ({ x: b.x + b.w / 2 - wide / 2, y: landTop(l), w: wide, h: 34 * l.u })), tail = { x: W - 122 * l.u, y: H - 137 * l.u, w: 122 * l.u, h: 137 * l.u };
+    /** Where each says that its words stand: the nearest part round it that says it (the shell's `TipLayer`). */
+    const says = (mark: string): string => [...html.slice(0, html.indexOf(mark)).matchAll(/data-tip-stands="(foot[^"]*)"/g)].at(-1)![1]!;
+    for (const [who, anchor, at] of [["RIDE ON", tail, says("data-tail=")], ...lands.map((r, i) => [`LAND ${i + 1}`, r, says("data-land=")] as const)] as const) for (const h of [80, 160, 240, H - 16]) {
+      const tip = { w: 268 * l.u, h }, others = [...bars, ...lands].filter((r) => r !== anchor), p = placeAt(at, anchor, anchor, tip, phone.size, others) ?? placeLeast(at, anchor, tip, phone.size, others, placeTip(anchor, tip, phone.size, others));
+      expect([...bars, ...lands].filter((r) => meet({ ...p, ...tip }, r)), `${key}, ${who}, ${h} px high`).toEqual([]);
+    }
+  }
+  for (const n of [1, 2, 3]) {
+    const map = { stops: newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w: W, h: H - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
+    expect(g.press).toBeGreaterThanOrEqual(ON_PHONE.least);
+    for (const s of map.stops) {
+      const p = g.at(s.id), d = g.sizeOf(s, true), wide = signWide(420, besideStop(p.x, d, size.w)), r = (d * 1.14) / 2, anchor = { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r };
+      // As wide as a phone's largest letters make it, or as every slip.
+      const tip = { w: wide === undefined ? 268 : (wide * 16) / 14, h: H - 16 }, at = placeTip(anchor, tip, { w: W, h: H });
+      expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `run ${n}, ${s.id}`).toBe(true);
+    }
+  }
+});

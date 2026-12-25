@@ -1,5 +1,5 @@
 // The plain finds any deck holds (synthesis 5.1): P-marks's cards (A3 r1, 2026-12-17; the run's
-// results/A3/r1/p1/author-3-p-marks.md), each at the shape content/pool/skeleton.ts names, with the synthesis's numbers
+// results/A3/r1/p1/author-3-p-marks.md), each with the synthesis's numbers
 // (results/A3/r1/p0/synthesis.md), every one a draft number. The probe's kinds keep their comments; cards.ts joins this
 // file's kinds into the pack's in the probe's order, then the pool's. Their new words are the marks family's
 // (ops/marks.ts: `hushNext`, `drawMore`) and the turn's (ops/turn.ts).

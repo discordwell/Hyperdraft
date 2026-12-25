@@ -7,7 +7,7 @@ import type { CardView, HandCardView } from "@yard/core";
 import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 
 /** The core's reason without the rule it cites at its end. */
-export function plainWhy(why: string): string {
+function plainWhy(why: string): string {
   return why.replace(/ \(rules? [^()]*\)$/, "");
 }
 

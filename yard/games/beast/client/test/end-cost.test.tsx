@@ -291,7 +291,7 @@ describe("a dare lost by the press", () => {
 
   it("has its reason in the words behind the number", () => {
     const [o] = pressed(taken("last_to_leave", 0, true, false)) as [EndOffer];
-    expect(costTip(o)).toMatchObject({ title: `Ending the turn takes ${o.costs} health`, line: expect.stringContaining(`Clearing the room loses the dare: its forfeit is ${o.costs} health, owed at your next fight.`) });
+    expect(costTip(o)).toMatchObject({ title: `Ending the turn takes ${o.costs} health`, line: expect.stringContaining(`You lose the dare: its forfeit is ${o.costs} health, owed at your next fight.`) });
   });
 });
 

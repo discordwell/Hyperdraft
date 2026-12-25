@@ -123,7 +123,7 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
 }
 
 /** A part for sale, in px of its shelf's unit: its picture and the bolt it hangs from, what is between it and its slip, and that slip. */
-export const PART_TILE = { desk: { d: 124, bolt: 34, over: 8, slip: 236, name: 24, words: 16.5 }, phone: { d: 54, bolt: 18, over: 4, slip: 166, name: 17, words: 13 } } as const;
+const PART_TILE = { desk: { d: 124, bolt: 34, over: 8, slip: 236, name: 24, words: 16.5 }, phone: { d: 54, bolt: 18, over: 4, slip: 166, name: 17, words: 13 } } as const;
 
 /** The parts for sale, each with its words and what it would do for her deck, as wherever a part is offered; `at`, where each stands, and side by side in `room` px where that is not said. */
 export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly onLook: (name: string) => void; readonly at?: (i: number) => CSSProperties; readonly room?: number }) {

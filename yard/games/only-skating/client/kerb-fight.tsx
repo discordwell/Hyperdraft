@@ -113,7 +113,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
 }
 
 /** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. `as`: a size as the player has it (TEXT in Settings). */
-export const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
+const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
 /** Whether a foe's column is one of a crowd's (table.tsx `COLUMN`). */
 export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
@@ -121,7 +121,7 @@ export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w +
 const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
 
 /** What is stuck on one of them: of how much of its size, and whether it stands before his body, where nobody else does, and not on it. */
-export function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
+function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
   const h = MARK_H[phone ? "phone" : "desk"], of = Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(marks, h))));
   return { of, aside: before !== undefined && marksWide(marks, h * of) * k <= before.room };
 }

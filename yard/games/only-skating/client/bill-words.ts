@@ -5,7 +5,8 @@
 // Regression (2026-12-24, the lead at the page): LAND's words were eight lines long and had 1289 in them three times.
 
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
-import { numberWord } from "../mechanics/line/say.ts";
+import { numberWord, takesBlockWords } from "../mechanics/line/say.ts";
+import { wantsWords } from "../mechanics/line/tolls.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
 import { comesTo, metByBlock, spared, stands } from "./bill.ts";
@@ -33,6 +34,7 @@ export function partLine(p: BillPart): string {
     case "bares": return `You lose ${n} Block first.`;
     case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
     case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
+    case "wants": return wantsWords({ n, fatal: p.fatal === true, ...(p.stands === undefined ? {} : { stands: p.stands }) });
   }
 }
 
@@ -154,7 +156,7 @@ const both = (...said: readonly string[]): string => said.filter((s) => s !== ""
 /** A sentence with more told in it, not after it: an end is told in two. */
 const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
 /** One told in the end's own sentence after another: "Suet falls, and the line goes back on top of your draw pile." */
-const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever|What) /, (w) => w.toLowerCase())}`));
+const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever|What|What's) /, (w) => w.toLowerCase())}`));
 /** What an end that takes all her health says: the number is on the end itself. */
 const OVER = "That takes all your health: the run is over.";
 /** What an end costs her where whoever is next steps in beside the one it leaves (`End.beside`), in one sentence with that: "One is left: the next steps in and hits you for 15, and in all you take 4." */
@@ -165,26 +167,31 @@ function withBeside(beside: string | undefined, said: string): string {
   const on = after.startsWith("You take nothing") ? "but" : after.startsWith("You ") ? "and in all" : "and";
   return andSo(beside, `${on} ${after.charAt(0).toLowerCase()}${after.slice(1)}`);
 }
-/** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
+/** What the Receiver wants for getting up, which the end tells with it. */
+const wantsOf = (e: Pick<End, "bill">): string | undefined => ((p) => (p === undefined ? undefined : partLine(p)))(e.bill?.parts.find((p) => p.why === "wants"));
+/** What the Receiver does for a landing that puts it down, a sentence of its own: it keeps the cards, and what it wants. */
+const receiverKeeps = (e: End): string | undefined => (e.pile?.startsWith("The Receiver ") === true ? andThen(e.pile, wantsOf(e)?.replace(/^The Receiver /, "it ")) : undefined);
+/** What a landing says: what it does to them and for her cards, what the Receiver makes of her cards and her Block, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = [e.besides, e.door?.says, e.fixes?.says, e.pile].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
+  const keeps = receiverKeeps(e), does = [e.brings ? "What's in her comes out." : undefined, e.besides, e.door?.says, e.fixes?.says, ...(keeps === undefined ? [e.pile, wantsOf(e)] : [])].reduce(andThen, doesLine(e, name, his));
+  const { collects: c } = e, block = c === undefined ? "" : takesBlockWords(keeps === undefined ? capitalize(name(c.by)) : "It", c.n, c.wears);
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined, steps !== undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
-  return both(does, last ? after : andSo(after, comesLine(e)));
+  return both(does, keeps ?? "", block, last ? after : andSo(after, comesLine(e)));
 };
 /** The hit of whoever steps into the room a landing clears, where what it costs her doesn't say it: her Block takes all of it, or more than that hit is in the number. */
 const stepsIn = (e: End, hp: number | null): string | undefined => {
   const hit = afterLine(e, hp).includes(STEPS_IN) ? undefined : e.bill?.parts.find((p) => p.why === "enters" && p.n > 0);
   return hit === undefined ? undefined : `Who steps in hits you for ${hit.n}.`;
 };
-/** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
-const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
+/** What whoever it lets in does as they come, where it comes to anything and the landing's strip has no picture of it. */
+const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || arrives.says === "" || trick?.says === arrives.says ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words); who steps in beside the one who is left; and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick" | "beside">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null);
   // What becomes of her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = e.rides?.onLine ?? "";
-  return both(does || (e.after === null || line !== "" ? "" : (e.rides?.more.find((x) => x !== e.beside && !(x === e.trick?.says && e.trick.where !== undefined)) ?? "")), line, withBeside(e.beside, afterLine(e, hp)));
+  return both(andThen(does || (e.after === null || line !== "" ? "" : (e.rides?.more.find((x) => x !== e.beside && !(x === e.trick?.says && e.trick.where !== undefined)) ?? "")), wantsOf(e)), line, withBeside(e.beside, afterLine(e, hp)));
 }
 
 const STEPS_IN = "from whoever steps in next", TO_PLACE = "to this place";

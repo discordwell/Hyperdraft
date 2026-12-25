@@ -119,7 +119,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
 }
 
 /** The foe a cue gets back up from the floor, or says is kept down; any other cue leaves the last one's, for its own clock to end. */
-export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" | "at">, fallen: Fallen | null): Fallen | null {
+function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" | "at">, fallen: Fallen | null): Fallen | null {
   if (d.cue.t !== "event") return fallen;
   const e = d.cue.event;
   if (e.e === "arrived" && d.beats.some((b) => b.beat === "arrive" && b.from === "floor")) {
@@ -217,7 +217,7 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
 const struckAt = (d: Pick<Delivered<GameEvent>, "cue">, struck: boolean): boolean => struck || (d.cue.t === "event" && d.cue.event.e === "mech" && d.cue.event.by === LINE && d.cue.event.ev === LINE_EV.spotLost);
 
 /** The card a cue says did something (the line's `fired`), or does nothing more (`stopped`), counted on so the same card twice lights twice; any other cue leaves it. */
-export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Lit | null): Lit | null {
+function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Lit | null): Lit | null {
   const c = d.cue;
   if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || (c.event.ev !== LINE_EV.fired && c.event.ev !== LINE_EV.stopped)) return fired;
   const uid = c.event.about?.card;

@@ -204,9 +204,9 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
 }
 
-/** The step's events up to his next turn, whose deal is no part of this turn's end. */
+/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, is no part of this turn's end. */
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
-  events.flatMap((b) => (b.block === "turnStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
 /** The turn's end as the step plays it, and the fight after. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {

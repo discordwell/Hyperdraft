@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EndTurnPlan, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
 import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, takesMore, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -719,6 +719,11 @@ export class Store {
     return this.drawer !== null || this.wayOpen || this.deps.wikiOpen?.() === true;
   }
 
+  /** Whether END TURN is heard: not in the first moment of a hand that has just been dealt. */
+  endsTurn(): boolean {
+    return this.deps.clock.now() >= this.endsFrom;
+  }
+
   private isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
@@ -1384,7 +1389,7 @@ export class Store {
         this.skip();
         return "skipped";
       }
-      if (this.deps.clock.now() < this.endsFrom) return "inert";
+      if (!this.endsTurn()) return "inert";
     }
     if (this.snap.hook) this.hook = false;
     const place = this.place();
@@ -1400,13 +1405,14 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     const rest = this.restBeat(key);
     const act = s.obs().run.act;
+    const ends = key.startsWith("endTurn:") && s.isLegal(key) ? s.planOf(key) : null;
     const acted = s.act(key, rest, { press: this.presses, place });
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
       this.refuse(r.reason);
       return r.reason;
     }
-    this.afterCommit(r);
+    this.afterCommit(r, ends);
     return null;
   }
 
@@ -1415,7 +1421,8 @@ export class Store {
     return l !== undefined && l.action.t === "offDuty" && l.action.what === "rest" ? ["rest"] : [];
   }
 
-  private afterCommit(r: Committed): void {
+  /** `ends`: what the page said the end of this turn does, where that is what he pressed. */
+  private afterCommit(r: Committed, ends: EndTurnPlan | null = null): void {
     // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
     // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
     // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
@@ -1436,6 +1443,9 @@ export class Store {
     const s = this.session;
     if (r.runEnded !== null && s !== null && s.mode === "run" && s.counted === null && this.counts(tuningOf(s.game))) s.keepCounted(this.remember(r.runEnded === "won", r.after.run, false));
     this.intents = intentsOf(r.before);
+    // What his cards make of a move is what comes. Regression (Tar Street, 2026-12-25): the fire's sign said 8 with the cards
+    // laid that let Lottie's door go in, 4 from END TURN on, and 8 came off him.
+    for (const a of ends?.actors ?? []) if (a.arrival === null && !a.justIn && a.intent !== null) this.intents.set(a.uid === null ? "scene" : `e${a.uid}`, a.intent);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;
     this.ask = null;
@@ -1583,7 +1593,8 @@ export class Store {
     const obs = s.obs();
     this.before = obs;
     this.shownObs = obs;
-    this.intents = intentsOf(obs);
+    // A fight that is over stands there still for a moment, as it ended.
+    if (obs.screen.view === "encounter") this.intents = intentsOf(obs);
     this.scenery = stageSettled(obs, this.scenery) ?? this.scenery;
     this.replayAction = null;
     this.actCard = null;

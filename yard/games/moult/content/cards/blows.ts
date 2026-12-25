@@ -29,5 +29,5 @@ export const blowCards: CardDef[] = [
   card("rap", "Keep Knocking", "common", 0, (up) => [hit(up ? scale(own("rapped"), 3, 4) : 3), comesBack, does("dearer")], ["Deal #0 damage. This comes back to your hand and costs 1 more this turn.", "Deal #0 damage. This comes back to your hand. This turn it deals 4 more and costs 1 more."]),
   card("over", "Get It Over With", "rare", (up) => (up ? 0 : 1), () => [hit(8), does("over")], "Deal #0 damage. Every foe makes its move now instead of after your turn."),
   lasts("mend", "That Won't Mend", "rare", 1, () => [], (up) => [rule("unhealed"), ...(up ? [rule("worse")] : [])], ["Cracked stays on a foe.", "Cracked stays on a foe. Each Cracked past the first adds a quarter to hits on it."]),
-  card("slab", "Clear the Slab", "rare", 2, (up) => [does("slab", up ? 2 : 1)], ["Play every other card in your hand for nothing.", "Play every other card in your hand twice, for nothing."], some({ count: "inHand" }, "You have no other card.", 2)),
+  card("slab", "Clear the Slab", "rare", 2, (up) => [does("slab", up ? 2 : 1)], ["Play every other card in your hand for nothing, each at the nearest foe.", "Play every other card in your hand twice, for nothing, each at the nearest foe."], some({ count: "inHand" }, "You have no other card.", 2)),
 ];

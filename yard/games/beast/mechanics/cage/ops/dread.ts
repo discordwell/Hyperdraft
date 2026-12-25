@@ -703,7 +703,7 @@ export function creepedNow(s: CageState, r: RuleCtx["r"], uid: number, first: bo
  * Chills, for a card's or a page's word, in one go (2026-12-23): what they do and what ends them. That a burst halves them
  * is their page's (wiki/terms.ts). A thing's own chip says what they do to that thing now (`creepedNow`).
  */
-export const CHILLS_TIP = "Each Chill frightens its thing 1 every turn, with your first card. They stay until a door shuts on it.";
+export const CHILLS_TIP = "Each Chill frightens its thing 1 every turn, with your first card, even the one that gave it. They stay until a door shuts on it.";
 
 function counts(): readonly CountDef[] {
   return [
@@ -739,7 +739,7 @@ function counts(): readonly CountDef[] {
 
 const T = DREAD_TROPHY;
 
-/** The six trophies that act on Creeped Out (content/pool/skeleton.ts builder P-dread): their words from the numbers above, and their worth a fight. */
+/** The six trophies that act on Creeped Out: their words from the numbers above, and their worth a fight. */
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   creepy_doll: {
     text: () => `Each fight starts with ${chillsSaid(T.doll)} on every thing.`,

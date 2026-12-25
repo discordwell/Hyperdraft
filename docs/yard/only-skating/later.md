@@ -3,6 +3,17 @@
 Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
 player stumbles over it. One line each, the most-met first.
 
+**Regular, one more step, once the owner has said how hard it should be** (25 December). It has the heavier blows of Acts 2 and 3
+([level.md](level.md), "Regular"), is counted, 54 of 100 first runs won where 73 were, and rests. 30 to 40 was wanted. Two things on
+top of them were reckoned before that count, when the blows alone stood at 55 to 64, or at 46 to 61 the harsher way. Neither is built:
+
+- She begins with 60 health and not 70: 44 to 46, or 32 to 45 the harsher way. A test player who has never seen the game came through Act 1 at every
+  start from 40 to 70. Against it: Regular would then begin with less health than Hard, and nobody could say why.
+- An act's end gives back what it does on Hard (nine tenths, half, a quarter, for all, all, half): 50 to 63. It is felt between
+  the acts and not in a fight.
+
+The rest, one line each:
+
 - How a won fight ends: the next foe walks through the one just felled (the kill should lie alone for a moment first), and the
   fallen lie a little above the ground in every row. The Prizefighter stands 400 ms after his last blow. The last ordinary body
   gets little time before the page comes.
@@ -54,3 +65,11 @@ player stumbles over it. One line each, the most-met first.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
 - The Town Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
   place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
+- On Hard, when the Receiver is given what it wants, only the number, the health running down and its struck-out hit say so: it makes no gesture and no
+  sound of its own as it takes it.
+- On a phone with three foes up at the Last Park, LAND has no room for the clock with what the Receiver wants, which the desk shows: the held slip says it.
+- The hourglass of Finders Keepers gives way to any other stamp on the same card.
+- At the Last Park LAND's slip on the Receiver can be nine lines long on the desk, when it takes cards out of the hand and Block as well.
+- The slip of the Receiver's own hit says that each of its hits grows by 4 every turn. Its next move can be two smaller hits: after a 14 came
+  a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
+  has that number only once it no longer asks.

@@ -97,10 +97,26 @@ export function splitCommands(input: string): string[] {
   const out: string[] = [];
   for (const c of input.split(/[;\n]/).map((x) => x.trim())) {
     const last = out.at(-1);
-    if (last !== undefined && /^give up /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    if (last !== undefined && /^(give up|halve) /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    // An answer to a look at the deck is listed whole, with what goes: "scry: keep Jab #3; discard Shot #7". Regression (a
+    // test player of Harrow, 2026-12-25): typed as it was listed, it was cut in two, and the second half was refused.
+    else if (last !== undefined && /^discard /i.test(c) && /^scry:? *keep\b[^;]*$/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
     else if (c !== "") out.push(c);
   }
   return out;
+}
+
+/**
+ * The command that stands at `i`, and of how many of the parts it is: an action whose listed name holds a ";" itself was
+ * cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was listed.
+ */
+export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string }[]): { readonly command: string; readonly took: number } {
+  const plain = (x: string): string => x.replace(/\s+/g, " ").trim().toLowerCase();
+  for (let took = commands.length - i; took > 1; took--) {
+    const typed = plain(commands.slice(i, i + took).join("; ")), hit = named.find((n) => plain(n.name) === typed);
+    if (hit !== undefined) return { command: hit.name, took };
+  }
+  return { command: commands[i]!, took: 1 };
 }
 
 /**
@@ -136,13 +152,13 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
   for (let i = 0; i < commands.length; i++) {
-    const command = commands[i]!;
-    const reject = (reason: string) => done({ stop: "rejected", index: i, command, reason }, i + 1);
+    const before = observe(game, current), named = actionNames(before), at = i;
+    const { command, took } = nextOf(commands, i, named);
+    i += took - 1;
+    const reject = (reason: string) => done({ stop: "rejected", index: at, command, reason }, i + 1);
     if (current.screen.screen === "over") return reject("the run is over");
     // A number names a line of the screen the player last saw, which an earlier command in this batch has changed.
-    if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
-    const before = observe(game, current);
-    const named = actionNames(before);
+    if (at > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${at} changed that screen. Use the action's name in a batch.`);
     const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);

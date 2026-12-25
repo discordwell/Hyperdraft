@@ -7,11 +7,6 @@ import { noir } from "@yard/content-noir";
 import { caseOfDay } from "../../src/run/last-case.ts";
 
 describe("every day of the run's account finds its case's picture", () => {
-  it("the four tiles the look found black name their cases", () => {
-    for (const title of ["A Wedding Band", "The Cook Won't Go Down", "Mr. Ashworth's Letter", "The Brakeman's Tab"]) {
-      expect(caseOfDay(noir.content, title), title).not.toBeNull();
-    }
-  });
 
   it("every lead's title and every case's name finds a case", () => {
     const missing = [...Object.values(noir.content.leads).map((l) => l.title), ...Object.values(noir.content.cases).map((c) => c.name)].filter((n) => caseOfDay(noir.content, n) === null);

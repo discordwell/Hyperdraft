@@ -87,7 +87,7 @@ export const damage: OpModule<"damage"> = {
     const all = landedText(tc, op, to) ?? (grows ? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: words(to, hits) })) : words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits));
     if (op.target.sel !== "allEnemies") return all;
     // "Deal 4 damage to all enemies, and again for each of them.", so what else was "them" is named.
-    return typeof op.amount !== "number" && op.amount.of.count === "torn" ? all.replace("for each of them", "for each symbol") : all.replace(EACH_ENEMY, "for each of them");
+    return typeof op.amount !== "number" && op.amount.of.count === "torn" ? all.replace("for each of them", "for each circle") : all.replace(EACH_ENEMY, "for each of them");
   },
 };
 

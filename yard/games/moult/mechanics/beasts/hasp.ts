@@ -133,7 +133,7 @@ export const HASP: Table<HaspRule> = {
   lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` }, rests: (a) => shows(a.e) !== "drill" },
   // n: turns it still lies up full.
   gorges: {
-    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.` },
+    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit of yours does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.`, more: () => "What the Chained Collars pass on from a kill is no hit of yours, and does all of it." },
     // Flat or full, its mark says what that does.
     rests: () => true,
     put: (a) => (a.mine.n > 0 ? "full" : null),
@@ -146,12 +146,12 @@ export const HASP: Table<HaspRule> = {
     },
     // The bite that filled it is no turn of lying up.
     acted: (a) => void (a.mine.flat ? (a.mine.flat = false) : a.mine.n > 0 && (a.mine.n -= 1)),
-    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit does more than ${r.most} to it.` }]),
+    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit of yours does more than ${r.most} to it.` }]),
     worth: (a) => 7 * a.mine.n,
   },
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
-    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. You cannot play them until you moult." },
+    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. Until you moult you cannot play them, and you draw a card fewer for each." },
     rests: (a, r) => shows(a.e) !== r.on,
     keepsHand: (a, r) => shows(a.e) === r.on,
   },
@@ -170,7 +170,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. Alone, it kicks you once.`, more: () => "Nothing hurts it then." },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. If it is the last one, it kicks you once and is gone.`, more: () => "Nothing hurts it then." },
     live: true,
     over: (a) => a.mine.in,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
@@ -301,7 +301,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
+    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both, past an old shell: ${r.falls}, and ${r.more} more each time.` },
     card: knocked,
     // Her shell hits the floor. By hand and by `knows` this was the cheapest hard fight of the act, over on the turn of her first moult (2026-12-24).
     moulted: knocked,
@@ -349,7 +349,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: how red she is; more: how much hotter the water is; flat: this turn's red is on her.
   cooks: {
-    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it all off.`, more: () => "After each moult you gain 1 more Red a turn. When it rakes the fire, each Red does 1 to you." },
+    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it off, and then you gain 1 more a turn.`, more: () => "When it rakes the fire, each Red does 1 to you." },
     live: true,
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),

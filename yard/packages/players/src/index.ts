@@ -4,6 +4,7 @@
 // sets each reported observation beside the screen the player saw.
 
 export * from "./hash.ts";
+export * from "./foe-book.ts";
 export * from "./session.ts";
 export * from "./store.ts";
 export * from "./screen.ts";

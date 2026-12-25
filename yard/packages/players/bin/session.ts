@@ -61,6 +61,8 @@ import {
   replay,
   replayKeys,
   sessionScreen,
+  foeBookOf,
+  nextOf,
   splitCommands,
   noStoryYet,
   pageWords,
@@ -91,7 +93,7 @@ async function played(name: string): Promise<Played> {
   return {
     id: m.id,
     game,
-    page: file === null ? null : pageWords(game, m.title, file),
+    page: file === null ? null : { ...pageWords(game, m.title, file), foes: await foeBookOf(m) },
     forecast: (pack["forecastWork"] as ForecastWork | undefined) ?? null,
     // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
     story:
@@ -199,11 +201,17 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
   throw e;
 });
 
-/** The screen's last line where the game forecasts a turn's end: how to ask for it before paying for it (LN32 (4)). */
-const FORECAST_HINT = 'To see what a Work would do before you pay for it: session forecast --dir D "Work: ..."';
+/**
+ * The screen's last line where the game forecasts a turn's end: how to ask for it before paying for it (LN32 (4)), with the
+ * first end of the turn that the screen names. Regression (a test player of Last Train, 2026-12-25): it spoke of a Work, which is Delve!'s.
+ */
+function forecastHint(game: Game, state: GameState): { readonly hint?: string } {
+  const end = actionNames(observe(game, state)).find((n) => n.legal.action.t === "endTurn" && n.legal.action.payload !== "");
+  return end === undefined ? {} : { hint: `To see what an end of the turn would do before you take it: session forecast --dir D "${end.name}"` };
+}
 
 function printScreen(game: Game, p: Played, dir: string, state: GameState, line: number, o: ScreenOptions = {}): void {
-  const screen = sessionScreen(game, state, line, readShown(dir), { page: p.page, ...(p.forecast !== null && state.screen.screen === "encounter" ? { hint: FORECAST_HINT } : {}), ...o });
+  const screen = sessionScreen(game, state, line, readShown(dir), { page: p.page, ...(p.forecast !== null && state.screen.screen === "encounter" ? forecastHint(game, state) : {}), ...o });
   writeShown(dir, screen.shown);
   out(screen.text);
 }
@@ -317,12 +325,15 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
-    return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
-      const obs = observe(game, at), parsed = parseCommand(c, actionNames(obs), obs, game);
-      if (!parsed.ok) throw new UsageError(`"${c}" in "${typed}": ${parsed.error}`);
+    const cut = splitCommands(typed), keys: string[] = [];
+    for (let i = 0; i < cut.length; ) {
+      const obs = observe(game, at), named = actionNames(obs), { command, took } = nextOf(cut, i, named), parsed = parseCommand(command, named, obs, game);
+      if (!parsed.ok) throw new UsageError(`"${command}" in "${typed}": ${parsed.error}`);
       at = door.play(at, parsed.legal.key);
-      return parsed.legal.key;
-    });
+      keys.push(parsed.legal.key);
+      i += took;
+    }
+    return keys;
   };
   const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");

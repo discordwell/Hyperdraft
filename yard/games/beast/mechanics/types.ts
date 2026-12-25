@@ -241,7 +241,7 @@ export const ROUTE_ROLES: readonly RouteRole[] = ["maker", "reader", "converter"
 /**
  * A card's group, its archetype tag (A3 r1 synthesis 5): the starter, the plain finds, the marks, the cage's own, the six
  * routes, the dares and the variety card. `scare`, `prize` and `example` are the probe's groups, which the pool's parts
- * retag (content/pool/skeleton.ts names each card's group); the integrator takes them out once no card carries them.
+ * retag; the integrator takes them out once no card carries them.
  */
 export type CardGroup =
   | "starter" | "plain" | "marks" | "cage" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dare" | "variety"
@@ -329,7 +329,7 @@ export type BuiltCardEv =
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
-export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
+const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
@@ -346,7 +346,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * another part (Ringing Ears' `creepLooseByNoise` on a Volume card, Winner Takes All's `creepLoose` on a dare) is still
  * its family's. Until its part builds it, a word parses and is checked like any other, and playing it throws "not built".
  *
- * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
+ * - marks: Jittery (`jitter` n on it, `jitterLoose` n on whatever is loose, this fight: each card aimed at it frightens it n more,
  *   once a card), Starstruck (`scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
  *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
@@ -864,8 +864,7 @@ export type CardInfo = { readonly uid: number; readonly kind: string; /** Its na
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
- * real port over core's verbs, made for one card (the source of its Fright) or for none; the rules' tests give a fake
- * room (test/helpers/fake-room.ts).
+ * real port over core's verbs, made for one card (the source of its Fright) or for none.
  */
 export type CagePort = {
   /** The things on the board, loose and in the cage alike, in board order. */
@@ -1260,6 +1259,8 @@ export type DareState = {
   open: OpenDare[];
   /** Forfeits booked by dares lost this turn: each lands at the next turn's start, or at the next fight's first turn. */
   due: number[];
+  /** The health the forfeits owed from the last fight took as this one began, past the Block he started it with; absent for none owed. */
+  took?: number;
   /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
   /** The prize money the dares won this fight have paid; absent for none. */
@@ -1363,7 +1364,6 @@ export const BUILT_TROPHY_KEYS: readonly BuiltTrophyKey[] = [
 ];
 /**
  * The pool's new trophies (A3 r1 synthesis 6), less the four that wait on ask A3-run-trophies (bible/plan.ts `WAITING`).
- * Who builds each one's rule and words is content/pool/skeleton.ts's `TROPHIES`.
  */
 export const POOL_TROPHY_KEYS = [
   "boombox", "creepy_doll", "bedtime", "glow_stick", "clicker", "toolbox", "hard_hat", "poker_chip", "gift_bag", "donation_box",

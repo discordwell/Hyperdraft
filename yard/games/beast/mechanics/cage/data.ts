@@ -27,7 +27,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  * A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number,
  * and nothing else.
  */
-export function readThing(raw: Json | undefined): ThingData | string {
+function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
   const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes"]);
   if (bad !== null) return bad;
@@ -92,7 +92,7 @@ const isSize = (x: Json): boolean =>
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
  * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` and `push` counts, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
-export function readCase(raw: Json | undefined): CaseData | string {
+function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
   const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "push", "sizes", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
@@ -210,10 +210,10 @@ function readOnce<T extends object>(read: (raw: Json | undefined) => T | string)
 }
 
 /** An enemy's `mech.cage`, or null where it does not parse. */
-export const parseThing = readOnce<ThingData>(readThing);
+const parseThing = readOnce<ThingData>(readThing);
 
 /** A card's `mech.cage`, or null where it does not parse. */
-export const parseCard = readOnce<CardData>(readCard);
+const parseCard = readOnce<CardData>(readCard);
 
 const parseCase = readOnce<CaseData>(readCase);
 
@@ -387,7 +387,7 @@ function starterFaces(game: Game): CardFace[] {
  * turn at most, its five best cards' aimed scares and Loud numbers (28 in the pack's starter). Bars: what the starter's
  * cards put up together, the three Put Up Bars (18).
  */
-export function undoBounds(game: Game): { readonly fright: number; readonly bars: number } {
+function undoBounds(game: Game): { readonly fright: number; readonly bars: number } {
   const faces = starterFaces(game);
   // A Fright on every loose thing lands on the one too (T5 r9: Hello, Everybody! frightens every loose thing 2).
   const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "scareLoose" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);

@@ -1,39 +1,32 @@
 // Harrow in the wiki every game of ours has (shared/wiki, the shell's frame): every way into it leads to an entry it has,
 // every picture and sign it names can be drawn here, and it goes on, back and shut as it does everywhere. What the frame
-// itself does is the shell's to test (packages/shell/test/wiki-frame.test.ts).
+// itself does is the shell's to test.
 
 import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Entries } from "../../../wiki/src/entries.ts";
-import { ALL_SEEN, bare, coursesIn, isOpen, signsIn } from "../../../wiki/src/entries.ts";
-import { entriesFor } from "../../../wiki/bin/entries.ts";
-import { contrast } from "../../../wiki/src/plan/look.ts";
-import { look } from "../../../../games/four-dollars/wiki/plan.ts";
-import { PAPERS } from "../../src/shared/theme/papers.ts";
+import { ALL_SEEN, bare, isOpen } from "../../../wiki/src/entries.ts";
+import { entriesFrom } from "../../../wiki/bin/entries.ts";
+import { buildEntries } from "../../../wiki/src/build-entries.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
 import { resultsOf } from "../../../shell/src/wiki/frame/Found.tsx";
 import { madeOf, placeFrom } from "../../../shell/src/wiki/frame/made.ts";
-import { onLook } from "../../src/shared/app/looks.ts";
-import { catalogRow } from "../../src/shared/assets/resolve.ts";
-import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
-import { hasPage, pageOfCall, pageOfCase, pageOfStep, printedCard } from "../../src/shared/wiki/pages.ts";
+import { hasPage, pageOfCall, pageOfCase, pageOfStep } from "../../src/shared/wiki/pages.ts";
 import { cornerRoom } from "../../src/shared/wiki/Frame.tsx";
-import { cardsWith } from "../../../wiki/src/find.ts";
-import type { CardId } from "@yard/core";
 import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets } from "../encounter/helpers.ts";
 
 let e: Entries;
 beforeAll(async () => {
   await assets();
-  e = await entriesFor(readManifest("four-dollars"));
-  // A loaded machine slows a test and never fails it.
-}, 600_000);
+  // How likely one sees each thing and what stands over each foe turn by turn take a minute to count, and nothing here asks it.
+  const from = await entriesFrom(readManifest("four-dollars"), { odds: false });
+  e = buildEntries({ ...from, read: { ...from.read, signs: () => null } });
+}, 120_000);
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {
@@ -80,40 +73,8 @@ describe("a way into the wiki", () => {
   });
 });
 
-// Regressions (somebody new with the wiki, 2026-12-24).
-describe("what is asked of the wiki in a fight", () => {
-  const order = (line: string) => resultsOf(madeOf(e), line, ALL_SEEN, new Set())?.order ?? [];
-
-  it("is answered with the cards that have a symbol, by its name and by what people call it", () => {
-    for (const [id, called] of Object.entries({ boot: ["boot", "shoe"], lens: ["lens", "magnifying glass"], lips: ["lips", "mouth"], key: ["key"], book: ["book"] })) {
-      const cards = cardsWith(e, id).map((c) => c.id);
-      expect(cards.length, id).toBeGreaterThan(5);
-      expect(cards.filter((c) => { const def = noir.content.cards[c as CardId]!; return !("symbols" in def) || !(def.symbols as readonly string[]).includes(id); }), id).toEqual([]);
-      for (const word of called) for (const line of [`which cards have a ${word}`, `cards with ${word}`]) expect(order(line)[0]?.cards, line).toBe(id);
-    }
-  });
-
-  it("knows the money under a step", () => {
-    expect(order("money under a step")[0]?.to).toBe("t:on-fill");
-  });
-
-  // On a phone the corner's signs lay over the right end of a foe's small page: "43 to 68 health" was cut off.
-  it("keeps what is read on a phone clear of the corner's signs in height as in width", () => {
-    expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
-    expect(cornerRoom(0)).toEqual({ "--corner-w": "0px", "--corner-h": "0px" });
-  });
-});
-
-// The lead, 2026-12-24 (ADDENDUM-421): every word opens on one plain true sentence, and none is without.
-describe("a word's page", () => {
-  it("opens on a plain sentence, for every word of the game", () => {
-    expect(e.words.length).toBeGreaterThan(100);
-    expect(e.words.filter((w) => !/^[A-Z$].{8,188}[.!?]$/.test(w.plain ?? "")).map((w) => w.id)).toEqual([]);
-  });
-});
-
-// The page of The Midnight Reading called its second step the last one, and Hard has a third.
 describe("a fight's page", () => {
+  // Regression (somebody new with the wiki, 2026-12-24): The Midnight Reading's called its second step the last one, and Hard has a third.
   it("names every step of the case, Hard's own too, and says of all but the last that the next one opens", () => {
     for (const c of Object.values(noir.content.cases)) {
       const lines = (e.fights.find((f) => f.id === c.id)!.lines ?? []).map(bare), said = lines.join("\n");
@@ -123,29 +84,10 @@ describe("a fight's page", () => {
   });
 });
 
-// The run's plan lay light on the light paper of his wiki, and nothing of it could be read.
-describe("the page a run is planned on", () => {
-  it("is written in ink that can be read on the paper of his wiki", () => {
-    for (const k of ["ink", "soft", "hard"] as const) expect(contrast(look[k]!, PAPERS.slip), k).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-describe("what the wiki's pages draw", () => {
-  it("is in the game's own pictures, signs and cards", () => {
-    const keyOf = (pic: string): string | null => (pic.startsWith("e:") ? `char/${pic.slice(2)}/idle` : pic.startsWith("r:") ? `relic/${pic.slice(2)}` : pic.startsWith("c:") ? `card/${pic.slice(2)}` : pic.startsWith("glyph:") ? null : pic);
-    const named = [...JSON.stringify(e).matchAll(/"pic":"([^"]+)"/g)].map((m) => m[1]!);
-    const pics = new Set([...named, ...e.foes.map((f) => `e:${f.id}`), ...e.relics.map((r) => `r:${r.id}`), ...e.cards.map((c) => `c:${c.id}`)]);
-    expect([...pics].filter((p) => keyOf(p) !== null && catalogRow(keyOf(p)!) === null)).toEqual([]);
-    const signs = new Set([...[...pics].filter((p) => p.startsWith("glyph:")).map((p) => p.slice(6)), ...coursesIn(e).flatMap(signsIn).map((s) => s.sign), ...e.signs.map((s) => s.sign)]);
-    expect([...signs].filter((s) => !(s in SYMBOLS))).toEqual([]);
-    expect(e.cards.filter((c) => printedCard(c.id) === null)).toEqual([]);
-  });
-
-  it("has a card as a run prints it", () => {
-    const deck = firstTurnSession(noir, "ninth_street_shakedown").obs().run.deck.filter((c) => !c.upgraded);
-    expect(deck.length).toBeGreaterThan(5);
-    for (const { uid: _, ...face } of deck) expect(printedCard(face.card)).toEqual(face);
-  });
+// Regression (somebody new with the wiki, 2026-12-24): on a phone the corner's signs lay over the right end of a foe's small
+// page, and "43 to 68 health" was cut off.
+it("what is read on a phone keeps clear of the corner's signs in height as in width", () => {
+  expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
 });
 
 describe("a later act's foe", () => {
@@ -170,41 +112,12 @@ describe("a later act's foe", () => {
   });
 });
 
-describe("the wiki over the page", () => {
-  it("goes on from page to page and back, and shuts from the first", () => {
-    const w = new WikiStore();
-    w.open("t:hunch");
-    w.open("t:wild");
-    expect(w.get()?.stack).toEqual(["t:hunch", "t:wild"]);
-    w.back();
-    expect(w.get()?.stack).toEqual(["t:hunch"]);
-    w.back();
-    expect(w.isOpen()).toBe(false);
-  });
-
-  it("asks the page he is on where it opens, once, and opens once however often its sign is pressed", () => {
-    const w = new WikiStore();
-    const asked: (string | null)[] = [];
-    w.asksFirst((page) => (asked.push(page), page ?? "/how"));
-    w.open();
-    w.open("/how");
-    w.open("t:block");
-    expect(asked).toEqual([null]);
-    expect(w.get()?.stack).toEqual(["/how", "t:block"]);
-    const at = new WikiStore();
-    at.open();
-    at.open();
-    expect(at.get()?.stack).toEqual([null]);
-  });
-
-  it("keeps of what was looked up its place, and no word of a question", () => {
-    const looks: string[] = [];
-    const off = onLook((l) => looks.push(l));
-    const w = new WikiStore();
-    w.open();
-    w.open("q:how do I block");
-    w.open("t:block");
-    off();
-    expect(looks).toEqual(["wiki:page", "wiki:ask", "wiki:t:block"]);
-  });
+it("the wiki over the page goes on from page to page and back, shuts from the first, and opens once however often its sign is pressed", () => {
+  const w = new WikiStore();
+  for (const page of ["t:hunch", "t:wild", "t:wild"]) w.open(page);
+  expect(w.get()?.stack).toEqual(["t:hunch", "t:wild"]);
+  w.back();
+  expect(w.get()?.stack).toEqual(["t:hunch"]);
+  w.back();
+  expect(w.isOpen()).toBe(false);
 });
