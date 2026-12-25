@@ -77,6 +77,8 @@ export const LIES_SEEN = FALL_LANDS_MS + 620;
  * their number on the detective's own chest.
  */
 export const COMES_FIRST = 500;
+/** And by then he has walked in from wherever he came. */
+export const WALKED_IN = 900;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
