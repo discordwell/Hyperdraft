@@ -285,8 +285,8 @@ export function mapWalk(game: Game, obs: Observation): Walk | null {
     if (passed === undefined) return null;
     for (const kind of o.kind === UNKNOWN_STOP ? hidden.map(([k]) => k) : [o.kind]) {
       const d = rules.kinds[kind];
-      // A stop dealt as it is entered holds no case when walked past, so it sets nothing.
-      if (d === undefined || d.does.does !== "fight" || d.dealt === "entered") continue;
+      // A stop dealt after the map is made has no case of the map's own when walked past, so it sets nothing.
+      if (d === undefined || d.does.does !== "fight" || d.dealt !== undefined) continue;
       const kase = named(kind, o.name);
       if (kase !== undefined) {
         if (passed[kase] !== undefined) return { kind, case: kase };

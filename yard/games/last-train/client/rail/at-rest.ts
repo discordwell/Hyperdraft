@@ -4,8 +4,12 @@
 //
 // Two alike are not one man twice (2026-12-25, as asked: "the second Brand Hand is not the first one twice (turned, a
 // little nearer, another rhythm)"). Whoever stands beside another of his kind who faces the same way keeps his back to her,
-// and turns about to look at her; he turns round too, and stays so, as long as there is something between him and her. How
+// for as long as he stands there: he has one drawing at rest, so he looks over his shoulder at her with no more than a
+// lean. He is turned to her in what he strikes in and is struck in, and from when he is off his car on his way to her. How
 // much nearer he stands is layout.tsx's (`stature`).
+//
+// Regression (a stranger's film, 2026-12-25): he turned about to look at her, and in one picture his torch was in his other
+// hand, again and again while nothing happened.
 
 import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
@@ -25,10 +29,10 @@ const KNEES = 0.026;
 const SHIFTS = { every: [2700, 4300], ms: 520, turn: 1.25 * DEG, knees: 0.02 } as const;
 /** He looks over at her once in so long, for so long; how far he leans her way for it, and draws himself up; and how he gets there and back, ms. */
 const LOOKS = { every: [5200, 8300], lasts: [950, 1700], turn: 2.1 * DEG, tall: 0.013, goes: 260, back: 380 } as const;
-/** One with his back to her turns about for it, down in his knees and up again in so long, and is turned at the lowest. */
-const ABOUT = { ms: 240, knees: 0.055 } as const;
-/** So long after a blow, or after he is home from his own, he has her in his eye, ms. */
+/** So long after a blow, or after he is home from his own, he looks at her no more of his own accord, ms. */
 const MINDS_MS = 1700;
+/** He is off his car once he is so high over it, a share of his height. */
+const OFF = 0.02;
 /** Two joints nearer to each other than this are heard as one, ms. */
 const APART_MS = 600;
 
@@ -37,20 +41,13 @@ const between = ([from, to]: readonly [number, number], u: number): number => fr
 /** 0 to 1 and back to 0 over `ms`, from `at` on. */
 const dips = (t: number, at: number, ms: number): number => Math.sin(Math.PI * over(t, at, ms));
 
-type Man = { /** He keeps his back to her while nothing is between them; and whether he has it to her this frame. */ readonly turned: boolean; about: boolean; /** Until when he minds her, and when he began to; the stage's time. */ until: number; from: number; /** The joints his car has crossed, and when he was last heard to. */ joints: number; heard: number };
+type Man = { /** He keeps his back to her. */ readonly turned: boolean; /** The blows he has yet to land of those he has set out with, and whether he is off his car with them. */ blows: number; off: boolean; /** Until when he minds her, the stage's time. */ until: number; /** The joints his car has crossed, and when he was last heard to. */ joints: number; heard: number };
 
 /** Whether he looks over at her at `t` of his own accord: since when, and until when. */
 function looksAt(who: FigureId, t: number): { readonly from: number; readonly to: number } {
   const every = between(LOOKS.every, hash01(who, 3)), i = Math.floor(t / every + hash01(who, 4));
   const lasts = between(LOOKS.lasts, hash01(who, 5 + i)), from = (i - hash01(who, 4)) * every + (every - lasts - LOOKS.back) * hash01(who, 6 + i);
   return { from, to: from + lasts };
-}
-
-/** When he takes his eye off her who would at `t`: a look of his own that he would be in the middle of then, he has out. */
-function lets(who: FigureId, t: number): number {
-  if (!Number.isFinite(t)) return t;
-  const { from, to } = looksAt(who, t);
-  return t > from - 2 * ABOUT.ms && t < to ? to : t;
 }
 
 export class AtRest {
@@ -61,29 +58,47 @@ export class AtRest {
     for (const f of figures) {
       if (gaitOf(f.art) !== "trolley" || f.art === FENCE || this.men.has(f.id)) continue;
       const alike = figures.filter((o) => o.id !== f.id && this.men.has(o.id) && o.art === f.art && o.faces === f.faces).at(-1);
-      this.men.set(f.id, { turned: alike !== undefined && !this.men.get(alike.id)!.turned, about: false, until: Number.NEGATIVE_INFINITY, from: Number.NEGATIVE_INFINITY, joints: Number.NaN, heard: Number.NEGATIVE_INFINITY });
+      this.men.set(f.id, { turned: alike !== undefined && !this.men.get(alike.id)!.turned, blows: 0, off: false, until: Number.NEGATIVE_INFINITY, joints: Number.NaN, heard: Number.NEGATIVE_INFINITY });
     }
   }
 
-  /** From `t` on he has her in his eye: he sets out at her, for as long as that takes (`until`), or is down from it. */
-  minds(who: FigureId, t: number, until = t + MINDS_MS): void {
+  /** He sets out at her with so many blows. */
+  strikes(who: FigureId, blows: number): void {
     const m = this.men.get(who);
     if (m === undefined) return;
-    if (t > m.until) m.from = t;
-    m.until = lets(who, until);
+    m.blows = blows;
+    m.off = false;
+    m.until = Number.POSITIVE_INFINITY;
   }
 
-  /** A blow of hers lands on him at `t`: it turns him about at once. */
-  struck(who: FigureId, t: number): void {
+  /** One of them has landed. */
+  lands(who: FigureId): void {
+    const m = this.men.get(who);
+    if (m !== undefined) m.blows = Math.max(0, m.blows - 1);
+  }
+
+  /** A blow of hers lands on him at `t`, or he is down on his car again. */
+  minds(who: FigureId, t: number): void {
     const m = this.men.get(who);
     if (m === undefined) return;
-    m.from = Math.min(m.until >= t ? m.from : t, t - ABOUT.ms);
-    m.until = Math.max(m.until, lets(who, t + MINDS_MS));
+    m.blows = 0;
+    m.off = false;
+    m.until = t + MINDS_MS;
   }
 
-  /** Whether he is drawn with his back to her this frame. */
+  /** He was drawn in `pose`, his feet `lift` of his height over his car. */
+  drawn(who: FigureId, pose: string, lift: number): void {
+    const m = this.men.get(who);
+    if (m === undefined) return;
+    if (m.blows > 0) m.off ||= lift > OFF;
+    // On his way home he looks where he will come down.
+    else if (pose !== "idle") m.off = false;
+  }
+
+  /** Whether his drawing at rest has his back to her. */
   about(who: FigureId): boolean {
-    return this.men.get(who)?.about === true;
+    const m = this.men.get(who);
+    return m !== undefined && m.turned && !m.off;
   }
 
   /** `f` at `t`, `way` the px of rail gone by, on top of `base`. */
@@ -99,18 +114,10 @@ export class AtRest {
     let turn = SHIFTS.turn * (on(i - 1) + (on(i) - on(i - 1)) * smooth(over(since, 0, SHIFTS.ms)));
     knees += SHIFTS.knees * dips(since, 0, SHIFTS.ms);
 
-    const own = looksAt(f.id, t), minds = t <= m.until + ABOUT.ms;
-    let about = false;
-    if (m.turned) {
-      // One look goes into the next where he is struck in it.
-      const [from, to] = minds ? [m.from, m.until] : [own.from, own.to];
-      about = !(t >= from + ABOUT.ms / 2 && t < to + ABOUT.ms / 2);
-      knees += ABOUT.knees * Math.max(dips(t, from, ABOUT.ms), dips(t, to, ABOUT.ms));
-    }
-    const looks = smooth(over(t, Math.max(own.from, m.until + ABOUT.ms), LOOKS.goes)) * (1 - smooth(over(t, own.to, LOOKS.back)));
+    const own = looksAt(f.id, t);
+    const looks = smooth(over(t, Math.max(own.from, m.until), LOOKS.goes)) * (1 - smooth(over(t, own.to, LOOKS.back)));
     turn += hers * LOOKS.turn * looks;
-    m.about = about;
-    return { ...base, turn: base.turn + turn, tall: (base.tall ?? 1) * (1 - knees + LOOKS.tall * looks), ...(about ? { about: true as const } : {}) };
+    return { ...base, turn: base.turn + turn, tall: (base.tall ?? 1) * (1 - knees + LOOKS.tall * looks), ...(this.about(f.id) ? { about: true as const } : {}) };
   }
 
   /** Whose cars have gone over a joint since the frame before, at `t`, with `way` px of rail gone by. */
@@ -128,7 +135,11 @@ export class AtRest {
 
   /** The page is brought to where it stands: nobody is on his way to her. */
   snap(): void {
-    for (const m of this.men.values()) m.from = m.until = Number.NEGATIVE_INFINITY;
+    for (const m of this.men.values()) {
+      m.blows = 0;
+      m.off = false;
+      m.until = Number.NEGATIVE_INFINITY;
+    }
   }
 
   clear(): void {

@@ -48,11 +48,13 @@ async function hand() {
   return { page, taken, lands: (uid: number) => page.after(() => (air.delete(uid), told.forEach((fn) => fn()))) };
 }
 
-it("gives a press on a card that is on its way aside to that card, though another is to land there", async () => {
+it("lets a press through where a card is still to land, and takes it once the card is there", async () => {
   air.add(3);
-  const { taken, lands } = await hand();
-  expect(await taken(2)).toBe(2);
+  const { page, lands } = await hand();
+  const places = () => page.styles("data-place-of").map((s) => s["pointerEvents"]);
+  const controls = () => page.styles("data-fan").map((s) => s["pointerEvents"]);
+  const faces = () => page.styles("data-aside").map((s) => s["pointerEvents"]);
+  expect([places(), controls(), faces()]).toEqual([["auto", "auto", "none"], ["auto", "auto", "none"], ["auto", "auto", "none"]]);
   await lands(3);
-  // As the row lies then, that place is the third one's, and what lies over it is a face on its way (use-row.ts `whose`).
-  expect(await taken(2)).toBe(3);
+  expect([places(), controls(), faces()]).toEqual([["auto", "auto", "auto"], ["auto", "auto", "auto"], ["auto", "auto", "auto"]]);
 });

@@ -1,5 +1,4 @@
-// The dev page's inks (harness.tsx): a page with no game draws with these. A colour literal lives in a skin file only
-// (test/theme.test.ts).
+// The dev page's inks (harness.tsx): a page with no game draws with these. A colour literal lives in a skin file only.
 
 export const INK = {
   wall: "#3a4658",

@@ -67,7 +67,7 @@ type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
  * number needs to be read.
  */
 export const READ_MS = 240;
-export const READ_DIGIT_MS = 60;
+const READ_DIGIT_MS = 60;
 
 /**
  * How far apart two changes stay at off where the first number is read on under the second (Beat "under"): nothing leads

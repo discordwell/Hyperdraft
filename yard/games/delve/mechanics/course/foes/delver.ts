@@ -18,11 +18,11 @@ const FIRST = 1;
 const next = ({ me, c, nth }: FoeCtx): number => Math.min(Number(me.own?.["next"] ?? FIRST + nth), c.len - 1);
 
 const isUnder = ({ me }: Pick<FoeCtx, "me">): boolean => me.under === true;
-/** What comes of the block it breaks out through: a thing that stands there is thrown down, and a stone is left. */
-const breaksOut = (x: FoeCtx, at: number): void => {
+/** What comes of the block it breaks out through: a thing that stands there is thrown down, and a stone is left, but for a hole it goes back down (`open`). */
+const breaksOut = (x: FoeCtx, at: number, open = false): void => {
   const there = x.c.built.find((b) => !b.flat && b.at <= at && at < b.at + b.width);
   if (there !== undefined) x.throwDown(there.uid);
-  x.stone(at);
+  if (!open) x.stone(at);
 };
 
 export const delver: Foe = {
@@ -75,11 +75,12 @@ const underNext = (x: FoeCtx): number => biggest(x)?.at ?? Math.min(FIRST, x.c.l
 /** Whether he has broken out in this turn's Work, which was his move. */
 const isOut = (x: FoeCtx): boolean => struckInWork(x) !== undefined;
 /**
- * The hole he goes back down in the turn he came up through it, on Hard and once after each Heave (2026-12-24, as asked: "the Digger on turns 2
- * and 3"); undefined where he does not. Under her biggest pile again he threw down a second wall of hers, and a Hound bit through the gap: 48 in
- * one replayed turn, with the same blow 29 so.
+ * Whether he goes back down the hole he comes up through, on Hard and once after each Heave (2026-12-24, as asked: "the Digger on turns 2
+ * and 3"). Under her biggest pile again he threw down a second wall of hers, and a Hound bit through the gap: 48 in one replayed turn, with
+ * the same blow 29 so. It stays open for him, with no stone in it (2026-12-25): the Hod-carrier fills every block left of it
+ * (filler.ts), so that block is where her Guard for the second time goes.
  */
-const sameHole = (x: FoeCtx): number | undefined => (x.hard && isOut(x) && x.me.own!["again"] !== true ? Number(x.me.own!["hole"]) : undefined);
+const goesBack = (x: FoeCtx): boolean => x.hard && x.me.own?.["again"] !== true;
 
 export const kingsDelver: Foe = {
   ...delver,
@@ -92,7 +93,7 @@ export const kingsDelver: Foe = {
     "It Heaves, then goes under the block where the most health of yours stands, of two alike the one further right. With nothing standing on the blocks it is block 2. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "In your next Work it breaks out there, once that block has activated. That is its move for the turn. Its blow passes your walls and meets the Guard you have by then, so Guard helps from the left of that block or on it. The blocks to its right can hit it again in the same Work.",
     "What stands there is thrown down to your discard pile, and a stone is left on the block. With only a fallen wall there, the wall stays and no stone is left. What lies beside the blocks is safe.",
-    "On Hard it goes back down the same hole in the turn it came up, and comes up there once more in your next Work. Then it Heaves.",
+    "On Hard it goes back down the same hole in the turn it came up, and comes up there once more in your next Work. Then it Heaves. The hole stays open in between, with no stone in it, so Guard you lay on that block still comes before its blow.",
     "If it loses its move it stays as it is, up or under, and does that on its next turn.",
   ],
   passed: (x, block) => {
@@ -103,12 +104,12 @@ export const kingsDelver: Foe = {
     delete me.at;
     delete me.under;
     me.own = { ...me.own, hole: block };
-    breaksOut(x, block);
+    breaksOut(x, block, goesBack(x));
     x.make();
   },
   acts: (x) => isUnder(x) || isOut(x),
   after: (x) => {
-    const hole = sameHole(x);
+    const hole = isOut(x) && goesBack(x) ? Number(x.me.own!["hole"]) : undefined;
     if (isUnder(x) || (isOut(x) && hole === undefined)) return;
     if (hole === undefined) delete x.me.own;
     else x.me.own = { again: true };

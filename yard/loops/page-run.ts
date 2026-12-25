@@ -29,6 +29,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
+import { inOrder } from "../packages/shell/gfx/corner-signs.ts";
 import { free, perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { LATER } from "../packages/shell/src/app/early.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
@@ -220,10 +221,9 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
     if (kind === "ending" || amiss.has(kind)) return;
     // A game with a page of its own (Ponderous) has these in that page's frame, which fills the window; M is that page's too, and opens its own map.
     const own = await page.locator('iframe[data-region="play"]').count() > 0;
-    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ name: c, x: r.left, y: r.top, right: r.right, pressed }))[0] ?? null), CORNER);
     const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
-    // Side by side, or one under the other.
-    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : inOrder(row).join() !== row.map((c) => c.name).join() ? `another order on ${kind}` : "");
     // On the map's own page its sign stands pressed, and M does nothing there.
     const sign = at[CORNER.indexOf("map")];
     if (tried || own || sign == null || sign.pressed) return;
@@ -404,10 +404,11 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
       // here pressed, `his:<orders>`, and what the rules answer for him may be another (PONDEROUS, 2026-12-24).
       const rec = await page.evaluate((k) => ((JSON.parse(localStorage.getItem(k) ?? "null") as { readonly rec?: unknown } | null)?.rec ?? null) as Kept | null, storageKey(client.ns, KEY.save));
       const run = rec === null ? null : keptRun(client, rec);
-      if (run !== null && from(run.final as S) === null) {
+      const last = run?.steps.at(-1);
+      if (run !== null && last !== undefined && from(run.final as S) === null) {
         s = run.final as S;
         gone = run.result === "won" || run.result === "lost" ? run.result : null;
-        byItself.add(run.steps.at(-1)!.entry.key.split(":")[0]!);
+        byItself.add(last.entry.key.split(":")[0]!);
         return null;
       }
       return `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;

@@ -34,7 +34,7 @@ import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PIZZA_BOX, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
@@ -249,6 +249,14 @@ function doorway(open: boolean): Drawing {
   return { box: "-14 0 128 120", body: frame + leaf };
 }
 
+/** FREE PIZZA!'s box on the floor, its lid up behind it. */
+function pizzaBox(): Drawing {
+  const lid = inked("M10 0H90L96 44H4Z", PALETTE.cream) + flat(box(24, 12, 52, 12), PALETTE.greaseRed) + flat(box(34, 29, 32, 5), PALETTE.ink);
+  const tray = inked("M4 44H96L104 70H-4Z", PALETTE.creamLight) + inked(box(-4, 70, 108, 8), PALETTE.cream);
+  const pizza = inked(ellipse(50, 57, 33, 10), PALETTE.cream, 2) + flat(ellipse(50, 56, 27, 7), PALETTE.lemon) + [[36, 55], [52, 53], [63, 58], [46, 60]].map(([x, y]) => flat(ellipse(x!, y!, 4, 1.8), PALETTE.greaseRed)).join("");
+  return { box: "-8 -2 116 82", body: lid + tray + pizza };
+}
+
 /** The door of SCP-3125's room: shut, one steel leaf; open, all light. */
 function roomDoor(open: boolean): Drawing {
   const housing = inked("M4 0H96V120H4Z", PALETTE.steelDark) + flat(ellipse(50, 7, 9, 2.6), open ? PALETTE.paper : PALETTE.door);
@@ -352,6 +360,21 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_extra_dog: 0.74,
   beast_a3_extra_dog_up: 0.74,
   beast_a3_pole: 1.0,
+  // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
+  // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
+  // Half as large again as a hand (2026-12-24): at 0.34 of him, grey on black, a player took it for a toy left on the floor.
+  beast_scout: 0.5,
+  beast_king: 0.36,
+  beast_pin: 0.42,
+  beast_balloons: 0.88,
+  beast_a3_scrap: 1.05,
+  beast_gorilla: 0.46,
+  beast_penguin: 0.5,
+  beast_a2_suit: 0.92,
+  // Half a man high to the top of the tallest of the three, as high as a man's knee, and the same bird the page has at 29 cm (houses.ts, lizard.ts, gull.ts).
+  beast_hut: 0.56,
+  beast_lizard: 0.34,
+  beast_a2_gull: 0.48,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
@@ -397,6 +420,7 @@ function drawingFor(key: string): Drawing {
   if (role !== null) return fallen(role);
   if (key.startsWith(ROOM_DOOR_ART)) return roomDoor(key === ROOM_DOOR_ART);
   if (key.startsWith(SIDE_DOOR)) return doorway(key !== SIDE_DOOR);
+  if (key === PIZZA_BOX) return pizzaBox();
   if (key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0) return hopped(drawingOf(key.slice(0, -3)));
   return outlined(baseOf(key));
 }
@@ -831,7 +855,7 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
-/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+/** The front of Wait For It's box, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
 const cardBox: Drawn = (size) => {
   const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
   return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");
@@ -1033,6 +1057,19 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_dock: "dock",
   // 2026-12-23: the corridor before its chamber, half mopped.
   beast_room_173: "chamber",
+  // 2026-12-24: the small fry's fights, in rooms that were built for others.
+  beast_gorillas: "cloakroom",
+  beast_balloons: "kitchen",
+  beast_huts: "own_cell",
+  beast_change: "cupboard",
+  beast_league: "gym",
+  beast_good_time: "padded",
+  beast_small_arms: "ramp",
+  beast_hold_these: "corner",
+  beast_a2_lunch: "canteen",
+  beast_a2_casual: "typing",
+  beast_a3_parts: "lamp_post",
+  beast_a3_assembly: "gatehouse",
 };
 
 /**

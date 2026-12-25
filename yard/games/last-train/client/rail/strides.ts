@@ -33,6 +33,7 @@ const STRIDE_MS = 420;
 /** Which drawing is seen, and until when in the stride: pushing off, stretched, landing, gathered. */
 const SHOWN = [[1, 0.3], [2, 0.5], [3, 0.8], [0, 1]] as const;
 export const STRETCHED = 2;
+export const LANDING = 3;
 /** How fast the ground under a foe passes at the cruise, in px of the page for each ms: nearer to us than the rails are. */
 const PASSES = CRUISE * 1.33;
 /** The furthest a foot swings to either side of where it is painted, as a share of how wide the figure is. */

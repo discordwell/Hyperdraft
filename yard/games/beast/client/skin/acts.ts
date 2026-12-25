@@ -77,6 +77,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   stampede: { motion: "duck", stand: "door", fly: "dust" },
   just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
   pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
+  leave_the_light_on: { motion: "gift", hand: "pizza", stand: "home", fly: "none" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
@@ -123,7 +124,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // 2026-12-24: all of it out at once, in the shout that was there until its own comes with his new body.
   hold_it_in: { motion: "shout", stand: "cage", fly: "rings" },
   wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
-  louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
+  // 2026-12-24: aimed, so he brings the horn to the one that hears him from now on.
+  louder: { motion: "shout", hand: "gramophone", size: 1.2 },
   encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
   mosh_pit: { motion: "stomp", hand: "headband", stand: "end", fly: "dust" },
   stage_dive: { motion: "stomp", stand: "over", fly: "bang" },
@@ -168,7 +170,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
   rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
   behind: { motion: "duck", hand: "bar_panel" },
-  check_locks: { motion: "weld", hand: "keys", fly: "none" },
+  // No keys in his hand or in a card's picture: a padlock, as asked, 2026-12-25.
+  check_locks: { motion: "weld", hand: "padlock", fly: "none" },
   scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
   measure: { motion: "weld", hand: "ruler", fly: "none" },
   brace: { motion: "bars", hand: "plank" },
@@ -190,6 +193,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the dares
   last_to_leave: { motion: "dare", hand: "camp_chair", stand: "cage", fly: "none" },
   dont_flinch: { motion: "dare", hand: "pegs", stand: "home", fly: "none" },
+  nothing_up: { motion: "empty" },
   bet_i_can: { motion: "dare", hand: "barbell", stand: "end", fly: "dust" },
   double_dare: { motion: "gift", hand: "dice", stand: "home", fly: "none" },
   bet_cant: { motion: "point", hand: "big_glove", stand: "behind", fly: "none" },
@@ -240,7 +244,10 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
   "act:walks-off": { motion: "walksOff" },
+  "act:from-inside": { motion: "shout", stand: "home" },
 };
+/** A card that would take him somewhere, played while the cage stands over him (Switcheroo, 2026-12-24): he cries out from in there. */
+export const FROM_INSIDE = "act:from-inside";
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
 export const FALLS = "act:falls";
@@ -274,6 +281,9 @@ export const stays = (name: string): boolean => name.endsWith(STAYS);
 
 /** A card's key in the pool: its id without the pack's prefix. */
 export const keyOf = (card: string): string => card.replace(/^beast_/, "").replace(STAYS, "");
+
+/** Whether he does it where he stands. */
+export const atHome = (row: CardAct): boolean => (row.stand ?? MOTIONS[row.motion].stand) === "home";
 
 /** Whether he goes to a thing for it: the one the card aims at, or the last of the room's. */
 export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MOTIONS[row.motion].stand; return stand !== "home" && stand !== "cage" && stand !== "door"; };

@@ -34,6 +34,8 @@ const said = (a: TurnAhead | null, uid: number, kind: "hit" | "heat" | "block" |
   return then === undefined ? now : `${now} then ${then}`;
 };
 
+const sum = (ns: readonly number[]): number => ns.reduce((x, y) => x + y, 0);
+
 describe("the number over a carriage", () => {
   // Regression (a stranger's run, 2026-12-24): "5 over a Headbutt that hits for 2, 2 over a Cowhand that hits for 10".
   it("is the hit as it leaves the carriage: no sum of two passes, and no less for Block or for a foe with 1 health left", () => {
@@ -118,6 +120,20 @@ describe("the number over a carriage", () => {
     expect(f.cars.map((uid) => said(a, uid))).toEqual(["3 then 15", "2"]);
   });
 
+  // Regression (a stranger's look, 2026-12-25): "5 x2" over a carriage that the card held set off once, for 5: the pass after
+  // it, by when the card had set it alight.
+  it("is what the card played has it do, where that sets it off, and hollow what the next turn's pass does", () => {
+    const f = stood({ cars: ["headbutt", "brace"], hand: ["twice_cooked", "double_shift"] });
+    const lit = edit(f.s, (_es, t) => void (t.alight = { [String(f.cars[1])]: 2 }), f.game);
+    const [cooked, shift] = f.hand.map((uid) => playAhead(f.game, lit, `play:${uid}`, "")!);
+    expect(sum(cooked!.works[String(f.cars[0])]!.now.hit!)).toBe(Object.values(cooked!.now.foes)[0]!.took);
+    expect(sum(cooked!.works[String(f.cars[1])]!.now.block!)).toBe(cooked!.now.block.gained);
+    expect(sum(shift!.works[String(f.cars[1])]!.now.block!)).toBe(shift!.now.block.gained);
+    // Alight, each works twice in the pass her next turn starts with.
+    expect(cooked!.works[String(f.cars[0])]!.then!.hit).toHaveLength(2);
+    expect(cooked!.works[String(f.cars[1])]!.then!.block).toHaveLength(2);
+  });
+
   // Found as Look, No Hooves was joined with these numbers (2026-12-24): the next turn's passes stood there in one sum.
   it("is one pass's own for a turn that starts with several", () => {
     const f = stood({ cars: ["look_no_hooves", "headbutt", "cowhand"] });
@@ -143,7 +159,6 @@ describe("over every carriage there is", () => {
     const mine = a.cars.filter((c) => c.card === uid && c.line === undefined && c.deals.length > 0);
     return { when: mine[0]?.when ?? null, n: sum(mine.filter((c) => c.when === mine[0]!.when).flatMap((c) => c.deals.map((d) => d.n))) };
   };
-  const sum = (ns: readonly number[]): number => ns.reduce((x, y) => x + y, 0);
 
   it("is what then lands on a foe that takes it whole", () => {
     const roll = ((x: number) => (n: number) => (x = (x * 48271) % 2147483647) % n)(77);

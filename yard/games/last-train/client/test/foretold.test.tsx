@@ -201,6 +201,8 @@ function facesHold(where: string, says: Said, s: GameState, f: FightObs): void {
     const { cars, alight } = trainOf(s)!, on = Object.values(cars), lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
     if (n !== "end" && (lit || !allowedFor(s, n, 99))) {
       if (on.length > 0) same(`${at}: gives, though it can't be made at any price`, [...face.gives], []);
+      // A stranger, 25 December: "Wide open costs 3 energy: you have 2", for a pull that no energy makes.
+      same(`${at}: asks for energy`, /energy/.test(f.pulls[n].why!), false);
       if (lit) met.alight++;
       continue;
     }

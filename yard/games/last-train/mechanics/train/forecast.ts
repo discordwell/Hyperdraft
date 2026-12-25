@@ -44,7 +44,7 @@ import { dataOfCard, tierOf } from "./side.ts";
 import { trainTuning } from "./tuning.ts";
 import { noHandNext, passesNext } from "./turn.ts";
 import type { Work, WorkKind, Works } from "./works-now.ts";
-import { WORK_KINDS, addWork, firstWorks, watchWorks } from "./works-now.ts";
+import { WORK_KINDS, addWork, firstWorks, playWorks, watchWorks } from "./works-now.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   if (state.screen.screen !== "encounter") return null;
@@ -180,7 +180,8 @@ export type Falls = "before" | "after" | "leaves";
 export type Arrives = { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly sure: boolean; readonly falls: Falls | null; readonly on: number | null; readonly inPlaceOf?: number };
 
 /**
- * What a carriage does if it works now (`now`, works-now.ts), and what it does as the next turn starts, of each
+ * What a carriage does the next time it works (`now`, works-now.ts): by the card played first, where that sets it off, else
+ * if it works now; and what it does as the next turn starts, of each
  * kind that differs (`then`): 0 of one it no longer makes, null with none that differs, where it sits that pass out or is gone,
  * and where nobody can know.
  */
@@ -388,10 +389,10 @@ type Write<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[] ? 
 
 /**
  * What an act taken first did on the copy: everyone's health as the first card nobody knows coupled in it, null where
- * none did, and whether a Cinder went into the draw pile (`Read.mixed`).
+ * none did, whether a Cinder went into the draw pile (`Read.mixed`), and what each carriage it set off did (`works`).
  */
-type Before = { readonly guess: Moment | null; readonly mixed: boolean };
-const NOTHING_FIRST: Before = { guess: null, mixed: false };
+type Before = { readonly guess: Moment | null; readonly mixed: boolean; readonly works: Works };
+const NOTHING_FIRST: Before = { guess: null, mixed: false, works: {} };
 
 /** Plays the payload on a copy drawn as `draw` says, and the next turn's end after it where a carriage burns up then, and reads each event as it is told. */
 function readOn(game: Game, state: GameState, payload: string, draw: Draw, before: Before): Read {
@@ -1150,7 +1151,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     works: worksOf(reads, reads.map((_, i) => {
       const copy = cloneState(state);
       redraw(copy, i === 0 ? 0 : DRAWS[i - 1]!);
-      return firstWorks(game, copy, payload);
+      return { ...firstWorks(game, copy, payload), ...before.works };
     })),
     lit: r.lit,
     foes,
@@ -1311,8 +1312,10 @@ function taken(game: Game, state: GameState, draw: Draw, act: string, least = 0)
     unseenOn(encSim({ game, state: copy, log: createLog(false) }));
   }
   const a = legalAction(game, copy, act);
-  const next = a === null ? null : step(game, copy, a.action);
-  if (next === null || !next.ok) return null;
+  if (a === null) return null;
+  const works = a.action.t === "play" ? playWorks(game, cloneState(copy), a.action.card, a.action.target) : {};
+  const next = step(game, copy, a.action);
+  if (!next.ok) return null;
   const events = flat(next.events);
   // Read off the events and not the train's own `blind`, for a play that ends the fight leaves no train.
   const offPile = new Set(events.flatMap((e) => (e.e === "cardMoved" && (e.from === "window" || e.from === "unseen") ? [e.card as number] : [])));
@@ -1325,6 +1328,7 @@ function taken(game: Game, state: GameState, draw: Draw, act: string, least = 0)
     before: {
       guess: at < 0 ? null : healthAfter(state, known),
       mixed: events.some((e) => e.e === "shuffled" && hidesCinder(next.state, e)),
+      works,
     },
     drew: offPile.size > 0,
     hires: events.flatMap((e) => (byTrain(e) && e.ev === "hire" ? [hiresOf(e)] : [])),

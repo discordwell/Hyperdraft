@@ -120,9 +120,16 @@ describe("a heal off a fight", () => {
     expect(words.label(7)).not.toMatch(/\bRest\b/);
   });
 
+  /** The scripted run at the first boss's trophies, hurt: the cards it draws on the way may bring it there with nothing to heal. */
+  const hurtAtBoss = (): BeastState => {
+    const state = structuredClone(script(null).frames.find((f) => f.id === FRAME.bossTrophies)!.save) as BeastState;
+    state.run.hp = 30;
+    return state;
+  };
+
   it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never names a Rest", () => {
-    const boss = script(null).frames.find((f) => f.id === FRAME.bossTrophies)!;
-    let state = boss.save as BeastState;
+    const boss = hurtAtBoss();
+    let state = boss;
     let last: ReturnType<typeof stepOn> | null = null;
     for (let i = 0; i < 8 && state.run.act === 1; i++) {
       const legal = engine.legal(engine.observe(state));
@@ -141,7 +148,7 @@ describe("a heal off a fight", () => {
     expect(healedWords("acts").said).not.toMatch(/\bRest\b/);
     // Regression (played, 2026-12-23): the next act's first fight began behind both, heard over the pictures, and everybody
     // stood there when they were gone. The step plays on to the fight he came to, and waits there until he has gone on.
-    const left = engine.observe(boss.save as BeastState);
+    const left = engine.observe(boss);
     expect(route(model).view).toBe("fight");
     for (const m of [model, { ...model, scene: 99 }]) expect([client.views.over(m)?.holds, client.views.over({ ...m, shown: left })?.holds]).toEqual([true, undefined]);
     // Regression (seen on the clock, 2026-12-23): where the act's close was seen before and is not played, the heal stood at
@@ -161,7 +168,7 @@ describe("a heal off a fight", () => {
   // before it. The trophy just taken is seen in his row before the closing picture covers it."
   it("tells an act's end one after another: the trophy in his row, the closing, the heal with its page, and the new act as its first page is bare", () => {
     // His trophy is the last thing he takes there: the act ends as it is taken.
-    const left = structuredClone(script(null).frames.find((f) => f.id === FRAME.bossTrophies)!.save) as BeastState;
+    const left = hurtAtBoss();
     if (left.screen.screen === "reward") Object.assign(left.screen, { queue: left.screen.queue.slice(0, 1), later: [] });
     const was = engine.observe(left), { committed, model } = stepOn(left, engine.legal(was).find((l) => l.action.t === "takeRelic")!.key as string);
     expect(committed.after.run.act).toBe(2);

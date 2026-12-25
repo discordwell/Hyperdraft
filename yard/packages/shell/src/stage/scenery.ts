@@ -48,8 +48,10 @@ export type Carry = {
   readonly tall?: number;
   /** Px the front end of the drawing the scenery has in its place is lower than the shell's own has it (its hind end: less than 0), as of one whose forelegs fold: a mark on it goes down with it. */
   readonly bows?: number;
-  /** It is drawn left for right, about its feet, turned from where the scene has it face, as of one who looks round. Absent: as it faces. */
+  /** Its drawing at rest is left for right, about its feet, turned from where the scene has it face, as of one with his back to them; whatever it strikes in or is struck in is as it faces. Absent: as it faces. */
   readonly about?: true;
+  /** Px further from the eye than its own the ground is that it goes on there, round another: its shadow lies on that, and whoever stands nearer is drawn over it. Absent: its own. */
+  readonly beyond?: number;
   /** Whether it breathes as the shell's figures do: false for an engine or a car. */
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */
@@ -71,7 +73,7 @@ export type Camera = { readonly x: number; readonly y: number; readonly zoom: nu
 export type SceneryView = { readonly left: number; readonly right: number; readonly height: number };
 
 /** When a scene is placed: before the stage's first frame too, and long after its last one, where the page hid it since. */
-export type SceneryNow = {
+type SceneryNow = {
   /** The stage's time, as a frame's `t`. */
   readonly t: number;
   /** Whether the stage moves, as a frame says it. */

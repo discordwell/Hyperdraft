@@ -319,7 +319,8 @@ const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "hea
  * One carriage's own numbers, as chips, in the order a card lists them: what it does if it works now, as the train stands
  * (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'. With the turn only ended a carriage
  * coupled before works after the foes have acted, and then the hollow number is the one that comes; the full one stands there
- * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it.
+ * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it. With a
+ * card held that sets the carriage off, the full number is what the card has it do, as it is let go.
  * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
  * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
  * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.
@@ -362,14 +363,17 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
 export const WORK_ROW = 23;
 /** The most room across one takes with the gaps at its sides: a sign and two numbers of two digits, px. */
 export const WORK_WIDE = 92;
-/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. */
-export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
+/** About how wide a sign stands with both its numbers, px, in the player's words (`tx`). */
+const bothWide = (now: string, then: string, tx: (px: number) => number): number => 26 + tx(14) + tx(8.5) * now.length + tx(9.2) * then.length;
+/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. `most`: the room across one has where the next carriage's stand beside it: the number of the turn after is left out where the two would lie under those. */
+export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean; readonly most?: number | undefined }) {
   const tx = useTextPx();
   if (props.chips.length === 0) return null;
+  const chips = props.chips.map((c) => (c.text !== null && c.then !== null && bothWide(c.text, c.then, tx) > (props.most ?? Infinity) ? { ...c, then: null } : c));
   const cx = props.over.x + props.over.w / 2 - (props.beside === true ? 2 : 0);
   return (
     <span data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
-      {props.chips.map((c) => (
+      {chips.map((c) => (
         <span key={c.glyph} data-work-kind={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: tx(15.5), lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={tx(14)} />
           {c.text !== null && <span data-now="">{c.text}</span>}

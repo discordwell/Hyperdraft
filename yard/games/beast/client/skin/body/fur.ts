@@ -106,7 +106,7 @@ export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, sti
 }
 
 type Coat = Pick<Fur, "goesTo" | "blown"> & { readonly mesh: THREE.Mesh };
-const lengths = new THREE.Vector3(), size = new THREE.Vector2();
+const lengths = new THREE.Vector3(), part = new THREE.Vector4();
 function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[], share: number): Coat {
   const most = Math.round((still ? finest() : beginsWith()) * share), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
   if (skeleton.boneTexture === null) skeleton.computeBoneTexture();
@@ -146,8 +146,8 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
     const drawn = Math.min(shape.attributes["root"]!.count, Math.max(1, to === 0 ? from : many));
     shape.instanceCount = drawn;
     uniforms.wide.value = STRAND.wide * Math.min(WIDEST, Math.sqrt((STANDARD * share) / drawn));
-    renderer.getDrawingBufferSize(size);
-    const flat = (camera as THREE.OrthographicCamera).isOrthographicCamera === true, eye = camera as THREE.OrthographicCamera & THREE.PerspectiveCamera, high = renderer.getRenderTarget()?.height ?? size.y;
+    // The part of the canvas he is drawn into: many of him on one sheet had strands as thin as if each filled it.
+    const flat = (camera as THREE.OrthographicCamera).isOrthographicCamera === true, eye = camera as THREE.OrthographicCamera & THREE.PerspectiveCamera, high = renderer.getCurrentViewport(part).w;
     uniforms.pixel.value = flat ? (eye.top - eye.bottom) / eye.zoom / high : (2 * Math.tan((eye.fov * Math.PI) / 360) * camera.position.distanceTo(mesh.getWorldPosition(lengths))) / eye.zoom / high;
   };
   return {
@@ -174,7 +174,7 @@ function sinks(skin: THREE.SkinnedMesh, much: THREE.IUniform<number>, long: numb
       before.call(material, shader, renderer);
       shader.uniforms["furGrown"] = much;
       shader.vertexShader = `attribute vec4 _fur; attribute vec3 furOut; uniform float furGrown; varying float vFur;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n\tvFur = _fur.w * _fur.w * ${long.toFixed(4)} * furGrown;\n\ttransformed -= furOut * (vFur * ${SINKS.toFixed(2)});`)}`;
-      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .55 + .12) * vec3(.42, .36, .34), smoothstep(.01, .06, vFur));")}`;
+      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .5 + .3) * vec3(.62, .52, .46), smoothstep(.01, .06, vFur));")}`;
     };
     material.customProgramCacheKey = () => `${key} under fur ${long}`;
   }

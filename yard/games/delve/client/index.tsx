@@ -18,18 +18,21 @@ import { digNeeds } from "../mechanics/course/words.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { climbComes } from "./climb.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./grid.tsx";
+import { rockComes } from "./offered.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
+import { cardRead } from "./reckon.ts";
 import { voxel } from "./skin.tsx";
 import { PLUS_CSS } from "./card.tsx";
 import { TYPE_CSS } from "./typefaces.ts";
-import { Descent, lanternCss } from "./skin/theatre.tsx";
+import { Descent, isGoneFromGate, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
@@ -130,7 +133,7 @@ if (typeof document !== "undefined") {
 }
 
 /** The skin with the game's own rules: the letters', the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
-const dressed = { ...voxel, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
+const dressed = { ...voxel, card: { ...voxel.card, ...cardRead }, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,
@@ -178,6 +181,17 @@ export default defineGame<Shape>({
   numbers,
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
+  // An act is a layer dug down from its top, on a kept run's page as on the map (grid.tsx).
+  kept: { map: "down" },
+  // What a page comes with and does not show the shell, for it is painted into a canvas: the act's map its rock, the run's
+  // last page the shaft she climbs. Nothing of this game's is a file (`nextPictures`), so none is named.
+  needs: (page, o, { model, box }) => {
+    if (page === "ending") return climbComes();
+    if (page !== "run" || o === null || box === null) return null;
+    // From the title she sets out at the press, while the rock is painted, and not after it (views.tsx `whole`).
+    isGoneFromGate();
+    return rockComes(model, box);
+  },
   runSaid,
   goesOn,
   stood,
