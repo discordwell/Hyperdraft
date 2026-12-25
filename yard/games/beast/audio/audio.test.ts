@@ -19,8 +19,9 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
+import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, fireThrown, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, WINDS_SOUND, FURNACE, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
 import { WON_SOUND } from "../client/last-door.ts";
+import { FRY_COMES } from "./fry.ts";
 import { ENTERS_SOUND, KIND_ENTERS, KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
@@ -199,6 +200,14 @@ describe("the cue table", () => {
     for (const s of [...Object.values(CARD_SOUND), ...Object.values(CARD_HORN).map((x) => x.horn)]) played.add(s.sound);
     // What goes down with a boss behind his last door (client/beats.tsx).
     for (const s of [...[...Object.values(BOSS_FALLS), ...Object.values(HIS_FALLS)].flatMap((x) => x.map(({ sound }) => sound))]) played.add(s);
+    // The Doorman's blow with his furnace behind him (client/beats.tsx).
+    for (const s of fireThrown(1, true)) played.add(s.sound);
+    // What holds a prize looks into the box (client/beats.tsx).
+    played.add("prize.opens");
+    // SCP-2006 lets the sheet go before the blow it means.
+    played.add("sheet.off");
+    // A boss winding up, and the furnace as it opens (client/beats.tsx).
+    for (const s of [...Object.values(WINDS_SOUND), FURNACE.opens]) played.add(s.sound);
     // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
     for (const s of ["hunts.listens", "hunts.leaps", "hunts.lands"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -211,7 +220,7 @@ describe("the cue table", () => {
     // A heavy blow's own tail, and Block as it gives way (client/beats.tsx).
     for (const s of ["blow.deep", "block.breaks", "floor.thud"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
-    for (const s of Object.values(COMES_SOUND)) played.add(s);
+    for (const s of [...Object.values(COMES_SOUND), ...Object.values(FRY_COMES)]) played.add(s);
     // A boss's own, as he walks in and as he sets out for a blow (client/beats.tsx).
     for (const s of [...Object.values(BOSS_FIRST), ...Object.values(BOSS_LUNGES)]) played.add(s.sound);
     // As it walks in, by its kind or as anybody (client/beats.tsx `entersBeats`), and as its blow lands on him (`landsAs`).
@@ -295,12 +304,13 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
     "a card of its own": ["floor.thud", "nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
-    "a scare": ["floor.thud", "card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
+    "a scare": ["floor.thud", "card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "prize.opens", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the furnace's turn": ["fire.opens", "fire.stoked", "fire.catches", "fire.throws", "keys.clink", "card.discard", "hit.beast", "hit.blocked", "blow.deep", "thing.lunge", "fall.fire"],
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
-    "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
+    "a thing's turn": ["prize.opens", "sheet.off", "thing.winds", "gate.winds", "switch.winds", "fire.stoked", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.paws", "comes.heap", "comes.stone", "comes.person", "comes.rug", "comes.legs", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["floor.thud", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],

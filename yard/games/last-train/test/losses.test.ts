@@ -40,6 +40,11 @@ describe("what brings a card back finds it wherever it lies", () => {
     expect(s.discard).toEqual(["round_trip"]);
     expect(s.end().hand).toEqual(expect.arrayContaining(["steam_hammer", "round_trip"]));
   });
+  // 25 December, a stranger: the fire's sign said a Ghost Car's card would be in the hand, and it stood on the train.
+  it.each(["headbutt", "twice_cooked"] as const)("a Ghost Car that burns up couples again, and is said to be in no hand, before a %s", (behind) => {
+    const s = scene({ cars: ["ghost_car", behind], alight: { 1: 1 } }).end();
+    expect([s.train.map((k) => k?.replace("+", "")), s.hand.includes("ghost_car"), s.said!.fire!.gone.map((g) => g.back)]).toEqual([["ghost_car", behind], false, [false]]);
+  });
 });
 
 // 24 December, random trains: it coupled his bottles, and one that burned up there was promised back and never came.

@@ -34,6 +34,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
 | The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title before the script has come | nothing, while it can be drawn in Node | [pages.md](pages.md) |
+| The opening story before the script has come | nothing, while `Intro.draw` counts from its box alone | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | A page that threw says so and goes on in the run by one press | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |

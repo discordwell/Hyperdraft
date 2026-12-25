@@ -134,10 +134,11 @@ function pulls(g: Game, s: GameState, lever: Pull): boolean {
 
 const sentence = (x: string): string => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`;
 
-/** Why the lever can't be pulled to a notch now, in the module's own words, or null where it can. */
-function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
+/** Why the lever can't be pulled to a notch now, in the module's own words, or null where it can: what no energy would mend before the energy it lacks. */
+function pullRefused(g: Game, s: GameState, ctx: TrainCtx, lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lever)) return null;
-  const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays: [], lever }));
+  const paid = paidFor(s, leverCost(ctx, lever));
+  const why = payloadsOf(g).problem(quiet(g, pulls(g, paid, lever) ? s : paid), payloadOf({ lays: [], lever }));
   if (why !== null) return sentence(why);
   return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet.";
 }
@@ -151,13 +152,13 @@ const dropsOf = (ctx: TrainCtx, lever: Pull, would: TurnAhead | null): number =>
 
 /** Whether no energy would pull the lever there: a fitting forbids it, or the whole train is alight already. */
 const barredIn = (g: Game, s: GameState, ctx: TrainCtx, lever: Pull): { readonly barred?: true } =>
-  lever === "wide" && (holdsNow(ctx, "noWideOpen") || pullRefused(g, paidFor(s, leverCost(ctx, lever)), lever) === ALIGHT_ALREADY) ? { barred: true } : {};
+  lever === "wide" && (holdsNow(ctx, "noWideOpen") || pullRefused(g, s, ctx, lever) === ALIGHT_ALREADY) ? { barred: true } : {};
 
 /** A pull's price, why it can't be made, and what it would do. */
 function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
   const energy = leverCost(ctx, lever);
   const would = pulled ?? wereItPaid(g, s, lever, energy);
-  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would, ...barredIn(g, s, ctx, lever) };
+  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, ctx, lever), would, ...barredIn(g, s, ctx, lever) };
 }
 
 /** What each card of the hand would do played now, for those whose words do not say it by themselves. */

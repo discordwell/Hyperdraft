@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
-import { edit } from "./helpers/cage-fixture.ts";
+import { cageIn, edit } from "./helpers/cage-fixture.ts";
 import type { FoeFight } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, playIn, press } from "./helpers/foe-fight.ts";
 
@@ -58,15 +58,19 @@ describe("a thing that winds up as it gets out of the cage", () => {
         let s = encounterState(game, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
         for (let t = 1; t <= 2 && s.screen.screen === "encounter"; t++) {
           for (const e of s.screen.enc.enemies) {
-            // The Doorman's furnace adds the card that burns as he hits, which nobody knows yet: his sign says so.
+            // The Doorman's furnace adds the card that burns as he hits, which nobody knows yet: his sign says so. And
+            // whether SCP-3198 shoots at him at all is up to who stands in front of it by then.
             const f: FoeFight = { game, s, things: [e.uid as number], hand: [] };
-            if (keyOf(e.enemy) === "gate_fire" || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
+            if (["gate_fire", "scout"].includes(keyOf(e.enemy)) || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
             for (const [out, inside] of [[0, true], [1, true], [1, false]] as const) {
               const g = put(f, out, inside), at = `${c.id}, ${difficulty}, turn ${t}: ${e.enemy}, out ${out} times, ${inside ? "in the cage" : "loose"}`;
               const [soon, late] = [winds(signOf(g)), winds(signOf(g), "windsLong")], then = press(g).after;
+              // One that is in the cage again as his next turn starts, frightened back in by SCP-7598, says what it would hit for out of a second burst.
+              const strikes = soon !== null ? then : press(then).after;
+              if ([then, strikes].some((x) => cageIn(x.s, game).inCage.includes(e.uid))) continue;
               held += 1;
-              if (soon !== null) expect(soon, at).toBe(hits(signOf(then)));
-              else expect([late, winds(signOf(then))], at).toEqual(Array(2).fill(hits(signOf(press(then).after))));
+              if (soon !== null) expect(soon, at).toBe(hits(signOf(strikes)));
+              else expect([late, winds(signOf(then))], at).toEqual(Array(2).fill(hits(signOf(strikes))));
             }
           }
           s = press({ game, s, things: [], hand: [] }).after.s;

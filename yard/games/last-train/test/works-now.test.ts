@@ -6,13 +6,15 @@ import { CARDS } from "../content/cards/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import { turnAhead } from "../mechanics/train/forecast.ts";
+import { playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+import { flatActs } from "../mechanics/types.ts";
 import { endsAsSaid } from "./helpers/ahead.ts";
 import { fightWith } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
 import type { Scene } from "./helpers/scene.ts";
 import { bites, hits, scene } from "./helpers/scene.ts";
-import { edit, trainIn } from "./helpers/train-fixture.ts";
+import { edit, read, trainIn } from "./helpers/train-fixture.ts";
 
 const sum = (ns: readonly number[] = []): number => ns.reduce((x, y) => x + y, 0);
 const over = (a: TurnAhead, uid: number): number => sum(a.works[String(uid)]?.now.hit);
@@ -47,12 +49,27 @@ it("is what then lands on a foe that takes it whole, on any train and with a Hig
   expect(seen.size).toBeGreaterThan(20);
 });
 
+// 25 December, a stranger: "5 x2" over a carriage that the card held set off once, for 5.
+it("is what a card held has the carriage do, over each it sets off", () => {
+  const levers = CARD_KEYS.filter((k) => flatActs(KINDS[k].played[0]).every((a) => a.do === "activate"));
+  const s = scene({ hand: levers, cars: ["headbutt", "brace", "headbutt"], alight: { 2: 2 } });
+  const met = levers.filter((k, i) => {
+    const { works } = playAhead(s.game, s.s, `play:${read(s.s, s.game).enc.piles.hand[i]!.uid}`, "")!;
+    const did = s.play(k);
+    const off = Object.keys(trainIn(did.s, did.game).turn.acted);
+    const all = (kind: "hit" | "block"): number => sum(off.flatMap((uid) => works[uid]!.now[kind] ?? []));
+    expect([k, all("hit"), all("block")]).toEqual([k, s.foes[0]! - did.foes[0]!, did.block]);
+    return off.length > 0;
+  });
+  expect(met.length).toBeGreaterThan(1);
+});
+
 // What a Block or a last health takes is the foe's plate's to say.
 it("is the hit as it leaves the carriage: no less for Block, or for a foe with 1 health left", () => {
   const s = scene({ cars: ["headbutt", "steam_hammer", "headbutt"] });
   const low = edit(s.s, (es) => void Object.assign(es.enc.enemies[0]!, { hp: 1, block: 1 }), s.game);
-  const read = (x: GameState): number[] => Object.values(trainIn(x, s.game).cars).map((uid) => over(turnAhead(s.game, x, "")!, uid));
-  expect(read(low)).toEqual(read(s.s));
+  const numbers = (x: GameState): number[] => Object.values(trainIn(x, s.game).cars).map((uid) => over(turnAhead(s.game, x, "")!, uid));
+  expect(numbers(low)).toEqual(numbers(s.s));
 });
 
 // 24 December, a stranger's run: the Bronc Rider broke the carriage behind the one she read as the best.

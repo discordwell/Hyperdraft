@@ -71,11 +71,11 @@ describe("whoever lies on the floor", () => {
           }
         }
       }
-    // A phone has the floor over END TURN for them in every fight; a wide desk's row gives them theirs in most (2 in 3 since
-    // the task forces came, 2026-12-24: shields, poles and a ram take more of the floor than what stood there).
+    // A phone has the floor over END TURN for them in every fight; a wide desk's row gives them theirs in more than half
+    // (2026-12-24: the task forces' shields, poles and ram, and the small fry in threes and fives, take more of the floor than what stood there).
     const all = 2 * cases.length;
     expect([drawn.get(844), drawn.get(667)]).toEqual([all, all]);
-    expect(drawn.get(1728)!).toBeGreaterThan(0.65 * all);
+    expect(drawn.get(1728)!).toBeGreaterThan(0.5 * all);
   }, 60_000);
 
   it("is nobody where somebody waits at the side door, who stands there until its turn comes", () => {

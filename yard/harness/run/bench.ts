@@ -99,7 +99,7 @@ export type Memory = { readonly pressure: number | null; readonly swapUsedMb: nu
 export const MEMORY_SHORT_AT = 2;
 
 /** `vm.swapusage` as sysctl prints it ("total = 39936.00M  used = 38898.94M  free = 1037.06M"), in megabytes. */
-export function parseSwap(text: string): { readonly usedMb: number; readonly totalMb: number } | null {
+function parseSwap(text: string): { readonly usedMb: number; readonly totalMb: number } | null {
   const n = (k: string): number | null => {
     const m = new RegExp(`${k} = ([\\d.]+)([MG])`).exec(text);
     return m === null ? null : Number(m[1]) * (m[2] === "G" ? 1024 : 1);
@@ -112,7 +112,7 @@ export function parseSwap(text: string): { readonly usedMb: number; readonly tot
 const NO_MEMORY: Memory = { pressure: null, swapUsedMb: null, swapTotalMb: null };
 
 /** Reads the machine's memory (step 5). macOS only; elsewhere, or when the system does not answer, nothing is read. */
-export function readMemory(): Memory {
+function readMemory(): Memory {
   if (process.platform !== "darwin") return NO_MEMORY;
   try {
     const out = execFileSync("sysctl", ["-n", "kern.memorystatus_vm_pressure_level", "vm.swapusage"], { encoding: "utf8", timeout: 5000 }).trim().split("\n");
@@ -125,12 +125,12 @@ export function readMemory(): Memory {
 }
 
 /** Whether the system reports the machine as short of memory. Pure: the rule is here and nowhere else. */
-export const memoryShort = (m: Memory): boolean => m.pressure !== null && m.pressure >= MEMORY_SHORT_AT;
+const memoryShort = (m: Memory): boolean => m.pressure !== null && m.pressure >= MEMORY_SHORT_AT;
 
 const gb = (mb: number): string => (Math.round(mb / 102.4) / 10).toFixed(1);
 
 /** The memory reading in a line, or null when nothing was read. */
-export function memoryLine(m: Memory): string | null {
+function memoryLine(m: Memory): string | null {
   if (m.pressure === null) return null;
   const level = m.pressure >= 4 ? "critical" : m.pressure >= MEMORY_SHORT_AT ? "warning" : "normal";
   const swap = m.swapUsedMb === null || m.swapTotalMb === null ? "" : `, swap ${gb(m.swapUsedMb)} of ${gb(m.swapTotalMb)} GB in use`;

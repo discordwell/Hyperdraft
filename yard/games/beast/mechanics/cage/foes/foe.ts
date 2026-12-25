@@ -69,6 +69,8 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 
 /** One kind of thing's question. Every hook is asked front to back, and may be left out. */
 export type Foe = {
+  /** What it is, in a sentence or two: on its hover where there is room for it, and first on its wiki page (2026-12-24). */
+  readonly about?: string;
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
   /** What its hover says in place of `says` in a room where it slips a door (`CaseData.slips`). */
@@ -121,6 +123,8 @@ export type Foe = {
   readonly misses?: (x: FoeSelf) => boolean;
   /** Whether it has seen a card before, by the card's kind: what such a card itself gives it counts half, rounded up, and the hand says both (index.ts `takenBy`, now.ts, words.ts `CageView.seen`). */
   readonly knows?: (x: FoeSelf, kind: string) => boolean;
+  /** Whom its next move is for in place of him, by uid, and the Fright it gives that one: its sign says so. Null where it is for him. `row`: the board, front to back. */
+  readonly shoots?: (x: FoeSelf & { readonly row: readonly ThingView[] }) => { readonly on: number; readonly n: number } | null;
   /** How many more of this turn's cards reach it, where its rule counts them: with none left it is `misses`. */
   readonly finds?: (x: FoeSelf) => number;
   /** How much more Fright on it this turn makes its rule change its move; null where none does now. */

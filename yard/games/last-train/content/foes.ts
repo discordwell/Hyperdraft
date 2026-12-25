@@ -92,7 +92,8 @@ function regularData(d: FoeData, share: Share): FoeData {
 /** A foe on Regular, from its numbers on Hard. */
 export function regularOf(f: Foe): Foe {
   const [head, ...rest] = f.cycle;
-  const share = shareOf(f);
+  const { hitBps, ...own } = f.regular ?? {};
+  const share = { ...shareOf(f), ...(hitBps === undefined ? {} : { hitBps }) };
   return {
     ...f,
     hp: regularHp(f.hp, share),
@@ -100,7 +101,7 @@ export function regularOf(f: Foe): Foe {
     ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, share) }),
     ...(f.first === undefined ? {} : { first: regularMove(f.first, share) }),
     cycle: [regularMove(head, share), ...rest.map((m) => regularMove(m, share))],
-    ...f.regular,
+    ...own,
   };
 }
 

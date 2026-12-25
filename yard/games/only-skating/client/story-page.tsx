@@ -8,7 +8,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Intro, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -19,6 +19,7 @@ import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
 import { storyFrom } from "./newcomer.ts";
+import { paceVars } from "./pace.ts";
 import { COSTS } from "./skin/palette.ts";
 import { letters, u, unit, unitOf } from "./unit.ts";
 import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
@@ -157,14 +158,18 @@ export function StoryDots(props: { readonly n: number; readonly of: number }) {
 /** The opening, drawn so: what goes on from it is the shell's own button on the tail (sheet.ts), and what leaves the rest of it lies over that on strips of paper. */
 export const drawIntro = (intro: Intro): NonNullable<Intro["draw"]> => ({ screen, box, level, skip, go }) => <Opening {...{ screen, box, level, skip, go }} n={intro.screens?.indexOf(screen) ?? 0} of={intro.screens?.length ?? 1} />;
 function Opening(props: Omit<Parameters<NonNullable<Intro["draw"]>>[0], "dots"> & { readonly n: number; readonly of: number }) {
-  const { box, screen } = props;
-  storyFrom(useStore());
+  const { box, screen } = props, store = useStore(), { settings } = useSnap().shell;
+  storyFrom(store);
   // With their words they are broader than the tail, and end where it does.
   const strip: CSSProperties = { ["--paper-of" as string]: useThing("paper"), pointerEvents: "auto", alignSelf: "flex-end", marginRight: (box.form === "phone" ? 8 : 12) * unitOf(box) };
+  // The page's root has its times from a hook (pace.ts), which nothing runs in the page that stands before the script: there
+  // the slips lay still, and slid in only on the pages after (seen 2026-12-25).
   return (
+    <div style={{ display: "contents", ...paceVars(settings) }}>
     <StoryPage box={box} picture={{ picture: screen.picture, lines: screen.lines.map(introLine) }} n={props.n} level={props.level} region="intro-picture" kerb strips>
       <Tail over={<StoryDots n={props.n} of={props.of} />}>{props.go}</Tail>
       <OverTail><span data-region="intro-leave" style={strip}>{props.skip}</span></OverTail>
     </StoryPage>
+    </div>
   );
 }

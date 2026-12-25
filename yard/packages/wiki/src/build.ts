@@ -15,6 +15,7 @@ import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { lookCss } from "./site/look.ts";
+import type { BasedOn } from "./site/pages.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 import type { RunPlan } from "./plan/plan.ts";
 import type { Draw, DrawSmall, Finals } from "./pictures.ts";
@@ -37,8 +38,8 @@ export type WikiGame = {
   readonly credits?: Credits;
   /** The line at the foot of every page, linking the credits page: the licence the wiki is shared under. Shown only with `credits`. */
   readonly licence?: string;
-  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page. */
-  readonly basedOn?: Readonly<Record<string, string>>;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page and, where it names one, the work's own (`BasedOn`). */
+  readonly basedOn?: Readonly<Record<string, BasedOn>>;
   /** The game's art run's finals, which fill the pages' pictures that have one (pictures.ts); none: the client fills them. */
   readonly finals?: Finals;
   /** The names of the art run's finals that are Git LFS pointers, not pictures (pictures.ts `pointersIn`): the report names them. */

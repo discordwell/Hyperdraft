@@ -860,8 +860,12 @@ const FALLS_OFF = { ms: 640, hop: 130, up: 0.1, far: 1.6, turn: 38 * (Math.PI / 
 const PASSES_BY = { nearer: 0.14, ms: 160 } as const;
 /** One coming down from its leap at a victim (looks `leaps: true`): the share of its way home it is in the air, and how far it rises first, a share of its height. */
 const LEAPS_HOME = { air: 0.7, rise: 0.06 } as const;
-/** One that `drops` from it: the same, and how it goes down on its feet as it lands, `ms`, and is up again in so long. */
-const DROPS_HOME = { air: 0.42, rise: 0.02, sinks: 0.08, ms: 50, up: 170 } as const;
+/**
+ * One that `drops` from it: the same, and how it goes down on its feet as it lands, `ms`, and is up again in so long. Where
+ * others stand between it and its place it rises `over` first, and to `clear` of the tallest one's height at the least; it
+ * comes down past the last of them and runs on from there, or, so near its own place, `runs` of its height, it lands there.
+ */
+const DROPS_HOME = { air: 0.42, rise: 0.02, over: 0.2, clear: 1.15, runs: 0.3, sinks: 0.08, ms: 50, up: 170 } as const;
 
 /** Whether a figure goes up to a victim on higher ground on its wheels, its shadow under it, rather than in a leap. */
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
@@ -1431,7 +1435,7 @@ export class Director {
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
     const lays = strides ? (sway.lays ?? 0) : 0;
-    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), ...(sway.tall === undefined ? {} : { tall: sway.tall }), ...(sway.bows === undefined ? {} : { bows: sway.bows }), ...(sway.about === true ? { about: s.about !== true } : {}), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), ...(sway.tall === undefined ? {} : { tall: sway.tall }), ...(sway.bows === undefined ? {} : { bows: sway.bows }), ...(sway.about === true && s.pose === r.rest ? { about: s.about !== true } : {}), ...(sway.beyond === undefined ? {} : { ground: s.ground - sway.beyond }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**
@@ -2473,13 +2477,22 @@ export class Director {
     const front = (pose: string): number => this.env.front?.(r.who, pose) ?? 0.3 * r.height;
     const off = front(r.rest) - front(r.pose.at(t));
     if (r.looks.leaps === "drops") {
-      const lands = t + DROPS_HOME.air * way;
-      // A blow painted as it lands is seen for as long as it stands, on his way already.
-      const lets = Math.min(lands, Math.max(t, (r.landed?.t ?? t) + (r.looks.bursts ?? 0)));
+      const drops = t + DROPS_HOME.air * way;
+      // A blow drawn as it lands is seen for as long as it stands, on his way already.
+      const lets = Math.min(drops, Math.max(t, (r.landed?.t ?? t) + (r.looks.bursts ?? 0)));
       r.lunge.to(t, way, off, ease.smooth);
-      r.lunge.set(lets, r.lunge.at(lets) - off).to(lets, t + way - lets, 0, ease.smooth);
+      const from = r.lunge.at(lets) - off, them = this.pastThem(r, from), left = t + way - lets;
+      r.lunge.set(lets, from);
+      let lands = drops;
+      if (them === null) r.lunge.to(lets, left, 0, ease.smooth);
+      else {
+        const { past } = them;
+        // At one pace through the air, and from that slower and slower along the ground.
+        lands = lets + (left * (from - past)) / (from + past);
+        r.lunge.to(lets, lands - lets, past, ease.linear).to(lands, t + way - lands, 0, ease.soft);
+      }
       r.pose.cut(lets, r.rest);
-      this.arc(r.leap, t, lands - t, 0, DROPS_HOME.rise * r.height);
+      this.arc(r.leap, t, lands - t, 0, them === null ? DROPS_HOME.rise * r.height : Math.max(DROPS_HOME.over * r.height, DROPS_HOME.clear * them.tall + r.leap.at(t)));
       this.home(r, t, lands - t);
       r.squash.to(lands, DROPS_HOME.ms, DROPS_HOME.sinks, ease.out).to(lands + DROPS_HOME.ms, DROPS_HOME.up, 0, ease.smooth);
       this.comesHome(r, t, Math.max(ends, t + way));
@@ -2493,6 +2506,26 @@ export class Director {
     this.arc(r.leap, t, LEAPS_HOME.air * way, 0, LEAPS_HOME.rise * r.height);
     this.comesHome(r, t, Math.max(ends, t + way));
     this.home(r, ends, ms);
+  }
+
+  /**
+   * Who stands in the way of one going home, `from` px off its place, on its own ground, right under it too: how far from its
+   * place, px toward its victim, it is past all of them, and how tall the tallest is; null where nobody does. Regression (a stranger's
+   * film, 2026-12-25): a dog came down where its mate ran, and for a tenth of a second they were one body with two heads.
+   */
+  private pastThem(r: Rig, from: number): { readonly past: number; readonly tall: number } | null {
+    const reach = this.env.front?.(r.who, r.rest) ?? 0.3 * r.height;
+    let past = from, tall = 0;
+    for (const o of this.rigs.values()) {
+      // A train beside it stands on other ground, and is not in its way.
+      if (o === r || o.kind !== "fighter" || o.side !== r.side || o.rides !== null || o.leaveAt !== null || Math.abs(o.feetY - r.feetY) > r.height / 2) continue;
+      const ahead = (o.slot.final() - r.slot.final()) * r.side;
+      const behind = ahead - reach - (this.env.back?.(o.who, o.rest) ?? 0.3 * o.height);
+      if (ahead <= 0 || behind >= from) continue;
+      past = Math.min(past, Math.max(DROPS_HOME.runs * r.height, behind));
+      tall = Math.max(tall, o.height);
+    }
+    return past >= from ? null : { past, tall };
   }
 
   /** On its way home from a blow from `t` until `at`, and the move it struck in is home when it is. */

@@ -4,10 +4,10 @@ import type { Texture } from "pixi.js";
 import { Container } from "pixi.js";
 import { DRAW, INK } from "../skin.tsx";
 import { Sheet } from "./horse.ts";
-import { type Cut, type Loop, NET, STRETCHED, type Stride, bentAt, drawingAt, foldsAt, strideAt, swingAt, whirl } from "./strides.ts";
+import { type Cut, type Loop, NET, type Stride, bentAt, drawingAt, foldsAt, strideAt, swingAt, whirl } from "./strides.ts";
 
-/** What the drawings are laid by: `k`, px of the page to one of the painting's; whether it is off the ground in a leap; whether it has just thrown; how far its forelegs have gone from under it (stumble.ts); and the loop, where that is not the stride's (`whirl`), null while it is out of his hand. */
-export type How = { readonly k: number; readonly aloft: boolean; readonly threw: boolean; readonly trips: number; readonly loop: Loop | null | undefined };
+/** What the drawings are laid by: `k`, px of the page to one of the painting's; the drawing it is in off the ground in a leap, by its place on the sheet, or null on it; whether it has just thrown; how far its forelegs have gone from under it (stumble.ts); and the loop, where that is not the stride's (`whirl`), null while it is out of his hand. */
+export type How = { readonly k: number; readonly aloft: number | null; readonly threw: boolean; readonly trips: number; readonly loop: Loop | null | undefined };
 
 /** Lay the drawings in the idle painting's px; the call shows the one of that moment. */
 export function strides(row: Stride, texture: Texture, group: Container, salt: number): (stride: number, how: How) => void {
@@ -32,9 +32,9 @@ export function strides(row: Stride, texture: Texture, group: Container, salt: n
   const ground = Math.max(...row.cuts.map((c) => c[6] + c[4] * row.px));
   return (at, { k, aloft, threw: has, trips, loop }) => {
     const u = strideAt(at, salt);
-    // In a leap it is stretched out, and no foot has ground to go back with.
-    const shown = has ? -1 : aloft ? STRETCHED : drawingAt(u);
-    const by = aloft ? 0 : swingAt(u, row.wide * k) / k;
+    // In a leap no foot has ground to go back with.
+    const shown = has ? -1 : (aloft ?? drawingAt(u));
+    const by = aloft !== null ? 0 : swingAt(u, row.wide * k) / k;
     for (const [i, pair] of drawn.entries()) {
       const [, , , w, , left] = row.cuts[i]!;
       for (const s of pair) {

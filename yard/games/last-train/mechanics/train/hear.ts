@@ -103,10 +103,11 @@ export function replies(ctx: TrainCtx, { card, flatcar }: { readonly card: numbe
 
 /** What an answer promises her for the next turn, done: the cards, the energy, the Block and each card that comes back, of which nothing else is told then. */
 function promisedBy({ s }: TrainCtx, does: () => void): number {
-  const promised = (): number => s.next.draw + s.next.energy + s.next.block + s.next.back.length + s.next.hand.length;
+  const promised = (): readonly number[] => [s.next.draw, s.next.energy, s.next.block, s.next.back.length, s.next.hand.length];
   const before = promised();
   does();
-  return Math.max(0, promised() - before);
+  // Each by itself: a card promised to the hand and now to the train is one more of these and one less of those.
+  return promised().reduce((sum, n, i) => sum + Math.max(0, n - before[i]!), 0);
 }
 
 /** A listener a card played has left answers, and has an answer less. */

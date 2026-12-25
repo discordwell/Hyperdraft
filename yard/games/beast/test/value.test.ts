@@ -186,10 +186,10 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     const none = value(emptyHand(base([])));
     // A hand that reaches the moth's nerve, and one of Echo under a Loud of 12 with Star Power down.
     expect(value(base(["surprise"]))).toBeCloseTo(none, 9);
-    expect(value(base(["air_horn", "wall_of_sound"], (c) => {
+    expect(value(base(["air_horn", "stage_dive"], (c) => {
       c.noise = 12;
       c.megaphone = 1;
-    }))).toBeCloseTo(value(base(["air_horn", "wall_of_sound"])), 9);
+    }))).toBeCloseTo(value(base(["air_horn", "stage_dive"])), 9);
     // Both things in a cage: the leaf never sees one, and the value does not price its door, held, shut or burst.
     const inCage = (bars: number) =>
       value(emptyHand(base([], (c, es) => {

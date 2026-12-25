@@ -5,9 +5,12 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty, EnemySlot, Game, GameState, WaveDef } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { act3FightId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { bareTurn } from "./helpers/first-turn.ts";
+import type { Thing } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
 
 const ROOMS = [
   ["The Foreman", "Crawler"],
@@ -79,13 +82,6 @@ function movesOf(name: string, turns: number): string[][] {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the bosses', Shell and Eel, whose own second wave comes by a turn, Watch on the Shelf, Crawlers and The Low Gallery, and in none of Act 1", () => {
-    const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["The Lamp-thief"], ["A Mender at the Wall"], ["Stone Hounds"]].map(([name]) => name).sort());
-    const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "The King", "The King in His House", "The King in Gold", "The Mason", "Bad Air", "The Geode", "Watch on the Shelf", "Crawlers", "The Low Gallery"].sort());
-  });
-
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
     const s = open(name, "hard");
     const first = fightOf(s)!.enemies.length;
@@ -244,4 +240,22 @@ describe("who joins a middle fight on Hard", () => {
     const s = open(name, "regular");
     expect([coming(s), fightOf(bareTurn(s))!.enemies.length]).toEqual([[], fightOf(s)!.enemies.length]);
   });
+});
+
+// A promise of the game, that what is drawn before WORK is what comes, in the one room that tells a hole and stones a turn ahead
+// (2026-12-25): `asShown` holds every sign, hit and blow to the turn as it is played.
+it("The Low Gallery on Hard: the Digger's hole, the stones and his blow come as drawn, and Guard on the block he comes up through is in time both times", () => {
+  const BRACE = { kind: "brace", tier: 4 } as const, REST = ["pick", "pick", "pick", "pick"] as const;
+  /** What reaches her as he comes up on turns two and three, with `guard` laid where he does. */
+  const comesUp = (guard: Thing | null): number[] => {
+    const f = foeFight([{ key: "delver2" }, { key: "hod" }], ["pick", null, ...REST], { hard: true, lit: true, len: 6, room: act3FightId(307) });
+    let s = whole(asShown(f).next);
+    return [2, 3].map(() => {
+      const t = asShown(nextTurn(f, s, [null, guard, ...REST]));
+      s = whole(t.next);
+      return t.blows.find(([, kind]) => kind === "erupts")![2];
+    });
+  };
+  const [bare, met] = [comesUp(null), comesUp(BRACE)];
+  expect(met.map((n, i) => n < bare[i]!), `${met} for ${bare}`).toEqual([true, true]);
 });

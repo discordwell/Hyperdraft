@@ -110,7 +110,7 @@ function deeds(tier: CaseTier): { readonly gives: readonly string[]; readonly hi
  * and the plan's chances know no act a thing was taken in. The page says that it leaves them out.
  */
 const APART: PelagicTuning = { ...(game.content.tuning as PelagicTuning), mech: { [FALL]: { ...fallTuning(game), pairs: [] } } };
-export const PLANNED: Game = { ...game, content: { ...game.content, tuning: APART } };
+const PLANNED: Game = { ...game, content: { ...game.content, tuning: APART } };
 /**
  * That game with what a place of a page is kept for, and her colours, worked out once a place and not once a card
  * (mechanics/fall/lean.ts `leanWeight` asks both of every card), so ten thousand runs take one minute and not four.

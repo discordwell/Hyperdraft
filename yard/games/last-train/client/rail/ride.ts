@@ -325,8 +325,9 @@ export function stumblerOf(art: string, aboard = false): Stumbler | null {
   if (gait === null) return null;
   if (afloat(art)) return "boat";
   if (gait === "wheels") return "machine";
+  if (DOGS.has(art)) return "dog";
   if (gait === "trolley" || aboard) return art === FENCE ? "post" : "man";
   if (gait === "hooves") return "rider";
   if (gait === "air") return "flier";
-  return DOGS.has(art) ? "dog" : "runner";
+  return "runner";
 }

@@ -36,7 +36,7 @@ const over = (from: number, to: number, v: number): number => { const u = clamp(
 const out = (from: number, to: number, v: number): number => 1 - (1 - clamp((v - from) / (to - from))) ** 3;
 const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
 
-const NUMBERS = ['yaw', 'lean', 'bow', 'twist', 'nod', 'turn', 'tilt', 'jaw', 'eyes', 'crouch', 'up', 'roll', 'pitch', 'curl', 'stepNear', 'stepFar', 'liftNear', 'liftFar', 'wide'] as const;
+const NUMBERS = ['yaw', 'lean', 'bow', 'twist', 'nod', 'turn', 'tilt', 'jaw', 'eyes', 'crouch', 'up', 'roll', 'pitch', 'curl', 'stepNear', 'stepFar', 'liftNear', 'liftFar', 'wide', 'empty'] as const;
 const SPOTS = ['near', 'far', 'held'] as const;
 const blend = (a: Stance, b: Stance, w: number): Loose => {
   const s = {} as Loose;
@@ -91,8 +91,8 @@ const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
 const UPPER = new THREE.Vector3(21, -7, 4), FORE = new THREE.Vector3(0, 24, 3);
 /** What he wears was built round the drawn one's head, which is half as large again as his body's: what covers all of his is larger than what sits on it. */
 const COVERS: Readonly<Partial<Record<PropName, number>>> = { ghost: 1.6, bed_sheet: 1.5, blanket: 1.5, pumpkin: 1.35, mask: 1.2, nightcap: 1.15, headband: 1.12 };
-/** What is all box and has no handle: his own paw, as thick as the drawn one's was flat, would come out through the side of it, so it is held before his palm, by so much of his height. */
-const BEFORE: Readonly<Partial<Record<PropName, number>>> = { camera: .13 };
+/** What is all box and has no handle: his own paw, as thick as the drawn one's was flat, would come out through the side of it, so it is held before his palm, by so much of his height; and a door he runs with stays clear of his belly. */
+const BEFORE: Readonly<Partial<Record<PropName, number>>> = { camera: .13, door: .14 };
 /** How large his hands are against the kit's. */
 const HAND = 1.14;
 const UPPER_LONG = UPPER.length(), FORE_LONG = FORE.length();
@@ -392,7 +392,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     says.stands.position.set(0, s.crouch, s.wide);
     says.face.position.set(s.curl, s.jaw, s.eyes);
     says.hands.position.set(1, 1, 0);
-    says.fear.position.set(0, 0, 0);
+    says.fear.position.set(0, s.empty, 0);
     at.squash = .13 * s.crouch;
     at.up += s.up;
     at.roll = s.roll;

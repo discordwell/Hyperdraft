@@ -10,13 +10,13 @@ import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
-import { unitOf } from "../content/units.ts";
+import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -239,7 +239,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (later !== null) lines.push(later);
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
-  return [{ title: "In the cage", lines }];
+  const about = aboutOf(enemyId), nick = nickOf(enemyId);
+  // What it is stands first: nobody knows it by its number.
+  const first: OwnPart[] = about === null ? [] : [{ title: nick ?? "What it is", lines: [about], place: "first" }];
+  return [...first, { title: "In the cage", lines }];
 }
 
 /**
@@ -265,7 +268,7 @@ export function mapStops(game: Game): OwnStop[] {
     const line =
       d.does === "fight"
         ? k.hidden === true
-          ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
+          ? `It shows as ${k.word} until you are in the room before it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
             ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
@@ -343,7 +346,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
-        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
+        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row. From the room before one you see which it is" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),

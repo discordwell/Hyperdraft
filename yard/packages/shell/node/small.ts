@@ -106,7 +106,7 @@ async function sheetsOf(all: ReadonlyMap<string, { readonly file: string; readon
 }
 
 /** The sheets a game's own list asks for. */
-export async function smallSheets(list: string, cache: string): Promise<readonly Made[]> {
+async function smallSheets(list: string, cache: string): Promise<readonly Made[]> {
   const l = ((await import(pathToFileURL(list).href)) as { readonly default: List }).default;
   const from = resolve(dirname(list), l.from);
   const copy = l.copy ?? ((n: string): Size | null => plainly(n, l.first));
@@ -129,7 +129,7 @@ const FIRST = 120;
  * list), their copies smaller where all of them would weigh too much. On the first sheet are those of `order`, and after
  * them the heaviest: a painting that fills a page is the last to come and leaves the largest place empty.
  */
-export async function plainSheets(files: readonly { readonly file: string; readonly key: string }[], order: readonly string[], cache: string): Promise<readonly Made[]> {
+async function plainSheets(files: readonly { readonly file: string; readonly key: string }[], order: readonly string[], cache: string): Promise<readonly Made[]> {
   const rank = new Map(order.map((file, i) => [file, i] as const));
   const sized = files.flatMap(({ file, key }) => {
     const weighs = statSync(file).size, full = weighs < LEAST ? null : sizeOf(file);

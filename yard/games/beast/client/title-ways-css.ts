@@ -3,6 +3,8 @@
 // browser it does not know, and only moves that mark. A size that follows the window's is in shares of the row, for the
 // same reason (cover.tsx).
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+
 /**
  * Sizes in design px: the row, which ends at the window's middle, left of the young man's shoe, and in a narrower window
  * or with CONTINUE in it goes on as far as its lines need (`least`); how much wider CONTINUE is than each beside it, the room
@@ -10,7 +12,7 @@
  * lines at the most (as asked, 2026-12-24: under TUTORIAL it read as said of that). On CONTINUE's still the disc lies at the
  * lower left, off his eyes and mouth (as asked, 2026-12-24): he fills that one.
  */
-const DESK = { least: 690, saved: 880, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;
+export const DESK = { least: 690, saved: 880, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;
 export const PHONE = { wider: 1.25, gap: 10, word: 26, px: 18, says: 12 } as const;
 /** How high over the foot of CONTINUE's button the head of one beside it stands, and `more`. */
 const besideIt = ({ wider, word }: { readonly wider: number; readonly word: number }, more: number): string => `calc(${100 / wider}% + ${word * (1 - 1 / wider) + more}px)`;
@@ -30,7 +32,7 @@ button.beast-way { pointer-events: auto; position: relative; display: block; wid
 [data-of="continue"] .beast-way-disc { place-items: end start; inset: 4% 3%; }
 .beast-way-word { display: flex; align-items: center; gap: 0.4em; height: ${DESK.word}px; padding: 0 14px; white-space: nowrap; font-size: ${DESK.px}px; }
 .beast-way-word > svg { width: 0.5em; height: 0.6em; flex: none; }
-.beast-way-asks { position: absolute; left: 0; right: 0; bottom: ${DESK.word}px; min-height: calc(100% - ${DESK.word}px); z-index: 1; display: grid; align-content: center; padding: 6px 12px; box-sizing: border-box; background: var(--btn); box-shadow: 0 0 0 3px var(--focus); color: var(--on-btn); font: 500 17px/1.28 var(--font-body); text-wrap: balance; }
+.beast-way-asks { position: absolute; left: 0; right: 0; bottom: ${DESK.word}px; min-height: calc(100% - ${DESK.word}px); z-index: 1; display: grid; align-content: center; padding: 6px 12px; box-sizing: border-box; background: var(--btn); box-shadow: 0 0 0 3px var(--focus); color: var(--on-btn); font: 500 ${asText(17)}/1.28 var(--font-body); text-wrap: balance; }
 .beast-way-asks:empty { display: none; }
 ${LIT} { border-color: var(--paper); box-shadow: 0 0 0 3px var(--paper), 0 0 44px color-mix(in srgb, var(--focus) 60%, transparent); }
 ${LIT} .beast-way-still > img { filter: none; }
@@ -40,7 +42,7 @@ ${ASKS} { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus); }
 ${ASKS} .beast-way-word { background: var(--focus); color: var(--on-paper); }
 @media (hover: hover) { button.beast-way:hover { transform: translateY(-5px); } button.beast-way:hover .beast-way-still > img { filter: none; } }
 :root[data-input="keys"] button.beast-way:focus-visible .beast-way-still > img { filter: none; }
-.beast-way-says, .beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; margin: 0; text-wrap: balance; font-size: ${DESK.says}px; font-weight: 500; line-height: 1.3; }
+.beast-way-says, .beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; margin: 0; text-wrap: balance; font-size: ${asText(DESK.says)}; font-weight: 500; line-height: 1.3; }
 .beast-way-stands > * { font: inherit; }
 .beast-joke { position: absolute; bottom: calc(100% + 12px); left: 14%; display: none; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; font-size: 24px; line-height: 1; filter: drop-shadow(0 0 4px var(--ground)); }
 ${LIT} ~ .beast-joke { display: flex; }
@@ -51,8 +53,8 @@ ${LIT} ~ .beast-joke { display: flex; }
 [data-form="phone"] .beast-ways, [data-form="phone"] .beast-ways:has(> [data-of="continue"]) { gap: ${PHONE.gap}px; width: 100%; }
 [data-form="phone"] .beast-ways > [data-of="continue"] { flex-grow: ${PHONE.wider}; }
 [data-form="phone"] .beast-way-word { height: ${PHONE.word}px; padding: 0 8px; font-size: ${PHONE.px}px; }
-[data-form="phone"] .beast-way-asks { bottom: ${PHONE.word}px; min-height: calc(100% - ${PHONE.word}px); padding: 2px 6px; font-size: 12px; line-height: 1.18; }
-[data-form="phone"] .beast-way-says, [data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: ${PHONE.says}px; line-height: 1.25; }
+[data-form="phone"] .beast-way-asks { bottom: ${PHONE.word}px; min-height: calc(100% - ${PHONE.word}px); padding: 2px 6px; font-size: ${asText(12)}; line-height: 1.18; }
+[data-form="phone"] .beast-way-says, [data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: ${asText(PHONE.says)}; line-height: 1.25; }
 [data-form="phone"] .beast-joke { bottom: calc(100% + 3px); font-size: 14px; }
 [data-form="phone"] [data-of="tutorial"] > .beast-joke { left: auto; right: 92%; flex-direction: row-reverse; }
 [data-form="phone"] [data-of="tutorial"] > .beast-joke svg { transform: scaleX(-1); }

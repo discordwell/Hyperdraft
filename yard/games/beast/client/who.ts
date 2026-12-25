@@ -15,7 +15,7 @@ const FORMS = {
 } as const;
 
 /** Those with no rule and no trait, as the story speaks of them (bible/story.ts): "her guards", "he says", "everything he touches". */
-const TOLD: Readonly<Record<string, Who>> = { beast_a2_director: "she", beast_a2_scp_049: "he", beast_a2_scp_106: "he", beast_a3_pole: "he" };
+const TOLD: Readonly<Record<string, Who>> = { beast_a2_director: "she", beast_a2_scp_049: "he", beast_a2_scp_106: "he", beast_a3_pole: "he", beast_a2_suit: "he" };
 
 /** Who a kind of thing is, as its rule and its traits speak of it. */
 export function whoOf(d: Pick<EnemyDef, "id" | "traits">): Who {

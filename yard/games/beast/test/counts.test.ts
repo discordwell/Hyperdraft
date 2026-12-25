@@ -173,7 +173,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // The turn's Loud is set as it stands, and read only while a card in his hand reads it (T5 r6).
     expect(count(set("noise", 4), "noise")).toBe(0);
     expect(cageIn(set("noise", 4)).noise).toBe(4);
-    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), ["wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
+    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["air_horn"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
     expect(count(loudDeck, "noise")).toBe(4);
   });
 
@@ -279,6 +279,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("hype", "turn", held, endTurn(held, "press").state);
     const bursting = edit(hype, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     step1("hype", "turn", bursting, endTurn(endTurn(bursting, "press").state, "press").state);
+    // Crowd Barrier's, over a door held short.
+    const barred = playOf(edit(handOf(fightOf("moths", [...deck, "crowd_barrier"]), ["crowd_barrier"]), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.hype = 4))), "crowd_barrier");
+    step1("hype", "turn", barred, endTurn(barred, "hold").state);
     // Cornered: a burst raises it on the thing that got out; a later turn's end leaves it.
     const corner = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     const out = endTurn(corner, "press").state;

@@ -265,9 +265,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.lockers !== undefined && need.lockers.length > 0) {
     parts.push(part("offer", "area", c));
     const inside = lockersInside(c.w, c.h, need.lockers.length);
-    for (const [k, t] of need.lockers.entries()) {
+    for (const k of need.lockers.keys()) {
       const r = inside[k]!;
-      const take = takeInLocker(t, r);
+      const take = takeInLocker(r);
       parts.push(part(`locker ${k + 1}`, "area", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer" }));
       parts.push(part(`take ${k + 1}`, "control", { ...take, x: c.x + r.x + take.x, y: c.y + r.y + take.y }, { in: `locker ${k + 1}`, px: 15 }));
     }
@@ -501,8 +501,8 @@ export const TITLE_LINES = { line: 16, hook: 13, small: 12 } as const;
 const TITLE_KEY = { px: 16, small: 14, rows: 3, gap: 6 } as const;
 /** Under the shell's own two at the top right (ui/RunBar.tsx `PageRules`). */
 const KEYS_Y = 12 + TAP + TITLE_KEY.gap;
-/** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow and its words; and the line under each. */
-const TITLE_WAYS = { row: 610, saved: 690, word: WAYS.word + 4, joke: 22, line: WAYS.says * 1.25 } as const;
+/** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow and its words. */
+const TITLE_WAYS = { row: 610, saved: 690, word: WAYS.word + 4, joke: 22 } as const;
 /** The least a way is wide: under it the room for its line would take more than its picture has. */
 const WAY_LEAST = 90;
 /** How far left of his middle (title-lies.ts `himOn`) the ways to begin end, so that of the young man too something is seen down to his shoe, and how far right of it the quiet keys begin, past his horn; in heights of the box. (As asked, 2026-12-24: nothing lies over his mouth or his eyes.) */
@@ -517,22 +517,27 @@ export const titleKeyW = (word: string, px: number = TITLE_KEY.px): number => Ma
  * and along the foot the ways to begin, as large as he lets them be, with what is said of each under its own. The name is
  * as large as they leave room for. Where that is too little his runs give theirs, then the words by his arrow (`joke`; title-ways.tsx), then
  * over a save that is refused the hook (`hooked`), then the ways. `rowW`: the ways' width, and `most` where it stops.
+ * Larger words take a little of the ways' room, and are less large where that is not enough (`more`, their `--text-more`):
+ * at 712 by 300 what Hard does ran off the page's foot (2026-12-24).
  */
 export function phoneTitleLayout(
   size: Size,
   need: { readonly keys: readonly string[]; readonly ran: boolean; readonly title: string; readonly hook: string; readonly saved: boolean; readonly refused?: string | null; readonly notice?: string | null },
-): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow" } {
-  const { small, hook, line } = TITLE_LINES, W = TITLE_WAYS;
+  /** A size as the player has the words. */ textPx: (px: number) => number = (px) => px,
+): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow"; readonly more: number } {
+  const { line } = TITLE_LINES, W = TITLE_WAYS;
   const { middle } = himOn(size, true);
+  let more = textPx(16) / 16 - 1;
+  const small = () => TITLE_LINES.small * (1 + more), hook = () => TITLE_LINES.hook * (1 + more), ways = () => WAYS.says * (1 + more);
   const x = SIDE, wordsW = Math.round(size.w * 0.44);
-  const notice = need.notice == null ? 0 : wrap(need.notice, small, size.w - 2 * SIDE).lines * Math.ceil(small * 1.25) + 4;
+  const notice = (): number => (need.notice == null ? 0 : wrap(need.notice, small(), size.w - 2 * SIDE).lines * Math.ceil(small() * 1.25) + 4);
   // The ways: one of three, or one beside CONTINUE, which is `wider`. A still is twice as wide as it is high.
   const gaps = (need.saved ? 3 : 2) * WAYS.gap, shares = need.saved ? WAYS.wider + 3 : 3;
   const most = need.saved ? W.saved : W.row;
   const across = need.saved ? size.w - 2 * SIDE : middle - CLEAR.ways * size.h - SIDE;
   /** The room under them, for the longest of their lines, and with it the row their feet stand on. */
-  const under = (one: number): number => 7 + W.line * wrap(ON_HARD, WAYS.says, one * SPARE).lines;
-  const row = (one: number): number => size.h - FOOT - notice - under(one);
+  const under = (one: number): number => 7 + ways() * 1.25 * wrap(ON_HARD, ways(), one * SPARE).lines;
+  const row = (one: number): number => size.h - FOOT - notice() - under(one);
   const tall = (one: number): number => one / 2 + W.word;
   const top = (one: number): number => row(one) - tall(one * (need.saved ? WAYS.wider : 1));
   const titleMost = Math.min(TITLE_PX.most, Math.floor(wordsW / Math.max(1, textW(need.title, 1, "display"))));
@@ -546,14 +551,16 @@ export function phoneTitleLayout(
     return [
       { name: "title", px, h: Math.ceil(px * 0.94) + 6 },
       { name: "line", px: linePx, h: Math.ceil(linePx * 1.1) + 4 },
-      ...(hooked ? [{ name: "hook", px: hook, h: wrap(need.hook, hook, wordsW).lines * Math.ceil(hook * 1.3) + 2 }] : []),
-      ...(need.refused == null ? [] : [{ name: "refused", px: small, h: wrap(need.refused, small, wordsW).lines * lineH(small) + 2 }]),
+      ...(hooked ? [{ name: "hook", px: hook(), h: wrap(need.hook, hook(), wordsW).lines * Math.ceil(hook() * 1.3) + 2 }] : []),
+      ...(need.refused == null ? [] : [{ name: "refused", px: small(), h: wrap(need.refused, small(), wordsW).lines * lineH(small()) + 2 }]),
     ];
   };
   const fits = (px: number): boolean => TITLE_TOP + lines(px).reduce((sum, l) => sum + l.h, 0) + (ran ? TAP : 0) + joke <= top(one);
   if (!fits(usual)) ran = false;
   if (!fits(usual)) joke = 0;
   if (!fits(least) && need.refused != null) hooked = false;
+  const whole = one;
+  while (!fits(least) && more > 0) if (--one < whole * 0.85) [one, more] = [whole, Math.max(0, more - 0.03)];
   while (!fits(least) && one > WAY_LEAST) one--;
   let titlePx = least;
   while (titlePx < titleMost && fits(titlePx + 1)) titlePx++;
@@ -567,7 +574,7 @@ export function phoneTitleLayout(
   }
   if (ran) {
     const marks = 4 * TAP;
-    parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook }));
+    parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook() }));
     for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: x + wordsW - marks + k * TAP, y, w: TAP, h: TAP }));
   }
   // The quiet keys, against the right edge, over as many lines as they take.
@@ -597,11 +604,11 @@ export function phoneTitleLayout(
     const ww = way === "CONTINUE" ? one * WAYS.wider : one;
     parts.push(part(way, "control", { x: at, y: feet - tall(ww), w: ww, h: tall(ww) }, { px: WAYS.px }));
     const of = { CONTINUE: "where his run stands", REGULAR: "how far back UNDO goes", HARD: "what Hard does" }[way];
-    if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: WAYS.says }));
+    if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: ways() }));
     at += ww + WAYS.gap;
   }
-  if (notice > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice + 4, w: size.w - 2 * SIDE, h: notice - 4 }, { px: small }));
-  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow" };
+  if (notice() > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice() + 4, w: size.w - 2 * SIDE, h: notice() - 4 }, { px: small() }));
+  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow", more };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------

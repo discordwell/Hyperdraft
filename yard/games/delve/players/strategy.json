@@ -2388,7 +2388,7 @@
    "name": "Bad Air",
    "tier": "boss",
    "act": 2,
-   "beats": "Its gas takes one more of the blocks each turn, the last one first. Setting it off (a card that hits or digs there) hits it for three times what it hits Wren for, and spares her the breath that turn. Walls stop its blows and its breath, and not the blast. Let it grow for a turn or two behind a wall while walls and Cairns go up in it, then lay Guard to the left of the card that sets it off."
+   "beats": "Its gas takes one more of the blocks each turn, the last one first; on Hard two, so it has them all by turn three and goes off by itself then. Setting it off (a card that hits or digs there) hits it for three times what it hits Wren for, and spares her the breath that turn. Walls stop its blows and not the blast; they stop its breath too, but not on Hard, where every turn that starts with gas over two blocks or more wants Guard. Let it grow for a turn or two behind a wall while walls and Cairns go up in it, then lay Guard to the left of the card that sets it off."
   },
   {
    "case": "delve_a2_geode",

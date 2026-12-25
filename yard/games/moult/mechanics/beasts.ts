@@ -75,7 +75,7 @@ export function insteadOf(es: EncSim, foe: EnemyUid): Instead | null {
 const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS, ...KING_DEEDS, ...LOY_DEEDS };
 export type Deed = keyof typeof DEEDS;
 export const does = (ev: Deed, n = 0): Op => ({ op: "mech", id: MOULT, ev, n });
-export const DRAWS: ReadonlySet<string> = new Set<Deed>(["winds", "steps", "looks", "behind", "ropes"]);
+const DRAWS: ReadonlySet<string> = new Set<Deed>(["winds", "steps", "looks", "behind", "ropes"]);
 /** A move that only draws back the blow of the turn after it, and shows what that will be. */
 export const drawsBack = (move: ActionDef): boolean => opsIn(move.effect).some((o) => o.op === "mech" && DRAWS.has(o.ev));
 const isDeed = (ev: string): ev is Deed => ev in DEEDS;
@@ -259,14 +259,17 @@ function shown(es: EncSim, s: S): void {
  * thirds as much then. 2026-12-24: a good deck lost nothing in most rooms of that act, with its foes half as strong again too. What it answers
  * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
  * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
- * Loy does it once: twice he ended 47 of 60 decks of a player who goes by habit, where it had been 36.
+ * Loy hits as often again and once more, `loy` more at the most. With once more for every blow the strongest player's decks lost to them 11 times in 75
+ * and half of all its runs were won; with this they lose 26 times in 75 (2026-12-25). The last fight is where that player is to be stopped: whoever
+ * goes by habit seldom gets there.
  */
-export const HITS_MORE = { act: 3, from: [5, 10] } as const;
+export const HITS_MORE = { act: 3, from: [5, 10], loy: 4 } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
-function hitsMore({ es, e }: At, move: string, { flags }: Pick<FoeAttack, "flags">): number {
+function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {
   if (es.run.difficulty !== "hard" || es.run.act < HITS_MORE.act || flags.length > 0 || move === REACHES_ONCE) return 0;
-  return Math.min(HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length, enemyDef(es.game.content, e.enemy).role === "boss" ? 1 : HITS_MORE.from.length);
+  if (enemyDef(es.game.content, e.enemy).role === "boss") return Math.min(times + 1, HITS_MORE.loy);
+  return HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length;
 }
 /** What one hit of this move comes to by the beast's own rules, before statuses. */
 function sized(a: At, move: string, as: FoeAttack): number {
@@ -374,8 +377,8 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   if (move === null || was.moving !== true) return;
   // Kept anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
   const { moving: _moving, found, ...mine } = was;
-  // Its first hit of a turn finds her once, though it makes two moves in it.
-  s.beasts.foes[e.uid] = found === true && s.both?.some((b) => b.foe === e.uid && b.made === 1) === true ? { ...mine, found } : mine;
+  // Its first hits of a turn find her once, though it makes two moves in it.
+  s.beasts.foes[e.uid] = found !== undefined && found > 0 && s.both?.some((b) => b.foe === e.uid && b.made === 1) === true ? { ...mine, found } : mine;
   const a = at(es, s, e);
   a.mine.moved = es.enc.turn;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
@@ -561,7 +564,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
       attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as), times: again(a, move, as) }; },
-      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = false; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
+      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = 0; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);
         const a = at(es, s, was.was);
@@ -596,8 +599,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
     hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing old shell" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, came: IncomingHit) => {
-      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine !== undefined && mine.found !== true && findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
-      if (mine !== undefined) mine.found = true;
+      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, landed = mine?.found ?? 0, hit = mine !== undefined && landed < findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
+      if (mine !== undefined) mine.found = landed + 1;
       const slips = s.slip, out = outOfIt(s, came.source.src === "enemy" ? came.source.enemy : null) && !hit.flags.includes(SURE), moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.
       const { stand } = s, over = hit.flags.includes(OVER);

@@ -20,7 +20,7 @@ import type { FallView, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf } from "../shape.tsx";
 import { quiet } from "../turn.tsx";
 
-export type Rand = (n: number) => number;
+type Rand = (n: number) => number;
 /** A whole number below `n`, from a seed. */
 export const dice = (seed: number): Rand => {
   const r = rand(seed);
@@ -43,7 +43,7 @@ const actOf = (key: string): 1 | 2 | 3 => (Number(/\d/.exec(key)![0]) as 1 | 2 |
 export const KEEPSAKES = Object.keys(game.content.relics);
 
 /** The opening of a random fight, by its seed, Maren with health to spare so that it goes on a while. Every keepsake is met within as many seeds as there are of them. */
-export function looseFight(seed: number): PgState {
+function looseFight(seed: number): PgState {
   const r = dice(seed);
   const key = CASES[seed % CASES.length]!;
   // Few cards, so that each is met again and what stands meets what is played; of what Acts, two in every other fight.
