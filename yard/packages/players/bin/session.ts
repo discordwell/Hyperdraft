@@ -20,6 +20,8 @@
 //   look    --dir D ["c1; c2" "c3" ...] how a fight goes on from here if you do these now: each line played on the same deals of all
 //                                       that the page hides, by a quick player after your words, the next turns told and the
 //                                       fight's end (@yard/sim ahead.ts, BRIEF 5.172); with no line, the best few it finds
+//   weigh   --dir D                     the answers on a screen between fights that change the deck or the relics, each tried in
+//                                       the same fights that are still to come (@yard/sim weigh.ts, BRIEF 5.172)
 //
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
@@ -141,7 +143,7 @@ class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try", "look"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try", "look", "weigh"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -306,6 +308,18 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   for (const l of tellLook(door, state, looks, typed)) out(l);
 }
 
+/** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
+async function cmdWeigh(a: Args, p: Played): Promise<void> {
+  const game = gameOf(p, readMeta(a.dir)), { state, rebuilt } = load(game, a.dir);
+  if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
+  const { tellWeighed, weighChoice } = await import("@yard/sim");
+  const tried = weighChoice(game, state), named = actionNames(observe(game, state));
+  if (tried.length < 2) return out("No answer on this screen changes the deck or the relics.");
+  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it):");
+  for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
+}
+
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
@@ -421,6 +435,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "look":
         await cmdLook(a, p);
+        return 0;
+      case "weigh":
+        await cmdWeigh(a, p);
         return 0;
       default: {
         const unanswered: never = verb;
