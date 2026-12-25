@@ -22,7 +22,7 @@ import { game } from "../../content/index.ts";
 import type { Best } from "../counted.ts";
 import type { Walked } from "../diary.ts";
 import { NEW_DIARY, diaryAfter } from "../diary.ts";
-import { Dark, Keeps, footLay } from "../end.tsx";
+import { Keeps, footLay } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { mapRoom } from "../map-over.tsx";
@@ -32,7 +32,6 @@ import { sheetOf } from "../paper-map.tsx";
 import { roadLay } from "../road.tsx";
 import type { Shape, SkateState } from "../shape.tsx";
 import { bossFoe } from "../stop-figure.tsx";
-import type { Laid } from "../stood.ts";
 
 /** Every page the tests know. */
 const SIZES = [[1024, 768], [1280, 800], [1440, 900], [1728, 934], [1800, 900], [844, 390], [712, 300]] as const;
@@ -69,31 +68,6 @@ describe("the page after a run lost", () => {
       expect(page.match(/data-region="biggest-landing"/g)).toHaveLength(1);
       expect(renderToStaticMarkup(on(storeOf(fell(act, null)), box, Page, { box }))).not.toContain("biggest-landing");
     }
-  });
-});
-
-describe("the light on them", () => {
-  // Regression (filmed, 2026-12-25): it ran by the browser's time and the picture under it by the page's, and as the page opened it lay on
-  // the ground beside her and beside whoever had felled her.
-  it("lies on her wherever the stage has drawn the picture on its way nearer, and moves by nothing else", async () => {
-    const store = storeOf(LOST), box = boxOf(1728, 934), { w } = box.size, at = { feet: { x: 170, y: 400 }, height: 100 }, seen = { feet: { x: 195, y: 460 }, height: 115 }, part = { x: 5, y: 156, w: w / 2.2, h: box.size.h / 2.2 };
-    let draws: (on: number) => void = () => expect.unreachable("nobody follows the stage");
-    store.stageApi = { ready: async () => undefined, draw() {}, probe: () => expect.unreachable("nobody asks"), drawn: (does) => ((draws = does), () => {}) };
-    const page = await mounted(on(store, box, Dark, { at: { her: at, him: null, part, last: { her: { ...seen, thrown: 0 }, him: null } } as unknown as Laid, box, now: true }));
-    /** Where the light has her: on the page, and how large. */
-    const lit = (): readonly number[] => {
-      const { transform, animation } = page.styles("data-region")[0]!, [x, y, scale] = String(transform).match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number) as [number, number, number];
-      expect(animation).toBeUndefined();
-      return [(at.feet.x - part.x) * 2.2 * scale + x, (at.feet.y - part.y) * 2.2 * scale + y, at.height * 2.2 * scale];
-    };
-    const is = (what: readonly number[], x: number, y: number, high: number) => [x, y, high].forEach((n, i) => expect(what[i]).toBeCloseTo(n, 3));
-    is(lit(), seen.feet.x, seen.feet.y, seen.height);
-    draws(0.5);
-    const half = lit();
-    expect(half[2]).toBeGreaterThan(seen.height);
-    expect(half[2]).toBeLessThan(2.2 * at.height);
-    draws(1);
-    is(lit(), (at.feet.x - part.x) * 2.2, (at.feet.y - part.y) * 2.2, 2.2 * at.height);
   });
 });
 

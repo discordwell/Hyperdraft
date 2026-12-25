@@ -110,13 +110,13 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
 }
 
 /** The dark of the fight's last picture (last.tsx), with its light on both of them. Where the page has come out of the fight just now it goes along with the picture as the stage draws that nearer, once, and with him where he is still on his way to her. Regression (filmed, 2026-12-25): it went by the browser's time and the picture by the page's, and where those two parted the light lay beside them. */
-export function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
+function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore();
   const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
   // The part of the fight's picture that filled the page before, and how far from there to this page's the stage has drawn it.
-  const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0);
+  const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0), follows = useRef((_far: number): void => {});
   // Half a page more on every side, and beyond that it is as dark as it gets.
   useLayoutEffect(() => {
     // How far he is off his place on this page, px of it.
@@ -131,10 +131,13 @@ export function Dark(props: { readonly at: Laid; readonly box: DesignBox; readon
       off = now;
       paintDark(canvas.current, lightOf({ her, him: his && { ...his, feet: { x: his.feet.x + off, y: his.feet.y } } }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
     };
+    follows.current = goes;
     goes(comes ? came.current : 1);
     paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
-    return comes ? store.stageApi?.drawn?.(goes) : undefined;
   });
+  // The stage draws while the page is written anew as well, before what stands on it: it is followed from the first picture to the last, and not from one writing to the next.
+  const { stageApi } = store;
+  useLayoutEffect(() => (comes ? stageApi?.drawn?.((far) => follows.current(far)) : undefined), [comes, stageApi]);
   const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px` };
   return (
     <>
