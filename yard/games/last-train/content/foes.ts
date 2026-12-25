@@ -55,11 +55,11 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
  * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it, and a boss is never lighter
  * than those: it has half of what that share took off it back (24 runs: 15 health where it cost 7, and none ended there).
  */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8700 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 9000, hitBps: 8700 } } } as const;
+const REGULAR = { 1: { hpBps: 8500, hitBps: 10000 }, 2: { hpBps: 8500, hitBps: 9000 }, 3: { hpBps: 10000, hitBps: 10000 }, boss2: { hpBps: 8750, hitBps: 8500 } } as const;
 
 /** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and what the Town builds and throws. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
-const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model" || data.role === "house") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
+const shareOf = ({ act, role, data }: Foe): Share => REGULAR[act === 2 && (role === "boss" || data.role === "model" || data.role === "house") ? "boss2" : act];
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
 const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
@@ -76,10 +76,10 @@ const regularOther = <T extends { readonly hp: number }>(other: T, share: Share)
 const HARDS = ["quick", "parting", "sings", "behind", "past"] as const satisfies readonly (keyof FoeData)[];
 
 /** A foe's train data on Regular. */
-function regularData(d: FoeData, share: Share): FoeData {
+function regularData(d: FoeData, share: Share, boss: boolean): FoeData {
   const { town, calls, then, throws, bets, moon } = d;
   return {
-    ...(Object.fromEntries(Object.entries(d).filter(([k]) => !HARDS.includes(k as never))) as FoeData),
+    ...(Object.fromEntries(Object.entries(d).filter(([k]) => !HARDS.includes(k as never) || (boss && k === "past"))) as FoeData),
     ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
     ...(calls === undefined ? {} : { calls: regularOther(calls, share) }),
     ...(then === undefined ? {} : { then: regularOther(then, share) }),
@@ -97,7 +97,7 @@ export function regularOf(f: Foe): Foe {
   return {
     ...f,
     hp: regularHp(f.hp, share),
-    data: regularData(f.data, share),
+    data: regularData(f.data, share, f.role === "boss"),
     ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, share) }),
     ...(f.first === undefined ? {} : { first: regularMove(f.first, share) }),
     cycle: [regularMove(head, share), ...rest.map((m) => regularMove(m, share))],
