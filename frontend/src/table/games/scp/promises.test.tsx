@@ -236,6 +236,7 @@ it('the last page hangs up every monster that was won, and they come to the scor
   const { container } = render(<Ending won={over!.won} words="" cause="" told={null} did={null} story={null} record={null} again={<i />} decks={null} back={<i />} seen board={at} table={null as never} />);
   const hung = [...container.querySelectorAll('.scp-end-loot > span b')].map((el) => Number(el.textContent));
   expect([hung.length, hung.reduce((sum, n) => sum + n, 0)]).toEqual([at.you.won.length, at.you.score]);
+  expect(container.querySelector<HTMLElement>('.scp-end')!.dataset.winner).toBe(at.you.side);
 });
 
 // 23: from the guards' chair the thieves held a card up with the guards' own back on it, and it turned over into one of theirs.

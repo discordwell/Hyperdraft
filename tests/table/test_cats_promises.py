@@ -315,6 +315,7 @@ def test_what_a_place_and_the_basket_say_is_so():
                 for place in (E.SUNBEAM, E.BOWL):
                     card, points = board["cards"][f"{who}_{E.PLACES[place]}"], E.points(h, side)[E.PLACES[place]]
                     text = card["text"]
+                    assert f"{'your' if side == 0 else 'their'} {E.PLACES[place]}" in text
                     many = len(h.lie[side][place]) + sum(m.count(" and ") + 1 for m in re.findall(r"([^.]+) counts? (?:as two|here too)", text))
                     sick, own = re.search(r"holds \d+: all are sick, and each costs (\d+)", text), re.search(r"Cinnamon Bun is worth (\d+)", text)
                     each = -int(sick[1]) if sick else int(re.match(r"\d+", text)[0])
