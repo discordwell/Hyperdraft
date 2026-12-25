@@ -16,6 +16,7 @@ One line a run, written by `yard/packages/sim/bin/play-build.ts` on the build in
 | `harrow/habits-f7918c032.jsonl` | `habits` | 16 of 40 |
 | `harrow/first-f7918c032.jsonl` | `genre`: a first run by somebody who knows such games and has never seen this one | 4 of 40 |
 | `harrow/first-regular-f7918c032.jsonl` | the same, on Regular | 24 of 40 |
+| `harrow/first-regular-807607d16.jsonl` | the same, on Regular, with nothing healed after a fight from Act 2 on | 22 of 40 |
 
 All on `--seeds confirm --from 0`, so run k of every file has the seed 2000003 + 7k and two files can be laid side by side.
 
