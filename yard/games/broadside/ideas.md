@@ -4,8 +4,8 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 
 ## The game
 
-- Hard stands at 34 of 100 for the strongest test player and 17 for the one by habit (ninety-six runs, 25 December 2026); the aim is 20 to 30 and 10 to 20. If it is to be a step harder: the back half of The Halves reckons with her swing when it picks its way (20 matches: the strongest player pays 5.0 for 4.4, the other the same).
-- Somebody who knows such games and has never seen this one wins 21 of 200 first runs on Hard (25 December 2026, counted by `players`; about 4 of 100 is the aim, 2 to 8), 69 lost in act 1, 73 in act 2, 37 in act 3. If act 1 is to be kinder to a newcomer, The Rake is the place: 7.0 of 12 hull, more than any other thing in that act. On Regular the same one wins 15 of 60 since she begins there with 14 hull and a captain gives three orders (154 of 200 before; the aim is about 30 of 100). If that is to be nearer: 16 hull gave 18 of 40, and with Hard's forms 8 of 40.
+- Hard, counted by `players` on 25 December 2026 before the last change: the strongest test player wins 19 of 40 (the aim is 20 to 30 of 100), somebody who knows such games 26 of 200 first runs (2 to 8 of 100), the simple one 3 of 40. After that The Halves and Free Fall got a form of their own there. If it is to be a step harder still: Shield Ships before Free Fall (`play/grid/shadow/COUNTS.md`), then what the captains in the middle of acts 2 and 3 ask. Act 1 is hard enough, 35 of 100 first runs end there; it changes only to become kinder, and then at The Rake.
+- Regular, the same day: the same newcomer wins 60 of 200, as wanted (25 to 45 of 100). It stays as it is until the owner has played it.
 - Guns are poor as a whole: a deck of guns pays most and wins least.
 - A second Wrecking Ball in the hand can do nothing as long as one hangs.
 - Called It can do nothing against a captain who does not swing.

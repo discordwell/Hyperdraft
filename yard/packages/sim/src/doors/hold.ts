@@ -46,7 +46,7 @@ export type Rules = {
   readonly known: Known;
   readonly engine: { know(pack: Pack): Known; copy(s: Fight): Fight; readonly Fight: new (k: Known, s: Fight, mute?: boolean) => Playing };
   readonly words: { tell(k: Known, s: Fight, id: string): Told; actText(k: Known, s: Fight, key: Key): string; nameOf(k: Known, s: Fight, id: string): string };
-  health(s: Fight): { readonly you: number; readonly foes: number };
+  health(s: Fight): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };
   /** games/viviston/fight/players.ts. */
   readonly players: { quick(k: Known, s: Fight, d: () => number): readonly Key[]; roller(seed: number): () => number; value(k: Known, s: Fight): number };
 };
@@ -197,9 +197,10 @@ export function holdDoor({ known, engine, words, health, players }: Rules): Figh
     worth: (s) => players.value(on(s), s),
     ends: (key) => key === "end",
     over: (s) => s.over,
-    health(s) {
-      const { you, foes } = health(s);
-      return { you, foes };
+    health,
+    foes(s) {
+      const named = s.foes.map((f) => ({ id: f.id, name: name(s, f.id), health: f.hull }));
+      return named.map((f) => (named.some((x) => x !== f && x.name === f.name) ? { ...f, name: `${f.name} ${f.id}` } : f));
     },
     alike: (s) => alike(s),
     says: (s, key) => words.actText(known, s, key),
