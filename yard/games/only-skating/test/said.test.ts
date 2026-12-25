@@ -170,14 +170,21 @@ it("what is in her comes out on a landing that deals something, and on no other"
   }
 });
 
-it("what pays for the landing that wins a fight pays where the place wins it by that landing", () => {
+it("what pays for the landing that wins a fight pays where the place wins it by that landing, or later in that turn", () => {
+  const parts = ["hat_on_the_ground", "strongbox"] as const;
   // The Sergeant's men go home once he is down.
-  const s = edit(game, tricksFor(unhurt(spotFight("a1-sacks", { parts: ["hat_on_the_ground", "strongbox"] })), [[40, "spin"]]), (es) => {
+  const men = edit(game, tricksFor(unhurt(spotFight("a1-sacks", { parts })), [[40, "spin"]]), (es) => {
     for (const e of es.enc.enemies) e.hp = e.maxHp = (e.enemy as string) === "sergeant" ? 5 : 4000;
   });
-  const boss = foeOf(s, "sergeant"), said = Number(/ (\d+) coin in the hat\./.exec(landsOn(s, boss))![1]), to = endTurn(game, s, `land:${boss}`);
-  expect(said).toBe(lineTuning(game).parts.hatWin);
-  expect(to.state.run.gold - s.run.gold).toBe(said + lineTuning(game).parts.strongboxPays);
+  // Regression (2026-12-25): the tram felled them after the landing and nothing was paid, so a turn more was worth 60 coin.
+  const tram = tricksFor(edit(game, endTurn(game, unhurt(spotFight("a1-again", { parts })), "ride").state, (es) => {
+    for (const e of es.enc.enemies) e.hp = 20;
+  }), [[1, "spin"]]);
+  for (const s of [men, tram]) {
+    const boss = foeOf(s, "sergeant"), said = Number(/ (\d+) coin in the hat\./.exec(landsOn(s, boss))![1]), to = endTurn(game, s, `land:${boss}`);
+    expect(said).toBe(lineTuning(game).parts.hatWin);
+    expect(to.state.run.gold - s.run.gold).toBe(said + lineTuning(game).parts.strongboxPays);
+  }
 });
 
 it("he is said to get back up where a sign of his that falls first is up again before the landing is on him", () => {
@@ -488,12 +495,13 @@ it("a landing that keeps the next ones away is not said to win while a Bailiff s
 });
 
 it("whoever a fall lets in is none of the others Dominoes fells, and does what LAND says he will", () => {
-  const dealt = plantHand(game, unhurt(spotFight("a3-seen", {}, [...STARTER, "dominoes"])), ["dominoes"]);
-  const s = edit(game, play(game, dealt, inHand(game, dealt, "dominoes")[0]!).state, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: i === 0 ? 1 : 0 })));
+  const dealt = plantHand(game, unhurt(spotFight("a3-first-play", {}, [...STARTER, "dominoes", "kickflip"])), ["dominoes", "kickflip"]);
+  const played = (["dominoes", "kickflip"] as const).reduce((s_, card) => play(game, s_, inHand(game, s_, card)[0]!).state, dealt);
+  const s = edit(game, played, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: i === 0 ? 1 : 0 })));
   const at = edit(game, s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.hp > 0))), l = viewOf(at).lands[0]!;
-  expect(l.words).toContain("Dominoes is the last trick: it goes out of your deck for good.");
-  const { state, events } = endTurn(game, at, `land:${l.foe}`), [next] = read(game, state).enc.enemies;
-  expect(mechEvents(events).some((e) => e.ev === FOE_EV.tossed)).toBe(true);
+  expect(l.words).toContain("Who steps in does it over again, and you lose 1 health.");
+  const { state } = endTurn(game, at, `land:${l.foe}`), [next] = read(game, state).enc.enemies;
+  expect(at.run.hp - state.run.hp).toBe(1);
   expect(next!.hp).toBe(next!.maxHp);
 });
 

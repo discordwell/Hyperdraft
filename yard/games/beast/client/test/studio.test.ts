@@ -24,6 +24,10 @@ vi.mock("three", async (real) => {
   return { ...(await real<object>()), WebGLRenderer };
 });
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
+// No page to fetch his body from: it is here at once, and he is the drawn one.
+vi.mock("../skin/body/files.ts", () => ({ wantBody: async () => {} }));
+// Nothing here can read a body's file, and a picture of the D-class waits for his.
+vi.mock("../skin/body/foe-files.ts", () => ({ foeHere: async () => {}, foesAhead: () => {} }));
 vi.mock("../skin/compose-away.ts", () => ({ callHelper: () => {}, composed: async () => new Blob(["picture"]) }));
 
 beforeEach(() => {

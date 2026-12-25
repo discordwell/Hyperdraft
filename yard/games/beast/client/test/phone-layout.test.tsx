@@ -27,11 +27,11 @@ import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName, tabNameRoom } from "../phone/fight.tsx";
-import { setW } from "../reads.ts";
+import { nameW, setW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import type { Tagged } from "../in-locker.ts";
-import { TAKE, inLocker } from "../in-locker.ts";
+import { inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
 import { ENDING_BUTTON_W, ROOM, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, saidTabs, sheetParts } from "../phone/pages.tsx";
 import { cardFace } from "../wiki.tsx";
@@ -498,8 +498,8 @@ describe("the pages between fights on a phone", () => {
         const locker = page.parts.find((p) => p.name === "locker 1")!.r;
         for (const t of of) {
           const on = inLocker(t, locker, "phone");
-          const name = wrap(t.name, on.name, locker.w - 3 * on.pad - TAKE.phone.w, "display");
-          expect([t.name, name.fits, name.lines * lineH(on.name) <= on.head], at(s)).toEqual([t.name, true, true]);
+          // Its name stands on one line. Regression (2026-12-24): with TAKE beside it, "Confetti Cannon" broke in two.
+          expect([t.name, nameW(t.name, on.name, on.track) <= locker.w - 2 * on.pad, on.name >= 14], at(s)).toEqual([t.name, true, true]);
           expect(on.tag - on.pad, `${at(s)}: the tag of ${t.name}, one of ${n}`).toBeLessThanOrEqual(locker.h);
           // On the lowest boxes a boss's three have words alone.
           if (s.h >= PHONE_NARROW.h) expect(on.thing, `${at(s)}: the picture of ${t.name}, one of ${n}`).toBeGreaterThanOrEqual(30);
@@ -559,8 +559,8 @@ describe("the pages between fights on a phone", () => {
           for (const ran of [false, true]) {
             const need = { keys: ran ? KEYS : KEYS.slice(0, 2), ran, title: words, hook: HOOK, saved };
             const title = phoneTitleLayout(s, need);
-            // In a box lower than any phone's the last of five quiet keys lies on TUTORIAL's head, over a run that waits.
-            if (!saved || !ran || s.h >= 320) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
+            // The quiet keys stand right of his head, two in a line. In a low or a narrow box the last of five may lie on TUTORIAL's head, over a run that waits.
+            if (!saved || !ran || (s.h >= 350 && s.w >= 800)) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
             if (words === TITLE) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
             if (ran && s.h >= 360) expect(title.ran, at(s)).toBe(true);
             // The ways to begin are the largest things on it: a still's height is a finger and a half at the least.

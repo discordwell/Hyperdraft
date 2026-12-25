@@ -5,7 +5,6 @@ player stumbles over it. One line each, the most-met first.
 
 - The thread to Dot breaks on days 6 to 8 (no lead about her just after the clipping), and on day 9, when she is taken, none of
   the three leads lets one act on it.
-- On a phone UNDO lies over the last row of the shop's and the Study's list: a place of its own beside them.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
 - On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is

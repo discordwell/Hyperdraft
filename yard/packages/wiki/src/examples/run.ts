@@ -140,7 +140,7 @@ export const dayTwo: RunExample = {
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
-export const fullBoard: RunExample = {
+const fullBoard: RunExample = {
   kind: "run",
   id: "a-full-board",
   title: "A full board",

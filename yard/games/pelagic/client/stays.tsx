@@ -189,7 +189,7 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
 type Leaves = { readonly card: string; readonly i: number; readonly to: "home" | "back" };
 
 /** Who leaves the row in a step from `was` to what is asked `now`: whoever she sent home, and with nothing asked any more the others too. */
-export function leavesRow(was: readonly Kind[], now: readonly Kind[], sent: readonly number[]): readonly Leaves[] {
+function leavesRow(was: readonly Kind[], now: readonly Kind[], sent: readonly number[]): readonly Leaves[] {
   const of = (k: Kind, i: number): Leaves => ({ card: k.card.card, i, to: sent.includes(k.card.uid) ? "home" : "back" });
   return was.map(of).filter((x) => x.to === "home" || now.length === 0);
 }
@@ -217,7 +217,7 @@ export type Place = { readonly bank: Rect; readonly open: boolean; readonly ask:
  * At the page's foot. On the map from its left edge, where her cards are, and on a phone all the way across, where the map
  * ends above it (`footTaken`). At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
  */
-export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[]): Place {
+function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[]): Place {
   const { w, h } = box.size;
   const lay = layOf(box);
   const map = view === "board";

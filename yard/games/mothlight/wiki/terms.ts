@@ -1,12 +1,12 @@
 // Mothlight's terms (packages/wiki/src/registry.ts): the one list the marked words and their popouts, the wiki in the
 // game and the ask box read. Each is a word the cards, the relics, the foes or the pages say with one meaning. The
-// questions a player asks about them, each answered in a line a test plays, are questions.ts.
+// questions a player asks about them, each answered in a line, are questions.ts.
 //
 // - `short` is the popout, one or two plain sentences. `page` says exactly how it works, one rule a sentence.
 // - Every number is read from the game's data (content/economy.ts, content/road.ts, mechanics/wick.ts), never typed.
 // - `makes` and `reads` are read from the cards, the relics and the foes (packages/wiki/src/roles.ts).
 // - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what an answer in the dark
-//   water gives, or any foe of Act 2 or after. test/terms.test.ts holds the file to that.
+//   water gives, or any foe of Act 2 or after. test/wiki.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";

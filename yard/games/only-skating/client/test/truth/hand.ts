@@ -4,12 +4,12 @@
 import type { GameState } from "../../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, step } from "../../../../../packages/core/src/index.ts";
 import { game } from "../../../content/index.ts";
-import { numberWord } from "../../../mechanics/line/say.ts";
 import { LINE_EV } from "../../../mechanics/types.ts";
 import { flat } from "../../../test/helpers/fight.ts";
-import { handNote, herOf, holdsPart, stampOf, stamped } from "../../fight.tsx";
+import { handNote, herOf, holdsPart, stampOf, stamped, withIdle } from "../../fight.tsx";
 import client from "../../index.tsx";
 import { scoresNothing } from "../../line.tsx";
+import type { SkateObs } from "../../shape.tsx";
 import { mechOf } from "../../shape.tsx";
 import { pinnedOf } from "../../signs.tsx";
 import { encounterOf, faceOf } from "../../table.tsx";
@@ -24,11 +24,24 @@ export function done(s: GameState): GameState {
   }
   return s;
 }
-const WORDS = Array.from({ length: 21 }, (_, n) => numberWord(n));
 export type Named = { readonly card: string; /** On its name's strip. */ readonly own: number; readonly raised: string | undefined; /** All it says it brings, or null where its words count something that is no points. */ readonly says: number | null; readonly brings: number; readonly text: string; readonly note: string | undefined };
+/** What a card says it does to all else she has as it is played, read off its narrow face and its plates: `null` where it has no figure for it. */
+export type Says = { readonly name: string; readonly text: string; readonly block: number; readonly draw: number; readonly energy: number; readonly health: number | null; readonly coin: number | null; readonly grip: number | null };
+export function saysOf(o: SkateObs, uid: number): Says | null {
+  const h = encounterOf(o)?.hand.find((c) => (c.uid as number) === uid), mech = mechOf(o);
+  if (h === undefined) return null;
+  const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = withIdle(stamped(faceOf(h, h.uid, herOf(o, mech)), stamp), mech), takes = pinnedOf(face.pinned ?? "").takes;
+  // A rule in signs, for each of something or as something comes, has no figure for now ("(4 now)" in its words does).
+  const marks = (face.marks ?? []).flat().filter((m) => m.faint !== true), rule = marks.some((m) => m.text === ":");
+  const mark = (glyph: string): number => (rule ? [] : marks).reduce((n, m) => n + (m.glyph === glyph && m.text !== undefined ? Number(m.text) : 0), 0);
+  const plate = (of: string): number | null => takes.reduce<number | null>((n, t) => (t.of !== of ? n : t.n === null || n === null ? null : n + t.n), 0);
+  // The health on its stamp (a sign's hit, the net, energy she is short of) comes on top of what its words take.
+  const health = plate("health"), worth = stamp?.says?.startsWith("\u2212") === true ? Number(stamp.says.slice(1)) : 0;
+  return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null ? null : health + worth, coin: plate("coin"), grip: plate("grip") };
+}
 /** Every card of the hand, or the one asked for, that can be played and joins the line: what it says, and what it brings. */
-export function named(s: GameState, only: number | null = null): Named[] {
-  const g = gameForRun(game, s.run), o = client.engine.observe(s), mech = mechOf(o), legal = legalActions(g, s);
+export function named(s: GameState, only: number | null = null, o: SkateObs = client.engine.observe(s)): Named[] {
+  const g = gameForRun(game, s.run), mech = mechOf(o), legal = legalActions(g, s);
   const lay = (uid: number): number => mech!.line.cards.filter((c) => c.uid === uid).length;
   return (encounterOf(o)?.hand ?? []).filter((h) => only === null || (h.uid as number) === only).flatMap((h) => {
     const play = legal.find((k) => k.action.t === "play" && (k.action.card as number) === h.uid), r = play === undefined ? null : step(g, s, play.action);
@@ -42,13 +55,8 @@ export function named(s: GameState, only: number | null = null): Named[] {
     // Points another card of hers lays on this one as it is played (Grudge, for the Grip it spends) are in that one's words, and so
     // is that it happens again for a hit it brings on her (Stunt Double); so are those it has once it has landed the line (Hair Trigger, with Bolts).
     const others = flat(r.events).some((e) => e.e === "mech" && e.ev === LINE_EV.landed || e.e === "mech" && e.ev === LINE_EV.fired && (e.about as { readonly card?: number } | undefined)?.card !== (h.uid as number) && / (?:in)?to the line|foe hits you, .* happens again/.test(e.told ?? ""));
-    // How often it goes off stands on its stamp, or under the pointer where the stamp has something else to say.
-    const note = handNote(h, mech, stamp), told = /goes off (\d+) times|happens (?:(twice)|(\w+) times)/.exec(note ?? ""), often = /^\u00d7(\d+)$/.exec(stamp?.says ?? "")?.[1] ?? (told === null ? 1 : told[1] ?? (told[2] !== undefined ? 2 : WORDS.indexOf(told[3]!)));
-    // Three times, one of them for nothing or for double: the card has its number and its note says which. And the board of The Same Ten makes it better each time.
-    const uneven = (chips.length > 2 && / time scores(?: nothing)?\.|third trick (?:counts|scores)/.test(note ?? "")) || (chips.length > 1 && mech!.line.board?.on === "the-same-ten");
-    const elsewhere = others || uneven || !nothing && counts === undefined && /add [\d.]+ to the line for each|\+[\d.]+ to the line(?: and [^.]*)? (?:for|equal)|plus [\d.]+ (?:for|equal)|points|Add /.test(h.text);
-    // What it counts may be more by the second time it happens (the tricks of this turn): that is not said, and it brings no less.
-    const says = elsewhere || counts === "?" || (counts !== undefined && often !== 1) ? null : ((points?.n ?? 0) + Number(counts ?? 0)) * Number(often);
-    return [{ card: `${h.card}${h.tier > 0 ? "+" : ""}`, own: points?.n ?? 0, raised: points?.up, says, text: h.text, brings: chips.reduce((n, c) => n + c.points, 0), note }];
+    const elsewhere = others || !nothing && counts === undefined && /add [\d.]+ to the line for each|\+[\d.]+ to the line(?: and [^.]*)? (?:for|equal)|plus [\d.]+ (?:for|equal)|points|Add /.test(h.text);
+    const says = elsewhere || counts === "?" ? null : (points?.n ?? 0) + Number(counts ?? 0);
+    return [{ card: `${h.card}${h.tier > 0 ? "+" : ""}`, own: points?.n ?? 0, raised: points?.up, says, text: h.text, brings: chips.reduce((n, c) => n + c.points, 0), note: handNote(h, mech, stamp) }];
   });
 }

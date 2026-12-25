@@ -41,6 +41,16 @@ describe("a module's aim told the card", () => {
     expect(step(g, s, { t: "play", card, target: enemy }).ok).toBe(false);
   });
 
+  // As asked, 2026-12-24 (beast's Switcheroo with nobody in the cage).
+  it("plays an aimed card at nobody where the module says so, once and at no enemy, and every other as before", () => {
+    const m = stubMap.rules.mechanics;
+    const defining: Mechanic = { ...m.defining, aimable: (_es, _s, _e, c) => c !== card, atNobody: (_es, _s, c) => c === card };
+    const g: Game = { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...m, defining } } };
+    expect(legalActions(g, s).flatMap((l) => (l.action.t === "play" && l.action.card === card ? [l.action.target] : []))).toEqual([null]);
+    expect(aimed(g, s)).toEqual(plays.filter(([c]) => c !== card));
+    expect([step(g, s, { t: "play", card, target: null }).ok, step(g, s, { t: "play", card, target: enemy }).ok, step(stubMap, s, { t: "play", card, target: null }).ok]).toEqual([true, false, false]);
+  });
+
   it("aims every card as before where the module says yes to all", () => {
     const g = refusing(-1 as CardUid, enemy, []);
     expect(aimed(g, s)).toEqual(plays);

@@ -21,6 +21,7 @@ import { keptDrawer } from "../../shared/session/kept.ts";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useTextFactor } from "../../shared/theme/text.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { useCornerRoom } from "../../shared/ui/Corner.tsx";
 import { DrawerIs, Sheet } from "../../shared/ui/Drawer.tsx";
 import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { RelicEmblem } from "../../shared/ui/RelicTile.tsx";
@@ -44,14 +45,14 @@ export function KeptPage(props: { readonly runId: string }) {
   const run = runs.find((r) => r.runId === props.runId) ?? null;
   // Another page of the browser may have deleted it.
   useEffect(() => void (run === null && store.getSnapshot().drawer === keptDrawer(props.runId) && store.openKept(null)), [run === null, store]);
-  const frame = useFrameNow(), larger = useTextFactor();
+  const frame = useFrameNow(), larger = useTextFactor(), corner = useCornerRoom();
   const phone = frame?.form === "phone", size = frame?.size ?? { w: 1728, h: 934 };
   // At a desk it is drawn in the end pages' own pixels and set smaller whole; on a phone in the phone's.
   const k = phone ? 1 : endScale(size);
   if (run === null) return null;
   return (
     <Sheet title={keptWords(run).how} kind="kept" className="kept-let">
-      <div className="kept" data-kept={phone ? "phone" : "desk"} style={{ width: size.w / k, height: size.h / k, transform: k === 1 ? undefined : `scale(${k})`, "--small": `${(phone ? 13 : Math.max(20, 14 / k)) * larger}px`, "--tap": `${phone ? PHONE.tap : 0}px` } as CSSProperties}>
+      <div className="kept" data-kept={phone ? "phone" : "desk"} style={{ width: size.w / k, height: size.h / k, transform: k === 1 ? undefined : `scale(${k})`, "--small": `${(phone ? 13 : Math.max(20, 14 / k)) * larger}px`, "--tap": `${phone ? PHONE.tap : 0}px`, "--corner": corner === null ? "0px" : `calc(${corner} / ${k})` } as CSSProperties}>
         <Book key={`${run.runId} ${run.endedAt}`} run={run} runs={runs} phone={phone} />
       </div>
     </Sheet>

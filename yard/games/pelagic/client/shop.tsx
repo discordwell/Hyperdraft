@@ -40,7 +40,7 @@ import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, other
 type Props = ViewProps<Shape>;
 
 /** Every word the cleaners' page says at rest and in its tooltips (the words unit's table may take them over). */
-export const SHOP_WORDS = {
+const SHOP_WORDS = {
   title: game.words?.dayOffName?.fence ?? "The cleaners",
   catch: (n: number) => `${n} catch`,
   buyKeepsake: (name: string, n: number, text: string) => ({ title: `Buy ${name}: ${n} catch`, line: text }),

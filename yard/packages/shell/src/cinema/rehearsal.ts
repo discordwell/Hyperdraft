@@ -61,9 +61,9 @@ const drawnBy = new WeakMap<THREE.WebGLRenderer, Set<string>>();
 /**
  * Draws what stands in `scene` and is not seen, one of each way of drawing at a time, on a single point of the picture,
  * which the caller clears after it. `cast`: somebody new stands there, so it looks again; `next` draws one, once every
- * shader is linked.
+ * shader is linked; `waits`: whether there is one left.
  */
-export function rehearsal(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { cast(): void; next(): void } {
+export function rehearsal(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): { cast(): void; next(): void; waits(): boolean } {
   const drawn = drawnBy.get(renderer) ?? new Set<string>();
   drawnBy.set(renderer, drawn);
   const waits = new Map<string, Part>();
@@ -82,6 +82,7 @@ export function rehearsal(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   }
   return {
     cast: () => void (looks = true),
+    waits: () => looks || waits.size > 0,
     next() {
       if (looks && linked(renderer)) look();
       const next = waits.entries().next().value;

@@ -15,7 +15,7 @@ import { cardText } from "../mechanics/course/words.ts";
 import { keptData } from "../mechanics/course/keepsakes.ts";
 import { look } from "./art.tsx";
 import type { Model } from "./shape.tsx";
-import { pinnedOf } from "./skin.tsx";
+import { pinnedOf } from "./pins.ts";
 import { pictured } from "./skin/still.ts";
 import { TAKES } from "./skin/takes.ts";
 import type { Raster } from "./skin/voxels.ts";

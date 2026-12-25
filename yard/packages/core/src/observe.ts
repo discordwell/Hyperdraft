@@ -54,6 +54,7 @@ import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, play
 import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, firstStep, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
+import type { Bps } from "./math.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, pastLimit, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
@@ -79,7 +80,7 @@ import type { EndingPanel } from "./events.ts";
 import { restHealOf, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
 import { hasEnergyPool, unusedParts } from "./chassis.ts";
-import { economyValue } from "./run/economy.ts";
+import { economyValue, fightHeal } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { arrivalOf, goalsOf, partsOf } from "./parts.ts";
@@ -749,6 +750,9 @@ export type ReadyView = {
 
 export type DoorView = { readonly name: string; readonly by: string; readonly says?: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"] };
 
+/** What a won fight heals, and the share of max HP a Rest does. */
+export type HealsView = { readonly afterCase: number; readonly rest: Bps };
+
 export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
@@ -768,6 +772,11 @@ export type BoardView = {
    * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
    */
   readonly restHeals: number;
+  /**
+   * On the first day of an act from which on a won fight heals less than in the act before: what one heals from here on, and
+   * the share of max HP a Rest does, both with the relics' changes (words.ts `healsFromHere` says it). Absent on every other day.
+   */
+  readonly heals?: HealsView;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
   /** The game gives no days off (an act's allowance is 0, rule 109): the board names none. Absent when it gives some. */
@@ -1988,6 +1997,15 @@ function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameter
   return { gives: "exhibit", flag: o.flag, name: flag.name ?? text, text, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
 }
 
+/** `BoardView.heals`: there on day 1 of an act whose cases heal less, on this setting, than those of the act before. */
+function healsFrom(game: Game, run: RunState): Pick<BoardView, "heals"> {
+  const { acts } = game.content;
+  const before = acts[acts.findIndex((a) => a.act === run.act) - 1];
+  if (run.day !== 1 || before === undefined) return {};
+  const of = (act: ActNo): number => fightHeal(game.content, act)[run.difficulty];
+  return of(run.act) < of(before.act) ? { heals: { afterCase: economyValue(game, run, "healAfterCase"), rest: economyValue(game, run, "restHeal") } } : {};
+}
+
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
   const run = state.run;
   const screen = state.screen;
@@ -2008,6 +2026,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyUsable: offDutyUsable(game, run),
         offDutyLosers: offDutyLosers(game, state),
         restHeals: restHealOf(game, run),
+        ...healsFrom(game, run),
         mustFollow: mustFollow(game, state),
         ahead: aheadView(game, run),
         leads: run.leads.map((open) => leadViewOf(game, state, open)),

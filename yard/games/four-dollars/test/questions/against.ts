@@ -5,7 +5,7 @@
 
 import { expect } from "vitest";
 import type { Action, ActNo, BoardLead, CardUid, CaseDef, CaseStepDef, DeckEntry, Difficulty, EnemyState, EventBlock, FlagId, GameState, RunExampleSetup } from "../../../../packages/core/src/index.ts";
-import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, flagId, goldRange, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
+import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, fightHeal, flagId, goldRange, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
@@ -208,7 +208,7 @@ export function asItCloses(c: string, act: ActNo, difficulty: Difficulty): { rea
   const both = SOLVE.flatMap((id) => fightOf(last).piles.hand.filter((h) => cardIn(last, h.uid) === id).map((h) => h.uid)).slice(0, seen(last).spendLimit);
   const end = step(noir, last, spendAction(both));
   if (!end.ok || end.state.screen.screen !== "reward") throw new Error(`${c} doesn't close with a reward`);
-  return { shown: seen(last).incoming.total, lost: 65 + eco.healAfterCase[difficulty] - end.state.run.hp, events: end.events };
+  return { shown: seen(last).incoming.total, lost: 65 + fightHeal(noir.content, act)[difficulty] - end.state.run.hp, events: end.events };
 }
 
 /** The Ragman's Loft closed at this much HP, on the page that pays; and the morning Act 2 starts. */
@@ -529,7 +529,7 @@ export const AGAINST: Proofs = {
   },
   "gate-card": {
     says: "yes",
-    shows: "A Rough Up handed over at the first gate is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
+    shows: "The card he wants, handed over at the first gate, is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
     plays: [],
     pack: () => {
       const gate = waits(starting("the_toll_on_hill_road", solving("rough_up", "jab", "duck"), { act: 3 }), 1);
@@ -537,8 +537,9 @@ export const AGAINST: Proofs = {
         const s = take(gate, (a) => a.t === "answer" && (a.card !== null) === withCard);
         return cards(solves(s, (x) => !going(x)));
       };
-      const deck = cards(gate);
-      expect(pays(true)).toEqual(deck.filter((c) => c !== "rough_up"));
+      const deck = cards(gate), given = legal(gate).find((a) => a.t === "answer" && a.card !== null);
+      const his = given?.t === "answer" && given.card !== null ? cardIn(gate, given.card) : null;
+      expect(pays(true)).toEqual(deck.filter((c) => c !== his));
       expect(pays(false)).toEqual(deck);
     },
   },
@@ -850,7 +851,7 @@ export const AGAINST: Proofs = {
   },
   "headstart-heal": {
     says: "no",
-    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals as ever, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
+    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals what one does on Regular, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
     plays: [],
     pack: () => {
       const closed = (...ids: readonly string[]): number => ends(inside("wine_cellar", solving("jab", "jab", "jab"), { day: 5, hp: 40, relics: relics(...ids) }), ...SOLVE).run.hp;

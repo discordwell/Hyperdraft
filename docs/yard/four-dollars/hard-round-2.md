@@ -115,6 +115,15 @@ With 70 health a Rest is 31 on Hard where it was 21.
 
 Five Chairs, the quick player: ten strong boards 6.4 health before and 8.8 after, nine middling ones 18.6 and 15.2, and nobody fell. Of the middling ones six paid 4 to 11 more, and one went from 88 to 21. Free for seven of the ten strong ones before and for four after. With nobody touched the room's worst hands swing 39, 62, 70, 69 and 67 on turns 2 to 6, where it was 33, 54, 60, 76 and 77. At 16 and 8 for the razor the strong ones paid 12.3 and the middling ones 30.6, and one of nine fell, in the act's first room. The careful player on eight strong boards paid 0.5 before and 1.5 even then. So the razor is for whoever has no Block, and it is not what makes this room ask a strong deck something.
 
+**Built** on 2026-12-25 as it stands above, the two holes first. The proof that a Rest with Head Start is Regular's stands in `rest-heals.test.ts`, beside the board it is read off. Counted on the build, the quick player on the same boards of Five Chairs:
+
+| | Boards | Before | With the bishop and the razor | With the whole rule | Free (5 or less) |
+| --- | --- | --- | --- | --- | --- |
+| Strong | 10 | 6.4 | 10.0 | 12.2 | 7, now 4 |
+| Middling | 9 | 18.6 | 17.7 | 19.3 | 3, now 1 |
+
+Nobody fell. The last step is the 3 a closed case gave back. Three strong boards stood in the room for eight to twelve turns and left it 4 healthier than they came. They stand there as long today, and pay 9 to 13. Whole runs are still to be played.
+
 **The next number.** See the end of the page.
 
 ## 2. Two men your Block only half stops
@@ -182,6 +191,8 @@ At the Bailiff it stands in the place of the heavier blow. A deck with no Block 
 
 The fights take as many turns as before, or half a turn fewer. The tag's number alone moved nothing, for the writ is read on turn 2 in nearly every fight. The blow that falls is the one with nothing in writing, so that is the one that comes down.
 
+**Built** on 2026-12-25 as it stands above. The sentence and the man's name go into a case's data through one function, `halfStopped` in `dsl.ts`. A case's wiki page says a line once where both settings have it, and then only what Hard adds. Block's own page names the two. Counted again on the build, the quick player's boards came out as in the table, one for one. Dealt a second time, Dace took 19.6 from the strong boards (9.4 before) and 18.4 from the middling ones (13.7), and nobody fell. The Bailiff took 38.6 from the strong (32.2) and 24.8 from the middling (26.9), and two of nine fell on each where one had. So neither number below is needed yet.
+
 **The next number.** Dace at `hit: 1.1`, 9 twice and 24: the quick player paid 16.9 on the strong boards and 19.3 on the middling ones, the careful one 15.5. The Bailiff back at 1.4, 25 a turn.
 
 ## 3. What Hard forgot
@@ -247,6 +258,23 @@ The Toll is a third thing. The man at the gate takes the dearest card in your ha
 | Section Four, half as much again | quick, about 10 | | 4.0 more for strong decks, 1.6 for middling ones | 0, 0 |
 
 At the Toll one board in each group paid 25 to 30 more and the others the same. The mend belongs to today's toll. A dearer one as well was not counted, and is not meant.
+
+**Built** 2026-12-25, as written above. The quick player on more boards than the table above has, each the same before and after:
+
+| | Decks, boards | Before | After | Fell |
+| --- | --- | --- | --- | --- |
+| The Night Exchange, 12 a line | strong, 16 | 0.4 | 1.8 | 0, 0 |
+| | middling, 13 | 2.5 | 17.9 | 0, 1 |
+| The same at 10 a line | strong, 16 | 0.4 | 0.6 | 0, 0 |
+| | middling, 13 | 2.5 | 11.1 | 0, 0 |
+| Section Four, 18 and 10 | strong, 16 | 1.4 | 5.1 | 0, 0 |
+| | middling, 15 | 0.8 | 5.1 | 0, 0 |
+| The Toll | strong, 12 | 4.8 | 6.8 | 0, 0 |
+| | middling, 11 | 2.5 | 3.5 | 0, 0 |
+
+The careful player on six boards of strong decks each: the Night Exchange 4.3, now 8.8; Section Four 0.5, now 3.7; nobody fell.
+
+Two things came out in the building. On Hard the Night Exchange closed before its last bells, so turn 5 rang for nothing; now it rings, and that is about 5 more for middling decks than the first table says. And 20 of the 23 boards at the Toll came out the same: two paid 25 and 30 more, one 18 less. So the 12 a line falls mostly on middling decks, 15 more a visit where strong ones pay 1 to 5 more, and it is the first to turn down.
 
 **The next number.** The Night Exchange back at 10. Section Four at 15 and 8.
 

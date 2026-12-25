@@ -9,7 +9,9 @@ import type { ReactNode } from "react";
 import { useRef } from "react";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { OnPaper, OnTail, OverTail, Tail } from "./way-on.tsx";
+import { OnTail, Tail } from "./way-on.tsx";
+import { WaitsThere } from "./next-up.tsx";
+import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -24,7 +26,7 @@ import { PageLife } from "./living-page.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
-import type { Shape } from "./shape.tsx";
+import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE } from "./shape.tsx";
 import { PUMP, REST } from "./skin/hole.ts";
 import { scenePictureKey } from "./slice.tsx";
@@ -71,17 +73,18 @@ export function restThings(o: Observation, legal: readonly Legal<Shape>[]): read
 }
 
 /**
- * Into the last fight, from the pump room (grid.tsx `lastDoor`): the page's way on, so it is the tail. While the gods offer
- * something there the tail is the way past them, and this lies on a strip over it.
+ * Into the last fight, from the pump room (grid.tsx `lastDoor`): the page's way on, so it is the tail, with who waits there
+ * beside it (next-up.tsx). While the gods offer something the way past them lies on a strip over it (views.tsx `WalkTail`).
  */
-export function DropIn(props: { readonly door: { readonly key: ActionKey; readonly name: string } | null; readonly offered: boolean }): ReactNode {
-  const { door, offered } = props, covered = usePageCovered(), tip = useTip({ title: door?.name ?? "", line: "The last fight." }), On = offered ? OverTail : Tail, word = "Drop in";
+export function DropIn(props: { readonly box: DesignBox; readonly o: SkateObs; readonly door: { readonly key: ActionKey; readonly name: string; readonly who: string | null } | null; /** What the gods' slips leave of the page left of the tail. */ readonly room?: number | undefined }): ReactNode {
+  const { door, o, box } = props, covered = usePageCovered(), tip = useTip({ title: door?.name ?? "", line: `${door?.who == null ? "One" : `${door.who} waits there: one`} more boss, and the last. Win, and the run is won.` });
   return door === null || covered ? null : (
-    <On>
-      <ActionButton actionKey={door.key} tip={tip} moveOn="boss" control="rest-boss">
-        {offered ? <OnPaper>{word}</OnPaper> : <OnTail word={word} />}
-      </ActionButton>
-    </On>
+    <>
+      <WaitsThere box={box} o={o} room={props.room} />
+      <Tail>
+        <ActionButton actionKey={door.key} tip={tip} moveOn="boss" control="rest-boss"><OnTail word="Drop in" /></ActionButton>
+      </Tail>
+    </>
   );
 }
 

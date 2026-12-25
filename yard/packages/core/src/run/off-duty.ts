@@ -182,6 +182,12 @@ export function raiseTier(sim: Sim, uid: CardUid): void {
   }
 }
 
+/** Whether this card can still be made better for good: one of the deck's own, not at its top, and not of one form. */
+export function canPractise(game: Game, run: RunState, uid: CardUid): boolean {
+  const card = run.deck[uid];
+  return card !== undefined && card.lifetime === "run" && card.tier < topTier(game) && practisable(cardDef(game.content, card.card));
+}
+
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */
 export function topTier(game: Game): number {
   return game.content.tuning.topTier ?? 1;

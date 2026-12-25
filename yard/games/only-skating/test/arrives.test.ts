@@ -64,6 +64,8 @@ it("The Forewarned: has seen her next trick, so the first of her next turn score
   const one = play(game, hushed, inHand(game, hushed, "three_sixty")[0]!).state;
   const two = play(game, one, inHand(game, one, "three_sixty")[0]!).state;
   expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
+  // Once it is played nothing more of hers is hushed, this turn or any other (2026-12-25: "trick number 1 each turn scores nothing" stood by her).
+  expect([viewOf(hushed).management.hush, viewOf(one).management.hush]).toEqual([{ nth: 1, next: true }, null]);
 });
 
 // Regression (2026-12-23, a test player's F12): the ring never lit there, four tricks up or not.
@@ -149,42 +151,25 @@ it("The Stairs of Old: has seen it before, so in her next turn a trick like the 
 
 describe("More Attendants", () => {
   const S = unhurt(spotFight("a3-seen"));
-  const deck = (s: GameState): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s.run.deck).filter(([, c]) => c.lifetime !== "encounter").map(([uid, c]) => [uid, c.tier]));
-  const last = (s: GameState): number => lineIn(game, s).cards.at(-1)!.uid;
-  const both = tricksFor(S, [[600, "spin"], [600, "flip"]]), flip = last(both);
-  const fixed = edit(game, both, (es) => void (es.run.deck[flip as never] = { ...es.run.deck[flip as never]!, tier: 1 }));
-  const sign = (s: GameState) => viewOf(s).spot.trick!.sign;
-  it("the next one throws the last trick that let him in out of her deck, and all say so before", () => {
-    expect(sign(both)).toMatchObject({ n: "2", card: flip, bad: true, marks: [{ does: "thrown" }] });
-    expect(does(both)).toEqual(["throw", 1]);
-    expect(wordsOf(both)).toContain("is the last trick: it goes out of your deck for good.");
-    const next = clear(both), { [flip]: _, ...rest } = deck(both);
-    expect([uids(next).length, sign(next).n, deck(next)]).toEqual([1, "1", rest]);
-    expect(viewOf(lineFor(next, 50)).lands.map((l) => l.foe)).toEqual(uids(next));
+  it("has each of them take the last trick off a line she rides, and nobody hits her", () => {
+    const s = tricksFor(S, [[50, "spin"], [40, "grind"], [3, "flip"], [2, "hands"]]);
+    const { ride } = viewOf(s);
+    expect([ride.trick?.n, ride.takes, viewOf(s).closing.next]).toEqual([2, 0, 0]);
+    const after = endTurn(game, s, "ride").state;
+    expect(after.run.hp).toBe(999);
+    expect(lineIn(game, after).cards.map((c) => c.points)).toEqual([50, 40]);
   });
-  it("a Fixed one stays, without its Fix", () => {
-    expect(sign(fixed).marks).toMatchObject([{ does: "unfixed" }]);
-    expect(wordsOf(fixed)).toContain("is the last trick: it loses its Fix for good.");
-    expect(deck(clear(fixed))).toEqual({ ...deck(fixed), [flip]: 0 });
+  it("has the one who finds nothing to take hit her, and both of them where the line is empty", () => {
+    const one = endTurn(game, tricksFor(S, [[50, "spin"]]), "ride").state;
+    expect(lineIn(game, one).cards).toHaveLength(0);
+    expect(one.run.hp).toBeLessThan(999);
+    expect(viewOf(lineFor(S, 0)).ride.trick).toBeUndefined();
   });
-  it("counts no plain card", () => {
-    const plain = edit(game, both, (es) => { const line = lineIn(game, es.state); line.cards.push({ ...line.cards[0]!, uid: Number(Object.keys(es.run.deck)[5]), points: 5, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }); line.plainPoints += 5; });
-    expect(sign(plain).card).toBe(flip);
-    expect(Object.keys(deck(clear(plain)))).not.toContain(String(flip));
-  });
-  it("touches no card for a landing that leaves one of them up, for a ride, and for the landing that wins", () => {
-    const one = lineFor(S, 211), small = edit(game, tricksFor(S, [[30, "spin"], [30, "flip"]]), () => {});
-    for (const s of [one, small]) expect([sign(s).bad, deck(clear(s))]).toEqual([false, deck(s)]);
-    expect(deck(endTurn(game, both, "ride").state)).toEqual(deck(both));
-    let s = clear(both);
-    s = clear(tricksFor(s, [[600, "spin"], [600, "flip"]]));
-    const wins = tricksFor(s, [[600, "spin"], [600, "flip"]]);
-    expect([sign(wins).n, sign(wins).rests]).toEqual(["0", true]);
-    expect(deck(clear(wins))).toEqual(deck(wins));
-  });
-  it("asks no health of a hand trick", () => {
-    const s = edit(game, tricksFor(S, [[600, "hands"], [600, "hands"], [600, "hands"]]), (es) => void es.enc.enemies.forEach((e) => { e.intent!.hesitate = true; }));
-    expect(clear(s).run.hp).toBe(999);
+  it("leaves her deck as it was for a landing that clears the room, and a rope fewer", () => {
+    const deck = (s: GameState): readonly unknown[] => Object.values(s.run.deck).map((c) => [c.uid, c.card, c.tier, c.lifetime]);
+    const both = tricksFor(S, [[600, "spin"], [600, "flip"]]), next = clear(both), ropes = (s: GameState) => viewOf(s).spot.trick!.things;
+    expect([uids(next).length, does(both), deck(next)]).toEqual([1, [], deck(both)]);
+    expect([ropes(both), ropes(next)]).toMatchObject([{ rope: 1, rope2: 1 }, { rope: 1, rope2: 0 }]);
   });
 });
 

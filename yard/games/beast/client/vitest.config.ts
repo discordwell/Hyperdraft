@@ -13,7 +13,9 @@ export default defineConfig({
   // Pages are drawn by React's production half (react-half.ts), and so is the JSX made for it. The client's own checks in
   // development (`import.meta.env.DEV`) stay on.
   oxc: { jsx: { development: false } },
-  resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
+  // three by its own file: by its folder it would come as its old-style half, and what reads a figure's file (three/examples)
+  // brings the other, whose bones and meshes are no bones and meshes to the game.
+  resolve: { alias: [{ find: /^three$/, replacement: `${SHELL}/three/build/three.module.js` }, { find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
     setupFiles: [...tmpTest.setupFiles, join(import.meta.dirname, "../../../packages/shell/test/react-half.ts")],

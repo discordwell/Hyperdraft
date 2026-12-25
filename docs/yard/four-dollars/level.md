@@ -1,6 +1,6 @@
 # What each fight of Acts 2 and 3 costs
 
-The strongest player should win 40 to 50 runs of 100 on Hard, one with a person's habits 25 to 35, and one who never looks ahead fewer than 10. His power has no limit; the people grow. Act 1 stays as it is, and Regular stays clearly kinder.
+On Hard the strongest test player should win 20 to 30 runs of 100, one with a person's habits 10 to 20, and a clever newcomer's first run should end in Act 2 or 3 more often than not. His power has no limit; the people grow. Act 1 stays as it is, and Regular stays clearly kinder.
 
 **Where the level is set.** `yard/packages/content-noir/src/level.ts`. A fight's file says who is there and what its rule does. The table says what Hard makes of it, by the act and by who somebody is: one of the ordinary people, a hard case's own man, or the act's boss. It raises three things: his health, each of his hits, and what a step asks.
 
@@ -9,6 +9,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 - On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. A boss does it where `MEN` gives him a number: Hale at the sluice gate, and Ashworth in his house and on the Incline.
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
+
+**Between the fights** (2026-12-25, `hard-round-2.md`, 1). On Hard a closed case heals 3 in Act 1 and nothing from Act 2 on (`healAfterCase` in `act2/act.ts` and `act3/act.ts`), and a Rest heals 45 of 100 where Regular's heals 30 (`restHeal` in `HARD`). Before that every case healed 3, about 28 health a run and most of it for cases that took none, so on 42 of 100 days off nobody was hurt. Now each day off is home or the books, and what a case costs is carried on. A room of Acts 2 and 3 that heals you is a reason to stay in it: on Hard the bishop in Five Chairs takes something off every blow instead.
 
 **The order of the steps.** A press on a step puts it first for all that comes; the rules place the rest to finish the most steps. Left alone they do it as well as anybody at 207 of 214 ends of a turn with two or more steps open (five runs of the strongest player, every step tried first at every end). At the other 7 a step pressed was better, three times by 7 to 9 health: Read one more page in The Reading Room, Learn the chalk marks in The Jungle under the Viaduct, and the train stopped at The Mayor's Special. That is about a quarter health a fight, which our counts do not have in them yet.
 
@@ -46,6 +48,17 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 | The Ashworth House | 7 harder each turn, his blows heavier, and 16 behind the glass | 15 | 40 | 7 | 0, 2 |
 
 Soldier Dace has 210 health on Hard since 2026-12-24, 176 before: once he has been told, any symbol goes on him too, each worth 6 of it, and the 34 more are there so that he is no cheaper for it (`MEN` in `packages/content-noir/src/level.ts`).
+
+**Half your Block, 2026-12-25.** A deck that stops every blow stopped these two as well: played with care, six of thirteen strong boards paid Dace or the Bailiff 3 health or less. So on Hard each 2 of your Block stop 1 of their blows, and everybody else in the room meets it whole (`halfStopped` in `packages/content-noir/src/dsl.ts`). Dace's numbers are the ones above. At the Bailiff the rule stands in the place of the heavier blow: 22 with nothing in writing where it was 29, and 20 a turn and 8 more a tag where it was 24 and 10. The quick player, the same boards before and after, health lost:
+
+| Fight | Decks | Fights | Before | After | At 5 or less | Lost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Soldier Dace | strong | 20 | 9.6 | 21.9 | 9, 2 | 0, 1 |
+| | middling | 14 | 11.5 | 20.7 | 3, 1 | 0, 1 |
+| The Bailiff Calls | strong | 18 | 30.4 | 38.3 | 4, 1 | 1, 3 |
+| | middling | 18 | 31.2 | 30.3 | 4, 4 | 2, 2 |
+
+Each board was dealt twice. Played with care on one deal, six strong boards paid Dace 7.3 and then 16.3, and seven paid the Bailiff 11.7 and then 14.6. The fights are no longer than they were.
 
 The County Recorder and Matron Pruce take symbols the same way since then, each worth 12 of their health, as everybody in Act 3 stands that much longer. So on Hard he has 2.1 times his printed health (1.6 before) and she twice hers (1.4): 303 to 425 and 260 to 364, by the day. At 12 a symbol and no more health both rooms were cheap (16.3 where Every Death in Harrow took 21.4 on the same ten boards).
 

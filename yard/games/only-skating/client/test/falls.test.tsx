@@ -2,20 +2,37 @@
 // asked of the page and then done by the engine, over turns nobody chose with parts and cards nobody chose, and every foe is
 // looked at after it. Regression (2026-12-24, somebody who added up nineteen turns from the page): of three Pressed Men each
 // bar was marked as fallen at once, and a line of 32 felled a Crawler of 36 with nothing at him to say why.
+// Regression (2026-12-25, eight pictures of the Two Brothers read by somebody new): with LAND held on the left one, both of the
+// Bailiffs the rest of it fells stood unmarked beside him, and he was landed on for half of what it does. The marks came one
+// after another: all of them stand there from the first frame, each number on its own man (sum.tsx `willHit`).
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { rand } from "../../../../packages/sim/src/index.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
+import { KINDS } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, unhurt } from "../../test/helpers/spots.ts";
 import { leftsOf } from "../costs.ts";
+import client from "../index.tsx";
+import { Scrape } from "../land.tsx";
+import { PHONE_UNIT } from "../phone/fight.tsx";
 import { thingGlyph } from "../place-marks.ts";
-import type { LineTurn } from "../shape.tsx";
+import type { LineTurn, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { WillHit, willHit } from "../sum.tsx";
+import { encounterOf, layoutFor } from "../table.tsx";
 import { turnIn, turnOf } from "../turn.tsx";
+import { blessingOfGod, owing } from "./pack.tsx";
 
 const PARTS = Object.keys(game.content.relics), HP = 60, PLAYS_ON = 0.72;
 
@@ -56,6 +73,23 @@ const thingOf = (o: ReturnType<typeof observe>): string | null => rowOf(mechOf(o
 const them = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies : []).map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
 const SIGN = (out: Became["out"], thing: string | null): string => (out === "place" && thing !== null ? thingGlyph(thing) : out === "debt" ? "debt" : "falls");
 
+const boxAt = (w: number, h: number, form: "desk" | "phone") => ((b) => { if (!b.ok) throw new Error(`${w}x${h} has no box`); return b.box; })(boxFor({ w, h }, form));
+const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
+const FORMS = [["desk", boxAt(1728, 934, "desk"), 1], ["phone", boxAt(844, 390, "phone"), PHONE_UNIT]] as const;
+/** What is wrong with a landing pointed at as it is drawn: whoever the blow reaches has its number on him and its mark on his bar at once, and no number lies on another or on another man. */
+function drawnWrong(o: ReturnType<typeof observe>, turn: LineTurn, foes: ReturnType<typeof them>, thing: string | null): readonly string[] {
+  return turn.ends.filter((e) => e.kind === "land").flatMap((e) => FORMS.flatMap(([form, box, u]) => {
+    const l = layoutFor(box, encounterOf(o as never)!), hits = willHit(l, box.size.w, u, e), lefts = [...leftsOf(turn, null, e.key, foes, undefined, thing).values()], at = `${form}, ${e.key}`;
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(WillHit, { hits }), ...lefts.map((of, i) => createElement(Scrape, { key: i, of, wide: 100, high: 20, f: 18 }))));
+    const lies = hits.flatMap((a, i) => [...hits.slice(i + 1).filter((b) => a.rect.x + a.rect.w > b.rect.x && b.rect.x + b.rect.w > a.rect.x).map((b) => `${a.says} on ${b.says}`), ...l.foes.filter((f) => f.uid !== a.uid && f.feet.x > a.rect.x && f.feet.x < a.rect.x + a.rect.w).map((f) => `${a.says} on foe ${f.uid}`)]);
+    return [
+      ...(String(hits.map((h) => [h.uid, h.n])) === String((e.over ?? []).filter((x) => x.n > 0).map((x) => [x.uid, x.n])) ? [] : [`${at}: not everybody it goes over has its number`]),
+      ...(/animation|transition|visibility/.test(html) ? [`${at}: something of it comes later`] : []),
+      ...lies.map((x) => `${at}: ${x}`),
+    ];
+  }));
+}
+
 /** What is wrong with the bars of every end she has, RIDE ON too: with the pointer on it, and at rest. */
 function wrongOf(g: ReturnType<typeof gameForRun>, s: GameState, turn: LineTurn, thing: string | null): readonly string[] {
   const legal = legalActions(g, s), foes = them(s), rest = leftsOf(turn, null, null, foes, undefined, thing), out: string[] = [];
@@ -80,16 +114,16 @@ function wrongOf(g: ReturnType<typeof gameForRun>, s: GameState, turn: LineTurn,
   return out;
 }
 
-it("every bar says who falls by the landing pointed at, what takes him, and what is left of whoever stands: what then happens, in every fight and on every target", () => {
+it("every bar says who falls by the landing pointed at, what takes him, and what is left of whoever stands, all at once: what then happens, in every fight, with her debts come for or not, and on every target", () => {
   const wrong: string[] = [], seen = { ends: 0, place: 0, runsOn: 0 };
   for (const [i, f] of FIGHT_KEYS.entries()) {
     const r = rand(104729 + i), pick = <T,>(xs: readonly T[]): T => xs[r.below(xs.length)]!, some = <T,>(n: number, xs: readonly T[]): T[] => Array.from({ length: n }, () => pick(xs));
-    let s: GameState = fightOf(game, fight(f), [...STARTER, ...some(10, CARD_KEYS)], { seed: 1 + i, hp: HP, act: Number(f[1]) as 1 | 2 | 3 | 4, parts: some(1 + r.below(4), PARTS), difficulty: r.chance(0.5) ? "hard" : "regular" });
+    let s: GameState = fightOf(game, fight(f), [...STARTER, ...some(10, CARD_KEYS)], { seed: 1 + i, hp: HP, act: Number(f[1]) as 1 | 2 | 3 | 4, parts: some(1 + r.below(4), PARTS), difficulty: r.chance(0.5) ? "hard" : "regular", ...(r.chance(0.5) ? { debt: (d) => owing(d, some(1 + r.below(2), KINDS).map(blessingOfGod)) } : {}) });
     const g = gameForRun(game, s.run);
     for (let k = 0; k < 60 && s.screen.screen === "encounter"; k++) {
       const o = observe(g, s), turn = turnIn(g, s, o);
       if (turn !== null) {
-        wrong.push(...wrongOf(g, s, turn, thingOf(o)).map((w) => `${f} turn ${s.screen.screen === "encounter" ? s.screen.enc.turn : 0} ${w}`));
+        wrong.push(...[...wrongOf(g, s, turn, thingOf(o)), ...drawnWrong(o, turn, them(s), thingOf(o))].map((w) => `${f} turn ${s.screen.screen === "encounter" ? s.screen.enc.turn : 0} ${w}`));
         for (const e of turn.ends.filter((x) => x.kind !== "ride")) (seen.ends++, (seen.place += Number(e.took.some((t) => t.by === "place"))), (seen.runsOn += Number((e.over?.length ?? 0) > 1)));
       }
       const legal = legalActions(g, s), stop = legal.filter((l) => l.action.t === "endTurn"), go = legal.filter((l) => l.action.t !== "endTurn");

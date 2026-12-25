@@ -7,13 +7,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { legalActions, nobodyCalls, step } from "@yard/core";
+import { healsFromHere, legalActions, nobodyCalls, step, wordsOf } from "@yard/core";
 import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
 import type { Beat } from "../../src/shared/app/seam.ts";
-import { scenesOf } from "../../src/shared/app/seam.ts";
+import { beatOf, scenesOf } from "../../src/shared/app/seam.ts";
 import { HUB_CSS } from "../../src/run/hub/style.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
@@ -129,6 +129,32 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
     const markup = render(store);
     expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
+  });
+
+  // What a place takes is said there, with its number, before anybody can choose (docs/yard/four-dollars/hard-round-2.md, 2026-12-25).
+  it("says on the act's card what heals from here on where that is less, off the run's own board, and waits for him until he has read it once", async () => {
+    await assets();
+    const card = (act: 2 | 3, hard: boolean) => {
+      const s = bossReward(30, act);
+      const { store } = storeAt({ ...s, run: { ...s.run, difficulty: hard ? "hard" : "regular" } });
+      answerReward(store);
+      while (store.getSnapshot().seam!.phase !== "act") (store.getSnapshot().cutscene === null ? store.advanceSeam() : store.advanceCutscene());
+      return store;
+    };
+    const said = (store: Store) => {
+      const { seam, cutscene } = store.getSnapshot();
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: beatOf(seam, cutscene), next: () => undefined })));
+      expect(tagsWith(markup, { "data-region": "act-card" })).toHaveLength(1);
+      return { lines: [...markup.matchAll(/class="act-says"[^>]*>([^<]*)</g)].map((m) => m[1]), waits: markup.includes('class="go-on"') };
+    };
+    const store = card(2, true);
+    const { obs } = store.getSnapshot();
+    const board = obs!.screen;
+    if (board.view !== "board" || board.heals === undefined) throw new Error("Act 2 says nothing on Hard");
+    expect(said(store)).toEqual({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: true });
+    store.markTaught("heals-from-here");
+    expect(said(store)).toMatchObject({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: false });
+    for (const other of [card(3, true), card(2, false)]) expect(said(other)).toEqual({ lines: [], waits: false });
   });
 
   it("plays an act's pictures once in a browser: the next run goes from the close over the heal and the card to the office, until he asks for the story", () => {

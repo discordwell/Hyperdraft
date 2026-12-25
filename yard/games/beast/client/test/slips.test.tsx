@@ -35,6 +35,13 @@ describe("the slips on the cage", () => {
     expect(slipsIn(SMALLEST, [], step, "phone").bonus).toBe(true);
   });
 
+  it("have room for the 0 of those who bring nothing, beside the prices and the bonus", () => {
+    for (const [room, n, on] of [[DESK, 5, "desk"], [PHONE, 3, "phone"]] as const) {
+      const without = slipsIn(room, prices(n), step, on), beside = slipsIn(room, prices(n), step, on, true);
+      expect([beside.bonus, beside.wide <= room, beside.wide > without.wide || beside.set !== without.set], on).toEqual([true, true, true]);
+    }
+  });
+
   it("hang low, clear of the plate, and begin no further left than the cage", () => {
     const cage = { x: 100, y: 200, w: 134, h: 72 }, plate = { x: 100, y: 275, w: 134, h: 45 };
     for (const wide of [40, 90, 130]) {

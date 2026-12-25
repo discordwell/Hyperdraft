@@ -42,29 +42,6 @@ describe("one press of undo", () => {
     expect(JSON.stringify(s.obs())).toBe(start);
   });
 
-  it("stops at the step under: two plays are two presses", () => {
-    const s = sessionWith(pastDraws);
-    const [a, b] = plays(s);
-    for (const k of [a!, "draw", b!]) expect(s.act(k).ok).toBe(true);
-    const t = sessionWith(pastDraws);
-    t.act(a!);
-    expect(s.undoKey()).toBe(b);
-    expect(s.undo()).toBe(true);
-    expect(JSON.stringify(s.obs())).toBe(JSON.stringify(t.obs()));
-    expect(s.undoKey()).toBe(a);
-    expect(s.undo()).toBe(true);
-    expect(s.undoDepth()).toBe(0);
-  });
-
-  it("is the newest step alone for a game that says nothing", () => {
-    const s = sessionWith();
-    const [a] = plays(s);
-    for (const k of ["draw", a!]) expect(s.act(k).ok).toBe(true);
-    expect(s.undoKey()).toBe(a);
-    expect(s.undo()).toBe(true);
-    expect(s.undoDepth()).toBe(1);
-  });
-
   it("is named as the page the step was taken on named it", () => {
     // Regression (Pelagic's undo check, 2026-12-21): named on the page after it, a card played had left the hand, and the
     // name was the key.

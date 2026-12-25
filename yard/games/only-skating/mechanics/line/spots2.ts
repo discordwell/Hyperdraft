@@ -17,7 +17,7 @@ import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, noTrick, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -33,7 +33,11 @@ const across = ({ es, now }: SpotAt, uid: number): boolean => now.on.includes(ui
 /** The lamps over the gap: the last lights as she is over. */
 const LAMPS = 7;
 
-/** The longest run of tricks in the line, plain cards aside, each worth more than the one before it. */
+/**
+ * How many tricks running at the end of the line, plain cards aside, are each worth more than the one before; and the longest
+ * such run in it, once that is all four. Regression (2026-12-25): with 5, 8 and then 3 on the line the sign still said 2/4,
+ * and three more were wanted.
+ */
 export function rising(s: LineState): number {
   let [run, best, last] = [0, 0, 0];
   for (const c of tricksOf(s)) {
@@ -41,7 +45,7 @@ export function rising(s: LineState): number {
     last = c.points;
     best = Math.max(best, run);
   }
-  return best;
+  return best >= FLOATER ? best : run;
 }
 const FLOATER = 4;
 
@@ -227,6 +231,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
   },
   "a2-seal": {
+    beside: true,
     says: (h) => `Landing costs ${fine(h)} health until you land on a Privateer without felling him.`,
     rule: (h) => `Without a licence each landing here costs you ${fine(h)} health, unless it wins the fight. Land on a Privateer and don't fell him, and you have his, and 15 coin: that landing costs nothing, nor does any after it. For the rest of this act no Privateer charges you for riding.`,
     more: "Then you have his licence and 15 coin, and landing is free from there on. For the rest of this act no Privateer charges you for riding.",
@@ -302,12 +307,17 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
   "a2-air": {
+    beside: true,
     says: "While both stand, land four tricks, each worth more: nobody else comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
     more: "In a row, and each has to be worth more points than the one before it. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),
+    skips: (at, card) => {
+      const last = tricksOf(at.s).at(-1);
+      return noTrick(at, card) ?? (last === undefined || card.points > last.points || rising(at.s) >= FLOATER ? null : `It's worth ${card.points}, no more than your last trick's ${last.points}: the count starts again.`);
+    },
     alone: true,
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => (end.t === "land" && rising(s) >= FLOATER ? { n: rising(s), says: "Four up, and you reach him: nobody else comes." } : null),
@@ -316,6 +326,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : (0.25 * Math.min(FLOATER, rising(s))) / FLOATER),
   },
   "a2-debt": {
+    beside: true,
     says: endsOnHis,
     now: (at) => ({ says: lastLot(at) && front(at) !== null ? `Only a landing that ends on his kind of trick hits him. Else ${letter(isHard(at.es))} health.` : endsOnHis(isHard(at.es)) }),
     rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves ${HE_LEAVES} coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
@@ -373,6 +384,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => now.n / LETTERS / 2,
   },
   "a2-gravy": {
+    beside: true,
     says: (h) => `Every eighth card you play hits each of them for ${gravy(h)} and you for ${GRAVY.her}.`,
     rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
     more: "It counts on from one turn to the next. Block stops what hits you.",
@@ -394,6 +406,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     note: ({ now }) => `${numberWord(now.n)} of ${numberWord(LID)}`,
   },
   "a2-fees": {
+    beside: true,
     says: "End a turn with your two biggest kinds equal, and no Privateer hits you.",
     rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, it pays you 25 coin.",
     more: "Two or more of each, and no Privateer charges you that turn either. The first time pays 25 coin.",
@@ -418,12 +431,18 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a2-larder": {
+    beside: true,
     says: "While both stand, land tricks all of one kind: he eats and doesn't hit you.",
     rule: "While both of them stand and there are shelves up, four of them: land two tricks or more, all of one kind. Plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you, and he does nothing that turn but eat.",
     more: "Two tricks or more; plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you.",
     name: "Down it comes",
     thing: "shelves",
-    sign: (_, at) => figure(SHELVES.length - (at?.now.on.length ?? 0), [SPARES]),
+    // The tricks on the line, of the two it takes; it stays short, in red, while they are not all of one kind.
+    sign: (_, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length, mixed = n > 1 && oneKind(at!.s) === null;
+      return figure(`${mixed ? 1 : Math.min(n, 2)}/2`, [SPARES], { bad: mixed });
+    },
+    skips: noTrick,
     pays: [{ pays: "coin", n: 20 }],
     again: true,
     does: ({ s, now }, end) => {
@@ -448,6 +467,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => figure(STEPS - (at?.now.n ?? 0), [OVER]),
     pays: [{ pays: "part", part: "velvet_rope" }],
     allFight: true,
+    stills: ["crawler"],
+    stillSays: "Left up, it eats a step and doesn't bite.",
     does: (at, end) => {
       const him = kindOf(at.es, "crater_attendant")[0];
       const eat = upAfter(at, end).length;
@@ -470,6 +491,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => (now.n / STEPS) * 0.6,
   },
   "a2-trench": {
+    beside: true,
     says: "Ride on two turns in a row and you get away: the fight is won.",
     rule: "Ride on two turns running with a line up, and the fight is over before they act. Nobody else comes.",
     more: "Have a line up both times. It ends before they act, and nobody else comes.",

@@ -32,7 +32,7 @@ const offers = (o: DelveObs | null | undefined) => {
 /** What a step took off a reward's page; null for any other step. */
 export function tookOff(step: Pick<Committed<Shape>, "before" | "action"> & Partial<Pick<Committed<Shape>, "after">>): Took | null {
   const took = takenBy(step);
-  return took === null || !nightFalls(step.before, step.after) ? took : { ...took, night: true };
+  return took === null || !intoFight(step.before, step.after) ? took : { ...took, ...(nightFalls(step.before, step.after) ? { night: true } : { on: true }) };
 }
 function takenBy(step: Pick<Committed<Shape>, "before" | "action">): Took | null {
   if (step.before.inner.screen.view !== "reward" || step.action.t !== "inner") return null;
@@ -43,11 +43,18 @@ function takenBy(step: Pick<Committed<Shape>, "before" | "action">): Took | null
   if (options === null || i < 0) return null;
   return { cards: [offerUid(i), ...(options[i]!.partner === undefined ? [] : [offerUid(options.length + i)])], relic: null };
 }
-/** Whether a step off a reward's page is the last of the first morning's, and the night of the first fight falls (first-night.ts). */
-export const nightFalls = (before: DelveObs | null | undefined, after: DelveObs | null | undefined): boolean =>
-  before?.inner.screen.view === "reward" && before.inner.screen.opening === true && after?.inner.screen.view === "encounter";
+type Seen = DelveObs | null | undefined;
+/** Whether a step off a reward's page goes straight into a fight. */
+const intoFight = (before: Seen, after: Seen): boolean => before?.inner.screen.view === "reward" && after?.inner.screen.view === "encounter";
+/** Whether it is the last of the first morning's, and the night of the first fight falls (first-night.ts). */
+export const nightFalls = (before: Seen, after: Seen): boolean => intoFight(before, after) && before?.inner.screen.view === "reward" && before.inner.screen.opening === true;
+const passed = (took: Took): boolean => took.relic === null && took.cards.length === 0;
+/** How long the page stands for what she took, or passed. */
+const stands = (took: Took): number => (passed(took) ? OUT : (took.cards.length > 1 ? TAKE.apart : 0) + TAKE.ms + TAKE.lands);
 /** How that night goes, by what she took. */
-export const nightOf = (took: Took): Night => nightIn((took.relic === null && took.cards.length === 0 ? OUT : (took.cards.length > 1 ? TAKE.apart : 0) + TAKE.ms + TAKE.lands) + NIGHT_MORE);
+export const nightOf = (took: Took): Night => nightIn(stands(took) + NIGHT_MORE);
+/** How long she takes out by a won fight's dark way (slabs.tsx), ms at Normal; null where she stays till the page turns. Regression (the way into Act 2 filmed, 2026-12-24): with a card taken she stood there while the page closed in on the way, and slid out of it backwards. */
+export const goesOutIn = (took: Took): number | null => (passed(took) || took.on === true ? stands(took) : null);
 /** Her steps in it, heard from `from` ms into it on. */
 const stepsOn = (night: Night, from: number): readonly Beat[] => nightSteps(night).map((at, i): Beat => ({ beat: "sound", sound: "walk.step", after: Math.max(0, at - from), ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
 
@@ -62,16 +69,18 @@ export function leftAll(before: DelveObs, after: DelveObs): boolean {
 /** What is passed slides away before the page goes on, one soft sound to it. In a won fight's room the slabs stand where they are, and only her steps are heard, out by the dark way (2026-12-23). */
 export const leftBeats = (before: DelveObs | null | undefined, level: MotionLevel, falls = false): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: OUT + (falls ? NIGHT_MORE : 0), press: "ends" }, ...(falls ? stepsOn(nightOf({ cards: [], relic: null }), 0) : []), ...(before?.won !== undefined ? [] : [{ beat: "sound", sound: "card.pass" } as const]), { beat: "sound", sound: "walk.step", after: 60 }, { beat: "sound", sound: "walk.step", after: 210, rate: 0.92, gain: -1.5 }]);
 
-/** The page waits while what was taken flies, and each is heard as it goes and as it lands; `falls`: and while the first night does, with her steps in it. */
-export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel, falls = false): readonly Beat[] {
+/** Her steps out by the dark way under what she took on its way. */
+const OUT_STEPS: readonly Beat[] = [60, 200, 340].map((after, i) => ({ beat: "sound", sound: "walk.step", after, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
+/** The page waits while what was taken flies, and each is heard as it goes and as it lands; and while the first night falls, with her steps in it. */
+export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: Seen, now: Seen, level: MotionLevel): readonly Beat[] {
   const lands = e.e === "relic" ? "keepsake.take" : "card.gain";
   if (level === "off" || before?.inner.screen.view !== "reward") return [{ beat: "sound", sound: lands }];
   const pair = e.e === "cardGained" ? offers(before)?.find((x) => x.partner !== undefined && (x.card === e.def || x.partner.card === e.def)) : undefined;
   if (e.e === "cardGained" && pair?.card === e.def) return [{ beat: "hold", ms: TAKE.apart }, { beat: "sound", sound: "card.take" }];
-  const after = pair === undefined ? 0 : TAKE.apart;
+  const after = pair === undefined ? 0 : TAKE.apart, falls = nightFalls(before, now);
   return [
     { beat: "hold", ms: TAKE.ms + TAKE.lands + (falls ? NIGHT_MORE : 0), press: "ends" },
-    ...(falls ? stepsOn(nightIn(after + TAKE.ms + TAKE.lands + NIGHT_MORE), after) : []),
+    ...(falls ? stepsOn(nightIn(after + TAKE.ms + TAKE.lands + NIGHT_MORE), after) : intoFight(before, now) ? OUT_STEPS : []),
     { beat: "sound", sound: "card.take", ...(pair === undefined ? {} : { rate: 1.12 }) },
     // What stood beside it comes down.
     ...(before.inner.screen.opening !== true && before.inner.screen.choice !== null && before.inner.screen.choice.options.length > 1 ? [{ beat: "sound", sound: "course.broke", after: 60, gain: -5, rate: 1.15 } as const] : []),

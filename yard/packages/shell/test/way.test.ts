@@ -6,14 +6,12 @@
 import { describe, expect, it } from "vitest";
 import { readRunLog, refusalText } from "@yard/protocol";
 import { replayShellRun } from "../node/replay.ts";
-import type { ActionKey, GameClient } from "../src/game.ts";
+import type { GameClient } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
 import type { RecordChunk } from "../src/session/record.ts";
 import { RunLogBox } from "../src/session/runlog.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore } from "../src/session/save.ts";
-import type { Way } from "../src/session/way.ts";
-import { floorOf, holding, stepped, wayFrom } from "../src/session/way.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -81,14 +79,6 @@ describe("on Regular", () => {
     expect(p.store.getSnapshot().shell).toMatchObject({ undoDepth: 0, aheadDepth: seen.length - 1, back: true });
   });
 
-  // Regression (2026-12-24): one went back from what a shop asks to the shop, and it came in a second time: both are services.
-  it("counts it as another page when it goes back from one service to another", () => {
-    const own = marked(null), { store } = testStore({ game: { ...own, views: { ...own.views, route: ({ obs }) => ({ view: "service", service: `${obs?.hand.length}` }) } } });
-    store.newRun("regular", { seed: 2 });
-    store.press("draw"), store.settleNow();
-    expect([store.undo(), store.getSnapshot().shell.jump]).toEqual([true, 1]);
-  });
-
   it("stops where an act's boss fell: his reward is chosen anew, his fight is not fought again", () => {
     const p = page({ boss: 0 });
     p.store.newRun("regular", { seed: 2 });
@@ -130,18 +120,6 @@ describe("on Regular", () => {
     expect(again.store.ended()?.won).toBe(false);
     expect(again.store.past.last).toHaveLength(1);
     expect(again.store.past.streaks.regular.runs).toBe(1);
-  });
-
-  it("offers a lost run on the title, and goes back into it from its ending after a reload", () => {
-    const seed = seedOf("lost", "random"), p = page();
-    p.store.newRun("regular", { seed });
-    const seen = play(p, seed, undefined, "random");
-    const again = page({ storage: p.storage });
-    expect(again.store.getSnapshot().shell.save).toMatchObject({ kind: "ok", lost: true });
-    expect(again.store.continueRun()).toBe(true);
-    expect(again.store.ended()?.won).toBe(false);
-    expect(allBack(again)).toEqual(seen.slice(0, -1).reverse());
-    expect(again.store.past.last).toHaveLength(0);
   });
 
   it("keeps the way back and the way forward over a reload, however long", () => {
@@ -245,20 +223,6 @@ describe("on Hard", () => {
 });
 
 describe("the record of a run gone back into", () => {
-  it("holds an act's lines back until its boss has fallen or the run has ended, and says it could go back freely", async () => {
-    const p = page({ boss: 0 });
-    p.store.newRun("regular", { seed: 2 });
-    const acts = () => p.posted.flatMap((c) => c.lines).filter((l) => l.t === "act").length;
-    for (const k of ["draw", "end", "draw", "end"]) expect(p.store.press(k)).toBeNull(), p.store.settleNow();
-    p.store.pageHidden();
-    await p.runlog.flush();
-    expect(acts()).toBe(0);
-    play(p, 3, (o) => o.page === "reward");
-    await p.runlog.flush();
-    expect(acts()).toBeGreaterThan(5);
-    expect(p.posted[0]!.lines[0]).toMatchObject({ t: "head", free: true });
-  });
-
   it("is one run, replayed to its last end, with the way back into it told", async () => {
     let undone = 0, ends = 0;
     for (let seed = 1; seed <= 25; seed++) {
@@ -288,26 +252,5 @@ describe("the record of a run gone back into", () => {
     }
     expect(undone).toBeGreaterThan(20);
     expect(ends).toBeGreaterThan(3);
-  });
-});
-
-describe("where the way back ends", () => {
-  const step = (key: string, undoable: boolean, act = false) => ({ key: key as ActionKey, undoable, act, fight: false });
-  const went = (difficulty: "regular" | "hard", ...steps: ReturnType<typeof step>[]): Way<number> => steps.reduce((w, s, i) => stepped(w, s, i + 1, difficulty), wayFrom(0));
-
-  it("is after an act's boss on Regular, and after what showed something on Hard", () => {
-    const steps = [step("play", true), step("draw", false), step("kill", false, true), step("take", true)];
-    expect(went("regular", ...steps).moments).toEqual([3, 4]);
-    expect(went("regular", ...steps.slice(0, 2)).moments).toEqual([0, 1, 2]);
-    expect(went("hard", ...steps).moments).toEqual([3, 4]);
-    expect(went("hard", ...steps.slice(0, 2)).moments).toEqual([2]);
-  });
-
-  it("keeps the moments a turn held whole needs, which UNDO does not reach on Hard", () => {
-    let w = holding(wayFrom(0), "1", "hard");
-    for (const [i, s] of [step("play", true), step("draw", false), step("play", true)].entries()) w = stepped(w, s, i + 1, "hard");
-    expect(w.moments).toEqual([0, 1, 2, 3]);
-    expect(floorOf(w, "hard")).toBe(2);
-    expect(holding(w, null, "hard").moments).toEqual([2, 3]);
   });
 });

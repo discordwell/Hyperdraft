@@ -135,7 +135,7 @@ export function runsOf(m: Manifest): ReadonlySet<string> {
  * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
  * work changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
  */
-export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
+function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
   const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
   const own = `yard/games/${o.game}/`;
   const changed = new Set(o.changed);
