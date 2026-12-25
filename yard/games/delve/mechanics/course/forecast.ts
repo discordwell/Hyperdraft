@@ -11,9 +11,9 @@
 // worked edge fired again (Draw the Edge, Two-Headed Hammer) showed one hit and dealt two, and Rise, Undermined, a lit foe
 // and the Stonemason's Gloves were in the fight and not on the card.
 
-import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
-import { courseOf, dataFn, rowView, workRules } from "./data.ts";
+import { cardData, courseOf, dataFn, rowView, workRules } from "./data.ts";
 import { atPoint, startReads, withHeld } from "./keepsakes.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { gapsOf } from "./ops/marks.ts";
@@ -291,6 +291,47 @@ export function preview(game: Game, state: GameState, payload: string): Preview 
   const after = cloneState(state);
   return watched(encSim({ game, state: after, log: createLog(false) }), payload, true);
 }
+
+/** After a card's id: the same card, that does nothing as it activates. */
+const BLANK = "~blank";
+const blanked = new WeakMap<Game, Game>();
+/** The game with such a card beside each that is not built. */
+function withBlanks(game: Game): Game {
+  let g = blanked.get(game);
+  if (g === undefined) {
+    const blanks = Object.entries(game.content.cards).flatMap(([id, def]) => {
+      const data = def.type === "junk" ? null : cardData(game, id);
+      if (data === null || data.kind === "stands" || data.kind === "spike" || data.wall !== undefined) return [];
+      const { digs: _digs, onFace: _onFace, deep: _deep, ...rest } = data;
+      return [[`${id}${BLANK}`, { ...def, mech: { ...def.mech, [COURSE]: { ...rest, ops: [] } } }]];
+    });
+    blanked.set(game, (g = { ...game, content: { ...game.content, cards: { ...game.content.cards, ...(Object.fromEntries(blanks) as Game["content"]["cards"]) } } }));
+  }
+  return g;
+}
+
+/**
+ * The laid cards that do nothing in the Work of `payload` (2026-12-25): with a card in its place that does nothing as it activates, the
+ * Work says the same and leaves the fight the same. Of two that do the same for the row, the left one is told and the other does it.
+ * One that hits, digs, gives Guard or levels is not asked about, nor is one that is built: that it stands is what it does.
+ */
+export function idleIn(game: Game, state: GameState, payload: string, p: Preview): readonly number[] {
+  const acts = new Set([...[p.dealt, p.stopped, p.dug, p.guards, p.blockGave].flatMap((all) => all.map((x) => x.card)), ...[p.lifts, p.pairs].flatMap((all) => all.map((x) => x.by))]);
+  const asked = (rowOf(payload) ?? []).flatMap(({ uid }) => (acts.has(uid) || !p.fires.some((f) => f.uid === uid && f.guards !== true) ? [] : [uid as CardUid]));
+  if (asked.length === 0) return [];
+  const blanks = withBlanks(game), said = (x: Preview): string => JSON.stringify([allOf(x.events).filter((e) => e.e !== "mech" || !IDLE_SAID.has(e.ev)), x.after], (key, v: unknown) => (key === "told" ? undefined : v)).replaceAll(BLANK, "");
+  const whole = said(p), out: CardUid[] = [];
+  for (const uid of asked) {
+    const deck = { ...state.run.deck };
+    for (const x of [...out, uid]) deck[x] = { ...deck[x]!, card: `${deck[x]!.card}${BLANK}` as CardId };
+    const without = blanks.content.cards[deck[uid]!.card] === undefined ? null : preview(blanks, { ...state, run: { ...state.run, deck } }, payload);
+    if (without !== null && said(without) === whole) out.push(uid);
+  }
+  return out;
+}
+/** What the course says of a card that finds nothing, which a blank one does not. */
+const IDLE_SAID: ReadonlySet<string> = new Set(["nothing", "alone", "short"]);
+const allOf = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? allOf(x.children) : [x]));
 
 /**
  * The course's `endTurn.forecast` (core `EndTurnPayloads.forecast`; LN38, harness HG-B item 1): what the row `payload`

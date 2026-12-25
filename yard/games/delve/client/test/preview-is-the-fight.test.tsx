@@ -23,7 +23,8 @@ import { coverWords, laidWords, rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import { darkActing } from "../fight.tsx";
 import { dealsInCards, foundNow } from "../found.tsx";
-import type { DelveObs, DelveState, Laid } from "../shape.tsx";
+import { heldPlaces } from "../held-places.tsx";
+import type { DelveObs, DelveState, Laid, Model } from "../shape.tsx";
 import { HERO, KEY, VALUE, cracksTake, foeFigure } from "../shape.tsx";
 import { waitingOf } from "../table.tsx";
 import { turnOf, waits } from "../turn.tsx";
@@ -129,28 +130,37 @@ describe("each laid card's face", () => {
     expect(OWN_STATUSES.filter((d) => ["hitBonus", "takesMore", "dealsLess"].includes(d.behaviour ?? "") && !statuses.has(d.id)).map((d) => d.id), "statuses no hit was made with").toEqual([]);
   });
 
-  // 2026-12-22 to 12-24: Ambush said 15 with nobody there it hits, and Throw Ore lay there as if the pack could pay.
+  // 2026-12-22 to 12-25: Ambush said 15 with nobody there it hits, Throw Ore lay there as if the pack could pay, and Build Higher as
+  // if a wall stood, or Staircase with nothing to its right it raises. The third room is a King's Miner's, whose pick comes down on the row.
   it("says so where the card finds nothing to do: laid alone it is marked, or its number is 0, in the hand too", () => {
     const silent: string[] = [];
-    let idle = 0;
+    let idle = 0, wants = 0;
     /** All a turn leaves but the piles, for what one card did in it. */
     const left = (s: GameState): string => (s.screen.screen !== "encounter" ? s.screen.screen : JSON.stringify([s.run.hp, s.run.mech, { ...s.screen.enc, piles: null, fired: null, log: null }]));
-    // What is only for walls says so in its words, "every wall", and is not marked.
-    const forWalls = (k: KindKey): boolean => dataOf(k).ops.every((op) => ["mendWalls", "stagger", "lampWalls", "status"].includes(op.op) || ("count" in op && op.count === "wall"));
-    for (const room of [1, 9]) for (const k of POOL.filter((x) => dataOf(x).wall !== undefined || !forWalls(x))) {
+    for (const room of [1, 9, 15]) for (const k of POOL) {
       const s = fight(fightId(room), [k, "brace", "brace", "brace", "brace"].map((x) => ({ k: x as KindKey, tier: 1 })), [], 3);
       if (s.screen.screen !== "encounter") continue;
       const uid = s.screen.enc.piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId(k))?.uid as unknown as number | undefined, seen = observe(game, s);
       const payload = uid === undefined ? undefined : [0, 1, 2].map((at) => payloadOf([{ uid, at }])).find((p) => legalActions(game, s).some((l) => l.action.t === "endTurn" && l.action.payload === p));
       if (uid === undefined || payload === undefined) continue;
       const x = told(`${k} in room ${room}`, s, seen, payload), none = told("nothing laid", s, seen, "");
-      if (left(x.end) !== left(none.end)) continue;
+      const why = x.turn.idle.find((i) => i.uid === uid)?.why;
+      if (left(x.end) !== left(none.end)) {
+        if (why === "still") silent.push(`${x.where}: it changes something`);
+        continue;
+      }
       idle++;
-      const { face } = rowFace(x.o, uid)!, says = x.turn.idle.some((i) => i.uid === uid) || stoppedOn(x.o, uid) !== null || /^(?:Hit|Guard) 0/.test(face.first ?? "");
+      // Held, it says so on every block where what it is for is nowhere.
+      if (why === "wants") {
+        const o = engine.observe({ inner: s, row: [] }), held = heldPlaces({ obs: o, shown: o, view: { ...engine.present({ inner: s, row: [] }), fired: 0 } } as unknown as Model, uid);
+        wants += held.idle.size;
+        if (o.turn!.spots[uid]!.some((p, at) => "key" in p && !held.idle.has(at))) silent.push(`${x.where}: held`);
+      }
+      const { face } = rowFace(x.o, uid)!, says = why !== undefined || stoppedOn(x.o, uid) !== null || /^(?:Hit|Guard) 0/.test(face.first ?? "");
       if (!says) silent.push(x.where);
     }
     expect(silent).toEqual([]);
-    expect(idle).toBeGreaterThan(5);
+    expect([idle > 60, wants > 20]).toEqual([true, true]);
   });
 
   // Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the row."

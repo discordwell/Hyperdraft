@@ -9,7 +9,7 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
+import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
@@ -388,7 +388,7 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
   const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
-  const walled = p !== null && p.after.screen.screen === "encounter" && courseOf(encSim({ game, state: p.after, log: createLog(false) })).built.some((b) => b.at >= 0 && b.health > 0 && cardData(game, b.card)?.wall !== undefined);
+  const walled = p !== null && walledIn(game, p);
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
@@ -405,6 +405,23 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   }
   return out;
 }
+
+/**
+ * Each laid card that the marks before this say nothing of (`told`), and the Work as laid is the same without what it does (2026-12-25,
+ * course/forecast.ts `idleIn`): Staircase with nothing to its right it can raise. `wants`: all it is for is walls, and none stands (Build Higher).
+ */
+function stillOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[], told: readonly Idle[]): Idle[] {
+  if (p === null) return [];
+  const still = new Set(idleIn(game, inner, payloadOf(row), p));
+  return row.filter((l) => still.has(l.uid) && !told.some((x) => x.uid === l.uid)).map(({ uid, at }) => {
+    const data = cardData(game, inner.run.deck[uid as keyof GameState["run"]["deck"]]!.card)!;
+    return { at, uid, why: !walledIn(game, p) && data.ops.some(ofWalls) ? "wants" : "still" };
+  });
+}
+const OF_WALLS: ReadonlySet<CourseOp["op"]> = new Set(["mendWalls", "robWalls", "stagger", "packWalls", "lampWalls"]);
+const ofWalls = (op: CourseOp): boolean => OF_WALLS.has(op.op) || ("count" in op && op.count === "wall");
+/** Whether a wall stands on the course once the Work is done. */
+const walledIn = (game: Game, p: Preview): boolean => p.after.screen.screen === "encounter" && courseOf(encSim({ game, state: p.after, log: createLog(false) })).built.some((b) => b.at >= 0 && b.health > 0 && cardData(game, b.card)?.wall !== undefined);
 
 /**
  * A card or thing that finds nothing in the Work as laid by where it lies (2026-12-24): Every Weak Spot before the front foe has
@@ -706,6 +723,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
   const fires = said?.fires ?? [];
   const onThing = onThingOf(game, inner);
   const widths = widthsOf(game, inner, hand, row, onThing);
+  const told = [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row.filter((l) => onThing[l.uid]?.[l.at]?.given !== true)), ...emptyOf(game, inner, said)];
   const after = outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload);
   return {
     course,
@@ -716,7 +734,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     onThing,
     laidOn: laidOnOf(game, inner, said, row, onThing),
     fires,
-    idle: [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row.filter((l) => onThing[l.uid]?.[l.at]?.given !== true)), ...emptyOf(game, inner, said)],
+    idle: [...told, ...stillOf(game, inner, said, row, told)],
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),

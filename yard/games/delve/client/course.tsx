@@ -819,6 +819,7 @@ const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F4): Burst the Vein laid with no ore dug.
   empty: { title: "Changes nothing", line: "There is nothing for it to count, so it does nothing." },
   wants: { title: "Changes nothing", line: "What it is for is not there, so it does nothing." },
+  still: { title: "Changes nothing", line: "There is nothing here for it to change, so it does nothing." },
   // One Last Job on what holds while it stands (2026-12-24, the words as they were asked for).
   falls: { title: "Changes nothing", line: "Going again changes nothing. It only falls." },
   short: { title: "Changes nothing", line: "Your pack holds too little ore for it to spend, so it does nothing. Ore dug this fight reaches your pack once you win." },
@@ -837,6 +838,11 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   fireHand: "No light is lit, or no card that hits is left in your hand, so nothing activates from it.",
   edgesFromHand: "No tool lies just right of it, or no tool is left in your hand, so nothing activates from it.",
   packWalls: "You have no wall.",
+  mendWalls: "You have no wall.",
+  robWalls: "You have no wall.",
+  stagger: "You have no wall.",
+  lampWalls: "You have no wall.",
+  wall: "You have no wall.",
   putBack: "You have dug no ore yet.",
   bone: "Nothing sleeps here.",
   drop: "No foe stands in front.",
@@ -845,6 +851,15 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   hitLost: "The front foe has lost no health this turn when it activates, so it hits for nothing.",
   guardHits: "No card to its right gives Guard, so nothing hits.",
   blockTimes: "It lies on block 4 itself, so nothing there activates more often.",
+};
+
+/** The same of a card without which the Work is the same (`still`, 2026-12-25), where its op says what it did not find. */
+const STILL_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
+  mendWalls: "No wall stands when it activates, so it does nothing.",
+  stagger: "No wall stands when it activates, so it does nothing.",
+  wall: "No wall stands when it activates, so it does nothing.",
+  lampWalls: "No wall is beside it, so it does nothing.",
+  cairnfall: "No Cairn stands when it activates, so it does nothing.",
 };
 
 /**
@@ -858,6 +873,7 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
     const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
     return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].idle) };
   }
+  if (idle.why === "still") return { title: IDLE_WORDS.still.title, line: data?.ops.map((x) => ("count" in x ? STILL_LINES[x.count] : STILL_LINES[x.op])).find((x) => x !== undefined) ?? IDLE_WORDS.still.line };
   if (idle.why === "short") {
     const costs = spends(data);
     return costs === null ? IDLE_WORDS.short : { title: IDLE_WORDS.short.title, line: `It spends ${costs} ore and your pack holds ${idle.held}, so it does nothing. Ore dug this fight reaches your pack once you win.` };
