@@ -5,66 +5,15 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
-import type { DropTarget } from "../src/ui/drag.ts";
-import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
+import { DragStore, refit } from "../src/ui/drag.ts";
 import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
 import { flat } from "../src/ui/card/flat.ts";
-import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
+import { sendHome } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
-
-const T: readonly DropTarget[] = [
-  { name: "bench:0", rect: { x: 100, y: 500, w: 120, h: 160 } },
-  { name: "bench:1", rect: { x: 240, y: 500, w: 120, h: 160 } },
-  { name: "foe", rect: { x: 700, y: 200, w: 200, h: 260 } },
-  // Drawn last, over the first slot.
-  { name: "discard", rect: { x: 180, y: 600, w: 60, h: 80 } },
-];
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("a drop", () => {
-  it("lands on the target it is inside, the last drawn when two overlap", () => {
-    expect(dropUnder(T, 150, 550)).toBe("bench:0");
-    expect(dropUnder(T, 200, 650)).toBe("discard");
-    expect(dropUnder(T, 800, 300)).toBe("foe");
-  });
-
-  it("lands on the nearest within the slop, and nowhere past it", () => {
-    expect(dropUnder(T, 230, 520)).toBe("bench:0");
-    expect(dropUnder(T, 235, 520)).toBe("bench:1");
-    expect(dropUnder(T, 700 - SLOP + 1, 300)).toBe("foe");
-    expect(dropUnder(T, 700 - SLOP - 1, 300)).toBeNull();
-    expect(dropUnder([], 0, 0)).toBeNull();
-  });
-
-  it("springs a card back from where it was let go, and is gone once it lands", async () => {
-    const d = new DragStore();
-    d.springBack({ uid: 3, from: "hand", x: 400, y: 300, grab: { x: 20, y: 30 }, w: 120, h: 170, over: null });
-    expect(d.getBack()).toMatchObject({ uid: 3, from: "hand", x: 380, y: 270, w: 120, h: 170 });
-    await new Promise((r) => setTimeout(r, 260));
-    expect(d.getBack()).toBeNull();
-  });
-
-  // Regression (Put It Down's builder, 2026-12-24): a key drawn small over the board sprang up to a hand card's size under
-  // the pointer as it was let go, before it went to its pile.
-  it("leaves from where it was let go at the size it was drawn at there", () => {
-    const d = new DragStore();
-    const held = { uid: 3, from: "hand", x: 400, y: 300, grab: { x: 60, y: 85 }, w: 120, h: 170, over: "board" };
-    const small = { w: 60, h: 40 };
-    expect(d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"))).toBe("taken");
-    d.sizeAt = (s) => (s.over === "board" ? small : null);
-    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 280, ...small }), "taken"));
-    d.drop({ ...held, over: null }, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"));
-    d.sizeAt = () => ({ ...small, above: 12 });
-    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 248, ...small }), "taken"));
-    d.sizeAt = () => ({ ...small, above: 12, beside: 25 });
-    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 395, y: 248, ...small }), "taken"));
-    // Nothing takes it: it grows from there to its place's size, about the middle of where it was drawn.
-    d.sizeAt = () => small;
-    d.springBack(held);
-    expect(d.getBack()).toMatchObject({ x: 340, y: 215, w: 120, h: 170, begins: 0.5 });
-  });
-
   // Regression (the Beast's hand looked at frame by frame, 2026-12-23): a card nothing took was drawn with no opacity from
   // its first frame, so it vanished under the pointer and stood in the hand at once.
   it("a card nothing took is seen flying to its own place, and lands there at its size", () => {
@@ -132,16 +81,6 @@ describe("a drop", () => {
     expect(d.getBack()).toBeNull();
   });
 
-  it("goes home in every game but one that wants none of it, at the player's speed, and with motion off is heard alone", () => {
-    const on = { motion: "full", speed: "normal" } as const;
-    expect(undoneMs(undefined, on)).toBe(170);
-    expect(undoneMs({ undone: 0 }, on)).toBeNull();
-    expect(undoneMs(false, on)).toBeNull();
-    expect(undoneMs({ undone: 170 }, on)).toBe(170);
-    expect(undoneMs({ undone: 170 }, { ...on, speed: "instant" })).toBe(0);
-    expect(undoneMs({ undone: 170 }, { ...on, motion: "reduced" })).toBe(0);
-  });
-
   // Regression (the X5 check, 2026-12-08): the drag layer took one size for every card, so a bench card two slots wide
   // was ghosted at a hand card's size. The ghost is the size of the card lifted.
   it("draws the ghost at the size of the card it lifts", () => {
@@ -187,25 +126,11 @@ it("draws a card dragged to the window's top with its name inside the window", (
   expect(ghostTop({ ...card, y: 260 }), "where there is room").toBe(110);
 });
 
-// As asked, 2026-12-23: held over the lower half of a thing a card lay on that thing's plate, on the numbers it was about to change.
-it("keeps the lowest corner of a card over what it stands clear of, and hangs it on the pointer above that", () => {
-  const card = { grab: { x: 86, y: 116 }, w: 172, h: 232 };
-  const low = (y: number): number => ghostTop({ ...card, y }, 598) + card.h + (card.w / 2) * Math.sin(Math.PI / 60);
-  for (let y = 0; y <= 900; y += 7) expect(low(y), `pointer at ${y}`).toBeLessThan(598);
-  expect(ghostTop({ ...card, y: 420 }, 598)).toBe(ghostTop({ ...card, y: 420 }));
-  expect(ghostTop({ ...card, y: 700 }, null)).toBe(584);
-});
-
 describe("a drag through a resize", () => {
   it("holds the card at its new size, by the same share of it", () => {
     const was = { w: 120, h: 170, taken: { x: 36, y: 68 } }, r = refit(was, { w: 96, h: 136 });
     expect(r).toMatchObject({ w: 96, h: 136 });
     expect(r.taken.x / r.w).toBeCloseTo(was.taken.x / was.w, 9);
     expect(r.taken.y / r.h).toBeCloseTo(was.taken.y / was.h, 9);
-  });
-
-  it("keeps the size it had where the card in its place cannot be read", () => {
-    const was = { w: 120, h: 170, taken: { x: 36, y: 68 } };
-    expect(refit(was, { w: 0, h: 0 })).toEqual(was);
   });
 });

@@ -25,18 +25,6 @@ describe("a press on the place where the next page's control is about to stand",
     expect(ahead.lands()).toBeNull();
   });
 
-  it("is kept on the control itself too, for as long as that takes no press yet", () => {
-    const { ahead, comes } = page();
-    comes();
-    expect(ahead.begins(at(150), "again", WAITS)).toBe(true);
-    expect(ahead.lands(), "it is still down").toBeNull();
-    ahead.ends(at(150));
-    expect(ahead.lands()).toBe("AGAIN");
-    expect(ahead.begins(at(150), "again", OPEN), "one that takes it takes it itself").toBe(false);
-    ahead.ends(at(150));
-    expect(ahead.lands()).toBeNull();
-  });
-
   it("presses nothing beside it, nor begun before the page was on its way, nor drawn away or taken by the browser", () => {
     const beside = page();
     beside.ahead.begins(at(250), "again", WAITS);

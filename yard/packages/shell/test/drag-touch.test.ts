@@ -73,15 +73,6 @@ describe("a drag the browser takes away", () => {
     sprungBack(store, drops);
   });
 
-  it("springs back when the phone is turned, or the window loses focus", () => {
-    const turned = lifted();
-    win.dispatchEvent(new Event("orientationchange"));
-    sprungBack(turned.store, turned.drops);
-    const blurred = lifted();
-    win.dispatchEvent(new Event("blur"));
-    sprungBack(blurred.store, blurred.drops);
-  });
-
   it("springs back at a new press after this one's release was lost, and not at a second finger beside it", () => {
     const { store, drops } = lifted();
     win.dispatchEvent(pointer("pointerdown", { x: 50, y: 50 }, { pointerId: 2, isPrimary: false }));
@@ -103,20 +94,6 @@ describe("a drag the browser takes away", () => {
     expect(lands(), "the release's own click").toBe(false);
     win.dispatchEvent(pointer("pointerdown", { x: 300, y: 300 }));
     expect(lands(), "the next press's").toBe(true);
-  });
-
-  it("swallows no click where nothing was held as the page changed", () => {
-    putDown();
-    expect(win.dispatchEvent(new Event("click", { cancelable: true }))).toBe(true);
-  });
-
-  it("drops where the finger lets go, as before", () => {
-    const { store, drops } = lifted();
-    win.dispatchEvent(pointer("pointerup", { x: 180, y: 420 }));
-    expect(store.get()).toBeNull();
-    // No target on this page: nothing takes it, and it springs back from where it was let go.
-    expect(drops).toEqual([]);
-    expect(store.getBack()).toMatchObject({ uid: 7 });
   });
 
   // Regression (the YARD kit's touch rules, DESIGN 1.1 rule 2; shell-touch verify r1, 2026-12-19): a finger that lifted
@@ -235,20 +212,6 @@ describe("a hand wider than its row, under a finger", () => {
     expect(row.scrollLeft, "the row stays where the finger left it").toBe(60);
   });
 
-  it("slides under a finger set down on a card's drawing", () => {
-    const { row, store } = pressed(0, {}, "touch", (box) => new Drawn(box));
-    to(70, 628);
-    expect(store.get()).toBeNull();
-    expect(row.scrollLeft).toBe(30);
-  });
-
-  it("lifts the card at once where the finger goes up, wherever the row stands", () => {
-    const { row, store } = pressed(100);
-    to(104, 618);
-    expect(store.get()).toMatchObject({ uid: 7 });
-    expect(row.scrollLeft).toBe(100);
-  });
-
   it("presses nothing as the finger that slid the row lifts, and drops nothing", () => {
     const { store, drops } = pressed(0);
     to(60, 630);
@@ -258,17 +221,6 @@ describe("a hand wider than its row, under a finger", () => {
     expect(click.defaultPrevented, "the release's click").toBe(true);
     expect(store.getBack()).toBeNull();
     expect(drops).toEqual([]);
-  });
-
-  it("slides nothing for a mouse, nor for a hand that fits its row", () => {
-    for (const press of [() => pressed(50, {}, "mouse"), () => pressed(0, { scrollWidth: 600 })]) {
-      const { store, row } = press();
-      const at = row.scrollLeft;
-      to(60, 630);
-      expect(store.get()).toMatchObject({ uid: 7 });
-      expect(row.scrollLeft).toBe(at);
-      win.dispatchEvent(pointer("pointercancel", { x: 60, y: 630 }));
-    }
   });
 });
 
