@@ -313,6 +313,9 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       // What her Block sets off (Gravel Rash) is no pot's.
       const hits = own.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "enemy" && y.e.attack ? [y.e.amount] : []));
       if (Number(m[1]) > 0 && hits.length > 0 && !hits.some((n, i) => n === Number(m![1]) || sum(hits.slice(0, i + 1)) === Number(m![1])) && !was.enemies.some((f) => f.hp + f.block < Number(m![1]))) out("land/pots", `"${x}", and it was ${hits}`);
+    } else if ("notches" in p && x === p.notches?.says) {
+      const of = p.notches.of;
+      if (!won && !dead && !gained(g, s, d.to).some((y) => y.uid === of && x.includes(` ${y.n} more points`)) && encOf(d.to)?.turn === 1) out("land/notches", `"${x}", and ${JSON.stringify(gained(g, s, d.to))}`);
     } else if (x === p.fixes?.says) {
       // The golden hand (High Five): one not Fixed yet is offered as the fight is won (a place's Fix is for one of several), any other has its points at once.
       const given = (y: GameState): readonly number[] => encOf(y)?.bonusRewards.flatMap((b) => (b.grant === "deck" && b.does === "upgrade" && b.of?.length === 1 ? b.of : [])) ?? [];

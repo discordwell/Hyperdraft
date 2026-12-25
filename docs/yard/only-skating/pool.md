@@ -313,7 +313,7 @@ A part that only does something beside something else you have is not offered to
 | **Hit List** | rare | What a foe hits you for, it owes you. Your next landing on it deals that much more. | dealt anywhere | Let the big one swing first, and land on him. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
-| **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
+| **Notched Deck** | rare | On turn 1, the last trick of a landing that fells a foe has 12 more points, for good. | the Huntsman's own | One trick grows all run long, for whoever fells one of them at once. |  |
 
 ### Landing 5
 
@@ -521,7 +521,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Kicker** multiplies again each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
-- **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
+- **Notched Deck** adds its points once a landing on turn 1, and none after it, so nobody waits for the trick they want to end on (`staying.md`). They go to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
 - **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It goes by how many times the landing could have won the whole fight, every foe from the health it came with: by what it had to spare, a run that lands in the thousands was paid thousands, and the shop had no question left to ask her.
 - **Unbending Plate** puts its 10 Block up before the first turn, and nothing is taken off her Block between turns.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.

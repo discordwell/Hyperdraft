@@ -14,7 +14,7 @@ import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fi
 import { plantHand } from "./helpers/fixture.ts";
 
 type Row = { readonly part?: PartKey; readonly card?: CardKey; readonly fixed?: true; readonly deal?: string };
-const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }];
+const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }];
 
 const DECK: readonly CardKey[] = ["ollie", "fifty_fifty", "five_forty", "five_forty", "kickflip", "triple_flip", "brace"];
 /** The line that wins: a 720. */

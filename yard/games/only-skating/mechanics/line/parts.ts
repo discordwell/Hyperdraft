@@ -534,10 +534,10 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["bar", "land"],
   },
   notched_deck: {
-    says: (p) => `The last trick of a landing that fells a foe has ${p.notch} more point${p.notch === 1 ? "" : "s"}, for good.`,
+    says: (p) => `On turn 1, the last trick of a landing that fells a foe has ${p.notch} more points, for good.`,
     did: (n) => `+${n}, for good`,
-    // A foe or two a fight, on a few cards, over the fights still to come.
-    worth: (w, p) => 3 * p.notch * w.times * w.foe,
+    // A foe in every other first turn, on a few cards, over the fights still to come.
+    worth: (w, p) => 0.75 * p.notch * w.times * w.foe,
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
