@@ -112,7 +112,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   merge: { hit: headHit, beaten: headsAgree }, merge2: { hit: headHit, beaten: headsAgree },
   timeout_small: ICICLE, timeout: ICICLE, timeout_big: ICICLE,
   spam: { traits: (es) => [{ id: "post", name: "Post", says: "A letter stays in your hand, takes the place of a card you would draw, and uses 1 of your limit to throw away. At a reset they go by themselves.", n: letters(es).length }] },
-  heisenbug: { takes: (es, foe, amount) => ((keptOf(es, foe.uid).blows ?? 0) > 0 ? 0 : amount), reach: (es, foe) => (keptOf(es, foe.uid).blows ?? 0) === 0 },
+  heisenbug: { takes: (es, foe, amount) => (keptOf(es, foe.uid).looked === true ? 0 : amount), reach: (es, foe) => keptOf(es, foe.uid).looked !== true },
   watchdog: {
     // What it was fed is his again at the reset, but not in his hand: it has been in a dog's mouth.
     reset: (es) => { for (const dog of here(es, "watchdog")) for (const card of heldBy(es, dog.uid)) toDiscard(es, card); },
@@ -178,7 +178,8 @@ export const foes: FoeRules<Fight> = {
   acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
   again: (es, s, uid) => s.later?.[uid]?.turn === es.enc.turn && keptOf(es, uid).moved === 1,
   takes: (es, _, uid, amount, source) => { const w = wayOf(es, uid); return w?.[0].takes?.(es, w[1], amount, source) ?? amount; },
-  bleeds: (es, _, uid, n) => (wayOf(es, uid)?.[0].mends === true ? 0 : n),
+  bleeds: (es, _, uid, n) => { const w = wayOf(es, uid); return w?.[0].bleeds?.(es, w[1], n) ?? n; },
+  emptied: (es, _, uid) => { const w = wayOf(es, uid); w?.[0].emptied?.(es, w[1]); return w?.[0].emptied !== undefined; },
   reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "cookie" || (here(es, "cookie").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
   traitsOver: (es, _, uid) => { const e = enemyByUid(es, uid); return e !== null && own(es, e).hangs !== undefined ? ["under"] : []; },
   traits: (es, s, uid) => {
@@ -200,15 +201,13 @@ export const PUTS: Readonly<Record<string, FoePut>> = {
   legacy: { move: actionId("shut"), says: "Every drawer stays shut but the first that stood as the turn began." },
 };
 
-/** A blow of his has landed: counted for this turn, and then whatever its rule makes of it. */
+/** A blow has landed, whoever threw it, a card, a subagent or an artifact: counted for this turn, and then whatever its rule makes of it. Faults are no blow. */
 export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, lost, source }) => {
   const e = enemyByUid(es, foe);
   if (source.src === "card" && lost > 0) set(es, { ended: source.card });
   if (e === null) return;
-  if (WAYS[e.enemy]?.mends === true) healEnemy(es, foe, lost);
-  if (!yourDoing(source)) return;
   const was = keptOf(es, foe);
-  keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1 });
+  keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1, ...(yourDoing(source) ? { looked: true as const } : {}) });
   WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe), lost);
 };
 export const fell = (es: EncSim, foe: EnemyState): void => { if (!forGood(es)) WAYS[foe.enemy]?.fell?.(es, foe); };

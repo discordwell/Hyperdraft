@@ -311,6 +311,12 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (players, 25 December 2026): paid down to 0 by a card, the limit called nobody, so Do Not Disturb never gave its Block.
+  it("Do Not Disturb gives its Block as a card takes the limit to 0", () => {
+    const s = play(play(into("krampus_list", ["dnd", "refactor", "fix", "fix", "fix"]), "dnd"), "refactor");
+    expect([left(s), enc(s).player.block]).toEqual([0, 12]);
+  });
+
   it("works twice where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
     const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
     const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");

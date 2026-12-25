@@ -22,8 +22,8 @@ export type Turn = "full" | "middle" | "dry";
 export const TURNS: readonly Turn[] = ["full", "middle", "dry"];
 export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn", middle: "the middle turn", dry: "the dry turn" };
 
-/** What the rule keeps of one foe for a turn: the health and the blows you took it, the cards it was fed, the moves it has made, and whether its own rule holds its move back. */
-export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly moved?: number; readonly held?: true };
+/** What the rule keeps of one foe for a turn: the health it lost and the blows that did it, whether one of them was yours, the cards it was fed, the moves it has made, and whether its own rule holds its move back. */
+export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
 /** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */

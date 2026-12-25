@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAct, mechAimable, mechAtNobody, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechAtNobody, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechFoeStands, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Content, EnemyDef, EnemySlot, Mark, PatternSwap } from "../content.ts";
@@ -578,7 +578,7 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   }
   const gone = [...removed];
   // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
-  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0);
+  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0 && !mechFoeStands(es, e.uid));
   for (const e of dead) {
     defeatEnemy(es, e.uid, "killed");
     gone.push(e.uid);

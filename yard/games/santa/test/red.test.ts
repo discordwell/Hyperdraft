@@ -1,7 +1,7 @@
 // What shows only after a turn or two in Act 3 and in the last house, and would go wrong without a word.
 
 import { describe, expect, it } from "vitest";
-import type { Action } from "../../../packages/core/src/index.ts";
+import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { fightOf } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, into, left, play } from "./fight.ts";
@@ -47,16 +47,45 @@ describe("the last house", () => {
     expect(names(after(play(s, "holiday"), END))).toBe(names(play(s, "holiday")));
   });
 
-  // Regression (the owner, 25 December 2026): only a blow made the basket whole again. Faults and artifacts finished it off, and what went on going in could not be knocked out any more.
-  it("the basket mends whatever it loses, so a blow of 6 still knocks the top thing out", () => {
-    let s = into("krampus_basket", ["fix", "fix", "fix", "fix", "fix"], ["stapler", "emeka", "cracker"]);
-    const basket = (x: ReturnType<typeof into>) => enc(x).enemies.find((e) => e.enemy === "basket"), things = (x: ReturnType<typeof into>): number => { const last = fightOf(x)!.last!; return last.way === "basket" ? last.things.length : -1; };
-    s = structuredClone(s);
-    (basket(s)!.statuses as Record<string, number>)["bleeding"] = 12;
-    s = after(s, OPEN, ...Array.from({ length: 12 }, () => END));
-    expect(basket(s)?.hp).toBe(basket(s)?.maxHp);
-    const blow = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === basket(s)!.uid)!;
-    expect(things(after(s, blow.action))).toBe(things(s) - 1);
+  // The owner, 25 December 2026: 6 health, and when they are gone the top thing falls out. Before, artifacts and Faults wore the basket down and knocked nothing out.
+  const last = (s: GameState) => fightOf(s)!.last!;
+  const things = (s: GameState): number => { const l = last(s); return l.way === "basket" ? l.things.length : -1; };
+  const basket = (s: GameState) => enc(s).enemies.find((e) => e.enemy === "basket")!;
+  const hits = (s: GameState, card: string): GameState => after(s, observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === basket(s).uid && s.run.deck[l.action.card]!.card === card)!.action);
+  const TURNS = [END, END, END] as const;
+  /** Eleven things in it, on a full turn. */
+  const filled = (relics: readonly string[] = [], card = "fix"): GameState => after(into("krampus_basket", Array.from({ length: 10 }, () => card), relics), ...TURNS, ...TURNS, ...TURNS);
+
+  it("whatever takes the basket's 6 health knocks one thing out: a card, small hits together, an artifact, Faults", () => {
+    const s = filled(), n = things(s);
+    expect([basket(s).hp, basket(s).maxHp]).toEqual([6, 6]);
+    expect(things(hits(s, "fix"))).toBe(n - 1);
+    expect(basket(hits(s, "fix")).hp).toBe(6);
+    const worn = structuredClone(s);
+    basket(worn).hp = 1;
+    expect(things(hits(worn, "fix"))).toBe(n - 1);
+    expect(basket(after(worn, END)).hp).toBe(6);
+    const ill = structuredClone(s);
+    (basket(ill).statuses as Record<string, number>)["bleeding"] = 6;
+    expect(things(after(ill, END))).toBe(n - 1);
+    const stapled = filled(["stapler"]);
+    expect(things(after(stapled, END))).toBe(things(stapled) - 1);
+  });
+
+  it("three things a turn, then the basket is shut and nothing can be aimed at it until the next", () => {
+    const s = filled(), shut = hits(hits(hits(s, "fix"), "fix"), "fix"), aimed = (x: GameState): boolean => observe(game, x).legal.some((l) => l.action.t === "play" && l.action.target === basket(x).uid);
+    expect([things(shut), aimed(shut), aimed(after(shut, END))]).toEqual([things(s) - 3, false, true]);
+  });
+
+  it("an artifact's hit breaks a link of the chain as a card's does", () => {
+    const links = (relics: readonly string[]): number => { const l = last(after(into("krampus_chain", ["fix"], relics), ...TURNS, END)); return l.way === "chain" ? l.links : -1; };
+    expect(links(["stapler"])).toBe(links([]) - 1);
+  });
+
+  // Regression (an audit of every artifact, 25 December 2026): a part put into Rewrite It from Scratch used up what makes the next card free.
+  it("a part put into a card uses up nothing that waits for the next card", () => {
+    const s = after(into("krampus_list", ["scratch", "fix", "fix", "fix", "fix"], ["candle"]), END, END), put = play(s, "scratch", "1");
+    expect(left(play(put, "fix"))).toBe(left(put));
   });
 
   it("one a turn gives a present back", () => {

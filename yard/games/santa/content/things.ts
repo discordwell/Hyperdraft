@@ -1,10 +1,13 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
-import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
 import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
+import { inParts } from "./words.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
+/** Cards of this turn, without the parts put into one (`inParts`). */
+export const paidThisTurn = (es: EncSim): number => now(es).deeds.kinds.filter((k) => { const def = es.game.content.cards[k as never] as CardDef | undefined; return def === undefined || !("base" in def) || !inParts(def.base); }).length;
 /** Once a turn, once a reset or once a fight: whether it still can, and that it has. */
 const can = (es: EncSim, what: string): boolean => has(es.run, what.split(":")[1]!) && !now(es).done.includes(what);
 const did = (es: EncSim, what: string): void => set(es, { done: [...now(es).done, what] });
@@ -47,7 +50,7 @@ const HAIKU = ["turn:haiku:1", "turn:haiku:2"];
 const carried = (es: EncSim): string | undefined => HAIKU.find((what) => can(es, what));
 /** What pays for a card of the hand here: the suitcase, on its first turns, or Haiku, for the first two 1s of a turn. `asks`: whether the card still costs something. */
 export type Carrier = "suitcase" | "haiku";
-const packed = (es: EncSim): number => (es.enc.turn === 1 && suitcase(es) > 1 ? Math.max(0, PACKED - now(es).deeds.kinds.length) : 0);
+const packed = (es: EncSim): number => (es.enc.turn === 1 && suitcase(es) > 1 ? Math.max(0, PACKED - paidThisTurn(es)) : 0);
 export const carriedBy = (es: EncSim, face: CardFace, asks = true): Carrier | null => (packed(es) > 0 ? "suitcase" : asks && face.cost === 1 && carried(es) !== undefined ? "haiku" : null);
 /** How many each of them still pays for. */
 export const carriers = (es: EncSim): readonly { readonly by: Carrier; readonly n: number; readonly of: number }[] => [

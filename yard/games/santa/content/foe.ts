@@ -69,8 +69,10 @@ export type Way = {
   /** A blow of yours has landed on it, for so much of its health; what it keeps of this turn counts it already. */
   readonly hit?: (es: EncSim, foe: EnemyState, kept: Kept, lost: number) => void;
   readonly takes?: (es: EncSim, foe: EnemyState, amount: number, source: EffectSource | null) => number;
-  /** Whatever takes health from it, it has it back at once, and Faults take none: it never falls. */
-  readonly mends?: true;
+  /** What Faults take from it now. */
+  readonly bleeds?: (es: EncSim, foe: EnemyState, n: number) => number;
+  /** Its health is gone, whatever took it: it has it again, and this is what that was worth. It never falls. */
+  readonly emptied?: (es: EncSim, foe: EnemyState) => void;
   /** Whether your hand gets at this one, whoever's rule it is. */
   readonly reach?: (es: EncSim, foe: EnemyState) => boolean;
   readonly move?: (es: EncSim, foe: EnemyState, its: string) => string;

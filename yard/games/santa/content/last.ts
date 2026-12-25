@@ -44,7 +44,7 @@ export const windowsLit = (n: number): Sign => ({ title: `${n} ${n === 1 ? "wind
 export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more.${last.has[0] === "list" ? ` On the dry turn each name still on it hits you for ${last.hits} more.` : ""}` });
 export function inBasket(last: LastSeen): Sign {
   const left = stillOut(last);
-  return { title: `${last.things.length} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits ${last.hits} harder for each.` };
+  return { title: `${last.things.length} in the basket`, line: `Take 6 health from it and the top thing falls out, ${left === 3 ? "up to 3 a turn" : left === 0 ? "but no more this turn" : `up to ${left} more this turn`}. On the dry turn he hits ${last.hits} harder for each.` };
 }
 /** One thing in it, by the card's `name`; `next`: it is the one that falls out next. */
 export function thingIs(of: Thing, name: (card: number) => string, next: boolean): Sign {

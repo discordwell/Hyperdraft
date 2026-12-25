@@ -138,7 +138,7 @@ function ruleOf(state: GameState): Pick<Tried, "rule"> {
   const s = fightOf(state);
   if (s === null || state.screen.screen !== "encounter") return {};
   const { turn, enemies } = state.screen.enc, { squares } = s;
-  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, lamps: s.lamps, deeds: s.deeds } };
+  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && s.kept[e.uid]?.looked === true).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, lamps: s.lamps, deeds: s.deeds } };
 }
 
 function triesOf(state: GameState): Tried["tries"] {
