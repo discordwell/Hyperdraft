@@ -204,9 +204,9 @@ const SHOWS: OwnEntries["shows"] = {
 /** Who comes into a fight later does so only on Hard, and most of them only from one stop of the act on (content/foes/kit.ts `late`). */
 const when: OwnEntries["when"] = (fight, foe) => {
   const room = content.cases[fight as never] as CaseDef, late = (room.mech?.[MOULT] as unknown as RoomData | undefined)?.late, [wave] = room.hardWaves ?? [];
-  const slots = (wave?.enemies ?? []).flatMap((e, i) => (e.enemy === foe ? [i] : [])), n = slots.length;
+  const n = (wave?.enemies ?? []).filter((e) => e.enemy === foe).length;
   if (n === 0 || late === undefined || wave === undefined) return undefined;
-  return `Only on Hard${slots.some((i) => i < (late.soon ?? 0)) ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
+  return `Only on Hard${late.from === 1 ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
 };
 
 export const entries: OwnEntries = {

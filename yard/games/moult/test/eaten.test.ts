@@ -15,6 +15,8 @@ function facing(fight: string, card: string, upgraded = false, relics: readonly 
   const state = newRun(game, { seed: seed(4), difficulty: "hard", deck: Array.from({ length: 5 }, () => ({ card, upgraded })) } as never);
   Object.assign(state.run, { act: Number(fight[1]), relics: [...relics], hp: 900, maxHp: 900 });
   startEncounter({ game, state, log: createLog(false) }, { caseId: fight as never, soured: false, street: null });
+  // Whoever comes in on Hard is left out: what is asked is what the one who stands there eats.
+  Object.assign((state.screen as unknown as { enc: object }).enc, { waves: [] });
   return fed(state);
 }
 /** A cast lies behind her again, and she has energy. */

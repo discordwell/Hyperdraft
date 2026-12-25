@@ -31,7 +31,7 @@ import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { openingOf } from "../said.ts";
 import { highballLine, wideLine } from "../words.tsx";
-import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
+import { enemyPlate, firstOf, heroPlate, layoutOfModel } from "../table.tsx";
 import { elements as treeOf } from "./elements.ts";
 import { drawnAt } from "./page-at.tsx";
 
@@ -450,6 +450,21 @@ describe("the turn the page shows", () => {
       expect(highballLine(f.makes.passes, 0)).toBe(`Your whole train activates ${passes === 1 ? "once" : "twice"} more, before the foes act.`);
       expect([f.makes.passes * f.makes.alight, wideLine(f.makes)]).toEqual([did("wide"), expect.stringContaining(passes === 1 ? "activates twice now and twice next turn" : "activates 4 times now and twice next turn")]);
     }
+  });
+
+  // Regression (a look, 2026-12-24): the Tuba moves before a Highball on Hard, and the lever said the train goes "before the foes act".
+  it("names who moves before the Highball, on Hard alone", () => {
+    const pulled = (difficulty: "regular" | "hard") => {
+      const inner = fightStart(game, { caseId: fightId("a2_band"), deck: Array.from({ length: 6 }, () => ({ card: card("brace"), tier: 0 })), hp: 60, maxHp: 80, flatcars: 5, seed: 11, difficulty });
+      let s: LtState = { inner, seam: [] };
+      s = press(s, keysOf(s).find((k) => k.startsWith("lay:"))!);
+      const o = client.engine.observe(s);
+      const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies.map((e) => ({ uid: e.uid as number, kind: e.enemy as string })) : [];
+      return firstOf(o.fight!.highball, foes);
+    };
+    expect([pulled("regular"), pulled("hard")]).toEqual([[], ["The Tuba"]]);
+    expect(highballLine(1, 0, ["The Tuba"])).toBe("The Tuba moves first. Your whole train activates once more, before any other foe acts.");
+    expect(highballLine(1, 0, ["The Tuba", "The Drum"])).toContain("The Tuba and the Drum move first.");
   });
 
   // Regression (a player's run, 2026-12-23): with Fourth Stomach on, 23 damage coming and 10 health, the plate read "10, then

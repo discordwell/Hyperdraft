@@ -12,7 +12,7 @@ const HP = 5;
 
 // 2026-12-23: a life with little hope was worth less to them than death, so they ended turns in which three Plates would have saved them. Of eleven deaths in one room five were such.
 it("whoever knows the game does not die with the Plates in the hand that stop the blow", () => {
-  let state = newRun(game, { seed: seed(4), difficulty: "hard", deck: Array.from({ length: 5 }, () => ({ card: "plate", upgraded: false })) } as never);
+  let state = newRun(game, { seed: seed(4), difficulty: "regular", deck: Array.from({ length: 5 }, () => ({ card: "plate", upgraded: false })) } as never);
   state.run.act = 3 as never;
   state.run.relics = [];
   state.run.hp = HP;

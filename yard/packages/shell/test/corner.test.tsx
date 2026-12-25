@@ -11,6 +11,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import { hasCorner, onTheMap } from "../src/app/corner.ts";
 import type { KeyPress } from "../src/app/keys.ts";
 import { routeKey } from "../src/app/keys.ts";
+import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
@@ -24,6 +25,7 @@ import { drags } from "../src/ui/drag.ts";
 import { RunBar } from "../src/ui/RunBar.tsx";
 import { Tips } from "../src/ui/Tip.tsx";
 import { UndoButton } from "../src/ui/UndoButton.tsx";
+import { FRAME_SIGNS } from "../src/wiki/signs.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny, tinySkin } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -115,6 +117,27 @@ describe("the corner", () => {
     expect([drawer(store), open()]).toEqual(["gang", [["deck", "true"], ["map", "false"]]]);
     await page.click();
     expect([drawer(store), open()]).toEqual([null, [["deck", "false"], ["map", "false"]]]);
+  });
+
+  // Regression (a player's look at a phone, 2026-12-24): the book stayed as it was while the wiki was open, and the wiki has
+  // no cross of its own under the corner: nothing said how to leave it.
+  it("has the wiki's sign stand pressed as the deck's does while the wiki is open, a cross for its book", async () => {
+    const store = inRun({ ...withCorner(), wiki: { frame: later(async () => ({})) } as never }), page = await mounted(layer(store));
+    const CROSS = FRAME_SIGNS.x.props.d;
+    const stands = () => {
+      const [deck, , rules] = page.styles("data-control").map((s) => s["background"]);
+      return { open: page.of("button").find((b) => b["data-control"] === "rules")!["aria-expanded"], cross: page.of("path").some((p) => p["d"] === CROSS), pressed: { deck, rules } };
+    };
+    const shut = { open: "false", cross: false, pressed: { deck: undefined, rules: undefined } };
+    expect(stands()).toEqual(shut);
+    await page.point("data-control", "rules");
+    await page.click();
+    expect(stands()).toEqual({ open: "true", cross: true, pressed: { deck: undefined, rules: "var(--ground)" } });
+    await page.click();
+    expect(stands()).toEqual({ ...shut, pressed: { deck: undefined, rules: "" } });
+    await page.point("data-control", "deck");
+    await page.click();
+    expect(stands().pressed.deck).toBe("var(--ground)");
   });
 
   // Regression (a game's lead, 2026-12-24): the settings' sign alone did not show, nor say, that what it opens was open.
