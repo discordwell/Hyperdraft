@@ -67,3 +67,6 @@ The rest, one line each:
   place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
 - On Hard, when the Receiver is given what it wants, only the number, the health running down and its struck-out hit say so: it makes no gesture and no
   sound of its own as it takes it.
+- On a phone with three foes up at the Last Park, LAND has no room for the clock with what the Receiver wants, which the desk shows: the held slip says it.
+- The hourglass of Finders Keepers gives way to any other stamp on the same card.
+- At the Last Park LAND's slip on the Receiver can be nine lines long on the desk, when it takes cards out of the hand and Block as well.
