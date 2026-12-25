@@ -761,7 +761,8 @@ const tally = (count: number): Drawn => (size) => svg(size, tallyBody(count, siz
  */
 const hisKnock = (size: Size, o: { readonly struck: number; readonly heard: boolean }): string => {
   const { w, h } = size, u = Math.min(w, h * 0.8), [x, y] = [w * 0.9, h * 0.56], lamp = o.heard ? PALETTE.greenLight : PALETTE.chalkBright;
-  const glow = [0.2, 0.15, 0.105].map((r) => `<path d="${ellipse(x, y, r * u, r * u)}" fill="${lamp}" opacity="${n(0.16 * Math.max(o.struck, o.heard ? 0.7 : 0))}"/>`).join("");
+  // As far as the cell's own edge, where its drawing ends.
+  const glow = `<radialGradient id="his-knock"><stop offset="0.25" stop-color="${lamp}"/><stop offset="1" stop-color="${lamp}" stop-opacity="0"/></radialGradient><path d="${ellipse(x, y, 0.1 * w, 0.1 * w)}" fill="url(#his-knock)" opacity="${n(0.7 * Math.max(o.struck, o.heard ? 0.6 : 0))}"/>`;
   return svg(size, steel.lock(x - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u, o.struck > 0.5 ? PALETTE.paper : lamp) + glow, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 

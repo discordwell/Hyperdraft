@@ -699,7 +699,8 @@ export const terms: GameTerms = {
       id: T.door,
       name: "door",
       kind: "term",
-      forms: ["doors?"],
+      // The cage's. The Doorman has doors of his own, before him and in his coat.
+      forms: ["(?<!\\b[Hh]is (?:own )?)[Dd]oors?(?! in [Hh]is [Cc]oat| stands? open| opens in)"],
       short: "It shuts as your turn ends, if the bars hold. What is behind it is out of the fight.",
       page: [
         "Everything in the cage goes into one cell, which takes every bar, and a new cage stands.",
