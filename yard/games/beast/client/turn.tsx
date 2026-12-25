@@ -60,19 +60,18 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 }
 
 /**
- * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
- * copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: the bars are then those of now
- * less the cuts he is shown.
+ * The bars an end leaves standing on his next turn where no door is shut, `most` of them at the most: its press stepped on
+ * a copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: they are then `most` less the
+ * cuts he is shown. Regression (2026-12-25): where the cage burst beside SCP-106, the bars he then cuts were said to stay.
  */
-function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
-  const now = cageStateOf(state)?.bars ?? 0;
-  if (now === 0) return 0;
+function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean, most: number): number {
+  if (most === 0) return 0;
   if (unknown) {
     const shown = o.screen.view === "encounter" ? o.screen.enemies.flatMap((e) => e.intent?.parts ?? []) : [];
-    return Math.max(0, now - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
+    return Math.max(0, most - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
   }
   const r = step(game, state, l.action, { events: false });
-  return r.ok ? Math.min(now, cageStateOf(r.state)?.bars ?? 0) : now;
+  return r.ok ? Math.min(most, cageStateOf(r.state)?.bars ?? 0) : most;
 }
 
 /**
@@ -106,6 +105,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const up = cage.door.then?.bars ?? cage.bars;
   const broken = huge === undefined || does === "shut" ? 0 : Math.min(up, does === "holds" && payload === "hold" ? up : huge.push);
   const bars = (p.taken ?? 0) + (breaksIn ? broken : 0);
+  /** The bars up behind the hits of a burst; with the fight over, nobody cuts them. */
+  const behind = Math.max(0, up - bars);
   // What hits him before they move is his to lose too: the Fox Breacher's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
@@ -135,7 +136,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, up - bars) : barsStanding(game, state, o, l, unknown),
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does !== "burst" ? barsStanding(game, state, o, l, unknown, cageStateOf(state)?.bars ?? 0) : p.falls || p.closes ? behind : barsStanding(game, state, o, l, unknown, behind),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     ...(huge === undefined ? {} : { stays: { name: huge.name, breaks: broken, hits: breaksIn ? cage.door.stays!.hits : 0, loosens: breaksIn && (huge.foe?.chains?.off ?? 0) < (huge.foe?.chains?.of ?? 0) } }),
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
