@@ -100,11 +100,12 @@ it('that trips a drawing leaves the board standing, and the move can be made wit
 // 24: React drops the whole page over an object drawn as text; the draft's Jadelight Ranger and Pokémon's "Ready" both emptied it.
 it('that nobody can know yet reads "?" wherever a board draws it, and the page stands', async () => {
   const unsure = { unsure: true };
-  server.preview = { ok: true, sure: false, board: { ...hit(6), you: { hand: ['bolt'], mana: unsure } } as unknown as Board };
-  plays({ Board: () => <><Small /><b title={`${usePlay().preview?.board.you.mana}`}>{usePlay().preview?.board.you.mana as never}</b></> });
+  server.preview = { ok: true, sure: false, board: { ...board({ you: { hand: ['bolt'], mana: unsure } }, { life: unsure }) } as unknown as Board };
+  plays({ Board: () => <><Small /><b className="mana" title={`${usePlay().preview?.board.you.mana}`}>{usePlay().preview?.board.you.mana as never}</b></> });
   await sit();
   pull(el('bolt'), el('imp'));
-  await waitFor(() => expect([document.querySelector('b')!.textContent, document.querySelector('b')!.title]).toEqual(['?', '?']));
+  await waitFor(() => expect([document.querySelector('.mana')!.textContent, document.querySelector<HTMLElement>('.mana')!.title]).toEqual(['?', '?']));
+  expect(document.querySelector('.foe-life .t-then')).toHaveTextContent('?');
 });
 
 // 22, Nine Fires: an answer was given with the big button; "End turn" came up under the still pointer, and the board showed the end of the turn: no mana,

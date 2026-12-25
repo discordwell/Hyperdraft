@@ -60,7 +60,8 @@ it('Pokémon: one Ability of theirs used again and again is told faster, and eac
   const embrace = (n: number): Partial<Step> => ({ by: 'foe', kind: 'ability', source: `${by}:ability`, targets: [by], board: { ...board, cards: { ...board.cards, [by]: { ...was, hp_left: was.hp_left - 20 * n } } } as unknown as Board,
     beats: [{ kind: 'strike', by, name: 'Psychic Embrace', at: [by], n: 0, type: 'Psychic' }, { kind: 'counters', on: by, n: 20, left: was.hp_left - 20 * n }] as unknown as Step['beats'] });
   const told = inTurn(stepsOf([embrace(0), ...[1, 2, 3, 4, 5, 6].map(embrace)]), game as Reader).slice(1).map((t) => all(t) * PACE_MS);
-  expect(told.reduce((sum, ms) => sum + ms, 0)).toBeLessThan(told[0] * told.length * 0.7);
+  expect(told[1]).toBeLessThan(told[0]);
+  expect(told.at(-1)).toBeLessThan(told[1] * 0.8);
   told.forEach((ms) => expect(ms).toBeGreaterThan(100));
 });
 
