@@ -25,20 +25,45 @@ function run(bit: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOpt
   goes.onfinish = goes.oncancel = () => bit.remove();
 }
 
-/** Dust pressed out all round the foot of a stone that comes down. `much`: 0 a small slab, 1 the heaviest there is.
- *  `uneven`: more clouds, small and great and out of line. An even ring round a leader of a third of the court is a necklace, and round the coin a daisy. */
-export function dust(at: { x: number; y: number; w: number; h: number } | null, much: number, delay = 0, uneven = false) {
+/** Three torn little clouds, painted once: lit from above and with a shade under every billow, or they are not seen on the pale floor. */
+let clouds: string[] | null = null;
+function cloud(): string {
+  clouds ??= [5, 11, 23].map((seed) => {
+    let s = seed * 7919;
+    const any = () => (s = (s * 16807) % 2147483647) / 2147483647, side = 128, on = Object.assign(document.createElement('canvas'), { width: side, height: side }), g = on.getContext('2d');
+    if (!g) return '';
+    const disc = (x: number, y: number, r: number, stops: [number, string][]) => {
+      const fill = g.createRadialGradient(x, y, 0, x, y, r);
+      for (const [at, colour] of stops) fill.addColorStop(at, colour);
+      g.fillStyle = fill;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const billows = Array.from({ length: 17 }, () => { const a = any() * Math.PI * 2, far = any() ** 0.7; return { x: 64 + Math.cos(a) * far * 40, y: 68 + Math.sin(a) * far * 27, r: 9 + (1 - far) * 17 + any() * 8 }; }).sort((p, q) => p.y - q.y);
+    for (const { x, y, r } of billows) {
+      disc(x + 1, y + r * 0.34, r * 1.08, [[0, 'rgb(134 110 74 / .5)'], [0.55, 'rgb(142 118 82 / .32)'], [1, 'rgb(150 126 90 / 0)']]);
+      disc(x - 1, y - r * 0.12, r, [[0, 'rgb(255 251 240 / .92)'], [0.42, 'rgb(244 233 208 / .74)'], [1, 'rgb(226 208 172 / 0)']]);
+    }
+    return `url(${on.toDataURL()})`;
+  });
+  return clouds[Math.floor(Math.random() * clouds.length)];
+}
+
+/** Dust pressed out all round the foot of a stone that comes down. `much`: 0 a small slab, 1 the heaviest there is. Great clouds and small ones, out of line
+ *  and with gaps: an even ring of balls round a stone is a necklace, and round the coin a daisy. */
+export function dust(at: { x: number; y: number; w: number; h: number } | null, much: number, delay = 0) {
   const into = layer('dust');
   if (!into || !at) return;
-  const n = Math.round((11 + much * 9) * (uneven ? 2.2 : 1));
+  const n = Math.round(13 + much * 9), span = Math.max(at.w, at.h * 0.8); // on a phone the stones are narrow and long
   for (let i = 0; i < n; i++) {
-    const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), size = at.w * (uneven ? 0.16 + Math.random() ** 2 * 0.3 : 0.2 + Math.random() * 0.16 + much * 0.2);
-    const far = at.w * (0.1 + 0.26 * much + Math.random() * 0.1) * (uneven ? 0.3 + Math.random() * 0.7 : 1), rim = uneven ? 0.84 + Math.random() * 0.24 : 1;
-    run(put(into, uneven ? 'yg-puff yg-puff-soft' : 'yg-puff', at.x + c * at.w * 0.46 * rim, at.y + s * at.h * 0.44 * rim, size), [
-      { transform: 'scale(.35, .25)', opacity: 0 },
-      { transform: `translate(${c * far * 0.55}px, ${s * far * 0.4}px) scale(.85, .62)`, opacity: Math.min(1, 0.6 + much * 0.5), offset: 0.14, easing: 'cubic-bezier(.1,.6,.4,1)' },
-      { transform: `translate(${c * far * 1.5}px, ${s * far - 6 - 14 * much}px) scale(1.25, .95)`, opacity: 0 },
-    ], { duration: 420 + much * 300 + Math.random() * 120, delay: uneven ? delay + Math.random() * 50 : delay });
+    const a = ((i + Math.random() * 1.6) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), great = Math.random() ** 2, size = span * (0.27 + great * 0.34 + much * 0.09), rim = 0.94 + Math.random() * 0.2;
+    const far = span * (0.1 + 0.26 * much) * (0.35 + Math.random() * 0.95), turn = (Math.random() - 0.5) * 50, wide = Math.random() < 0.5 ? -1 : 1;
+    const bit = put(into, 'yg-puff', at.x + c * at.w * 0.47 * rim, at.y + s * at.h * 0.46 * rim, size);
+    bit.style.backgroundImage = cloud();
+    run(bit, [
+      { transform: `rotate(0deg) scale(${wide * 0.4}, .3)`, opacity: 0 },
+      { transform: `translate(${c * far * 0.6}px, ${s * far * 0.45}px) rotate(${turn * 0.4}deg) scale(${wide * 0.95}, .7)`, opacity: Math.min(1, 0.62 + much * 0.45), offset: 0.14, easing: 'cubic-bezier(.1,.6,.4,1)' },
+      { transform: `translate(${c * far * 1.6}px, ${s * far - 6 - 14 * much}px) rotate(${turn}deg) scale(${wide * (1.25 + great * 0.3)}, 1.05)`, opacity: 0 },
+    ], { duration: 400 + much * 280 + Math.random() * 220, delay: delay + Math.random() * 40 });
   }
 }
 
