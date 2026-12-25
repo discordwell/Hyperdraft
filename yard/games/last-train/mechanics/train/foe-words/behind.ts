@@ -31,7 +31,8 @@ export const BEHIND_TRAITS: Readonly<Record<Extract<FoeTrait, "behind">, FoeTrai
       const left = waiting(ctx, data);
       return left === 0 ? rest : { ...rest, behind: left };
     },
-    says: ({ behind }) => `As one falls, the next leaps into its place at once and moves with the others. ${behind} more ${behind === 1 ? "waits" : "wait"}.`,
+    // Every hound's badge has the number that waits for all of them together.
+    says: ({ behind }) => `As one falls, the next leaps into its place at once and moves with the others. In all, ${behind} more ${behind === 1 ? "waits" : "wait"}.`,
     more: () => "Fell as many as you can in one turn: once none waits, each that falls leaves one fewer.",
   },
 };
