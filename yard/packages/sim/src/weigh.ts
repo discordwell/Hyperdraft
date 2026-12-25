@@ -6,13 +6,13 @@
 // It knows what the page and the wiki tell: the deck, and who can still come (trials.ts `trialSet`). Which of them this
 // seed holds it never reads. A fight begins at full health, so what a rest gives is not in it.
 
-import type { Action, CardId, Game, GameState } from "@yard/core";
-import { legalActions, step } from "@yard/core";
+import type { Game, GameState } from "@yard/core";
 import { defaultsFor } from "./bots.ts";
-import { publicModel } from "./model.ts";
-import { madeBigger } from "./shown.ts";
+import { madeBigger } from "./bigger.ts";
 import type { Trial, TrialResult, Trials } from "./trials.ts";
 import type { T2Params } from "./turn-search.ts";
+import type { Answer } from "./worth.ts";
+import { answersOn } from "./worth.ts";
 import { runTrials, t2Pilot, trialScore, trialSet, trialsOf } from "./trials.ts";
 
 export type Weighing = {
@@ -100,31 +100,12 @@ const PILOT = { beam: 4, maxNodes: 40, chanceSamples: 0, probes: false, habitSam
 /** How often a fight of each kind is fought before all come again: what can end a run is asked most. */
 const TIMES: Readonly<Record<Trial["role"], number>> = { plain: 1, hard: 2, boss: 4, ready: 1 };
 
-/** An answer on a run's screen by its key, or the run as it stands (null). */
-export type Answer = { readonly key: string | null; readonly also: readonly string[] };
 export type Tried = Answer & Weighed & {
   /** Against the best in the fights of one kind alone, where that is certain (two standard errors): a card may be for the boss and for nobody else. */
   readonly apart: readonly { readonly role: Trial["role"]; readonly behind: number; readonly sure: number }[];
   /** How often a fight the card that this answer brings was played; null where it brings none that is new to the deck. Hardly played is not tried. */
   readonly played: number | null;
 };
-
-/** What the fights to come read of a run between two of them. */
-const stand = ({ run }: GameState): string => JSON.stringify([Object.values(run.deck).map((c) => `${c.card}+${c.tier}`).sort(), [...run.relics].sort(), run.maxHp]);
-
-/** The answers on this screen that change what the run fights with, and the run as it stands; those that come to the same are one. */
-export function answersOn(game: Game, state: GameState): { readonly answer: Answer; readonly action: Action | null; /** The card it brings, new to the deck. */ readonly brings: CardId | null }[] {
-  const from = publicModel(game, state).sample(0), by = new Map<string, { answer: Answer & { also: string[] }; action: Action | null; brings: CardId | null }>([[stand(from), { answer: { key: null, also: [] }, action: null, brings: null }]]);
-  const had = new Set(Object.values(from.run.deck).map((c) => c.card));
-  for (const { key, action } of legalActions(game, state)) {
-    const r = step(game, from, action, { events: false });
-    if (!r.ok) continue;
-    const is = stand(r.state), known = by.get(is);
-    if (known === undefined) by.set(is, { answer: { key, also: [] }, action, brings: Object.values(r.state.run.deck).find((c) => !had.has(c.card))?.card ?? null });
-    else known.answer.also.push(key);
-  }
-  return [...by.values()];
-}
 
 /** What is weighed on a run's screen: its answers, and the fights each of them is tried in. `by`: those, in place of the ones that can still come. */
 function tableOf(game: Game, state: GameState, pilot: Partial<T2Params>, by?: readonly Trial[]) {

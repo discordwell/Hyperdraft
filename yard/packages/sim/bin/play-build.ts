@@ -30,7 +30,9 @@
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
-//                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
+//                      from a collection made better by them between fights (src/deck-trials.ts), or weigh: by what each answer is
+//                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
+//                      better, bought or put out (src/weigh-draft.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
