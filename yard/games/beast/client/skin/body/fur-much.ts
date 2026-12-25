@@ -8,6 +8,12 @@ export const STEPS = [80_000, 30_000, 10_000, 0] as const;
 const FRAMES = 30, SLOW = 21, TIMES = 2;
 /** After so many windows of frames that were quick it is asked no more. */
 const SETTLED = 4;
+/**
+ * A frame as long as that, ms, is none to measure by: the page was away, or something was read in. So many of them with no
+ * other between are a device that can't draw him so at all, and it goes to none at once. Regression (2026-12-24): such
+ * frames were left out, so where every one of them took 4 s he kept all his strands for as long as the page was open.
+ */
+const STUCK = 400, STUCK_TIMES = 3;
 
 export type Pace = {
   readonly many: number;
@@ -15,11 +21,17 @@ export type Pace = {
   readonly saw: (ms: number) => boolean;
 };
 export function paceOf(from = 0): Pace {
-  let step = from, slow = 0, quick = 0, frames: number[] = [];
+  let step = from, slow = 0, quick = 0, stuck = 0, frames: number[] = [];
   return {
     get many() { return STEPS[step]!; },
     saw(ms) {
       if (step === STEPS.length - 1 || quick >= SETTLED) return false;
+      if (ms >= STUCK) {
+        if (++stuck < STUCK_TIMES) return true;
+        step = STEPS.length - 1;
+        return false;
+      }
+      stuck = 0;
       frames.push(ms);
       if (frames.length < FRAMES) return true;
       const middle = frames.sort((a, b) => a - b)[FRAMES >> 1]!;
@@ -55,8 +67,8 @@ export function sawHim(): void {
 }
 function look(now: number): void {
   const long = now - last;
-  // Only frames in which he was drawn say what he costs, and none of a page that was away.
-  if (last > 0 && drawn >= RESTS - 1 && long < 400 && !document.hidden) { manyNow(); more = page!.saw(long); }
+  // Only frames in which he was drawn say what he costs.
+  if (last > 0 && drawn >= RESTS - 1 && !document.hidden) { manyNow(); more = page!.saw(long); }
   last = now;
   drawn = more ? drawn - 1 : 0;
   if (drawn > 0) requestAnimationFrame(look);
