@@ -10,16 +10,20 @@ import { StoreContext } from "../src/app/context.tsx";
 import { hasCorner } from "../src/app/corner.ts";
 import type { KeyPress } from "../src/app/keys.ts";
 import { routeKey } from "../src/app/keys.ts";
+import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
 import { keptDrawer } from "../src/kept/shelf.ts";
 import { boxOf } from "../src/layout/screens.ts";
+import { skinCss } from "../src/theme/css.ts";
 import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { Tips } from "../src/ui/Tip.tsx";
+import { UndoButton } from "../src/ui/UndoButton.tsx";
+import { Sign } from "../src/wiki/signs.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
-import { tiny } from "./fixture/game.tsx";
+import { tiny, tinySkin } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 import { cornerFaults } from "../gfx/corner-signs.ts";
@@ -78,6 +82,30 @@ describe("the corner", () => {
     expect(live()).toBe(false);
   });
 
+  // Regression (2026-12-24, three times): the settings' sign, then the wiki's, did not say that what it opens was open, and
+  // the wiki has no cross of its own under the corner: nothing said how to leave it.
+  it("has the sign of what is open say so, the wiki's by a cross for its book, and shut it by the same press", async () => {
+    const store = inRun({ ...withCorner(), wiki: { frame: later(async () => ({})) } as never }), page = await mounted(layer(store));
+    const [, cross] = / d="([^"]+)"/.exec(render(store, createElement(Sign, { name: "x" })))!;
+    const says = () => [...["deck", "rules", "settings"].filter((name) => page.of("button").find((b) => b["data-control"] === name)!["aria-expanded"] === "true"), ...(page.of("path").some((p) => p["d"] === cross) ? ["a cross"] : [])];
+    for (const [name, open] of [["deck", ["deck"]], ["rules", ["rules", "a cross"]], ["settings", ["settings"]]] as const) {
+      expect(says(), `before ${name}`).toEqual([]);
+      await page.point("data-control", name);
+      await page.click();
+      expect(says(), name).toEqual(open);
+      await page.click();
+    }
+    expect(says()).toEqual([]);
+  });
+
+  // Seen in a game, 2026-12-24: its own UNDO hung over the sign that shuts the open deck.
+  it("shows no UNDO over an open drawer, not the game's own either", () => {
+    const store = inRun(withCorner(undefined, { corner: () => createElement(UndoButton, {}) }));
+    const [, covered] = /\[data-region="corner"\]\[([\w-]+)\] \[data-control="undo"\] \{ visibility: hidden; \}/.exec(skinCss(tinySkin))!;
+    const shows = (open: string | null): boolean => (store.openDrawer(open), !tagsWith(render(store, layer(store)), { "data-region": "corner" })[0]!.includes(covered!));
+    expect([null, "deck", null, SETTINGS_DRAWER].map(shows)).toEqual([true, false, true, false]);
+  });
+
   // Regression (a player's report, 2026-12-24): the deck open over the map's own page, a press on the map's sign to get back did nothing.
   it("has the map's sign shut what lies over the map's own page, and stand pressed there again", async () => {
     const store = inRun(withCorner({ map: { here: true } }));
@@ -93,8 +121,6 @@ describe("the corner", () => {
     expect(drawer(store)).toBeNull();
   });
 
-  // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
-  // sign shut the words alone, and the sign seemed dead.
   // Regression (2026-12-24, walked): a pile looked through in a fight was gone once the map opened over it was shut.
   it("gives back the pile it was opened over once it is shut, by the same press, Escape or a press beside it", () => {
     const store = inRun(withCorner());
@@ -115,6 +141,8 @@ describe("the corner", () => {
     expect(drawer(store), "the run is left").toBeNull();
   });
 
+  // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
+  // sign shut the words alone, and the sign seemed dead.
   it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {
     const store = inRun(withCorner());
     store.openDrawer("map");

@@ -2,7 +2,7 @@
 // keeps the page from panning, zooming, rubber-banding and pulling to refresh while a drawer's own pan still scrolls; a
 // press selects nothing and a finger's calls up no menu; a hover style holds only where a pointer can rest; a card a
 // press drags takes no pan at all; a finger's moves where nothing scrolls are the page's alone; and iOS's own pinch is
-// stopped. The browser's reading of it is gfx/input/*.touch.spec.ts and page-change*.spec.ts.
+// stopped. The browser's reading of it is gfx/input/*.touch.spec.ts.
 
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
