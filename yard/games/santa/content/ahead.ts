@@ -2,6 +2,7 @@
 
 import type { EncSim, EnemyUid, Game, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, forecastTurn, planOf, redrawPiles } from "../../../packages/core/src/index.ts";
+import { shifts } from "./deeds.ts";
 import { now, turnNow, type Turn } from "./night.ts";
 
 /** One turn to come: its name, and by foe what it does then, as the page draws this turn's (null: nothing it shows). A foe who is not there then is not in it. */
@@ -22,7 +23,7 @@ export function ahead(game: Game, state: GameState): readonly TurnAhead[] {
   const turns: TurnAhead[] = [];
   for (;;) {
     const { left } = now(es), foes = new Map<EnemyUid, IntentView | null>();
-    for (const a of planOf(es, forecastTurn(es)).actors) if (a.uid !== null && a.arrival === null) foes.set(a.uid, a.intent);
+    for (const a of planOf(es, forecastTurn(es)).actors) if (a.uid !== null && a.arrival === null) foes.set(a.uid, shifts(es) ? null : a.intent);
     turns.push({ turn: turnNow(now(es)), foes });
     if (left <= 1) return turns;
     endTurn(es, "");

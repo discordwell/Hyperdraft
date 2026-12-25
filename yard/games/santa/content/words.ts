@@ -7,8 +7,11 @@ type OfTheLimit = "owe" | "onlyEmpty" | "later" | "eats" | "owes" | "letters" | 
 /** The cards' own: what each does is in deeds.ts, what it says there too. */
 export type DeedWord =
   | "gain" | "alarm" | "lights" | "cached" | "onTop" | "stays" | "delegate" | "weakest" | "home" | "callHome" | "dryFree" | "bothNext" | "pays" | "forGood" | "thrown" | "stash" | "triage" | "redraw" | "mine"
+  | "firstCard" | "lessPlayed" | "plug" | "stopAll" | "clear" | "skip" | "cherry" | "squash" | "more" | "split" | "half" | "stake" | "present" | "reboot" | "shift" | "put" | "paste"
   | "allLeft" | "memo" | "pick" | "build" | "fan" | "playsHome" | "refund" | "friday";
-export type LimitWord = OfTheLimit | DeedWord;
+/** On no card: what a play does beside its own words. */
+type OfThePlay = "note" | "press" | "joins";
+export type LimitWord = OfTheLimit | DeedWord | OfThePlay;
 export const limit = (ev: LimitWord, n: Amount): Op => ({ op: "mech", id: "limit", ev, n });
 /** The same at a foe one chooses. */
 export const limitAt = (ev: LimitWord, n: Amount): Op => ({ op: "mech", id: "limit", ev, n, target: { sel: "chosen" } });

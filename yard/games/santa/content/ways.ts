@@ -3,7 +3,7 @@
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
-import { forGood } from "./deeds.ts";
+import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
 import { LETTER } from "./given.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
 import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
@@ -47,6 +47,8 @@ function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
 }
 /** Its move for this of the three turns. */
 const byClock = (es: EncSim, e: Pick<EnemyState, "enemy">, turn: Turn): ActionId => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly ActionId[] }; return order[TURNS.indexOf(turn)]!; };
+/** What it does first of all, given what its order says. */
+export const firstMove = (es: EncSim, e: EnemyState, picked: string) => actionId(own(es, e).clock === true ? byClock(es, e, "full") : (WAYS[e.enemy]?.move?.(es, e, picked) ?? picked));
 const letters = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === LETTER).map((h) => h.uid);
 
 /** As much health in one turn shuts the leak's tap. */
@@ -162,7 +164,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   daemon: { follows: true, beaten: (es) => set(es, { owed: now(es).owed + COLD }) },
   firewall: {
     turn: doors,
-    takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(faceOf(es.game, es.run, source.card)?.cost ?? 0) === now(es).doors?.[0] ? amount : 0),
+    takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(sizeOf(es, source.card)) === now(es).doors?.[0] ? amount : 0),
     traits: (es) => (now(es).doors ?? []).map((d, i) => ({ id: `door${i}`, name: `${d[0]!.toUpperCase()}${d.slice(1)} door`, says: i === 0 ? `Open this turn: only ${DOOR_SAYS[d]} do it damage. Everything else you play works as always.` : `Open ${i === 1 ? "next turn" : `in ${i} turns`}: ${DOOR_SAYS[d]}.` })),
   },
   captcha: {
@@ -200,7 +202,7 @@ export const foes: FoeRules<Fight> = {
     const owed = now(es).later?.[uid];
     if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
-    const its = own(es, e).clock === true ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
+    const its = own(es, e).clock === true && !sitsOut(es) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
   acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
@@ -210,7 +212,7 @@ export const foes: FoeRules<Fight> = {
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
     const owed = s.later?.[uid], late = owed === undefined || owed.turn < es.enc.turn ? [] : [{ id: "both", name: "Does both", says: `${owed.turn === es.enc.turn ? "This" : "Next"} turn it does what it did not do last turn as well.` }];
-    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
+    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...marks(es, uid), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
   },
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
