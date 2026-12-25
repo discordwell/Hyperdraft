@@ -307,7 +307,6 @@ def _cover(s, c):
 def _bonfire(s, c):
     n = len(s.hand[GUARDS])
     for x in s.hand[GUARDS]:
-        s.seen.discard(x)
         s.discard(x)
     s.hand[GUARDS] = []
     s.draw(GUARDS, n)
