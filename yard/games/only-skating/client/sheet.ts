@@ -300,11 +300,12 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
 /* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
-   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
+   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there,
+   and while they come to her, for whoever strikes her stands there (a phone, 2026-12-24: the captain's head and hammer were under them for his whole blow). */
 [data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
 [data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 22.7%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
 [data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
-body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
+body:has([data-region="fight"]:is([data-lands], [data-theirs])) [data-region="lesson"] { visibility: hidden; }
 /* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
 [data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; left: 22.5%; max-width: 41%; }
 /* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP beside it. */

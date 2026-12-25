@@ -30,7 +30,7 @@ import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { LINE_EV } from "../../mechanics/types.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../chalked.ts";
-import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { favourLine, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -159,6 +159,30 @@ describe("the sign on a desk", () => {
     const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');
     expect(page).not.toContain("data-favours");
+  });
+});
+
+// Regression (2026-12-24, a fresh player): "which something of yours looks for. The sign is no trick of yours, so it pays no debt"
+// stood under a kind before anything had been said of a debt, and named neither the part nor what it did with the kind.
+describe("the words under a kind a place favours", () => {
+  const spotOf = (key: string, opts: Parameters<typeof fightOf>[3] = {}) => mechOf(client.engine.observe(fightOf(game, fight(key as never), STARTER, opts) as Shape["state"]))!.line.spot;
+  it("name what of hers goes by it, and speak of a debt to one who owes alone", () => {
+    let named = 0, pays = 0;
+    for (const key of Object.keys(FIGHTS)) {
+      const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
+      expect(hers.readBy).toEqual({ part: true, card: false });
+      for (const k of hers.kinds) {
+        const line = favourLine(hers, k, false);
+        expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
+        if (hers.kinds[0] === k) expect(line, `${key}: ${k}`).toContain("Locals Only");
+        named += line.includes("Your plain cards are") ? 1 : 0;
+        expect(favourLine(hers, k, true)).toMatch(/pays no debt\.$/);
+        if (!bare.counts) continue;
+        expect(favourLine(bare, k, false), `${key}: ${k}`).toMatch(/ here(,.*| when you ride)?\.$/);
+        pays++;
+      }
+    }
+    expect([named > 40, pays > 5]).toEqual([true, true]);
   });
 });
 

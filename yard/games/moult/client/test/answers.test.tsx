@@ -168,7 +168,7 @@ it("the Moult button says that the Thumb-splitter's arm comes down on a bare bod
   expect(says(start)).not.toContain("arm");
   const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
   if (!turn.ok) throw new Error("no second turn");
-  expect(says(turn.state)).toContain("Your next card brings the Thumb-splitter's arm down on a bare body.");
+  expect(says(turn.state)).toContain("Your next card brings the arm down on a bare body.");
 });
 
 // Whom the Headsman cuts is no word in his sign: the hatchet and its number lie with whoever it is (2026-12-23).

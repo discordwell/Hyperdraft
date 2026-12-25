@@ -14,6 +14,7 @@
 // In a fight all it is drawn with comes before the stops after it (their story is 1.4 MB), whoever waits at the end of the
 // act's line among it, who stands on the chart she may call up over any page.
 
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { LANES } from "../../../packages/shell/src/art/ahead.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
@@ -105,6 +106,35 @@ const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.ca
 /** All a fight is drawn with, and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
 const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
 
+/** The story's pictures over the page of an observation, one after the other, with the cards Buck holds out on the last. */
+const overPage = (o: LtObs): readonly Picture[] => [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card)];
+
+/** Each picture there is, once. */
+const all = (pictures: readonly Picture[]): string[] => [...new Set(pictures)].flatMap((url) => url ?? []);
+
+/**
+ * Has what comes after Buck's cards fetched while they are read, before anything else the page could do with: the chart's line
+ * and what the fight he may come to next is seen by in its first seconds. Until what this returns is called: a card is taken.
+ * Regression (a first visit filmed on a line of 130 KB a second, 2026-12-24): the wiki, 150 KB, and two pictures of blows
+ * nobody had struck yet had the line there, and the first fight waited for its cards and its land.
+ */
+export function chartFirst(o: LtObs): () => void {
+  const { act } = o.inner.run, foes = onTheWay(o).foes;
+  const stops = fetchNow(all(overPage(o)), all([...lineOf(act), ...opening(act, foes.length > 0 ? foes : foesOf(act, o.bosses).first, deckOf(o))]), LANES);
+  return () => stops(true);
+}
+
+/**
+ * What the next page is not drawn without (the shell's `GameClient.needs`), by its name: the page before it stays itself till
+ * then, and the control he pressed on it fills. The opening's first painting, and what stands in the cab after it; a fight and
+ * a stop are waited for on the chart, where she rolls on (arrive.ts).
+ */
+export function needs(page: string, o: LtObs | null): readonly string[] | null {
+  if (page === "intro") return all([...filesOf(art, INTRO.screens![0]!.picture), art.picture(JAW.rest)]);
+  const n = o === null || !page.startsWith(`over:${SCENE_OVER}:`) ? 0 : Number(page.slice(page.lastIndexOf(":") + 1));
+  return n === 0 ? null : all(n < seamPictures(o).length ? opensOn(o!, n - 1) : [...opensOn(o!, n - 1), ...held(o!).map(card)]);
+}
+
 /**
  * Has a fight's page come with whoever stands there and with her hand, which is dealt as they come; and right behind those,
  * before anything else the page could do with, the land, which its painting stands in for, and the drawings they run in. Until
@@ -112,7 +142,7 @@ const drawnWith = (act: number, foes: readonly string[], deck: readonly string[]
  * asked for each blow's picture as the first fight stood, and every one of them took the line from the land again.
  */
 export function fightFirst(o: LtObs): () => void {
-  const foes = metIn(o) ?? [], all = (pictures: readonly Picture[]): string[] => [...new Set(pictures)].flatMap((url) => url ?? []);
+  const foes = metIn(o) ?? [];
   return fetchNow(all([...foes.map(standing), ...(encounterOf(o)?.hand ?? []).map((c) => card(String(c.card)))]), all([...landOf(o.inner.run.act), ...foes.flatMap(runs)]), LANES);
 }
 
@@ -124,7 +154,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
   const { first, later } = foesOf(act, o?.bosses, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
   const way = o === null ? null : onTheWay(o);
-  const now = o === null ? [] : [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card), ...opensOn(o, seamPictures(o).length)];
+  const now = o === null ? [] : [...overPage(o), ...opensOn(o, seamPictures(o).length)];
   const met = metIn(o);
   const next = way === null || way.foes.length === 0 ? first : way.foes;
   return [

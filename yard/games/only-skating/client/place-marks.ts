@@ -27,6 +27,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   forbids: { glyph: "no-trick", says: "not here" },
   harder: { glyph: "hit", says: "hits you harder" },
   heavier: { glyph: "heavier", says: "heavier, the one that hit you" },
+  lighter: { glyph: "lighter", says: "lighter, the other one" },
   grows: { glyph: "grows", says: "more next turn" },
   up: { glyph: "gets_up", says: "gets up again" },
   plate: { glyph: "plate", says: "health for the Pay Wagon" },
@@ -39,7 +40,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
 /** A trick that is not to be done is shown by its kind where the rule has one. */
 export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
-const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", grows: "next turn, if you leave it" };
+const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: "next turn, if you leave it" };
 /** With a 0 beside it the trick may be done, and scores nothing. */
 export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 

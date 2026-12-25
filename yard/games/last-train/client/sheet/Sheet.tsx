@@ -24,12 +24,14 @@ import type { PressAt } from "../../../../packages/shell/src/ui/again.ts";
 import { isAgain } from "../../../../packages/shell/src/ui/again.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { closes } from "../../../../packages/shell/src/ui/click.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
 import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Trouble } from "../../mechanics/types.ts";
+import type { GlyphName } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
 import { useUnfolds } from "../going.ts";
 import { INK } from "../skin.tsx";
@@ -42,12 +44,15 @@ import { RUN, SLOWS, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOu
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
 import type { NameLaid } from "./press.ts";
-import { askedBox, boardBox, namesLaid, pictureBox, plateOf, pressBox, titleOf } from "./press.ts";
+import { askedBox, boardBox, namesLaid, omenBox, pictureBox, plateOf, pressBox, titleOf } from "./press.ts";
 
 /** What a stop says (chart.tsx `stopSaid`): its tooltip and what a screen reader calls it. `named`: it has a name of its own, drawn by it, which says what stands there and opens its page. */
 export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly named?: StopNamed };
 /** `page`: the wiki's, which a press on the name opens; null for a name that says no more than itself. */
 export type StopNamed = { readonly name: string; readonly tip: TipWords; readonly label: string; readonly page: string | null };
+
+/** `row`: the row she comes to as it is taken. `mark`: what is taken, as the game writes such things: its sign and how many. `page`: the wiki's. */
+export type Omened = { readonly row: number; readonly mark: { readonly glyph: GlyphName; readonly text: string }; readonly tip: TipWords; readonly page: string };
 
 export type SheetProps = {
   readonly act: number;
@@ -61,6 +66,8 @@ export type SheetProps = {
   readonly phone: boolean;
   /** Who waits at the end of the line: the picture's key and the name. `hauls`: her back carriage is behind his engine, and Buck in it. */
   readonly boss: { readonly art: string; readonly name: string; readonly hauls: boolean };
+  /** What whoever waits takes off her as she comes to a row ahead, said at that row; null where he takes nothing, and once he has it. */
+  readonly omen: Omened | null;
   readonly foesOf: (id: string) => Trouble | null;
   /** What the days in the sheet's margin say: the bar's own words of the day. */
   readonly day: TipWords;
@@ -191,6 +198,8 @@ export function Sheet(props: SheetProps) {
   };
   const named = drawn.flatMap((id) => { const n = saidOf(id).named; return n === undefined ? [] : [{ id, ...n }]; });
   const names = useMemo(() => namesLaid(laid, named, still, dark, tx), [laid, named.map((n) => `${n.id} ${n.name}`).join(), still.join(), tx(14)]);
+  const omen = props.omen;
+  const sign = useMemo(() => (omen === null ? null : omenBox(laid, omen.row, map.stops, Object.values(names).map((n) => n.slip), stood.ways, tx)), [laid, omen?.row, names, stood, tx(14)]);
   const press = (s: MapFacts["stops"][number]): ReactNode => {
     const state = stood.of[s.id]!;
     return (
@@ -218,6 +227,7 @@ export function Sheet(props: SheetProps) {
       <style>{CSS}</style>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={LAYER}>
         <Land laid={laid} act={act} own={own} seed={hash(key)} />
+        {sign !== null && <path data-omen-row={omen!.row} d={`M${n1(laid.rows[omen!.row]!)} ${n1(sign.plate.y)}V${n1(h - rim - 2)}`} stroke={INK.raspberry} strokeWidth={n1(Math.max(2, 3.4 * u))} strokeDasharray={`${n1(9 * u)} ${n1(8 * u)}`} opacity={0.85} />}
         {layer("bed")}
         {layer("ties")}
         {layer("rails")}
@@ -239,6 +249,7 @@ export function Sheet(props: SheetProps) {
           );
         })}
       </svg>
+      {sign !== null && <Omen omen={omen!} laid={sign} phone={phone} />}
       <Waiting laid={laid} act={act} taken={taken} open={stood.of[laid.end] === "open"} marked={runTo === null && marked.includes(laid.end)} boss={props.boss} mark={land.mark} />
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={LAYER}>
         {her !== null ? (
@@ -258,7 +269,7 @@ export function Sheet(props: SheetProps) {
       {map.stops.filter((s) => stood.of[s.id] === "open").map(press)}
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
       {named.map((n) => names[n.id] !== undefined && <NameOf key={n.id} id={n.id} named={n} laid={names[n.id]!} over={rest} />)}
-      {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} />}
+      {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} kept={sign === null ? [] : [sign.plate]} />}
       <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
       {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} ahead={drawn.filter((id) => stood.of[id] === "ahead")} size={props.board}>{props.board.node}</Board>}
     </div>
@@ -443,6 +454,28 @@ function Hauled(props: { readonly left: number; readonly foot: number; readonly 
   );
 }
 
+/**
+ * What whoever waits will take off her, hung over the row where he does it: its sign and how many on a plate of his name's
+ * own colours, and the row's line under it (`data-omen-row`). It is no stop: nothing on it is pressed, and what is given
+ * a finger round it lies under every stop's own press. Pointed at or held, it says what happens there. The Tab key passes
+ * it by, for his own sign at the end of the line says the same.
+ * Regression (strangers' runs, 2026-12-24): he took her back carriage at the tenth stop, and no page had said he would.
+ */
+function Omen(props: { readonly omen: Omened; readonly laid: ReturnType<typeof omenBox>; readonly phone: boolean }) {
+  const { omen, phone } = props;
+  const { plate, press, px } = props.laid;
+  const tip = useTip(omen.tip, { focusable: false, page: omen.page });
+  return (
+    <>
+      <span aria-hidden="true" className="display" style={{ ...placed(plate), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 5, borderRadius: px * 0.25, border: `${phone ? 1.6 : 3}px solid ${INK.plum}`, background: INK.raspberry, color: INK.white, fontSize: px, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>
+        <Glyph name={omen.mark.glyph} size={Math.round(px * 1.55)} />
+        {omen.mark.text}
+      </span>
+      <span {...tip} data-omen="" role="img" aria-label={`${omen.tip.title}. ${omen.tip.line}`} style={{ ...placed(press), zIndex: -1 }} />
+    </>
+  );
+}
+
 // ---- a stop's press ----------------------------------------------------------------------------------------------
 
 /** What a press lies in: nothing of its own is drawn, since the picture under it says what it is. */
@@ -543,8 +576,8 @@ function Stop(props: {
  * opens a stop's words. Regression (a player's look at a phone, 2026-12-23): a tap on a stop ahead ringed it, and nothing
  * said what it was or that holding it would.
  */
-function Asked(props: { readonly laid: Laid; readonly title: string }) {
-  const { px, ...box } = askedBox(props.laid, props.title.length, useTextPx());
+function Asked(props: { readonly laid: Laid; readonly title: string; readonly kept: readonly Rect[] }) {
+  const { px, ...box } = askedBox(props.laid, props.title.length, useTextPx(), props.kept);
   return (
     <div data-region="stop-asked" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, maxWidth: box.w, boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: 6, border: `2px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, pointerEvents: "none" }}>
       <b style={{ display: "block" }}>{props.title}</b>
