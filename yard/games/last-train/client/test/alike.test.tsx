@@ -56,6 +56,18 @@ describe("two alike on handcars", () => {
     at.minds(b.id, later, Number.POSITIVE_INFINITY);
     expect([about(b, later + 200), about(b, later + 9000)], "on his way to her").toEqual([false, false]);
     expect(stature("brand_hand_rear")).toBeGreaterThan(stature("brand_hand"));
+    // He turns at the lowest of his knees, whenever the blow came that he looks round for.
+    for (let first = 0; first < 12; first++) {
+      const again = stood(a, b), blow = 9000 + 700 * first;
+      let was = again.carry(b, STILL, blow, blow * CRUISE);
+      again.struck(b.id, blow);
+      was = again.carry(b, STILL, blow, blow * CRUISE);
+      for (let t = blow + 8; t < blow + 12000; t += 8) {
+        const now = again.carry(b, STILL, t, t * CRUISE);
+        if (now.about !== was.about) expect(now.tall, `${t - blow} ms after a blow at ${blow}`).toBeLessThan(0.96);
+        was = now;
+      }
+    }
     // Two who face each other are two already.
     const [c, d] = [man("e1", 100, "gandy_dancer", "right"), man("e2", 600, "gandy_dancer")];
     const others = stood(c, d);

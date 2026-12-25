@@ -46,6 +46,13 @@ export function looksAt(who: FigureId, t: number): { readonly from: number; read
   return { from, to: from + lasts };
 }
 
+/** When he takes his eye off her who would at `t`: a look of his own that he would be in the middle of then, he has out. */
+function lets(who: FigureId, t: number): number {
+  if (!Number.isFinite(t)) return t;
+  const { from, to } = looksAt(who, t);
+  return t > from - 2 * ABOUT.ms && t < to ? to : t;
+}
+
 export class AtRest {
   private readonly men = new Map<FigureId, Man>();
 
@@ -63,7 +70,7 @@ export class AtRest {
     const m = this.men.get(who);
     if (m === undefined) return;
     if (t > m.until) m.from = t;
-    m.until = until;
+    m.until = lets(who, until);
   }
 
   /** A blow of hers lands on him at `t`: it turns him about at once. */
@@ -71,7 +78,7 @@ export class AtRest {
     const m = this.men.get(who);
     if (m === undefined) return;
     m.from = Math.min(m.until >= t ? m.from : t, t - ABOUT.ms);
-    m.until = Math.max(m.until, t + MINDS_MS);
+    m.until = Math.max(m.until, lets(who, t + MINDS_MS));
   }
 
   /** Whether he is drawn with his back to her this frame. */
@@ -100,7 +107,7 @@ export class AtRest {
       about = !(t >= from + ABOUT.ms / 2 && t < to + ABOUT.ms / 2);
       knees += ABOUT.knees * Math.max(dips(t, from, ABOUT.ms), dips(t, to, ABOUT.ms));
     }
-    const looks = minds ? 0 : smooth(over(t, own.from, LOOKS.goes)) * (1 - smooth(over(t, own.to, LOOKS.back)));
+    const looks = smooth(over(t, Math.max(own.from, m.until + ABOUT.ms), LOOKS.goes)) * (1 - smooth(over(t, own.to, LOOKS.back)));
     turn += hers * LOOKS.turn * looks;
     m.about = about;
     return { ...base, turn: base.turn + turn, tall: (base.tall ?? 1) * (1 - knees + LOOKS.tall * looks), ...(about ? { about: true as const } : {}) };

@@ -26,7 +26,7 @@ export const GIVES = {
     }
   }),
   // A handcar rolls over a joint of its rail, a man standing on it: its fore wheels touch it, and its hind ones, far off and small.
-  "gives.joint": fx(220, -19, (s) => {
+  "gives.joint": fx(220, -9, (s) => {
     const hind = s.between(0.088, 0.1);
     for (const [at, k] of [[0, 1], [hind, 0.7]] as const) {
       knock(s, at, 1650, 0.45 * k, 0.008);
