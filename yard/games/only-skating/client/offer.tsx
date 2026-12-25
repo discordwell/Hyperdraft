@@ -401,10 +401,10 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
   const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
   // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
   // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
-  // third kind in two and left the last off.
+  // third kind in two and left the last off. The rows stand close: her best so far has to find room under them.
   const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
-    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: folds ? 6 : 2 }}>
+    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>

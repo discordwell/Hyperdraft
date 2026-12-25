@@ -214,7 +214,7 @@ describe("the gods' offer", () => {
       const at = { ...rest, run: { ...rest.run, act, map: { ...rest.run.map!, act } } } as GameState;
       const html = renderState(client, at, [1728, 934]), strips = html.split(`data-price-act="${act}"`).slice(1);
       expect(strips.length, `act ${act}`).toBeGreaterThan(0);
-      for (const strip of strips) for (const way of strip.slice(0, strip.indexOf("</button>")).split("data-way=").slice(1)) {
+      for (const strip of strips) for (const way of strip.slice(0, strip.indexOf("</button>")).split("data-best=")[0]!.split("data-way=").slice(1)) {
         const gap = Number(/column-gap:(\d+)px/.exec(way)![1]);
         for (const row of way.split("data-row=")) {
           const signs = [...row.matchAll(/<svg[^>]*data-glyph="[^"]*"[^>]*>/g)].map(([tag]) => Number(/width="([\d.]+)"/.exec(tag)?.[1] ?? /width:([\d.]+)px/.exec(tag)![1]));
