@@ -171,7 +171,7 @@
 .shelf-box[data-game=hearthstone] .shelf-picture::before { inset: 2.8% 69.7% 32.4% 2.9%; border-radius: 50% 50% 0 0 / 34% 34% 0 0; transform-origin: 171.9% 72.8%; }
 .shelf-box[data-game=hearthstone] .shelf-picture::after { inset: 56% -1% 11% 35%; transform-origin: 22.7% -18.2%; animation-delay: .03s, .5s; }
 .shelf-box[data-game=hearthstone] .t-record { z-index: 2; }
-@keyframes fire-flares { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fire-flares { from { opacity: .55; } to { opacity: 1; } } /* from its first picture on: the page may stand still from the second (turning.ts) */
 @keyframes fire-burns { 0%, 100% { opacity: 1; } 18% { opacity: .78; } 31% { opacity: .95; } 44% { opacity: .7; } 63% { opacity: 1; } 79% { opacity: .84; } }
 
 /* The room of a picture, in its own colours until it is here. One that is not near yet has to stand somewhere to be seen coming. */

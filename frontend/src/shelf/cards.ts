@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Choices no longer hide the fight', at: '2026-12-24T22:21:52Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'The door is the match’s own room', at: '2026-12-24T21:13:46Z' } },
+    news: { said: 'Its windows flare up as you press', at: '2026-12-25T01:10:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
@@ -40,7 +40,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'The match shows a second sooner', at: '2026-12-24T22:39:08Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'Your deck’s cats now live behind the door', at: '2026-12-24T20:00:02Z' } },
+    news: { said: 'Every cat at a full bowl shows its face', at: '2026-12-25T01:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Press your Flagship once and it fires back', at: '2026-12-24T22:22:46Z' } },

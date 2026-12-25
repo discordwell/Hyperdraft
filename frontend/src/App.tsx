@@ -48,7 +48,7 @@ needs(/^\/(?:draft\/?)?$/, async () => undefined);
 needs(/^\/draft\/([^/]+)\/?$/, async (id) => {
   const [game, games] = await Promise.all([dressed(id), gamesHere() ?? table.games().then(bringGames), import('./table/Door'), dressed(id).then((game) => game?.paints?.())]); // a list that is here is brought up to date by the door itself
   const served = game?.rehearses && location.pathname !== doorOf(id) && games.find((g) => g.id === id);
-  if (served) await (await import('./table/rehearse')).rehearse(game, served);
+  if (served) void import('./table/rehearse').then(({ rehearse }) => rehearse(game, served)).catch(() => undefined); // whoever presses before it is done does not wait for it
 });
 needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
 needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./wiki/Page'), dressed(id), loadEntries(id)]));
