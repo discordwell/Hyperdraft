@@ -248,7 +248,7 @@ export const SYMBOLS = {
     svg: `<circle cx="4.4" cy="17.4" r="2.9"/><path d="M10.4 18.6H21" ${S} stroke-width="4.4"/><path d="M1.8 22.9h20.4" ${S} stroke-width="1.6"/><path d="M14 .8l6 6.6h-3.6v6.4h-4.8V7.4H8Z"/>`,
     name: "Gets up",
     title: "He is {names}",
-    line: "He gets up at the end of the enemy turn, and acts next turn.",
+    line: "He gets up at the end of the enemy turn, too late to act in it.",
   },
   again: {
     family: "board",
