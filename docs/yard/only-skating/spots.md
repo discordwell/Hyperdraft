@@ -929,22 +929,23 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Your damage fills the ditch. At 500 a flood takes them and hits you for 20.**
+> **Your damage fills the ditch. At 500 a flood takes them and costs 15 health.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`. It
   stands in the drain as high as the sign's number says. There is a roar, it comes down brown, and an Attendant goes by
   holding on to a brass post.
 - **The rule:** the place's own, all fight: with the ditch between them a landing goes no further than the one it is on.
   All of it runs into the ditch, whatever he had left. Once 500 is in it (325 on Regular), it floods as that landing ends,
-  before they act: the water hits her for 20 (14), which Block stops, and everyone who stood there as she landed and still
-  stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
+  before they act: the flood costs her 15 health (8), which Block doesn't stop, and everyone who stood there as she landed
+  and still stands is out of the fight. Then it is empty again. Whoever steps in on that landing stays dry.
 - **Why:** it is a drain, and what she lands runs off into it.
 - **It asks:** how large, on every turn, and on whom first.
 - **Pays:** whatever they had left.
 - **There:** a Gallery Attendant (211) and a Footsore Trooper (161), then two Footsore Troopers.
 - **The turn:** the first room holds 372. Whoever fells both with less than 500 in all has a ditch so full that the next
-  landing floods it and wins for nothing. Whoever lands past 500 on the way pays 20 for one man, or for nobody.
+  landing floods it and wins for nothing. Whoever lands past 500 on the way pays 15 for one man, or for nobody.
 - **Changed:** whoever she had landed on and left standing was wet, and a ride let the flood take the wet. A deck that
-  fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)).
+  fells with every landing never had anybody wet, so the flood wasn't there for it ([act3-asks.md](act3-asks.md)). Then it
+  hit her for 20, which a strong deck had the Block for ([hard-asks.md](hard-asks.md)).
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing pays 20 coin at 250, 40 at 500, 60 at 1,000, and so on.**
@@ -1247,7 +1248,7 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **Won in the fight** | The run's pay shown as it is won, on the board and flying to the deck, and claimed after. Core has the grants; the page has nothing for it. | the 28 that pay the run |
 | **A mark for the act** | A thing the run keeps until the act ends and a later fight reads: two men sent home, a face not known, a licence. | Pressed Men, Wanted, The Licensed |
 | **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, A Long Way for a Bag |
-| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
+| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
 | **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
 | **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |
