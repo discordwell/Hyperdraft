@@ -106,13 +106,15 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 ### Around the Block
 
+**Built** 2026-12-25. Held open on 13 boards of Act 3 on Hard: closing at once left 52 health on the average (48 by the old rule), and no turn more ever left a point more. By the old rule one turn past the lap made 70 of 52 and 74 of 58. The mark at his bar and the button CLOSE THE CASE have the health he will leave with, beside what the last blows take.
+
 **Now.** "Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older." One turn more made 60 health out of 14.
 
 **Then.** "You leave with the health you came with. Every third turn the street starts over, all but the case, and every lead is a day older." The laps stay as they are. If he has more than he came with, he keeps it.
 
 **Why.** Closing gives what the lap would have given. **At its worst**, inside one lap, now and later are the same. Past a lap every lead is a day older. The last blows land before the health comes back, so they count only if they fell him.
 
-**What stays.** The lap that puts everything back, for whoever did not make it. New is the last throw: with 6 health and four men round him he puts every card on the door, and walks home with 60.
+**What stays.** The lap that puts everything back, for whoever did not make it. New is the last throw: with little health left and four men round him he puts every card on the door, and walks home with 60. On Hard he needs enough for their last blows.
 
 **Counted.** Five strong boards left with 66 on the average, where it was 51. It is kinder to whoever hurries. If a count says it is too kind, turn the double pay.
 
