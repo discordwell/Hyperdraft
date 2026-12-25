@@ -10,6 +10,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { relicRules } from "../mechanics/train/bolted.ts";
 import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
@@ -233,6 +234,9 @@ function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["tur
   return view === "reward" || (view === "encounter" && local.land !== undefined && obs?.inner.screen.view === "reward") ? null : shown;
 }
 
+/** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
+const fittingOf = (o: Shape["obs"] | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
+
 /** Whether the foe of that uid goes down under what it says (said.ts `saysFalling`). */
 const fallsSaying = (l: Local, uid: number): boolean => encounterOf(l.before ?? null)?.enemies.some((e) => (e.uid as unknown as number) === uid && saysFalling(String(e.enemy))) === true;
 
@@ -254,7 +258,7 @@ const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefin
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.rung === undefined ? {} : { rung: i.local.rung }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -338,6 +342,10 @@ export const slice: Slice<Shape> = {
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
     if (e.e === "words") return { ...local, saying: { by: e.by, text: e.text } };
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "works") {
+      const key = fittingOf(local.before, e.n);
+      return key === null ? local : { ...local, rung: { ...local.rung, [key]: `${d.replay}/${d.seq}` } };
+    }
     // What a foe says as it falls goes with it, but where it goes under that.
     const { saying: _said, ...quiet } = local;
     return endsOn(e.e === "defeated" && !fallsSaying(local, e.enemy as unknown as number) ? quiet : local, e, view);

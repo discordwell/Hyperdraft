@@ -89,7 +89,7 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts";
 import { moonBy, moonOf } from "./moonlight.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pays, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pays, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, SoakEvent, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, PAGED, berthOfPayload, isHouse, layKey, liftKey, moveOf, openKey, readKey } from "./shape.tsx";
 import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
@@ -438,64 +438,59 @@ const trainEvent = (e: LtEvent): e is Train => e.e === "mech" && (e as Train).by
 /** The flatcar (from 1) a train event is about, or null. */
 const flatcarOf = (e: Train): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 
-/** What a car's own acts tell of the train, as Heat and cows. */
-const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy", "throw", "makeWay"]);
+/** What opens each thing a carriage does, by what closes it: its activation, its card's Play line, and its answer to something that has happened. */
+const OPENS: Readonly<Record<string, string>> = { fire: "firing", lined: "line", replied: "reply" };
+
+/** Whether an entry of the log is a train event of this name, about this card where one is given. */
+const isTold = (x: LogEntry, ev: string, card?: unknown): x is Train => !("block" in x) && trainEvent(x) && x.ev === ev && (card === undefined || x.about?.card === card);
+/** Whether an entry of the shown log is a carriage's own block that ends with one of these. */
+const isCarOf = (x: LogEntry, ends: ReadonlySet<string>, card?: unknown): x is EventBlock => "block" in x && (x.block as string) === BLOCK.car && x.children.some((y) => !("block" in y) && trainEvent(y) && ends.has(y.ev) && (card === undefined || y.about?.card === card));
+const FIRED: ReadonlySet<string> = new Set(["fire"]);
+const LINED: ReadonlySet<string> = new Set(["lined"]);
+/** What a carriage may still do as it is taken off the train. */
+const LASTLY: ReadonlySet<string> = new Set(["lined", "replied"]);
 
 /**
- * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
- * Cinder taken and burned, thrown away or dropped into the pan, and what `CAR_ACTS` names. Regression (2026-12-23): a
- * carriage that burned three Cinders began its act at the third, and the first two were burned and hit before it was seen
- * to do anything; (2026-12-24) a Slag Shot hit, dropped its Cinder, and only then had its turn, with nothing left to do.
- */
-function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
-  if ("block" in x) return false;
-  switch (x.e) {
-    // A house thrown at the hit, and its first move with it.
-    case "arrived":
-      return isHouse(String(x.def));
-    case "intent":
-      return before !== undefined && !("block" in before) && before.e === "arrived" && before.enemy === x.actor && isAct(before, undefined);
-    case "hit":
-    case "hp":
-    case "block":
-    case "status":
-    case "defeated":
-      return true;
-    case "energy":
-      return x.delta > 0;
-    case "cardGained":
-      return x.def === CINDER;
-    case "cardMoved":
-      return x.to === "exhausted" || (x.from === "deck" && x.to === "discard");
-    case "mech":
-      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && (x.ev === "out" || x.ev === "dropped");
-    default:
-      return false;
-  }
-}
-
-/**
- * Each train `fire` and the acts just before it, wrapped in a `car` block labelled with its flatcar, in every block's
- * children (contract.md `shown`; ask T7-early-firing for a train event before a car's acts, which would make this
- * unneeded). A carriage's Play line is such a block too, from its `line` to its `lined`, the carriages it sets off in it.
- * The order of every event is kept, so the fold ends where it did.
+ * What each carriage does, wrapped in a `car` block labelled with its flatcar, in every block's children (contract.md
+ * `shown`), and in it whatever that sets off:
+ * - Its activation, from its `firing`, or from the last carriage it set off itself, to its `fire`. Regression (2026-12-23):
+ *   a carriage that burned three Cinders began its act at the third, and the first two were burned and hit before it was
+ *   seen to do anything; (2026-12-24) a Slag Shot hit, dropped its Cinder, and only then had its turn, with nothing left to do.
+ * - Its card's Play line, from its `line` to its `lined`.
+ * - Its answer to something, from its `reply` to its `replied` (mechanics/train/hear.ts). One that comes to nothing is none:
+ *   the carriage stands still. Nor is one that only activates the carriage itself, which is seen to do that; nor what one
+ *   does as it burns up, which lands with its burst (beats.tsx `ridingBeats`).
+ * What is bolted on is told as it answers (`works`), where something comes of it. The order of all that is told is kept, so
+ * the fold ends where it did.
  */
 function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
+  const last = (ev: string, card?: unknown): number => out.findLastIndex((y) => isTold(y, ev, card));
   for (const x of entries) {
     if ("block" in x) {
       out.push({ ...x, children: carBlocks(x.children) });
       continue;
     }
-    const flatcar = trainEvent(x) && (x.ev === "fire" || x.ev === "lined") ? flatcarOf(x) : null;
-    if (flatcar === null) {
+    const e = trainEvent(x) ? x : null;
+    if (e?.ev === "worked") {
+      if (e.n === 0 && last("works") === out.length - 1) out.pop();
+      continue;
+    }
+    const [flatcar, opening] = e === null ? [null, undefined] : [flatcarOf(e), OPENS[e.ev]];
+    if (e === null || flatcar === null || opening === undefined) {
       out.push(x);
       continue;
     }
-    let from = out.length;
-    if ((x as Train).ev === "lined") from = Math.max(0, out.findLastIndex((y) => !("block" in y) && trainEvent(y) && y.ev === "line"));
-    else while (from > 0 && isAct(out[from - 1]!, out[from - 2])) from--;
-    const acts = out.splice(from);
+    const card = e.about?.card;
+    const opens = last(opening, e.ev === "lined" ? undefined : card);
+    const acts = out.splice(e.ev === "fire" ? Math.max(opens, out.findLastIndex((y) => isCarOf(y, FIRED))) + 1 : Math.max(0, opens));
+    if (e.ev === "replied") {
+      acts.shift();
+      if ((acts.length === 0 && e.n === 0) || (acts[0] !== undefined && isTold(acts[0], "firing", card)) || last("burnUp", card) >= 0) {
+        out.push(...acts);
+        continue;
+      }
+    }
     out.push({ block: BLOCK.car, label: String(flatcar), children: [...acts, x] } as unknown as EventBlock);
   }
   return out;
@@ -511,32 +506,30 @@ const inPlaces = (e: GameEvent): boolean => trainEvent(e) && PLACES.has(e.ev);
 const offTrain = (e: GameEvent): boolean => trainEvent(e) && LEAVES.has(e.ev);
 
 /**
- * A carriage stands on the train while it does its Play line. One destroyed is told off it before the line, and one coupled
- * is told onto it after: so the first is told to leave once it has done the line, and the second to couple before it, where
- * nothing between the two changes what stands where. A coupled one's own line that takes a carriage off the train is told
- * first, as it is done: that carriage was the back one while the new one did not stand yet. What the going of one sets off
- * on it (a Powder Car's blast) comes from it as well, while it stands.
+ * A carriage stands on the train while it does its Play line, and while it answers its own loss. One destroyed is told off
+ * it before either, and one coupled is told onto it after its line: so the first is told to leave once it has done them,
+ * and the second to couple before it, where nothing between the two changes what stands where. A coupled one's own line that
+ * takes a carriage off the train is told first, as it is done: that carriage was the back one while the new one did not
+ * stand yet. One that a foe's word takes off, with no hit that lands on it, is struck where it was told to leave (a `soak`
+ * of nothing), or it would answer before the foe has done anything.
  */
-function linesStanding(entries: readonly LogEntry[]): LogEntry[] {
-  const out = entries.map((x): LogEntry => ("block" in x ? { ...x, children: linesStanding(x.children) } : x));
-  const does = (x: LogEntry, card: unknown): boolean => "block" in x && (x.block as string) === BLOCK.car && x.children.some((y) => !("block" in y) && trainEvent(y) && y.ev === "lined" && y.about?.card === card);
+function linesStanding(entries: readonly LogEntry[], inAct = false): LogEntry[] {
+  const out = entries.map((x): LogEntry => ("block" in x ? { ...x, children: linesStanding(x.children, (x.block as string) === "enemyAct") } : x));
   for (const e of [...out]) {
     if ("block" in e || !trainEvent(e)) continue;
     const i = out.indexOf(e);
     if (e.ev === "couple") {
-      const from = out.findIndex((x, j) => j < i && does(x, e.about?.card));
+      const from = out.findIndex((x, j) => j < i && isCarOf(x, LINED, e.about?.card));
       if (from < 0 || out.slice(from, i).some((x) => holdsOne(x, (y) => inPlaces(y) || offTrain(y)))) continue;
       out.splice(i, 1);
       out.splice(from, 0, e);
     } else if (LEAVES.has(e.ev)) {
-      const to = out.findLastIndex((x, j) => j > i && does(x, e.about?.card));
+      const to = out.findLastIndex((x, j) => j > i && isCarOf(x, LASTLY, e.about?.card));
       if (to < 0 || out.slice(i + 1, to + 1).some((x) => holdsOne(x, inPlaces))) continue;
-      out.splice(to + 1, 0, e);
-      let own = i + 1;
-      while (isAct(out[own]!, out[own - 1])) own++;
       const flatcar = flatcarOf(e);
-      if (own > i + 1 && flatcar !== null) out.splice(i, own - i, { block: BLOCK.car, label: String(flatcar), children: out.slice(i + 1, own) } as unknown as EventBlock);
-      else out.splice(i, 1);
+      const struck = out.slice(0, i).some((x) => ((y: Partial<SoakEvent>) => y.e === "soak" && y.flatcar === flatcar)(x as object));
+      out.splice(to + 1, 0, e);
+      out.splice(i, 1, ...(inAct && flatcar !== null && !struck ? [{ e: "soak", flatcar, n: 0 } as unknown as GameEvent] : []));
     }
   }
   return out;

@@ -178,12 +178,13 @@ describe("the Cinders of the ash pan", () => {
     const aims = (at: LtState) => slice.onSettle!(engine.observe(at), slice.update(slice.init(), { t: "aim", card: PAN_LUMP }, null)).aim;
     expect([aims(s), aims(panned(s, 0))]).toEqual([PAN_LUMP, null]);
     const { state, laid } = stepLaid(s, key);
-    // It is the shot itself: it sets out at the press, and the blow lands as it gets there.
+    // It sets out at the press, to the carriage that throws it, which is at work as it gets there and whose shot it is.
     const out = first(laid, (b) => b.beat === "status" && b.glyph === COAL.out);
     const hit = first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe));
-    expect([laid[out.i]!.at, laid[hit.i]!.at]).toEqual([0, COAL_MS.out]);
-    expect(out.b).toMatchObject({ who: FIG.foe(foe) });
-    expect(beats(laid).filter(({ b }) => b.beat === "scenery" && b.cue.startsWith("shot:"))).toEqual([]);
+    expect(out).toMatchObject({ b: { who: FIG.car(1) } });
+    expect([laid[out.i]!.at, laid[first(laid, posed(FIG.car(1), "slingshot")).i]!.at]).toEqual([0, (out.b as { readonly ms: number }).ms]);
+    expect(first(laid, (b) => b.beat === "attack").b).toMatchObject({ who: FIG.car(1), at: [FIG.foe(foe)], swing: "shot" });
+    expect(laid[hit.i]!.at).toBeLessThan(COAL_MS.out + 50);
     expect(hit.b).toMatchObject({ blocked: false });
     expect(engine.present(state).pan).toBe(1);
     const r = engine.step(s, key as ActionKey);

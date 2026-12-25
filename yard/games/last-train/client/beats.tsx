@@ -3,6 +3,8 @@
 //
 // - A car's fire (the engine's `car` block, its acts and then its `fire`): the car takes its card's pose, then shoots
 //   at the foes its fire hits, before its hits land; a car that hits nothing holds a beat. Firing runs left to right.
+// - A carriage that answers something (a card played, a repeat, a hit) is at its work for it as a carriage that activates is,
+//   and what it does leaves from it; the next to answer sets out as its number shows, so a chain is read along the train.
 // - A card played: Daisy takes the card's pose and shoots at the foes it strikes. Every swing from the train side is a
 //   shot: no figure leaves the train.
 // - A foe's act: the light moves to it, and its blow goes at the car its act knocks loose, hooks or pulls off, else at
@@ -140,6 +142,8 @@ function blowsOf(told: readonly LtEvent[]): readonly (readonly (LtEvent & Hit)[]
 const shots = (blow: readonly (LtEvent & Hit)[] | undefined, from: number): readonly Beat[] => (blow ?? []).map((h): Beat => ({ beat: "scenery", cue: SHOTS[sizeOf(h.amount)], who: whoOf(h.target), n: from }));
 
 const isAsh = (e: LtEvent): e is Mech => e.e === "mech" && (e as Mech).by === ASH;
+/** A Cinder of the pan thrown at a foe. */
+const isFling = (e: LtEvent): boolean => isTrain(e) && e.ev === "fling";
 /** A Cinder taken out of the ash pan. */
 const isOut = (e: LtEvent): boolean => isAsh(e) && e.ev === "out";
 
@@ -192,15 +196,26 @@ function actorOf(block: Block<LtEvent>, within: readonly Block<LtEvent>[], at: A
   return row.find((e) => named(e) === block.label) ?? null;
 }
 
-/** How a car block ends: with its carriage's `fire`, or with the `lined` of its card's Play line; with neither, it is what its being destroyed sets off. */
-const endOf = (b: Block<LtEvent>): Mech | undefined => b.children.findLast((x): x is Mech => !isBlock(x) && isTrain(x) && (x.ev === "fire" || x.ev === "lined"));
+/** How a car block ends: with its carriage's `fire`, with the `lined` of its card's Play line, or with the `replied` of what it answered something with. */
+const endOf = (b: Block<LtEvent>): Mech | undefined => b.children.findLast((x): x is Mech => !isBlock(x) && isTrain(x) && (x.ev === "fire" || x.ev === "lined" || x.ev === "replied"));
 /** The card whose carriage a car block is. */
 const cardOf = (b: Block<LtEvent>): number | undefined => endOf(b)?.about?.card as number | undefined;
 /** Whether a car block is its carriage's Play line (engine.tsx `carBlocks`): no activation, and none of a pass. */
 const isPlayLine = (b: Block<LtEvent>): boolean => endOf(b)?.ev === "lined";
+/** Whether an entry is what a carriage answers something with: no activation either. */
+const isAnswer = (x: LogEntry<LtEvent> | undefined): boolean => x !== undefined && isBlock(x) && x.block === BLOCK.car && endOf(x)?.ev === "replied";
 
-/** The car blocks beside `b`, in the order they fire: one run of the train, or the cars a card or a turn's end sets off. Beside one that is no activation, the others of its kind. */
-const carsBeside = (b: Block<LtEvent>, within: readonly Block<LtEvent>[]): readonly Block<LtEvent>[] => within.at(-1)?.children.filter((x): x is Block<LtEvent> => isBlock(x) && x.block === BLOCK.car && endOf(x)?.ev === endOf(b)?.ev) ?? [b];
+/** The carriages that activate and that answer among `xs`, in the order they begin, those in what another of them does too. */
+const runOf = (xs: readonly LogEntry<LtEvent>[]): readonly Block<LtEvent>[] => xs.flatMap((x) => (!isBlock(x) || x.block !== BLOCK.car || isPlayLine(x) ? [] : [x, ...runOf(x.children)]));
+/**
+ * The car blocks beside `b`, in the order they begin: one run of the train, or the cars a card or a turn's end sets off, one
+ * that another sets off as it answers among them. Beside one that is no activation, the others of its kind.
+ */
+function carsBeside(b: Block<LtEvent>, within: readonly Block<LtEvent>[]): readonly Block<LtEvent>[] {
+  if (isPlayLine(b)) return within.at(-1)?.children.filter((x): x is Block<LtEvent> => isBlock(x) && isPlayLine(x)) ?? [b];
+  const around = within.findLast((x) => x.block !== BLOCK.car || isPlayLine(x));
+  return around === undefined ? [b] : runOf(around.children).filter((x) => endOf(x)?.ev === endOf(b)?.ev);
+}
 
 /**
  * How often a car block's carriage has activated this turn before it: as the turn stood when the step began, and in the
@@ -277,6 +292,35 @@ const IDLE_MS = 60;
 const LAPS_MS = { struck: 200, strikes: 120, gained: 140, carriage: 80, heavy: 160, handful: 100 } as const;
 const under = (ms: number): Beat => ({ beat: "under", ms });
 
+/** An answer's first number, and what comes after an answer or before one, ms at Normal: a chain of them reads from carriage to carriage, and one of them hardly waits for another. */
+const ANSWERS_MS = { shows: 60, next: 40 } as const;
+
+/**
+ * A carriage answers something: it is at work from now on, and what it does leaves from it. It is no turn of its own, so the
+ * light stays where it is. With the motion off it is in its picture as its number shows.
+ */
+function answerBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
+  const who = FIG.car(Number(b.label));
+  const kind = kindOf(cardOf(b)!, at);
+  const shot = shotAt(who, foesHit(b.children.flatMap((x) => flat(x, BLOCK.car))));
+  const ms = shot !== null ? SHOWS_MS : at.level === "off" ? 0 : ANSWERS_MS.shows;
+  return [...shotsNext(b, 0, at), { beat: "pose", who, pose: kind ?? "fire", ms: MOVES_MS, ...(kind !== null && paintedAtWork(kind) ? { as: "attack" } : {}) }, shot ?? { beat: "hold", ms }, under(ms)];
+}
+
+/** Whether the next thing seen after `e`, told in what a carriage does, is a carriage that answers. */
+function answeredNext(e: LtEvent, within: readonly Block<LtEvent>[], at: At): boolean {
+  let told: LogEntry<LtEvent> = e;
+  for (let i = within.length - 1; i >= 0; told = within[i]!, i--) {
+    const { block, children } = within[i]!;
+    for (const x of children.slice(children.indexOf(told) + 1)) {
+      if (isBlock(x)) return isAnswer(x);
+      if (eventBeats(x, at, within.slice(0, i + 1)).some((b) => b.beat !== "sound")) return false;
+    }
+    if (block !== BLOCK.car) return false;
+  }
+  return false;
+}
+
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
 function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const flatcar = Number(b.label);
@@ -291,10 +335,13 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const shot = shotAt(who, foesHit(own));
   const cars = carsBeside(b, within);
   const [line, fires] = [isPlayLine(b), endOf(b)?.ev === "fire"];
-  // One with nothing to do nods and is passed over. One whose act is told outside its block, or whose rule holds all along, is
-  // seen at work as it nods.
-  const idle = b.children.length <= (line ? 2 : fires ? 1 : 0);
-  const works: Beat = idle ? { ...pose, quick: true, ...(kind !== null && (draws(kind) || (fires && holds(kind)) || didBefore(b, card, within)) ? atWork : {}) } : { ...pose, ms: MOVES_MS, ...atWork };
+  // One with nothing to do nods and is passed over, and so does one that only draws. One whose act is told outside its block,
+  // whose rule holds all along, or that has just answered something is seen at work as it nods.
+  const did = b.children.filter((x) => isBlock(x) || !(isTrain(x) && ["line", "lined", "fire"].includes(x.ev)));
+  const idle = did.every((x) => !isBlock(x) && x.e === "cardMoved");
+  const beside = within.at(-1)?.children ?? [];
+  const answered = (): boolean => runOf(beside.slice(0, beside.indexOf(b))).some((x) => isAnswer(x) && cardOf(x) === card);
+  const works: Beat = idle ? { ...pose, quick: true, ...(kind !== null && (did.length > 0 || draws(kind) || (fires && holds(kind)) || didBefore(b, card, within) || answered()) ? atWork : {}) } : { ...pose, ms: MOVES_MS, ...atWork };
   const next = cars[cars.indexOf(b) + 1];
   return [paceBeat(b, within, at), ...(cars[0] === b && fires ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shotsNext(b, 0, at), ...(cars[0] === b && fires ? [heard("train.chuff")] : []), works, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
 }
@@ -326,7 +373,7 @@ const comes = (car: Block<LtEvent>): Beat => ({ beat: "scenery", cue: "next", wh
 /** The first of the train's run that follows on, where nothing else the page shows comes before it: the light is on its way there. */
 function runNext(following: readonly LogEntry<LtEvent>[], within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   for (const x of following) {
-    if (isBlock(x)) return x.block === BLOCK.car ? [comes(x)] : [];
+    if (isBlock(x)) return x.block === BLOCK.car && !isAnswer(x) ? [comes(x)] : [];
     if (eventBeats(x, at, within).some((b) => b.beat !== "sound")) return [];
   }
   return [];
@@ -339,7 +386,7 @@ function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   // A card that runs the whole train from the hand (Open Her Up): the whistle blows as it is played.
   if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, heard("whistle.short"), ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
   // One thrown out of the ash pan sets out at the press: it is the shot itself (`outBeats`).
-  if (at.level !== "off" && eventsIn(b).some((e) => isTrain(e) && e.ev === "fling")) return [];
+  if (at.level !== "off" && eventsIn(b).some(isFling)) return [];
   return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...shotsNext(b, 0, at), ...(shot === null ? [] : [shot])];
 }
 
@@ -412,7 +459,7 @@ const THROWN_MS = 430;
  */
 function pulledHighball(b: Block<LtEvent>, told: readonly Mech[]): boolean {
   const last = told.findLast((e) => e.ev === "highball");
-  return last !== undefined && b.children.filter((x) => isBlock(x) && x.block === BLOCK.car && endOf(x)?.ev === "fire").length >= last.n + told.filter((e) => e.ev === "couple").length;
+  return last !== undefined && runOf(b.children).filter((x) => endOf(x)?.ev === "fire").length >= last.n + told.filter((e) => e.ev === "couple").length;
 }
 
 /** The knocks of a train that has nothing on it as the turn ends; none where a carriage has something to do. */
@@ -594,9 +641,9 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
   return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight }];
 }
 
-/** The events told beside `e` before it, the nearest first, and after it. */
+/** The events told beside `e` before it, the nearest first, and after it; the mark that a fitting answers left out. */
 function beside(e: LtEvent, parent: Block<LtEvent> | undefined): { readonly before: readonly LtEvent[]; readonly after: readonly LtEvent[] } {
-  const told = parent?.children.filter((x): x is LtEvent => !isBlock(x)) ?? [];
+  const told = parent?.children.filter((x): x is LtEvent => !isBlock(x) && (x === e || !(isTrain(x) && x.ev === "works"))) ?? [];
   const i = told.indexOf(e);
   return i < 0 ? { before: [], after: [] } : { before: told.slice(0, i).reverse(), after: told.slice(i + 1) };
 }
@@ -654,11 +701,11 @@ const toldWith = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => {
   return hit !== undefined && goesPast(hit, parent) === e;
 };
 
-/** Whether a carriage does its Play line between the blow that destroys it and its leaving (engine.tsx `linesStanding`): it is torn off once it has. */
+/** Whether a carriage does its Play line, or answers its own loss, between the blow that destroys it and its leaving (engine.tsx `linesStanding`): it is torn off once it has. */
 function linesBefore(gone: Mech, parent: Block<LtEvent> | undefined): boolean {
   const told = parent?.children ?? [], i = told.indexOf(gone);
   const from = told.findLastIndex((x, j) => j < i && !isBlock(x) && x.e === "soak");
-  return told.slice(from + 1, i).some((x) => isBlock(x) && isPlayLine(x) && cardOf(x) === (gone.about?.card as number | undefined));
+  return told.slice(from + 1, i).some((x) => isBlock(x) && (isPlayLine(x) || isAnswer(x)) && cardOf(x) === (gone.about?.card as number | undefined));
 }
 
 /**
@@ -1035,6 +1082,9 @@ function outBeats(e: Mech, within: readonly Block<LtEvent>[], at: At): readonly 
   const parent = within.at(-1);
   const { own, nth, last } = ownOf(e, parent);
   const card = e.about?.card;
+  // One a Slingshot throws goes to that carriage first, whose shot it then is.
+  const sling = own.some(isFling) ? parent?.children.slice(parent.children.indexOf(e)).filter(isBlock).find(isAnswer) : undefined;
+  if (sling !== undefined) return [{ beat: "status", who: FIG.car(Number(sling.label)), glyph: COAL.out, delta: 1, ms: OUT_MS.feeds[1] }];
   const inCar = parent?.block === BLOCK.car;
   const hit = own.find((x) => isHit(x) && x.target.unit === "enemy") as (LtEvent & Hit) | undefined;
   const off = own.some((x) => x.e === "cardMoved" && (x as Extract<GameEvent, { e: "cardMoved" }>).card === card && (x as Extract<GameEvent, { e: "cardMoved" }>).to === "discard");
@@ -1042,7 +1092,7 @@ function outBeats(e: Mech, within: readonly Block<LtEvent>[], at: At): readonly 
   const all = nth + 1 + beside(e, parent).after.filter(isOut).length;
   const ms = hit !== undefined ? (inCar ? OUT_MS.feeds[Math.min(nth, OUT_MS.feeds.length - 1)]! : COAL_MS.out) : last ? COAL_MS.out : Math.min(OUT_MS.each, OUT_MS.all / all);
   const rate = own.some(doesIt) && !(inCar && timesBefore(parent, within.slice(0, -1), at) > 0) ? HURRIES.find(([from]) => from === nth)?.[1] : undefined;
-  const thrown = own.some((x) => isTrain(x) && x.ev === "fling") ? shotAt(FIG.hero, foesHit(own)) : null;
+  const thrown = own.some(isFling) ? shotAt(FIG.hero, foesHit(own)) : null;
   return [...(rate === undefined ? [] : [{ beat: "pace", rate } as Beat]), ...(thrown === null ? [] : [thrown]), { beat: "status", who, glyph: off ? COAL.tossed : COAL.out, delta: 1, ms }];
 }
 
@@ -1389,16 +1439,16 @@ export const cues: CueTable<Shape> = {
       if (event.e === "words") return told;
       const says = saysAfter(event, told, parent, at);
       if (says !== null) return [...told, under(says)];
-      if (parent.block === BLOCK.car) return [...told, ...laps(lapsCar(told))];
+      if (parent.block === BLOCK.car) return [...told, ...laps(lapsCar(told) === null ? null : answeredNext(event, within, at) ? ANSWERS_MS.next : lapsCar(told))];
       const all = [...told, ...throwsNext(event, within, at), ...runNext(parent.children.slice(parent.children.indexOf(event) + 1), within, at)];
       return parent.block === "enemyAct" ? [...all, ...laps(lapsFoe(event, all, parent, within.slice(0, -1), at))] : all;
     }
     if (cue.t !== "block") return [];
     const b = cue.block;
-    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? (afterHisFall(b, cue.within, at, "end") ? [] : [...(endOf(b)?.ev === "fire" ? [RAN] : []), STEADY]) : b.block === "play" && at.level !== "off" && eventsIn(b).filter(isOut).length > HURRIES[0]![0] ? [STEADY] : [];
+    if (cue.edge === "end") return isAnswer(b) ? [] : b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? (afterHisFall(b, cue.within, at, "end") ? [] : [...(endOf(b)?.ev === "fire" ? [RAN] : []), STEADY]) : b.block === "play" && at.level !== "off" && eventsIn(b).filter(isOut).length > HURRIES[0]![0] ? [STEADY] : [];
     switch (b.block) {
       case BLOCK.car:
-        return afterHisFall(b, cue.within, at) ? [] : carBeats(b, cue.within, at);
+        return afterHisFall(b, cue.within, at) ? [] : isAnswer(b) ? answerBeats(b, at) : carBeats(b, cue.within, at);
       case "play":
         return playBeats(b, at);
       case "enemyAct":

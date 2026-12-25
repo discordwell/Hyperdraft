@@ -317,6 +317,8 @@ export type Local = {
    * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
    */
   readonly near?: true;
+  /** The fittings that have answered something in the step that plays out, or in the last one, each with the cue that told it last: its sign in the bar lights at each (absent: none has). */
+  readonly rung?: Readonly<Record<string, string>>;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
@@ -449,6 +451,7 @@ export type Model = {
   readonly removing?: true | "sell";
   readonly ending?: Ending;
   readonly near?: true;
+  readonly rung?: Readonly<Record<string, string>>;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson, in the tutorial's fight alone. */
