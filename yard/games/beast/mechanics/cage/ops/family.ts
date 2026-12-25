@@ -193,6 +193,11 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
 export type Points = {
   /** A fight starts (the cage's `init`, after its empty cage): Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
+  /**
+   * A turn begins, before any family's `turnStart`, one of which may have things run in (Echo Chamber): what is given once a
+   * turn can be given again. A family that is asked for it by a run-in clears it here.
+   */
+  readonly newTurn?: (p: PointCtx) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**

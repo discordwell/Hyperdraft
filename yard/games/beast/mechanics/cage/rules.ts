@@ -1488,5 +1488,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
     const times = s.cornered[key(th.uid)] ?? 0;
     if (times > 0) port.corner(th.uid, corneredStacks(th, times, ctx));
   }
+  if (acts("newTurn")) at.newTurn(pointCtx(s, port, ctx));
   if (acts("turnStart")) at.turnStart({ ...pointCtx(s, port, ctx), turn });
 }
