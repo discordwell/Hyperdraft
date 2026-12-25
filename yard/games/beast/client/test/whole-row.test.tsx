@@ -160,10 +160,13 @@ function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: num
   const l = fightLayout(DRESS, m, box)!, s = l.stands.get(who)!, him = l.stands.get(HERO)!, unit = s.height * UNIT, floor = s.feet.y - MIDDLE * s.height;
   const { root, animate } = inFight(sceneWith(DRESS)(m, box)!.figures.find((x) => x.id === who)!.art), built = root.clone(false);
   const drawn = (landed: number, next: number) => {
-    root.position.copy(built.position);
-    root.quaternion.copy(built.quaternion);
-    root.scale.copy(built.scale);
-    animate(3 + landed + next, 0, 0, { name: pose, began: 3, at: landed === 0 ? next / 2 : 0.5, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed, of, next } });
+    // A figure whose limbs follow it is given half a second to come to the pose.
+    for (let before = 14; before >= 0; before--) {
+      root.position.copy(built.position);
+      root.quaternion.copy(built.quaternion);
+      root.scale.copy(built.scale);
+      animate(3 + landed + next - before / 30, 0, 0, { name: pose, began: 3, at: landed === 0 ? next / 2 : 0.5, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed, of, next } });
+    }
     root.updateMatrixWorld(true);
     const points: THREE.Vector3[] = [];
     root.traverse((x) => {

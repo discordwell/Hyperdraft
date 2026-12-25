@@ -29,7 +29,7 @@ const DIGIT: readonly Girth[] = [[-1.6, .5, .5], [0, 1.1, 1.05], [1.6, 1.25, 1.2
 
 const TURNS = new THREE.Euler();
 /** Where on him each of its arms lands as it reaches for him (foe-acts.ts `GRASPS`), right of his middle and up from his feet, in his heights. */
-const SPOTS = [{ right: -.1, up: .7 }, { right: .02, up: .48 }, { right: -.18, up: .82 }, { right: .04, up: .36 }, { right: -.08, up: .58 }] as const;
+const SPOTS = [{ right: -.22, up: .7 }, { right: -.2, up: .48 }, { right: -.24, up: .82 }, { right: -.19, up: .36 }, { right: -.21, up: .58 }] as const;
 /** How far an arm goes from its root to the ends of its fingers, held out straight. */
 const LONG = 45;
 const DOWN = new THREE.Vector3(0, -1, 0), REACH = new THREE.Vector3(), SPOT = new THREE.Vector3(), AIMED = new THREE.Quaternion(), HOME = new THREE.Matrix4();
