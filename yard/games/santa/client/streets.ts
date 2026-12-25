@@ -64,7 +64,7 @@ export function layStreets(area: Area, paths: readonly (readonly [Door, Door])[]
     const span = b.x - a.x, dy = b.y - a.y, near = houses.filter((h) => h.x < b.x + b.half + wide && h.x + h.w > a.x - wide && h.y < Math.max(a.y, b.y) + wide && h.y + h.h > Math.min(a.y, b.y) - wide);
     const beside = laid.filter((s) => { const p = s.points[0]!, q = s.points.at(-1)!; return p[0] < b.x && q[0] > a.x && Math.min(p[1], q[1]) < Math.max(a.y, b.y) + 2 * wide && Math.max(p[1], q[1]) > Math.min(a.y, b.y) - 2 * wide; });
     if (b.id === last?.id && Math.abs(dy) > 60 * u) { laid.push({ from: a.id, to: b.id, points: avenue(area, a, b, last.by, 26 * u) }); continue; }
-    let best: readonly Pt[] = [], least = Infinity;
+    let best = way(area, a, b, a.x + 0.3 * span, b.x - 0.3 * span, 0.5), least = Infinity;
     const outs = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5], ins = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5];
     // In the city they climb at a few slopes and no others, so that two that begin or end together lie on one another.
     for (const o of outs) for (const i of area === "city" && Math.abs(dy) > wide * 2.2 ? [0.5, 0.42, 0.35, 0.29, 0.24, 0.19, 0.14, 0.09].map((slope) => 1 - o - (slope * Math.abs(dy)) / span) : ins) for (const k of area === "city" ? [0] : [0.36, 0.5, 0.7]) {
