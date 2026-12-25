@@ -36,7 +36,7 @@ it('counts the bill of a fight as the fight leaves it, without the Debt of who d
 });
 
 // Their Rate Hike held through my turn: the flag showed a sun and 0, "Today each Debt costs 0 Capital.", and I paid 1 for each (a critic, 2026-12-24).
-// So every Rate and every slip on the page, in positions out of played matches, against what the rules then take (`prices` in tests/finance/scenes.py).
+// So every Rate and every slip on the page, in positions out of played matches, against what the rules then take (`prices` in tests/table/finance_scenes.py).
 it.each(recorded.prices.map((p, i) => [i, p] as const))('no flag and no slip says another number than what is paid: %i', (_, { board, pays }) => {
   const play = { board, table: { moves: [], beats: [], beat: null, yours: true }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
   render(<Here.Provider value={play}><Tape /><Capital who="you" lay={layoutOf(1728, 894)} /><Capital who="foe" lay={layoutOf(1728, 894)} /></Here.Provider>);

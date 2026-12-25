@@ -1,4 +1,4 @@
-/** "Out of Capital. Vulture Fund uses Magpie 2 on Magpie": it was the Hyena that took the last of it (2026-12-24). Every end here is the rules' own (`python -m tests.finance.scenes`). */
+/** "Out of Capital. Vulture Fund uses Magpie 2 on Magpie": it was the Hyena that took the last of it (2026-12-24). Every end here is the rules' own (`python -m tests.table.finance_scenes`). */
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/finance-scenes.json';
 import type { Step } from '../../types';

@@ -1,4 +1,4 @@
-"""Positions of Finance for the tests of its page: ``python -m tests.finance.scenes`` writes them, as the server sends them, to
+"""Positions of Finance for the tests of its page: ``python -m tests.table.finance_scenes`` writes them, as the server sends them, to
 frontend/src/table/recorded/finance-scenes.json."""
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from src.engine import finance_core as C
 from src.engine.finance_core import Floor
 from src.server.routes.table import _move
 from src.table.game import table_game
-from tests.finance.table import do, evenings, table
+from tests.table.finance_floor import do, evenings, table
 
 GAME = table_game("finance")
 

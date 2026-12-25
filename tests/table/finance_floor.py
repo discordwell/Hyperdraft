@@ -1,6 +1,9 @@
 """Set a Finance floor for a test: whose Traders stand there, what is in hand, how much Cash there is."""
 from __future__ import annotations
 
+import random
+
+from src.ai.finance.port import PORT
 from src.cards.finance import floor as cards  # noqa: F401  (fills CARDS)
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS, Floor, Piece
@@ -93,6 +96,28 @@ def evenings(f) -> dict[tuple[int, int], tuple[int | None, int, bool]]:
         do(g, "end")
         found[seat, day] = (next((e["rate"] for e in g.log if e["what"] == "bill"), None), g.seats[seat].paid - paid, g.seats[seat].capital <= 0)
     return found
+
+
+def go(f: Floor, *moves: tuple) -> Floor:
+    for move in moves:
+        do(f, *move)
+    return f
+
+
+def struck(f: Floor, *names: str, **blocks: str) -> Floor:
+    """The floor after this attack; ``blocks`` is attacker = blocker, a name of two words with an underscore."""
+    attack(f, *names, blocks={k.replace("_", " "): v for k, v in blocks.items()})
+    return f
+
+
+def wander(seed: int, a: str, b: str, turns: int):
+    """A match of random moves from the first turns on, before each of them: the floor, and what may be done there."""
+    f, rng = C.new_floor(seed, (cards.deck(a), cards.deck(b))), random.Random(seed)
+    while f.winner is None and f.turn < turns:
+        listed = [a for a in PORT.legal(f, PORT.decision(f)) if not a.disabled_reason]
+        yield f, listed, rng
+        made = [a for a in listed if a.kind not in ("end", "back", "unblock")]
+        assert PORT.apply(f, rng.choice(made if made and rng.random() < .8 else listed)).ok
 
 
 def capital(f: Floor) -> tuple[int, int]:
