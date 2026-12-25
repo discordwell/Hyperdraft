@@ -163,7 +163,7 @@ const HELD = `:is(:active, [${DOWN}])`;
 const px = (n: number): string => `calc(var(--u, 1px) * ${n})`;
 const GO = '[data-region="tail"] > [data-control="intro-continue"]', LEAVES = '[data-region="intro-leave"] button';
 const story = `
-/* A fight's page under the story comes upright, a card at a time (under.ts). The shell brings every game's page itself (its app/Under.tsx): from its foot up it is 12 to 14 of the browser's programs in one picture here, upright (intro.ts `paintedFrom`) 9, 7 and 9, where ours takes 5. So its strips are off on these pages, and there are never two kinds on one. */
+/* A fight's page under the story comes upright, a card at a time (under.ts). The shell brings every game's page itself (its app/Under.tsx): from its foot up it is 12 to 14 of the browser's programs in one picture here, upright (paintedFrom in intro.ts) 9, 7 and 9, where ours takes 5. So its strips are off on these pages, and there are never two kinds on one. */
 div:has(> [data-region="fight"]) { clip: auto !important; }
 ${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0 ${px(10)} ${px(8)}; font-size: ${px(49.5)}; line-height: 1; text-shadow: 0 0 ${px(7)} rgba(241,235,216,.35); }
 [data-form="phone"] ${GO} { padding: 0 0 ${px(9)} ${px(6)}; font-size: ${px(25.3)}; }
