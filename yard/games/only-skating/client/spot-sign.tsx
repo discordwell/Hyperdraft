@@ -6,6 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { cardId, relicId } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
@@ -17,7 +18,7 @@ import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { isWikiKey } from "../../../packages/shell/src/wiki/glance.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
-import { rowOf } from "../mechanics/line/spots.ts";
+import { READS_KINDS, rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { farOf, onPlay } from "./spot-play.ts";
@@ -261,11 +262,26 @@ const Ticked = (props: { readonly px: number }) => (
 );
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
+/** What of hers goes by the kinds a place favours, by name. */
+const READER = { part: game.content.relics[relicId(READS_KINDS.part)]!.name, card: game.content.cards[cardId(READS_KINDS.card)]!.name } as const;
+/**
+ * What a kind this place favours is good for: what the place gives for it, and what of hers goes by it, by its name.
+ * Regression (2026-12-24, a fresh player): "which something of yours looks for" named nothing, and "it pays no debt" stood
+ * there before any debt was met: that is said to one who owes, who could take the sign for a trick of the feat.
+ */
+export function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind, owes: boolean): string {
+  const first = kinds[0] === k, many = KIND_NAME[k].many;
+  return [
+    ...(bonus ? [GIVES[k]] : []),
+    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER.part}.`] : readBy.card ? [`${READER.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER.part} goes by the first.`] : []),
+    ...(owes ? ["The sign is no trick of yours, so it pays no debt."] : []),
+  ].join(" ");
+}
+
 /** A kind that counts for more here; what it gives is under the pointer. */
-function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean }) {
+function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean; readonly owes: boolean }) {
   const { kind: k, size: z, line } = props;
-  // Where the bonus is not the place's, a card or a part of hers reads the kind all the same.
-  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${line.spot.bonus ? GIVES[k] : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
+  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : favourLine(line.spot, k, props.owes) }, { focusable: false, acts: false });
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} style={square(z.mark)} />
@@ -375,7 +391,7 @@ const OVER_HELD = "calc(var(--z-live) + 1)";
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
  * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; /** It can't be done any more, as the turn played has it, or not after the end she points at. */ readonly struck: boolean; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes" | "stage">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; /** She has a debt to pay. */ readonly owes: boolean; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; /** It can't be done any more, as the turn played has it, or not after the end she points at. */ readonly struck: boolean; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes" | "stage">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -431,7 +447,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={gone ? lost : pays} either={row?.either === true} size={z} off={goes} struck={gone || spoilt} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />)}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} owes={props.owes} />)}
               </>
             ) : undefined}
           </Strip>
