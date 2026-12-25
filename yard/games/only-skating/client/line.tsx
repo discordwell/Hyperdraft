@@ -194,8 +194,9 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   const { stamp, brief = false } = props, { also } = stamp, size = brief ? "brief" : "wide", h = STAMP.hit[size];
   return (
     <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
-      {also !== undefined && <Board {...also} size={size} />}
+      {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
+      <span data-stamp="" style={{ display: "flex" }}>{stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}</span>
+      {also !== undefined && <span data-stamp="" style={{ display: "flex", ...(brief ? { marginTop: -4 } : {}) }}><Board {...also} size={size} /></span>}
     </span>
   );
 }
