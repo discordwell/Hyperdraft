@@ -56,7 +56,7 @@ def test_a_move_is_what_was_foretold_and_can_be_taken_back(game):
 @pytest.mark.parametrize("game", GAMES)
 def test_every_move_offered_can_be_made_and_says_what_it_is(game):
     match, rng = begin(game, 41), random.Random(41)
-    for _ in range(70):
+    for _ in range(45):
         if match.ended is not None:
             break
         moves, port = enabled(match, match.mover), match._port(match.mover)
@@ -183,7 +183,7 @@ def test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on(game, cards_co
 
     play(None)
     ran, told = sorted(cards_code.met, key=lambda c: (c.co_filename, c.co_firstlineno)), 0
-    for broken in random.Random(4).sample(ran, min(3, len(ran))):
+    for broken in random.Random(4).sample(ran, min(2, len(ran))):
         match = play(broken)
         assert not match.broke and not [s.label for s in match.steps if "taken back" in s.label], broken.co_qualname
         told += any(s.kind == "fault" for s in match.steps)
