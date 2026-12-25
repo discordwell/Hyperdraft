@@ -26,7 +26,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { second } from "../second.ts";
+import { LAST, second } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key, InActThree } from "./foes.ts";
@@ -62,6 +62,8 @@ export type Act3Fight = {
   readonly hardTurn?: number;
   /** What they do first, by their place among them (as `turnOne`). */
   readonly hardOpens?: TurnOne;
+  /** Who comes in last on Hard, once the room is cleared of the others or on turn three, which they sit out (content/second.ts `LAST`). */
+  readonly hardThen?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -76,15 +78,20 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   // 2026-12-22: the Mender sits turn one out. His Hammer came on turn two with the pick under her thickest wall, and no row
   // met both: 15 of the 35 health the room took on Hard went there, and 5 of 18 fights were lost.
-  // Nobody comes in on Hard (2026-12-24): a second Miner made it the dearest room of the act, 37 health in seven whole runs
-  // and two of them ended, where an ordinary room is asked for at about 18. With nobody it took 20 over eleven doors, not 27.
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: [] },
+  // On Hard one more Miner comes when the first two are down, or on turn three, and strikes from turn four (2026-12-24, as
+  // asked: a question "from turn three on that belongs to who stands there"): a Mender still standing then has two to get
+  // up, so she fells him before. Striking from turn two that Miner made it the dearest room of the act, 37 health in seven
+  // whole runs and two of them ended; with nobody it took the strongest 13, and three of five meetings nothing.
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: [], hardThen: ["household"] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
   // 2026-12-22 (the first turn): the second sits turn one out. Both at once were 28 on Hard with nothing laid, past
   // every wall.
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" } },
+  // On Hard a third comes on turn two, and a fourth when the others are down, or on turn three, and strikes from turn four
+  // (2026-12-24, as asked, a question from turn three on): she keeps a light for the last one, or it strikes twice as hard.
+  // 15 of 31 meetings cost the strongest 5 health or less.
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" }, hardThen: ["hungry"] },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
@@ -136,9 +143,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 2026-12-23, as asked: on Hard "a Lamp-eater comes in on turn 3 and strikes from turn 4. It comes for the lights in his
   // box, and that is seen, not said: it stands in the dark on his side and looks at the box." No line says why it comes.
   // The strongest decks had him down with nothing lost after their second Work. 2026-12-24, as asked: a turn sooner, so it
-  // creeps in beside the Hound on turn two and strikes from turn three.
+  // creeps in beside the Hound on turn two and strikes from turn three. From turn two he also takes her thickest wall where
+  // no light of hers is lit (2026-12-24, mechanics/course/foes/thief.ts `takeWall`).
   { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, hard: ["hound", "hungry"], hardOpens: { 1: { opensWith: [actionId("hungry_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
+  // On Hard he does it at once, in her Work (2026-12-24, mechanics/course/foes/tender.ts `elder`).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
@@ -174,11 +183,12 @@ function caseOf(f: Act3Fight): CaseDef {
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
+  const hardWaves: WaveDef[] = [...(joins.length === 0 ? [] : [second(act3Slots(joins, f.hardOpens), f.hardTurn)]), ...(f.hardThen === undefined ? [] : [{ ...second(act3Slots(f.hardThen), LAST), hardLate: true as const }])];
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : { hardTurn: f.hardBy }) }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins, f.hardOpens), f.hardTurn)] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(hardWaves.length === 0 ? {} : { hardWaves: hardWaves as [WaveDef, ...WaveDef[]] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,

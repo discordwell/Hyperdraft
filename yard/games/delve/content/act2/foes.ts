@@ -86,8 +86,8 @@ export const FOES_TWO = {
   // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
   eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1], opensApart: true },
   // 2026-12-22 (the foes' round): its shell is its question (course/foes/shell.ts), so it closes up no more; a fight saved
-  // on that move Snaps, and its order goes on.
-  shell: { name: "Coiled Shell-Beast", hp: [84, 96], night: true, role: "regular", moves: [move("Snap", "bite", hit([20, 30])), move("Snap", "bite", hit([20, 30])), move("Spines", "bite", hit([7, 10], 3)), move("Uncoil", "bite", hit([9, 14]), rise(2))], order: [1, 2] },
+  // on that move Snaps, and its order goes on. It Stands Up in Shell and Climber on Hard alone (content/act2/fights.ts).
+  shell: { name: "Coiled Shell-Beast", hp: [84, 96], night: true, role: "regular", moves: [move("Snap", "bite", hit([20, 30])), move("Snap", "bite", hit([20, 30])), move("Spines", "bite", hit([7, 10], 3)), move("Uncoil", "bite", hit([9, 14]), rise(2)), move("Stand Up", null)], order: [1, 2] },
   // 2026-12-22 (the foes' round): it hangs over the course (course/foes/crawler.ts), and Drops from over block 1 in place
   // of the move its order has.
   crawler: { name: "Crawler", hp: [33, 38], night: true, role: "regular", moves: [move("Bite", "bite", hit([10, 15])), move("Skitter", "bite", hit([5, 7], 3)), move("Drop", "earth", hit([16, 24]))], order: [0, 1] },
@@ -117,7 +117,8 @@ export const FOES_TWO = {
   // Twenty meetings of the strongest player on Hard: 21.2 health each, and one of the twenty ended.
   maren: {
     name: "The Mason", hp: [355, 431], night: false, role: "boss",
-    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 3])),
+    // Rise 3 on Hard until 2026-12-24, when a little more was asked of him: 21 health a meeting with it, and 24 with this in the same Works.
+    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 6])),
     moves: [
       move("Spear", "reach", hit([11, 15]), reach([11, 15])),
       move("Call the Watch", "club", hit([6, 8]), call("watch", 1)),
@@ -150,7 +151,7 @@ export const FOES_TWO = {
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
-  // (course/foes/climber.ts). In Shell and Climber it opens on Climb On, up onto the Shell-Beast (course/foes/rider.ts).
+  // (course/foes/climber.ts). In Shell and Climber it opens on Climb On, up onto the Shell-Beast (course/foes/rider.ts), on Regular.
   climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5])), move("Climb On", null)], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
   // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and

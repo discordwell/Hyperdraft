@@ -4,12 +4,13 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 
 ## The game
 
-- Guns are poor as a whole: a deck of guns pays most and wins least. To look at once Hard stands where it should.
+- Hard stands at 34 of 100 for the strongest test player and 17 for the one by habit (ninety-six runs, 25 December 2026); the aim is 20 to 30 and 10 to 20. If it is to be a step harder: the back half of The Halves reckons with her swing when it picks its way (20 matches: the strongest player pays 5.0 for 4.4, the other the same).
+- Guns are poor as a whole: a deck of guns pays most and wins least.
 - A second Wrecking Ball in the hand can do nothing as long as one hangs.
 - Called It can do nothing against a captain who does not swing.
 - Barrel Roll is refused early in a run, when both sides hold the same.
 - The price of a wreck stands on the map, and keeping a card costs hull a second time: one player read the first as the whole price.
-- Ask the next stranger: does "leaves" say that a foe goes away for good? Is the back half of The Halves ever a threat?
+- The Spearhead was dull to the last stranger (25 December). The back half of The Halves was a real threat, and "breaks off" had been read as "leaves", which is what the page says now.
 
 ## The page
 
@@ -19,7 +20,6 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 - At 667 by 375 her piles can lie over a swing button, and her hull lies 14 px under the box of a lesson.
 - On a phone the place for the second press on a bay behind his end is small.
 - After Undo the buttons fade in for 0.2 s, and on a phone the sentence of Undo leaves out what was added.
-- A swing that a hull in the way stops is only told by the picture.
 
 ## The build
 

@@ -295,16 +295,16 @@ export const PROOFS: Proofs = {
     },
   },
   "carried-off": {
-    says: "fact", shows: "One limb left, and the Hornet carries her off: bare she takes all of it, in 20 Shell what goes past. With no moult it shows the same again next turn; after one she has four limbs, and it shows and makes the move of its order.",
+    says: "fact", shows: "One limb left, and as it would Sting the Hornet carries her off instead, and the turn before says how hard: bare she takes all of it, in 20 Shell what goes past. After a moult she has four limbs, and it Stings.",
     run: () => {
       const s = fight("a1_hornet", "", { shell: 20 }), first = shows(s, "hornet")!, [stopped, past] = blows("hornet", "carries") as [number, number];
       her(s).lost = TUNING.limbs - 1;
-      const next = end(s), again = wears(next, 20);
-      expect([shows(again, "hornet"), costs(wears(next, 0)), costs(again)]).toEqual(["carries", stopped + past, past]);
-      expect([inFight(end(again)), shows(end(again), "hornet")]).toEqual([true, "carries"]);
+      const winds = end(s), next = end(winds), again = wears(next, 20);
+      expect([first, shows(winds, "hornet"), shows(again, "hornet")]).toEqual(["bites", "circles", "carries"]);
+      expect(seen(winds, "hornet")!.intent!.text).toContain(`${stopped + past} next turn`);
+      expect([costs(wears(next, 0)), costs(again), inFight(end(again)), shows(end(again), "hornet")]).toEqual([stopped + past, past, true, "worries"]);
       const free = moult(again);
-      expect([her(free).lost, shows(free, "hornet"), first === "carries"]).toEqual([0, "circles", false]);
-      expect(costs(free)).toBe(0);
+      expect([her(free).lost, shows(free, "hornet"), costs(free)]).toEqual([0, "sting", sum(blows("hornet", "sting"))]);
     },
   },
   "leaking-and-legs": {

@@ -7,14 +7,19 @@ import { expect, test } from "@playwright/test";
 import { noir } from "@yard/content-noir";
 import type { RelicId } from "@yard/core";
 import { newRun, seed } from "@yard/core";
-import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
 
 const PHONE = { hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } as const;
-const SCREENS = [["1728 by 934", { viewport: { width: 1728, height: 934 } }], ["1280 by 720", { viewport: { width: 1280, height: 720 } }], ["a phone", PHONE]] as const;
+/** Each with the sizes a lead's card has in the case file there: three leads, and on a phone four and five. */
+const SCREENS = [
+  ["1728 by 934", { viewport: { width: 1728, height: 934 } }, [{ w: 390, h: 670 }]],
+  ["1280 by 720", { viewport: { width: 1280, height: 720 } }, [{ w: 325, h: 540 }]],
+  ["a phone", PHONE, [{ w: 224, h: 262 }, { w: 168, h: 262 }, { w: 130, h: 262 }]],
+] as const;
 /** So many at a time, that no test takes minutes. */
 const batches = <T>(all: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, (i + 1) * n));
 
-for (const [screen, use] of SCREENS)
+for (const [screen, use, leads] of SCREENS)
   test.describe(screen, () => {
     test.use(use);
 
@@ -49,6 +54,20 @@ for (const [screen, use] of SCREENS)
         expect(errors).toEqual([]);
       });
   
+    // Regression (2026-12-24): on a phone what the motorman says of Fingers Farrow lay over how ready he is, at any size of the words.
+    for (const text of ["normal", "largest"] as const)
+      test(`no lead's words lie over its signs, the words ${text}`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.goto("index.html?hooks=1&nowebgl=1");
+        await hooks(page, (y) => y.ready());
+        if (text === "largest") await hooks(page, (y) => y.setText("largest"));
+        for (const lead of leads) {
+          await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), lead);
+          expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(40);
+          expect.soft(await leadsCut(page, "[data-gallery-lead]", "data-gallery-lead"), `${lead.w} by ${lead.h}`).toEqual([]);
+        }
+      });
+
     /** Those of the relics offered whose name or words stand past their own face, or whose face stands past the page's sides. */
     const relicsCut = (page: Page): Promise<string[]> =>
       page.$$eval("[data-relic-face]", (faces) =>

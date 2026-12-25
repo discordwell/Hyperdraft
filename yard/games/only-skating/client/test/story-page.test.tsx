@@ -11,13 +11,16 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { ScenePicture } from "../../../../packages/shell/src/ui/Frame.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
+import { game } from "../../content/index.ts";
 import { FINAL_NAMES } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { kerbH } from "../kerb.tsx";
 import { underCorner } from "../margins.ts";
 import type { Shape } from "../shape.tsx";
-import { bibleScene } from "../slice.tsx";
+import { drawnAs, fallOf } from "../fall.tsx";
+import { overPictures } from "../over.tsx";
+import { bibleScene, slice } from "../slice.tsx";
 import { StoryPage } from "../story-page.tsx";
 import { tailH, tailW } from "../way-on.tsx";
 
@@ -38,7 +41,7 @@ const NO_PAGE = "scene.a4-rest";
 
 type Edges = { readonly x: number; readonly y: number; readonly to: number; readonly foot: number };
 /** Where the page draws its picture and what is said in it. */
-function drawn(box: DesignBox, p: (typeof pages)[number]): { readonly picture: Edges; readonly said: Edges } {
+function drawn(box: DesignBox, p: { readonly picture: ReturnType<typeof drawnAs>; readonly strips: boolean }): { readonly picture: Edges; readonly said: Edges } {
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(StoryPage, { box, picture: p.picture, n: 0, level: "off", region: "scene-picture", kerb: false, ...(p.strips ? { strips: true as const } : {}), children: null })));
   const edges = (attr: string): Edges => {
     const style = html.match(new RegExp(`${attr}[^>]*style="([^"]*)"`))![1]!, px = (of: string): number => Number(style.match(new RegExp(`(?:^|;)${of}:(-?[0-9.]+)(?:px)?(?:;|$)`))?.[1] ?? NaN);
@@ -72,6 +75,35 @@ describe("a picture of the story", () => {
         if (!p.strips) expect(said.y, `${at}: under the signs`).toBeGreaterThanOrEqual(underCorner(W, true));
       }
     }
+  });
+
+  // Regression (played by somebody new at 844 by 390, 2026-12-24): the end of the first act was a picture of 60 by 35 points
+  // beside "The Town Clock is down", its lower edge under the first card.
+  it("is there for every boss who falls, whole and as large as the others, and says he is down", () => {
+    const bosses = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss");
+    expect(bosses.length).toBeGreaterThanOrEqual(9);
+    for (const [enemy, { name }] of bosses) {
+      const fall = fallOf({ enemy, name });
+      expect(fall.lines.map((l) => l.text)).toEqual([`${name.charAt(0).toUpperCase()}${name.slice(1)} is down.`]);
+      for (const [w, h, form] of [[844, 390, "phone"], [712, 300, "phone"], [1728, 934, "desk"], [1024, 768, "desk"]] as const) {
+        const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair"), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
+        expect(high / H, at).toBeGreaterThan(0.7);
+        if (page.wide !== undefined) expect(Math.abs(wide / high - page.wide), `${at}: nothing of it is cut`).toBeLessThan(0.02);
+        if (form === "phone") expect(picture.to, `${at}: under the words`).toBeLessThanOrEqual(said.x);
+        else expect(picture.x, `${at}: in the middle`).toBeCloseTo(box.size.w - picture.to, 0);
+      }
+    }
+  });
+
+  it("of a boss's fall comes with the blow that felled him, every time, and once", () => {
+    const run = { act: 1, map: { stops: [{ id: "x", kind: "last" }], at: "x" } }, reward = { screen: { view: "reward" }, run }, step = { action: { t: "endTurn" }, key: "endTurn", shown: [], before: { screen: { view: "encounter", case: { id: "a1_clock" } }, run }, after: reward } as unknown as Parameters<NonNullable<typeof slice.onStep>>[0];
+    const told = new Set(["felled/town_clock|The Town Clock is down."]), over = (local: ReturnType<typeof slice.init>) => overPictures({ obs: reward, shown: null, seam: local.seam ?? null, ending: null, shell: { told } } as unknown as Parameters<typeof overPictures>[0]);
+    const fell = slice.onStep!(step, slice.init());
+    expect(over(fell).map((p) => p.picture)).toEqual(["felled/town_clock"]);
+    const gone = slice.update(fell, { t: "scene", seam: 1 }, reward as never) as typeof fell;
+    expect(over(gone)).toEqual([]);
+    // Taken back and beaten again, she has seen it.
+    expect(over(slice.onStep!(step, gone))).toEqual([]);
   });
 
   it("fills a desk's page over its kerb", () => {

@@ -111,19 +111,23 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(I.brass,-1,-9,-5, 3,19,13, "steel");
       b(I.ice,-2,-7,-3, 1,15,9, "glass");
       return;
+    // Staves and two hoops, wide open, with a rope to carry it by (2026-12-24, as asked: a bucket and nothing else).
     case "pail":
-      b(I.iron,-5,-10,-4, 12,9,10, "steel");
+      b(I.wood,-5,-10,-4, 12,9,10, "grain");
+      for (const y of [-9,-4]) b(I.iron,-6,y,-5, 14,2,12, "steel");
       b(I.lamp,-4,-2,-3, 10,2,8, "glass");
-      for (const x of [-4,5]) b(I.stone,x,-2,0, 1,4,1, "steel");
-      b(I.wood,-4,1,0, 10,2,2, "grain");
+      for (const x of [-5,6]) b(I.ash,x,-1,0, 1,3,1, "weave");
+      b(I.ash,-5,2,0, 12,1,1, "weave");
       return;
     case "bread":
       b(I.wood,-4,-2,-2, 9,5,6, "hide");
       b(I.beard,-5,-1,-1, 2,4,5, "hide");
       return;
     case "flask":
-      b(I.mantle,-2,-4,-2, 6,8,6, "hide");
-      b(I.brass,0,4,0, 2,3,2, "steel");
+      // Slim, with a long neck.
+      b(I.mantle,-1,-6,-1, 4,9,4, "hide");
+      b(I.mantle,0,3,0, 2,4,2, "hide",1);
+      b(I.brass,-.5,7,-.5, 3,1.5,3, "steel");
       return;
     case "cloth":
       b(ink ?? I.folk,-6,-5,-1, 13,8,3, "weave");

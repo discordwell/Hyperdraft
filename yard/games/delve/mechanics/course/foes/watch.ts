@@ -15,14 +15,13 @@ export const LOWERS = "Lower the Spear";
 /** The spear at a card, once for that card: what he still had to throw this Work is thrown. */
 function throws(x: FoeCtx, card: number): void {
   delete x.me.own;
-  const spear = SPEAR[x.hard ? 1 : 0];
-  x.sign("spear", { card }, x.lands(spear));
-  x.strike(spear, ["reach"]);
+  x.strike("spear", { card });
 }
 
 export const watch: Foe = {
-  says: (hard) => `A card laid in his lamplight draws his spear${hard ? ", even as he falls" : ""}: ${SPEAR[hard ? 1 : 0]}, past walls. The lamp moves one block each turn.`,
-  brief: (hard) => `A card laid in his lamplight draws his spear${hard ? ", even as he falls" : ""}: ${SPEAR[hard ? 1 : 0]}, past walls; the lamp moves one block each turn.`,
+  says: (hard, n = SPEAR[hard ? 1 : 0]) => `A card laid in his lamplight draws his spear${hard ? ", even as he falls" : ""}: ${n}, past walls. The lamp moves one block each turn.`,
+  beside: { n: SPEAR, flags: ["reach"] },
+  brief: (hard, n = SPEAR[hard ? 1 : 0]) => `A card laid in his lamplight draws his spear${hard ? ", even as he falls" : ""}: ${n}, past walls; the lamp moves one block each turn.`,
   more: [
     "The lamp lights the last block as he comes in. Each turn he moves it one block nearer to you, and from block 1 it goes back to the last. If he loses his move, the lamp stays where it is.",
     "The spear comes once for a card, after the card has activated for the last time. If he falls first, on Hard he throws it as he falls, and on Regular he throws nothing. What already stands on the lit block draws nothing. Guard stops the spear.",
