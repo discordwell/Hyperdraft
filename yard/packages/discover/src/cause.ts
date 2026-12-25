@@ -97,7 +97,7 @@ const rowsOf = (runs: readonly CensusRun[]): { readonly seed: number; readonly r
     return { seed: c.seed, result: c.stalled ? "stalled" : c.result, encounters: c.encounters, ...(c.watch === undefined ? {} : { watch: c.watch }), growth: { taken: c.taken, skipped: c.skipped } };
   });
 
-/** A headline of two arms' runs, paired by seed (the sim's runsHeadline, on the runs each holds). */
+/** A headline of two arms' runs, paired by seed, on the runs both hold. */
 function headlineOf(name: RunsHeadline, base: readonly CensusRun[], wider: readonly CensusRun[]): HeadlineRead {
   const b = new Map(base.map((r) => [r.seed, r as CauseRun]));
   const w = new Map(wider.map((r) => [r.seed, r as CauseRun]));
