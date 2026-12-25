@@ -263,17 +263,6 @@ describe("each word does what its clause says", () => {
     expect(lineIn(G, after).grabbedBy).toBeNull();
   });
 
-  it("the net takes 1 Grip off a riding line of its mark or more, and none off a line under it", () => {
-    const covered = (s: GameState) => edit(G, s, (es) => {
-      es.enc.player.block = 50;
-      lineOf(es)!.grip = 2;
-    });
-    const over = endTurn(G, covered(plays(start("net"), ["spin", "grind"])), "ride").state;
-    expect(lineIn(G, over).grip).toBe(1);
-    const under = endTurn(G, covered(plays(start("net"), ["spin"])), "ride").state;
-    expect(lineIn(G, under).grip).toBe(2);
-  });
-
   it("the fee takes coin for a riding line only, and health in its place where she can't pay it", () => {
     expect(endTurn(G, plays(start("fee"), ["plain"]), "ride").state.run.gold).toBe(99 - 8);
     const s = plays(start("fee"), ["plain"]);
@@ -449,7 +438,7 @@ describe("promise 42: nothing is hidden but the Forewarned's intent while her li
   });
 
   it("promise 42: no other test foe's intent is ever hidden, a ride or not", () => {
-    for (const k of ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "cue", "loot", "lantern", "oath", "bite", "dummy"] as const satisfies readonly TestFoe[]) {
+    for (const k of ["polish", "rope", "grab", "whistle", "fee", "sand", "eat", "seize", "penance", "mark", "cue", "loot", "lantern", "oath", "bite", "dummy"] as const satisfies readonly TestFoe[]) {
       const s = endTurn(G, plays(start(k, DECK, { hp: 999 }), ["plain"]), "ride").state;
       if (s.screen.screen !== "encounter") continue;
       const es = read(G, s);
@@ -497,7 +486,7 @@ const PLANT_DECK: readonly string[] = deckOf(["spin", 2], ["grind", 2], ["hands"
 /**
  * 4.3's plants (draft-codex) and the line's other driven states, each a fight and what is planted in it from the first
  * turn: her last scoring card seized; polish every turn; no Grip and a full brood; Grabbed, Roped and Whistled every
- * turn; the net; a mending bite; the sand.
+ * turn; a mending bite; the sand.
  */
 function plants(game: Game): Record<string, GameState> {
   const fight = (name: string, deck: readonly string[] = PLANT_DECK) => fightOf(game, testFight(name), deck, { gold: 99 });
@@ -518,7 +507,6 @@ function plants(game: Game): Record<string, GameState> {
     "Grabbed every turn": at("grab", (l, f) => void (l.grabbedBy = f)),
     "Roped every turn": at("rope", (l) => void (l.roped = true)),
     "Whistled every turn": at("whistle", (l) => void (l.whistled = true)),
-    "the net": fight("net"),
     "a mending bite": fight("bite"),
     "the sand": at("sand", (l) => void (l.sand = 6)),
   };

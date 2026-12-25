@@ -27,7 +27,7 @@ import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./c
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
-import { energyOver, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
+import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
 import { comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAsks, handAt, handFor, handWords, tricksIn } from "./hand.ts";
@@ -508,7 +508,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const wipes = falls.filter((h) => h !== fell), wiped = wipes.length > 0, more = wipes.reduce((n, h) => n + h.n, 0);
   // What isn't taken off her in their turn, her own tricks have spent: as they ride, or as one lands in the middle of it (Kick Out).
   const gone = Math.max(0, s.grip - (torn?.n ?? 0) - mid.grip);
-  const taken = Math.min(gone, c.heard.filter((h) => h.ev === FOE_EV.netted || (h.ev === LINE_EV.grip && h.at === "foes")).length), tricks = gone - taken;
+  const taken = Math.min(gone, c.heard.filter((h) => h.ev === LINE_EV.grip && h.at === "foes").length), tricks = gone - taken;
   // What a loss puts on the bar as her turn starts comes before Decay does, so the bar's own difference would not say it (Seeing Stars).
   const decay = c.heard.find((h) => h.off !== undefined)?.off ?? emptyBar();
   const held = mid.held;
@@ -603,6 +603,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     stale: open ? staleKind(es, s) : null,
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     brings: open ? handBrings(es, s) : {},
+    skipped: open ? handSkipped(es, s) : {},
     idle: open ? Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), idleNow(es, s, h.uid)] as const).filter(([, x]) => x.length > 0)) : {},
     hand: { has: tricksIn(s), asks: handAsks(lineTuning(es.game), s) },
     management: managementNow(es, s),

@@ -47,7 +47,7 @@ import { StopBarred } from "./barred.tsx";
 import { Deed, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
-import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
+import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -69,11 +69,12 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
   return Object.fromEntries(legal.flatMap((l) => (l.action.t === "travel" ? [[l.action.stop, l.key] as const] : [])));
 }
 
-/** The way into the last act's one fight, where the board holds nothing else to walk to: the pump room's door, not a page of the map. */
-export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: string } | null {
+/** The way into the last act's one fight, where the board holds nothing else to walk to: the pump room's door, not a page of the map. `who` waits there, by the name her fight shows, where the map says it. */
+export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: string; readonly who: string | null } | null {
   const act = pageObs(m)?.run.act ?? 0;
   const ways = Object.values(stopsOpen(m.legal));
-  return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: pageObs(m)?.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? "" } : null;
+  const last = pageObs(m)?.run.map?.stops.find((s) => s.kind === LAST_STOP), foe = last?.case === undefined ? null : bossFoe(String(last.case));
+  return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: last?.name ?? "", who: foe === null ? null : nameOfFoe(foe) } : null;
 }
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 

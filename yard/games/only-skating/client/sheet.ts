@@ -383,8 +383,8 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
 .tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
-/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
-${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts), and so it is struck out or under a net. */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) :is([data-glyph="${k}"], [data-glyph="no-${k}"], [data-glyph="net-${k}"]) path[fill="${PALETTE[k]}"] { fill: ${STICKER.ink[k]}; }`).join("\n")}
 `;
 
 /**

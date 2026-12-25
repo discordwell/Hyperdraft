@@ -111,7 +111,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "hardOnFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "hardOnFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "out" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -124,6 +124,7 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     ...(extra.names === undefined ? {} : { names: extra.names }),
     ...(extra.faces === undefined ? {} : { faces: extra.faces }),
     ...(extra.subject === undefined ? {} : { subject: extra.subject }),
+    ...(extra.out === undefined ? {} : { out: extra.out }),
     ...(extra.line === undefined ? {} : { line: extra.line }),
     // Rules 141 and 193 (Her Mark 4c): a start from a group of flags or a kit piece, and the piece the step is worked with.
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
@@ -139,12 +140,13 @@ export function ownPlate(id: CaseId): Place {
 }
 
 /**
- * A fight's odd rule: its line, said large as the fight begins, its short form, and the small sign it folds into with his
+ * A fight's odd rule: its line, said large as the fight begins (with `more`, what is said after it where its sign is pointed at), its short form, and the small sign it folds into with his
  * first press, a thing of the place with the number that counts; `gold` makes money a symbol there, and `rule` names the
  * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
  */
-export function says(line: string, short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
-  return { case: { says: { line, short, sign }, ...room } };
+export function says(said: string | readonly [line: string, more: string], short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
+  const [line, more] = typeof said === "string" ? [said, undefined] : said;
+  return { case: { says: { line, ...(more === undefined ? {} : { more }), short, sign }, ...room } };
 }
 
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */

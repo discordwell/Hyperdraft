@@ -153,12 +153,17 @@ opened from a home screen has it already). It is not kept for the next visit: a 
 is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
 
 TEXT (normal, large, largest) is one too. It makes every size of the shell's larger, `--fs-2xs` to `--fs-num`: by 15 and by 30 in a
-hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki, the drawers and the
-lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting. So do the names on the wiki's
-shelf, which stand as large as it is wide for, and a title (`--fs-title`), which is a drawing.
+hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki with its shelf, the
+drawers, the cards and the lines of a scene follow by themselves. A title (`--fs-title`) does not: it is a drawing.
 
 - A size the game writes itself follows where it says so: `asText(13)` in place of `13` or `13px`, in a style and in a sheet. A part
   that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.
+- A card is fitted as at the normal size first. Then its words and its name are made as much larger as they have the room, and its
+  picture gives up to half of its height for them (`src/ui/card/larger.ts`). Two are left to the game: a face whose one size it says
+  itself (`one` in the skin's `reads(face, w, h, larger)`, where `larger` is how many times the normal size the player has the text),
+  and a `<Card larger={false}>`, for a game that makes its words larger in its own way.
+- `useLargest()` (`src/ui/largest.ts`) draws a part at the largest size its box holds, for a page of the game's own that is laid out by
+  hand. The words of a slip (`tips.slip(page, picture, text)`) and what a page needs (`needs(page, obs, at)`) are told the size too.
 - What finds no room at the largest wraps or scrolls. Look at a page so: `yard.<game>.settings` in the browser's storage with
   `"text": "largest"`.
 - A page of settings the game draws from data of its own, and not from `rows`, has no such row until it draws one: three choices, each

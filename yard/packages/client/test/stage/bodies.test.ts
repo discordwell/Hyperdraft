@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { madeBodies } from "../../scripts/made-bodies.ts";
+import { bodyFiles } from "../../scripts/made-bodies.ts";
 import * as THREE from "three";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { SHAPES } from "../../src/shared/assets/shapes.gen.ts";
@@ -12,7 +12,7 @@ import { REELS } from "../../src/stage/rig.ts";
 
 const FOLDER = join(import.meta.dirname, "../../public/bodies");
 const CAST = join(import.meta.dirname, "../../src/stage/cast");
-const files = madeBodies();
+const files = bodyFiles();
 const paintings = (JSON.parse(readFileSync(join(import.meta.dirname, "../../art/paintings.json"), "utf8")) as { files: object }).files;
 /** Every pose with cuts, by its painting's name. */
 const cuts = readdirSync(CAST)

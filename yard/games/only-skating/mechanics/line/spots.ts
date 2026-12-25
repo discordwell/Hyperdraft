@@ -19,7 +19,7 @@ import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -316,10 +316,17 @@ export function spotPlayed(es: EncSim, s: LineState): void {
 
 /** A trick has joined the line; which of its turn's it was is kept on it where the place counts them. */
 export const spotNumbers = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.counts !== undefined;
-export function spotJoined(es: EncSim, s: LineState): void {
+export function spotJoined(es: EncSim, s: LineState, hers: boolean): void {
   const at = openAt(es, s);
-  at?.row.joined?.(at);
+  at?.row.joined?.(at, hers);
 }
+
+/** The net the place holds over one kind of her tricks, or null. */
+export function spotNet(es: EncSim, s: LineState): SpotNet | null {
+  const at = openAt(es, s);
+  return at?.row.net?.(at) ?? null;
+}
+
 
 /** How many times over the points of a trick count here in a landing on this foe, or on nobody yet. */
 export function spotCounts(es: EncSim, s: LineState, foe: number | null): (card: LineCard) => number {
@@ -332,6 +339,12 @@ export function spotCounts(es: EncSim, s: LineState, foe: number | null): (card:
 export function spotCountsSays(es: EncSim, s: LineState, card: LineCard): string | null {
   const at = openAt(es, s);
   return at?.row.countsSays?.(at, card) ?? null;
+}
+
+/** Why a card of her hand would be none of the tricks the place counts, laid now, in a sentence; null where it would, and where the place counts none. */
+export function spotSkips(es: EncSim, s: LineState, card: LineCard): string | null {
+  const at = openAt(es, s);
+  return at?.row.skips?.(at, card) ?? null;
 }
 
 /** How many times over a whole landing counts here, and what for, or null for as it is. */
@@ -514,6 +527,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
     still: still !== null,
     pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
+    ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
     sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
