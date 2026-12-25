@@ -21,6 +21,7 @@ const CSS = `
 .s-stall .i-note { transition: transform 110ms, box-shadow 110ms; }
 .i-page button.s-stall:hover .s-beast, .i-page button.s-stall:focus-visible .s-beast { transform: translate(9px, 7px) scale(1.09); }
 .i-page button.s-stall:hover .i-note { transform: translate(-1px, -4px); box-shadow: 8px 11px 0 var(--k); }
+.i-page button.s-stall:hover { outline: none; }
 @keyframes s-breath { 0%, 60% { opacity: 0; transform: none; } 72% { opacity: .9; } 100% { opacity: 0; transform: translate(16px, -12px) scale(1.5); } }
 `;
 

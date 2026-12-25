@@ -30,6 +30,8 @@ const CSS = `
 .i-page button.i-press[data-quiet] { background: var(--sheet); color: var(--letters); }
 .i-page button.i-press[data-quiet]:hover:not(:disabled) { background: #fff; }
 .i-page button.i-press:disabled { background: var(--sheet-2); color: var(--letters); opacity: .7; box-shadow: none; }
+.i-takes { align-self: center; margin-top: auto; background: var(--coat); color: var(--sheet); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); padding: 5px 22px 6px; font-size: var(--fs-xl); letter-spacing: .02em; line-height: 1.15; white-space: nowrap; }
+.i-page button:hover .i-takes { background: #c9343a; }
 .i-note { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); box-shadow: 5px 6px 0 var(--k); }
 @keyframes i-fall { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @keyframes i-shuts { from { transform: scaleX(.12); } to { transform: none; } }

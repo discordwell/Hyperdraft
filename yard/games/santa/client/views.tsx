@@ -27,7 +27,7 @@ import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
-import { DeskPage, deskOf, firstOf, sleeperOf } from "./desk.tsx";
+import { DeskPage, TakeIt, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, layerOf, stopsOpen } from "./grid.tsx";
@@ -115,7 +115,7 @@ const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone"
 /** The road: the hut on the pass while the run rests at one, and else the roofs. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}
@@ -179,7 +179,7 @@ function Reward(props: Dressed) {
           {choice?.choice === "card" && <Offered w={props.box.form === "phone" ? 134 : 200} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
           {relics.length > 0 && (
             <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}
+              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" under={<TakeIt />} />)}
             </div>
           )}
           <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
