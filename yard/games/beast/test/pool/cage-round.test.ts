@@ -72,10 +72,12 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       // Three goes at 5, and its Loud 3.
       expect(frightOf(after, thingAt(s, 0))).toBe(5 * 3 + 3);
     });
-    it("runs nothing in and goes once", () => {
+    // Regression (a player by mouse, 2026-12-25): its own noise ran the last one in, and the line stood still over "goes again".
+    it("goes again where it is its own noise that runs one in", () => {
+      // 5 leaves the moth 3 short of its nerve, and the card's Loud 3 is the rest; 5 more runs nothing in.
       const { s, after } = line(0, [0, 0, 0]);
-      // 5 leaves the moth 3 short, so only the card's own Loud 3 lands after it.
-      expect(frightOf(after, thingAt(s, 0))).toBe(5 + 3);
+      expect(cageIn(after).inCage).toEqual([uids(s)[2]]);
+      expect(frightOf(after, thingAt(s, 0))).toBe(5 + 3 + 5);
     });
     it("the better one goes again 3 harder each time", () => {
       const { s, after } = line(1, [0, 1, 3]);

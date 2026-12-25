@@ -56,7 +56,7 @@ export const ACT_ONE_STEPS: readonly ActOneStep[] = [
   { piece: "crates", name: "Count to ten before you start looking", does: "Shut SCP-966 in last.", judge: { judge: "last", thing: "shoes" }, pays: { kind: "card" } },
   { piece: "mirror", name: "Have a proper look first", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
   { piece: "wish", name: "Ask for a second wish", does: "Shut him in, shield and all, behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
-  { piece: "gym", name: "Count them with him", does: "Shut an SCP-966 in before Site Security.", judge: { judge: "first", thing: "shoes" }, pays: { kind: "card" } },
+  { piece: "gym", name: "Count them with him", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "years", name: "Sit in with it for a minute", does: "Shut everything in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
 ];
 

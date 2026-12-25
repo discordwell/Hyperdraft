@@ -163,7 +163,7 @@ export type GateState = { stage: GateStage; since: number; hits?: true; /** The 
  * no net.
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
- * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
+ * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn three on, and half as much on turn two (a boss: all of it from there), shared out over its hits.
  * `push` (2026-12-24): how much harder each thing in it pushes the bars on Hard, where that is not what its act adds.
  * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/scp_1048.ts): where it stands in a room that isn't its own.
  * `sizes` (2026-12-25): who in it is not as big as its kind, by enemy id.
@@ -578,6 +578,8 @@ export type Cell = {
   readonly hundred: boolean;
   /** Whom a card of his own let in (FREE PIZZA!; cage/let-in.ts): their places in `kinds`, and the heads they count, which bring no prize money. Absent: none in it. */
   readonly letIn?: { readonly at: readonly number[]; readonly heads: number };
+  /** Which of its kind in the fight each of them was, from 0, in the order they came to it: several of a kind look different, and the prize page shows the ones he shut in. Absent in a cell saved before 2026-12-25. */
+  readonly came?: readonly number[];
 };
 
 /**
@@ -633,6 +635,8 @@ export type CageState = {
   unheard?: true;
   /** The prize money he has paid things in this fight (I'll Pay You to Get In), for the worth of the position alone (value.ts). Absent: none. */
   spentOnThem?: number;
+  /** The prize money the doors of this fight got back out of who had eaten it (cage/foes/lizard.ts), for the sum on the prize page. */
+  gaveBack?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
   loudest?: number;
   /** His Hype (3.2): one way up, down only by a card that spends it. */
@@ -812,7 +816,7 @@ export type CageRun = {
 };
 /** One who waits for him in his next fight, by enemy id; `caged`: in the cage there, from the start (You Won a House!'s better face); `free`: it came for a pizza, and brings no prize money there either (let-in.ts). */
 export type Housed = { readonly enemy: string; readonly caged?: true; readonly free?: true };
-export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung" | /** What the things he shut in had eaten of his, given back (cage/foes/lizard.ts). */ "back"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -897,6 +901,8 @@ export type CagePort = {
   readonly health: () => number;
   /** The run's row the fight is on (a cell's chalk): the rows of the acts before, each act's boss on one of its own, then the plan's row plus one; 0 off the map (data.ts `runRow`). */
   readonly row: () => number;
+  /** How many of its kind came to the fight before it (`Cell.came`). */
+  readonly came: (uid: number) => number;
   /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
   /** A thing does what its own rule says (cage/foes), told once: the event `sign`. */
@@ -1195,6 +1201,8 @@ export const ACT_KINDS = [
   // A net that is full (security.ts).
   "drops",
   "fetches",
+  // SCP-1175, at whoever runs in (2026-12-25).
+  "butts",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

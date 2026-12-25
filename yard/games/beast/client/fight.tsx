@@ -916,15 +916,15 @@ export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !==
 
 /**
  * Which cards of the hand could do nothing now, or once the card held is played, by the rule of somebody in the room: they
- * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). SCP-1175 lets no
- * bar go up beside anything in the cage (mechanics/cage/foes/goat.ts); SCP-9404, loose, has no two cards
+ * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). Hammer Down lets no
+ * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); SCP-9404, loose, has no two cards
  * in a row aimed (hider.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
  * whether it is one he aims. The answer is for a card and whether it is aimed.
  */
 export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
   const things = cage?.things ?? [];
   const inside = (x: CageThing): boolean => pv?.things[String(x.uid)]?.inCage ?? x.inCage;
-  const noBars = things.some((x) => x.foe?.ask === "goat" || x.foe?.ask === "gate_guard") && things.some(inside);
+  const noBars = things.some((x) => x.foe?.ask === "gate_guard") && things.some(inside);
   const noAim = held?.aimed === true && pv !== null && things.some((x) => (x.foe?.ask === "hider" || x.foe?.ask === "head") && !inside(x));
   return (h, aimed) => (noBars && onlyBars(o, h)) || (noAim && aimed && h.uid !== held.uid);
 }
@@ -1010,7 +1010,12 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
  * He is on his way to the door: it is told, and nothing is shut in yet, so the cage's tag still says what it stands at, and its bars stand until its cell has them.
  * Regression (2026-12-22): the price went off the tag as he set out, and what the cage paid was nowhere for half a second.
  */
-const atDoor = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => m.told?.shut !== undefined && justShut(m) === null;
+const atDoor = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => m.told?.shut !== undefined && justShut(m) === null && !letOutAgain(m);
+/** The cell this step shut has been opened again in it (SCP-8647), and it was the only one. Regression (filmed, 2026-12-25): the cage stood there with all of its bars up again, and a second lock on it, until the next turn. */
+function letOutAgain(m: Pick<Model, "obs" | "shown" | "view">): boolean {
+  const enc = encounterOf(pageObs(m)), v = m.view?.encounter ?? null;
+  return enc !== null && v !== null && enc.enemies.some((e) => !v.enemies.some((x) => x.uid === e.uid));
+}
 
 /**
  * The cage after a door the replay has told (`CageTold.shut`): it shut on everything in the cage, whose cell took
@@ -1095,8 +1100,11 @@ export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.nam
 const UNPAID = "It came for the pizza, and brings no prize money.";
 
 /** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
-export function comingLine(cage: Pick<CageView, "coming"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
+export function comingLine(cage: Pick<CageView, "coming" | "later"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
   const told = cage?.coming?.find((c) => c.enemy === next.enemy);
+  // Regression (2026-12-25): on turn one the page said of whoever stands at the door on Hard that it waits for the room to be shut in, and on turn three it came.
+  const later = cage?.later?.find((c) => c.enemy === next.enemy);
+  if (told === undefined && later !== undefined) return { line: asWho(next.name, `Not in the fight yet. It comes in as turn ${later.turn} starts, or once everything here is shut in.`), hit: null };
   if (told === undefined) return { line: figureLine("coming", null, next.name), hit: null };
   const hits = told.hit > 0 ? ` It hits for ${told.hit} as that turn ends.` : "";
   return { line: asWho(next.name, `Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in.${hits}`), hit: told.hit > 0 ? told.hit : null };
@@ -1460,7 +1468,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
     );
   });
   // The cell this very turn's end shuts, and that is opened at once: it is the open cage still.
-  const next = cage === null || door !== null ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
+  const next = cage === null || door !== null || (props.m.told?.shut !== undefined && !atDoor(props.m)) ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
   return (
     <>
       {cells}
@@ -2637,7 +2645,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const cut = cutOf(ends, h.uid), blank = cutOf(ends, h.uid, "blanks");
             // SCP-1471's last step, and SCP-173 where the card can't be aimed at it: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
             const blow = card !== h.uid && staysFor(nowTurn?.cage ?? null, preview) ? null : blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
-            const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
+            // While the card held would put away whoever minds; once it is in the cage nothing is minded, and no card has a mark (2026-12-25: a pale 0 stood on every card till the fight was over).
+            const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
             const rot = rots.get(h.uid);

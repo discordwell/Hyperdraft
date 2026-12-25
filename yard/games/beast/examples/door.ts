@@ -46,16 +46,16 @@ const MOTHS = pieceCaseId({ key: "three_prisoners" });
 const LAB = pieceCaseId({ key: "a2_lab" });
 /** SCP-1048 and the bear it has built, the two of Bear Hugs. */
 const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
-/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, SCP-3168, SCP-966 and SCP-3092, and eight bars up. */
+/** Feeding Time, one hand long (content/one-hand.ts): four asleep, SCP-4743, a Little Bear, SCP-9192 and SCP-3092, and eight bars up. */
 const FEEDING = pieceCaseId({ key: "feeding" });
-const FOUR_ASLEEP = { Bear: 1, House: 2, Shoes: 3, Gorilla: 4 };
-/** Room for One More (content/one-more.ts): SCP-3092, SCP-3168 and Site Security in the cage with just the bars that hold them, SCP-1779 and SCP-966 asleep outside. */
+const FOUR_ASLEEP = { Balloons: 1, Bear: 2, Crying: 3, Gorilla: 4 };
+/** Room for One More (content/one-more.ts): a Little Bear, SCP-3168 and SCP-1779 in the cage with just the bars that hold them, SCP-3198 and SCP-9192 asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
 /** The Service Lift (content/lift.ts): SCP-3168, SCP-3198 and SCP-3092 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
 const LIFT = pieceCaseId({ key: "lift" });
-/** Two of Everything (content/copy-room.ts): a Maz Hatter, a Sound Man and a Wrong Copy asleep, and four bars up. */
+/** Two of Everything (content/copy-room.ts): SCP-4743, SCP-1370 and a Wrong Copy asleep, and four bars up. */
 const COPIES = pieceCaseId({ key: "a2_copies" });
-const THREE_INSIDE = { Gorilla: 1, House: 2, Guard: 3, Lizard: 4, Shoes: 5 };
+const THREE_INSIDE = { Bear: 1, House: 2, Lizard: 3, Squad: 4, Crying: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 /** Maz Hatters run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
@@ -563,10 +563,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: FOUR_ASLEEP }),
     script: [
       { expect: [seen("bars", 8), seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
-      // The bear 6, the house 1 and then 7, and the last of each from Loud: their push and panic are 10, two past the eight bars that stood there.
-      play("SurpriseA", "Bear"),
-      play("SurpriseB", "House"),
-      play("SurpriseC", "House"),
+      // The balloons 6 on the 3 of their dream, the bear 1 and then 7 and 13: their push and panic are past the eight bars that stood there, and under fourteen.
+      play("SurpriseA", "Balloons"),
+      play("SurpriseB", "Bear"),
+      play("SurpriseC", "Bear"),
       { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep", [3, 4])] },
       play("Bars"),
       end(),
@@ -587,35 +587,35 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-bursts",
-    title: "One too many in Feeding Time: the cage bursts, the three that get out hit once each, SCP-3092 still asleep does not, and nothing is paid",
+    title: "One too many in Feeding Time: the cage bursts, the two that get out spend their hits on its eight bars, the one a card woke hits you, SCP-3092 still asleep does not, and nothing is paid",
     teaches: [],
     setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: FOUR_ASLEEP }),
     script: [
-      play("SurpriseA", "Bear"),
-      play("SurpriseB", "House"),
-      play("SurpriseC", "House"),
-      play("SurpriseD", "Shoes"),
-      { expect: [...thing(0, { inCage: true }), ...thing(2, { inCage: true }), seen("oneHand.rungs.2.now", "held")] },
+      play("SurpriseA", "Balloons"),
+      play("SurpriseB", "Bear"),
+      play("SurpriseC", "Bear"),
+      play("SurpriseD", "Crying"),
+      { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.asleep", [4])] },
       end(),
-      { expect: [events("burst:3", "breaks:4", "breaks:4"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 59 }, { check: "gold", is: 0 }] },
+      { expect: [events("burst:2", "breaks:4", "breaks:4"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 66 }, { check: "gold", is: 0 }] },
     ],
   },
   {
     id: "one-hand-inside",
-    title: "Three are in the cage already in Room for One More: two scares put SCP-1779 in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
+    title: "Three are in the cage already in Room for One More: two scares put SCP-3198 in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
     teaches: [],
     setup: fight(ONE_MORE, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")], { enemies: THREE_INSIDE }),
     script: [
-      { expect: [seen("bars", 12), seen("push", 12), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
-      // The lizard 6 and then 12, 2 past its nerve; its own 2 more, and 2 from Loud on each of the three.
-      play("SurpriseA", "Lizard"),
-      play("SurpriseB", "Lizard"),
-      { expect: [seen("push", 22), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
+      { expect: [seen("bars", 8), seen("push", 8), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
+      // The squad 6 and then 12, past its nerve, and 2 from Loud on each of the three.
+      play("SurpriseA", "Squad"),
+      play("SurpriseB", "Squad"),
+      { expect: [seen("push", 20), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
       play("BarsA"),
       play("BarsB"),
       play("BarsC"),
       end(),
-      { expect: [events("shut:4", "taken:30", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [events("shut:4", "taken:26", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
     ],
   },
   {
@@ -640,7 +640,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "one-hand-copy",
     title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what you may have two of",
     teaches: [],
-    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Specimen: 1, Typewriter: 2, Copy: 3 } }),
+    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Balloons: 1, Robot: 2, Copy: 3 } }),
     script: [
       { expect: [seen("bars", 4), seen("oneHand.rungs.2.pays", "copy"), seen("oneHand.rungs.2.card", null)] },
       play("SurpriseA", "Copy"),

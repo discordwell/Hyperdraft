@@ -261,20 +261,55 @@ export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly 
  * How high the cage's bars go round a thing in there, in its heights, `up` the floor from the first line: round all of it, but for
  * one with a part of it out over the top, whose own line's body they end at, until the door that wins the fight has `shut` it in whole.
  */
-export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true } }, up: number, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 + up : of.lies.low);
+export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true }; readonly heaps?: number }, up: number, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 + up : of.lies.low + (of.heaps === undefined ? up : 0));
+
+/** How small a crowd in one line may get before it stands in more; how many lines at most; how much of a line is seen over the one before it; and how much larger than the tightest line another may be. */
+const CROWD = { least: 0.72, lines: 3, over: 0.58, larger: 1.5 } as const;
+type Caged = { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number; /** Its line, the foremost 0. */ readonly line: number };
 
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More of SCP-3199's than
  * stand side by side in there (`heaps`) stand in lines behind one another, each `up` the floor from the one before it, as
  * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
+ * A crowd of any other kinds stands as in a full lift (`crowded`).
  */
-export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
+  if (lines === 1 && i.pairs === undefined && caged.length > 2) return crowded(i, caged, room, wide, tall, high);
   // Where the line `n` from the back begins.
   const from = (n: number): number => Math.floor((n * caged.length) / lines);
   return Array.from({ length: lines }, (_, k) => lines - 1 - k).flatMap((n) => {
     const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(from(lines - 1 - n), from(lines - n)) }, room, wide);
-    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP }));
+    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP, line: n }));
   });
+}
+
+/**
+ * A crowd in the cage, asked for so (2026-12-25): as in a full lift, the small ones in front, the big ones behind and above
+ * them, every face free, and tighter the more there are. In as few lines as leave them `CROWD.least` of their size, else in
+ * as many as leave them largest, no higher together than the cage (`high`). Regression (filmed, 2026-12-25): five of five
+ * kinds stood in one line, a thumb high at the foot of an empty cage, and nobody could say who was in it.
+ */
+function crowded(i: Pick<LayoutInput, "stands" | "gap">, caged: readonly number[], room: number, wide: (uid: number) => number, tall: (uid: number) => number, high: number): readonly Caged[] {
+  const bySize = [...caged].sort((a, b) => tall(a) - tall(b));
+  const ways = Array.from({ length: Math.min(CROWD.lines, caged.length) }, (_, k) => {
+    const n = k + 1, ends = Array.from({ length: n + 1 }, (_, r) => Math.ceil((r * caged.length) / n));
+    // The front line first.
+    const rows = ends.slice(1).map((to, r) => cagedSpots({ stands: i.stands, ...(i.gap === undefined ? {} : { gap: i.gap }), roster: bySize.slice(ends[r]!, to) }, room, wide));
+    // A line with room to spare is drawn larger than the tightest one, for the small ones' faces.
+    const least = Math.min(1, ...rows.map((r) => r.fit)), fits = rows.map((r) => Math.min(1, r.fit, least * CROWD.larger));
+    const heads = rows.map((r, k) => fits[k]! * Math.max(0, ...r.inCage.map(tall)));
+    const down = Math.min(1, high / Math.max(1, heads.reduce((sum, h, r) => sum + (r < n - 1 ? CROWD.over : 1) * h, 0)));
+    return { rows, heads: heads.map((h) => h * down), fits: fits.map((f) => f * down), fit: least * down };
+  });
+  const { rows, heads, fits } = ways.find((w) => w.fit >= CROWD.least) ?? ways.reduce((best, w) => (w.fit > best.fit ? w : best));
+  let lift = 0;
+  const lines = rows.map((r, line) => {
+    const up = lift, fit = fits[line]!;
+    lift += CROWD.over * heads[line]!;
+    // Closed up as they are, and in the middle of the cage.
+    return r.inCage.map((uid): Caged => ({ uid, fit, x: room / 2 + ((r.x.get(uid)! - room / 2) * fit) / r.fit, up: up / (tall(uid) * fit), line }));
+  });
+  return lines.reverse().flat();
 }

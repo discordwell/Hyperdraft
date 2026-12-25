@@ -29,7 +29,8 @@ import { goods_lift } from "./goods_lift.ts";
 import { gym } from "./gym.ts";
 import { isolation } from "./isolation.ts";
 import { kennels } from "./kennels.ts";
-import { kitchen } from "./kitchen.ts";
+import { helipad } from "./helipad.ts";
+import { kitchen, party } from "./kitchen.ts";
 import { lab, lab_last } from "./lab.ts";
 import { lamp_post } from "./lamp_post.ts";
 import { last_van } from "./last_van.ts";
@@ -62,9 +63,11 @@ import { service_lift } from "./service_lift.ts";
 import { shadow_board } from "./shadow_board.ts";
 import { showers } from "./showers.ts";
 import { spare_room } from "./spare_room.ts";
+import { speakers } from "./speakers.ts";
 import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
 import { swing_doors } from "./swing_doors.ts";
+import { tailor } from "./tailor.ts";
 import { tank_yard } from "./tank.ts";
 import { typing } from "./typing.ts";
 import { ward } from "./ward.ts";
@@ -79,14 +82,14 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   cube, bench, ramp, rammed_door,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
-  kitchen, service_lift, paper_cell, wish_cell, mirror,
+  kitchen, party, service_lift, paper_cell, wish_cell, mirror,
   lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
   brass_lift, garage, curtain, shadow_board, name_plate,
   copier, night_shift, spare_room,
   no_department, scanner,
   last_wall,
   old_wing,
-  meeting, lab, lab_last, typing, burned, white_room,
-  floodlights, kennels, storm_drains, dock,
+  meeting, lab, lab_last, typing, speakers, tailor, burned, white_room,
+  floodlights, kennels, storm_drains, dock, helipad,
   chamber,
 };

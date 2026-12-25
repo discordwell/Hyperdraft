@@ -137,8 +137,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
-  // SCP-1175 screams, crosses the yard at a run, beats the new bar flat as it goes up, and walks back to its place (scps/goat.ts; it was the Hammer
-  // Down's until 2026-12-24, who strode up to the cage and stood wide before it).
+  // SCP-1175 screams, crosses the yard at a run, rams whoever is new in the cage through the bars, and walks back to its place (scps/goat.ts).
+  butts: { ms: 1300, aim: "none", at: (t) => ({ across: -0.62 * trip(t, 20, L - 20, 640, 1290), attack: 0.6 * trip(t, 120, L, 560, 800), own: t / 1300 }) },
+  // Hammer Down strode up to the cage and beat the new bar flat; he is in saved fights alone.
   noBars: { ms: 1300, aim: "none", at: (t) => ({ across: -0.62 * trip(t, 20, L - 20, 640, 1290), attack: 0.6 * trip(t, 120, L, 560, 800), own: t / 1300 }) },
   // SCP-106 sinks out of sight and comes up again as he goes from card to card; caught, he is jerked up out of his pool and shakes (`own`: how far he is down in it, big/scp_106.ts).
   comesUp: { ms: 460, aim: "none", at: (t) => ({ own: trip(t, 0, 150, 200, 440) }) },

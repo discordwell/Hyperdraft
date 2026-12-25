@@ -30,11 +30,11 @@ const LONG: Shape = {
   reach: [[-6, 51, 7], [-17.6, 59, 3.8], [-25, 64, 3.8], [-31.4, 53, 3], [-31.6, 43.6, 4.4]], foot: [[-4, 42, 10], [-16, 33, 5.8], [-25.4, 24, 4.2], [-29.4, 14, 3.8], [-32, 6.4, 5.4]],
   trail: [[2, 47, 8], [7, 34, 6.4], [9.6, 20, 7], [16, 9, 6.6], [32, 4.4, 3.4]], stem: [[-2, 40, 7], [0, 22, 5.6], [-3, 6, 7]], loop: [[-6, 26, 1.8], [-9, 14, 2], [-18, 5, 2.6]], heart: [[-2, 48, 11.4], [3, 41, 10.4]], pool: [7, 46, 9], flat: 0, parts: 0, black: 0,
 };
-/** An office chair, as far as its front legs. */
-const CHAIR: Shape = {
-  spine: [[8, 88, 5], [9, 80, 6.4], [9.6, 72, 7], [9.4, 62, 6.8], [9, 54, 6], [6, 47, 5], [-2, 44, 6]],
-  reach: [[-1, 86, 4.4], [-3, 77, 5.2], [-2.4, 66, 5], [0, 54, 4.2], [0, 46, 4.4]], foot: [[-22, 42, 5], [-24.6, 32, 3.4], [-25, 21, 3], [-25.6, 11, 3], [-27, 4.4, 4.4]],
-  trail: [[14, 42, 5.4], [19, 30, 4], [18, 18, 5], [22, 8, 6], [34, 4, 3.4]], stem: [[4, 38, 3.8], [3, 22, 3.2], [0, 6, 5.4]], loop: [[-27, 58, 2.6], [-18, 58.6, 2.4], [-7, 58, 2.4]], heart: [[-20, 44, 5.4], [8, 43.6, 6]], pool: [5, 42, 7], flat: 0, parts: 0, black: 0,
+/** A hand as big as a dog, up out of the puddle to its wrist: the middle finger down to the wrist, the finger before it and the thumb, the two behind. (An office chair until 2026-12-25: nothing here is a chair that lives.) */
+const HAND: Shape = {
+  spine: [[-6, 95, 3.4], [-6, 85, 4.4], [-5, 74, 5], [-4, 63, 6.6], [-2, 50, 9.6], [0, 35, 9], [1, 18, 8.4]],
+  reach: [[-10, 55, 7], [-17, 67, 4.8], [-21, 76, 4.3], [-24, 85, 3.8], [-26, 91, 3.2]], foot: [[-7, 38, 8], [-18, 42, 5.8], [-27, 48, 4.8], [-33, 55, 4.2], [-37, 62, 3.4]],
+  trail: [[4, 55, 7], [10, 67, 4.8], [13, 76, 4.3], [15, 85, 3.7], [17, 91, 3.1]], stem: [[8, 46, 6.8], [19, 58, 4.5], [27, 68, 3.4]], loop: [[-3, 13, 3], [5, 9, 3], [10, 4, 2.6]], heart: [[-4, 47, 11], [4, 41, 10.6]], pool: [2, 45, 9], flat: 0, parts: 0, black: 0,
 };
 /** A man to his belt, one hand held out. */
 const MAN: Shape = {
@@ -187,7 +187,7 @@ export const ink: Build = kit => {
     for (let i = 0; i < (BODY) * 6; i++) now[i] = mix(now[i]!, next[i]!, k);
     OF.flat = mix(OF.flat, so.flat, k); OF.parts = mix(OF.parts, so.parts, k); OF.black = mix(OF.black, so.black, k); OF.x = mix(OF.x, so.pool[0], k); OF.wide = mix(OF.wide, so.pool[1], k); OF.deep = mix(OF.deep, so.pool[2], k);
   };
-  const HALVES = [LONG, CHAIR, MAN] as const;
+  const HALVES = [LONG, HAND, MAN] as const;
   let which = 0, since = 0;
   kit.move((raw, attack, hit) => {
     const time = clock.at(raw), t = time;
@@ -265,12 +265,13 @@ const coiled = (t: number): Shape => {
   const q = sin(t * 11) * .5;
   return { ...LONG, spine: [[30, 78, 5.2], [38, 86, 6.6], [43, 93, 6.4], [36, 99, 6], [24, 94, 5.4], [11, 80, 6.4], [-1, 58, 9.6]], reach: [[-3, 58, 6], [-4, 73, 4.6], [-1 + q, 87, 4], [-9 + q, 96, 5], [-18 + q, 92, 7.4]], heart: [[0, 54, 9.6], [4, 45, 9]], trail: [[5, 52, 8], [11, 36, 6.4], [13, 20, 7], [19, 9, 6.6], [35, 4.4, 3.4]] };
 };
-/** The man with his hand up over his head, and the chair on its hind legs. */
+/** The man with his hand up over his head, and the hand bent back at its wrist. */
 const RAISED: Shape = { ...MAN, reach: [[-6, 65, 5.6], [-21, 66, 4.6], [-32, 74, 3.8], [-35, 87, 3.6], [-31, 97, 5.4]], loop: [[-31, 98, 2.2], [-26, 104, 1.8], [-20, 106, 1.9]] };
-const REARED: Shape = ((): Shape => {
-  const c = cos(.42), s = sin(.42), up = (line: readonly Dab[]): readonly Dab[] => line.map(([x, y, r]): Dab => [14 + (x - 14) * c + (y - 5) * s, 5 - (x - 14) * s + (y - 5) * c, r]);
-  return { ...CHAIR, spine: up(CHAIR.spine), reach: up(CHAIR.reach), foot: up(CHAIR.foot), stem: up(CHAIR.stem), loop: up(CHAIR.loop), heart: up(CHAIR.heart) };
-})();
+const REARED: Shape = {
+  ...HAND, spine: [[31, 88, 3.4], [25, 81, 4.6], [17, 73, 5.2], [10, 64, 6.8], [5, 51, 9.8], [2, 35, 9], [1, 18, 8.4]],
+  reach: [[-1, 58, 7], [1, 72, 4.8], [5, 82, 4.3], [11, 90, 3.8], [16, 95, 3.2]], foot: [[-4, 42, 8], [-14, 50, 5.8], [-19, 60, 4.8], [-19, 70, 4.2], [-16, 78, 3.4]],
+  trail: [[13, 55, 7], [23, 63, 4.8], [31, 69, 4.3], [38, 74, 3.7], [43, 77, 3.1]], stem: [[13, 45, 6.8], [26, 51, 4.5], [37, 57, 3.4]], heart: [[2, 49, 11], [8, 42, 10.6]],
+};
 /** The slap: that foot out to him, flat. */
 const slaps: Shape = { ...LONG, spine: [[-15, 78, 5], [-9, 84, 6.4], [0, 85, 6.6], [6, 78, 6], [5, 69, 5.6], [-1, 60, 6.6], [-11, 47, 9.4]], reach: [[-13, 50, 6.4], [-29, 53, 5], [-43, 54, 4.4], [-56, 52, 5.4], [-66, 47, 8.4]], foot: [[-9, 40, 8], [-22, 31, 5], [-30, 22, 4.4], [-34, 13, 4], [-37, 6, 5]], pool: [2, 52, 8], flat: 0, parts: 0, black: 0 };
 /** Before the two smears: up and wide, a limb to either side of it. */

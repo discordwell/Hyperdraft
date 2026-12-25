@@ -56,7 +56,7 @@ import type { AmountNow, ClauseAt } from "./now.ts";
 import { isLetIn } from "./let-in.ts";
 import { landsNow, onCopy } from "./lands.ts";
 import { FRIGHTENS, countsNow } from "./now.ts";
-import { cagePort, comingBlows } from "./port.ts";
+import { cagePort, comingBlows, comingLater, woundNow } from "./port.ts";
 import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
@@ -1497,6 +1497,8 @@ export type CageThing = {
   readonly ring?: { readonly hung: number; readonly turned: number };
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;
+  /** It loses the turn it winds up in, and the blow it winds up for comes all the same: for how much, and in how many turns. Absent for any other. */
+  readonly still?: { readonly n: number; readonly turns: 1 | 2 };
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
   readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** What it hits him for as it moves, before Block; absent while it can't (cage/foes/scp_173.ts). */ readonly snaps?: number; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
   /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
@@ -1591,6 +1593,8 @@ export type CageView = {
   readonly things: readonly CageThing[];
   /** What each thing that comes in as the next turn starts will first hit for, over its dark figure (port.ts `comingBlows`). Absent while none does. */
   readonly coming?: readonly { readonly enemy: string; readonly hit: number }[];
+  /** Who comes in on a later turn than the next, whatever is still loose, and on which (port.ts `comingLater`). Absent: nobody. */
+  readonly later?: readonly { readonly enemy: string; readonly turn: number }[];
   /**
    * The things still waiting at the front gate, by name, first in line first (A4; types.ts `CaseData.queue`): every
    * thing marked for the gate is shown before it comes through (story 6.2), on the Doorman's plate (`doorsMark`). Absent
@@ -1804,18 +1808,32 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const past = queueOf(es.game, es.run.flags);
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
-  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
+  const seenNow = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
+  const view = { ...seenNow, things: seenNow.things.map((x) => ((still) => (still === null || x.inCage ? x : { ...x, still }))(blowStill(es, s, x.uid as unknown as EnemyUid))) };
   const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
   // With the card SCP-106 takes as the turn ends gone from it.
   const next = nextHand(es, s) === null ? null : nextHand(atTheDoor(es), s);
   const comes = comesNext(es);
-  const coming = comingBlows(es);
+  const coming = comingBlows(es), later = comingLater(es);
   const end = endForecast(es);
   const { spare: _spare, counts: _counts, ...door } = end ?? { ...view.door, spare: 0, counts: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(later.length === 0 ? {} : { later }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+}
+
+/**
+ * The blow a thing winds up for though it loses this turn of winding up (`CageThing.still`), or null: a move lost leaves its
+ * order where it stood. Not SCP-173's while he looks at it, whose order waits with it (cage/foes/scp_173.ts).
+ */
+function blowStill(es: EncSim, s: CageState, uid: EnemyUid): CageThing["still"] | null {
+  const e = es.enc.enemies.find((x) => x.uid === uid), i = e?.intent;
+  if (i === null || i === undefined || !i.hesitate || ["watched", "asked"].includes(s.foes?.[uid]?.lostBy ?? "")) return null;
+  const winds = enemyDef(es.game.content, e!.enemy).pattern.actions.find((a) => a.id === i.action)?.effect.find((op) => op.op === "mech" && (op.ev === "winds" || op.ev === "windsLong"));
+  if (winds?.op !== "mech" || typeof winds.n !== "number") return null;
+  const turns = winds.ev === "winds" ? 1 : 2, n = woundNow(es, uid, turns, winds.n);
+  return n > 0 ? { n, turns } : null;
 }
 
 /**

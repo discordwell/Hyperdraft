@@ -1590,6 +1590,14 @@ export type MapRules = {
    */
   readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];
   /**
+   * Who comes again on one road of an act (the Beast, 2026-12-25: a player met the same three in the first three rooms of an act, and one run in three was
+   * mostly people). A stop dealt as the player enters, or from beside it, holds where its pool still has such a room: none of `few` where they
+   * would then be more than `share` of all the road has met; no foe that stood in `rooms` rooms of the road, or in as many as `own` says for it; and none of
+   * its last `gap` rooms. Where no room keeps all three, the last gives way first. The fights still ahead that every way goes through count as met. Absent:
+   * a foe comes as often as the pool deals it.
+   */
+  readonly again?: { readonly rooms: number; readonly own?: Readonly<Record<EnemyId, number>>; readonly gap: number; readonly few: readonly EnemyId[]; readonly share: Bps };
+  /**
    * Nothing is met twice in a run (the Beast, 2026-12-25). `who`: the names of all who are the only one there is and stand
    * in a case, whenever they come in. No stop deals a case the run has closed, nor one that holds a name it has met, in a
    * case it closed or as a relic it was offered (`RelicDef.is`), or will meet at a stop still ahead. A kind with none left

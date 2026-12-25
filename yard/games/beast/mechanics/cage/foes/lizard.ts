@@ -33,5 +33,6 @@ export const lizard: Foe = {
     if (how !== "shut" || n === 0) return;
     x.sign("coughsUp", { thing: x.uid }, n);
     x.port.earn(n);
+    x.s.gaveBack = (x.s.gaveBack ?? 0) + n;
   },
 };

@@ -49,17 +49,15 @@ many authors who write it. The game takes these entries by name:
   fight of Act 2 is based on it, and its line there is the entry's own.
 - "●●|●●●●●|●●|●" by LurkD, from the SCP Wiki, page scp-2521, licensed under CC BY-SA 3.0. A fight of Act 2 is based
   on it.
-- "SCP-3008" ("A Perfectly Normal, Regular Old IKEA") by Mortos, from the SCP Wiki, page scp-3008, licensed under CC
-  BY-SA 3.0. Fights of Act 3 are based on it, and its line there is the entry's own.
-- "SCP-023" ("Black Shuck") by Pig_catapult, from the SCP Wiki, page scp-023, licensed under CC BY-SA 3.0. A fight of
-  Act 3 is based on it.
+- "SCP-3008" ("A Perfectly Normal, Regular Old IKEA") by Mortos, from the SCP Wiki, page scp-3008, licensed under CC BY-SA 3.0. A thing of the game that no run meets any more is based on it.
+- "SCP-023" ("Black Shuck") by Pig_catapult, from the SCP Wiki, page scp-023, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-076" ("Able") by Kain Pathos Crow, rewritten by DrClef, from the SCP Wiki, page scp-076, licensed under CC
   BY-SA 3.0. A fight of Act 3 is based on it.
 - "SCP-2662" ("cthulhu f'UCK OFF!") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.
 - "SCP-4743" ("A Proud Product of Vandelay Industries") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
 - "SCP-3168" ("House Chickens") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
-- "SCP-3092" ("Gorilla Warfare") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
-- "SCP-6409" ("Sovereign Reign, Memory Lane") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-3092" ("Gorilla Warfare") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
+- "SCP-6409" ("Sovereign Reign, Memory Lane") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A thing of the game that no run meets any more is based on it.
 - "SCP-1779" ("Dime Consumers") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
 - "SCP-7598" ("Splodey the Penguin") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
 - "SCP-3198" ("Miniature Task Force") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
@@ -72,14 +70,14 @@ many authors who write it. The game takes these entries by name:
 - "SCP-2303" ("Inkblot") by TheDesk, from the SCP Wiki, page scp-2303, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-7416" ("Lawbert") by IAmTheOoga, from the SCP Wiki, page scp-7416, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-4384" ("Thunderbird") by Krelavoth and Zyn, from the SCP Wiki, page scp-4384, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it, and so is a trophy.
-- "SCP-9404" ("Hidebehind") by Dino--Draws and Rosyfox2002, from the SCP Wiki, page scp-9404, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
+- "SCP-9404" ("Hidebehind") by Dino--Draws and Rosyfox2002, from the SCP Wiki, page scp-9404, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.
 - "SCP-8647" ("Jailsnake") by Akumeoy, from the SCP Wiki, page scp-8647, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.
 - "SCP-7566" ("Door Squid") by Placeholder McD, HarryBlank, nightbellows and Gabriel Kero, from the SCP Wiki, page scp-7566, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-3097" ("A Game Of Fetch") by Penton, from the SCP Wiki, page scp-3097, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-1175" ("Bovine Icon and Guards") by ChazzK, from the SCP Wiki, page scp-1175, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-3579" ("Insta-Gator") by Beeso3, from the SCP Wiki, page scp-3579, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-3899" ("The Night Hauler") by CadaverCommander, from the SCP Wiki, page scp-3899, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
-- "SCP-1568" ("Kingston the Crab") by Flower on the Wall, from the SCP Wiki, page scp-1568, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.
+- "SCP-1568" ("Kingston the Crab") by Flower on the Wall, from the SCP Wiki, page scp-1568, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-999" ("The Tickle Monster") by ProfSnider, from the SCP Wiki, page scp-999, licensed under CC BY-SA 3.0. A trophy is based on it.
 - "SCP-131" ("The Eye Pods") by Unknown author, from the SCP Wiki, page scp-131, licensed under CC BY-SA 3.0. A trophy is based on it.
 - "SCP-529" ("Josie the Half-Cat") by Unknown author, from the SCP Wiki, page scp-529, licensed under CC BY-SA 3.0. A trophy is based on it.

@@ -1181,6 +1181,8 @@ export type StageFigure = {
    * scene while others are on their way is there with them. A scene that says it no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
    */
   readonly comes?: number;
+  /** The how manieth line it stands in behind the foremost of a crowd (a full cage): all of it is drawn behind whoever stands in one before it. Absent: 0. */
+  readonly line?: number;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**
@@ -1751,6 +1753,8 @@ export type IntentChip = {
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;
+  /** How many turns off it is, where that is more than one: so many small arrows, each a turn, stand after its number. */
+  readonly turns?: number;
   /** The glyph of what its `times` count up (a boss that hits once for each loud card): both are drawn from none on, "7 ×(glyph)0", and it is faint while there are none. */
   readonly per?: string;
   /** A second glyph after its number, where two things are one sign. */

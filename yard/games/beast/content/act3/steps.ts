@@ -38,9 +38,9 @@ export type ActThreeStep = {
 
 export const ACT_THREE_STEPS: readonly ActThreeStep[] = [
   { piece: "a3_fence", name: "Close the gap", does: "Shut everything that came over the fence in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "card" } },
-  { piece: "a3_radio", name: "Tell the town it's a storage company having a busy night", does: "Find what's knocking in the radio room and shut it in before the Fox Captain.", judge: { judge: "first", thing: "squid" }, pays: { kind: "tip" } },
+  { piece: "a3_radio", name: "Tell the town it's a storage company having a busy night", does: "Shut SCP-023 in before the Fox Captain.", judge: { judge: "first", thing: "extra_dog" }, pays: { kind: "tip" } },
   { piece: "a3_floodlights", name: "Leave one light on for them", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
-  { piece: "a3_kennels", name: "Read the kennel chart", does: "Shut both dogs and the man in without one of them getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
+  { piece: "a3_kennels", name: "Read the kennel chart", does: "Shut everything in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
   { piece: "a3_storm_drains", name: "Feel down the drain", does: "Shut everything that comes up the drain in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
   { piece: "a3_gatehouse", name: "Drink their tea while it's hot", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
   { piece: "a3_watchtower", name: "Turn the searchlight on", does: "Shut everything in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },

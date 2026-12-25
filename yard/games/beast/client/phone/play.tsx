@@ -1069,7 +1069,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const keeper = keeperOf(o);
   const keeps = (b.preview ?? b.shownTurn)?.kept ?? [];
   const ends = (b.preview ?? b.shownTurn)?.signs ?? [];
-  const caught = clerksIn(b.cage, b.preview === null ? [] : [b.preview]);
+  // Once they are in the cage nothing is minded, and no card has a mark (fight.tsx `spared`).
+  const caught = b.preview !== null && clerksIn(b.cage, [b.preview]) && !clerksIn(b.cage);
   // The row is laid for all the hand had this turn, so a card played moves none of those before it; and from a new hand's
   // first card for the whole of it. Regression (filmed, 2026-12-24): laid for as many as had come, its tabs shrank and slid with each.
   const laid = useRef({ turn: "", n: 0, names: new Set<string>() });

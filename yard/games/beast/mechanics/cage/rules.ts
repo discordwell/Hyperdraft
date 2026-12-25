@@ -741,7 +741,7 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
     const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
     const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
     // Only a boss stays, and no boss comes for a pizza.
-    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
+    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes), ...(c.came === undefined ? {} : { came: of(c.came) }) }] : [];
   });
   const uids = back.map((x) => x.uid);
   s.inCage.push(...uids);
@@ -831,7 +831,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const free = views.filter((th) => isLetIn(s, th.uid));
   const cell: Cell = {
-    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred,
+    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: views.map((th) => port.came(th.uid)),
     ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
   };
   s.cells.push(cell);

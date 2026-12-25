@@ -18,7 +18,7 @@ import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import type { CageState, SignKind } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -360,7 +360,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
+      const EYELESS = ["balloons", "goat", "hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
@@ -550,7 +550,7 @@ describe("the rules as they are played", () => {
     expect(goes(f, "off")).toEqual([]);
     // Once it hears him breathe, it finds him after a quiet turn too.
     let late = f;
-    for (let turn = 1; turn < BREATH_FROM; turn++) late = press(late).after;
+    for (let turn = 0; turn < QUIET_FOR; turn++) late = press(late).after;
     expect(goes(late)).toEqual([LEAPS, 1]);
   });
 

@@ -1030,7 +1030,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_meeting: "meeting",
   beast_a2_lab: "lab",
   beast_a2_lab_last: "lab_last",
-  beast_a2_typing: "typing",
+  beast_a2_typing: "speakers",
   beast_a2_desk: "typing",
   beast_a2_burned: "burned",
   beast_a2_white_room: "white_room",
@@ -1044,7 +1044,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_room_173: "chamber",
   // 2026-12-24: the small fry's fights, in rooms that were built for others.
   beast_gorillas: "cloakroom",
-  beast_balloons: "kitchen",
+  beast_balloons: "party",
   beast_huts: "neighbours",
   beast_change: "cupboard",
   beast_league: "gym",
@@ -1052,8 +1052,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_small_arms: "ramp",
   beast_hold_these: "corner_balloons",
   beast_a2_lunch: "canteen",
-  beast_a2_casual: "typing",
-  beast_a3_parts: "lamp_post",
+  beast_a2_casual: "tailor",
+  beast_a3_parts: "helipad",
   beast_a3_assembly: "gatehouse",
   // 2026-12-25: more Fights, and those with who got out, in rooms that were built for others.
   beast_a2_cash: "night_shift",

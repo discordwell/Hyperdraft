@@ -75,7 +75,7 @@ function blown(): THREE.BufferGeometry {
 }
 
 /** What flies as they burst: so many rags of each, and the paper that was in them; how long after one the next goes, and how long a rag is in the air, in seconds. */
-const RAGS = 6, PAPER = 44, PAPERS = [0xff5fa8, 0xffd53a, 0x58d5ff, 0xffffff, 0x8be36a], NEXT = .017, FLIES = .62;
+const RAGS = 6, PAPER = 44, PAPERS = [0xff5fa8, 0xffd53a, 0x58d5ff, 0xffffff, 0x8be36a], NEXT = .012, FLIES = .32, FALLS = .5;
 
 export const balloons: Build = kit => {
   const animal = ANIMALS[kit.who % 3]!, n = animal.length;
@@ -122,11 +122,14 @@ export const balloons: Build = kit => {
     const calm = (1 - pens) * (1 - sleeps) * (1 - flees) * (1 - blow), turn = calm * .2 * sin(time * .47), breath = 1 + .03 * calm * sin(time * 1.1);
     // It is as it breaks that they burst (foe-acts.ts `pops`), on the first note of its scream; one that is paid to go in keeps them all.
     const thin = kit.wears('popped', time) > .5;
-    if (kit.mood.own > 0 && !gone && time !== 0) { burst = time; gone = true; }
+    // How long ago is counted here and not read off the stage's clock, which begins again when a cell is shut or the prize page comes. Regression (a player,
+    // 2026-12-24): the burst was then seconds ahead, and each balloon of it was drawn some twenty times as large, inside out, till its time came round.
+    if (burst !== null) burst += d;
+    if (kit.mood.own > 0 && !gone && time !== 0) { burst = 0; gone = true; }
     else if (thin && (pens > .5 || time === 0)) gone = true;
-    if (burst !== null && time - burst > 1.6) burst = null;
+    if (burst !== null && burst > 1) burst = null;
     if (time === 0) { gone = thin; burst = null; }
-    const since = burst === null ? 9 : time - burst;
+    const since = burst ?? 9;
 
     // The stage draws several in one cage as small as three side by side need to be. They have the whole height of it under them, so they are as big there as
     // that is, one over the other: `crowds`, from how much smaller it is drawn than it was loose.
@@ -184,7 +187,7 @@ export const balloons: Build = kit => {
       if (on) { c.position.set(p.x, p.y, p.z + 9); c.rotation.z = Math.floor(t) * 1.9 + k; } else c.position.set(0, HIGH / 2, 0);
     });
 
-    const flies = since < 1.2;
+    const flies = since < FALLS;
     rags.visible = flashes.visible = flies;
     if (flies) {
       lost.forEach((k, i) => {
@@ -196,7 +199,7 @@ export const balloons: Build = kit => {
     }
     scrap.visible = flies;
     if (flies) {
-      for (let k = 0; k < PAPER; k++) { const a = chance(k, 41) * TURN, far = (14 + 34 * chance(k, 42)) * (1 - Math.exp(-since * 3.4)); m.compose(where.set(-34 + 66 * chance(k, 44) + far * cos(a) + 3 * sin(since * 9 + k), HANGS + 32 + far * sin(a) - 42 * since * since, 12 + 6 * chance(k, 43)), q.setFromEuler(TUMBLE.set(since * 11 + k, since * 7 + k * 2, k)), size.setScalar(max(.001, 1 - since / 1.2))); scrap.setMatrixAt(k, m); }
+      for (let k = 0; k < PAPER; k++) { const a = chance(k, 41) * TURN, far = (14 + 34 * chance(k, 42)) * (1 - Math.exp(-since * 3.4)); m.compose(where.set(-34 + 66 * chance(k, 44) + far * cos(a) + 3 * sin(since * 9 + k), HANGS + 32 + far * sin(a) - 42 * since * since, 12 + 6 * chance(k, 43)), q.setFromEuler(TUMBLE.set(since * 11 + k, since * 7 + k * 2, k)), size.setScalar(max(.001, 1 - since / FALLS))); scrap.setMatrixAt(k, m); }
       scrap.instanceMatrix.needsUpdate = true;
     }
   });

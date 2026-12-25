@@ -591,7 +591,7 @@ function promise18(game: Game): void {
   const [eyes, moth] = [thingAt(both, 0, game), thingAt(both, 1, game)];
   const locked = play(both, hundred, null, game).state;
   expect(read(locked, game).enc.enemies.map((e) => e.uid)).toEqual([moth]);
-  expect(cageIn(locked, game).cells).toEqual([{ heads: 1, kinds: ["fx_eyes"], classes: ["keter"], row: 0, hundred: true } satisfies Cell]);
+  expect(cageIn(locked, game).cells).toMatchObject([{ heads: 1, kinds: ["fx_eyes"], classes: ["keter"], row: 0, hundred: true } satisfies Cell]);
   expect(cageTuning(game).hundred).toBe(100);
   expect(cageIn(locked, game).inCage).toEqual([moth]);
   expect(cageIn(locked, game).bars).toBe(3);
@@ -794,12 +794,12 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     const lost = endTurn(s, "press").state;
     expect(lost.screen.screen).toBe("over");
     expect(lost.run.gold).toBe(s.run.gold);
-    expect((lost.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells).toEqual([cell(1)]);
+    expect((lost.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells).toMatchObject([cell(1)]);
   });
 
   it("a won fight's cells join the block after the run's earlier cells", () => {
     const first = endTurn(edit(fightOf("moth", DUCKS), (es, c) => { putIn(es, c, es.enc.enemies[0]!.uid); c.bars = 10; }), "press").state;
-    expect((first.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells).toEqual([cell(1)]);
+    expect((first.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells).toMatchObject([cell(1)]);
   });
 
   it("A Hundred Days and Last One In are refused by the room before any target: canPlay reads the cage alone", () => {
@@ -879,7 +879,7 @@ describe("the cage through the engine's own port", () => {
       c.bars = 10;
       es.run.mech = { ...es.run.mech, [CAGE]: { cells: [earlier] } as unknown as Json };
     });
-    expect(block(endTurn(s, "press").state)).toEqual([earlier, cell(1)]);
+    expect(block(endTurn(s, "press").state)).toMatchObject([earlier, cell(1)]);
   });
 
   it("12.1: a guard's Cut the Bars takes the bars down to none and no lower, and says what it took", () => {

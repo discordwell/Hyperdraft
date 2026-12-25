@@ -17,7 +17,7 @@
 //   least once (a map is never one line, nor a choice between two of the same); and the game's spacing holds.
 
 import type { Action } from "../actions.ts";
-import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
+import type { CaseId, EnemyId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -865,6 +865,26 @@ function earlyOnes(run: RunState, rules: MapRules, map: MapState, s: MapStop): r
   return e.least - met > left || rollBelow(run.seed, rngKeys.mapCases(map.act, `early/${s.id}`), 0, 10000) < e.bps ? order.filter((c) => e.rooms.includes(c)) : [];
 }
 
+/** Everybody who comes onto the board of a case at this run's difficulty: as it opens, in its waves, and at its door on Hard. */
+const allIn = (game: Game, run: RunState, c: CaseId): readonly EnemyId[] => {
+  const def = game.content.cases[c];
+  return def === undefined ? [] : [...def.enemies, ...[...def.waves, ...(run.difficulty === "hard" ? (def.hardWaves ?? []) : [])].flatMap((w) => w.enemies)].map((e) => e.enemy);
+};
+
+/** How far a case is from what the road should hold next (content `MapRules.again`), over `met`, the road's cases in order, and `ahead`, those every way still goes through: 0 where it keeps all of it. */
+function comesAgain(game: Game, run: RunState, rules: MapRules, met: readonly CaseId[], ahead: readonly CaseId[]): (c: CaseId) => number {
+  const { again } = rules;
+  if (again === undefined) return () => 0;
+  const rooms = [...met, ...ahead].map((c) => allIn(game, run, c)), last = new Set(met.slice(-again.gap).flatMap((c) => allIn(game, run, c)));
+  const few = new Set(again.few), many = rooms.flat(), part = many.filter((e) => few.has(e)).length;
+  return (c) => {
+    const here = allIn(game, run, c), kinds = [...new Set(here)], some = here.filter((e) => few.has(e)).length;
+    const over = some > 0 && (part + some) * 10000 > again.share * (many.length + here.length);
+    const often = kinds.some((e) => rooms.filter((r) => r.includes(e)).length >= (again.own?.[e] ?? again.rooms));
+    return (over ? 4 : 0) + (often ? 2 : 0) + (kinds.some((e) => last.has(e)) ? 1 : 0);
+  };
+}
+
 /** The cases on this map from a stop on, its own among them: bound as the map was made, or told ahead (`MapState.dealt`). Before the first row, every one. */
 function casesOn(map: Pick<MapState, "stops" | "dealt">, from: StopId | null): readonly CaseId[] {
   const on = from === null ? null : aheadOf(map, from);
@@ -907,13 +927,16 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   if (rules === null) return null;
   const names = namesOut(game, run, map, map.at), out = (c: CaseId) => isOut(rules, run, names, c);
   const poolOf = (kind: StopKind) => shuffled(run.seed, rngKeys.mapCases(map.act, kind), [...entryCases(game, rules, kind, map.act)]);
-  const pool = ofItsList(run, rules, map, s, poolOf(s.kind), out);
-  const first = earlyOnes(run, rules, map, s).filter((c) => pool.includes(c)), order = first.length === 0 ? pool : [...first, ...pool.filter((c) => !first.includes(c))];
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const bound = (id: StopId): CaseId[] => {
     const c = byId.get(id)?.case;
     return c === undefined || c === null ? [] : [c];
   };
+  const been = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
+  const through = map.stops.filter((x) => x.row > s.row && rowOf(map, x.row).length === 1).flatMap((x) => bound(x.id));
+  const far = comesAgain(game, run, rules, been, through), nearest = (cases: readonly CaseId[]): readonly CaseId[] => (rules.again === undefined ? cases : [...cases].sort((a, b) => far(a) - far(b)));
+  const pool = nearest(ofItsList(run, rules, map, s, poolOf(s.kind), out));
+  const first = nearest(earlyOnes(run, rules, map, s).filter((c) => pool.includes(c))), order = first.length === 0 ? pool : [...first, ...pool.filter((c) => !first.includes(c))];
   // Met on the road: dealt as entered this act, or bound on a stop taken (only-skating T4 fixer, 2026-12-13: its
   // follow-ups' kind deals the plain pieces its fights hold, and dealt one a road had already fought).
   const dealt = dealtSoFar(rules, map);
@@ -935,7 +958,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   const may = (c: CaseId) => stands(c) && !openedLast(rules, run, c, s.row) && !out(c);
   // With `apart`: not the foes just fought, nor those of the next on a road from it; and, while one is left, none on the page
   // beside this stop, which she has walked past by now.
-  const road = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
+  const road = been;
   const fought = road.slice(-1);
   const beside = rowOf(map, s.row).flatMap((x) => (x.id === s.id ? [] : bound(x.id)));
   const next = (id: StopId): CaseId[] => (bound(id).length > 0 ? bound(id) : (byId.get(id)?.to ?? []).flatMap(next));
@@ -946,7 +969,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   const longestAgo = (cases: readonly CaseId[]): CaseId | undefined => cases.reduce<CaseId | undefined>((best, c) => (best === undefined || road.lastIndexOf(c) < road.lastIndexOf(best) ? c : best), undefined);
   const apart = clearOf([...fought, ...s.to.flatMap(next)], (c) => leftBy(game, rules, c));
   const alone = clearOf(beside, (c) => [foesOf(game, c)]);
-  const plain = rules.meetsOnce === undefined || order.some((c) => may(c) && !behind.has(c)) ? [] : Object.keys(rules.kinds).filter((k) => isPlainFight(rules.kinds[k]!)).flatMap(poolOf);
+  const plain = rules.meetsOnce === undefined || order.some((c) => may(c) && !behind.has(c)) ? [] : nearest(Object.keys(rules.kinds).filter((k) => isPlainFight(rules.kinds[k]!)).flatMap(poolOf));
   return (
     outRoom(game, run, rules, map, s, order.filter((c) => may(c) && !met.has(c)).length, may) ??
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c) && alone(c)) ??

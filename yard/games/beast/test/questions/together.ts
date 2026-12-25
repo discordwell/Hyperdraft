@@ -424,10 +424,10 @@ export const PROOFS: Proofs = {
   },
   "conga-loud": {
     says: "no",
-    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none nothing runs in on the 5, and it takes 5 and 3.",
+    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none its 5 and then its Loud 3 run it in, and that sends the 5 round again: the other thing takes 5, 3 and 5.",
     plays: [
       { setup: EYES([card("Surprise", "surprise"), card("Conga", "conga_line"), card("Echo", "air_horn"), ...rest(3)]), script: [...plays("Surprise>Moth"), now(...fright(1, 6), seen("noise", 1)), ...plays("Conga"), now(...thing(0, { fright: 1 + 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }), seen("noise", 1 + loud("conga_line")))] },
-      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: says("conga_line", "scareRun") + loud("conga_line") }))] },
+      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }))] },
     ],
   },
   "deluxe-double": {
