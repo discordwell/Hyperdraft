@@ -328,9 +328,9 @@ const LEAPS: Way = {
 };
 /** On him: its hind feet on the top of the cage, all of it leaning over to him, both forepaws on his chest and its jaws at his arm. */
 const ON_HIM: Way = {
-  hips: [6, -27, -.06], loin: -.05, back: .05, neck: .12, nape: .02, head: -.04, jaw: .8,
-  feet: [[-66, 19, 13, -1.05, .4], [-61, 10, -14, -1.05, .4], [49, 4.6, 13, .3, 0], [20, 4.6, -13, 0, 0]],
-  shoulders: [9, 10], tail: [1.15, .3, .1, 0, 0], ears: [[.86, .42, .26], [.74, .5, .32]], shut: .1, grips: 0, round: 0,
+  hips: [-6, -22, .06], loin: -.03, back: .02, neck: .06, nape: .0, head: .04, jaw: .8,
+  feet: [[-49, 21, 13, -.9, .4], [-42, 11, -14, -.9, .4], [50, 4.6, 13, .5, .1], [22, 4.6, -13, .1, 0]],
+  shoulders: [3, 4], tail: [1.15, .3, .1, 0, 0], ears: [[.86, .42, .26], [.74, .5, .32]], shut: .1, grips: 0, round: 0,
 };
 /** Off him again: it throws itself back with its legs under it, its jaws at him. */
 const SHOVES_OFF: Way = {
