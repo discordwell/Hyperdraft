@@ -103,12 +103,12 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
       </div>
     );
   const at = found.order[Math.min(chosen, found.order.length - 1)]!;
-  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx).
-  const ways = at.ask === undefined && w.at.get(at.to)?.kind === "v";
+  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx). So may whatever was found alone: nobody goes on from it to another row.
+  const grows = found.order.length === 1 || (at.ask === undefined && w.at.get(at.to)?.kind === "v");
   let n = 0;
   return (
     <div className={cls("wk-found", found.wide && "wk-wide")} data-wk-found="">
-      <div className={cls("wk-shown", ways && "wk-grows")} role="status" key={at.ask?.id ?? leadsTo(at)}>
+      <div className={cls("wk-shown", grows && "wk-grows")} role="status" key={at.ask?.id ?? leadsTo(at)}>
         {at.cards !== undefined ? <Listed word={at.cards} /> : at.ask === undefined ? <Preview to={at.to} way={at.way} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
       </div>
       <div className="wk-hits" ref={list}>
