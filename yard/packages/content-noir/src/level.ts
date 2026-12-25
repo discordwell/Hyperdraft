@@ -20,6 +20,11 @@ import { apply, attack, player, takesOff } from "./dsl.ts";
 type Level = { readonly hp: number; readonly hit: number; readonly asks: number };
 type Who = "ordinary" | "hard" | "boss";
 
+/**
+ * Act 3's rows since 2026-12-25 (docs/yard/four-dollars/hard-round-2.md, "Counted, and the step after it"): a step asks a symbol
+ * more and a blow is heavier, both at once. A heavier blow alone goes past a strong deck, which is through before it lands.
+ * Act 2's rows stay: what is added there falls on a first run's deck and hardly on a strong one.
+ */
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
     ordinary: { hp: 1, hit: 1.5, asks: 1.5 },
@@ -27,8 +32,8 @@ export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
     boss: { hp: 1.15, hit: 1.2, asks: 1.15 },
   },
   3: {
-    ordinary: { hp: 1.28, hit: 1.6, asks: 1.5 },
-    hard: { hp: 1.4, hit: 1.45, asks: 1.25 },
+    ordinary: { hp: 1.28, hit: 1.92, asks: 1.75 },
+    hard: { hp: 1.4, hit: 1.6, asks: 1.5 },
     boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
 };
@@ -46,7 +51,7 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1, restHeal: 4500 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
-const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 18 };
 
 /**
  * Whoever comes into a case of Act 3 on Hard does something as he comes, so he has done it however soon he is down. It is
@@ -77,27 +82,29 @@ export const MEN: Readonly<Record<string, Own>> = {
   // Any symbol goes on him too once he has been told, so he stands longer than the rest of his row (dsl.ts `defeatOrLay`).
   soldier_dace: { hp: 1.3, hit: 1.3, meanwhile: 12 },
   // What they gather up as they go, or who comes to them, does the rest.
-  lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
-  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands. Your Block only half stops Lott, so he hits for less than his row.
-  ezra_lott: { hp: 1.9, hit: 1.2 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 2.1, hit: 1.4 },
+  lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.65 }, amos_crale: { hp: 1.3 },
+  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands. Your Block only half stops Lott, so he hits for less than his row; so does Orr, whose table is the dearest of the act.
+  ezra_lott: { hp: 1.9, hit: 1.4 }, valentine_orr: { hp: 1.8, hit: 1.45 }, penhallow: { hp: 2.1, hit: 1.4 },
   // Felled together on turn 2 or 3 they left nobody to spend a card on, and the room asked nothing. Now somebody still stands on turn 3, and the steps are as quick a way out.
-  usher_at_the_station: { hp: 1.92 }, guy_merrill: { hp: 1.92 },
+  usher_at_the_station: { hp: 1.92, hit: 1.6 }, guy_merrill: { hp: 1.92 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // The room asks its question on turn 1 or 2, and a man you leave on his feet is worth health to you: so his blow has to be felt.
   deep_shift: { hit: 1.8 },
   // Six asleep, and she is the seventh.
-  matron_pruce: { hp: 2, hit: 1.15 },
+  matron_pruce: { hp: 2, hit: 1.25 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.5, hit: 1.5 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.4, meanwhile: 10 }, graves: { hit: 1.6, meanwhile: 18 },
+  benny_lusk: { hp: 1.5, hit: 1.5 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.4, meanwhile: 10 }, graves: { hit: 1.75, meanwhile: 18 },
   // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass. His was the cheapest of the last three.
   ashworth: { hit: 2, meanwhile: 16 },
   // Who stands beside a boss: the boss is the fight.
   ...held(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep"], { hp: 1.1, hit: 1.4 }),
   // People whose rooms are dear already.
-  ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"], { hit: 1.4 }),
+  ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs"], { hit: 1.4 }),
+  // The usher stands at the Croupier's table, in the Reading Room and in the house itself, where runs end already.
+  ...held(["usher", "man_in_gray"], { hit: 1.6 }),
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline, who hits from behind his friends too.
-  ashworth_in_court: { hp: 1.1, hit: 1.6 }, ashworth_at_the_top: { hit: 1.6, meanwhile: 18 },
+  ashworth_in_court: { hp: 1.1, hit: 1.75 }, ashworth_at_the_top: { hit: 1.75, meanwhile: 18 },
 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
@@ -176,28 +183,30 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
   down_number_nine: { asks: 1, grows: from(7000, 10000) }, the_wire_chief: { asks: 1.15 },
-  crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
+  crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 },
   // A strong deck is through these before anybody has swung twice.
-  the_last_car_up_the_hill_act3: { asks: 1.6, grows: from(11500, 15500) },
+  the_last_car_up_the_hill_act3: { grows: from(11500, 15500) },
   // The store hands you two energy a turn, so its men stand that much longer.
   on_the_book: { asks: 1.35, grows: from(13000, 20000) },
   // Dear as they stand, or an act's first case.
   the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
-  five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35, lastBlows: false },
-  the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { asks: 1.6, grows: from(11500, 15500) },
+  five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.5 }, lot_thirty_one: { asks: 1.5, lastBlows: false },
+  the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { grows: from(11500, 15500) },
   coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
-  the_powder_shed: { asks: 1.2 }, one_of_each: { asks: 1.25 }, the_funhouse: { asks: 1.5, grows: from(11500, 15500) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
+  the_powder_shed: { asks: 1.2 }, one_of_each: { asks: 1.25 }, the_funhouse: { grows: from(11500, 15500) }, around_the_block: { asks: 1.4 }, every_death_in_harrow: { asks: 1.4 },
   // The paper brings them in, one for each man you hit; a filled step brings him in, and nothing stands on the next.
-  stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
+  stop_press: { stepsIn: false }, the_athenaeum_choir: { asks: 1.4, stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
-  pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  pruitt_against_the_ashworth_trust: { asks: 1.35 }, the_midnight_incline: { asks: 1.5 },
+  // Benny stands to the end, so a symbol more is a turn more of him. Two in three went through his room for next to nothing.
+  bennys_envelope: { asks: 1.5 },
   // Counsel gets his question in before a long answer closes the case.
   yes_or_no: { lastBlows: true },
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
   the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
   // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder the turn after.
-  union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500), stepsIn: false, lastBlows: false },
+  union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1, grows: from(7500, 7500), stepsIn: false, lastBlows: false },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
