@@ -253,6 +253,7 @@ const words: Partial<Words> = {
   keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
   unknownHolds: "one hand to win something with, or a fight",
+  unknownUntil: "until you come to the stop before",
   // LN125: what the run's first choice (`firstChoice`) is called in the text game and the wiki; the page draws the room.
   opening: "Low security storeroom: take one",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does

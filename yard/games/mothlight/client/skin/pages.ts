@@ -23,7 +23,7 @@ const PAIR = `${DESK}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([d
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
-export const PAGE_CSS = `
+const PAGE_CSS = `
 /* The type, everywhere in the game: words as they are written, never in capitals. */
 body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
