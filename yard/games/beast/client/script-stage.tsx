@@ -30,7 +30,7 @@ import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
 /** What stands over the stage, while the camera is cut to a part of it: the lines alone are seen there (`ScriptStage`). */
 export const inCut = (cut: Cut | null): CSSProperties => (cut === null ? {} : { visibility: "hidden" });
 
-/** The beats of the script's `line`-th line of `turn`: a scene's hold the replay until it is read, the machine's on a fight turn and hers on T1 until its window is shut, the close's until all of it is over, and a press ends each; any other runs beside what follows. `still`: nothing moves. */
+/** The beats of the script's `line`-th line of `turn`: a scene's hold the replay until it is read, the machine's on a fight turn and hers as she sits down until its window is shut, the close's until all of it is over, and a press ends each; any other runs beside what follows. `still`: nothing moves. */
 export function scriptBeats(turn: number, line: number, still = false): readonly Beat[] {
   // A line that holds nothing still comes after what holds before it: with no beat at all it would be told as that begins.
   if (line >= heldAt(turn)) {
@@ -330,7 +330,6 @@ export function ScriptOver(props: ScriptRoom & { readonly m: Model; readonly cut
   if (now === null) return null;
   const { spots } = spotsNow(props, was.current?.turn === now.turn ? was.current.at : null);
   was.current = { turn: now.turn, at: spots.machine };
-  // T1's lines are told as the turn before T2 ends, on the page that T2 comes up on (2026-12-24).
   return <ScriptStage now={now} here={props.m.told?.script?.turn ?? props.m.script ?? null} held={heldNow(props.m)} cut={props.cut} big={props.phone === true ? 20 : 38} spots={spots} />;
 }
 

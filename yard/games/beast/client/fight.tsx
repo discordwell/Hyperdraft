@@ -75,7 +75,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, overHim, useCounted } from "./door.tsx";
@@ -132,14 +132,14 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
+import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
 import { HisLights } from "./his-lights.tsx";
 import { Films } from "./filming.tsx";
+import { LastSigns, lastSignsAt } from "./last-signs.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -191,13 +191,8 @@ export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => 
  * The ends of the turn the page draws: those of the turn it shows that the player can take now. Regression
  * (screen.pending-choice, T7 r10, 2026-12-14): while a held door or a burst played out, the turn shown still offered
  * HOLD DOOR, which the turn after no longer did, so it stood disabled with nothing on the screen saying why.
- * The two at the open door go together. Regression (his run filmed to its end, 2026-12-24): GO IN pressed, WALK AWAY became
- * END TURN and stood there for the three seconds he walked, with a turn to end that had not begun.
  */
-export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => {
-  const now = turn.ends.filter((e) => legal.some((l) => l.key === e.key)), enters = (e: EndOffer): boolean => e.payload === "enter";
-  return turn.ends.some(enters) && !now.some(enters) ? [] : now;
-};
+export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => turn.ends.filter((e) => legal.some((l) => l.key === e.key));
 
 /** The held door's end of the turn (`endTurn:hold`): legal only while the cage is short and holding would not end the run. */
 export const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "hold");
@@ -1349,13 +1344,6 @@ export const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
 /** The ring round one in the cage goes round it alone: its plate may stand at the row's far end, with others and their cells between (seen in a browser, 2026-12-24). */
 export const ringInside = (s: Stand, enemy: string, g: Game = game): Rect => ringAround(figureBox(s, enemy, g), figureBox(s, enemy, g), 3);
 
-/** The open door of SCP-3125's room as it is drawn, or null where it does not stand (cage.tsx `DoorWay`). */
-export function openDoorBox(things: readonly { readonly uid: unknown; readonly enemy: unknown }[], l: Pick<FightLayout, "stands">, g: Game): Rect | null {
-  const door = things.find((e) => e.enemy === BOSSES_LATER.enemies.door);
-  const s = door === undefined ? undefined : l.stands.get(thingFigure(door.uid as number));
-  return s === undefined ? null : figureBox(s, door!.enemy as string, g);
-}
-
 /**
  * A shut cell over a shut thing (skin/cage.ts `cell`), at its figure's box with a margin round it: on every stage the
  * thing is set down there as its own figure with no cage of its own. Regression (the lookers, 2026-12-11 and 2026-12-15):
@@ -1376,11 +1364,11 @@ export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayo
 
 /**
  * What the last room's lines are laid by, on either form: under the strip at the picture's top, and off the numbers and the
- * signs that stand on the stage: the shut cells with their prices, the cage, his plate and what stands by it, the plates.
+ * signs that stand on the stage: the shut cells with their prices, the cage, his plate and what stands by it, the plates, the field's sign in the last fight (last-signs.tsx).
  */
 export function scriptRoom(props: { readonly m: Model; readonly l: FightLayout; readonly things: ScriptRoom["things"]; readonly enemyOf: (uid: number) => string; readonly g: Game; /** Where his dares stand, if he has any. */ readonly dares: Rect | null }): ScriptRoom {
   const { l, things } = props, { window: w, stage } = l;
-  const counts = [...cellGroups(props.m).flatMap((_, i) => cellBoxOf(props, i) ?? []), l.cage, l.counts, ...(props.dares === null ? [] : [props.dares]), l.heroPlate, ...l.lines.values()];
+  const counts = [...cellGroups(props.m).flatMap((_, i) => cellBoxOf(props, i) ?? []), l.cage, l.counts, ...(props.dares === null ? [] : [props.dares]), l.heroPlate, ...l.lines.values(), ...((at) => (at === null ? [] : [at.field]))(lastSignsAt(l, "phone" in l ? 0.7 : 1))];
   if (!("phone" in l)) return { l, things, counts, room: { ...w, y: w.y + HEAD, h: w.h - HEAD } };
   const { caption, intents } = (l as PhoneFightLayout).phone;
   return { l, things, phone: true, counts: [...counts, ...intents.values()], room: { x: 0, y: caption.y, w: stage.x + stage.w, h: stage.y + stage.h - caption.y } };
@@ -1717,12 +1705,12 @@ export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: read
 
 /**
  * How far SCP-3125 has grown on his lens in this fight, or null: from Act 2 on (art.tsx `lensGrown`), but not in the
- * run's last fight, where it has left the lens and stands in the yard (packet, "The thing at the gate").
+ * run's last fights, where it has left the lens (packet, "The thing at the gate").
  */
 export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
   if (o.screen.view !== "encounter") return null;
   const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
-  return runsLast && o.screen.case.id === lastCaseOf(g, o)?.id ? null : lensGrown(o.run.act, o.run.day);
+  return runsLast && [lastCaseOf(g, o)?.id, ...BOSSES_LATER.cases.last].includes(o.screen.case.id) ? null : lensGrown(o.run.act, o.run.day);
 }
 
 /** How far left of a thing's intent the captions keep (its chips stand centred on it), and the least room on his side. */
@@ -2139,7 +2127,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const card = onEnd !== null ? null : (drag?.uid ?? aim ?? peek);
   const burst = m.told?.burst === true;
   const he = changing(m);
-  const things = comesInDark(m) ? [] : standing(m).filter((e) => !unfolding(m) || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);
+  const things = comesInDark(m) ? [] : standing(m);
   const caged = cagedOf(m);
   const said = dress?.captions?.(m) ?? [];
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -2337,7 +2325,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const keeper = keeperOf(o);
   const keeps = (preview ?? shownTurn)?.kept ?? [];
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
-  const offers = !dealt || shownTurn === null || choice !== null || m.told?.gate === "leaves" ? [] : endsNow(shownTurn, m.legal);
+  const offers = !dealt || shownTurn === null || choice !== null ? [] : endsNow(shownTurn, m.legal);
   // As the prices stand under the keys, with the card in the air where one is.
   const thenEnds = endsAir(heldPlays, offers);
   const left = priceWaits ? undefined : leftBy(endShown(offers.map((o) => thenEnds.find((x) => x.payload === o.payload) ?? o), hp, onEnd), hp);
@@ -2397,7 +2385,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const holds = chained?.goes === true ? null : chained;
   // His locks spring open on the cage he is in, and go with it.
   const opens = sprungNow(m) === "still";
-  const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
+  const backdrop = look.backdrop(enc.case.id as string);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
@@ -2574,6 +2562,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
+      {dealt && l.gapAt !== undefined && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
       <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} alone={alone} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} back={outOfCells} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <SmallFry things={signed} does={preview?.does ?? sureOf(heldPlays)} ends={ends} endsNow={signsNow} runs={(preview ?? shownTurn)?.runs ?? []} runsNow={shownTurn?.runs ?? []} over={early?.over ?? []} cage={l.cage} stage={l.stage} u={1} />
       <Prices things={signed} asked={asked} stage={l.stage} u={1} />
@@ -2598,7 +2587,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       <ScriptOver m={m} cut={cut} {...scriptRoom({ m, l, things, enemyOf, g: played, dares: dareChips === 0 ? null : daresAt(l, heroModel.statuses.length, dareChips) })} />
       <GateSays m={m} l={l} px={20} w={420} />
-      <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
       <Films m={m} />
       <Palm m={m} l={l} />
@@ -2787,9 +2775,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             </ActionButton>
           )}
         </>
-      ) : (
-        aim === null && <DoorWay ends={offers} box={openDoorBox(things, l, played)} />
-      )}
+      ) : null}
       {choice === null && (
         <Ends ends={offers} hp={hp} point={setOnEnd} then={thenEnds} waits={endWaits} free={one ? null : freeNow(held.hand, m.shell.replayKind === "other", toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", offers)} box={l.ends} send={send} disabled={false} />
       )}

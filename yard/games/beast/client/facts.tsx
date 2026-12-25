@@ -45,7 +45,7 @@ import { engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
 import type { Finished } from "./history.tsx";
 import { NO_HISTORY, historyOf, keepPlan } from "./history.tsx";
-import { INTRO } from "./intro.ts";
+import { INTRO } from "./intro.tsx";
 import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
@@ -113,7 +113,7 @@ function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"
   if (steps !== null) return { unread: false, chips: [...own!.chips, { glyph: "steps", n: steps, times: 1 }] };
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
   if (turn?.field?.by !== uidOf(x.uid)) return own;
-  return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next ? { glyph: "takes", n: 1, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
+  return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next > 0 ? { glyph: "takes", n: turn.field.next, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
 }
 
 function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {

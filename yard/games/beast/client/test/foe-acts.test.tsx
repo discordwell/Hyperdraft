@@ -28,7 +28,7 @@ import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
+import { UNFOLDS } from "../skin/room-acts.ts";
 import { castKind, makeCast, type Figure } from "../skin/cast.ts";
 import { GIVES } from "../skin/prize-box.ts";
 import { inFight, type CagedScene } from "../skin/theatre.tsx";
@@ -447,29 +447,6 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
-  it("opens the door of SCP-3125's room over the time it has, from the moment it is let", () => {
-    const wide = (f: ReturnType<typeof makeCast>, time: number): number => {
-      f.animate(time, 0, 0);
-      let most = 0;
-      f.root.traverse((x) => void (most = Math.max(most, Math.abs(x.rotation.y) % 3.1)));
-      return most;
-    };
-    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS]] as const) {
-      const f = makeCast(stanced(key, so));
-      const shut = [0.016, 1, 5].map((t) => of(f, t));
-      expect(f.becomes!(key)).toBe(true);
-      const s = ms / 1000;
-      const [first, begins, half, out, later] = [5.016, 5.032 + 0.1 * s, 5.032 + 0.5 * s, 5.1 + s, 5.1 + 2 * s].map((t) => of(f, t));
-      const far = (x: number | undefined): number => (x! - shut[2]!) / (later! - shut[2]!);
-      // Shut from the first frame it is drawn on, but for its breath.
-      for (const x of [shut[0], shut[1], first]) expect(Math.abs(far(x)), key).toBeLessThan(0.05);
-      expect(far(begins), key).toBeLessThan(0.2);
-      expect(far(half), key).toBeGreaterThan(0.3);
-      expect(far(half), key).toBeLessThan(0.7);
-      expect(far(out), key).toBeGreaterThan(0.9);
-    }
-  });
-
   // 2026-12-23, asked for so: the room is seen empty, then it comes out of its core there, one finger after another.
   it("shows nothing of SCP-3125 while it is folded, then its core and its five fingers in turn, and keeps it out", () => {
     const key = "enemy/scp_3125";
@@ -631,7 +608,7 @@ describe("the rules as they are played", () => {
   });
 
   // 2026-12-24, as asked: "a bit easy because they all politely waited their turn / they should all attack at once".
-  it("have every loose spider leap at him in the same moment, and land on him one close behind the other", () => {
+  it("have every loose limb leap at him in the same moment, and land on him one close behind the other", () => {
     const f = foeFight([{ key: "spider", in: true }, "spider", "spider", "spider"], ["duck"], { bars: 60, hp: 200 }), [, ...loose] = f.things.map(thingFigure);
     const laid = cuesOf(f, "endTurn:press"), leaps = laid.filter((c) => c.beats.some((b) => b.beat === "pose" && b.pose === POUNCES));
     expect(leaps, "one moment for all of them").toHaveLength(1);
@@ -659,7 +636,7 @@ describe("the rules as they are played", () => {
     expect(still.filter((c) => c.beats.some((b) => b.beat === "attack"))).toHaveLength(5);
   });
 
-  it("have a spider that is alone leap at him by itself", () => {
+  it("have a limb that is alone leap at him by itself", () => {
     const f = foeFight(["spider"], ["duck"], { hp: 60 }), it = thingFigure(f.things[0]!);
     const does = cuesOf(f, "endTurn:press").flatMap((c) => c.beats.flatMap((b): readonly string[] => (b.beat === "pose" && b.who === it ? [b.pose] : b.beat === "attack" ? ["attack"] : b.beat === "hit" ? [`hit ${b.amount}`] : [])));
     expect(does).toEqual([POUNCES, "attack", "hit 25"]);

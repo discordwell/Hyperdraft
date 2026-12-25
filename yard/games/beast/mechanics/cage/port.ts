@@ -130,15 +130,16 @@ export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: num
 
 /**
  * How much harder each hit of a thing's move of `times` hits lands on Hard on turn `turn` of a fight: the room's more
- * (`CaseData.blow`, and `GateData.blow` for the Doorman's second form), shared out over them. Nothing on turn one, half of it on
- * turn two but for a boss, and at the front gate for the Doorman alone, so that SCP-3125's part and its script stay as they are.
+ * (`CaseData.blow`, and `DoormanGate.blow` for the Doorman's second form), shared out over them. Nothing on turn one, half of it on
+ * turn two but for a boss, and at the front gate for the Doorman alone. SCP-3125's two fights have none of it.
  * Regression (a player by mouse, 2026-12-25): what a room wound up for on turn one all struck on turn two with the whole of it, 43 to 68 of his 70 health.
  */
 export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy: string, times: number, turn: number): number {
   const { gate, blow: room = 0 } = caseDataOf(game, c.id);
-  const all = enemy === gate?.risen ? (gate.blow ?? room) : room, blow = turn === 2 && game.content.cases[c.id]?.tier !== "boss" ? Math.floor(all / 2) : all;
+  const his = gate?.fight === "doorman" ? gate : undefined;
+  const all = enemy === his?.risen ? (his.blow ?? room) : room, blow = turn === 2 && game.content.cases[c.id]?.tier !== "boss" ? Math.floor(all / 2) : all;
   if (blow === 0 || turn < 2) return 0;
-  if (gate !== undefined && enemy !== gate.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
+  if (his !== undefined && enemy !== his.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
   return Math.ceil(blow / times);
 }
 
@@ -296,6 +297,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(n > 0);
       return Math.max(0, n);
     },
+    replace: (n) => (touch(n > 0), Math.max(0, n)),
     block: (n) => touch(n > 0),
     hurt: (n) => touch(n > 0),
     heal: (n) => {
@@ -467,6 +469,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => extra(() => void (n > 0 && !drawsNothing(es.game) && drawBelowPutBack(es, n))),
+    replace: (n) => extra(() => void (n > 0 && drawBelowPutBack(es, n))),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);

@@ -980,6 +980,8 @@ export type RunView = {
   readonly byFists?: number;
   /** What was promised for an answer at the office, kept or still open, in order (run/callers.ts); absent when nothing was. */
   readonly promises?: readonly PromiseView[];
+  /** The run's last fight is won, and he is asked whether he goes on to this one (state.ts `RunState.onward`): the ways are the board's `hub`. Absent at every other time. */
+  readonly onward?: CaseId;
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
@@ -2082,6 +2084,7 @@ export function observe(game: Game, state: GameState): Observation {
         const promises = promisesOf(game, run);
         return promises.length === 0 ? {} : { promises };
       })(),
+      ...(run.onward === undefined ? {} : { onward: run.onward }),
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));

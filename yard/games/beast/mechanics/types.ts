@@ -74,11 +74,11 @@ export type ThingData = {
   /**
    * A4 r3 (the integrator, 2026-12-21; LN698, LN701, LN741): the antimemetic field, one rule with two strengths. While the
    * thing is on the board (loose or in the open cage, not yet shut in), every `field`-th card he plays in a turn discards
-   * one card from his hand at random, after the card is done (cage/field.ts). SCP-3125's part: 1, every card. The Grey
-   * Man: 2, every second card.
+   * one card from his hand at random, after the card is done (cage/field.ts). SCP-3125 in its first fight: 1, every card.
+   * The Grey Man: 2, every second card. In its second the field is the room's (`WholeGate.takes`).
    */
   readonly field?: number;
-  /** 2026-12-22: the Block each card its `field` takes from his hand is worth to him (cage/field.ts). SCP-3125's part: 5. */
+  /** 2026-12-22: the Block each card its `field` takes from his hand is worth to him (cage/field.ts). */
   readonly fieldBlock?: number;
   /**
    * The Hard tuning (2026-12-22): what it lets in is part of it ("all are one in me", LN696). While it is loose, each
@@ -99,44 +99,48 @@ export type ThingData = {
 
 
 /**
- * The front gate's chain (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711, LN723): the enemy ids of
- * the Doorman's second form (`risen`, in when his first is shut in), the open door of SCP-3125's room (`door`, the
- * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
- * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
- * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form. `blow`:
- * how much harder each hit of his second form is on Hard, where that is not the room's (`CaseData.blow`). `nerves`: the nerve
- * of each spider that comes through, first to last, by difficulty.
+ * The run's last fights (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711, LN723), three fights of their
+ * own since 2026-12-25, as asked (BRIEF 5.168); their rules are in cage/gate.ts. Things and flags by their ids.
+ *
+ * `doorman`, the Front Gate: his second form (`risen`, in when his first is shut in), what comes in with it (`with`), how
+ * much harder each hit of his second form is on Hard where that is not the room's (`blow`; `CaseData.blow`), which of the
+ * three ways he fights it is (`comes`, 2026-12-24; content/act3/ways.ts). Won, he is asked whether he goes on to the next
+ * (core `CaseDef.leadsOn`; 2026-12-25, as asked, BRIEF 5.169).
+ *
+ * `part`, SCP-3125: what the room holds is one limb of it, with its field; shut in, it leads on to the next.
+ *
+ * `whole`, SCP-3125 again: the gap it comes through (`portal`), Ruth at the terminal (`terminal`), a limb of it (`limb`) and
+ * the nerve of each that comes, first to last, by difficulty (`nerves`); its field, which is the room's and on nobody who
+ * stands in it: the cards it takes for each he plays (`takes`) and the Block each is worth to him (`block`); and the run
+ * flags the script sets: `won` as it is survived (the ending reads it) and `kept` where a limb is in a cell.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
-export type GateData = {
-  readonly comes: GateWay;
-  readonly risen: string;
-  readonly with?: string;
-  readonly blow?: number;
+/** `out`: the flag set as he is shut in for good, where something the run walked past was not shut in with him. */
+export type DoormanGate = { readonly fight: "doorman"; readonly comes: GateWay; readonly risen: string; readonly with?: string; readonly blow?: number; readonly out: string };
+export type PartGate = { readonly fight: "part"; readonly part: string };
+export type WholeGate = {
+  readonly fight: "whole";
   readonly nerves: { readonly regular: readonly number[]; readonly hard: readonly number[] };
-  readonly door: string;
-  readonly part: string;
   readonly terminal: string;
   readonly portal: string;
-  readonly spider: string;
+  readonly limb: string;
+  readonly takes: number;
+  readonly block: number;
   readonly won: string;
   readonly kept: string;
 };
+export type GateData = DoormanGate | PartGate | WholeGate;
 
 /**
- * Where the front gate's chain stands (cage/gate.ts): `one` the Doorman alone; `two` his second form; `door` the open
- * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
- * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
- * that begins at a turn's end shows from the turn after; the script's is the one before, since the turn that shuts the part
- * in is its T1), so the script's turn is the fight's turn less it. `hits`: his
- * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `ring`: the doors open in the Doorman's
- * coat and how many of them he has reached through (cage/ring.ts), kept as he comes back unlocked; absent with none. A fight saved
- * before 2026-12-24 may hold a `behind` too, the spiders that waited a turn, which nothing reads any more.
+ * Where one of the last fights stands (cage/gate.ts). The Doorman's: `one` he alone; `two` his second form.
+ * SCP-3125's first: `part`. Its second: `script`, and `done` once that is over. `since`: the fight's turn the stage began on (a stage that begins at a turn's end shows from
+ * the turn after); the script's is one before the fight's first, which is its T2, so its turn is the fight's less this.
+ * `hits`: his second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `ring`: the doors open in the
+ * Doorman's coat and how many of them he has reached through (cage/ring.ts), kept as he comes back unlocked; absent with none.
  */
-export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true; /** The cards its part's field has taken from his hand, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
+export type GateStage = "one" | "two" | "part" | "script" | "done";
+export type GateState = { stage: GateStage; since: number; hits?: true; /** The cards SCP-3125's field has taken from his hand in its first fight, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
@@ -484,8 +488,8 @@ export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" 
 export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
- * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
- * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
+ * `fade` (the act-three author, 2026-12-21; LN711): a limb's Derealizing on the script's last turn, which does
+ * nothing at its move, as the gate takes every loose one away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
 export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
@@ -881,6 +885,8 @@ export type CagePort = {
   readonly showAgain: (uid: number) => void;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
+  /** Draw n cards in place of n a foe made him let go of (Beast Mode), where a card that draws would draw nothing too; returns how many were drawn. */
+  readonly replace: (n: number) => number;
   /** He gains n Block (core `addBlock`). */
   readonly block: (n: number) => void;
   /** He loses n health that Block does not stop (core `loseHp` on the player: the held door). */
@@ -1001,9 +1007,12 @@ export type CageEvent =
   | "watched" | "faced"
   // SCP-035 fell off whoever ran in (cage/foes/scp_035.ts; 2026-12-22).
   | "fell"
-  // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); he goes
-  // into SCP-3125's room (LN697); a turn of the script (`n` its turn, LN699, LN711); spiders derealized (`n` of them).
-  | "unlocked" | "entered" | "script" | "derealized"
+  // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); a turn of the script (`n` its turn, LN699, LN711); its limbs derealized (`n` of them).
+  | "unlocked" | "script" | "derealized"
+  // SCP-3125's second fight (2026-12-25, BRIEF 5.168): its field takes `n` cards from now on, and is gone with the last turn;
+  // Beast Mode comes on, `n` cards are drawn in place of those a foe took, and one who got out of a burst has lost its next
+  // move (cage/beast-mode.ts); Ruth comes in, and the terminal wakes under her hands.
+  | "fieldUp" | "fieldGone" | "beastMode" | "replaced" | "stunned" | "ruthComes" | "terminalWakes"
   // A4 r3 (the integrator, 2026-12-21; cage/field.ts): the antimemetic field discards a card from his hand at random
   // (LN698, LN701); a thing breaking out of the cage breaks bars with its hit (`n` the bars, LN704, LN717, LN719), where
   // a burst used to take every bar at once (its `broken`, gone with that rule).
@@ -1029,7 +1038,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
-  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
+  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
 ];
 
 /**

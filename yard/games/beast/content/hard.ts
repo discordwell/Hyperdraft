@@ -12,7 +12,7 @@
 
 import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
-import type { CaseData, GateData, GateWay } from "../mechanics/types.ts";
+import type { CaseData, DoormanGate, GateWay } from "../mechanics/types.ts";
 
 /** How much harder each thing pushes the bars, by act (mechanics/cage/port.ts `pushOn`). */
 export const HARD_PUSH = [0, 1, 1] as const;
@@ -66,7 +66,7 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  */
 const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
 /** The same for the front gate's own data. */
-export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
+export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 
 /**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the

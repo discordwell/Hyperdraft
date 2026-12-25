@@ -21,11 +21,12 @@
 //
 // Numbers are drafts (act2/things.ts); A6 tunes them.
 
-import type { ActDef, ActNo, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, CaseDef, CaseId, CaseTier, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
+import { paintingOf, saysOf, twoByTwo } from "../pages.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { O5 } from "../her-name.ts";
@@ -210,10 +211,10 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
 /** The flag the middle room sets as it closes: Ruth is held from here to the act's close (story 6.4; ask G2-ruth-flag). */
 export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
 
-/** The act's bosses besides O5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
-export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string; /** The picture of its second half, where that has one of its own. */ readonly second?: string } | undefined>> = {
-  a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471", second: "a2-close-1471-lens" },
-  a2_boss_3199: { who: "SCP-3199", flag: flagId(`${PREFIX}scp_3199_shut_in`), close: "a2-close-3199" },
+/** The act's bosses besides O5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, the scene the act then closes on, and its painting: that of the page before it is the scene's own. */
+export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string; /** The painting of the page after it. */ readonly second: string } | undefined>> = {
+  a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471", second: "scene/a2-close-1471-lens" },
+  a2_boss_3199: { who: "SCP-3199", flag: flagId(`${PREFIX}scp_3199_shut_in`), close: "a2-close-3199", second: "scene/a2-close-3199" },
 };
 const SHUTS = Object.values(SHUT_IN).flatMap((x) => (x === undefined ? [] : [x]));
 
@@ -324,22 +325,22 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
-/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O5 in. */
-const CLOSING_LINES: readonly StoryLine[] = sceneOf("a2-close").lines ?? [];
-/** The `i`th two of a scene's lines. */
-const twoOf = (lines: readonly StoryLine[], i: number): EndingSays => {
-  const [first, second] = lines.slice(i * 2, i * 2 + 2).map(lineOf);
-  return [first!, second!];
-};
 /**
- * A picture to each half: Ruth steps out of the cell he holds open, and O5 is behind bars with the book read to her. A
- * run that ended on another boss has that one in the cage beside them, for both, and no word of O5 (2026-12-24).
+ * The act's closing (core `ActDef.closing`; bible `a2-close`): he holds her cell's door open, whoever was the boss in the
+ * cage behind them, and what the two of them say is the same in every run. The page after it is that boss's own.
  */
-const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"].map((panel, i) => {
-  const own = { when: [], panel, says: twoOf(CLOSING_LINES, i) };
-  const [first, ...rest] = [...SHUTS.map(({ flag, close, second = close }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel: `scene/${i === 0 ? close : second}`, says: twoOf(sceneOf(close).lines ?? [], i) })), own];
-  return [first!, ...rest];
-});
+const CLOSING: readonly EndingSlot[] = (() => {
+  const said = (key: string) => twoByTwo((sceneOf(key).lines ?? []).map(lineOf)).map(saysOf);
+  const [open, book] = [said("a2-close"), said("a2-close-book")];
+  const shut = (flag: FlagId, set: boolean) => ({ cond: "flag" as const, flag, set });
+  const slot = ([first, ...more]: EndingSlot[number][]): EndingSlot => [first!, ...more];
+  return [
+    ...open.map((says) => slot([...SHUTS.map(({ flag, close }) => ({ when: [shut(flag, true)], panel: paintingOf(close), says })), { when: [], panel: paintingOf("a2-close"), says }])),
+    slot([...SHUTS.map(({ flag, close, second }) => ({ when: [shut(flag, true)], panel: second, says: said(close)[0]! })), { when: [], panel: paintingOf("a2-close-book"), says: book[0]! }]),
+    ...book.slice(1).map((says) => slot([{ when: SHUTS.map(({ flag }) => shut(flag, false)), panel: paintingOf("a2-close-book"), says }])),
+  ];
+})();
+const CLOSING_LINES: readonly StoryLine[] = ["a2-close", "a2-close-book"].flatMap((k) => sceneOf(k).lines ?? []);
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------------
 

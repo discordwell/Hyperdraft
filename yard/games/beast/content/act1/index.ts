@@ -37,11 +37,12 @@
 // Numbers. The eight are the simulation's (synthesis 16.1); Act 1's own kinds are drafts in their band (act1/things.ts).
 // Every number here is a draft's; A6 tunes it.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, CaseDef, CaseId, CaseTier, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
+import { rowScene, saysOf, twoByTwo } from "../pages.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { ThingKey } from "../keys.ts";
@@ -439,17 +440,17 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a1-close").lines ?? [];
-/** Its lines two to a picture (`EndingSays` holds at most two). Its picture has the run's own boss in the cage: `scene/a1-close`, the Grey Man, or that of `SHUT_IN`. */
-const CLOSING: readonly EndingSlot[] = (() => {
-  const out: EndingSlot[] = [];
-  for (let i = 0; i < CLOSING_LINES.length; i += 2) {
-    const two = CLOSING_LINES.slice(i, i + 2).map(lineOf);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    const [first, ...others] = [...SHUTS.map(({ flag, panel }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel, says })), { when: [], panel: "scene/a1-close", says }];
-    out.push([first!, ...others]);
-  }
-  return out;
-})();
+/** Its lines two at a press. Its picture has the run's own boss in the cage: `scene/a1-close`, the Grey Man, or that of `SHUT_IN`. */
+const CLOSING: readonly EndingSlot[] = twoByTwo(CLOSING_LINES.map(lineOf)).map((two): EndingSlot => {
+  const says = saysOf(two);
+  const [first, ...others] = [...SHUTS.map(({ flag, panel }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel, says })), { when: [], panel: "scene/a1-close", says }];
+  return [first!, ...others];
+});
+
+// ---- the pages between rooms --------------------------------------------------------------------------------------------
+
+/** After the first room, Ruth and her plan of the floor; on the way to the middle room, his new camera. */
+const SCENES: readonly RowScene[] = [sceneOf("a1-plan"), sceneOf("a1-camera")].map((s) => rowScene(1, s, (s.lines ?? []).map(lineOf)));
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
@@ -527,6 +528,7 @@ export const ACT_ONE: {
   readonly passed: Readonly<Record<CaseId, FlagId>>;
   readonly caseRows: Readonly<Record<CaseId, number>>;
   readonly follows: Readonly<Record<CaseId, CaseId>>;
+  readonly scenes: readonly RowScene[];
   readonly kinds: typeof KINDS;
   readonly pieces: readonly Piece[];
 } = {
@@ -539,6 +541,7 @@ export const ACT_ONE: {
   passed: LOOSE,
   caseRows: CASE_ROWS,
   follows: FOLLOWS,
+  scenes: SCENES,
   kinds: KINDS,
   pieces: ACT_ONE_PIECES,
 };

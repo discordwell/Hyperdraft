@@ -7,7 +7,7 @@ import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts
 import { castKind, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
 import { casting } from "./prisoners.ts";
-import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
+import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, SIDE_DOOR } from "./names.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
 import { makeFist, makeGiant } from "./scp_2317.ts";
@@ -50,7 +50,6 @@ export const cast = (key: string, small = false) => {
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
   // Behind the Beast too, who goes about behind everything else (places.ts), and behind the spiders' back rank (foe-acts.ts `farBack`).
   if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
-  if (unstanced(key)[0] === ROOM_DOOR_ART) built.root.position.z = -3;
   // It stands before whoever waits behind it.
   if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;

@@ -33,6 +33,7 @@ import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesTook, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
+import { beastMode } from "./beast-mode.ts";
 import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
@@ -873,7 +874,8 @@ export { burstFright };
 
 /**
  * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more, so a burst again costs more
- * each time (B5.29-fights-end, LN152, LN154).
+ * each time (B5.29-fights-end, LN152, LN154). Under Beast Mode (beast-mode.ts; 2026-12-25, as asked) it is stunned in place
+ * of that: it loses its next move.
  *
  * A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the bars are not gone with the burst. Those it lets out are
  * breaking out (`breaking`): on the things' turn after it, each of their hits breaks bars first, a bar for each point,
@@ -887,18 +889,22 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.marks.push(mark);
   s.breaking = [...s.inCage];
   s.escaped = (s.escaped ?? 0) + out.filter((th) => !notOwn(s, th.uid)).length;
+  const stuns = beastMode(s);
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
-    const times = (s.cornered[key(th.uid)] ?? 0) + 1;
-    s.cornered[key(th.uid)] = times;
-    port.corner(th.uid, corneredStacks(th, times, ctx));
+    if (!stuns) {
+      const times = (s.cornered[key(th.uid)] ?? 0) + 1;
+      s.cornered[key(th.uid)] = times;
+      port.corner(th.uid, corneredStacks(th, times, ctx));
+    }
     if (acts("out")) at.out({ ...pointCtx(s, port, ctx), th });
     if (acts("burst")) at.burst({ ...pointCtx(s, port, ctx), th });
   }
   s.inCage = [...staying(s)];
   if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
+  if (stuns) for (const th of out) if (takeMove(s, port, th.uid)) port.emit("stunned", 1, th.uid);
   if (acts("burstOver")) at.burstOver({ ...pointCtx(s, port, ctx), push, out: out.map((th) => th.uid) });
   // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
   foesBreakIn(pointCtx(s, port, ctx));

@@ -5,9 +5,8 @@ import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { enterKey } from './enter_key.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { ruthAt } from './room-acts.ts';
+import { ruthAt, UNFOLDS } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
-import { ROOM_OPENS } from '../room-door.ts';
 import type { Stance } from './foe-acts.ts';
 
 // The room of SCP-3125: the tear in its wall, Ruth at her desk, its door, and her finger on Enter. It and what comes after it are big/scp_3125.ts and big/spider.ts.
@@ -533,139 +532,7 @@ const terminal: Build = ({ body, joint, face, move, turn, wears, mood }) => {
   });
 };
 
-const lit = new THREE.Color(0xe9ffff);
-// “The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area).”
-// (2026-12-21). The door to the room swings loose, with a warning stuck to the steel. It stands shut in the yard till then
-// (../room-door.ts), so it is a place there: a steel head and posts round it, and a lamp that comes on as it opens.
-const door: Build = ({ body, joint, move, turn, stands }) => {
-  turn(.18);
-  const frost = coat(0xb7f0ff, .12, .52);
-  for (const s of sides) body.box(slate, s*35, 1, -3, 12, 102, 15);
-  body.box(navy, 0, 56, -2, 88, 11, 22);
-  body.box(steel, 0, 50.4, 9.6, 84, 1.4, 1.4);
-  const lamp = joint(body, 0, 56.5, 10);
-  lamp.box(ink, 0, 0, 0, 20, 5.5, 3);
-  const bulb = new THREE.MeshBasicMaterial({ color: 0x32506b });
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(17, 3, 2), bulb);
-  glass.position.z = 1.4;
-  lamp.add(glass);
-  body.box(navy, 0, 0, 0, 59, 100, 9);
-  body.box(steel, 0, 0, 3.7, 55, 97, 3);
-  body.box(0x8bd2f6, 0, -1, 5, 51, 95, 2);
-  body.box(frost, 0, -2, 6, 48, 93, 1);
-  body.box(navy, 0, -49, 3, 60, 3, 16);
-  body.box(steel, 0, -47, 6, 57, 1, 11);
-  for (const s of sides) {
-    body.box(slate, s*27, 0, 4.5, 5.5, 98, 4);
-    for (const y of [-44, 0, 44]) body.ball(steel, s*27, y, 6, .88);
-  }
-  // Soft penumbra on the frame and a widening trapezoid of light out along the floor.
-  const radiance = new THREE.MeshBasicMaterial({ color: 0xcffffa, transparent: true, depthWrite: false,
-    vertexColors: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  for (const floor of [false, true]) {
-    const beam = new THREE.PlaneGeometry(1, 1, 32, 32);
-    const p = beam.getAttribute('position'), colors = [];
-    for (let k = 0; k < p.count; k++) {
-      const x = p.getX(k)*2, y = p.getY(k)*2, d = (1-y)/2;
-      if (floor) p.setXYZ(k, x * (25 + d*19) - d*13, -46, 8 + d*57);
-      else p.setXYZ(k, x * 38, y * 55, 7);
-      const falloff = floor ? (1-d)**2 * Math.min(1, (1-Math.abs(x))*10)
-        : .65 * Math.max(0, 1 - x*x - y**6) ** 2;
-      colors.push(falloff, falloff, falloff);
-    }
-    beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    body.add(new THREE.Mesh(beam, radiance));
-  }
-  // Its light lies far out over the yard's floor, down the picture and toward him, as in the ending's painting of it, and is
-  // all there is there once he has walked away (2026-12-23, asked for so). The yard is seen from higher up than a figure is,
-  // so it is drawn as it lies in the picture; and small in the first pose, which the cast measures the door by.
-  const spill = new THREE.PlaneGeometry(2, 1, 24, 24), at = spill.getAttribute('position'), glows: number[] = [];
-  for (let k = 0; k < at.count; k++) {
-    const x = at.getX(k), d = .5 - at.getY(k), glow = .6 * (1-d)**1.3 * Math.min(1, (1-Math.abs(x)) * (2 + 6*(1-d)));
-    at.setXYZ(k, x * (24 + d*34) - d*46, -d*46, 0);
-    glows.push(glow, glow, glow);
-  }
-  spill.setAttribute('color', new THREE.Float32BufferAttribute(glows, 3));
-  const pool = joint(body, 0, -46, 13);
-  pool.add(new THREE.Mesh(spill, radiance));
-  let measured = false;
-  const openAt = opens(stands, 'closed', ROOM_OPENS);
-  const leaf = joint(body, 25, -1.7, 8);
-  for (let i = 0; i < 5; i++) {
-    const mote = joint(body, 0, 0, 10);
-    mote.ball(frost, 0, 0, 0, .52);
-    move(t => {
-      const progress = (i/5 + .19*t) % 1;
-      mote.position.set(-23 - 7 * sin(PI * progress) - 4 * sin(i), -39 + 78 * progress, 10);
-      mote.scale.setScalar(1.8 * sin(PI * progress) * openAt(t));
-    });
-  }
-  leaf.box(navy, -24, 0, 0, 48, 92, 6);
-  leaf.box(steel, -24, 0, -2.6, 46, 90, 1.5);
-  leaf.box(slate, -24, 0, -3.6, 44, 88, 1.5);
-  for (const y of [-34, 0, 34]) {
-    leaf.shape(steel, new THREE.CylinderGeometry(1.9, 1.9, 11, 16), 0, y, 0);
-    leaf.ring(navy, 0, y, 0, 1.91, .48, PI/2);
-  }
-  const handle = joint(leaf, -40, -7, -5);
-  handle.box(navy, 0, -3, 0, 7, 16, 2);
-  handle.ball(steel, 0, 0, -2, 3.2);
-  handle.cord(steel, 1.5, [0,0,-2], [0,0,-6], [3,0,-7], [12,0,-7]);
-  handle.ball(steel, 12, 0, -7, 1.5);
-  // The same warning on both its faces: on the one he sees while it is shut, and on the one it shows as it stands open.
-  for (const shows of [true, false]) {
-  const sign = joint(leaf, -24, 16, shows ? 4.2 : -4.6);
-  sign.rotation.set(0, shows ? 0 : PI, -.12);
-  sign.box(cream, 0, 0, 0, 34, 22, .6);
-  lettering(sign, 33, 21, .45, c => {
-    c.fillStyle = '#fff1bd';
-    c.fillRect(0,0,512,320);
-    const letters: Record<string, number[][]> = {
-      D: [[0,1,0,10,3,10,5,8,5,3,3,1,0,1]], O: [[2,1,0,3,0,8,2,10,4,10,5,8,5,3,4,1,2,1]],
-      N: [[0,10,0,1,5,10,5,1]], T: [[0,1,6,1],[3,1,2,10]], R: [[0,10,0,1,4,1,5,3,4,5,0,6,5,10]],
-      E: [[5,1,0,1,0,10,5,10],[0,5,4,5]], M: [[0,10,0,1,3,6,6,1,6,10]],
-      B: [[0,10,0,1,4,1,5,3,3,5,0,5,4,5,5,7,4,10,0,10]],
-    };
-    c.strokeStyle = '#2b2038';
-    c.lineWidth = 1.38;
-    c.lineCap = c.lineJoin = 'round';
-    for (const [row, words] of ['DO NOT','REMEMBER'].entries()) {
-      [...words].forEach((letter, i) => {
-        c.save();
-        c.translate((row ? 13 : 41) + i * (row ? 61 : 73), (row ? 160 : 37) + 4 * sin(i*4));
-        c.scale(row ? 7 : 8, 11);
-        c.rotate(.055 * sin(i*2));
-        c.transform(1, 0, -.06, 1, 0, 0);
-        for (const stroke of letters[letter] ?? []) {
-          c.beginPath();
-          for (let j = 0; j < stroke.length; j += 2) c.lineTo(stroke[j]!, stroke[j+1]!);
-          c.stroke();
-        }
-        c.restore();
-      });
-    }
-    c.strokeStyle = '#db3950';
-    c.lineWidth = 8;
-    c.beginPath();
-    c.moveTo(112, 153); c.lineTo(469, 146); c.stroke();
-  });
-  sign.box(0xd89952, 0, 11, 1, 15, 4, .65, .14);
-  }
-  const front = joint(leaf, -41, -7, 3.6);
-  front.box(navy, 0, -3, 0, 7, 16, 2);
-  front.cord(steel, 1.5, [0,0,1], [0,0,5], [3,0,6], [12,0,6]);
-  move(t => {
-    const open = openAt(t);
-    pool.scale.setScalar(measured ? 1 : .01);
-    measured = true;
-    body.rotation.x = .21;
-    radiance.opacity = (.85 + .13 * cos(t*3)) * open;
-    leaf.rotation.y = (2.49 + .15*cos(t*1.34)) * open;
-    bulb.color.set(0x32506b).lerp(lit, open);
-  });
-};
-
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  a3_portal: portal, a3_terminal: terminal, a3_door: door,
+  a3_portal: portal, a3_terminal: terminal,
   a3_enter: enterKey,
 };

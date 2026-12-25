@@ -146,6 +146,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
 export function startEncounter(sim: Sim, start: EncounterStart): void {
   const { game, state, log } = sim;
   const run = state.run;
+  delete run.onward;
   const def = withMore(game, run, effectiveCase(game, run, start.caseId, start.soured), start.job);
   const key = encounterKey(start.caseId, start.street);
   const enc: EncounterState = {
@@ -216,12 +217,21 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (enc.outcome === null) startPlayerTurn(es);
 }
 
+/** The fight this one leads on to now that it is won, or null (content CaseDef `leadsOn`), where a module said it goes on (`leadOn`). */
+const onwardTo = ({ game, enc }: EncSim): CaseId | null => (enc.onward !== undefined && enc.outcome === "victory" ? (caseDef(game.content, enc.caseId).leadsOn ?? null) : null);
+
+/** A module's word that this fight, once it is won, goes on to the one its case leads on to: at once, or he is asked first, at the run's last fight (`RunState.onward`). */
+export function leadOn(es: EncSim, how: NonNullable<EncounterState["onward"]>): void {
+  if (caseDef(es.game.content, es.enc.caseId).leadsOn === undefined) throw new Error(`${es.enc.caseId} leads on to no fight`);
+  es.enc.onward = how;
+}
+
 /**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
  * leave the deck. Records `run.lastEncounter`. Each module's run state closes
- * on the fight either way. Victory -> run/rewards.ts closeCase; loss -> rule
- * 99, the `over` screen.
+ * on the fight either way. Victory -> run/rewards.ts closeCase, or the fight it leads on to at once (`leadOn`), which
+ * starts as any does; loss -> rule 99, the `over` screen.
  */
 export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
@@ -229,7 +239,8 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  const next = onwardTo(es);
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(next === null ? {} : { onward: next, ...(enc.onward === "asked" ? { asks: true as const } : {}) }) });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -251,6 +262,11 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (next !== null && enc.onward === "now") {
+      if (!run.closed.includes(enc.caseId)) run.closed.push(enc.caseId);
+      log.close();
+      return startEncounter(es, { caseId: next, soured: false, street: null });
+    }
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.

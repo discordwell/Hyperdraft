@@ -86,7 +86,6 @@ function stateOf(s: CageState): CrowdState {
 /** Why nobody can come for a pizza now. */
 export const NOBODY_COMES = {
   oneHand: "this room is over once you end the turn, so nobody would get here in time",
-  door: "there is nobody to fight here",
   full: "the room is full",
 } as const;
 
@@ -738,8 +737,8 @@ export const crowd: Family = {
     if (ev === "runAgain") return lastIn(s) === null ? NOBODY_TO_RUN : null;
     if (ev === "stepBack" || ev === "stepBackHalf") return s.cells.length === 0 ? NOBODY_SHUT_IN : null;
     if (ev !== "letIn") return null;
-    // Nobody comes to a room that is over with this hand, nor to the open door of SCP-3125's, where there is no fight.
-    return s.oneHand !== undefined ? NOBODY_COMES.oneHand : s.gate?.stage === "door" ? NOBODY_COMES.door : port.places() === 0 ? NOBODY_COMES.full : null;
+    // Nobody comes to a room that is over with this hand.
+    return s.oneHand !== undefined ? NOBODY_COMES.oneHand : port.places() === 0 ? NOBODY_COMES.full : null;
   },
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
