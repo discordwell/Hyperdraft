@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, andList, blowsOf, callWave, capitalize, cloneState, encSim, endTurnThroughEnemyTurn, intentHidden, onInAt, redrawPiles, startPlayerTurn, waveSlots, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, andList, blowsOf, callWave, capitalize, cloneState, encSim, endTurnThroughEnemyTurn, intentHidden, moveAfter, onInAt, redrawPiles, startPlayerTurn, waveSlots, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -38,7 +38,7 @@ import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNo
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
-import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
@@ -410,6 +410,22 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
   };
 }
 
+/** The move by which one of them gets ready for the one after it: that says as much of him as the 6 Block it gives. */
+const READIES: Readonly<Record<string, string>> = { brute: "Bib Up" };
+/** What each who gets ready now does the turn after (`LineView.readied`), as the place has it and as hard as it hits then: none where that is no hit. */
+function readied(es: EncSim, s: LineState): LineView["readied"] {
+  return es.enc.enemies.flatMap((e) => {
+    if (e.hp <= 0 || e.intent === null || e.intent.hesitate || intentHidden(es, e.uid) || moveOf(es, e) !== READIES[e.enemy as string]) return [];
+    const picked = moveAfter(es, e.uid);
+    if (picked === null) return [];
+    const then: EnemyState = { ...e, intent: { ...e.intent, action: spotShows(es, s, e.uid, picked) } };
+    // Read off the fight with him at that move: how hard it hits here goes by which it is.
+    const at = encSim({ game: es.game, state: { ...es.state, screen: { screen: "encounter", enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x === e ? then : x)) } } }, log: es.log });
+    const hits = blowOf(at, then);
+    return hits === null ? [] : [{ uid: e.uid as number, move: moveOf(at, then)!, ...hits }];
+  });
+}
+
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
 function named(es: EncSim, uid: number): string {
   const e = es.enc.enemies.find((x) => (x.uid as number) === uid);
@@ -670,6 +686,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     notches: gainedOf(s),
     company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : nameOfCard(es.game, m.card as CardId, m.fixed === true ? 1 : 0), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
     grows: growing(es, ride.nextBlow, ride.again),
+    readied: readied(es, s),
     stamps: es.enc.turn !== 1 || !holds(es, "stamp_of_approval") ? null : { most: lineTuning(es.game).parts.stampCards, last: made === null ? null : cardName(es, made.last), firsts: (made?.firsts ?? []).map((uid) => ({ uid: uid as number, name: cardName(es, uid) })) },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
     once: onceOff(es, s),

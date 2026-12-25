@@ -80,9 +80,11 @@ const set: SpotSet = {
     for (const u of [.3, .47, .75, .97]) { const c = new T.Group(); rim.add(c); c.position.set(across(u)*.56, RISE+42, -28); c.scale.setScalar(.46); cart(c, 0, true); }
 
     // ---- his cart, on a beam that goes down with them ----
-    const rig = k.pin(.262, .2, 2.3), body = k.part(rig), load = k.part(body); hanging(rig, body); heaped(load);
-    // The sand of it, coming down on her, and what lies there after.
-    const down = k.pin(.181, .37, 2.62), fall = falling(150, 500, clock, 92); fall.renderOrder = 6; down.add(fall); fall.visible = false;
+    const HANGS = { x: .262, y: .2 }, rig = k.pin(HANGS.x, HANGS.y, 2.3), body = k.part(rig), load = k.part(body); hanging(rig, body); heaped(load);
+    // The sand of it, coming down on her from its lip as it stands tipped, and what lies there after.
+    const LIP = { left: .122, down: .01 }, high = k.hero.y-HANGS.y-LIP.down, down = k.pin(k.hero.x+.004, HANGS.y+LIP.down+high/2, 2.62), fall = falling(210, high*1000, clock); fall.renderOrder = 6; down.add(fall); fall.visible = false;
+    /** How far to her right the lip is, in the sand's own measure. */
+    let beside = 0;
     const lies = k.pin(.17, k.hero.y+.004, 2.9), pile = k.part(lies); loft(pile, SAND, [[-10, 170, 70, 0], [14, 146, 62, 2], [44, 96, 44, 5], [70, 42, 22, 8], [80, 6, 6, 9]], 1, .045, 0, 10); pile.visible = false;
     const dust = shine(lies, 620, 360, [0, 40, 60], [.86, .7, .42], 's=pow(max(0.,1.-length(q)),1.3)*(.5+1.5*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.05,-time*.09)).g-.2));', clock); dust.renderOrder = 7; dust.visible = false;
 
@@ -121,6 +123,7 @@ const set: SpotSet = {
     stand();
     const over = (t: number, a: number, b: number): number => { const s = Math.min(1, Math.max(0, (t-a)/(b-a))); return s*s*(3-2*s); };
     return {
+      fit(aspect) { beside = ((HANGS.x-k.hero.x-.004)*aspect-LIP.left)*1000; },
       play: {
         deep: (at) => {
           const goal = Math.round(downFrom(Math.min(at, .999)));
@@ -141,12 +144,13 @@ const set: SpotSet = {
           ring.material.uniforms['push']!.value = (.3+.28*by)*over(t, 0, .06)*(1-over(t, .2, 1)); ring.scale.setScalar((.4+.2*by)*(.45+.75*Math.sqrt(t)));
           swing.by = .05*by*(1-t);
         },
-        // His rod has it over (beats.tsx `TIPS_IT`), its sand is on her as her health goes, and it stays over while he has the
-        // rest of it out (skin/crosses.ts `load`); then it comes level again. What it brought lies there till her next turn.
+        // His rod has it over (beats.tsx `TIPS_IT`), and the first of its sand is on her as her health goes; that runs on while
+        // it goes all the way over by itself, and the rest of it comes out in one (skin/crosses.ts `load`); then it comes level
+        // again. What it brought lies there till her next turn.
         cart: (t) => {
           const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big), ms = t*SAND_CART.ms, on = SAND_CART.strikes;
-          body.rotation.z = 1.05*(over(ms, 110, 400)-over(ms, SAND_CART.ms-420, SAND_CART.ms)); load.visible = ms<800; load.scale.y = 1-over(ms, 220, 800);
-          fall.visible = ms>210 && ms<1840; fall.material.uniforms['to']!.value = (ms-210)/(on-210); fall.material.uniforms['from']!.value = (ms-1140)/690-.1; fall.scale.x = .8*n;
+          body.rotation.z = (.74*over(ms, 110, 330)+.38*over(ms, 900, 1340))*(1-over(ms, SAND_CART.ms-420, SAND_CART.ms)); load.visible = ms<1420; load.scale.y = 1-.45*over(ms, 220, 900)-.5*over(ms, 1200, 1420);
+          fall.visible = ms>200 && ms<1840; fall.material.uniforms['to']!.value = .72*(Math.max(0, ms-200)/(on-200))**1.6; fall.material.uniforms['from']!.value = (ms-1140)/690-.1; fall.scale.x = .8*n; fall.material.uniforms['lean']!.value = beside/fall.scale.x;
           const lying = over(ms, on, 1520); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
           const puff = over(ms, on-20, on+150)*(1-over(ms, 1060, 1900)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
         },
