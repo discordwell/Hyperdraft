@@ -33,5 +33,12 @@ export type Place = "house" | "hard" | "boss" | "rest" | "shop" | "event" | "stu
 export function placeOf(kind: string): Place {
   if (kind === LAST_STOP) return "boss";
   const does = game.content.map?.kinds[kind]?.does;
-  return does === undefined ? "event" : does.does === "fight" ? (does.tier === "elite" ? "hard" : "house") : does.does === "fence" ? "shop" : does.does === "rest" ? "rest" : does.does === "study" ? "study" : "event";
+  // Every kind by name: one this page does not know stood on the map as a skylight, the time border among them (2026-12-25).
+  switch (does?.does) {
+    case "fight": return does.tier === "elite" ? "hard" : "house";
+    case "fence": return "shop";
+    case "rest": case "either": return "rest";
+    case "study": return "study";
+    case "event": case "prize": case "mech": case undefined: return "event";
+  }
 }
