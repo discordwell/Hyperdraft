@@ -685,10 +685,10 @@ function getsOut(f: Fight, log: Log): void {
   const cage = f.cage!, id = CAGE.then[cage.out++ % CAGE.then.length]!;
   say(f, log, { t: "lift", does: "opens", uids: [comesUp(f, id).uid] });
 }
-/** By the cage a turn begins with somebody on the lid: whoever stands beside it gets on at once when nobody is, and where nobody stands there one gets out. */
+/** By the lift and by the cage a turn begins with somebody on the lid: whoever stands beside it gets on at once when nobody is, and where nobody stands by the cage one gets out. */
 function someoneUp(f: Fight, log: Log): void {
-  if (f.cage === undefined || people(f).some((w) => w.place >= 0 || w.hung)) return;
-  if (people(f).every((w) => w.inside !== undefined)) getsOut(f, log);
+  if ((f.cage === undefined && f.lift === null) || people(f).some((w) => w.place >= 0 || w.hung)) return;
+  if (f.cage !== undefined && people(f).every((w) => w.inside !== undefined)) getsOut(f, log);
   for (const w of people(f)) if (w.inside === undefined) w.plan = { do: "on", end: goesRound(f, w) ? other(w.side) : w.side }, act(f, w, [0, 0], log);
 }
 /** The cage's own part of a turn's end: every so many turns one more gets out. */
