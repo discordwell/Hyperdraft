@@ -4,11 +4,40 @@
 /** With the motion off nothing slides to where a pointer sends it: it is there (way.tsx puts this on every page with the way on). */
 export const STILL_CSS = `[data-brought], [data-ware] > [data-forward], .lever .notch, .lever .latch { transition: none !important; }`;
 
+/** One puff over her stack as she stands on a page (idles.tsx), at `u` of its time: up, over to the side she leaves her smoke on, curling as it goes; its own size is how large it ends. */
+export function puffAt(u: number, turns: 1 | -1): { readonly transform: string; readonly opacity: string } {
+  const up = -150 * u ** 0.85;
+  const along = 34 * u ** 1.4 + 7 * turns * Math.sin(5.5 * u);
+  return {
+    transform: `translate(${along.toFixed(1)}%, ${up.toFixed(1)}%) rotate(${(turns * 32 * u - 8).toFixed(1)}deg) scale(${(0.34 + 0.66 * u ** 0.7).toFixed(3)})`,
+    opacity: (0.9 * Math.min(1, 10 * u) * (1 - u) ** 1.15).toFixed(3),
+  };
+}
+/** How long a puff lasts, ms, and how many are in the air: two a second, as over her on the stage (rail/smoke.ts `IDLES`). */
+export const PUFF = { ms: 3000, n: 6 } as const;
+const puffs = (name: string, turns: 1 | -1): string =>
+  `@keyframes ${name} { ${[0, 0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map((u) => {
+    const { transform, opacity } = puffAt(u, turns);
+    return `${100 * u}% { transform: ${transform}; opacity: ${opacity}; }`;
+  }).join(" ")} }`;
+
 export const NEAR_CSS = `
 @keyframes lt-breathes { from { transform: none; } to { transform: scale(.997, 1.012); } }
 [data-breathes] { transform-origin: 50% 100%; animation: lt-breathes 1.9s ease-in-out infinite alternate; }
 [data-breathes="0.6"] { animation-delay: -.6s; }
 [data-breathes="1.3"] { animation-delay: -1.3s; }
+/* Her smoke where she stands in a page's own picture (idles.tsx). */
+${puffs("lt-idles", 1)}
+${puffs("lt-idles-back", -1)}
+[data-idles="moves"] > * { animation: lt-idles ${PUFF.ms}ms linear infinite; }
+[data-idles="moves"] > :nth-child(2n) { animation-name: lt-idles-back; }
+/* At the station the drop at the spout grows, hangs, and falls to the platform, and the reader's lamp burns unevenly (station.tsx). */
+@keyframes lt-drips { 0% { translate: 0 0; scale: 0; opacity: 1; } 46% { scale: 1; } 58% { translate: 0 0; scale: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 72% { translate: 0 var(--falls); scale: .9 1.1; opacity: 1; } 72.1%, 100% { translate: 0 var(--falls); scale: 0; opacity: 0; } }
+@keyframes lt-wets { 0%, 71.9% { scale: .2; opacity: 0; } 72% { scale: .35; opacity: 1; } 82% { scale: 1; opacity: .9; } 94%, 100% { scale: 1.15 .9; opacity: 0; } }
+[data-drip="moves"] { animation: lt-drips 2900ms linear infinite; }
+[data-wet="moves"] { animation: lt-wets 2900ms ease-out infinite; }
+@keyframes lt-burns { 0%, 100% { opacity: .35; } 22% { opacity: .8; } 31% { opacity: .55; } 34% { opacity: 1; } 37% { opacity: .3; } 41% { opacity: .85; } 68% { opacity: .5; } 71% { opacity: .9; } 74% { opacity: .6; } }
+[data-burns] { animation: lt-burns 4700ms linear infinite; }
 /* What can be taken comes forward under the pointer, edged in lemon; the control under it stays where it is. */
 [data-ware] > [data-forward] { display: block; transition: translate 110ms cubic-bezier(.2, .9, .3, 1); }
 [data-ware][aria-pressed="true"] > [data-forward] { translate: 0 var(--rises, -20px); }
@@ -17,6 +46,7 @@ export const NEAR_CSS = `
 [data-ware]:is([aria-pressed="true"], :focus-visible) [data-ticket] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-ware]:hover:not(:disabled) [data-ticket] [data-glow] { opacity: 1; } }
 [data-ware]:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
+[data-picking] [data-ware][aria-pressed="false"]:not(:hover, :focus-visible) > [data-forward] { filter: brightness(.5); }
 [data-ware]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 /* Her goods roll off as they stood, though none can be pressed (theme/css.ts draws a control that takes no press faint). */
 [data-goods][inert] button { opacity: 1; }

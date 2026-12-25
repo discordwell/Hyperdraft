@@ -71,7 +71,7 @@ function missaid(turn: LineTurn, hp: number, block: number, his: (uid: number) =
     const long = sentences(line) > LONGEST.sentences || line.length > LONGEST.letters ? [`${e.key} is told in ${sentences(line)} sentences and ${line.length} letters: ${line}`] : [];
     if (sum === null || e.after === null || e.after.takes >= hp) return long;
     const come = (said: string | undefined): number => (said?.match(/\d+/g) ?? []).reduce((n, x) => n + Number(x), 0), [takes, less] = sum.startsWith("You get") ? ["", sum] : sum.split(", less "), is = e.after.takes - (e.gains ?? 0);
-    if (sum.startsWith("All of it ")) return [...long, ...(sumTitle(e).endsWith(` ${is}`) && e.bill.parts.length + e.bill.blows.length > 0 ? [] : [`${e.key}: ${sumTitle(e)}. ${sum}`])];
+    if (sum.startsWith("All of it ")) return [...long, ...(sumTitle(e, block).endsWith(` ${is}`) && e.bill.parts.length + e.bill.blows.length > 0 ? [] : [`${e.key}: ${sumTitle(e, block)}. ${sum}`])];
     return [...long, ...(come(takes) - come(less) === is ? [] : [`${e.key} takes ${is}, and its splash says ${sum}`])];
   });
 }
@@ -147,7 +147,7 @@ it("an end is told in two sentences however much it does", () => {
     bill: { blows: [{ uid: 5, n: 40 }], parts: [{ why: "closes", n: 8 }, { why: "falls", n: 4 }, { why: "place", n: 3, through: true }, { why: "asks", n: 4, name: "Sleep When You're Dead" }, { why: "energy", n: 1, usual: 3 }] },
   };
   const line = landLine(end, (uid) => `Licensed Privateer ${uid + 1}`, 1289, 60);
-  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, 1 more is gone and 3 more take 3849 in all. You end your turn, take 47, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and begin your next turn with 1 energy.");
+  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, Licensed Privateer 9 is gone and 3 more take 3849 in all. You end your turn, take 47, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and begin your next turn with 1 energy.");
   expect(sentences(line)).toBe(LONGEST.sentences);
   // Two of one name: neither is called by it twice.
   const two = { ...end, took: took.slice(0, 2) };

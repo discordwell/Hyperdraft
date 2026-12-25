@@ -61,11 +61,16 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
   const late = (then: () => void): void => world.next(() => world.over(then));
   const done = (f: Finger): void => void (waiting = waiting.filter((w) => w !== f));
 
-  /** What a tap is on: the control it came down on, or that one drawn anew; where it came down on none, what stands there now. */
+  /**
+   * What a tap is on: the control it came down on, or that one drawn anew, and there the very word or sign under the finger,
+   * as the browser's own click has it; where it came down on none, what stands there now. Regression (read in the code by a
+   * game's lead, 2026-12-24): with a second finger resting on the glass the click was the whole button's, so a tap on a
+   * marked word of a ware bought it, where one finger alone reads the word.
+   */
   const onOf = (f: Finger): Element | null => {
-    if (f.on?.isConnected === true) return f.on;
-    const there = world.under(f.clientX, f.clientY);
-    return f.on === null || isSame(f.on, controlOf(there)) ? there : null;
+    const there = world.under(f.clientX, f.clientY), at = controlOf(there);
+    if (f.on?.isConnected === true) return at === f.on ? there : f.on;
+    return f.on === null || isSame(f.on, at) ? there : null;
   };
   const give = (f: Finger): void => {
     done(f);

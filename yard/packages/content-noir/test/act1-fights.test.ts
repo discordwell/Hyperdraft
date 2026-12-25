@@ -389,6 +389,32 @@ describe("Ma Mulcahy's Table", () => {
     const spoiled = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
     expect(boys(end(noir, spoiled, []))).toEqual([[4, 2], [10, 2], [10, 2]]);
   });
+
+  describe("on Hard they are at supper as you walk in, and hungry", () => {
+    const walkIn = (difficulty: "regular" | "hard") => start(noir, { case: "ma_mulcahys_table", deck: Array<string>(12).fill("jab"), hp: 70, difficulty });
+    const short = (s: GameState) => enc(s).enemies.map((e) => e.maxHp - e.hp);
+
+    it("each 8 short of his health, and whole on Regular, where nobody has sat down yet", () => {
+      const s = walkIn("hard");
+      expect(short(s)).toEqual([8, 8, 8]);
+      expect(see(s).enemies.map((e) => [e.intent?.name, e.justIn])).toEqual([["Supper", false], ["Supper", false], ["Supper", false]]);
+      expect(short(walkIn("regular"))).toEqual([0, 0, 0]);
+      expect(see(walkIn("regular")).enemies.every((e) => e.justIn)).toBe(true);
+    });
+
+    it("left alone on turn 1 they are whole on turn 2, and swing", () => {
+      const s = end(noir, walkIn("hard"), []);
+      expect([short(s), s.run.hp]).toEqual([[0, 0, 0], 70]);
+      expect(see(s).incoming.total).toBeGreaterThan(0);
+      expect(see(end(noir, s, [])).enemies.map((e) => e.intent?.name)).toEqual(["Supper", "Supper", "Supper"]);
+    });
+
+    it("hit one, and all three get up with 2 Grit, as short as they came", () => {
+      const s = walkIn("hard");
+      const spoiled = end(noir, play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[2]!.uid), []);
+      expect([short(spoiled), enc(spoiled).enemies.map((e) => e.statuses.grit ?? 0), spoiled.run.hp]).toEqual([[8, 8, 14], [2, 2, 2], 70]);
+    });
+  });
 });
 
 describe("The Dolan Brothers", () => {
@@ -600,22 +626,47 @@ describe("He Can't Talk With His Jaw Broke", () => {
 });
 
 describe("Visiting Hours", () => {
-  it("more cards in a turn than there are of them and they stand still, and three such turns wake the ward", () => {
-    let s = end(noir, at("visiting_hours", Array<string>(12).fill("case_file")), []);
+  const ward = (s: GameState) => progressSteps(enc(s).progress).find((x) => x.key === "wake_the_ward")!.placed;
+  /** `n` cards played, whatever they are, and the energy for them. */
+  const loud = (s0: GameState, n: number): GameState => {
+    let s = edit(s0, (c) => { enc(c).player.energy = 9; });
+    for (let k = 0; k < n; k++) s = play(noir, s, enc(s).piles.hand[0]!.uid);
+    return s;
+  };
+  const opens = () => at("visiting_hours", Array<string>(12).fill("case_file"));
+
+  it("more cards in a turn than there are of them and they stand still", () => {
+    let s = end(noir, opens(), []);
     const quiet = s;
     expect(see(s).incoming.total).toBe(14);
     // Two of them, then the third: three cards, and four.
-    for (const need of [3, 4, 4]) {
-      expect(s.screen.screen).toBe("encounter");
-      s = edit(s, (c) => { enc(c).player.energy = 9; });
-      for (let k = 0; k < need; k++) {
-        expect(see(s).incoming.total).toBeGreaterThan(0);
-        s = play(noir, s, enc(s).piles.hand[0]!.uid);
-      }
-      expect(see(s).incoming.total).toBe(0);
-      s = end(noir, s, []);
+    for (const need of [3, 4]) {
+      const almost = loud(s, need - 1);
+      expect(see(almost).incoming.total).toBeGreaterThan(0);
+      const still = loud(almost, 1);
+      expect(see(still).incoming.total).toBe(0);
+      s = end(noir, still, []);
     }
-    expect([s.run.lastEncounter?.way, s.run.hp]).toEqual(["cracked", quiet.run.hp]);
+    expect(s.run.hp).toBe(quiet.run.hp);
+  });
+
+  it("each card played is 1 on the ward, whatever it is, and a turn without one is none", () => {
+    const s = opens();
+    expect([ward(s), ward(loud(s, 1)), ward(loud(s, 3)), ward(end(noir, loud(s, 3), []))]).toEqual([0, 1, 3, 3]);
+    expect(ward(end(noir, s, []))).toBe(0);
+  });
+
+  it("the fourteenth closes it in the middle of the turn", () => {
+    const s = edit(opens(), (c) => { progressSteps(enc(c).progress).find((x) => x.key === "wake_the_ward")!.placed = 12; });
+    const almost = loud(s, 1);
+    expect(enc(almost).outcome).toBeNull();
+    expect(loud(almost, 1).run.lastEncounter?.way).toBe("cracked");
+  });
+
+  it("the noise wakes the ward where he marked What Frankie saw to go first, too", () => {
+    const s = act(noir, opens(), { t: "mech", id: "case", payload: "first:what_frankie_saw" }).state;
+    const three = loud(s, 3);
+    expect([ward(three), enc(three).progress.optional?.placed]).toEqual([3, 0]);
   });
 });
 

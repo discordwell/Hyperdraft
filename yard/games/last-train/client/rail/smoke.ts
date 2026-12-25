@@ -23,7 +23,7 @@ export function seed(n: number) {
 }
 
 /** Px a ms her smoke goes on by while she stands: two puffs a second, a quarter of the steam a cruise takes. */
-const IDLES = 0.11;
+export const IDLES = 0.11;
 /** How many puffs are in the air at the most. */
 const PUFFS = 16;
 

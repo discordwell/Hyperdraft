@@ -366,6 +366,8 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
+  // A blow with nothing in it ("Suet the Cook hits for nothing.").
+  if (e.amount === 0) return `${head.replace(/0$/, "nothing")}${kind}.`;
   const takes = you ? "you take" : does(target, "it takes", "they take");
   const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;

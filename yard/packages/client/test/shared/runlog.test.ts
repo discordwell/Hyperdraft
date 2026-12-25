@@ -16,7 +16,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Transport } from "../../src/shared/session/runlog.ts";
-import { HISTORY_CHARS, HISTORY_KEY, OUTBOX_CHARS, OUTBOX_KEY, PLAYER_KEY, RUN_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
+import { OUTBOX_CHARS, OUTBOX_KEY, PLAYER_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { tipLook } from "../../src/shared/app/looks.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
@@ -100,12 +100,10 @@ describe("a run played in the client is recorded", () => {
     expect(n.posted.length).toBeGreaterThan(3);
     if (s.obs().screen.view === "over") {
       expect(sent.footer?.summary.result).toBe(s.obs().screen.view === "over" ? (s.obs().screen as { result: string }).result : "");
-      expect(b.history().map((h) => h.runId)).toEqual([log.header.runId]);
-      expect(parseRunLog(b.runText(log.header.runId)!).footer).not.toBeNull();
     }
   });
 
-  it("a reload carries on the same record, and a new run over a saved one abandons it and keeps it", async () => {
+  it("a reload carries on the same record, and a new run over a saved one ends it as given up", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n);
@@ -119,14 +117,12 @@ describe("a run played in the client is recorded", () => {
     const key = again.obs().legal[0]!.key;
     again.act(key);
     expect(assembleLog(again.recordLines()!).actions.at(-1)?.key).toBe(key);
-    // The title's REGULAR over the saved run: it ends as abandoned, in the history and sent.
+    // The title's REGULAR over the saved run: it ends as abandoned, and goes.
     Session.newRun(noir, { seed: 3, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
     await b.flush();
-    expect(b.history()).toMatchObject([{ runId, result: "abandoned" }]);
-    const kept = parseRunLog(b.runText(runId)!);
-    expect(kept.footer?.summary.result).toBe("abandoned");
-    expect(replayRunLog(noir, kept).ok).toBe(true);
-    expect(assembleLog(lines(n.posted.filter((c) => c.runId === runId))).footer?.summary.result).toBe("abandoned");
+    const gone = assembleLog(lines(n.posted.filter((c) => c.runId === runId)));
+    expect(gone.footer?.summary.result).toBe("abandoned");
+    expect(replayRunLog(noir, gone).ok).toBe(true);
   });
 
   it("offline, chunks wait in the browser and the game plays the same; online, they go in order; hidden, they beacon", async () => {
@@ -186,7 +182,7 @@ describe("a run played in the client is recorded", () => {
     expect(n.beacons).toEqual([]);
   });
 
-  it("the switch off records nothing: nothing is sent, and the browser keeps no history and makes no player id", async () => {
+  it("with the switch off a run is recorded for its own browser alone: nothing is sent, and no player id is made", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
@@ -195,10 +191,10 @@ describe("a run played in the client is recorded", () => {
     await b.flush();
     s.pageHidden();
     s.abandon();
-    expect(s.recordLines()).toBeNull();
+    expect(s.recording).toBe(false);
+    expect(replayRunLog(noir, assembleLog(s.recordLines()!)).ok).toBe(true);
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
-    expect(store.getItem(HISTORY_KEY)).toBeNull();
     expect(store.getItem(PLAYER_KEY)).toBeNull();
   });
 
@@ -228,11 +224,11 @@ describe("a run played in the client is recorded", () => {
     expect(n.posted).toHaveLength(queued);
   });
 
-  // Regression (site check, 2026-12-08, "Open"): off kept recording the run in the browser, and switched on again it
-  // sent the part played while off. Off now ends the run's record where it stands. What reached the server before is a
-  // run from its start with no hole (ux look, 2026-12-06, defect 1: a run once reached it without its start), and
-  // nothing played after reaches it, though the switch go on again or the page reload.
-  it("switched off mid-run, the record stops where it stands: on again, or after a reload, nothing played since is sent", async () => {
+  // Regression (site check, 2026-12-08, "Open"): switched on again, a run sent the part played while off. The run now stays
+  // home from the moment it is switched off. What reached the server before is a run from its start with no hole (ux look,
+  // 2026-12-06, defect 1: a run once reached it without its start), and nothing played after reaches it, though the switch
+  // go on again or the page reload; this browser has all of it.
+  it("switched off mid-run, the run stays home: on again, or after a reload, nothing played since is sent", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n);
@@ -242,18 +238,17 @@ describe("a run played in the client is recorded", () => {
     const before = lines(n.posted);
     expect(before[0]?.t).toBe("head");
     b.setEnabled(false);
-    s.stopRecording();
+    s.stayHome();
     expect(s.recording).toBe(false);
-    expect(s.recordLines()).toBeNull();
     m = play(s, 5, 30, m);
     b.setEnabled(true);
     m = play(s, 5, 30, m);
     s.pageHidden();
     const load = readSave(store, noir);
     if (load.kind !== "ok") throw new Error(load.kind);
-    expect(load.envelope.rec).toBe("off");
+    expect(load.envelope.home).toBe(true);
     const back = Session.resume(noir, load.envelope, store, b);
-    expect(back.recordLines()).toBeNull();
+    expect(back.recording).toBe(false);
     play(back, 5, 2000, m);
     if (back.obs().screen.view !== "over") back.abandon();
     await b.flush();
@@ -261,10 +256,12 @@ describe("a run played in the client is recorded", () => {
     const sent = assembleLog(before);
     expect(sent.actions.map((a) => a.n)).toEqual(sent.actions.map((_, i) => i + 1));
     expect(sent.footer).toBeNull();
-    expect(store.getItem(HISTORY_KEY)).toBeNull();
+    const whole = assembleLog(back.recordLines()!);
+    expect(whole.footer).not.toBeNull();
+    expect(replayRunLog(noir, whole).ok).toBe(true);
   });
 
-  it("a run started with the switch off is never recorded, though it be switched on later; the next run is, from its start", async () => {
+  it("a run started with the switch off is never sent, though it be switched on later; the next run is, from its start", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
@@ -276,7 +273,7 @@ describe("a run played in the client is recorded", () => {
     play(s, 11, 2000, m);
     if (s.obs().screen.view !== "over") s.abandon();
     await b.flush();
-    expect(s.recordLines()).toBeNull();
+    expect(assembleLog(s.recordLines()!).footer).not.toBeNull();
     expect(n.posted).toEqual([]);
     const next = Session.newRun(noir, { seed: 12, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
     play(next, 12, 2000);
@@ -300,7 +297,7 @@ describe("a run played in the client is recorded", () => {
     st.setSettings({ record: true, speed: "instant" });
     st.newRun("hard", { seed: 7 });
     expect(st.recordNotice).toBe(false);
-    // Settings' switch off ends the run's record (session.ts stopRecording).
+    // Switched off in Settings, the run stays home (session.ts stayHome).
     expect(st.currentSession()?.recording).toBe(true);
     st.setSettings({ record: false });
     expect(st.currentSession()?.recording).toBe(false);
@@ -409,7 +406,7 @@ describe("a run played in the client is recorded", () => {
 });
 
 describe("what the browser keeps stays small, so the save always fits beside it", () => {
-  it("the history keeps the newest runs within its budget, and the outbox the newest chunks within its own", () => {
+  it("the outbox keeps the newest chunks within its budget", () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
@@ -418,15 +415,6 @@ describe("what the browser keeps stays small, so the save always fits beside it"
     play(s, 10, 200);
     const lines = s.recordLines()!;
     const head = lines[0] as { runId: string };
-    // Many copies of one long run, each under its own id.
-    const copies = 1 + Math.ceil((HISTORY_CHARS * 2) / JSON.stringify(lines).length);
-    for (let i = 0; i < copies; i++) b.keep(lines.map((l) => (l.t === "head" ? { ...l, runId: `r-copy-${String(i).padStart(6, "0")}` } : l)));
-    const kept = b.history();
-    expect(kept.length).toBeLessThan(copies);
-    expect(kept.at(-1)?.runId).toBe(`r-copy-${String(copies - 1).padStart(6, "0")}`);
-    const chars = [...store.data].filter(([k]) => k.startsWith(RUN_KEY)).reduce((a, [, v]) => a + v.length, 0);
-    expect(chars).toBeLessThanOrEqual(HISTORY_CHARS + JSON.stringify(lines).length);
-    expect(store.getItem(RUN_KEY + "r-copy-000000")).toBeNull();
     for (let i = 0; i < 400; i++) b.send({ runId: head.runId, chunk: 1000 + i, lines: lines.slice(0, 20) });
     expect((store.getItem(OUTBOX_KEY) ?? "").length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
     expect(b.queued().at(-1)?.chunk).toBe(1399);

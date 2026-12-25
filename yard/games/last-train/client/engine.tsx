@@ -81,7 +81,7 @@ import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
 import { playsNow } from "../mechanics/train/plays-now.ts";
-import { berthCards } from "../mechanics/train/runstate.ts";
+import { backCarGoesAt, berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun, TrainState } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
@@ -448,8 +448,9 @@ const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "
 
 /**
  * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
- * Cinder taken and burned or thrown away, and what `CAR_ACTS` names. Regression (2026-12-23): a carriage that burned three
- * Cinders began its act at the third, and the first two were burned and hit before it was seen to do anything.
+ * Cinder taken and burned, thrown away or dropped into the pan, and what `CAR_ACTS` names. Regression (2026-12-23): a
+ * carriage that burned three Cinders began its act at the third, and the first two were burned and hit before it was seen
+ * to do anything; (2026-12-24) a Slag Shot hit, dropped its Cinder, and only then had its turn, with nothing left to do.
  */
 function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
   if ("block" in x) return false;
@@ -472,7 +473,7 @@ function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
     case "cardMoved":
       return x.to === "exhausted" || (x.from === "deck" && x.to === "discard");
     case "mech":
-      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && x.ev === "out";
+      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && (x.ev === "out" || x.ev === "dropped");
     default:
       return false;
   }
@@ -669,6 +670,21 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
       if (x.e === "arrived") kinds.set(x.enemy as number, String(x.def));
       return x.e === "defeated" && speaks(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
     });
+  return walked(entries);
+}
+
+/**
+ * A step's log with the next move of the foe in the moon in it where the pass her turn opens with fells him: the light goes on
+ * to it before that pass hits him under it. What is told of a step has no move of one who isn't there to show it as the step
+ * is over. Regression (a stranger's look, 2026-12-24): the pass that felled him after a dark turn landed for three seconds in
+ * the dark, beside a sign that said ×0.
+ */
+function withHisLight(entries: readonly LogEntry[], log: readonly LogEntry[], before: Observation): readonly LogEntry[] {
+  const foe = before.screen.view === "encounter" ? moonBy(before.screen.enemies)?.foe : undefined;
+  if (foe === undefined || !walk(entries, (e) => e.e === "defeated" && (e.enemy as number) === foe)) return entries;
+  const next: GameEvent[] = [];
+  walk(log, (e) => { if (e.e === "intent" && (e.actor as number | null) === foe) next.push(e); return false; });
+  const walked = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x): LogEntry[] => ("block" in x ? [{ ...x, children: walked(x.children) }] : x.e === "turnStarted" ? [...next.slice(-1), x] : [x]));
   return walked(entries);
 }
 
@@ -907,10 +923,12 @@ function trainOf(g: Game, run: RunState, stay: readonly Rides[] = []): RunTrain 
   const r = trainRunOf(run);
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
+  const goes = backCarGoesAt(g, run, r);
   return {
     cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid), ...(stay.some((l) => l.card === uid && l.stands) ? { stays: true } : {}) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
+    ...(goes === null ? {} : { takesAt: goes }),
   };
 }
 
@@ -1032,7 +1050,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown", "burst", "bets", "beside", "moon"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBottlesTaken(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[]))), before.inner), after.inner), before.inner))] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBottlesTaken(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(withHisLight(playerEvents(blocksOf(log), before.inner, after.inner), blocksOf(log), before.inner) as readonly EventBlock[]))), before.inner), after.inner), before.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
