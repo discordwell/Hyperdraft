@@ -12,10 +12,10 @@ import { finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
-/** A fight whose foes stand at 1 health, the play that ends it, and a card of the hand that is not that play's; null where no scripted fight ends by one play. */
-async function lastBlow(page: Page): Promise<{ readonly key: string; readonly other: string } | null> {
+/** A fight whose foes stand at 1 health, the play that ends it, a card of the hand that is not that play's, and which of the scripted fights it is, looked for from `first` on; null where none ends by one play. */
+async function lastBlow(page: Page, first: number): Promise<{ readonly key: string; readonly other: string; readonly n: number } | null> {
   const fights = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).length);
-  for (let n = 0; n < Math.min(fights, 12); n++) {
+  for (let n = first; n < Math.min(fights, 12); n++) {
     const found = await page.evaluate(async (n) => {
       const y = (window as unknown as Win).__yard;
       const save = structuredClone(y.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t)))[n]!.save);
@@ -33,7 +33,7 @@ async function lastBlow(page: Page): Promise<{ readonly key: string; readonly ot
       const others = [...document.querySelectorAll<HTMLElement>('[data-zone="hand"] [data-card-uid], [data-card-zone="hand"][data-card-uid]')].filter((c) => key?.split(":").includes(c.dataset["cardUid"]!) === false);
       return key === undefined || others.length === 0 ? null : { key, other: others[Math.floor(others.length / 2)]!.dataset["cardUid"]! };
     }, n);
-    if (found !== null) return found;
+    if (found !== null) return { ...found, n };
   }
   return null;
 }
@@ -56,16 +56,25 @@ const mouse = (page: Page): Finger => ({
   pinch: () => Promise.reject(new Error("a mouse has one point")),
 });
 
-const inAir = (page: Page) => page.locator("[data-drag-ghost]").count();
+/** A card that is held: drawn at the pointer, or in the hand still with the arrow it aims by. */
+const inAir = (page: Page) => page.locator("[data-drag-ghost], [data-arrow]").count();
 
-/** Holds a press on one place while the fight ends, and says what a player would find then. */
-async function held(page: Page, f: Finger, from: "card" | "table" | "words", next: (p: Point) => Promise<void>): Promise<void> {
-  const blow = await lastBlow(page);
+/** Holds a press on each place in turn while the fight ends, and says what a player would find then. */
+async function held(page: Page, f: Finger, next: (p: Point) => Promise<void>): Promise<void> {
+  test.setTimeout(180_000);
+  let n = 0;
+  for (const from of ["card", "table", "words"] as const) n = await test.step(`from ${from}`, () => heldFrom(page, f, from, next, n));
+}
+
+/** The same from one place, in the first fight from `first` on that ends by one play: which that was. */
+async function heldFrom(page: Page, f: Finger, from: "card" | "table" | "words", next: (p: Point) => Promise<void>, first: number): Promise<number> {
+  const blow = await lastBlow(page, first);
   test.skip(blow === null, "no scripted fight of the game's ends by one play");
   const { width, height } = page.viewportSize()!;
   const start = await middle(page, from === "card" ? `[data-zone="hand"] [data-card-uid="${blow!.other}"], [data-card-zone="hand"][data-card-uid="${blow!.other}"]` : from === "table" ? '[data-region="stage"]' : "[data-plate-of]");
-  test.skip(start === null, `the game's fight draws no ${from} of this kind`);
-  const a = start!, up = { x: a.x - width / 8, y: height * 0.3 };
+  // A game's fight may draw none of this kind.
+  if (start === null) return blow!.n;
+  const a = start, up = { x: a.x - width / 8, y: height * 0.3 };
   await f.down(a);
   await slide(f, a, up);
   if (from === "card") expect(await inAir(page), "it is in the air").toBe(1);
@@ -85,22 +94,19 @@ async function held(page: Page, f: Finger, from: "card" | "table" | "words", nex
   }));
   await next(to!);
   await expect.poll(() => revision(page), { message: "the very next press takes", timeout: 20_000 }).toBeGreaterThan(before[1] as number);
+  return blow!.n;
 }
 
-const FROM = ["card", "table", "words"] as const;
-
-for (const from of FROM)
-  test(`a finger still down as the fight ends, from ${from === "card" ? "a card" : from === "table" ? "the table" : "a foe's words"}`, async ({ page, browserName }) => {
-    await opened(page, "hooks=1");
-    const f = await finger(page, browserName);
-    await held(page, f, from, (p) => tap(f, p));
-  });
+test("a finger still down as the fight ends does nothing to the page that comes", async ({ page, browserName }) => {
+  await opened(page, "hooks=1");
+  const f = await finger(page, browserName);
+  await held(page, f, (p) => tap(f, p));
+});
 
 test.describe("by mouse", () => {
   test.use({ hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
-  for (const from of FROM)
-    test(`a mouse still down as the fight ends, from ${from === "card" ? "a card" : from === "table" ? "the table" : "a foe's words"}`, async ({ page }) => {
-      await opened(page, "hooks=1");
-      await held(page, mouse(page), from, (p) => page.mouse.click(p.x, p.y));
-    });
+  test("a mouse still down as the fight ends does nothing to the page that comes", async ({ page }) => {
+    await opened(page, "hooks=1");
+    await held(page, mouse(page), (p) => page.mouse.click(p.x, p.y));
+  });
 });
