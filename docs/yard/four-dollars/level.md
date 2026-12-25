@@ -53,10 +53,10 @@ Soldier Dace has 210 health on Hard since 2026-12-24, 176 before: once he has be
 | --- | --- | --- | --- | --- | --- | --- |
 | Soldier Dace | strong | 20 | 9.6 | 21.9 | 9, 2 | 0, 1 |
 | | middling | 14 | 11.5 | 20.7 | 3, 1 | 0, 1 |
-| The Bailiff Calls | strong | 9 | 28.7 | 38.0 | 2, 0 | 0, 1 |
-| | middling | 9 | 35.6 | 35.8 | 1, 1 | 1, 0 |
+| The Bailiff Calls | strong | 18 | 30.4 | 38.3 | 4, 1 | 1, 3 |
+| | middling | 18 | 31.2 | 30.3 | 4, 4 | 2, 2 |
 
-Dace's boards were dealt twice. Played with care on one deal, six strong boards paid Dace 7.3 and then 16.3, and seven paid the Bailiff 11.7 and then 14.6. The fights are no longer than they were.
+Each board was dealt twice. Played with care on one deal, six strong boards paid Dace 7.3 and then 16.3, and seven paid the Bailiff 11.7 and then 14.6. The fights are no longer than they were.
 
 The County Recorder and Matron Pruce take symbols the same way since then, each worth 12 of their health, as everybody in Act 3 stands that much longer. So on Hard he has 2.1 times his printed health (1.6 before) and she twice hers (1.4): 303 to 425 and 260 to 364, by the day. At 12 a symbol and no more health both rooms were cheap (16.3 where Every Death in Harrow took 21.4 on the same ten boards).
 
