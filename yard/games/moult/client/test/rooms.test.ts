@@ -10,7 +10,7 @@ import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import { miniatureOn } from "../book/Leaf.tsx";
 import type { Tried } from "../engine.tsx";
-import { layEntries } from "../hand/lay.ts";
+import { layDrawn } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import { raisedTo } from "../hand/raised.ts";
 import client from "../index.tsx";
@@ -70,7 +70,7 @@ it.each(["desk", "phone", "small"] as const)("each sign, bar and note has its ow
     const v = viewOf(enc)!;
     if (v.moult.why !== null) continue;
     const hand = Array.from({ length: 10 }, () => ({ title: "All Four at Once+", text: "Every hit that would take health off you this turn takes a limb instead, while you have one to spare." })), order = enc.enemies.some((e) => e.traits?.some((t) => t.id === "order") === true);
-    const spots = phone ? phoneSpots(hand.length, l.hand).map((s) => ({ ...s, as: { form: "phone" as const } })) : layEntries(hand, { ...l.hand, high: raisedTo(l) }, measure).at;
+    const spots = phone ? phoneSpots(hand.length, l.hand).map((s) => ({ ...s, as: { form: "phone" as const } })) : layDrawn(hand, hand, { ...l.hand, high: raisedTo(l) }, measure).at;
     const note = noteAt(climbWords(v, { then: o.climb ?? null, hit: undefined }), l, spots, phone ? skyOf(box.size, order) : skyIn(l, pic.y + 4), v, heads, measure, phone);
     ill("the note on the page", !within(note, { x: 0, y: 0, ...box.size }));
     ill("the note on the cards", spots.some((s) => meet(note, { x: l.hand.x + s.x, y: l.hand.y + s.y, w: s.w, h: s.h })));
