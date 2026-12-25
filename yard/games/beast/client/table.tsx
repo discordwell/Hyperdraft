@@ -61,6 +61,7 @@ import { BURNING, PIZZA_BOX, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten, firesFor } from "./skin/fire-now.ts";
 import { bodyKind, isPenned } from "./skin/foe-bodies.ts";
 import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced, teethOn } from "./skin/foe-acts.ts";
+import { SEAT_LOW, isSeated } from "./seat.ts";
 import { AT_ROOF, CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -1047,13 +1048,14 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 const HALVED = [1, 0.78, 0.6, 0.46] as const;
 
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
-function sizesOf(m: AsHeld & Partial<Pick<Model, "told">>): ReadonlyMap<number, FigureSize> {
+/** `low`: the next move of one that sits on the floor hangs lower with it (seat.ts); on a phone what is said by the cage would lie on it there. */
+function sizesOf(m: AsHeld & Partial<Pick<Model, "told">>, low = true): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
   return new Map([
     ...(deskWaits(m) ? [[DESK, sizeOf(BOSSES_LATER.enemies.terminal, g)] as const] : []),
     ...placesOf(m).map((x) => {
       const line = lineNow(m, x.uid), halved = line?.foe?.halved ?? 0;
-      const whole = sizeOf(x.enemy, g), size = halved === 0 ? whole : { ...whole, scale: whole.scale * HALVED[halved]!, keep: false, ...(halved === HALVED.length - 1 ? { heaps: 3 } : { heaps: 2, marks: 2 }) };
+      const own = sizeOf(x.enemy, g), whole = low && isSeated(x.enemy, line) ? { ...own, air: -SEAT_LOW } : own, size = halved === 0 ? whole : { ...whole, scale: whole.scale * HALVED[halved]!, keep: false, ...(halved === HALVED.length - 1 ? { heaps: 3 } : { heaps: 2, marks: 2 }) };
       const grows = GROWS[keyOf(x.enemy)], k = grown(line, x.enemy, g);
       // As wide in the row as it was, and the room at its right for the largest it gets, so no other moves over for it.
       return [x.uid, grows === undefined ? size : { ...size, scale: size.scale * k, reach: size.reach / k, right: ((size.right ?? size.reach) * grows.most) / k }] as const;
@@ -1185,7 +1187,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownWayOut(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };

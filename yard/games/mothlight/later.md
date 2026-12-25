@@ -10,7 +10,3 @@ Ideas for Mothlight that nobody has begun. They wait here until somebody asks fo
 - **When Hard is touched again:** Two Choirs, The Light That Walks and Locked Doors are harder than the rest of their acts; Weathercock, The Drowned Choir, The Cistern, One Small Light and Feather Rock ask little. Of the cards, look at Anchor Light with Ember Grate first: they carried a model through its first run (2026-12-25), one run and no count.
 - **Ten cards in the hand** on a window of 1440 by 900 have words of 12 to 13 px; a phone's are 12 to 14.
 - **January 2027:** the four cards out of the game (`GONE` in `content/cards.ts`) can go for good; until then a kept run may hold one.
-
-## Waited for
-
-- **Six pictures for How to play** (`art-runs/yard-mothlight/asks/how.json`). When they come: `client/pictures/how/<key>.webp`, 1000 by 500; a key for each in `client/art.tsx`; `shows` of `HOW` in `wiki/entries.ts`; and `Shown` in `packages/shell/src/wiki/frame/pages/how.tsx` has to draw a wide picture wide.

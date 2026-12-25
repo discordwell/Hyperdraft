@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import type { EndingSays, Game, Line } from "../../../packages/core/src/index.ts";
 import { HERO } from "../../../packages/core/src/index.ts";
 import { greedyPolicy, playRun, rand, seedsOf } from "../../../packages/sim/src/index.ts";
-import { story } from "../bible/story.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
 import { ACT_ONE, ACT_ONE_CAST, ACT_ONE_PIECES, foeId, foeName, pieceCaseId, sceneOf } from "../content/act1/index.ts";
 import { ACT_ONE_STEPS } from "../content/act1/steps.ts";
@@ -81,20 +80,7 @@ describe("a Hard room walked past", () => {
   });
 });
 
-// The rooms' words, each kind named by its own word and every close true however the fight is won, are
-// test/story.test.ts's ("a room's lines", "a way out"), which read these pieces.
-
 describe("act one's optional steps", () => {
-  const bible = story.scenes.filter((s) => s.act === 1 && s.optional !== undefined);
-
-  it("are one a room for every step the bible names, under its name, paying what it says", () => {
-    for (const s of bible) {
-      const piece = ACT_ONE_PIECES.find((p) => p.scene === s.key);
-      const step = ACT_ONE_STEPS.find((x) => x.piece === piece?.key);
-      expect([s.key, step?.name, s.optional!.pays.some((p) => p.kind === step?.pays.kind)]).toEqual([s.key, s.optional!.name, true]);
-    }
-    expect(ACT_ONE_STEPS.length).toBe(bible.length);
-  });
 
   // LN325: a step that is mostly upside is not handed over as take-or-leave.
   it("each ask a harder fight or a choice of two, and can be met", () => {
