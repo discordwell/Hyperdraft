@@ -108,7 +108,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. Its tooltip says what it means, and an effect that spares its bearers names them.",
 
   // Damage and statuses
-  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
+  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack, nor a hit where a case speaks of one.",
   65: "Each hit of an attack starts from its number: add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
   66: "Damage that is not an attack is changed by no status, and Block absorbs it.",
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
