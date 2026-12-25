@@ -42,6 +42,8 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
+- While a step is played out, three numbers of the cage change only as it ends: what holds the door
+  beside the bars (Brace, Tug of War), a bar that SCP-3168 eats, and what a calm takes off a Panic.
 
 ## Numbers
 
