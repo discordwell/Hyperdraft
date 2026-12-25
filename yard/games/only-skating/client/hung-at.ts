@@ -2,7 +2,7 @@
 // them, hung.tsx says what each is worth), as shares of the stage: the ring a piece hangs by, over the pool and, once it
 // has come loose, over her; and how far across it stands once it has come down. Left to right in the order of the kinds.
 
-import type { Kind } from "../mechanics/types.ts";
+import { KINDS, type Kind } from "../mechanics/types.ts";
 import type { Share } from "./shape.tsx";
 
 export type PieceAt = { readonly hangs: Share; /** How far across the stage it hangs over her. */ readonly over: number; readonly stands: number };
@@ -16,6 +16,35 @@ export const PIECES: Readonly<Record<Kind, PieceAt>> = {
 export const TALL = 0.236;
 export const STANDS_TALL = 0.15;
 export const FLOOR = 0.746;
+/** How much larger a piece stands in the pool, nearer than it hung. */
+export const STANDS = 1.16;
+/** The thing of the place (`SpotTrickView.things`) that says whether anybody stands beside him: 1 with them, 0 with him alone. */
+export const ASIDE = "aside";
+export const besideHim = (l: { readonly foes: readonly unknown[] }): boolean => l.foes.length > 1;
+/**
+ * Where each is with anybody beside him: they stand from the middle of the stage to its end, so all four are between her and
+ * him, smaller. A desk has the height for two rows of them, a phone for one, in the pool as far back as the signs at their feet leave free. Regression (2026-12-24, a
+ * first-time player): the stairs hung and stood right behind him, on a phone from the first turn to the last, and the ramp
+ * lay behind the Bailiffs.
+ */
+const ASIDES = {
+  desk: { size: 0.72, hangs: [{ x: 0.3, y: 0.33 }, { x: 0.352, y: 0.13 }, { x: 0.404, y: 0.33 }, { x: 0.456, y: 0.13 }], stands: [0.315, 0.367, 0.42, 0.472], floors: [FLOOR, FLOOR - 0.09, FLOOR, FLOOR - 0.09] },
+  phone: { size: 0.66, hangs: [0.337, 0.389, 0.441, 0.493].map((x) => ({ x, y: 0.25 })), stands: [0.337, 0.389, 0.441, 0.493], floors: [0.63, 0.63, 0.63, 0.63] },
+} as const;
+/** A piece's own places on a stage `aspect` times as wide as it is high: the ring it hangs by and how large it hangs there; where it first comes down in the pool, where it stands there and on what, and how large. `aside`: how far it has made room for whoever stands beside him, 0 to 1. */
+export type PieceIs = { readonly hangs: Share; readonly size: number; readonly comes: number; readonly stands: number; readonly floor: number; readonly stood: number };
+export function pieceIs(kind: Kind, aspect: number, aside: number): PieceIs {
+  const at = PIECES[kind], to = ASIDES[aspect < 3 ? "desk" : "phone"], i = KINDS.indexOf(kind), by = (a: number, b: number): number => a + (b - a) * aside;
+  const stands = by(at.stands, to.stands[i]!);
+  return {
+    hangs: { x: by(at.hangs.x, to.hangs[i]!.x), y: by(at.hangs.y, to.hangs[i]!.y) },
+    size: by(1, to.size),
+    comes: stands - (at.stands - COMES_DOWN[kind].x) * by(1, 0.5),
+    stands,
+    floor: by(FLOOR, to.floors[i]!),
+    stood: by(STANDS, to.size),
+  };
+}
 /**
  * Where the feet of those that hang over her are, on a stage `aspect` times as wide as it is high: all in one row between
  * the place's sign and her head, with room under them for what each will hit her for. Only a phone's stage is wider than

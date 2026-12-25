@@ -24,7 +24,8 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
-import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
+import { hangsHere } from "./hung.tsx";
+import { ASIDE, FALL, HAULS_MS, SAND_CART, SWINGS_ON, besideHim } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
 import { DIPS, TIPPED, TIPS, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
@@ -179,7 +180,7 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
 export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; /** What hangs on their health, as the page shows that now. */ readonly live: SpotTrickView["things"]; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
   const { turn, paid, guard, next } = props;
   const now = props.trick.things;
-  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
+  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(hangsHere(props.trick) ? { [ASIDE]: +besideHim(props.l) } : {}), ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
@@ -384,7 +385,7 @@ export function SpotThing(props: { /** The numbers that lie on them while a land
           <Scrape of={{ hp: wants!, max: wants!, leaves: lacks, falls: lacks === 0, signs: lacks === 0 ? ["land"] : [], up: null, would: will !== made }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
         </span>
       )}
-      {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
+      {own && <RingSays trick={trick} lacks={lacks === null ? null : Math.max(0, wants! - made)} at={to} r={Math.max(props.phone === true ? FINGER : 0, Math.round((props.l.stage.h * RING_R) / 1000))} />}
       <ChalkedNumbers under={props.under} trick={trick} paid={props.paid} l={props.l} lit={props.live && rowOf(trick.key)?.asksAfter !== true && wakes(props.turn, trick, props.then?.spot)} does={props.then?.spot == null ? trickIn(props.turn) : props.then.spot.n} phone={props.phone === true} />
     </>
   );
@@ -395,10 +396,12 @@ const LACKS = { desk: { wide: 116, high: 22, under: 10 }, phone: { wide: 66, hig
 
 /** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
 const RING_R = 60;
-/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is. A card held over the stage goes to the stage. */
-function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
-  const { trick, at: to, r } = props;
-  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: trick.rule, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
+/** As much about its middle as a finger finds it by, px. */
+const FINGER = 22;
+/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is, and the one on its bar (`lacks`). A card held over the stage goes to the stage. */
+function RingSays(props: { readonly trick: SpotTrickView; readonly lacks: number | null; readonly at: Point; readonly r: number }) {
+  const { trick, lacks, at: to, r } = props;
+  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: `${lacks === null ? "" : `Your line is ${lacks} short of it. `}${trick.rule}`, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
