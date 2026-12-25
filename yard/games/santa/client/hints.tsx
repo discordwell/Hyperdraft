@@ -11,7 +11,7 @@ const SAYS = {
   // As a turn begins with lights out.
   out: (when: string) => `What you used stays used. All of it is back ${when}.`,
   // Nothing in the hand can be played any more, with a present to open.
-  dry: () => `Not enough left? Open a present: all ${LIMIT} back, and ${HAND} new cards.`,
+  dry: (_: string, full: number) => `Not enough left? Open a present: all ${full} back, and ${HAND} new cards.`,
   desk: () => "These are the presents you open in a fight. One you leave here is one less.",
 } as const;
 export type HintId = keyof typeof SAYS;
@@ -40,7 +40,7 @@ function useFirst(id: HintId, now: boolean): boolean {
   return on;
 }
 
-export function Hint(props: { readonly id: HintId; readonly now: boolean; /** When the limit is whole again. */ readonly whole?: string; readonly phone: boolean; readonly style: CSSProperties }) {
+export function Hint(props: { readonly id: HintId; readonly now: boolean; /** When the limit is whole again. */ readonly whole?: string; /** The whole limit here. */ readonly full?: number | undefined; readonly phone: boolean; readonly style: CSSProperties }) {
   const { phone } = props;
-  return useFirst(props.id, props.now) ? <div className="tip santa-in" role="status" data-region="hint" data-words="line" style={{ position: "absolute", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none", padding: phone ? "2px 9px" : "4px 13px", fontSize: phone ? 15 : 19, fontWeight: 700, lineHeight: 1.25, background: "var(--game-snow)", color: "var(--game-ink)", ...props.style }}>{SAYS[props.id](props.whole ?? "")}</div> : null;
+  return useFirst(props.id, props.now) ? <div className="tip santa-in" role="status" data-region="hint" data-words="line" style={{ position: "absolute", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none", padding: phone ? "2px 9px" : "4px 13px", fontSize: phone ? 15 : 19, fontWeight: 700, lineHeight: 1.25, background: "var(--game-snow)", color: "var(--game-ink)", ...props.style }}>{SAYS[props.id](props.whole ?? "", props.full ?? LIMIT)}</div> : null;
 }

@@ -7,7 +7,7 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { cardsMore, fullOf, has, plays, wedged } from "./things.ts";
+import { type Carrier, cardsMore, carriedBy, carriers, fullOf, has, keptLess, plays, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { limit, type LimitWord } from "./words.ts";
 
@@ -64,7 +64,7 @@ const weakest = (es: EncSim): EnemyUid | null => there(es).reduce<EnemyState | n
 // ---- the limit as the cards see it ---------------------------------------------------------------------------------------
 
 /** What the next reset by the clock still has to give. */
-const comes = (es: EncSim): number => Math.max(0, krampus.clockGives(es) - now(es).owed);
+export const comes = (es: EncSim): number => Math.max(0, krampus.clockGives(es) - now(es).owed);
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
 /** The empty part of the bar, whoever emptied it. */
 const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);
@@ -88,21 +88,37 @@ const takesAll = (face: CardFace): boolean => wordOn(face, "allLeft") !== undefi
 /** Paid for a part at a time: what each part takes is chosen as it is played, and taken by its word. */
 const inParts = (face: CardFace): boolean => wordOn(face, "put") !== undefined;
 export const costs = (es: EncSim, uid: CardUid, face: CardFace): number => (takesAll(face) ? es.enc.player.energy : inParts(face) ? 0 : krampus.costs(es, uid, face.cost));
-/** What makes this card cost nothing now, the thing that lasts before the thing that is used up by it. */
-function freeBy(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "first" | "free" | "memo" | null {
+/** What makes this card itself cost nothing now. */
+function freeItself(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "memo" | null {
   const d = its(es), kind = kindOf(es, uid);
-  const dry = isDry(es) && (wordOn(face, "dryFree") !== undefined || (d.kinds.length === 0 && has(es.run, "candle")));
-  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || dry ? "lasts" : d.first ? "first" : d.free > 0 ? "free" : d.memo.includes(kind) && !d.had.includes(kind) ? "memo" : null;
+  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(kind) && !d.had.includes(kind) ? "memo" : null;
 }
-/** How much less it costs by what the cards do, and Carbon Paper. */
-function cheaper(es: EncSim, uid: CardUid, face: CardFace): number {
+/** What pays for the next card, whichever it is. */
+const paysNext = (es: EncSim): "candle" | "first" | "free" | null => { const d = its(es); return isDry(es) && d.kinds.length === 0 && has(es.run, "candle") ? "candle" : d.first ? "first" : d.free > 0 ? "free" : null; };
+/** What makes this card cost nothing now, the thing that lasts before the thing that is used up by it. */
+const freeBy = (es: EncSim, uid: CardUid, face: CardFace) => { const own = freeItself(es, uid, face); return own === "lasts" ? own : (paysNext(es) ?? own); };
+/** How much less it costs by what the cards do, and Carbon Paper; `itself`: without what pays for the next card, whichever it is. */
+function cheaper(es: EncSim, uid: CardUid, face: CardFace, itself = false): number {
   if (takesAll(face) || inParts(face)) return 0;
-  if (freeBy(es, uid, face) !== null) return costs(es, uid, face);
+  if ((itself ? freeItself : freeBy)(es, uid, face) !== null) return costs(es, uid, face);
   const d = its(es), kind = kindOf(es, uid), crunch = isDry(es) && defOf(es.game, es.run, uid).type === "attack" ? inForce(es, "crunch").length : 0;
   return (d.less[uid] ?? 0) + (d.today[uid] ?? 0) + (wordOn(face, "lessPlayed") === undefined ? 0 : d.kinds.length) + crunch + (has(es.run, "carbon") && d.kinds.filter((k) => k === kind).length === 1 ? 1 : 0);
 }
 /** The same with `also`, what the reindeer take off it. */
 export const less = (es: EncSim, uid: CardUid, face: CardFace, also: number): number => (takesAll(face) ? 0 : cheaper(es, uid, face) + also);
+/** What pays for so many cards and no more: not a number of any card's own, so the page draws it as marks (client/light.tsx `Marks`). */
+export type Pays = ReturnType<typeof paysNext> & string | Carrier;
+/** What each card in the hand costs by itself, and which of them would pay for it now; and how many each of them still pays for. */
+export function paying(es: EncSim): { readonly cards: Readonly<Record<number, { readonly own: number; readonly by: Pays | null }>>; readonly marks: readonly { readonly by: Pays; readonly n: number; readonly of: number }[] } {
+  const d = its(es), next = paysNext(es), more = carriers(es);
+  const cards = es.enc.piles.hand.flatMap(({ uid }) => {
+    const face = faceOf(es.game, es.run, uid);
+    if (face === null || face.keywords.includes("unplayable")) return [];
+    const cost = costs(es, uid, face), itself = cheaper(es, uid, face, true), all = takesAll(face) || inParts(face), by = all ? null : (next ?? carriedBy(es, face, itself < cost));
+    return [[uid, { own: all ? cost : Math.max(0, cost - itself - keptLess(es, uid, cost)), by }] as const];
+  });
+  return { cards: Object.fromEntries(cards), marks: [...(isDry(es) && d.kinds.length === 0 && has(es.run, "candle") ? [{ by: "candle" as const, n: 1, of: 1 }] : []), ...(d.first ? [{ by: "first" as const, n: 1, of: 1 }] : []), ...(d.free > 0 ? [{ by: "free" as const, n: d.free, of: d.free }] : []), ...more] };
+}
 /** It is paid for: what was used up by its being cheaper. Says whether it had cost nothing without a reindeer. */
 function paidFor(es: EncSim, uid: CardUid): boolean {
   const d = its(es), face = faceOf(es.game, es.run, uid)!, kind = kindOf(es, uid);

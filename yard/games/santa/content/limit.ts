@@ -22,9 +22,10 @@ import * as things from "./things.ts";
 // What the cards and the pages need of the rule, all from here.
 export { limit } from "./words.ts";
 export { ahead, type TurnAhead } from "./ahead.ts";
-export { away, type Away } from "./deeds.ts";
+export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
+export { cardsMore, fullOf } from "./things.ts";
 export { clockAhead, tonight } from "./krampus.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
