@@ -74,6 +74,7 @@ async function measure(seed: number): Promise<RoutesMeasured> {
 }
 
 describe("filler read hand by hand", () => {
+  // Bug 2026-12-10: what starts by itself (BRIEF 5.24) was told from what a deck arranges by the seed, at 4 of 12.
   it("gives each scaler the same verdict at twenty seeds: self-starting, started by the pool's own cards, arranged", async () => {
     const seen = new Map<string, Set<string>>();
     for (let seed = 1; seed <= 20; seed++) {

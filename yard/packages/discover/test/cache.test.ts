@@ -17,6 +17,7 @@ const dir = testDir("discover-cache-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the disk cache", () => {
+  // Promise: a kept result is the one a play now makes, and is asked for by all it rests on (2026-12-06).
   it("plays a fight once, across pools and across budgets", async () => {
     const first = new Pool(0, new DiskCache(dir), "content-a");
     const a = await new Lab(first, REF, G, PILOT).outs(start);
@@ -50,6 +51,7 @@ describe("the disk cache", () => {
     expect(fifth.cached).toBe(0);
   });
 
+  // Promise: a record cut short by a stop still opens (2026-12-06).
   it("reads past a line cut short by a stopped run", () => {
     const file = join(dir, "cache.jsonl");
     const lines = readFileSync(file, "utf8").split("\n").filter((l) => l !== "").length;

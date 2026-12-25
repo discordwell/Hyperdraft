@@ -35,6 +35,7 @@ async function read(engine: string, burn: number): Promise<{ readonly turns: num
 }
 
 describe("the strength measure's cache", () => {
+  // Bug 2026-12-10: fights played on an older engine were read as the new one's.
   it("plays a fight again when the engine changed and the content did not, and reads it back when neither did", async () => {
     const first = await read("engine-a", 0);
     expect(first.cached).toBe(0);

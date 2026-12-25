@@ -17,6 +17,7 @@ const ok = (...args: string[]) => execFileSync("node", [BIN, ...args], { encodin
 describe("session new --arm", () => {
   const dir = join(testDir("yard-arm-"), "run");
 
+  // Promise: a run of a named choice is played as that choice, to its end and in every replay (2026-12-11).
   it("plays the arm's content, names it in the run's folder, and later commands play the same", () => {
     ok("new", "--dir", dir, "--seed", "3", "--game", "beast", "--arm", "door-price:one-a-bar");
     expect(JSON.parse(readFileSync(join(dir, "arm.json"), "utf8"))).toEqual({ arm: "door-price:one-a-bar" });
@@ -27,6 +28,7 @@ describe("session new --arm", () => {
     expect(ok("replay", "--dir", dir)).toContain("every hash matches");
   });
 
+  // Promise: and one a run cannot play is refused in words, not played as the game unchanged (2026-12-13).
   it("refuses an arm the fork does not have, naming its arms, and a size arm", () => {
     const bad = run("new", "--dir", join(dir, "..", "bad"), "--seed", "3", "--game", "beast", "--arm", "door-price:nope");
     expect(bad.status).not.toBe(0);

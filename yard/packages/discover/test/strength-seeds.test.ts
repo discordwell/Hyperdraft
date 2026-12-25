@@ -19,6 +19,7 @@ function pool(seed: number, cases: number, fights = 100): Set<number> {
 const shared = (a: Set<number>, b: Set<number>): number => [...a].filter((x) => b.has(x)).length;
 
 describe("the strength measure's seed pools", () => {
+  // Bug 2026-12-10: a second reading played 69 of the first one's 99 fights over again.
   it("share no fight, on a game of three cases as on one of many", () => {
     for (const cases of [1, 3, 7, 20, 66]) {
       const pools = Array.from({ length: 20 }, (_, s) => pool(s + 1, cases));

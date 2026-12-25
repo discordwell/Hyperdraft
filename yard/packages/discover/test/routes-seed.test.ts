@@ -80,6 +80,7 @@ describe("the share of hands, read on each hand's own fights", () => {
   };
   const near = (cards: readonly string[], g: Gauntlet, t: number) => 10 + (cards.includes("near") ? (cards.some((c) => FEED.includes(c)) ? 1.875 + lucky(g) : 0.3) * t : 0);
 
+  // Bug 2026-12-10: the share of hands moved with the seed more than its interval said (63% and 24%).
   it("holds the share inside its interval at every seed", async () => {
     for (let seed = 1; seed <= 6; seed++) {
       const m = await measure(seed, ["near"], ["near", ...FEED], near, { line: 2.5 });
@@ -97,6 +98,7 @@ describe("partners, taken only on a gain that holds on fights they were not pick
   const model = (seed: number) => (cards: readonly string[], g: Gauntlet, t: number) =>
     10 + (cards.includes("needs") ? ((cards.includes("p1") ? 2 : 0.2) + (cards.includes("z") && looks(g, seed) ? 0.6 : 0)) * t : 0);
 
+  // Bug 2026-12-10: a partner that adds nothing was named.
   it("names p1 alone", async () => {
     for (const seed of [1, 2, 3]) {
       const m = await measure(seed, ["needs"], POOL, model(seed));
@@ -112,6 +114,7 @@ describe("a partner taken again, when its next copy's gain holds", () => {
   const copies = (cards: readonly string[], c: string) => cards.filter((x) => x === c).length;
   const model = (cards: readonly string[], _g: Gauntlet, t: number) => 10 + (cards.includes("stack") ? 0.2 + 0.9 * copies(cards, "k") * t / 3 : 0);
 
+  // Bug 2026-12-11: a card that counts copies of another was read with one copy at most.
   it("names three copies of the kind the scaler counts", async () => {
     for (const seed of [1, 2]) {
       const m = await measure(seed, ["stack"], POOL, model);
@@ -125,6 +128,7 @@ describe("a game whose hand grows with its deck", () => {
   const bySize = (cards: readonly string[]) => cards.length;
   const POOL = ["s", "c1", "c2", "c3", "c4"];
 
+  // Bug 2026-12-10: a bigger deck read as growth where the hand grows with the deck.
   it("reads each deck against a base of its own size: a plain card added is no growth", async () => {
     const m = await measure(1, ["s"], POOL, bySize, { line: 1.25, drawGrows: true });
     const r = m.reads[0]!;
@@ -155,6 +159,7 @@ describe("a game whose creatures stay on the board", () => {
   const board = (cards: readonly string[], _g: Gauntlet, t: number) => 3 * Math.min(t, 6) + (cards.includes("grows") ? 6 * (t - 1) : 0);
   const POOL = ["plain", "grows", "c1", "c2", "c3"];
 
+  // Bug 2026-12-22: a board that fills up by itself read as growth.
   it("reads the base over the late window where the game states it: the board filling up is no growth, a route still is", async () => {
     const m = await measure(1, ["plain", "grows"], POOL, board, { baseWindow: "late" });
     const [plain, grows] = m.reads;

@@ -34,6 +34,7 @@ function start(seedN: number): { dir: string; state: GameState } {
 const current = (dir: string) => load(noir, dir).state;
 
 describe("session driver", () => {
+  // Promise: a record read back is the run that was played (2026-12-03).
   it("plays a whole run with the greedy bot's choices, and the replay equals the live state", () => {
     const runSeed = seedCrossingScreens(3);
     const { dir } = start(runSeed);
@@ -61,6 +62,7 @@ describe("session driver", () => {
     expect(summary.encounters.every((e) => e.result !== "in progress" && e.turns > 0)).toBe(true);
   });
 
+  // Promise: a command the game refuses changes nothing (2026-12-03).
   it("a rejected command changes nothing: not the state, not the log", () => {
     const { dir, state } = start(3);
     act(dir, [quietPlay(state).name]);
@@ -91,6 +93,7 @@ describe("session driver", () => {
     expect(batch.stop).toMatchObject({ stop: "rejected", index: 1, command: "1" });
   });
 
+  // Promise: a player decides on what it has seen: what it wrote for an older hand is not played on a new one (2026-12-03).
   it("stops a batch when the turn ends, before commands written for the old hand", () => {
     const { dir, state } = start(3);
     const later = quietPlay(state).name;
@@ -100,6 +103,7 @@ describe("session driver", () => {
     expect(batch.notApplied).toEqual([later]);
   });
 
+  // Promise: a run stopped between its two files goes on where it was (2026-12-03).
   it("rebuilds a state.json that fell behind its log", () => {
     const { dir, state } = start(3);
     act(dir, [quietPlay(state).name]);
@@ -111,6 +115,7 @@ describe("session driver", () => {
     expect(loaded.state).toEqual(live);
   });
 
+  // Promise: a record that is not the run is refused, naming the line (2026-12-03).
   it("replay fails loudly, naming the line, when the log does not match", () => {
     const { dir, state } = start(3);
     act(dir, [quietPlay(state).name]);
@@ -125,6 +130,7 @@ describe("session driver", () => {
   });
 
   // Tier 2 pilot 1: the logs had to be read against a tree whose content had changed, which the hash-checked replay refuses.
+  // Bug 2026-12-03: a record of an older build could not be read at all.
   it("a replay by keys alone applies every line it can, names the first line where the run stands elsewhere, and stops at a key that is not legal", () => {
     const { dir, state } = start(3);
     act(dir, [quietPlay(state).name]);
@@ -171,6 +177,7 @@ describe("session driver", () => {
   });
   // The first game has one tuning since 2026-12-08 (BRIEF 5.19), so the mechanism is held on a test game: noir's content
   // with a test tuning beside it.
+  // BRIEF 5.11: a run under a named setting is played and replayed under it.
   it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
     const step: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
     const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, step] } };
@@ -198,6 +205,7 @@ describe("session driver", () => {
 // The owner, BRIEF 5.13 (2026-12-06): "It can just be the game state: what's played, what happens on each turn, and what
 // cards they choose. Basically what are their options, what do they do, and what's the status?" (act1-tuned, 2026-12-07)
 describe("the turn record", () => {
+  // BRIEF 5.13 (2026-12-06): "what are their options, what do they do, and what's the status", turn by turn.
   it("writes each turn as the status, the foes' intents, the hand, what was done and what followed, from the log alone", () => {
     const { dir } = start(2_000_003);
     const v0 = observe(noir, current(dir)).screen;

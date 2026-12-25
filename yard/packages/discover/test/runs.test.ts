@@ -37,6 +37,7 @@ describe("a recorded run", () => {
     for (const d of taken) expect(d.offered).toEqual(expect.arrayContaining([...d.took]));
   });
 
+  // Promise: the same seed and player give the same run (2026-12-06).
   it("is the same run for the same seed", () => {
     expect(play([])).toEqual(plain);
   });

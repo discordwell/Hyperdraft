@@ -44,6 +44,7 @@ function both(game: Game, seed: number): number {
 }
 
 describe.each(["moult", "only-skating", "last-train", "mothlight", "beast"])("%s", (id) => {
+  // Promise: the count plays by the game's own rules, and by no second copy of them (2026-12-23).
   it("is the same fight, played in place and by step", async () => {
     const game = await loadGame(gameRefOf(manifestOf(id)));
     const acts = Array.from({ length: 12 }, (_, k) => both(game, 4000 + k)).reduce((a, n) => a + n, 0);

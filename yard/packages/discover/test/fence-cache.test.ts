@@ -28,6 +28,7 @@ function clocked(): { readonly p: ProgressFile; readonly at: (s: number) => void
 const chunk = (key: string) => ({ key, arm: "strongest", seeds: [1, 1] as const, replay: "node packages/discover/bin/chunks.ts one x.json" });
 
 describe("the fence leaves out what the cache answered", () => {
+  // Bug 2026-12-13: a healthy chunk was named stuck, by the times of chunks read from the cache.
   it("a warm cache's chunks draw no fence: a cold chunk a hundred times longer is neither named stuck nor stopped", () => {
     const { p, at } = clocked();
     p.plan(1653);

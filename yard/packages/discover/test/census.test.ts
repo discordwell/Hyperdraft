@@ -38,6 +38,7 @@ async function play(game: Game, name: string, arms: readonly CensusArm[], runs =
 }
 
 describe("whole runs by arm", () => {
+  // Promise: what a card is worth, as told: one nobody can play is worth nothing, a far heavier hit more (2026-12-11).
   it("prices a card never playable as the dead card run for run, and a far heavier hit above it", async () => {
     const m = await play(planted, "arms-planted", [arm("dead", [CENSUS_DEAD]), arm("look", [LOOK]), arm("heavy", [HEAVY])]);
     expect(pairBy(m.get("look")!, m.get("dead")!, scoreOf)).toMatchObject({ mean: 0, n: 24 });
@@ -50,6 +51,7 @@ describe("whole runs by arm", () => {
 
   // The second game's WHY ask 11: `sim:runs --card` dealt the starter a tier down on a game whose starter starts above
   // tier 0. An arm builds its own deck: the starter and every added card at the starter's tier.
+  // Bug 2026-12-11: a game whose starter starts a tier up was measured with its starter a tier down.
   it("deals the starter and an added card at the starter's tier", () => {
     const raised: Game = { ...scaffold, content: { ...scaffold.content, tuning: { ...scaffold.content.tuning, starterTier: 1 } } };
     const s = newRun(raised, { seed: seed(1), difficulty: "hard", deck: censusDeck(raised, "hard", [HEAVY]) });

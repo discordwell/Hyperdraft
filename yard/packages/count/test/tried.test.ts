@@ -20,6 +20,7 @@ describe("which of the cards tried together helped", () => {
   });
   const w = worths(trials, boards);
 
+  // Promise: which card helped, as told, is which card helped (2026-12-23, `count cards`).
   it("finds what was hidden, each where it works", () => {
     expect(Math.abs(w.by["c1"]!.all.saves - 0.1)).toBeLessThan(0.04);
     expect(w.by["c2"]!.tiers["boss"]!.saves).toBeGreaterThan(0.1);
@@ -27,6 +28,7 @@ describe("which of the cards tried together helped", () => {
     expect(Math.abs(w.by["c3"]!.all.saves + 0.08)).toBeLessThan(0.04);
     expect(Math.abs(w.stray["1/normal"]! - 0.25)).toBeLessThan(0.04);
   });
+  // Promise: cards that do nothing are not told as better or worse (2026-12-23).
   it("says so of a game whose cards do nothing", () => {
     const none = Array.from({ length: 6000 }, (_, i): Trial => ({ board: i % boards.length, changed: Array.from({ length: Math.floor(d() * 5) }, () => [`c${Math.floor(d() * 40)}`, 1] as const).filter(([c], k, all) => all.findIndex(([x]) => x === c) === k), cost: of(i % boards.length) * (1 + 0.25 * bell(d)) }));
     const flat = worths(none, boards);

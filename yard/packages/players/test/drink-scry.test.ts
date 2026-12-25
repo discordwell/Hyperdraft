@@ -14,6 +14,7 @@ const POST_CASE = caseOf("f6_post", { enemies: ["verify_post"] as never, steps: 
 const game = gameWith({ cases: [POST_CASE], relics: [BOOTH] });
 
 describe("F6 in the text game", () => {
+  // The owner, 2026-12-19: "every time you drink you scry 2": no command is played past cards the player has not seen.
   it("a batch that plays a Drink card beside the relic stops at its scry; the player answers it and ends the turn", () => {
     const s = start(game, { case: "f6_post", deck: ["shot_of_rye", "jab", "jab", "duck", "snoop", "jab", "jab", "duck", "duck", "jab"], relics: ["f6_corner_booth"] });
     const named = actionNames(observe(game, s));

@@ -24,6 +24,7 @@ function result(means: readonly number[], starter: readonly number[] = []): Stre
 const failing = (m: StrengthMeasured): string[] => [...new Set(judgeStrength(m, LINE).fails.map((f) => f.card))].sort();
 
 describe("the strength measure's judgement", () => {
+  // Promise: a card far stronger than the rest is told as such (2026-12-10).
   it("fails a card far stronger than the rest, in the starter's own deck as well", () => {
     expect(failing(result([24, 8, 6, 3, 2, 1, 0, -1, -2]))).toEqual(["c0"]);
     const starter = judgeStrength(result([24, 8, 6, 3, 2, 1, 0, -1, -2], [0]), LINE).fails[0]!;
@@ -40,6 +41,7 @@ describe("the strength measure's judgement", () => {
     expect(failing(result([14, 11, 8, 6, 3, 2, 1, 0, -1, -2]))).toEqual([]);
   });
 
+  // Promise: and a pool of equals names none (2026-12-10).
   it("passes a flat pool, and a lone lead under the share of health that matters", () => {
     expect(failing(result([1, 0.5, 0, 0, -0.5, -1]))).toEqual([]);
     expect(failing(result([3, 0.5, 0, 0, -0.5, -1]))).toEqual([]);

@@ -22,6 +22,7 @@ describe("the gauntlet", () => {
     expect(bossesOf(plantGame(1).game, 1)).toEqual(["f_wall"]);
   });
 
+  // Bug 2026-12-07: the fights a deck is read on missed the boss where 16 of 31 runs died.
   it("holds every boss and the cases where runs die most, each at the HP the runs entered it with", () => {
     const records = [
       run(1, [fight("street", "normal", 70, 60), fight("cellar", "normal", 60, 0)]),

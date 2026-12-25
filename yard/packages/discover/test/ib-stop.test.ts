@@ -26,6 +26,7 @@ class StoppingPool extends Pool {
 }
 
 describe("a measure stopped part way", () => {
+  // Bug 2026-12-15: a measure stopped part way had all runs of its first arms and none of the rest.
   it("has given every arm runs before any arm more than its first chunk, and written what it read", async () => {
     const ref = { module: "test:ib-stop", export: "game" };
     knownGame(ref, scaffold);

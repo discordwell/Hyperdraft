@@ -48,6 +48,7 @@ async function measure(round: Round | null, dir: string): Promise<{ readonly out
 }
 
 describe("changed-only strength fights", () => {
+  // Promise: a kept fight is the fight a play now makes, after a change to three cards or one foe (2026-12-14).
   it("plays again only the fights of the cards a round retuned, and each kept fight is what a fresh play makes", async () => {
     const dir = fresh();
     const first = await measure(null, dir);

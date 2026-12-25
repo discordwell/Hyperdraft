@@ -25,6 +25,7 @@ function rng(seed: number): () => number {
 }
 
 describe("the HX check: a run shown the same cards again and again", () => {
+  // BRIEF 5.43 (2026-12-14): a run does not show the player the same cards again and again; the count-on line did not see it.
   it("is caught where the rule picks different ones each run, and an even draw from the same pool is not", async () => {
     const game = await loadGame(gameRefOf("four-dollars"));
     const defs = game.content.cards as Readonly<Record<string, { readonly rarity: string; readonly type: string }>>;

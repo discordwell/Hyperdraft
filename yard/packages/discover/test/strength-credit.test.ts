@@ -37,6 +37,7 @@ const total = (w: ReturnType<typeof work>, name: string) => w.dealt.reduce((a, d
 const unnamed = withProd(false);
 
 describe("a module card's lost health is credited to the card", () => {
+  // Bug 2026-12-11: health lost to a card through a game's own rules was told as no card's.
   it("Prod's loss is Prod's work, none of it Bleeding", () => {
     const w = work(prodGame);
     expect(total(w, "Prod")).toBeGreaterThan(0);

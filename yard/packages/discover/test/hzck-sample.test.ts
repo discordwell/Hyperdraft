@@ -33,6 +33,7 @@ async function read(was: Was | null): Promise<{ readonly arms: readonly StampedA
 }
 
 describe("the paired sample", () => {
+  // Bug 2026-12-14: a kept reading stood though its runs won had moved (+50 told, +5 true).
   it("weighs runs won beside pay, so a reading whose runs won moved does not stand", async () => {
     const first = await read(null);
     const hash = contentParts(after(null)).hash;

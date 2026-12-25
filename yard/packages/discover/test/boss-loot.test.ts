@@ -13,6 +13,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 const game = scaffold as unknown as Game;
 
 describe("a boss whose turns take the run's money", () => {
+  // Bug 2026-12-13: a boss that takes the run's money read as one that does nothing.
   it("is booked so from play: a foe turn whose move takes gold through a module's enemy operation took money", () => {
     // The thief: its one move is the watch's enemy operation, which takes 10 of the run's money and hits for nothing.
     const thief: EnemyDef = {

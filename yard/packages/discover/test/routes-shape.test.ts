@@ -41,6 +41,7 @@ describe("the measure's stress on a game whose foes stay at 0", () => {
     expect(plain.content.cases[FIRST]!.waves).toEqual(scaffold.content.cases[FIRST]!.waves);
   });
 
+  // Bug 2026-12-10: no foe reached 0 under the measure, so what a game does with a foe at 0 was never read.
   it("brings the module's own work into the windows the measure reads: foes caged and more walking in", () => {
     const events = readTo9(shaped(herdGame, { masks: [], stress: 10 }));
     expect(events.filter((e) => e.e === "defeated" && e.caged === true).length).toBeGreaterThan(1);

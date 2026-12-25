@@ -50,6 +50,7 @@ describe("triage", () => {
     expect(result.markdown).toContain("## Results: unknown player");
   });
 
+  // Promise: what a player says of a run stands beside the screen it chose from (2026-12-03).
   it("sets each observation beside the screen before its line, the action and what the game said", () => {
     const o = result.runs[0]!.observations[0]!;
     expect(o.cited?.action).toBe("end turn");
@@ -59,6 +60,7 @@ describe("triage", () => {
     expect(result.markdown).toContain("#### a, line 2");
   });
 
+  // Promise: what is said of a run that does not replay is set apart (2026-12-03).
   it("quarantines claims on a run that does not replay, and names invalid reports", () => {
     const c = result.runs[2]!;
     expect(c.replay).toMatch(/hash/);
@@ -72,6 +74,7 @@ describe("triage", () => {
 describe("off-limits paths in a Codex transcript", () => {
   const cmd = (command: string) => JSON.stringify({ type: "item.completed", item: { type: "command_execution", command } });
 
+  // Promise: a player that read more than a person at the page can see is told (2026-12-03).
   it("allows the run folder, the batch's manual, the briefs and system tools, and flags the rest", () => {
     const transcript = [
       cmd("/bin/zsh -lc 'cat /y/yard/packages/players/briefs/newcomer.md'"),

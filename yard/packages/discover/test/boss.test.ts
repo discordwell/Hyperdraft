@@ -22,6 +22,7 @@ async function read(game: Game, runs = 4) {
 }
 
 describe("the boss reading, played", () => {
+  // BRIEF 5.24 (2026-12-10): "the final boss just kind of sits around and does nothing" is told from one that hits.
   it("passes foes that hit on every turn, and fails the same foes made to mend and wait", async () => {
     const busy = await read(longer);
     const boss = busy.find((r) => r.tier === "boss")!;
@@ -93,6 +94,7 @@ describe("a set-up comes due", () => {
   const turn = (n: number, set: readonly SetKind[], health = 0): BossTurn => ({ turn: n, took: { health, block: 0, cards: 0 }, bare: { health, block: 0, cards: 0 }, set, standing: true });
   // Regression (HS check, 2026-12-11): a raise of a foe's own strength read as doing nothing. Since HT-B it counts when
   // it lands: a raise with a hit within two turns after it is the boss's; one the fight ends before is not.
+  // Bug 2026-12-11: a foe that raises its strength read as idle, though the blow came; or as a threat, though none came.
   it("when a turn within boss.due-within after it threatens, and never otherwise", () => {
     expect(turnReads([turn(1, ["raised"]), turn(2, []), turn(3, [], 9)], 2)).toEqual(["due", "idle", "threat"]);
     expect(turnReads([turn(1, ["raised"]), turn(2, []), turn(3, []), turn(4, [], 9)], 2)).toEqual(["idle", "idle", "idle", "threat"]);
@@ -125,6 +127,7 @@ const fightOfRow = (f: (typeof OWNER)[number]): BossFight => ({
 describe("the boss the owner called idle, on his own fights", () => {
   // Regression (HT-B, 2026-12-11): HS's reading counted his raises and the walls struck as threats and read Aldous
   // Stowe 0% idle on these boards; the owner: "he basically pauses for two turns and then he doesn't do stuff".
+  // Bug 2026-12-11: the boss the owner called idle (BRIEF 5.24) read as never idle on his own fights.
   it("fails Aldous Stowe as the owner played him, though the one-turn search, which he kills twice, meets his blow", () => {
     const [r] = judgeBoss(measured([{ case: "delve_fight_20", name: "Aldous Stowe", tier: "boss", act: 3, fights: OWNER.map(fightOfRow) }]), LINE);
     expect(r!.people).toEqual({ fights: 2, turns: 1, idle: 1, share: 1 });

@@ -21,6 +21,7 @@ function credit(log: readonly unknown[]): { readonly dealt: Record<string, numbe
 }
 
 describe("a module's landing, credited by share", () => {
+  // Bug 2026-12-14: all the damage of a game that lands at the turn's end was told as no card's.
   it("the damage after an event that names its cards is theirs by share, and leaves the log", () => {
     const { dealt, rest } = credit([{ block: "endTurn", children: [landed([{ card: 1, share: 2 }, { card: 2, share: 1 }, { card: 3, share: 1 }]), hp(-12)] }]);
     expect(dealt).toEqual({ "Scaffold Strike": 9, "Scaffold Guard": 3 });

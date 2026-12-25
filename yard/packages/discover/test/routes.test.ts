@@ -194,6 +194,7 @@ describe("the judgement", () => {
 
   // Ask T3-rides-by-damage (the second game): its starter holds the scaler and one partner, so every deck read as
   // riding the arranged route by construction; a partner counts only beyond the copies the starter deals.
+  // Bug 2026-12-11: every deck was told as riding a route whose parts the starter already holds.
   it("reads a deck as riding an arranged route only with a partner beyond the starter's own copies", () => {
     const route = { scalers: ["d"], partners: ["c"], kind: "arranged" as const, starts: [] };
     expect(rides(["c", "d", "x"], route, ["x"])).toBe(false);

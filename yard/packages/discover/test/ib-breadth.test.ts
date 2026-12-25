@@ -80,6 +80,7 @@ const back = (text: string): Sampled[] => unpackStamped(JSON.parse(text)) as Sam
 const runsOf = (arms: readonly Sampled[], id: string): number => arms.find((a) => a.arm.id === id)?.runs.length ?? 0;
 
 describe("a measure usable at any point, on a budget", () => {
+  // Promise: a reading not settled is said and settles nothing, and a measure ends at its budget (2026-12-15).
   it("settles a planted dud and a strong card in the first pass, and leaves a card at the line open", async () => {
     const pool = new PlantPool();
     // Ten chunks: the first pass (dead and three cards), then the line card and its reference widened, twice.
@@ -117,6 +118,7 @@ describe("a measure usable at any point, on a budget", () => {
     expect(written.at(-1)!.read.ended).toBe("full");
   });
 
+  // Bug 2026-12-15: a measure started again spent its budget again.
   it("spends one budget across a stop and a new start, not two", async () => {
     const file = join(root, "stop.json");
     const pool = new PlantPool();

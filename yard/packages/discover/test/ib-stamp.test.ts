@@ -33,6 +33,7 @@ describe("what a chunk rests on of the code", () => {
     for (const f of ["packages/discover/src/census-read.ts", "packages/discover/src/breadth.ts", "packages/discover/bin/growth.ts", "packages/discover/bin/cause.ts", "packages/sim/src/progress.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
   });
 
+  // Bug 2026-12-15: a kept result stood though the table its player reads was refitted; and none stood after a comment.
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
     const was = censusCodeStamp(YARD, code);
     expect(censusCodeStamp(YARD, code, editing("packages/core/src/observe.ts", (t) => `/**\n * A note on the views.\n */\n${t}\n// and one more\n`))).toBe(was);
@@ -46,6 +47,7 @@ describe("what a chunk rests on of the code", () => {
     expect(censusCodeStamp(YARD, code, editing("harness/scaffold/content/index.ts", (t) => t.replace(/amount: (\d+)/, (_m, n: string) => `amount: ${Number(n) + 1}`)))).toBe(was);
   });
 
+  // Bug 2026-12-15: the same, of the table a game's own player names.
   it("reads the files a player's spec names, and not the rest of their folder", () => {
     const dir = join(root, "players");
     mkdirSync(dir, { recursive: true });

@@ -15,6 +15,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const YARD = fileURLToPath(new URL("../../..", import.meta.url));
 
 describe("a key", () => {
+  // Bug 2026-12-14: two checkouts of one commit kept the same result under two keys.
   it("is the same in two checkouts of one commit", () => {
     const here = { game: { module: pathToFileURL(join(YARD, "games/stub/pack.ts")).href, export: "stub" }, table: join(YARD, "games/stub/players/run-policy.json"), seeds: [1] };
     const there = { game: { module: "file:///opt/yard-build/wt/hx-b/yard/games/stub/pack.ts", export: "stub" }, table: "/opt/yard-build/wt/hx-b/yard/games/stub/players/run-policy.json", seeds: [1] };
@@ -29,6 +30,7 @@ describe("a key", () => {
 });
 
 describe("a cache brought back", () => {
+  // Promise: a kept result is never overwritten by another (2026-12-14, a cache brought back from a second machine).
   it("is merged by key, twice adding nothing, a different result listed and not written", () => {
     const here = join(dir, "here");
     const there = join(dir, "there");

@@ -33,6 +33,7 @@ const walled: Game = {
 const spec: BotSpec = { bot: "greedy" };
 
 describe("a fight that does not end", () => {
+  // Bug 2026-12-11: a fight that never ends was told as lost.
   it("the lab's fight is stopped at the turn cap as a stall, neither won nor lost", () => {
     const s = startOf(walled, "regular");
     const out = playOut(walled, fightStart(walled, s.build, { case: Object.keys(walled.content.cases)[0]!, difficulty: "regular", hp: s.hp } as never, 7), makeBot(walled, spec));
@@ -43,6 +44,7 @@ describe("a fight that does not end", () => {
     expect(out.hpLost).toBe(0);
   });
 
+  // Bug 2026-12-11: a run caught in a fight that never ends was told as survived.
   it("harvest's run is cut in the fight as a stall, and is not counted as survived", () => {
     const r = recordRun(walled, makeBot(walled, spec), spec, { difficulty: "regular", act: 1, force: [], guide: null, uses: false }, 11);
     expect(r.cut).toMatchObject({ end: "stalled", turns: STALL_TURNS });

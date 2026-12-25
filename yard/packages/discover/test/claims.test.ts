@@ -29,6 +29,7 @@ describe("cards nobody should take", () => {
     expect(cardsNobodyTakes(weak, (card) => (card === "dead" ? null : inBest(card)), []).map((v) => v.card)).toEqual(["half"]);
   });
 
+  // Bug 2026-12-07: half of a pair was called a card nobody should take.
   it("leave out the half of a pair that holds: it is worth taking with its other half", () => {
     expect(cardsNobodyTakes(weak, inBest, [pair("key", "half", true)]).map((v) => v.card)).toEqual(["dead"]);
   });
@@ -59,6 +60,7 @@ describe("pairs claimed as worth more together", () => {
     expect(names([...peers, row("source", "user", { together: 9, beyond: -1, dealtBeyond: 8, overBetter: 0.1 })])).toEqual(["source+user by dealt"]);
   });
 
+  // Bug 2026-12-07: a trap was called half of a pair, by the damage it dealt.
   it("a pair that deals more together and is worth less than its better card alone is not claimed", () => {
     expect(names([...peers, row("key", "trap", { together: -5.6, beyond: 0.5, dealtBeyond: 1.8, overBetter: -16 })])).toEqual([]);
     expect(names([...peers, row("key", "trap", { together: 2, beyond: 0.5, dealtBeyond: 1.8, overBetter: -8 })])).toEqual([]);
@@ -92,6 +94,7 @@ describe("far more than its peers, read again for its size", () => {
     expect(robustZ(peers)(bar)).toBeCloseTo(3, 6);
   });
 
+  // Bug 2026-12-07: "worth far more" held on a second reading a third the size, by its sign alone.
   it("a planted claim with the right sign and a third of the size fails", () => {
     // Flagged at twice the bar (as talk_him_down was: +17.9 against peers near +2.7); read again at a third of that,
     // with a held-out interval of plus or minus 2.

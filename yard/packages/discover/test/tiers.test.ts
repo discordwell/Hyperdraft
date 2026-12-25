@@ -22,6 +22,7 @@ const LINE = { times: 2, bound: 1.5, share: 0.05, group: 2, work: 0.25 };
 describe("the strength measure at the tiers a run reaches", () => {
   // Regression (HT-B, 2026-12-11): the lab keyed a deck by its cards and upgrades alone, so a deck raised to a tier read
   // the cached fights of the same deck as found.
+  // Bug 2026-12-11: a deck raised a tier read the kept fights of the same deck as found.
   it("keys a deck raised to a tier apart from the same deck as found", () => {
     expect(buildKey({ deck: [["a", false, 2]], relics: [] })).not.toBe(buildKey({ deck: [["a", false]], relics: [] }));
     expect(buildKey({ deck: [["a", true]], relics: [] })).toBe("a+ | ");
@@ -33,6 +34,7 @@ describe("the strength measure at the tiers a run reaches", () => {
     for (const [c, , t] of r.deck) expect(t).toBe(c === game.content.hardJunk ? undefined : 1);
   });
 
+  // Promise: a card ordinary as found and far stronger a tier up is told as such at its tier (2026-12-11).
   it("finds a card ordinary as found and far stronger a tier up", async () => {
     const start = startOf(game, "hard");
     const cases = Object.keys(game.content.cases);

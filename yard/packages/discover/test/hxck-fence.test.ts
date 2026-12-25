@@ -24,6 +24,7 @@ describe("the HX check: the fence over a cache", () => {
     expect([r.stuck, r.stopped, r.done, r.cached]).toEqual([[], null, 400, 400]);
   });
 
+  // Bug 2026-12-13: a measure sat five hours in one chunk, unseen: a hang is named, then stopped.
   it("names a hang stuck and stops it on a cold run, by its fellows", () => {
     const { p, at } = clocked();
     for (let i = 0; i < 12; i++) {
@@ -42,6 +43,7 @@ describe("the HX check: the fence over a cache", () => {
     p.drop(id);
   });
 
+  // Bug 2026-12-14: a hang after a warm cache was named and never stopped.
   it("stops a hang on a warm run, where too few chunks were played for a fence that stops", () => {
     for (const played of [0, 2, 5]) {
       const { p, at } = clocked();

@@ -60,6 +60,7 @@ describe("the measure's stress on a game whose lesser foes must die", () => {
     expect(hp(shaped(scaffold, { masks: [], stress: 10 }))).toEqual({ [HUNTER]: 300 });
   });
 
+  // Bug 2026-12-22: the measure kept the lesser foes alive, so nothing that feeds on their fall was read.
   it("lets the kin fall inside the windows the measure reads while the hunter stands", () => {
     const read = readTo9(shaped(hunt({ stress: "named" }), { masks: [], stress: 10 }));
     expect(read.fell).toEqual([KIN, KIN]);

@@ -11,6 +11,7 @@ import { plantVerdict } from "../src/plant.ts";
 const SEED = Number(process.env["PLANT_SEED"] ?? 2);
 
 describe(`discovery on planted game ${SEED}`, () => {
+  // Promise: what the lab says of a game is so: what was planted is found, what was not is not told (2026-12-06).
   it("finds the pair, the spend card and the upgrade, and flags no decoy", async () => {
     const report = await discover({
       game: { module: "@yard/content-plant", export: `plant${SEED}` },

@@ -19,6 +19,7 @@ const ok = (...args: string[]) => execFileSync("node", [BIN, ...args], { encodin
 describe("session CLI", () => {
   const dir = join(testDir("yard-cli-"), "run");
 
+  // Promise: a run played over many calls is one run, and its record gives it again (2026-12-03).
   it("starts a run, acts, refuses a bad command without touching the run, replays and summarizes", () => {
     expect(ok("new", "--dir", dir, "--seed", "3")).toContain("== Screen after log line 0 ==");
     expect(run("new", "--dir", dir, "--seed", "3").status).toBe(1);

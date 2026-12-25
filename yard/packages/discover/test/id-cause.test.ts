@@ -79,6 +79,7 @@ async function cause(pool: PlantPool, budget: MeasureBudget | null): Promise<{ m
 const evenWins = (_arm: string, i: number): boolean => i % 2 === 0;
 
 describe("the player-cause reading on a budget", () => {
+  // Promise: a player that a wider search beats is named as the cause of what a measure reads (2026-12-15).
   it("calls a player the cause on the first pass where a wider search beats a tenth of its turns", async () => {
     const pool = new PlantPool({ beaten: () => 2, wins: evenWins });
     const { m } = await cause(pool, null);
@@ -89,6 +90,7 @@ describe("the player-cause reading on a budget", () => {
     expect(m.sample.wider).toMatchObject({ runs: FULL, of: FULL, full: true });
   });
 
+  // Promise: a cause not settled names nobody (2026-12-15).
   it("says a player at the line is not settled at the budget's end, names no cause, and every write is whole", async () => {
     // Beaten turns 0 or 1 of 20 by turns: 2.5% and 0% about a line of 2%, so the interval straddles it for long.
     const pool = new PlantPool({ beaten: (i) => (i % 2 === 0 ? 1 : 0), wins: evenWins });

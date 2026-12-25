@@ -57,6 +57,7 @@ describe("changed-only measures", () => {
     expect(made(first)).toEqual(["strongest:card:k01", "strongest:card:k03", "strongest:card:k09", "strongest:card:k11", "strongest:card:k13", "strongest:dead"]);
   }, 300_000);
 
+  // Promise: a kept arm is the run a play now makes, after a change to three cards (2026-12-14).
   it("plays again only the three cards a round retuned, and each kept arm is what a fresh measure plays", async () => {
     const three = await read("three", first);
     expect(three.making.whyAll).toBeNull();

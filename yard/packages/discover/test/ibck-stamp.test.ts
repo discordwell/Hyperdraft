@@ -20,6 +20,7 @@ const disk = (p: string): string => readFileSync(p, "utf8");
 const bump = (file: string) => (p: string): string => (p.endsWith(file) ? `${disk(p)}\nexport const ibckProbe = [1, 2].map((x) => x + 1);\n` : disk(p));
 
 describe("the checker's read of what a chunk rests on", () => {
+  // Bug 2026-12-15: every kept result of a game was lost to a change in another game.
   it("reads no other game's file, and keeps delve's chunks when another game's cards change", () => {
     const files = censusCodeFiles(YARD, delve).map((f) => relative(YARD, f));
     expect(files.filter((f) => f.startsWith("games/") && !f.startsWith("games/delve/"))).toEqual([]);
@@ -34,6 +35,7 @@ describe("the checker's read of what a chunk rests on", () => {
     expect(censusCodeStamp(YARD, delve, bump("games/delve/mechanics/noise/tuning.ts"))).not.toBe(was);
   });
 
+  // Bug 2026-12-15: a kept result stood though a status had been retuned.
   it("sends a game's chunks cold when a status is retuned", () => {
     const ref = { module: join(YARD, "harness/scaffold/content/index.ts"), export: "game" };
     const rise = { id: "ibck_rise", behaviour: "hitBonus", ticks: "never", name: "Rise", note: "Rise: a planted status" };

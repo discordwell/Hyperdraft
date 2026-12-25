@@ -45,6 +45,7 @@ async function stubRun(seed: number): Promise<string> {
 }
 
 describe("people's own fights", () => {
+  // BRIEF 5.13: a person's recorded run is read as they played it, turn by turn.
   it("are booked turn by turn as the person played them, beside the boards they met", async () => {
     writeFileSync(join(dir, "r-people-1.jsonl"), await stubRun(11));
     const was = process.env["YARD_HUMAN_RUNS"];

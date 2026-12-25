@@ -31,6 +31,7 @@ describe("named slots", () => {
 });
 
 describe("whole runs of the fixture", () => {
+  // Promise: the same seed gives the same run, and how often a card is seen, as told, is so (2026-12-13).
   it("are carried to the end, every offer counted by its source, the played chance near an even draw's", async () => {
     const game = await loadGame(gameRefOf("stub"));
     const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
@@ -56,6 +57,7 @@ describe("whole runs of the fixture", () => {
 describe("the source of an offer", () => {
   // The second game, whose boss stop is no fight kind on its map: its fight starts in the step the run moves onto it, and
   // its rares were named by the stop ("stop:last") before the stop was read first.
+  // Bug 2026-12-13: a boss's cards were counted under its place on the map.
   it("is the boss's tier where the run steps onto the boss's stop and starts its fight in one step", async () => {
     const game = await loadGame(gameRefOf("delve"));
     const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
@@ -66,6 +68,7 @@ describe("the source of an offer", () => {
 });
 
 describe("a thing only a named slot shows", () => {
+  // Bug 2026-12-13: a thing only one place shows read as never drawn from the pool.
   it("is the slot's, left out of its group's pool", async () => {
     const game = await loadGame(gameRefOf("stub"));
     const relics = Object.keys(game.content.relics);

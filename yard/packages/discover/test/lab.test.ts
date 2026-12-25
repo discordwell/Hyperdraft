@@ -16,6 +16,7 @@ const start = startOf(game, "regular").build;
 const job = (over: Partial<LabJob> = {}): LabJob => ({ game: REF, shape: { masks: [], stress: 1 }, pilot: PILOT, build: start, gauntlet: G, ...over });
 
 describe("the lab", () => {
+  // Promise: the same seed and player give the same fights (2026-12-06).
   it("plays the same fights for the same build twice", async () => {
     const a = await labJob(job());
     const b = await labJob(job());
@@ -32,6 +33,7 @@ describe("the lab", () => {
     expect(outs[0]!.dealt.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   });
 
+  // Promise: a card taken out of play for a reading is not played in it (2026-12-06).
   it("a card that cannot be played is never played, and one without its spent text gives nothing when spent", async () => {
     const card = answers.spend;
     const build = add(start, card, 3);

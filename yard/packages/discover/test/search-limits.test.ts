@@ -33,6 +33,7 @@ describe("the worth of a card's next copies", () => {
     expect(nextCopy(plain, 5)).toBe(2);
   });
 
+  // Bug 2026-12-07: a card that pays at three copies was missed 13 times of 13.
   it("builds by it: the card that pays at three copies goes in three times", () => {
     const b = byNextCopy(start, { trio: trio, plain: plain }, 6, 3);
     expect(copies(b, "trio")).toBe(3);
@@ -76,6 +77,7 @@ describe("a search that does not stop at the ceiling", () => {
     expect(rankBuilds(xs, true).map((s) => s.build.deck[0]![0])).toEqual(["faster", "fast", "slow", "below"]);
   });
 
+  // Promise: where the search cannot tell two decks apart it says so (2026-12-07, DESIGN 4.2 item 6).
   it("a build that ends its fights near full health makes the search blind, and it ranks by damage a turn", async () => {
     const pool = new Pool(0);
     try {

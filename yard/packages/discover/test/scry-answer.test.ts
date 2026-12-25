@@ -35,6 +35,7 @@ class OffMenuScry implements Bot {
 }
 
 describe("a pilot's scry answer", () => {
+  // Bug 2026-12-07: the lab stopped a fight at an answer to a scry the page does not list.
   it("is played when the observation does not list it", () => {
     const bot = new OffMenuScry();
     const build = startOf(noir, "regular").build;

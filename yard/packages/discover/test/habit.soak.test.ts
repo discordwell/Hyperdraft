@@ -43,6 +43,7 @@ describe("a habit of one pilot", () => {
     expect(f!.confirm!.lo).toBeGreaterThan(0);
   });
 
+  // Promise: a claim that is one player's habit is not told as the game's (2026-12-07, DESIGN 4.2 item 3).
   it("is dropped when the second pilot reads it", () => {
     const f = spendOf(report, habitCard)!;
     expect(f.second).not.toBeNull();

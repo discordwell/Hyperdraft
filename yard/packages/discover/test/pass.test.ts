@@ -48,6 +48,7 @@ describe("a pass of two seeds", () => {
     report(2, [finding("spend", ["a"], true), finding("upgrade", ["b"], false), finding("pair", ["d", "c"], true), finding("card-low", ["e"], true)], [["a", 8.5, 9.1], ["b", 6, null], ["c", null, 7], ["e", 5, 0], ["d", 3, 1]], [["off:study", -5], ["off:fence", -20], ["off:rest", -18]]),
   ]);
 
+  // Bug 2026-12-07: two runs of the lab shared one claim of four, and each told all of its own.
   it("counts a claim as a finding only when it holds at every seed", () => {
     const status = Object.fromEntries(two.claims.map((c) => [`${c.kind} ${[...c.subject].sort().join("+")}`, c.status]));
     expect(status).toEqual({ "spend a": "finding", "pair c+d": "finding", "upgrade b": "did not repeat", "card-low e": "did not repeat" });

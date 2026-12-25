@@ -63,6 +63,7 @@ describe("the fence over finished chunks' times", () => {
 });
 
 describe("a chunk that will not end", () => {
+  // Bug 2026-12-13: a measure sat five hours in one chunk: it is stopped, and says which.
   it("is named stuck and stopped, the measure fails with it and keeps the job that plays it alone", async () => {
     const file = join(dir, "growth.progress.json");
     const pool = new Pool(2, null, "stuck-test", { file, tool: "discover:growth", game: "stuck", least: NO_LEAST });
