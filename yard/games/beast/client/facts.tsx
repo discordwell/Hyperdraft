@@ -41,7 +41,7 @@ import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
 import { freeNow, hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
-import { engine } from "./engine.tsx";
+import { counted, engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
 import type { Finished } from "./history.tsx";
 import { NO_HISTORY, historyOf, keepPlan } from "./history.tsx";
@@ -417,9 +417,13 @@ function endWorth(g: Game, s: GameState, cage: CageView | null, payload: "press"
 
 /**
  * The best end of a state's turn: its payload and worth. Of the page it reads the cage and the ends offered: the whole page,
- * made for every card tried, was half of the frames' time (2026-12-23).
+ * made for every card tried, was half of the frames' time (2026-12-23). Worked out once a state.
  */
-function bestEnd(s: GameState): { readonly payload: "press" | "hold"; readonly worth: number } {
+type BestEnd = { readonly payload: "press" | "hold"; readonly worth: number };
+const ENDS = new WeakMap<GameState, BestEnd>();
+function bestEnd(s: GameState): BestEnd {
+  const known = ENDS.get(s);
+  if (known !== undefined) return known;
   const g = played(s);
   const cage = cageIn(s as S);
   let best: { payload: "press" | "hold"; worth: number } = { payload: "press", worth: -Infinity };
@@ -428,18 +432,19 @@ function bestEnd(s: GameState): { readonly payload: "press" | "hold"; readonly w
     const w = offered.has(`endTurn:${p}`) ? endWorth(g, s, cage, p) : null;
     if (w !== null && w > best.worth) best = { payload: p, worth: w };
   }
+  ENDS.set(s, best);
   return best;
 }
 
 /**
  * Cards played one at a time, each the one that raises the best end's worth the most, until none does or `enough`
  * says the moment is reached. A card that ends the fight is played at once; one that opens a choice from the hand is
- * passed over. Each card is tried on the pack's state; the moves are the engine's keys.
+ * passed over. Each card is tried on the pack's state, and the fight goes on from the one tried.
  */
 function playBy(s: S, enough: (s: S) => boolean = () => false): S {
   for (let i = 0; i < 40 && inFight(s) && !enough(s); i++) {
     const g = played(s);
-    let pick: string | null = null;
+    let pick: GameState | null = null;
     let best = bestEnd(s).worth;
     // One of each card at each thing: two of a kind in the hand do the same.
     const tried = new Set<string>();
@@ -452,7 +457,7 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
       if (!r.ok) continue;
       if (r.state.screen.screen === "over") continue;
       if (r.state.screen.screen !== "encounter") {
-        pick = l.key;
+        pick = r.state;
         break;
       }
       if (r.state.screen.enc.pending !== null) continue;
@@ -460,11 +465,11 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
       const w = bestEnd(r.state).worth - 40 * Math.max(0, s.run.hp - r.state.run.hp);
       if (w > best) {
         best = w;
-        pick = l.key;
+        pick = r.state;
       }
     }
     if (pick === null) break;
-    s = press(s, asKey(pick));
+    s = pick as S;
   }
   return s;
 }
@@ -897,7 +902,7 @@ export function script(variant: string | null = null): { readonly frames: readon
    * (views.tsx `scenesNow`).
    */
   const seamFrames = (id: string, s: S) => {
-    const seam = seamPictures(seamAt(engine.observe(s))).length;
+    const seam = seamPictures(seamAt(counted(s))).length;
     if (seam === 0) throw new Missed(`${id}: the step that ends act ${s.run.act - 1} tells no seam`);
     const sc = scenesOf(s);
     if (sc !== null) seen.add(`scene:${sc.id}`);
@@ -906,7 +911,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     for (let k = 0; k < seam + (sc?.pictures ?? 0); k++) push(k === 0 ? id : `${id}-${k + 1}`, s, [SEAM_TAG, `${SCENE_PAST_TAG}:${k}`, ...shown(k)]);
   };
   /** A page of the plan that no seam plays over: the act's first row behind him (seam.ts `seamAt`). */
-  const planPage = (s: S): boolean => packObs(s).screen.view === "board" && keysOf(s, "offDuty").length === 0 && seamAt(engine.observe(s)) === null;
+  const planPage = (s: S): boolean => packObs(s).screen.view === "board" && keysOf(s, "offDuty").length === 0 && seamAt(counted(s)) === null;
   /**
    * The act a state is in, walked by `turnBy` along the best way `worth` reads (`routeBy`, read again at every stop, as
    * his health changes), sleeping at a Rest room while he is hurt, the rooms `sizedPast` names won as `won` wins them;
@@ -952,7 +957,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     for (let i = 0; i < 6 && s.screen.screen === "reward" && !offers(s, "bossRelic"); i++) s = press(s, choiceOf(packObs(s), []));
     if (!offers(s, "bossRelic")) throw new Missed(`Act 1's boss won offers no trophies (${s.screen.screen})`);
     push(FRAME.bossTrophies, pastScenes(s));
-    plans[1] = keepPlan(engine.observe(s));
+    plans[1] = keepPlan(counted(s));
     const take = keysOf(s, "takeRelic")[0];
     if (take === undefined) throw new Missed("no trophy of Act 1's boss can be taken");
     // The rest of the room's rewards after the trophy, the last of them the step that ends the act.
@@ -990,7 +995,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     const t = walkAct(
       atAct(base, 2),
       (s) => {
-        const o = engine.observe(s);
+        const o = counted(s);
         plans[2] = keepPlan(o);
         if (caseOf(s) === director) once(`encounter-${director}`, () => push(`encounter-${director}`, s));
         if (planPage(s)) once(FRAME.runAct2, () => push(FRAME.runAct2, pastScenes(s)));
@@ -1044,7 +1049,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     // The won run's ending (unit rooms, views.tsx `Ending`): Day One's pictures, then the video's end card, each a page
     // gone on to as a scene's pictures are (the slice's `scene`).
     push(FRAME.dayOne, s, [`${SCENE_PAST_TAG}:0`]);
-    push(FRAME.endCard, s, [`${SCENE_PAST_TAG}:${endCardAt(engine.observe(s))}`]);
+    push(FRAME.endCard, s, [`${SCENE_PAST_TAG}:${endCardAt(counted(s))}`]);
   });
 
   // A card's raised face (shape.tsx RAISED_TAG; screens.json "Card reward": "the raised face shows wherever a card is
@@ -1115,7 +1120,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment("the discard pile opened", () => {
     const f = out.find((x) => x.id === "example-2");
     if (f === undefined || f.save === null) throw new Missed("no second turn of the worked example");
-    const e = fightOf(engine.observe(f.save as S));
+    const e = fightOf(counted(f.save as S));
     if (e === null || e.discard.length === 0) throw new Missed("the worked example's second turn has an empty discard pile");
     push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
@@ -1400,7 +1405,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   // A room with the fallen on its floor (LN203 to LN208): the first fight frame at rest whose room holds some, so a frame
   // shows them and their tooltips. The data is the client's (games/beast/art/fallen.ts), read through the observation.
   moment("the fallen", () => {
-    const at = out.find((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|aim|staging)/.test(t)) && (engine.observe(f.save as S).fallen?.length ?? 0) > 0);
+    const at = out.find((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|aim|staging)/.test(t)) && (counted(f.save as S).fallen?.length ?? 0) > 0);
     if (at === undefined) throw new Missed("no fight frame's room holds fallen staff");
     (at.tags as string[]).push(FALLEN_TAG);
   });

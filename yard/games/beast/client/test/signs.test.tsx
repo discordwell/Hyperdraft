@@ -45,7 +45,7 @@ import { unstanced } from "../skin/foe-acts.ts";
 import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, movesLine, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho, whoOf } from "../who.ts";
-import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
 /** A store at a fight, with a card of the hand held (its place in it as it was given) or none. */
@@ -54,7 +54,9 @@ function held(f: FoeFight, card: number | null) {
   if (card !== null) local(store, { t: "aim", card: f.hand[card] });
   return store;
 }
-const page = (f: FoeFight, form: Form = "desk", card: number | null = null): string => pageOf(held(f, card), form, BOX[form]);
+const whole = (f: FoeFight, form: Form = "desk", card: number | null = null): string => pageOf(held(f, card), form, BOX[form]);
+/** The same; with no card held, without the marks on those of the hand that say what each would do. */
+const page = (f: FoeFight, form: Form = "desk", card: number | null = null): string => (card === null ? pageOf(storeAt(f.s, plainly), form, BOX[form]) : whole(f, form, card));
 /** The values an attribute has on a page; those of it that are drawn as what the card held would make. */
 const values = (markup: string, attr: string, then?: boolean): readonly string[] => tagged(markup, attr).filter((t) => then === undefined || t.then === then).map((t) => t.v);
 /** The sign over a thing: each chip's glyph and its number. */
@@ -76,7 +78,7 @@ describe("the sign over a thing", () => {
     let checked = 0;
     for (const [i, c] of Object.values(game.content.cases).entries()) {
       const difficulty = i % 2 === 0 ? "regular" : "hard";
-      let s: GameState = encounterState(game, { caseId: c.id, difficulty, soured: false, deck: deckOf("duck", "duck", "duck", "duck", "duck"), relics: [], flags: [], hp: 900, act: c.act }, 1), soon = new Map<number, number | null>();
+      let s: GameState = encounterState(game, { caseId: c.id, difficulty, soured: false, deck: deckOf("duck"), relics: [], flags: [], hp: 900, act: c.act }, 1), soon = new Map<number, number | null>();
       // One that somebody else's explosion got into the cage (SCP-7598) strikes from in there or not at all. SCP-650 walks in as a turn
       // without a sound ends, and SCP-2303 for the cards he keeps: out of the burst again they strike harder than a turn before.
       const signs = () => {
@@ -251,7 +253,7 @@ describe("what a thing's own rule does, before he lets go of the card", () => {
   it.each(FORMS)("SCP-173: how many cards it still lets pass, then its fist, and on every card what it brings down on him, on a %s", (form) => {
     const HAND = ["put_up_bars", "put_up_bars", "duck", "surprise", "hello", "put_up_bars"] as const;
     const f = foeFight(["scp_173", "tapper"], HAND), hit = lineOf(f, 0).foe!.snaps!, once = playIn(f, 0), brink = playIn(once, 1), him = f.things[0], ducked = read(playIn(f, 2).s, game).enc.player.block;
-    const brings = (g: FoeFight) => values(page(g, form), "data-brings").map(Number);
+    const brings = (g: FoeFight) => values(whole(g, form), "data-brings").map(Number);
     expect([f, once, brink].map((g) => over(page(g, form), him))).toEqual([["lets 2"], ["lets 1"], [`hit ${hit}`]]);
     expect([f, once, brink].map(brings)).toEqual([[], [], [hit - ducked, hit, hit]]);
     // Its fist goes where a card is held that can be aimed at it, and stays where one is held that can't.
@@ -551,7 +553,7 @@ it.each([...FORMS.flatMap((form) => Object.entries(RULES).map(([rule, rows]) => 
   for (const [f, holds, marks] of rows()) {
     const [card, over] = holds === null ? [null, null] : typeof holds === "number" ? [holds, null] : holds;
     if (over !== null) drags.set({ uid: Number(f.hand[card!]), from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over: DROP.thing(f.things[over]!), aims: true });
-    const markup = page(f, form, over === null ? card : null);
+    const markup = whole(f, form, over === null ? card : null);
     drags.set(null);
     expect({ holds, ...Object.fromEntries(Object.keys(marks).map((m) => [m, shows(markup, m)])) }).toEqual({ holds, ...Object.fromEntries(Object.entries(marks).map(([m, x]) => [m, x.map(String).sort()])) });
   }

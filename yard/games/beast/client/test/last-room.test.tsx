@@ -36,7 +36,7 @@ import type { CagedScene } from "../skin/theatre.tsx";
 import { toldAfter } from "../slice.tsx";
 import { cagedOf, DESK as TERMINAL_DESK, encounterOf, fightLayout, pageObs, sceneWith, type Stand, standing, wonByThisStep } from "../table.tsx";
 import { cageBursts, caught, caughtPart, press } from "./rooms.ts";
-import { boxAt, FORMS, inPage, pageOf, plain, storeAt, tagged } from "./page.tsx";
+import { boxAt, FORMS, inPage, pageOf, plain, plainly, storeAt, tagged } from "./page.tsx";
 import { stand } from "./stand.tsx";
 
 const DESK = boxAt("desk", { w: 1728, h: 934 }), PHONE = boxAt("phone");
@@ -46,7 +46,7 @@ const turnBegins = { t: "event", event: { e: "turnStarted" } } as const;
 
 /** A step told at Normal speed by the page's own replay, a look at the page each `every` ms. */
 function replayed(from: BeastState, every: number) {
-  const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+  const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: plainly, clock, storage: null, replayer: createReplayer });
   store.loadFixture(structuredClone(from));
   const model = (): Model => store.getSnapshot().model as unknown as Model;
   return { clock, store, model, send: () => void store.send({ kind: "act", key: "endTurn:press" as never }), every };

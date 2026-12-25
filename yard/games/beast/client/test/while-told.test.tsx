@@ -16,7 +16,7 @@ import client from "../index.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { sceneWith } from "../table.tsx";
-import { boxAt, pageOf } from "./page.tsx";
+import { boxAt, pageOf, plainly } from "./page.tsx";
 
 const COUNTS = /^(hero\.hp|bars|fright:.*)$/;
 const beside = (o: BeastObs): number => (o.turn?.cage.pull ?? 0) + (o.turn?.cage.braced ?? 0);
@@ -36,7 +36,7 @@ it("nobody is there before he comes or again once he is gone, and every number g
   for (const [i, id] of rooms.entries()) {
     const form = i % 2 === 0 ? "phone" : "desk", box = boxAt(form), clock = new ManualClock();
     const deck = ["surprise", "hello", "put_up_bars", "put_up_bars", ...Array.from({ length: 6 }, (_, k) => KIND_KEYS[(i * 8 + k) % KIND_KEYS.length]!)].map((k) => ({ card: kindId(k as (typeof KIND_KEYS)[number]), upgraded: true, tier: 1 as const }));
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: seen }), obs = (): BeastObs => store.obs() as BeastObs;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: plainly, clock, storage: null, replayer: seen }), obs = (): BeastObs => store.obs() as BeastObs;
     store.setSettings({ speed: "normal" });
     store.loadFixture((id === null ? foeFight(["guard", "moth"], ["duck", "duck"], { bars: 20, before: (_, c) => void (c.heHides = true) }).s : encounterState(pack, { caseId: id, difficulty: i % 4 > 1 ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, i + 1)) as Shape["state"]);
     store.settleNow();

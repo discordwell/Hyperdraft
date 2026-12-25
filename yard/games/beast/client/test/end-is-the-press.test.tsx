@@ -26,17 +26,20 @@ import type { CageTurn, EndOffer, Model } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, local, pageOf, storeAt, tagged, words } from "./page.tsx";
+import { FORMS, boxAt, local, pageOf, plainly, storeAt, tagged, words } from "./page.tsx";
 import { stand } from "./stand.tsx";
 
-const DUCKS = Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 as const }));
 const plans = new Map<number, GameState["run"]["map"]>();
-const room = (id: CaseId, difficulty: "regular" | "hard" = "hard", n = 1): GameState => {
-  const s = encounterState(pack, { caseId: id, difficulty, soured: false, deck: DUCKS, relics: [], flags: [], hp: 70 } as never, n), { act } = s.run;
-  // One plan for each act: a fight that is won draws up its own where the run has none, and most of the time went on that.
+/** One plan for each act: a fight that is won draws up its own where the run has none, and most of the time went on that. */
+const planned = (s: GameState): GameState => {
+  const { act } = s.run;
   s.run.map = plans.get(act) ?? plans.set(act, makeMap(pack, s.run, act)).get(act)!;
   return s;
 };
+const DUCKS: readonly KindKey[] = Array.from({ length: 6 }, () => "duck" as const);
+/** A room as dealt, with these cards. */
+const room = (id: CaseId, difficulty: "regular" | "hard" = "hard", deck = DUCKS, n = 1): GameState =>
+  planned(encounterState(pack, { caseId: id, difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 as const })), relics: [], flags: [], hp: 70 }, n));
 type Setup = { readonly block?: number; readonly bars?: number; readonly hp?: number; /** The first so many of those who can be put in the cage. */ readonly caged?: number; readonly nerve?: number };
 const given = (s: GameState, x: Setup): GameState => edit(s, (es, cage) => {
   es.run.hp = x.hp ?? 900;
@@ -79,7 +82,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     const wrong: string[] = [], met = new Set<string>();
     let n = 0;
     for (const [i, c] of Object.values(pack.content.cases).entries()) for (const difficulty of ["regular", "hard"] as const) {
-      let s = room(c.id, difficulty);
+      let s = room(c.id, difficulty, DUCKS.slice(0, 2));
       for (let t = 1; t <= 2 && inFight(s); t++) {
         const all = read(s, pack).enc.enemies.length, ways: readonly Setup[] = [{}, { caged: 1, bars: 2, block: 300 }, { caged: Math.ceil(all / 2), bars: 200 }, { block: 3 }, { caged: 1, bars: 4 }, { caged: all, bars: 3, block: 2 }];
         // One of the six at a time, another in the next room, on Hard and a turn later.
@@ -115,7 +118,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     for (const id of ["beast_moths", "beast_a2_boss", "beast_a3_gate", "beast_guards"] as CaseId[]) {
       const second = end(given(room(id), { block: 300 }));
       for (const x of [{}, { block: 3 }, { block: 300 }, { caged: 1, bars: 2 }, { caged: 9, bars: 300 }]) {
-        const s = given(second, x), page = pageOf(storeAt(s), form);
+        const s = given(second, x), page = pageOf(storeAt(s, plainly), form);
         for (const o of turn(s).ends) {
           const says = under(page, o.payload);
           expect([id, x, o.payload, /−(\d+)HEALTH$/.exec(says)?.[1] ?? "0", says.split("HEALTH").length <= 2]).toEqual([id, x, o.payload, `${o.costs}`, true]);
@@ -220,7 +223,7 @@ describe("with a card in the air", () => {
     // Null: somebody alone, whom the door shuts in, so the room is cleared and the forfeit comes with the next fight.
     for (const x of [{ caged: 1, bars: 60, block: 99 }, { caged: 1, bars: 1, block: 99 }, null, { block: 99 }])
       for (const k of ["bet_i_can", "winner_takes", "last_to_leave", "bet_cant"] as const satisfies readonly KindKey[]) {
-        const alone = x === null ? foeFight([{ key: "moth", in: true }], [k], { bars: 60 }) : null, s0 = alone?.s ?? encounterState(pack, { caseId: "beast_moths" as CaseId, difficulty: "regular", soured: false, deck: [...DUCKS, { card: kindId(k), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 } as never, 1);
+        const alone = x === null ? foeFight([{ key: "moth", in: true }], [k], { bars: 60 }) : null, s0 = alone?.s ?? room("beast_moths" as CaseId, "regular", [...DUCKS, k]);
         const uid = Number(alone?.hand[0] ?? Object.entries(s0.run.deck).find(([, c]) => c.card === kindId(k))![0]), s = x === null ? s0 : edit(given(s0, x), (es) => void toHand(es, uid as never), pack);
         const l = observe(pack, s).legal.find((y) => y.action.t === "play" && Number(y.action.card) === uid), r = l === undefined ? null : step(pack, s, l.action, { events: false });
         if (l === undefined || r?.ok !== true) continue;
@@ -302,7 +305,7 @@ describe("in a room one hand long", () => {
   /** Every such room, as dealt and after each card of a hand played through, a different play first in each. */
   const states = (): readonly (readonly [string, GameState])[] => ONE_HAND.flat().flatMap((id, i) => [1 + (i % 2)].flatMap((n) => {
     const out: (readonly [string, GameState])[] = [];
-    let s = encounterState(pack, { caseId: id, difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, n);
+    let s = room(id, "regular", DECK, n);
     // Not the run's first fight, which opens the lockers after it.
     s.run.closed.push(pieceCaseId({ key: "lockers" }));
     for (let i = 0; s.screen.screen === "encounter"; i++) {

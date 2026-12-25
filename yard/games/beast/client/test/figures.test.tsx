@@ -21,6 +21,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { RISEN } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { firstOf } from "../../content/units.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import { roomOf as foesOf } from "../../mechanics/cage/data.ts";
 import { FOES as THINGS, keyOf } from "../../mechanics/cage/foes/index.ts";
 import { foeFight, type ThingPut } from "../../test/helpers/foe-fight.ts";
@@ -420,7 +421,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   const enemiesOf = (m: Model): ReadonlyMap<number, string> => new Map([...encounterOf(m.obs)!.enemies.map((e) => [e.uid as unknown as number, e.enemy as string] as const), ...comingOf(m).map((c) => [c.uid, c.enemy] as const)]);
   /** As many as any room holds, each of another role. */
   const LIE = (["dclass", "scientist", "soldier"] as const satisfies readonly FallenRole[]).map((role, n): Fallen => ({ id: fallenFigure(n + 1), role, who: `D-${4100 + n}`, liked: 3, subscribed: false }));
-  const DECK = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const DECK = Array.from({ length: 5 }, () => ({ card: kindId("duck"), upgraded: false }));
   /** Every room's fight, on Hard too where another row stands there, each at one of the two desks and one of the two phones. */
   const FIGHTS = Object.keys(game.content.cases).flatMap((id, i) => (["regular", "hard"] as const).map((difficulty) => {
     const m = () => { const now = modelOf(encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: DECK, relics: [], flags: [], hp: game.content.economy.maxHp }, 5)), obs = { ...now.obs!, fallen: LIE }; return { ...now, obs, shown: obs } as Model; };

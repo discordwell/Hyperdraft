@@ -2,7 +2,7 @@
 // for every card of the pack at both faces, its signs for every thing of the pack, on a desk and on a phone.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState, LegalAction } from "../../../../packages/core/src/index.ts";
 import { observe, step } from "../../../../packages/core/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -40,12 +40,12 @@ function played(s: GameState, p: PlayPreview): Told {
 }
 
 type Play = { readonly key: string; readonly card: number; readonly on: number | null; readonly pv: PlayPreview; readonly after: GameState };
-/** Every play of the hand that leaves him in the fight with nothing to choose, on the things asked for. */
-function plays(f: FoeFight, t: CageTurn, on: (uid: number, card: number) => boolean): readonly Play[] {
-  return observe(pack, f.s).legal.flatMap((l): readonly Play[] => {
+/** Those of the plays that leave him in the fight with nothing to choose. */
+function plays(f: FoeFight, t: CageTurn, legal: readonly LegalAction[]): readonly Play[] {
+  return legal.flatMap((l): readonly Play[] => {
     if (l.action.t !== "play") return [];
-    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = target === null || on(target, card) ? step(pack, f.s, l.action, { events: false }) : null;
-    if (r?.ok !== true || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null || r.state.screen.enc.pending !== null) return [];
+    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = step(pack, f.s, l.action, { events: false });
+    if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null || r.state.screen.enc.pending !== null) return [];
     const pv = t.previews[l.key as string];
     if (pv === undefined) throw new Error(`${l.key} has no preview`);
     return [{ key: l.key as string, card, on: target ?? null, pv, after: r.state }];
@@ -65,7 +65,8 @@ describe("a card in the air", () => {
     let n = 0;
     const hold = (f: FoeFight, name: string): void => {
       // Each card on one of the things, the next card on the next.
-      for (const p of plays(f, turnOf(pack, f.s)!, (uid, card) => f.things.indexOf(uid) === card % f.things.length)) {
+      const o = observe(pack, f.s), legal = o.legal.filter((l) => l.action.t === "play" && (l.action.target === null || f.things.indexOf(Number(l.action.target)) === Number(l.action.card) % f.things.length));
+      for (const p of plays(f, turnFrom(pack, f.s, { ...o, legal })!, legal)) {
         n++;
         wrong.push(...lies(name, p));
       }
@@ -95,8 +96,10 @@ describe("a card in the air", () => {
   });
 });
 
+/** Whether an action is no card's, or a card's that can go to this thing. */
+const reaches = ({ action }: { readonly action: unknown }, uid: number): boolean => { const a = action as { readonly t: string; readonly target: number | null }; return a.t !== "play" || a.target === null || Number(a.target) === uid; };
 /** The game with one thing alone that a card can go to, so a card taken up shows what it does there, as with the mouse on it. */
-const pointedAt = (uid: number) => ({ ...client, engine: { ...client.engine, legal: (o: Parameters<typeof client.engine.legal>[0]) => client.engine.legal(o).filter((l) => l.action.t !== "play" || l.action.target === null || Number(l.action.target) === uid) } }) as typeof client;
+const pointedAt = (uid: number) => ({ ...client, engine: { ...client.engine, legal: (o: Parameters<typeof client.engine.legal>[0]) => client.engine.legal(o).filter((l) => reaches(l, uid)) } }) as typeof client;
 type Mark = { readonly name: string; readonly is: string; readonly faint: boolean };
 /** What is written on a page's tags and is no part of its layout, its words or its controls. */
 const marks = (page: string): readonly Mark[] =>
@@ -120,7 +123,9 @@ describe("the page with a card in the air", () => {
     const wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
     for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of i % 4 === 0 ? FORMS : ["desk"] as const) {
       const hand = form === "desk" ? (["surprise", (["duck", "put_up_bars", "duck", "hello"] as const)[i % 4]!] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
-      const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], [...hand, "duck", "duck", "duck"], { bars: 6 }), first = Number(f.things[0]);
+      // Cards beside them: SCP-3125 takes one for each that is played, and Red Right Hand's net holds what is past four.
+      const more = Array.from({ length: d.id === "beast_a2_security" ? 3 : 2 }, () => "duck" as const);
+      const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], [...hand, ...more], { bars: 6 }), first = Number(f.things[0]);
       const store = storeAt(f.s, pointedAt(first)), unpointed = form === "phone" ? storeAt(f.s) : null, t = (store.obs() as unknown as { readonly turn: CageTurn }).turn;
       const drawn = (from: typeof store, card: number): string => {
         local(from, { t: "aim", card });
@@ -128,7 +133,7 @@ describe("the page with a card in the air", () => {
         local(from, { t: "drop" });
         return page;
       };
-      for (const p of plays(f, t, (uid) => uid === first)) if (p.card < Number(f.hand.at(-3))) {
+      for (const p of plays(f, t, observe(pack, f.s).legal.filter((l) => reaches(l, first)))) if (p.card < Number(f.hand[hand.length])) {
         const lie = (what: string, held: unknown, then: unknown): void => void (json(held) !== json(then) && wrong.push(`${d.id} on a ${form}, ${hand[f.hand.findIndex((u) => Number(u) === p.card)]!.join("+")}: ${what} ${json(held)}, then ${json(then)}`));
         const after = storeAt(p.after, plainly), held = drawn(store, p.card), then = pageOf(after, form), H = marks(held), A = marks(then), now = (after.obs() as unknown as { readonly turn: CageTurn }).turn, was = new Map(t.cage.things.map((x) => [x.uid, x]));
         // Who runs in: the way they go, and on a desk the mark on each of their plates.

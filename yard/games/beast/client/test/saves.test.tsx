@@ -428,7 +428,7 @@ describe("a lost run's ending", () => {
   function fell(state: GameState, speed: "instant" | "normal" = "instant"): Store<Shape> {
     const s = structuredClone(state);
     s.run.hp = 1;
-    const store = storeAt(s);
+    const store = storeAt(s, plainly);
     store.setSettings({ speed, motion: "full" });
     for (let i = 0; i < 20 && store.obs()!.screen.view === "encounter"; i++) {
       expect(store.send({ kind: "act", key: (store.obs()!.legal.find((l) => l.key === "endTurn:press") ?? store.obs()!.legal[0]!).key as never })).toBeNull();
@@ -456,7 +456,7 @@ describe("a lost run's ending", () => {
       const run = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, { ...NEW_PROFILE, runsPlayed: 1, coldOpensSeen: coldOpens.filter((c) => c !== room) }), { quiet, ...halted } = stageScene(modelOf(fell(run)), box, "ending")!;
       expect([run.screen, quiet]).toMatchObject([{ screen: "encounter", enc: { caseId: room } }, { alive: [HERO] }]);
       // He is alone there, and sits on that floor till the next run has him up.
-      const opens = stageScene(modelOf(storeAt(run)), box)!;
+      const opens = stageScene(modelOf(storeAt(run, plainly)), box)!;
       expect(JSON.parse(JSON.stringify(halted))).toEqual(JSON.parse(JSON.stringify({ ...opens, figures: opens.figures.filter((f) => f.id === HERO), won: "sits" })));
       return halted.backdrop;
     });
