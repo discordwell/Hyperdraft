@@ -5,11 +5,16 @@
 import { describe, expect, it } from "vitest";
 import type { FlagId } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 describe("the receipt names the exhibit a fight gave", () => {
+  it("keeps what the fight wrote as it closed", () => {
+    const s = firstTurnSession(noir, "big_sals_back_office", { oneBlow: true, cards: Array.from({ length: 12 }, () => "jab") });
+    s.act(s.obs().legal.find((l) => l.action.t === "play" && l.action.target !== null)!.key);
+    expect(s.receipt?.flags).toEqual(["sal_page"]);
+  });
 
   it("draws each exhibit by its name, its meaning a tooltip, and leaves a flag with no name off", async () => {
     await assets();
