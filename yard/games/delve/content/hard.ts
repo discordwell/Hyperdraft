@@ -1,9 +1,9 @@
-// What each foe gains on Hard, and nothing else: a foe's own file writes it as Regular meets it, or writes both numbers
-// side by side (`Num`), and this file grows what Hard meets
+// What each foe gains on Hard, and how much harder those of Acts 2 and 3 hit on Regular (`HITS_ON_REGULAR`), and nothing
+// else: a foe's own file writes one number for both, or both side by side (`Num`), and this file grows them
 // (2026-12-22; the owner: "Hard difficulty should be: you're able to win at about 25% of the time with Optimize strategy
 // with full notes"; "A good player, a player who plays with optimal strategy, should be able to beat hard"). The
 // reference player won 69.5% of Hard runs [65.7, 73.1] on the foes as they were, and most fights of Acts 2 and 3 cost it
-// no health. Regular keeps its foes: they were the same on both, and a player who plays every card as the hand lays it
+// no health. Regular kept its foes: they were the same on both, and a player who plays every card as the hand lays it
 // wins 38% of Regular runs, so a growth both shared would have made Regular the hard one.
 //
 // The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22). They grow in health, since six fights
@@ -79,7 +79,9 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // What its Shock hits for on each block is its rule's (mechanics/course/foes/eel.ts `SHOCK`).
   eel: { health: 1.4 },
   shell: { health: 1.4 },
-  crawler: { health: 1.7, hits: 1.05 },
+  // 2026-12-25, as asked (kinder to a first run): 1.7 until then. The same packs lost 45 to three of them (`a2.open.crawlers`) on a first run
+  // and 37 at 1.4, and in the strongest's hands 18 and 16.
+  crawler: { health: 1.4, hits: 1.05 },
   watch: { health: 1.9, hits: 1.1 },
   hod: { health: 2, hits: 1.25 },
   climber: { health: 2, hits: 1.2 },
@@ -117,8 +119,54 @@ function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
   });
 }
 
+/**
+ * How hard the foes of Acts 2 and 3 hit on Regular, times what their files write: every blow of a move, never above the
+ * same blow on Hard. Their health stays, and so does Act 1.
+ * 2026-12-25, as asked (of a hundred first runs on Regular about thirty are to be won): 1 until then, and the test player who plays as
+ * somebody on a first run won 24 of 40. With the rules' own blows (`rulesBlow`) left as they were it won 21 of the same 40 at 1.3 and 19
+ * at 1.5. So they grow too, but for the Gas Toad's blast, which strikes the toad as well, and what a light adds to the Lamp-eater's blow.
+ */
+export const HITS_ON_REGULAR = 1.4;
+
+/** A blow that is a foe's own rule and stands in its words by this number, Regular and Hard. */
+export const rulesBlow = (regular: number, hard: number): readonly [regular: number, hard: number] => [Math.min(Math.round(regular * HITS_ON_REGULAR), hard), hard];
+
+/** What a sentence adds for Hard, where Hard's number is another than Regular's. */
+export const onHardToo = ([regular, hard]: readonly [regular: number, hard: number], says: string): string => (regular === hard ? "" : says);
+
+/** The moves whose blows are such a number, and have grown already. */
+const RULES_OWN: Partial<Record<FoeKey, readonly string[]>> = {
+  eel: ["Shock"],
+  toad: ["Breathe Out"],
+  maren: ["Break"],
+  geode: ["Throw", "Snap"],
+  household: ["Pick"],
+  thief: ["Snatch"],
+  kinghouse: ["Step", "Kick"],
+  kinggold: ["First Blow", "The Great Blow", "Two Blows"],
+};
+
+const blowsIn = (ops: readonly Op[]): number[] => ops.flatMap((op) => (op.op === "if" ? [...blowsIn(op.then), ...blowsIn(op.else)] : op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []));
+
+/** A move of Regular's with each blow as hard as `HITS_ON_REGULAR` makes it; `most` are Hard's, in the same order. */
+function harder(ops: readonly Op[], most: number[]): Op[] {
+  return ops.map((op): Op => {
+    if (op.op === "if") return { ...op, then: harder(op.then, most), else: harder(op.else, most) };
+    if (op.op !== "attack" || typeof op.amount !== "number") return op;
+    return { ...op, amount: Math.min(Math.round(op.amount * HITS_ON_REGULAR), most.shift() ?? Infinity) };
+  });
+}
+
+function onRegular(key: FoeKey, def: EnemyDef): EnemyDef {
+  if (def.acts.includes(1)) return def;
+  const actions = def.pattern.actions.map((a): ActionDef => (RULES_OWN[key]?.includes(a.name) === true ? a : { ...a, effect: harder(a.effect, blowsIn(a.hardEffect ?? a.effect)) })) as [ActionDef, ...ActionDef[]];
+  return { ...def, pattern: { ...def.pattern, actions } };
+}
+
 /** A foe with what it gains on Hard written beside what it is. */
-export function onHard(key: FoeKey, def: EnemyDef): EnemyDef {
+export const onHard = (key: FoeKey, def: EnemyDef): EnemyDef => onRegular(key, grownOnHard(key, def));
+
+function grownOnHard(key: FoeKey, def: EnemyDef): EnemyDef {
   const g = GROWS[key];
   if (g === undefined) return def;
   const names = new Set(def.pattern.actions.map((a) => a.name));

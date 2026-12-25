@@ -38,7 +38,7 @@ describe("the rule of", () => {
 
   // 2026-12-24. Regression: a horn blown every other turn gave the deck a wall every other turn.
   it("You Broke It, You Keep It: a foe that another called joins no deck", () => {
-    const f = under("you-broke-it")([["sledge", 5]], { place: "salt", foes: [{ is: "foreman", only: ["Bellow"], hp: 900 }] }), size = deckSize(f);
+    const f = under("you-broke-it")([["sledge", 5]], { place: "salt", hp: 900, foes: [{ is: "foreman", only: ["Bellow"], hp: 900 }] }), size = deckSize(f);
     f.work();
     expect(f.line).toContain("watch");
     f.foe("watch").hp = 1;

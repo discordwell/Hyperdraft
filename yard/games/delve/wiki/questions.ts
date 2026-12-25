@@ -21,7 +21,7 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { KING, MINERS_PICK } from "../content/act3/foes.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { ENEMIES, foeId } from "../content/foes.ts";
-import { ELITE_BOSS_HP } from "../content/hard.ts";
+import { ELITE_BOSS_HP, onHardToo } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { shareWords } from "../content/statuses.ts";
 import { SHOCK } from "../mechanics/course/foes/eel.ts";
@@ -1295,7 +1295,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "eel-walls",
       q: "Do my walls make the Lake Eel's Shock worse?",
-      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch, more on Hard, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
+      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch${onHardToo(SHOCK, ", more on Hard")}, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
       also: ["Why does the shock hurt more when I have walls?", "Does a Cairn that stands there count for the shock?", "What counts for the eel's shock?"],
     },
   ],
@@ -1351,7 +1351,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${onHardToo(MINERS_PICK.tier, `${MINERS_PICK.tier[1]} on Hard, `)}but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],

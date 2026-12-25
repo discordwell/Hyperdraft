@@ -37,7 +37,7 @@ import type { CourseFoeData } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import type { Num } from "../hard.ts";
-import { hardBase, onEither } from "../hard.ts";
+import { hardBase, onEither, rulesBlow } from "../hard.ts";
 import { holds } from "../kit.ts";
 import { RISE } from "../statuses.ts";
 import type { TurnOne } from "../turn-one.ts";
@@ -129,7 +129,7 @@ export const KING = {
    * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
    * answer"; "he may give time to set up, then he ramps").
    */
-  deeper: [8, 15],
+  deeper: rulesBlow(8, 15),
   held: 10,
 } as const;
 
@@ -144,7 +144,7 @@ export const KING = {
  * had reached a King on Hard, same starts, 21 health a meeting without it and 24 with it, 11 ended and 13, 26 unhurt and 21;
  * of the 17 that had met this one, 12 and 18.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 60], grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: rulesBlow(27, 60), grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
 /** What a foot of it strikes for so many turns after its first step. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
@@ -160,7 +160,7 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
  * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
  * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 16], grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: rulesBlow(6, 8), each: rulesBlow(6, 16), grows: [2, 3], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -168,10 +168,10 @@ export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
-export const THIEF = { opens: [3, 5], snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
+export const THIEF = { opens: [3, 5], snatch: rulesBlow(8, 12), most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
-export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 30] } as const satisfies Record<string, Num>;
+export const MINERS_PICK = { from: rulesBlow(12, 18), tier: rulesBlow(4, 6), most: [30, 30] } as const satisfies Record<string, Num>;
 
 // The King's Miner, the Menders, the Lamp-eater and the Stone Hound each ask one question of the row (2026-12-22, the
 // foes' design; mechanics/course/foes/), and their health and hits are sized to it, Regular and Hard side by side. A
