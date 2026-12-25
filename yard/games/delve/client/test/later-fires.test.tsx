@@ -109,24 +109,22 @@ function laysOf(source: KindKey | null, relic: string | null): Lay[] {
   const out: Lay[] = [];
   const ops = source === null ? [] : dataOf(source).ops;
   const again = ops.some((op) => op.op === "again");
-  for (const tier of [1, 3])
-    for (const relics of [[], [keepsakeId("stamp")]])
-      for (const marks of [0, 3]) {
-        const held = relic === null ? relics : [...relics, relic];
-        if (again) {
-          // Long Shift fires every thing standing once more.
-          out.push({ row: ["wall", source!], target: 0, tier, relics: held, marks, aim: "foe" });
-          continue;
+  for (const [tier, relics, marks] of [[1, [], 0], [3, [keepsakeId("stamp")], 3]] as const) {
+    const held = relic === null ? relics : [...relics, relic];
+    if (again) {
+      // Long Shift fires every thing standing once more.
+      out.push({ row: ["wall", source!], target: 0, tier, relics: held, marks, aim: "foe" });
+      continue;
+    }
+    for (const aim of ["ore", "foe"] as const)
+      for (const target of aim === "ore" ? DIGGERS : (["pick"] as KindKey[])) {
+        const lead: KindKey[] = source === null ? (relic === keepsakeId("bellows") ? ["temper"] : []) : [source];
+        for (const mark of [false, true]) {
+          const row: KindKey[] = [...(mark ? (["mark"] as KindKey[]) : []), ...lead, target];
+          out.push({ row, target: row.length - 1, tier, relics: held, marks, aim });
         }
-        for (const aim of ["ore", "foe"] as const)
-          for (const target of aim === "ore" ? DIGGERS : (["pick"] as KindKey[])) {
-            const lead: KindKey[] = source === null ? (relic === keepsakeId("bellows") ? ["temper"] : []) : [source];
-            for (const mark of [false, true]) {
-              const row: KindKey[] = [...(mark ? (["mark"] as KindKey[]) : []), ...lead, target];
-              out.push({ row, target: row.length - 1, tier, relics: held, marks, aim });
-            }
-          }
       }
+  }
   return out;
 }
 

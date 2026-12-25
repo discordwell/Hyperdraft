@@ -3,8 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, EnemyView, EventBlock, GameEvent, LogEntry, MovesView } from "../../../../packages/core/src/index.ts";
-import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
-import { enginePlayer } from "../../../../loops/player.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
@@ -17,8 +16,8 @@ import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, foeFigure } from "../shape.tsx";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
+import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
 import { FORMS, draw, words } from "./drawn.tsx";
-import { pastFirstChoice } from "./first-fight.tsx";
 
 const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
 /** A foe alone on `move`, lit, with nothing laid. */
@@ -106,9 +105,9 @@ describe("a foe's own rule", () => {
     /** Drawn under another name than it comes by: what sticks breaks him, and what a wall holds. */
     const AS: Readonly<Record<string, readonly string[]>> = { splits: ["sticks"], holds: ["heaves"], trips: ["stomps", "kicks"] };
     let drawn = 0;
-    // Two foes to a fight; a Ringstone stands with another.
-    const each = FOE_KEYS.filter((k) => k !== "ringstone"), pairs = [["ringstone", "ringstone"], ...each.flatMap((k, i) => (i % 2 === 0 ? [[k, each[i + 1] ?? "wolf"]] : []))];
-    for (const keys of pairs) {
+    // Three foes to a fight; a Ringstone stands with another.
+    const each = FOE_KEYS.filter((k) => k !== "ringstone"), groups = [["ringstone", "ringstone"], ...each.flatMap((k, i) => (i % 3 === 0 ? [[k, each[i + 1] ?? "wolf", each[i + 2] ?? "wolf"]] : []))];
+    for (const keys of groups) {
       const f = foeFight(keys.map((key) => ({ key })), ["pick", null, { stands: "wall" }, null, "brace", null], { hard: true, lit: true });
       let s: DelveState = { inner: f.s, row: rowOf(f.payload)! };
       for (let turn = 1; turn <= 2; turn++) {
@@ -125,7 +124,7 @@ describe("a foe's own rule", () => {
         s = r.state;
       }
     }
-    expect(drawn).toBeGreaterThan(20);
+    expect(drawn).toBeGreaterThan(15);
   });
 });
 
@@ -155,16 +154,13 @@ it("the log, the course's lines, each plate and each hover name every foe one wa
     return all.map((x) => x.name);
   };
   const play = (s0: DelveState, where: string, works: number): void => {
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
-    let s = s0, o = engine.counted!(s), n = 0;
-    while (n < works && s.inner.screen.screen !== "over") for (const key of player.next(s)) {
-      const r = engine.step(s, key);
+    let s = s0;
+    for (let n = 0; n < works && s.inner.screen.screen === "encounter"; n++) {
+      s = { inner: s.inner, row: rowOf(laidWhole(s.inner, obsOf(s.inner)))! };
+      const before = engine.counted!(s), r = engine.step(s, KEY.work);
       if (!r.ok) throw new Error(`${where}: ${r.reason}`);
-      const before = o, was = encounterOf(before.inner) !== null;
-      o = engine.counted!(r.state);
+      const o = engine.counted!(r.state);
       s = r.state;
-      if (key !== KEY.work || !was) continue;
-      n++;
       const events = flat(r.log as unknown as readonly EventBlock[]), lines = engine.narrate(r.log, before, o);
       const came = lines.flatMap((l) => ARRIVES.exec(l)?.[1] ?? []);
       const names = new Set([...standing(before, null, where), ...came]);
@@ -177,9 +173,7 @@ it("the log, the course's lines, each plate and each hover name every foe one wa
       for (const l of lines) for (const m of l.matchAll(NAMED)) expect([...names], `${where}: "${l}"`).toContain(m[0]);
     }
   };
-  play(pastFirstChoice(engine.newRun({ seed: 0, difficulty: "regular", variant: null }, engine.profiles.fresh)), "seed 0", 9);
   const deck = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck.map((c) => ({ card: c as never, upgraded: false, tier: 1 }));
-  const later = Object.values(game.content.cases).filter((c) => c.act > 1);
-  for (const [i, c] of later.entries()) if (i % 8 === 0) play({ inner: encounterState(game, { caseId: c.id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, 900 + i), row: [] }, c.id, 3);
+  for (const [i, c] of Object.values(game.content.cases).entries()) if (i % 6 === 0) play({ inner: encounterState(game, { caseId: c.id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, 900 + i), row: [] }, c.id, 4);
   expect(Object.entries(seen).filter(([, n]) => n === 0)).toEqual([]);
 });

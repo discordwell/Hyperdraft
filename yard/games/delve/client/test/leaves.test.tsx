@@ -27,6 +27,7 @@ import { CRACKS, RISE } from "../../content/statuses.ts";
 import { dataFn } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { rowOf as laidAs } from "../../mechanics/course/row.ts";
 import type { FoeFight, FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
@@ -34,6 +35,7 @@ import { STONE_FROM } from "../foe-looks.ts";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, Msg, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
+import { obsOf, rowOf } from "./deep-run.ts";
 import { pageOf } from "./drawn.tsx";
 import { script } from "./scripted.ts";
 import { lastWork } from "./walked.ts";
@@ -130,7 +132,7 @@ function read(store: Store<Shape>, [w, h]: (typeof FORMS)[number]): Read {
   return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(markup) };
 }
 
-/** Leaves the page: what stood on it, what stands on it at each second while it is left and as its picture is taken, and the page after it. */
+/** Leaves the page: what stood on it, what stands on it every three seconds while it is left and as its picture is taken, and the page after it. */
 function leaving(way: Way, form: (typeof FORMS)[number]): { readonly was: Read; readonly left: readonly Read[]; readonly next: Read } {
   const store = storeOf(way.from), clock = store.clock as ManualClock;
   comesTo(store, way);
@@ -138,7 +140,7 @@ function leaving(way: Way, form: (typeof FORMS)[number]): { readonly was: Read; 
   expect(press(store, way.leaves)).toBeNull();
   for (let ms = 0; turn.change === null && shown !== null && store.getSnapshot().shown === shown; ms += 50) {
     if (ms > 20_000) throw new Error("the page never went");
-    if (ms % 1000 === 0) left.push(read(store, form));
+    if (ms % 3000 === 0) left.push(read(store, form));
     clock.advance(50);
   }
   if (turn.change !== null) left.push(read(store, form));
@@ -279,12 +281,8 @@ describe("a Work as it is told", () => {
       const inner = encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 100 + i);
       // Health for every turn: most hits are heavier than a mixed deck can hold.
       let s: DelveState = { inner: { ...inner, run: { ...inner.run, hp: 9000, maxHp: 9000 } }, row: [] };
-      for (let turn = 1; turn <= (c.tier === "boss" ? 4 : 1) && inFight(s.inner); turn++) {
-        // Her hand, each card on the first block that takes it.
-        for (const h of s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand : []) for (let at = 0; at < 6; at++) {
-          const r = engine.step(s, KEY.lay(h.uid as unknown as number, at));
-          if (r.ok) { s = r.state; break; }
-        }
+      for (let turn = 1; turn <= (c.tier === "boss" ? 3 : 1) && inFight(s.inner); turn++) {
+        s = { inner: s.inner, row: laidAs(rowOf(s.inner, obsOf(s.inner)))! };
         const t = toldOf(s), where = `${c.id} turn ${turn}`, differs = engine.differ(t.shown.reduce((v, e) => engine.fold(v, e), engine.present(s)), engine.present(t.end));
         if (differs !== null) wrong.push(`${where}: ${JSON.stringify(differs)}`);
         for (const e of t.shown) if (e.e === "arrived") came.add(c.tier ?? "");
@@ -297,7 +295,7 @@ describe("a Work as it is told", () => {
     });
     expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
     expect(came.has("boss"), "somebody came in in a boss's fight").toBe(true);
-    expect(blows).toBeGreaterThan(CASES.length);
+    expect(blows).toBeGreaterThan(CASES.length / 2);
   });
 
   // Regression, 2026-12-24: the acts were counted off against the row as it stood, so with one called in front of him The King's

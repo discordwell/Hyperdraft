@@ -40,6 +40,28 @@ export const draw = (state: DelveState | null, form: Form = "desk"): string => p
 /** The words of a piece of a page as they are read, and a sentence as a page's markup has it. */
 export const words = (page: string): string => page.replace(/<style[^>]*>.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replace(/\s+/g, " ").replace(/ (?=[.,!?])/g, "").trim();
 export const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** An element of a page's markup, with what it stands in and what stands in it. */
+export type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[] };
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr", "path", "circle", "rect", "ellipse", "line", "polyline", "polygon", "use", "stop"]);
+/** An element and all it stands in, itself first. */
+export const around = (e: El | null): readonly El[] => (e === null ? [] : [e, ...around(e.parent)]);
+/** The elements of a page in order, and its texts, each with what it stands in. */
+export function readOf(markup: string): { readonly els: readonly El[]; readonly texts: readonly { readonly text: string; readonly el: El }[] } {
+  const els: El[] = [], texts: { readonly text: string; readonly el: El }[] = [];
+  let at: El = { tag: "#root", attrs: {}, parent: null, kids: [] };
+  for (const [, ends, name, inside, self, text] of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
+    const tag = name?.toLowerCase() ?? "";
+    if (text !== undefined) texts.push({ text: text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), el: at });
+    else if (ends === "/") at = VOID.has(tag) ? at : (at.parent ?? at);
+    else {
+      const el: El = { tag, attrs: Object.fromEntries([...inside!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map((a) => [a[1]!, a[2] ?? ""])), parent: at, kids: [] };
+      at.kids.push(el);
+      els.push(el);
+      if (!VOID.has(tag) && self !== "/") at = el;
+    }
+  }
+  return { els, texts };
+}
 /** What stands on the page for a value (`data-value-of`). */
 export const valuesOf = (page: string, field: string): string[] => [...page.matchAll(/data-value-of="([^"]*)"[^>]*>([^<]*)</g)].flatMap((m) => (m[1] === html(field) ? [m[2]!] : []));
 

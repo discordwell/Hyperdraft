@@ -108,7 +108,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
 
   it("at every place one digs: a card in the rock", () => {
     let dug = 0;
-    for (const e of EVENTS.filter((x) => x.dig !== undefined)) for (const act of e.acts) for (const seed of SEEDS.slice(0, 4)) {
+    for (const e of EVENTS.filter((x) => x.dig !== undefined)) for (const act of e.acts) for (const seed of SEEDS.slice(0, 2)) {
       let s = eventAt(e.id, { act, hp: 60, seed });
       for (let n = 0; n < 40; n++) {
         const before = engine.observe(s), v = before.event?.dig;

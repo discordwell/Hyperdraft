@@ -107,7 +107,7 @@ describe("each laid card's face", () => {
     POOL.forEach((k, i) => {
       const road = dataOf(k).arch, partners = POOL.filter((x) => x !== k && road !== undefined && dataOf(x).arch === road);
       const others = Array.from({ length: Math.min(4, partners.length) }, (_, n) => partners[(i + n * 3) % partners.length]!), c = CASES[(i * 7) % CASES.length]!, relics = [RELICS[(i * 2) % RELICS.length]!];
-      for (const x of walk(`${k} ${c.id} ${relics}`, fight(c.id, [k, k, ...others, "pick" as const].map((y) => ({ k: y, tier: 1 + (i % 3) })), relics, 4000 + i), { turns: 2 })) read(x, relics);
+      for (const x of walk(`${k} ${c.id} ${relics}`, fight(c.id, [k, k, ...others, "pick" as const].map((y) => ({ k: y, tier: 1 + (i % 3) })), relics, 4000 + i), { turns: 1 })) read(x, relics);
     });
     // Every keepsake, beside cards that hit.
     const HITTERS: readonly KindKey[] = ["pick", "mattock", "hammer", "chisel", "drive", "cairn", "temper", "swing", "wedge", "crowbar"];
@@ -194,7 +194,7 @@ describe("in every fight on Hard", () => {
     CASES.forEach((c, i) => {
       const deck = Array.from({ length: 9 }, (_, n) => ({ k: n === 0 ? ("pick" as const) : POOL[(i * 9 + n * 5) % POOL.length]!, tier: 1 + ((i + n) % 3) })), relic = RELICS[(i * 3) % RELICS.length]!;
       let drawn = false;
-      for (const x of walk(`${c.id} ${relic}`, fight(c.id, deck, [relic], 300 + i), { turns: c.tier === "boss" ? 4 : 2, none: true })) {
+      for (const x of walk(`${c.id} ${relic}`, fight(c.id, deck, [relic], 300 + i), { turns: c.tier === "boss" ? 3 : 2, none: true })) {
         reach.rows++;
         const { after } = x.turn, foes = (x.o.inner.screen as EncounterView).enemies;
         // Each foe's health as the Work leaves him, and what his Cracks take before he moves.

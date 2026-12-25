@@ -73,17 +73,17 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **R4** One count of the lights lit, at her plate, at 0 too. (LN444)
   Shown by `pages` "her plate says how many lights are lit". Before: 4 tests in 2 files.
 - **R5** Her gold stands on every page, and what a fight pays is a range before it and the true sum after. (LN294, LN443, LN540, LN541; 2026-12-19)
-  Shown by `pages` "her health, her gold and her ore are the run's", `map-over` "each fight's gold as a range", `gave` "comes in once, each sum". Before: 9 tests in 4 files.
+  Shown by `pages` "her health, her gold and her ore are the run's" and "each fight's gold as a range", `gave` "comes in once, each sum". Before: 9 tests in 4 files.
 - **R6** The keepers' things are shown as they are taken, by picture, name and use, with no count. (LN470, LN481)
   Shown by `gave` "a keeper's thing by its name". Before: 5 tests in 4 files.
 - **R7** No page but the map opens a fight, and a raise made on the map ends on the map. (2026-12-11 (LN117), 12-22, 12-23)
-  Shown by `map-over` "no page but the map opens a fight" and "a raise made on the map ends on the map". Before: 3 tests in 2 files.
+  Shown by `pages` "no page but the map opens a fight" and "a raise made on the map ends on the map". Before: 3 tests in 2 files.
 - **R8** A new run opens on a choice of cards and then its first fight, with no story before it. (LN109, LN122, LN123)
   Shown by `starts` "a run's first choice, taken or left". Before: 2 tests in 2 files.
 - **R9** The map is the run's own, can be opened on every page of a run, and shows the kind and the pay of what lies ahead; the room she stands in is not shown as won. (LN22, LN46, LN162, BRIEF 5.27; 2026-12-23, 12-24 (two))
-  Shown by `pages` "has its stone exactly where there is a map to open" and "shows the fight she stands in", `map-over` "is on a run's first page the very map" and "is every stop by its kind". Before: 14 tests in 4 files.
+  Shown by `pages` "has its stone exactly where there is a map to open", "shows the fight she stands in", "is on a run's first page the very map" and "is every stop by its kind". Before: 14 tests in 4 files.
 - **R10** The King comes in one of three ways, drawn as the run begins and the same on every map of it. (2026-12-24)
-  Shown by `map-over` "the way The King comes, whichever pair is taken" and "the way The King comes, on every act's map". Before: 3 tests in 1 file.
+  Shown by `pages` "the way The King comes, whichever pair is taken" and "the way The King comes, on every act's map". Before: 3 tests in 1 file.
 - **R11** The Trader: four cards for one of hers of the same rarity, two of her own and three keepsakes for gold; what is bought is gone from the shelf. (LN28, LN538, LN539, BRIEF 5.103; 2026-12-12 (G2), 12-23)
   Shown by `gave` "has four cards for one of hers" and "gives for a card of hers the one she took it for". Before: 12 tests in 2 files.
 - **R12** A card in the air shows every place that takes it. (2026-12-24)

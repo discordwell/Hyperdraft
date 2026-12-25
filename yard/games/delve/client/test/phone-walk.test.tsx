@@ -26,7 +26,8 @@ import type { Page, Part } from "../phone/rect.tsx";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
 import { tallOf } from "../table.tsx";
-import { frame, pageOf, storeAt } from "./drawn.tsx";
+import type { El } from "./drawn.tsx";
+import { around, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
 import { script } from "./scripted.ts";
 
 /** The markup of frame `id` on a phone, its tags placed as the frames pass places them. */
@@ -37,41 +38,9 @@ function onPhone(id: string): string {
   return pageOf(store, "phone");
 }
 
-/** An element of the markup: its opening tag and the opening tags of every element round it, the outermost first. */
-type El = { readonly tag: string; readonly within: readonly string[] };
-
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-
-/** Every element of `markup` with the elements it stands in (React's static markup: no comments, attributes quoted). */
-function elements(markup: string): El[] {
-  const out: El[] = [];
-  const open: string[] = [];
-  const names: string[] = [];
-  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
-    const [whole, close, name, , self] = m;
-    if (close === "/") {
-      const k = names.lastIndexOf(name!);
-      if (k >= 0) {
-        names.length = k;
-        open.length = k;
-      }
-      continue;
-    }
-    out.push({ tag: whole, within: [...open] });
-    if (self !== "/" && !VOID.has(name!.toLowerCase())) {
-      open.push(whole);
-      names.push(name!);
-    }
-  }
-  return out;
-}
-
-const HIDDEN = /( aria-hidden="true"| inert="")/;
 /** Whether it takes no press: the pointer-events nearest it, its own first, say none. */
-const quiet = (e: El): boolean => [e.tag, ...[...e.within].reverse()].map((t) => /pointer-events:(none|auto)/.exec(t)?.[1]).find((v) => v !== undefined) === "none";
-const hidden = (e: El): boolean => HIDDEN.test(e.tag) || e.within.some((t) => HIDDEN.test(t));
-const attr = (tag: string, k: string): string | null => new RegExp(` ${k}="([^"]*)"`).exec(tag)?.[1] ?? null;
-
+const quiet = (e: El): boolean => around(e).map((x) => /pointer-events:(none|auto)/.exec(x.attrs["style"] ?? "")?.[1]).find((v) => v !== undefined) === "none";
+const hidden = (e: El): boolean => around(e).some((x) => x.attrs["aria-hidden"] === "true" || "inert" in x.attrs);
 
 describe("a phone page as a finger's walk reads it", () => {
   // Regressions (the phone checks, 2026-12-20): the foes' status lines, the marks over the blocks and what stands beside the
@@ -80,17 +49,17 @@ describe("a phone page as a finger's walk reads it", () => {
   it("hides every anchor of words that takes no press, and a block under a laid card is none of its own, its card listing what the block would", () => {
     let quietAnchors = 0, covered = 0, listed = 0;
     for (const id of ["fell-row", "two-folds", "beside", "salt-row", "names-faces", "reward-act-end", "encounter-delve_a2_ravine"]) {
-      const els = elements(onPhone(id)), marked = new Set(els.flatMap((e) => (attr(e.tag, "data-marks-at") === null ? [] : [attr(e.tag, "data-marks-at")])));
-      for (const e of els.filter((x) => attr(x.tag, "data-tip") !== null && quiet(x))) {
+      const els = readOf(onPhone(id)).els, marked = new Set(els.flatMap((e) => ("data-marks-at" in e.attrs ? [e.attrs["data-marks-at"]] : [])));
+      for (const e of els.filter((x) => "data-tip" in x.attrs && quiet(x))) {
         quietAnchors++;
-        expect(hidden(e), `${id}: ${e.tag.slice(0, 160)}`).toBe(true);
+        expect(hidden(e), `${id}: ${e.attrs["data-tip"]}`).toBe(true);
       }
-      for (const tile of els.filter((e) => attr(e.tag, "data-laid-tile") !== null)) {
-        const at = /^block:(\d+)$/.exec(attr(tile.tag, "data-card-zone") ?? "")![1]!, block = els.find((e) => attr(e.tag, "data-block") === at)!;
-        expect([attr(block.tag, "data-tip"), els.some((e) => attr(e.tag, "data-block-reach") === at)], `${id} block ${at}`).toEqual([null, false]);
+      for (const tile of els.filter((e) => "data-laid-tile" in e.attrs)) {
+        const at = /^block:(\d+)$/.exec(tile.attrs["data-card-zone"] ?? "")![1]!, block = els.find((e) => e.attrs["data-block"] === at)!;
+        expect([block.attrs["data-tip"], els.some((e) => e.attrs["data-block-reach"] === at)], `${id} block ${at}`).toEqual([undefined, false]);
         covered++;
         if (!marked.has(at)) continue;
-        expect((attr(tile.tag, "data-lists") ?? "").length, `${id}, the card over block ${at}`).toBeGreaterThan(0);
+        expect((tile.attrs["data-lists"] ?? "").length, `${id}, the card over block ${at}`).toBeGreaterThan(0);
         listed++;
       }
     }
@@ -100,13 +69,13 @@ describe("a phone page as a finger's walk reads it", () => {
   // Regressions (2026-12-20): a card's sheet left what it covers live under it, on the fight the bar and the figures, over the
   // reward, the forge and the deck's drawer the page and the drawer.
   it("has nothing live under a card's sheet but the course, the hand and the words open", () => {
-    const els = elements(onPhone("fight-peek")), under = els.filter((e) => attr(e.tag, "data-under-sheet") !== null);
-    expect(under.map((e) => e.tag.includes(' inert=""'))).toEqual([true]);
-    const covers = (e: El): boolean => e.within.includes(under[0]!.tag);
-    for (const [k, v] of [["data-column-of", null], ["data-control", "pack"]] as const) expect(els.some((e) => (v === null ? attr(e.tag, k) !== null : attr(e.tag, k) === v) && covers(e)), k).toBe(true);
-    expect(els.filter((e) => (attr(e.tag, "data-region") === "course" || attr(e.tag, "data-tab") !== null || attr(e.tag, "data-region") === "sheet") && covers(e))).toEqual([]);
+    const els = readOf(onPhone("fight-peek")).els, under = els.filter((e) => "data-under-sheet" in e.attrs);
+    expect(under.map((e) => "inert" in e.attrs)).toEqual([true]);
+    const covers = (e: El): boolean => around(e.parent).includes(under[0]!);
+    for (const [k, v] of [["data-column-of", null], ["data-control", "pack"]] as const) expect(els.some((e) => (v === null ? k in e.attrs : e.attrs[k] === v) && covers(e)), k).toBe(true);
+    expect(els.filter((e) => (e.attrs["data-region"] === "course" || "data-tab" in e.attrs || e.attrs["data-region"] === "sheet") && covers(e))).toEqual([]);
     // A card a tap has picked up opens no sheet, so the whole fight stays in reach (2026-12-23).
-    for (const id of ["fight", "fight-aim"]) expect(elements(onPhone(id)).filter((e) => attr(e.tag, "data-under-sheet") !== null).map((e) => e.tag.includes(" inert=")), id).toEqual([false]);
+    for (const id of ["fight", "fight-aim"]) expect(readOf(onPhone(id)).els.filter((e) => "data-under-sheet" in e.attrs).map((e) => "inert" in e.attrs), id).toEqual([false]);
 
     /** A layer of the app's box, as far as `inertBeside` reads it: `kept` matches the selector of the layers kept live. */
     const layer = (kept: boolean, inert = false): Layer => {

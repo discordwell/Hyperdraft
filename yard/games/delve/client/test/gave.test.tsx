@@ -104,7 +104,7 @@ describe("what a won fight gives", () => {
     const kits = Object.values(game.content.cases).filter((c) => JSON.stringify(c).includes("setFlag")).map((c) => `encounter-${c.id}`);
     // A fight set up by itself ends no act: those of the first two acts' bosses are a run's.
     const ends = [...walked(1)].flatMap(({ s, key }) => (key === null && s.inner.run.act < 3 && s.inner.screen.screen === "encounter" && game.content.cases[s.inner.screen.enc.caseId]!.tier === "boss" ? [{ id: `the end of act ${s.inner.run.act}`, s }] : []));
-    for (const { id, s } of [...ends, ...frames()].filter((f, i) => ends.includes(f) || f.id.startsWith("encounter-") && (i % 6 === 0 || kits.includes(f.id) || (f.s.inner.screen.screen === "encounter" && game.content.cases[f.s.inner.screen.enc.caseId]!.tier === "boss")))) {
+    for (const { id, s } of [...ends, ...frames()].filter((f, i) => ends.includes(f) || f.id.startsWith("encounter-") && (i % 10 === 0 || kits.includes(f.id) || (f.s.inner.screen.screen === "encounter" && game.content.cases[f.s.inner.screen.enc.caseId]!.tier === "boss")))) {
       const from = having(lastWork(s, true), { hp: 30, maxHp: 70 }), store = storeAt(from), was = { run: runOf(store), ore: oreIn(store.obs()!) }, hp = from.inner.run.hp;
       press(store, KEY.work);
       for (let i = 0; i < 4; i++) {

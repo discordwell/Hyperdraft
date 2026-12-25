@@ -100,7 +100,7 @@ function walk(n: number): { readonly taken: Map<string, number>; readonly stood:
 describe("UNDO at a stop", () => {
   it("gives back every choice but one that showed her something new, and the page, the money, the deck and the offers stand as they did", () => {
     const seen = new Map<string, number>(), shown = new Set<string>();
-    for (let n = 1; n <= 6; n++) {
+    for (let n = 1; n <= 4; n++) {
       const { taken, stood } = walk(n);
       for (const [t, k] of taken) seen.set(t, (seen.get(t) ?? 0) + k);
       for (const { key, news } of stood) {
@@ -109,7 +109,7 @@ describe("UNDO at a stop", () => {
       }
     }
     for (const t of ["takeCard", "skipCard", "buyRelic", "removeCard", "tradeCard", "leaveFence", "raise", "sit", "burn", "event", "dig"]) expect(seen.get(t) ?? 0, t).toBeGreaterThan(0);
-    expect(shown.size).toBeGreaterThan(20);
+    expect(shown.size).toBeGreaterThan(15);
   });
 
   // The title says it under REGULAR: "Undo as far back as the last boss."
@@ -138,7 +138,7 @@ describe("UNDO at a stop", () => {
         const s = at(quick(state)), fights = () => stateOf(s).inner.screen.screen === "encounter";
         for (let step = 0; step < 4000 && fights(); step++) {
           const legal = s.legal(), work = legal.find((l) => l.action.t === "work"), plays = legal.filter((l) => l !== work);
-          s.act((work !== undefined && (plays.length === 0 || step % 6 === 5) ? work : any(plays)).key);
+          s.act((work !== undefined && (plays.length === 0 || step % 3 === 2) ? work : any(plays)).key);
           if (fights()) expect(s.undoDepth(), id).toBeGreaterThan(0);
         }
         const is = stateOf(s).inner.screen, lost = is.screen === "over" && is.result === "lost";

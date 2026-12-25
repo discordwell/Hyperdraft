@@ -1,11 +1,14 @@
 // What holds on every page of the game, at a desk and on a phone: each page of the scripted run (facts.tsx `script`: every
 // kind of page, and the first page of every fight) is drawn once in each form, and every test reads those.
+// And the act's map (KEPT.md R5, R7, R9, R10): the run's own, with what waits and what it pays ahead, and the one page that
+// opens a fight.
 
 import type { ComponentType, ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import type { MapView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, ensureMap, goldBounds } from "../../../../packages/core/src/index.ts";
 import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -18,6 +21,7 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
+import { KING_COMES } from "../../content/act3/ways.ts";
 import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
@@ -31,56 +35,11 @@ import type { DelveObs, DelveState, NightWork, Shape } from "../shape.tsx";
 import { DRAWER, FRAME, KEY, VALUE, foeFigure } from "../shape.tsx";
 import { courseOf, encounterOf } from "../table.tsx";
 import { controlAt } from "./control-of.ts";
-import type { Form } from "./drawn.tsx";
-import { FORMS, boxOf, draw, pageOf, storeAt, valuesOf } from "./drawn.tsx";
+import type { El, Form } from "./drawn.tsx";
+import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf } from "./drawn.tsx";
 import { eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
-
-/** An element of a page's markup, with what it stands in, what stands in it and the words in it. */
-type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[] };
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr", "path", "circle", "rect", "ellipse", "line", "polyline", "polygon", "use", "stop"]);
-
-/** The elements of a page in order, and the words it shows at rest: none of a tooltip's, of a line said over the stage, or of a picture. */
-function readOf(markup: string): { readonly els: readonly El[]; readonly words: readonly string[] } {
-  const els: El[] = [], words: string[] = [];
-  let at: El = { tag: "#root", attrs: {}, parent: null, kids: [] }, quiet: El | null = null;
-  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
-    if (m[5] !== undefined) {
-      if (quiet === null) words.push(...m[5].replaceAll("&#x27;", "'").replaceAll("&amp;", "&").split(/\s+/).filter((t) => /\p{L}/u.test(t)));
-      continue;
-    }
-    const tag = m[2]!.toLowerCase();
-    if (m[1] === "/") {
-      if (VOID.has(tag)) continue;
-      if (quiet === at) quiet = null;
-      at = at.parent ?? at;
-      continue;
-    }
-    const attrs: Record<string, string> = {};
-    for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
-    const el: El = { tag, attrs, parent: at, kids: [] };
-    at.kids.push(el);
-    els.push(el);
-    if (VOID.has(tag) || m[4] === "/") continue;
-    at = el;
-    if (quiet === null && ("data-words" in attrs || attrs["role"] === "tooltip" || ["svg", "title", "style"].includes(tag))) quiet = el;
-  }
-  return { els, words };
-}
-
-/** A page's texts, each with what it stands in: `el` has the marks of all of it. */
-function textsOf(markup: string): readonly { readonly text: string; readonly el: { readonly attrs: Readonly<Record<string, string>> } }[] {
-  const out: { text: string; el: { attrs: Record<string, string> } }[] = [], open: { tag: string; attrs: Record<string, string> }[] = [];
-  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
-    if (m[5] !== undefined) {
-      if (!open.some((e) => ["style", "title"].includes(e.tag))) out.push({ text: m[5].replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), el: { attrs: Object.assign({}, ...open.map((e) => e.attrs)) as Record<string, string> } });
-    } else if (m[1] === "/") {
-      const i = open.map((e) => e.tag).lastIndexOf(m[2]!);
-      if (i >= 0) open.length = i;
-    } else if (m[4] !== "/" && !VOID.has(m[2]!)) open.push({ tag: m[2]!, attrs: Object.fromEntries([...m[3]!.matchAll(/ (data-[\w-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!])) });
-  }
-  return out;
-}
+import { walked } from "./walked.ts";
 
 /** A button without the lines that read a tapped word first (named.tsx `readsFirst`) and what a card's own words say. */
 function pressing(button: string): string {
@@ -91,7 +50,7 @@ function pressing(button: string): string {
   throw new Error("an unclosed line");
 }
 
-type Drawn = { readonly id: string; readonly form: Form; readonly store: Store<Shape>; readonly s: DelveState | null; readonly o: DelveObs | null; readonly page: string; readonly els: readonly El[]; readonly words: readonly string[] };
+type Drawn = { readonly id: string; readonly form: Form; readonly store: Store<Shape>; readonly s: DelveState | null; readonly o: DelveObs | null; readonly page: string; readonly els: readonly El[] };
 const all: Drawn[] = [];
 /** Every page, or those of a run. */
 const inRun = (): readonly (Drawn & { readonly s: DelveState; readonly o: DelveObs })[] => all.filter((d): d is Drawn & { readonly s: DelveState; readonly o: DelveObs } => d.o !== null);
@@ -121,7 +80,7 @@ beforeAll(() => {
     for (const form of FORMS) {
       setInputKind(form === "desk" ? "mouse" : "touch");
       const page = drawnBy(store, form);
-      all.push({ id: f.id, form, store, s, o: s === null ? null : store.obs(), page, ...readOf(page) });
+      all.push({ id: f.id, form, store, s, o: s === null ? null : store.obs(), page, els: readOf(page).els });
     }
   }
   setInputKind("mouse");
@@ -134,7 +93,7 @@ describe("on every page", () => {
     const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "" || ("data-listed" in e.attrs && (e.attrs["aria-label"] ?? "").trim() !== "");
     /** It, one round it, or the one thing that fills it. */
     const hinted = (e: El): boolean => {
-      for (let x: El | null = e; x !== null; x = x.parent) if (tipped(x)) return true;
+      if (around(e).some(tipped)) return true;
       for (let x: El | undefined = e; x !== undefined; x = x.kids.length === 1 ? x.kids[0] : undefined) if (tipped(x)) return true;
       return false;
     };
@@ -238,7 +197,7 @@ describe("a word that is marked", () => {
       for (const m of page.matchAll(/ data-(?:thing|term)="([^"]+)"/g)) named.set(m[0].startsWith(" data-term") ? `t:${m[1]}` : m[1]!, `${id}, ${form}`);
       for (const m of page.matchAll(/ data-term="([^"]+)"/g)) marked.add(m[1]!);
       // A line of the story marks none, and a heading or a name is no term.
-      for (const { text, el } of textsOf(page)) if (!["data-words", "data-tile-name", "data-choice", "data-tab-first"].some((k) => k in el.attrs) && !/^Next: /.test(text) && el.attrs["data-tip"] !== text) for (const h of findTerms(all_, text)) said.set(h.term.id, `${id}, ${form}: "${text.slice(0, 60)}"`);
+      for (const { text, el } of readOf(page).texts) if (!around(el).some((x) => x.attrs["data-tip"] === text || ["style", "title"].includes(x.tag) || ["data-words", "data-tile-name", "data-choice", "data-tab-first"].some((k) => k in x.attrs)) && !/^Next: /.test(text)) for (const h of findTerms(all_, text)) said.set(h.term.id, `${id}, ${form}: "${text.slice(0, 60)}"`);
     }
     // A wager's body in the deck is no card of the game's list.
     expect([...named].filter(([page]) => !held.has(page) && (!page.startsWith("c:") || page.slice(2) in game.content.cards))).toEqual([]);
@@ -292,6 +251,94 @@ describe("the act's map over a page", () => {
   });
 });
 
+/** The tag of a stop on a drawn map. */
+const stopOn = (page: string, id: string): string => new RegExp(`<[^>]*data-stop="${id}"[^>]*>`).exec(page)?.[0] ?? "";
+/** What a map is, whatever has been done on it. */
+const roads = (m: MapView) => ({ stops: m.stops.map(({ id, kind, row, col }) => ({ id, kind, row, col })), paths: m.paths });
+/** The run page as act `act` opens, with The King to come so. */
+function opening(act: 1 | 2 | 3, comes = KING_COMES[0]!): DelveState {
+  const { inner } = structuredClone(frame(FRAME.runElite)), run = inner.run as { act: number; map?: unknown; deal?: typeof inner.run.deal };
+  run.act = act;
+  run.deal = { last: [], ...run.deal, places: { ...run.deal?.places, 3: { ...run.deal?.places[3], boss: comes.fight } } } as never;
+  delete run.map;
+  ensureMap({ game, state: inner, log: createLog(false) });
+  return { inner, row: [] };
+}
+
+describe("the act's map", () => {
+  it("is on a run's first page the very map the run then goes by, with the way The King comes, whichever pair is taken or none", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null }, engine.profiles.fresh), { ahead, legal } = engine.observe(s);
+      for (const { key } of legal) {
+        const r = engine.step(s, key);
+        if (!r.ok) throw new Error(r.reason);
+        const then = engine.observe(r.state);
+        expect(then.ahead, `${seed}, ${key}`).toBeUndefined();
+        expect([roads(ahead!.map), ahead!.heads, ahead!.king], `${seed}, ${key}`).toEqual([roads(then.inner.run.map!), then.heads, then.king]);
+      }
+    }
+  });
+});
+
+describe("what the map shows ahead", () => {
+  // The kind of every stop (LN22, LN46), what it pays as a range (LN540, LN541), and The King by the way he comes (2026-12-24).
+  it("is every stop by its kind, every path, each fight's gold as a range, and the way The King comes, on every act's map", () => {
+    let paying = 0;
+    KING_COMES.forEach((comes, i) => {
+      const act = ([1, 2, 3] as const)[i]!, s = opening(act, comes), o = engine.observe(s), map = o.inner.run.map!;
+      for (const form of FORMS) {
+        const page = draw(s, form);
+        if (form === "desk") for (const [a, b] of map.paths) expect(page, form).toContain(`data-path="${a}&gt;${b}"`);
+        for (const x of map.stops) {
+          const tag = stopOn(page, x.id), at = `act ${act}, ${form}, ${x.id}`, gold = x.pays?.gold ?? 0;
+          expect(tag, at).toContain(`data-stop-kind="${x.kind}"`);
+          expect(tag, at).toMatch(new RegExp(` data-tip(-line)?="${html(game.content.map!.kinds[x.kind]?.word ?? game.content.map!.last.word)}`));
+          // The last act's boss wins the run and pays nothing (rule 102).
+          expect(gold > 0 || !/\d gold/.test(tag), at).toBe(true);
+          if (act === 3 && x.kind === LAST_STOP) expect(gold, at).toBe(0);
+          if (gold === 0) continue;
+          const { min, max } = goldBounds(x.pays!.goldRange ?? gold);
+          paying++;
+          expect(min, at).toBeLessThan(max);
+          expect(tag.toLowerCase(), at).toContain(`${min} to ${max} gold`);
+        }
+        expect(KING_COMES.filter((k) => page.includes(html(k.says))), `act ${act}, ${form}`).toEqual([comes]);
+      }
+    });
+    expect(paying).toBeGreaterThan(10);
+  });
+});
+
+describe("the way on", () => {
+  // Regression (played by finger on a phone, 2026-12-23): LEAVE at the stall walked into a harder fight with no map between.
+  it("no page but the map opens a fight, whatever page she leaves and however few the ways on", () => {
+    let fights = 0, alone = 0;
+    for (const [n, difficulty] of [[1, "regular"], [2, "hard"], [3, "regular"]] as const) for (const { s, o, key, next } of walked(n, difficulty)) {
+      if (o.inner.screen.view === "board" && o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel").length === 1) alone++;
+      if (key === null || next.inner.screen.screen !== "encounter") continue;
+      fights++;
+      // Only an act's first fight opens by itself, after the reward before it.
+      const opens = (s.inner.run.map?.at ?? null) === null || s.inner.run.act !== next.inner.run.act;
+      expect(o.inner.screen.view, `run ${n}, ${key}`).toBe(opens ? "reward" : "board");
+    }
+    expect(Math.min(fights, alone)).toBeGreaterThan(5);
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22: "The free raise on the map starts the next fight by itself. It
+  // should end on the map."): the map with one way on and a raise Keld owes; the raise is made, and the way on waits.
+  it("a raise made on the map ends on the map, its one way on waiting for the press", () => {
+    const from = frame(FRAME.runElite), { run } = from.inner, map = run.map!;
+    const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
+    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } };
+    const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
+    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
+    const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
+    if (!r.ok) throw new Error(r.reason);
+    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
+    expect(draw(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+  });
+});
+
 describe("on every fight's page", () => {
   // LN444 (2026-12-19): one count of the lights lit, at her plate, at 0 too.
   it("her plate says how many lights are lit, at none too, and the draw pile's list tells nothing of its order", () => {
@@ -318,8 +365,12 @@ describe("on every fight's page", () => {
 
   // LN34, 2026-12-24: "There's too much text."
   it("no more words stand at rest than the budget", () => {
-    const over = inRun().filter((d) => d.id.startsWith("encounter-") && d.words.length > TARGETS["screen.words-at-rest-fight"].value);
-    expect(over.map((d) => `${d.id}, ${d.form}: ${d.words.length} words: ${d.words.join(" ")}`)).toEqual([]);
+    // None of a tooltip's, of a line said over the stage, or of a picture.
+    const quiet = (e: El): boolean => around(e).some((x) => "data-words" in x.attrs || x.attrs["role"] === "tooltip" || ["svg", "title", "style"].includes(x.tag));
+    for (const { id, form, page } of inRun().filter((d) => d.id.startsWith("encounter-"))) {
+      const at = readOf(page).texts.flatMap(({ text, el }) => (quiet(el) ? [] : text.split(/\s+/).filter((t) => /\p{L}/u.test(t))));
+      expect(at.length, `${id}, ${form}: ${at.join(" ")}`).toBeLessThanOrEqual(TARGETS["screen.words-at-rest-fight"].value);
+    }
   });
 
   // 2026-12-23: a move that shows was said to be hidden, and "Light changes its meaning between the acts without a word."
