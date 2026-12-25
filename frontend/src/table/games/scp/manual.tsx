@@ -1,7 +1,7 @@
 /**
  * Every sign of the house in the middle of a sentence: the wiki's chapter "The signs" is written with them (`GameModule.signs`; `signs` in
  * `src/wiki/scp.py`), as `{name}` or `{name:its number}`. No name is a word of the glossary: between the braces that would be marked as one.
- * `tests/table/test_scp_wiki.py` holds that every sign the table can draw (`marks.tsx`) is among them, and that the chapter tells each.
+ * `tests/table/test_scp_rules.py` holds that every sign the table can draw (`marks.tsx`) is among them, and that the chapter tells each.
  */
 import { Fragment, type ReactNode } from 'react';
 import { Closes } from './Face';
