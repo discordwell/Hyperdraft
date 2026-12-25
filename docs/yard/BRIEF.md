@@ -6143,3 +6143,29 @@ the private copy of his words and in no file of this repository.)
   card better. Skylights stay.
 - The rooms one fights in follow the houses.
 - The two likenesses are those of a cartoon: hair, glasses, clothes, manner. No name, no firm, nothing private.
+
+### 5.176 Santa Claude: curb the cards that move cards, do not harden the houses (2026-12-25)
+
+> I think that it's less about making them harder and more about curbing the power
+
+> your deck manipulation tech is just too strong and I mean the fact that the agents are not picking. That is a failure of the agent harness. keep: the context is good
+
+> Although I do like that it did not just work straight up with "rewrite it from scratch."
+
+> Poison is not very good unless you have a poison build and I did not see a lot of fault build. [...] Would be nice to have the vendors offer artifacts as well.
+
+> You can mark it if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value. I do like Krampus stealing your cards. It feels like the right kind of frustrating for a final boss
+
+> You also might want to check to make sure that all of the artifacts work correctly.
+
+> he's just this huge sack of HP. Compared to other enemies.
+
+- Acts 2 and 3 stay as hard as they are. Memoize, Cherry-Pick and Merge Everything ("the snowball one", as we
+  read it) get weaker. Keep the Context stays, and so does Memoize refusing Rewrite It from Scratch.
+- Krampus keeps taking cards and loses health.
+- Faults become a way of building, with cards and artifacts of their own.
+- The vending machines sell artifacts.
+- Every artifact and every change of a cost is held against its own sentence by running the rules.
+- The strongest test player learns two things, for every game: what a card is worth that makes other cards
+  better, and what a thin deck is worth. A card it never takes although it is often offered gets a run of
+  decks that are made to take it.

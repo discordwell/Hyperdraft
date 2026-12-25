@@ -18,18 +18,18 @@ import { Store } from "../../src/shared/app/store.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
 let ids = 0;
-/** A browser that records, or does not, and the lines its site has had of it. */
+/** A browser that records, or does not, and the lines its site has had of it; none while its `line` is down. */
 function browser(enabled = true) {
-  const storage = memoryStore(), sent: RunLogLine[] = [];
+  const storage = memoryStore(), sent: RunLogLine[] = [], line = { up: true };
   const takes = (body: string) => void sent.push(...(JSON.parse(body) as RunLogChunk).lines);
   let t = 1_700_000_000_000;
   const box = () => new RunLogBox({
     storage, url: "http://play.test/runlog", commit: "test0001", enabled, now: () => (t += 1500), randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`,
-    transport: { post: (_, body) => (takes(body), Promise.resolve(200)), beacon: (_, body) => (takes(body), true) },
+    transport: { post: (_, body) => (line.up ? (takes(body), Promise.resolve(200)) : Promise.resolve(0)), beacon: (_, body) => (line.up && takes(body), line.up) },
   });
   const runlog = box();
   const run = (of: number) => Session.newRun(noir, { seed: of, difficulty: "hard" }, { mode: "run", store: storage, profile: NEW_CLIENT_PROFILE, runlog });
-  return { storage, sent, runlog, run, box };
+  return { storage, sent, line, runlog, run, box };
 }
 
 /** On Hard, where what is settled goes at once: plays a run through a Session with a mirror state for the greedy policy; undoes a play now and then and looks at things. */
@@ -108,6 +108,23 @@ describe("a run played in the client is recorded", () => {
     expect(actions.map((a) => a.n)).toEqual(actions.map((_, i) => i + 1));
     const whole = assembleLog(back.recordLines()!);
     expect([whole.footer === null, replayRunLog(noir, whole).ok]).toEqual([false, true]);
+  });
+
+  // Regression (2026-12-08): what had waited out an outage went to the site though RECORD RUNS was off by then.
+  it("switched off, nothing that waits in the browser is sent; on again, it goes", async () => {
+    const { sent, line, runlog, run } = browser();
+    line.up = false;
+    const s = run(5);
+    play(s, 5, 40);
+    await runlog.flush();
+    runlog.setEnabled(false);
+    line.up = true;
+    await runlog.flush();
+    s.pageHidden();
+    expect([sent, runlog.queued().length > 0]).toEqual([[], true]);
+    runlog.setEnabled(true);
+    await runlog.flush();
+    expect([sent[0]?.t, runlog.queued()]).toEqual(["head", []]);
   });
 
   // The site tells a player once that runs are recorded (docs/yard/site/DESIGN.md 4.4).
