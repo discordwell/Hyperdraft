@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
-import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healsFromHere, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -644,6 +644,7 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
   const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today:${v.door.says === undefined ? "" : ` "${v.door.says}"`} ${v.door.gets} for ${sumSaid(w, v.door.price)}${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
   const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
+  if (v.heals !== undefined) lines.unshift(...healsFromHere(v.heals, w));
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules

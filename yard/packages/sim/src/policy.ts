@@ -13,6 +13,7 @@
 
 import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, EconomyField, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, fightHeal, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
+import { restOf } from "./route-chain.ts";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -651,7 +652,7 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
       if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
-      // Head Start's Rest is what Regular's is anyway, and on Hard the road's own reckoning has it (route-chain.ts `restShare`).
+      // Head Start's Rest is what Regular's is anyway, and on Hard the road's own reckoning has it (route-chain.ts `restOf`).
       if (s.field === "restHeal") return;
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
     case "blockStays":
@@ -1498,7 +1499,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
-        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000))), 1, x);
+        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, restOf(game, b.relics, b.difficulty ?? "regular", b.maxHp))), 1, x);
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
@@ -1589,7 +1590,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       return { x, hp: Math.max(1, hp - meanLoss(p.rates, "elite")) };
     }
     case "rest": {
-      const heal = Math.min(b.maxHp - hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
+      const heal = Math.min(b.maxHp - hp, restOf(game, b.relics, b.difficulty ?? "regular", b.maxHp));
       return { x: restFeatures(at, heal), hp: hp + heal };
     }
     case "study":
