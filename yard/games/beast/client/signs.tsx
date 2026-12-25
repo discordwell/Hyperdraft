@@ -1336,7 +1336,7 @@ export function CutStamp(props: { readonly n: number; readonly who?: string; rea
 
 /** On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. */
 export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly w: number; readonly size: number }) {
-  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. It's the leftmost you can play.` }, { focusable: false });
+  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends.` }, { focusable: false });
   return (
     <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
       <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />

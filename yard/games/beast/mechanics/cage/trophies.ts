@@ -28,7 +28,7 @@
 // do: its own event, "trophies:<key>", told by `line`. Value.ts loads this file through the registry, so what this file
 // takes from it is read inside functions, never as the file loads.
 
-import type { EncSim, Game, Json, Passives } from "../../../../packages/core/src/index.ts";
+import type { EncSim, Game, Json, Passives, RunState } from "../../../../packages/core/src/index.ts";
 import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
@@ -83,6 +83,12 @@ const timesSaid = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 /** A trophy's passives as the game holds them (core acts them), or as content/relics.ts writes them. */
 function passivesOf(game: Game, k: TrophyKey): Passives {
   return game.content.relics[trophyId(k)]?.passives ?? TROPHY_PASSIVES[k]!;
+}
+/** The cards core's `endOfTurnKeep` passes over, as Butler's Hand Bell names them: the junk in this run's deck, or with no run in the pack; nothing where there is none. */
+function besidesJunk(game: Game, run?: RunState): string {
+  const { cards } = game.content;
+  const junk = (run === undefined ? Object.values(cards) : Object.values(run.deck).map((c) => cards[c.card])).flatMap((d) => (d?.type === "junk" ? [d.name] : []));
+  return junk.length === 0 ? "" : ` besides ${andList([...new Set(junk)])}`;
 }
 /** The number a trophy's trigger heals or draws, read off its passives. */
 function triggerAmount(game: Game, k: TrophyKey, op: "heal" | "draw"): number {
@@ -295,7 +301,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => 0,
   },
   sticky_note: {
-    text: () => "As your turn ends, the leftmost card you can play stays in hand.",
+    text: (game, run) => `As your turn ends, your leftmost card${besidesJunk(game, run)} stays in hand.`,
     worth: () => 0,
   },
   reading_glasses: {
