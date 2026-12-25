@@ -60,3 +60,13 @@ it("a number goes along with the one it is about, and stays where he was last on
   expect(await seen({ x: 500, y: 400, w: 80 })).toBeGreaterThan(300);
   expect(await seen(null)).toBeGreaterThan(300);
 });
+
+// Regression (filmed in one game, 2026-12-24): the coins he shook out of her flew past him to his empty place.
+it("what one figure takes from another flies to where he stands, not to his place", async () => {
+  const p = overPage();
+  p.play([{ e: "mark", who: "e1", glyph: "coin", n: 3, by: "hero", pieces: 1 }]);
+  const piece = p.fx.active().find((it) => it.kind === "piece")!;
+  p.clock.advance(piece.until - piece.from - 1);
+  const [home, out] = await Promise.all([0, -400].map(async (strays) => Number.parseFloat(String((await mounted(createElement(FxLayer, { fx: p.fx, glyphs: {}, drawnAt: () => ({ x: 0, y: 0, w: 80, strays }) }))).styleOf("data-fx", "piece")["left"]))));
+  expect(home! - out!).toBeGreaterThan(390);
+});
