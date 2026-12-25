@@ -9,7 +9,7 @@
 // clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
 import type { CardUid, EffectSource, EncSim, EnemyUid, EventLog, Op } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, dealHit, defOf, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseHp, opsIn, payloadsOf, pushEffect, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, andList, beginModuleChoice, canPractise, capitalize, cardId, cloneState, createCard, dealHit, defOf, economyValue, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseForRun, loseHp, opsIn, payloadsOf, pushEffect, raiseTier, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
@@ -117,21 +117,29 @@ export function tricksBefore(es: EncSim, s: LineState, cards: readonly LineCard[
 /** Whether a trick of hers can be made better for good: one that is hers for this fight alone cannot. */
 export const lastsRun = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.lifetime === "run";
 
+/** Whether a card says that it leaves the deck with the Fix it gives (High Five). */
+const givesFix = (es: EncSim, uid: number): boolean => clausesOf(es, uid as CardUid).some((c) => c.do.some((d) => d.act === "fixes"));
+/**
+ * The tricks before a card of the line that it makes better for good, the last first: those that are hers for the run, past
+ * any other that gives a Fix and goes. None where the card itself is hers for this fight alone: it has no deck to leave, and
+ * would give one a turn.
+ */
+const tricksToFix = (es: EncSim, s: LineState, cards: readonly LineCard[], mine: LineCard, n: number): readonly number[] =>
+  !lastsRun(es, mine.uid) ? [] : tricksBefore(es, s, cards.filter((c) => c === mine || !givesFix(es, c.uid)), mine, n).filter((uid) => lastsRun(es, uid));
+
 /** The points more, for good, that a trick has of a Fix that is Fixed already. */
 export const GOLDER = 4;
-/** Whether a trick of hers is Fixed, or has been given its Fix in this fight and gets it as the fight is won. */
-export const fixedByNow = (es: EncSim, uid: number): boolean =>
-  es.run.deck[uid as CardUid]!.tier > 0 || es.enc.bonusRewards.some((g) => g.grant === "deck" && g.does === "upgrade" && g.of?.length === 1 && g.of[0] === uid);
-/** A trick of hers is Fixed for good: she is offered that as the fight is won, and one that is Fixed by now has `GOLDER` more points. */
+/** A trick of hers is Fixed for good, there and then, and one that can't be any more has `GOLDER` more points. */
 function fixForGood(es: EncSim, s: LineState, uid: number): void {
-  const card = es.run.deck[uid as CardUid]!;
-  if (fixedByNow(es, uid)) s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
-  else es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [card.uid] });
+  if (canPractise(es.game, es.run, uid as CardUid)) raiseTier(es, uid as CardUid);
+  else s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
 }
 
-/** What it comes to that these are fixed for good, a trick twice where two cards ask for it: one that is Fixed by now has more points, each time. Read before it is done. */
+/** What it comes to that these are fixed for good, one after another, a trick twice where two cards ask for it: one that is Fixed by then has more points, each time. Read before it is done. */
 export function fixWords(es: EncSim, all: readonly number[]): { readonly of: readonly number[]; readonly says: string } | null {
-  const of = [...new Set(all)], not = of.filter((uid) => !fixedByNow(es, uid));
+  const of = [...new Set(all)], every = economyValue(es.game, es.run, "fixCopies") > 0, not: number[] = [];
+  // Under the Stencil a Fix takes every copy of the card along, so the second of two is Fixed by the first.
+  for (const uid of of) if (canPractise(es.game, es.run, uid as CardUid) && !(every && not.some((x) => es.run.deck[x as CardUid]!.card === es.run.deck[uid as CardUid]!.card))) not.push(uid);
   const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (not.includes(uid) ? 1 : 0));
   const sizes = [...new Set(of.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: of.filter((uid) => more(uid) === n) }));
   const names = (uids: readonly number[]): string => andList(uids.map((uid) => cardName(es, uid)));
@@ -785,13 +793,15 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: ["closing-in"],
     reads: ["ride"],
   },
+  // One guards one ride: a second in the line has nothing to do on it, and is there for the next.
   crumple: {
     apply: (at, n) => {
-      at.s.crumples = n >= 2 || at.s.crumples === 2 ? 2 : 1;
+      if (at.mine === null || at.s.crumples !== undefined) return false;
+      at.s.crumples = { card: at.by as number, part: n >= 2 ? 2 : 1 };
       return true;
     },
-    say: (n) => (n >= 2 ? "what gets past your Block is halved and comes off the line first" : "what gets past your Block comes off the line first, not off you"),
-    worth: (n, p) => (6 + 3 * n) * p.block - 4 * p.point,
+    say: (n) => `no hit reaches you. ${n >= 2 ? "Half of what" : "What"} gets past your Block comes off the line, and so does this`,
+    worth: (n, p) => (9 + 3 * n) * p.block - 4 * p.point,
     terms: [],
     reads: ["line", "block"],
   },
@@ -805,21 +815,22 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   // It is settled before the landing's blow, or the room it clears has let them in already (`keepsOut`, landing.ts `deal`).
   keepsOut: {
     apply: () => false,
-    say: (n) => `clear the room with ${figure(n)} or less to spare, and whoever is next stays out`,
+    say: () => "if the room wouldn't clear without this, whoever is next stays out",
     worth: (_n, p) => 5 * p.point + 3 * p.block,
     terms: [],
   },
-  // It is offered after the fight, as a place's Fix is, so nothing in her hand changes in the middle of one.
+  // Once, for whichever landing it lies in, and then it is gone: no longer line, no later turn and no other landing gives more.
   fixes: {
-    apply: (at, n) => {
-      const tricks = at.mine === null ? [] : tricksBefore(at.es, at.s, at.landed, at.mine, n).filter((uid) => lastsRun(at.es, uid));
-      const words = fixWords(at.es, tricks);
+    apply: (at, n, d) => {
+      const { es, s, landed, mine } = at, tricks = mine === null ? [] : tricksToFix(es, s, landed, mine, n), words = fixWords(es, tricks);
       if (words === null) return false;
-      for (const uid of tricks) fixForGood(at.es, at.s, uid);
-      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says, { own: { of: tricks } });
+      for (const uid of tricks) fixForGood(es, s, uid);
+      emitMech(es, LINE, LINE_EV.fixed, tricks.length, () => words.says, { own: { of: tricks } });
+      // Done again in the same line it gives as often, and goes with the last.
+      if (landed.findLast((c) => c.uid === mine!.uid && wornAct(d.act, d.n, countsFor(c)) > 0) === mine) loseForRun(es, mine!.uid as CardUid);
       return true;
     },
-    say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
+    say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good, and this leaves your deck`,
     worth: (n, p) => 50 * n * p.coin,
     terms: [],
     reads: ["trick"],
@@ -1019,8 +1030,6 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   third: { trick: "In the line: every third trick in a turn, ", style: "Every third trick in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 
-/** The condition of a card that asks for the golden hand: what the next one asks for stands after it, in her hand (cardop.ts `readerNow`). */
-export const HAND_COMES = "if it's your longest line yet";
 /** The last trick of a turn that an `early` clause still answers. */
 export const EARLY = 9;
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
@@ -1028,7 +1037,6 @@ export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (
   untouched: { said: "if no hit got through last turn, ", so: (s) => !s.scratched, often: 0.6 },
   // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
   early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= EARLY, often: 1 },
-  hand: { said: `${HAND_COMES}, `, so: (_s, _by, brings) => brings.hand === true, often: 0.1 },
   once: { said: "once a fight ", so: (s, by) => s.learned?.includes(by as number) !== true, often: 1, first: true },
 };
 
@@ -1047,7 +1055,7 @@ export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
 const NONE: readonly Clause[] = [];
 
 /** What a moment brings besides the line itself. */
-type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly others?: ReadonlySet<number>; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean; readonly landed?: readonly LineCard[]; /** The golden hand comes for the landing (hand.ts). */ readonly hand?: boolean };
+type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly others?: ReadonlySet<number>; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean; readonly landed?: readonly LineCard[] };
 
 const amountOf = (d: Do, at: At): number => {
   if (d.per === undefined) return d.n;
@@ -1230,15 +1238,12 @@ export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brin
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
 
-/** What the cards of the line that keep somebody out come to for a landing that clears the room with so much to spare: the most any of them lets it have, and how many of them it fits, one lot for each; null where none does. */
-export function keepsOut(es: EncSim, s: LineState, spare: number): { readonly most: number; readonly shuts: number } | null {
-  const each = s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "keepsOut" ? [wornAct(d.act, d.n, countsFor(c))] : [])))));
-  return each.length === 0 ? null : { most: Math.max(...each), shuts: each.filter((most) => most >= Math.max(1, spare)).length };
-}
+/** The cards of the line that keep whoever is next out where the room wouldn't clear without them (`keepsOut`), a lot for each. */
+export const keepers = (es: EncSim, s: LineState): readonly LineCard[] => s.cards.filter((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "keepsOut" && wornAct(d.act, d.n, countsFor(c)) > 0)));
 
-/** The tricks of the line that a landing the golden hand comes for makes better for good, by the cards of it that ask for the hand (`fixes`): one that two of them ask for stands there twice. */
+/** The tricks of the line that a landing now makes better for good, by the cards of it that give a Fix (`fixes`): one that two of them ask for stands there twice. */
 export const wouldFix = (es: EncSim, s: LineState): readonly number[] =>
-  s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" || x.if !== "hand" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksBefore(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : []))))).filter((uid) => lastsRun(es, uid));
+  s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksToFix(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : [])))));
 
 /** Whether a card in the line or a Style in play listens for a moment. */
 export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));

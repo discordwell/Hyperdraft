@@ -73,7 +73,7 @@ import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { litTricks, coinOf, endThen, landsWith, staysOut, useBrings, useOnEach, useOnHer, useWould } from "../would.ts";
+import { goesBack, litTricks, coinOf, endThen, landsWith, staysOut, useBrings, useOnEach, useOnHer, useWould } from "../would.ts";
 import { BESIDE_HIM, Body, FigureAnchor, againOf, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped, withIdle } from "../fight.tsx";
 import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
@@ -602,7 +602,7 @@ export function PhoneFight(props: Props) {
       <Wheel form="phone" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn + (mech?.line.energyOver ?? 0)} then={would?.then.energy}>
         {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", top: `calc(100% + ${u(3)})`, transform: "translateX(-50%)" }}><OnceOff line={mech.line} phone /></span>}
       </Wheel>
-      <Pile form="phone" x={PILES.draw} of="draw" n={held.draw} then={would?.then.draw} lit={back.size > 0} shuts={pileShuts(shut, "draw")} onOpen={openPile} />
+      <Pile form="phone" x={PILES.draw} of="draw" n={held.draw} then={would?.then.draw} lit={goesBack(o, would, asked).size > 0} shuts={pileShuts(shut, "draw")} onOpen={openPile} />
       <Pile form="phone" x={box.size.w / l.u - PILES.played} of="discard" top={held.last} n={held.discard} shuts={pileShuts(shut, "discard")} onOpen={openPile} />
       <Undo form="phone" right={PILES.undo} />
       <div data-goes="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>

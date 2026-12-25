@@ -1223,7 +1223,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.shut:
       return [stamp(HERO, "shut")];
     case LINE_EV.fixed:
-      // What the hand gave besides its coin, on her where the coin was.
+      // What she landed gave besides, on her where a golden hand's coin was.
       return [...(at.level === "off" ? [] : [hold(HOLD.coin, at.level)]), stamp(HERO, "upgrade", e.n)];
     case LINE_EV.decayed:
       return [hold(HOLD.line, at.level)];
