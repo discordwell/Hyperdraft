@@ -126,8 +126,8 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   card("reboot", "Turn It Off and On Again", "skill", "uncommon", once(face(3, limitAt("reboot", 0))), once(face(2, limitAt("reboot", 0)))),
   card("pool", "Pool the Limits", "skill", "uncommon", once(face(0, limit("gain", plus(0, 1, given)))), once(face(0, limit("gain", plus(0, 1, given)), draw(2))), {
-    says: ["You get 1 of your limit for each developer you left a present tonight.", "You get 1 of your limit for each developer you left a present tonight. Draw 2 cards."],
-    hand: ["You get 1 of your limit for each developer you left a present tonight. Now #.", "You get 1 of your limit for each developer you left a present tonight. Draw 2 cards. Now #."],
+    says: ["You get 1 of your limit for each present you left tonight.", "You get 1 of your limit for each present you left tonight. Draw 2 cards."],
+    hand: ["You get 1 of your limit for each present you left tonight. Now #.", "You get 1 of your limit for each present you left tonight. Now #. Draw 2 cards."],
   }),
 ];
 

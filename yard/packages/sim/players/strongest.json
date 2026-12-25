@@ -25,7 +25,9 @@
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "9369f519a4f52b425549ee87bcaa20917bd91dfe", "pairs": 60, "own": 15, "with": 24, "points": 15.0, "interval": [3.8, 26.2], "p": 0.022},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --draft trials", "build": "d2778e9ff1fe4a7f01246e0b3489adf094d2abae", "pairs": 60, "own": 28, "with": 45, "points": 28.3, "interval": [15.2, 41.5], "p": 0.0002},
         {"laid": "--draft trials", "on": "strongest --bot t2 --ahead 4,4,600", "build": "8f10293604328be2b764119bfcc9eb43972c944d", "pairs": 60, "own": 33, "with": 46, "points": 21.7, "interval": [7.0, 36.3], "p": 0.011},
-        {"laid": "--route bold", "on": "strongest --bot t2", "build": "aaf9c40cb92844044a06134287c0ecb74ccc9bed", "pairs": 42, "own": 20, "with": 19, "points": -2.4, "interval": [-17.8, 13.1], "p": 1}
+        {"laid": "--route bold", "on": "strongest --bot t2", "build": "aaf9c40cb92844044a06134287c0ecb74ccc9bed", "pairs": 42, "own": 20, "with": 19, "points": -2.4, "interval": [-17.8, 13.1], "p": 1},
+        {"laid": "--draft raise", "on": "strongest --bot t2 --ahead 4,4,600 --draft trials", "build": "906d2c3dbd0c449c80a622c67e9f2a8de4f46eaf", "pairs": 40, "own": 9, "with": 15, "points": 15.0, "interval": [-1.3, 31.3], "p": 0.146},
+        {"laid": "--draft raise", "on": "strongest --bot t2 --ahead 4,4,600 --draft trials", "build": "906d2c3dbd0c449c80a622c67e9f2a8de4f46eaf", "pairs": 40, "own": 8, "with": 12, "points": 10.0, "interval": [-3.5, 23.5], "p": 0.289}
       ]
     },
     "four-dollars": {
