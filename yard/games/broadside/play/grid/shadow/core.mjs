@@ -482,7 +482,7 @@ function aside(s, f, on) {
 /** A mine goes off under her keel, past any armor. (On the bow, where a great ship meets it, four of its five were stopped: 23 December.) */
 function blown(s, p) { if (guarded(s, null, p.n, `s${p.id}`)) return; const n = loses(s, p.n); say({ t: 'hit', by: `s${p.id}`, to: 'me', bay: -1, dmg: n, n: p.n, stopped: 0, cell: [p.x, p.y], ...(s.him && { his: 1 }) }); if (s.lights <= 0 && !s.him) s.over = 'lost' }
 /** Torpedoes and mines in the cells she has come over, when whoever goes beside her has gone too: his meet her bow, or the side she goes to, or go off under her, and a Guard Flight beside her stops the first of them as it stops a shot. (In a short fight they cost hull past it until 24 December 2026, and so did every mine.) */
-function meets(s, nums) { for (const p of s.torps.slice()) if (nums.includes(p.y * W + p.x)) { if (p.mine) sunk(s, p, 'left'); else { sunk(s, p, 'spent'); if (p.kind === 'mine') blown(s, p); else hitHer(s, p.x, p.y, (bears(s) + 2) % 4, p.n ?? 3, `s${p.id}`) } } }
+function meets(s, nums) { for (const p of s.torps.slice()) if (nums.includes(p.y * W + p.x)) { if (p.mine) sunk(s, p, 'under') /* it is gone and costs her nothing, and that is seen before it happens (sight.js) */; else { sunk(s, p, 'spent'); if (p.kind === 'mine') blown(s, p); else hitHer(s, p.x, p.y, (bears(s) + 2) % 4, p.n ?? 3, `s${p.id}`) } } }
 /** Whatever lies in the cells she comes over. ahead: who keeps a place beside her goes with her in a moment, and `meets` comes after that. */
 export function under(s, nums, dark, ahead = false) {
   const on = (x, y) => nums.includes(y * W + x)

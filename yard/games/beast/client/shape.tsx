@@ -261,11 +261,11 @@ export type PlayPreview = {
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, of one
    * that has the end pay or give Hype those that would, and of one that changes what the door does (lights.ts
-   * `Lights.door`, 2026-12-24), or puts him in the cage, every one, as of any card
+   * `Lights.door`, 2026-12-24), or puts him in the cage, or whose own door judges a dare, every one, as of any card
    * while a dare on an empty hand is open, or in a room one hand long. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
-  /** While a dare on an empty hand is open: the open dares as they would lie there then, for the hand without this card (2026-12-24). */
+  /** The open dares as they would lie there then: while one on an empty hand is among them, for the hand without this card (2026-12-24), and with a card whose own door wins or loses one (A Hundred Days; a reader, 2026-12-25: his dare on three was lost by its cell). */
   readonly dares?: DareView["open"];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
   readonly tramples: Readonly<Record<string, number>>;
@@ -373,7 +373,7 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
-  /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
+  /** What a card that counts the cards used up gives where he uses up no more, and with one more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
   readonly withNone?: WithNone;
   /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
   readonly byName?: Readonly<Record<number, ByName>>;
@@ -392,7 +392,7 @@ export type ByName = { readonly cards: number; readonly block: number };
 export const namesAll = (ev: string | undefined): boolean => ev === "clearName";
 
 /** The Fright on the thing the card was played on, by its glyph. */
-export type WithNone = { readonly glyph: "scare"; readonly n: number };
+export type WithNone = { readonly glyph: "scare"; readonly n: number; readonly one: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each

@@ -25,6 +25,8 @@ export const shutsNext = (line: Pick<LineView, "nextDoes" | "nextShuts"> | undef
 const spinsOff = (d: SpotArrival): string => `who steps in ropes ${d.kind === undefined ? "them" : KIND_NAME[d.kind].many} off`;
 /** On a card of her hand that stays in it and that he will hit; null on any other. */
 export const stampNext = (s: ShutsOut | null, uid: number): Stamp | null => (s?.at.hand.includes(uid) === true ? said(s) : null);
+/** On a card of her hand that the Receiver takes for the landing pointed at: it lies in that line too. It goes before whatever else the card is stamped with, for she counts on that card. */
+export const stampKept = (pointed: Pick<End, "fromHand"> | undefined, uid: number): Stamp | null => (pointed?.fromHand?.includes(uid) === true ? { glyph: "seized", says: null, line: "It's in this line too: land it, and the Receiver takes this card out of your hand until your next turn ends.", next: "will" } : null);
 /** On a card of one of the piles, as they are looked through. */
 export const listedShut = (s: ShutsOut | null, of: "draw" | "played", uid: number): Stamp | null => (s?.at[of].includes(uid) === true ? said(s) : null);
 function said(s: ShutsOut): Stamp {

@@ -64,7 +64,7 @@ It stands in the place of the man a turn and of the cage's flat 4. With everybod
 
 **The test players.** `value` already counts who would come home, and needs nothing. A player that plans two steps ahead has to read the cage's size after the first of them fills.
 
-**Tests.** `packages/content-noir/test/acts-2-3.test.ts`: the cage asks 2. `act2-fights.test.ts`, "Down Number Nine": two steps filled in one turn bring two men and the cage asks 4; a turn with none filled brings one; a man put down takes 1 off the cage; the wave's two men put 2 on it; it never asks less than 1.
+**Tests.** `packages/content-noir/test/acts-2-3.test.ts`: the cage asks 2. `act2-fights.test.ts`, "Down Number Nine": two steps filled in one turn bring two men and the cage asks 4; a turn with none filled brings one; a man put down takes 1 off the cage; it never asks less than 1. (The last wave's two men put 2 on it until 25 December 2026. They are nobody of Nell's now: `staying.md`.)
 
 **A run saved before.** The step keeps the size it was saved with until the next man comes or goes, and is right from then on.
 
@@ -333,8 +333,8 @@ It stands in the place of a turn 1 in which they waited. The 8 less is so that a
 **Words.**
 
 - Hard, `line`: "They're at supper: hit one, and all three get up with 2 Grit."
-- Hard, `more`: "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
-- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only a card's blow gets them up. Left alone at supper they mend 8."
+- Hard, `more`: "Only an attack gets them up; left alone they mend 8. Every other turn they sit down again."
+- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only an attack gets them up. Left alone at supper they mend 8."
 - `short`: "Hit nobody at supper", as today.
 
 **The test players.** Nothing new.

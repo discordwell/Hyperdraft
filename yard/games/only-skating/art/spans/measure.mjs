@@ -5,8 +5,7 @@
 // header) and its lifts: how far over its idle's feet each other pose's feet stand, as a share of its idle height, since
 // the look renders every pose of a figure in one window on one feet line and the stage stands each pose on its own
 // alpha's foot (T7 r5's look unit, 2026-12-20: the vigil finals). Run again after a final is rendered again or a
-// stand-in redrawn; client/test/seen.test.tsx fails a figure with no span, client/test/look.test.tsx a final whose
-// canvas changed since. One browser
+// stand-in redrawn. One browser
 // (`slots.browsers`), closed at the end. It fails, writing nothing, on a drawing cut by its own box. The drawings' dump goes to a folder of the caller's (a seat's scratch). From yard/:
 //
 //   node games/only-skating/art/spans/measure.mjs --work <folder> [--only oathless,player]      (the other rows stay as they are)

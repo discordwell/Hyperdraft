@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { deepOf, paintingOf, tinyOf } from "../art.tsx";
 import { useMoves } from "../door.tsx";
 import type { Film, Still } from "./film.ts";
@@ -194,12 +195,12 @@ function Lines(props: { /** The film has not begun: they are there to be read ou
             {/* Whoever says two lines one after the other is named once. */}
             {l.by !== null && l.by !== page.lines[i - 1]?.by && (
               <span data-words="screen" className="display" style={{ display: "block", fontSize: px * 0.74, lineHeight: 1.2, color: "#ffc774", ...comes(at?.[i]?.[0]) }}>
-                {l.by}
+                {struck(l.by)}
               </span>
             )}
             {piecesOf(l.text).map((x, j, all) => (
               <span key={j} data-words="story" style={comes(at?.[i]?.[j])}>
-                {x}
+                {struck(x)}
                 {j < all.length - 1 ? " " : ""}
               </span>
             ))}

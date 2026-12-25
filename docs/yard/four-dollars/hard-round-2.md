@@ -57,7 +57,7 @@ With 70 health a Rest is 31 on Hard where it was 21.
 
 **The two holes it would leave**, closed first:
 
-- *Bishop Carrow.* In Five Chairs he heals 5 a turn for as long as you stay. In the forty runs the room was free 24 times of 26, and on the average it gave 2 back. With nothing coming back anywhere else, that is a reason to stay. On Hard he heals nobody. While he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting.
+- *Bishop Carrow.* In Five Chairs he heals 5 a turn for as long as you stay. In the forty runs the room was free 24 times of 26, and on the average it gave 2 back. With nothing coming back anywhere else, that is a reason to stay. On Hard he heals nobody. While he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting. (Since 2026-12-25 on Regular as well: `staying.md`.)
 - *Head Start.* "You heal no HP when you close a case" is no price where nobody does. On Hard a Rest stays at 30% for whoever has it. He plays as he does today, and everybody else sleeps better than he.
 
 **Where, the holes.**
@@ -339,7 +339,7 @@ In most hard cases the same buys more turns and no health, so they keep their nu
 | Their cases, a step | 1.5 times | 1.75 |
 | The Undertaker and The Bailiff Calls, a step | 1.1 and 1.25 | 1.5 |
 | Lott, a hit; Crale, what he hits for as he gets ready | 1.2; 12 | 1.4; 18 |
-| Benny's Envelope, a step | 1.2 | 1.5 |
+| Benny's Envelope, a step | 1.2 | 1.5, and 1 with his own question (below) |
 | The Mayor on his train, a hit | 1.5 | 1.65 |
 | Ashworth in court and on the Incline, a hit | 1.6 | 1.75 |
 | Their cases, a step | 1.15 and 1.3 | 1.35 and 1.5 |
@@ -369,6 +369,16 @@ That is not 20 to 30, and no size of these numbers gets there. For the strongest
 
 The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and not 28 from 34. So one step at most after each count, and none for a number inside the range. The next count most likely lands in one of the first two rows.
 
+**Counted on 2026-12-25 with Act 3's step in the numbers** (the players, ccce395a69, from the same forty starts as f7918c032). The strongest won 15 of 40 where it was 21, the one with a person's habits 15 where it was 16, a clever newcomer's first run 4 as before.
+
+| | Won, of 40 | Lost in Act 1, 2, 3 | A plain case takes in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 15 | 0, 13, 12 | not said, 9.5, 11.2 |
+| With a person's habits | 15 | 0, 13, 12 | 4, 9, 11 |
+| A clever newcomer's first run | 4 | 4, 24, 8 | 8, 20, 20 |
+
+First runs are where they should be: forty runs cannot tell 10 of 100 from the 8 asked for. The other two still win about twice as often as they should. No room stands out as the one that ends them. Down Number Nine ends most in all, 3 of the 20 strong runs that met it and 4 of 16 first ones. So the row for 14 to 17 below is the one it landed in. In place of its third man, three of the free rooms get a question each. The yardstick gives them about 5 of 100 together, which would leave both a little over what is wanted, so count again after them.
+
 | The strongest wins, of 40 | What to turn |
 | --- | --- |
 | 18 or more | None of these numbers: they are at the end of what they do to a strong deck. What is left is a question each for the rooms that are free for most, one room at a time, the most met first. Before this step those were The Last Rally (28 of 35 meetings at 5 or less), Lot Thirty-One (15 of 25), The Funhouse (12 of 16), The Toll on Hill Road (12 of 15) and The Last Car Up the Hill (10 of 11). That is a new round, and the lead opens it. |
@@ -382,12 +392,50 @@ The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and n
 
 **What is no number to turn.** The Rest stays at 45%, and so does the sleep between the acts. 1 health after a case is 5 or 6 wins of 100, the steepest number there is, and it goes to whoever took no harm. Health for people comes last, and only for whoever is down before his question has been heard.
 
+## Three rooms with a question of their own
+
+2026-12-25. The strongest test player still won 15 of 40 with everything above in, so three of the rooms that were free for most ask something of how you play your cards. It is on Hard alone. No card is worth less, and nobody stays a turn longer for it.
+
+| Room | What a card costs you | What it asks |
+| --- | --- | --- |
+| The Last Rally | A chair for 7 for each card after your third in a turn | Which three you play. The rest goes on the case. |
+| Benny's Envelope | A glass for 3 for each card with a symbol you have played this turn already. A wild is never one | Different symbols on what you play, the doubles on the case. His steps ask what they ask on Regular and not 1.5 times that, for the room costs without the longer case. |
+| The Undertaker | A bill for 10 for each card you play that costs nothing, one that is free only now too | Spend the free ones, or have the Block up. |
+
+- **It is a blow of the room's own**, in your turn, once the card has done what it does. Block stops it, and he can fall by it. A card you spend is not one you play, and a favor is no card.
+- **It is said three times before it lands.** The map says it: the lead's card, or the day strip for a case that comes by itself. The slip says it as the fight begins. And each card in the hand that would be struck for now has the health it would cost you over it, as END TURN counts it: a shield with a tick when your Block takes it all. The page finds that number by playing the card on a copy of the fight, so it cannot say another one than the fight does. Block you might get from a card you have not seen is not counted on.
+- **In the code:** `mechanics/src/case/rooms/strikes.ts` strikes and foretells, the room's own file says when, the case's data say how hard. `Says.ahead` puts a rule on the map. A fourth room needs its data, its file and a row in `client/src/stage/room-blow.ts`.
+
+**Counted before it landed.** The same meetings with the three questions and without them, health lost on average and how many it ended. The strong and middling decks are played carefully, a first run's deck quickly.
+
+| Room | Strong and middling decks | Ended | A first run's deck | Ended |
+| --- | --- | --- | --- | --- |
+| The Last Rally | 1.9, now 14.3 (70 meetings) | 2, now 4 | 3.0, now 6.4 (26) | 1, now 2 |
+| Benny's Envelope | 10.2, now 21.4 (60) | 0, now 6 | 21.7, now 25.4 (90) | 3, now 8 |
+| The Undertaker | 13.4, now 28.4 (50) | 4, now 7 | 37.2, now 33.8 (8) | 0, now 0 |
+
+Two in three of the strong and middling decks lost 5 or less in these rooms before. One in five does now. With Benny's steps at 1.2 times, he ended 10 of the 90 first runs' meetings and took 27.3. That is why they ask what they ask on Regular.
+
+**Counted after it landed** (the players, 7ccb603140, forty runs each from the same starts as ccce395a69, 2026-12-25):
+
+| | Won, of 40 | Before | Lost in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 17 | 15 | 0, 15, 8 |
+| With a person's habits | 16 | 15 | 0, 13, 11 |
+| A clever newcomer's first run | 5 | 4 | 5, 20, 10 |
+
+None of the three moved by more than chance. The rooms take what they should where they stand, and almost no runs. From the strongest Benny's Envelope takes 21.8 health where it took 7.8, The Last Rally 13.6 where it took 3.0, The Undertaker 28.5 where it took 9.1 (counted on 32 of the forty). From first runs Benny takes 28 where he took 21 and ended 2 of the 15 that met him, the Rally 13.5 where it took 10 and ended 1 of 12, the Undertaker none of 5. So a question costs a strong deck health and no runs: more rooms of this kind would not bring it under 30 of 100. First runs stand at 9 of 80 over both builds, a little above the 2 to 8 of 100 asked for, and Benny's glass stays at 3.
+
+What ends first runs is Down Number Nine: 6 of the 17 that met it, 4 of 16 before, far ahead of any other room. It ended 2 of 22 of the strongest and 1 of 19 by habit. If a room is ever made kinder on Hard, it is that one.
+
+**The two rooms in reserve wait.** By the table above they would come now. They don't: a question took no runs from the strongest, and the owner has been asked what Hard shall be for somebody who reads everything and wins three runs of three on it. Nobody makes Hard harder before the answer. Their forms stand in commit 77ab35793a, and what they ask in [later.md](later.md).
+
 ## Left out, and why
 
 - **Half Block as a law for every hard case.** Every card with Block on it would be worth half in a third of the fights. As the way of two men it is theirs. At Every Death in Harrow and the Croupier it took 13 to 15 from middling decks and little from strong ones.
 - **"He strikes after his men".** It changes no total, and the page shows the total.
 - **Half as much again on the hits at the Molly B and at the Women at the Gate.** Whoever was free stayed free, and whoever paid paid three times as much.
-- **More for The Other Detective and The Last Rally**, though both are often free. The Detective's people stand in sixteen cases, and the Rally is the eve of the boss.
+- **More for The Other Detective**, though it is often free. His people stand in sixteen cases. (The Last Rally stood here with him, as the eve of the boss. It has its question since, above.)
 - **A question on turn 1 in Five Chairs.** It is the first room of the act, and nobody swings on turn 1.
 - **Other blows that count something and were never raised**: the Judge's nephews, Julian Voorhees, the horses in Both Sides of the Street, the scene in Too Heavy, the air in Ten Cards. They are seldom met, or dear already. They come next if a count shows them free.
 - **A shorter night between the acts, a Rest that gives less than today, a blessing or a card made weaker, fewer callers.** Not wanted.

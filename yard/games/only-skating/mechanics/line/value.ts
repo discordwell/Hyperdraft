@@ -12,7 +12,7 @@
 // start is added, since the leaf counts no Block of hers. A landing leaves a fresh line, worth nothing. The line carries
 // nothing into the run (it ends with the fight), so no term is `runWorth`'s, and a won leaf prices it at nothing.
 // Sized by behaviour, never by a win rate (X4-contract): with it the searching player rides a line under cover where it
-// lands without it (test/value.test.ts).
+// lands without it.
 //
 // `progress`: the most health taken off the case's own foes so far, over their health (promise 40). A foe off the board
 // counts whole; one on it counts the most it has been down, so a mend gives nothing back, and a foe that came in later is

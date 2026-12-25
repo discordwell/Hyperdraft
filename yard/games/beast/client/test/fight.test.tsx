@@ -1149,7 +1149,7 @@ describe("a card's face on the cage", () => {
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
-    const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
+    const said = (why: string): string => deadLine({ type: "attack", why }).line;
     expect([LOST_SIGHT, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "You've lost sight of it: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",

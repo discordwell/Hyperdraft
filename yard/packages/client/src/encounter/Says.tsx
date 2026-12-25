@@ -9,8 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { Fact } from "../run/parts.tsx";
-import { STEP_LINE } from "../run/hub/notes.ts";
-import { demoOwed, slipTells } from "../run/hub/teaching.ts";
+import { RELICS_LINE, STEP_LINE } from "../run/hub/notes.ts";
+import { demoOwed, slipFirst } from "../run/hub/teaching.ts";
 import { overThePage } from "../shared/ui/Beside.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -21,12 +21,12 @@ import { paced } from "../shared/app/pace.ts";
 import { behindPictures } from "../shared/app/store.ts";
 import { PAYS, SLIP, lettersIn, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
-import { bottom } from "../shared/layout/screens.ts";
+import { bottom, overlaps } from "../shared/layout/screens.ts";
 import { nameSize, namesAt } from "./Standers.tsx";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { faceUpAt } from "./FaceUp.tsx";
 import { NO_PRESS } from "./hook.ts";
-import { faceBox, speakerHead } from "./LineBubble.tsx";
+import { drawnAt, faceBox, speakerHead } from "./LineBubble.tsx";
 import { TUNE_TALL, tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, SignHead, moreWords, ruleWords, signWords } from "./RuleSign.tsx";
@@ -204,7 +204,7 @@ type Words = "rule" | "telling" | "opens";
  * In the first fight of a run somebody else tells, what is different their way lies on it first (telling.tsx); that press
  * sends it back, and the case's own rule, if it has one, comes out in its place until the next.
  */
-function useSlip(m: EncounterModel): { readonly line: string; readonly words: Words; /** A first player is told on it what the steps are for. */ readonly tells: boolean; readonly out: boolean; readonly there: boolean; readonly waits: boolean; /** It goes back under the file to come out with the case's own rule. */ readonly turns: boolean; readonly fold: () => void } | null {
+function useSlip(m: EncounterModel): { readonly line: string; readonly words: Words; /** What it tells him over the rule, the first time that counts: what the steps are for, or where his relics' symbols go. */ readonly tells: string | null; readonly out: boolean; readonly there: boolean; readonly waits: boolean; /** It goes back under the file to come out with the case's own rule. */ readonly turns: boolean; readonly fold: () => void } | null {
   const opens = useOpens(m);
   const store = useStore();
   const snap = useSnap();
@@ -218,7 +218,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly words: Wo
   const rule = saysOf(m)?.line ?? null;
   const his = first && telling !== "told" ? m.telling : null;
   const words: Words = opens.line !== null ? "opens" : his !== null ? "telling" : "rule";
-  const said = { line: opens.line ?? his?.line ?? rule, words, tells: words === "rule" && slipTells(snap) };
+  const said = { line: opens.line ?? his?.line ?? rule, words, tells: words === "rule" ? slipFirst(snap) : null };
   const [dealt, setDealt] = useState(() => m.hand.length > 0);
   if (first && !dealt && m.hand.length > 0) setDealt(true);
   // The case his press folded it in, until its first turn is over.
@@ -237,7 +237,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly words: Wo
   // Regression (2026-12-24, by finger from the title): the press that took the hook's black page away folded the rule under it.
   const seen = m.live && !behindPictures(snap);
   const fold = () => {
-    if (said.tells) store.markTaught("step");
+    if (said.tells !== null) store.markTaught(said.tells);
     opens.fold();
     if (words === "telling") setTelling("turns");
     else if (first) setFolded(m.enc.case.id);
@@ -309,24 +309,28 @@ const SIGN = { pic: 26, wide: 120, least: 20 } as const;
  */
 export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs hang from the steps. */ readonly tabs: boolean; /** How much smaller than the page the file is drawn. */ readonly fit: number; readonly reduced: boolean }) {
   const { m, tabs, fit } = props;
+  const { u, phone, band, runBar } = m.layout;
   const slip = useSlip(m);
   const el = useRef<HTMLDivElement>(null);
   const tab = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<{ readonly w: number; readonly h: number; readonly slip: number; readonly sign: number; /** The file and the tabs that hang from it, where they stand once it is down. */ readonly file: readonly Rect[] } | null>(null);
+  const [drawn, setDrawn] = useState<{ readonly w: number; readonly h: number; readonly slip: number; readonly sign: number; /** Whether a man's row of chips stands where the sign comes out at the file's end. */ readonly met: boolean; /** The file and the tabs that hang from it, where they stand once it is down. */ readonly file: readonly Rect[] } | null>(null);
   useLayoutEffect(() => {
     const file = (el.current ?? tab.current)?.offsetParent;
     if (!(file instanceof HTMLElement)) return;
-    const now = { w: file.offsetWidth * fit, h: file.offsetHeight * fit, slip: el.current?.offsetHeight ?? 0, sign: tab.current?.offsetWidth ?? 0, file: atRest(fileDrawn(), m.layout.band) };
+    const w = file.offsetWidth * fit, sign = tab.current?.offsetWidth ?? 0;
+    const end: Rect = { x: band.x + w, y: band.y + 8 * u, w: sign, h: tab.current?.offsetHeight ?? 0 };
+    const met = phone === true && sign > 0 && drawnAt("[data-intent-of]:not([data-arrival-of])").some((r) => overlaps(r, end));
+    const now = { w, h: file.offsetHeight * fit, slip: el.current?.offsetHeight ?? 0, sign, met, file: atRest(fileDrawn(), band) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
-  const { u, phone, band, runBar } = m.layout;
   const his = useTextPx();
   const sizes = phone === true ? sizesDown(SLIP.phone, his(SLIP.phone)) : sizesDown(SLIP.size, his(SLIP.size)).map((px) => px * u);
   const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
   // Once out it stays where it lies, whoever moves, and goes back from there.
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Slip } | null>(null);
   const lines = slip === null ? "" : slip.words === "rule" ? ruleWords(viewOf(m), slip.line) : slip.words === "telling" ? tellerWords(slip.line) : slip.line;
-  const says = `${slip?.tells === true ? `${STEP_LINE}\n` : ""}${lines}`;
+  const head = slip === null || slip.tells === null ? null : slip.tells === "step" ? STEP_LINE : RELICS_LINE;
+  const says = `${head === null ? "" : `${head}\n`}${lines}`;
   const key = [slip?.line, slip?.tells, JSON.stringify(drawn?.file), drawn?.w, drawn?.h, u, sizes[0], m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
   const store = useStore();
@@ -343,16 +347,20 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const pic = Math.max(SIGN.pic * u, SIGN.least);
   // At the file's end where the strip has the room for it, else under the end.
   const wide = drawn === null || drawn.sign === 0 ? SIGN.wide * u : drawn.sign;
-  const under = band.x + (drawn?.w ?? band.w) + wide > runBar.x - 8;
-  // On a phone the figures' signs stand close under the file's end (a crowd in a mine, 2026-12-23): there it is a tag of its own beside his health.
+  const under = band.x + (drawn?.w ?? band.w) + wide > runBar.x - 8 || drawn?.met === true;
+  // On a phone the figures' signs stand close under the file's end (a crowd in a mine, 2026-12-23), or right at it, over a man
+  // who holds his own sign up high (the Last Rally, 2026-12-25): there it is a tag of its own beside his health.
   const health = m.layout.health;
-  const apart = under && health !== undefined ? { left: (Math.max(health.x + health.w, tuneEnd(m)) + 8 - band.x) / fit, top: ((drawn?.h ?? band.h) + 6) / fit } : null;
+  const beside = health === undefined ? null : Math.max(health.x + health.w, tuneEnd(m)) + 8;
+  // Under the tab of a step too, where one hangs over it.
+  const hangs = beside === null ? [] : (drawn?.file ?? []).filter((r) => r.x < beside + wide && r.x + r.w > beside).map((r) => bottom(r) + 2);
+  const apart = under && beside !== null ? { left: (beside - band.x) / fit, top: (Math.max(band.y + (drawn?.h ?? band.h) + 6, ...hangs) - band.y) / fit } : null;
   // Going back too, or the paper that slides would be another one.
   const more = slip?.words === "rule" ? moreWords(m) : null;
   const paper = at === null || at.beside ? undefined : { paddingTop: at.top };
   const said = slip === null || at === null ? null : (
     <>
-      {slip.tells && <span className="enc-says-first">{STEP_LINE}</span>}
+      {head !== null && <span className="enc-says-first">{head}</span>}
       {slip.words === "rule" && <SignHead m={m} size={at.size} />}
       {slip.words === "telling" && m.telling !== null && <TellerHead telling={m.telling} act={m.act} size={at.size} />}
       {slip.line}

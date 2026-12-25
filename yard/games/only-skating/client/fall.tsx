@@ -33,7 +33,7 @@ export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${named(
 const FALLING: ReadonlySet<string> = new Set(["giant"]);
 
 /** The act after which she alone is left. */
-const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
+export const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
 /** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. */
 export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.${act === BEFORE_VELVET ? ` One boss is left: ${game.content.enemies["velvet" as keyof typeof game.content.enemies]!.name}.` : ""}` }] });
 /** Whose fall a picture of the story is, or null. */

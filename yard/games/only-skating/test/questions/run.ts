@@ -8,7 +8,7 @@ import { healsBetween } from "../../../../packages/wiki/src/heals.ts";
 import { gods } from "../../bible/story.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
+import { STARTER, fight, foe, part } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";

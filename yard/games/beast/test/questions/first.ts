@@ -2,12 +2,9 @@
 // written): the starting cards, the hand, the first things, the rooms one hand long, and the page. What a player reads off
 // the page is read off the page as the shell draws it (`page`), beside what the step then does.
 
-import { join } from "node:path";
 import { expect } from "vitest";
-import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
-import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../helpers/as-it-was.ts";
@@ -18,6 +15,8 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { saying } from "../../wiki/pack.ts";
 import { SPENDS } from "../../wiki/questions.ts";
+import type { Tab } from "../helpers/page.ts";
+import { draw, page } from "../helpers/page.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf, cells, choose, end, gold, hand, hp, hype, many, now, onto, pile, play, push, seen, take, thing } from "../helpers/proof.ts";
 
@@ -66,68 +65,6 @@ const takenOut = (s: GameState): readonly string[] => [...new Set(legalActions(g
 const kinds = (...ks: KindKey[]): readonly string[] => ks.map((k) => kindId(k) as string).sort();
 
 // ---- the page -----------------------------------------------------------------------------------------------------------
-
-type Legal = { readonly key: string; readonly action: Action };
-type Tab = {
-  newRun(difficulty: Difficulty, on: { readonly seed: number }): void;
-  closeIntro(): void;
-  endCoached(): void;
-  settleNow(): void;
-  press(key: string): string | null;
-  continueRun(): boolean;
-  getSnapshot(): { readonly obs: unknown; readonly legal: readonly Legal[] };
-};
-type Page = {
-  /** A fight's page, `held` a card picked up. */
-  readonly draw: (state: GameState, held?: number) => string;
-  /** What a click on a hand card does (client/fight.tsx). */
-  readonly cardClick: (at: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }) => string;
-  /** One browser, which opens the game as often as it is called; and the page it then shows. */
-  readonly browser: () => () => Tab;
-  readonly shown: (tab: Tab) => string;
-};
-type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly at?: string; readonly via?: readonly string[] } };
-
-const YARD = join(import.meta.dirname, "../../../..");
-const from = (file: string): string => JSON.stringify(join(YARD, file));
-const PAGE = "virtual:beast-first-page";
-/** The shell's own page over the client, in one module graph with it, so the two share one React. */
-const SOURCE = `
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { Page } from ${from("packages/shell/src/app/App.tsx")};
-import { StoreContext } from ${from("packages/shell/src/app/context.tsx")};
-import { Store } from ${from("packages/shell/src/app/store.ts")};
-import { boxFor } from ${from("packages/shell/src/layout/screens.ts")};
-import { memoryStore } from ${from("packages/shell/src/session/save.ts")};
-import { ManualClock, fakeReplayer } from ${from("packages/shell/test/fixture/replayer.ts")};
-import client from ${from("games/beast/client/index.tsx")};
-export { cardClick } from ${from("games/beast/client/fight.tsx")};
-const tab = (storage) => {
-  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  return store;
-};
-export const shown = (store) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: boxFor({ w: 1440, h: 900 }).box })));
-export const browser = () => ((storage) => () => tab(storage))(memoryStore());
-export const draw = (state, held) => {
-  const store = tab(null);
-  store.loadFixture(state);
-  store.settleNow();
-  if (held !== undefined) store.send({ kind: "local", msg: { t: "aim", card: held } });
-  return shown(store);
-};
-`;
-const plugin = {
-  name: "beast-first-page",
-  enforce: "pre" as const,
-  resolveId: (id: string) => (id === PAGE ? `\0${PAGE}` : null),
-  load: (id: string) => (id === `\0${PAGE}` ? SOURCE : null),
-};
-let loaded: Promise<{ readonly client: Client; readonly other: Page }> | undefined;
-/** The client takes seconds to load, so every page is drawn through one load of it. */
-const page = (): NonNullable<typeof loaded> => (loaded ??= loadClientWith<Page, Client & never>(readManifest("beast"), PAGE, undefined, [plugin]));
-const draw = async (state: GameState, held?: number): Promise<string> => (await page()).other.draw(state, held);
 
 /** The number an end of the turn says it takes of his health, as it stands under its button: with "+?" where part of it is hidden, null for none. */
 function costUnder(markup: string, end: "press" | "hold"): string | null {

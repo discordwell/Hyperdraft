@@ -16,7 +16,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lips", name: "Lips", kind: "symbol", glyph: "lips", short: "One of the five symbols: talking.", forms: ["lips"], rules: [1] },
   { id: "key", name: "Key", kind: "symbol", glyph: "key", short: "One of the five symbols: getting in.", forms: ["keys?"], rules: [1] },
   { id: "book", name: "Book", kind: "symbol", glyph: "book", short: "One of the five symbols: knowing.", forms: ["books?"], rules: [1] },
-  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It is never one of the different symbols that a Hunch or a card counts.", forms: ["wilds?"], rules: [2, 151, 92] },
+  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. Where different symbols are counted, it is not one.", forms: ["wilds?"], rules: [2, 151, 92] },
 
   // Statuses
   { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the case.", rules: [73, 65] },

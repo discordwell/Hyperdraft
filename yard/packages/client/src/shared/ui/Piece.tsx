@@ -1,7 +1,7 @@
 // A ritual piece of the last act's kit (rules 189-193; Her Mark 4c, K4), drawn small wherever the screens show one: its
-// own picture (the find's, else its kind's `piece/<kind>`), its name under the pointer (the name is where it came from,
-// the content's words) and nothing else, but that a find comes to a full kit. The run bar's four slots, the Act 3 office's blotter, a lead's find on its
-// card and pin, the receipt, a step at the mirror.
+// own picture (the find's, else its kind's `piece/<kind>`), under the pointer its name (where it came from, the content's
+// words) and what it does in the last case, and that a find comes to a full kit. The run bar's four slots, the Act 3
+// office's blotter, a lead's find on its card and pin, the receipt, a step at the mirror.
 
 import { useTapPad } from "./TapPad.tsx";
 import type { CSSProperties } from "react";
@@ -11,8 +11,8 @@ import { useSnap } from "../app/context.tsx";
 import { Art } from "./Art.tsx";
 import { useTip } from "./Tip.tsx";
 
-/** A piece as the screens draw it: its kind, its name and its picture (a find's resolves to `piece/<kind>`). */
-export type PieceLook = Pick<LeadFindView, "kind" | "name" | "picture" | "full">;
+/** A piece as the screens draw it: its kind, its name, its picture (a find's resolves to `piece/<kind>`) and what it does in the last case; without that, as the kit's own of its kind says it. */
+export type PieceLook = Pick<LeadFindView, "kind" | "name" | "picture" | "full"> & Partial<Pick<LeadFindView, "says">>;
 
 /** A content find as a piece's look: its picture, else its kind's. */
 export const findLook = (f: FindDef): PieceLook => ({ kind: f.kind, name: f.name, picture: f.picture ?? `piece/${f.kind}` });
@@ -25,7 +25,9 @@ export const KIT_SLOTS = KIT_CAP + 1;
  * strikes it through: a piece put out of the kit, or a find the kit did not take.
  */
 export function PieceMark(props: { readonly piece: PieceLook; readonly size: number; readonly act: number; readonly data?: Record<string, string>; readonly crossed?: boolean; readonly focusable?: boolean; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: props.piece.name, line: props.piece.full === true ? "Your kit is full. You choose which piece stays behind for it." : "", page: "t:piece" }, { focusable: props.focusable ?? true });
+  const snap = useSnap();
+  const says = props.piece.says ?? snap.obs?.run?.kit?.find((p) => p.kind === props.piece.kind)?.says ?? "";
+  const tip = useTip({ title: props.piece.name, line: props.piece.full === true ? `${says} Your kit is full. You choose which piece stays behind for it.` : says, page: "t:piece" }, { focusable: props.focusable ?? true });
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   // A piece is drawn as small as 19 px; on a phone it is tapped for its name as a tap's size (.piece-mark is positioned).
   const pad = useTapPad(true);

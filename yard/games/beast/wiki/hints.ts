@@ -1,8 +1,7 @@
 // What the wiki tells a player beside the rules, in the form every game's wiki reads (packages/wiki/src/hints.ts): how a
 // run goes, what decks win, what beginners get wrong, and what helps against each thing. Each line follows from the
 // rules (mechanics/cage/words.ts `CAGE_RULES`, mechanics/cage/foes) or from what first-time players did; a rule that
-// changes takes its line here with it. test/hints.test.ts holds every thing to a line, every id to a card or a trophy,
-// and every number in a thing's line to its own.
+// changes takes its line here with it.
 
 import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
@@ -81,7 +80,7 @@ export const hints: Hints = {
     beast_scp_096: "It runs at you from the moment you aim a card at it. Use noise and cards that frighten every loose thing, and aim only in the turn that breaks it.",
     beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
     beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",
-    beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is. Put up its 23 bars on quiet turns: the empty cage keeps them. But make one noise in every three turns, on Hard in every two, or it hears you breathe, and bites once more for each quiet turn running.",
+    beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is. Put up its 23 bars on quiet turns: the empty cage keeps them. But make a noise every third turn, on Hard every second, or it hears you breathe, and each quiet turn more is a bite more.",
     // Read off twenty decks played against it on Hard (2026-12-24): the ten with the most different cards paid 17 health, the ten with the fewest 29, and two of those were lost.
     beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so in a fight this long many different cards do more than a few played twice. Chills always count in full. Every second turn it hits hardest: have your Block for that one.",
     beast_balloons: "Its scream frightens the others as it breaks. Bring them all close, then break one, and it can take the rest with it. What is in the cage hears it too and pushes harder.",
@@ -132,7 +131,7 @@ export const hints: Hints = {
     beast_a3_scrap: "While one of them flies, half of every card of bars is gone. Break them all first and build after, or use bars that no card puts up.",
     beast_a3_squid: "It gets out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
     beast_a3_corgi: "Aim at one and the others fetch: 3 more Fright where you aimed, and each of them pushes 1 harder from then on. It ends fights early if you have the bars.",
-    beast_a3_goat: "Once anything is in the cage it smashes every bar you add. Put them all up before you break the first one.",
+    beast_a3_goat: "While it's loose, everything that runs in pushes 3 harder, or 4 on Hard. Break the statue first: in the cage it butts nobody.",
     beast_a3_gator: "What you aim at one lands on every loose one, so they break together. Have bars for all of them up in the turn before.",
     beast_a3_truck: "While anything is in your cage, it pushes the bars from outside as well. Break it first, or have its bars ready too.",
     beast_a3_crab: "As your turn ends it takes out whoever ran in last. Break it first, or let the one you need least run in last.",
@@ -145,7 +144,7 @@ export const hints: Hints = {
     beast_a3_extra_dog: "It only sits while anything else is loose. Bring it close to breaking meanwhile, and take it with the same door as the last of the others.",
     beast_a3_pole: "One card frightens him by 6 at most, or 5 on Hard. Play many small cards, and give him Chills, which come on top.",
     beast_a3_runner: "Every card you aim at something else lands on it. Break it first, and use noise and cards that frighten every loose thing for the others.",
-    beast_a3_scp_079: "Every fourth card you play frightens it three times over, counted on from turn to turn. Its screen shows how many it has: keep your largest scare for the fourth.",
+    beast_a3_scp_079: "While it's loose, every fourth card you play frightens it three times over, counted on from turn to turn. Its screen shows how many it has: keep your largest scare for the fourth.",
     beast_a3_scp_035: "It loses its next move each turn something runs in. Break one other thing a turn, not all of them at once.",
     beast_a3_scp_682: "40 Fright in one turn takes its bite away, but it grows 15 back. Go past it when the bite would hurt, or stay under it and break it in one large turn.",
     beast_a3_gate_one: "Block his whole hit, and his own door swings back on him for 65 Fright. Keep your Block for his hits, and your deck at 25 cards or fewer.",

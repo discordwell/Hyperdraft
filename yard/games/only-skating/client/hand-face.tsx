@@ -27,7 +27,7 @@ const LINE = 16 * GROWN * 1.22, ROUND = 6;
 /** The fewest lines a card that says anything has room for: one line and two are drawn with their names at one height (the owner's sheet, 2026-12-24). */
 const FEWEST = 2;
 /** The room words `tall` px high take of the `most` there is: so many whole lines of it, `k` times as high as at the normal TEXT. A line with a sign in it is a little higher than one without, and is one line. */
-export const wordsRoom = (tall: number, most: number, k = 1): number => Math.min(most, Math.round(ROUND + LINE * k * Math.max(FEWEST, Math.ceil(tall / (LINE * k) - 0.15))));
+const wordsRoom = (tall: number, most: number, k = 1): number => Math.min(most, Math.round(ROUND + LINE * k * Math.max(FEWEST, Math.ceil(tall / (LINE * k) - 0.15))));
 /** How high the picture of a card of that cost is over its name at the least, on one with the longest words there are. */
 export const pictureOf = (w: number, h: number, cost: CardProps["face"]["cost"]): number => standsAt(h, cost) - EDGES * w - handLine(w).strip - handLine(w).words;
 /** A card leans in the hand by this share of what a sticker leans elsewhere: its two ends stay within a pixel of the row's line. */

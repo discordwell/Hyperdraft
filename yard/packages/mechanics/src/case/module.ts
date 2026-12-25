@@ -3,8 +3,8 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, effectiveSymbols, faceOf, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
+import type { CardUid, EffectSource, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
+import { activeTriggers, effectiveSymbols, faceOf, isAttack, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
 import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
@@ -17,6 +17,12 @@ import { heardBy } from "./rooms/index.ts";
 import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf, wholeRule } from "./rooms/rule.ts";
 import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
+
+/**
+ * A hit, wherever a room speaks of one, is an attack's. Damage from a Skill, a Habit, a relic or the Scene is none, as the
+ * wiki has it under Attack; a room that goes by damage hears `afterFoeHit`. Null: a hit still to come.
+ */
+const isHit = (source: EffectSource | null): boolean => source === null || isAttack(source, "damage");
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -198,11 +204,11 @@ export const caseModule: Mechanic = {
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
-    hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    hurt: (es, s, foe, source) => { if (isHit(source)) ruleOf(es)?.foes?.hurt?.(es, s, foe, source); },
     answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
-    takes: (es, s, foe, amount, source) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) ?? amount,
-    struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
+    takes: (es, s, foe, amount, source) => (isHit(source) ? ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) : undefined) ?? amount,
+    struck: (es, s, foe, source) => { if (isHit(source)) ruleOf(es)?.foes?.struck?.(es, s, foe, source); },
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
@@ -231,9 +237,9 @@ export const caseModule: Mechanic = {
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
     scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
-    cardDone: (es, s, card, target) => {
+    cardDone: (es, s, card, target, free) => {
       layGiven(es);
-      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target);
+      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target, free);
     },
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,

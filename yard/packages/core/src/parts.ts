@@ -77,7 +77,7 @@ export type PartView =
   /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
   /** `counting`: its hits are counted up as the player plays (mechanic.ts SizedAttack), so with none yet `perHit` is what each would be. */
   /**
-   * `more`: a hit of the turn after that counts what your next turn makes anew, the cards you hold then or your Block:
+   * `more`: a hit of the turn after that counts what your next turn makes anew or adds to, the cards you hold then or your Block:
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
@@ -94,8 +94,8 @@ export type PartView =
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
-  /** Rules 54 and 55: who arrives and how many, after "up to N". */
-  | { readonly part: "arrives"; readonly arrivals: readonly ArrivalView[] }
+  /** Rules 54 and 55: who arrives and how many, after "up to N". `himself`: it is the one whose move this is, seen for who he is (ops.ts `SummonOp.inPlace`). */
+  | { readonly part: "arrives"; readonly arrivals: readonly ArrivalView[]; readonly himself?: true }
   /** Rule 58: who walks out, the actor itself or every enemy of a type, and how many. */
   | { readonly part: "flees"; readonly who: "self" | "all" | EnemyId; readonly count: number }
   /** Rule 63: a Junk card into your discard pile or onto your draw pile. */
@@ -157,6 +157,9 @@ export type PartsAt = {
 
 /** What your turn makes anew: the cards in your hand, what is on top of your deck, your energy, your Block and what you have played. */
 const ANEW: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["held", "inHand", "pairedInHand", "topCost", "energy", "block", "playedThisTurn"]);
+
+/** What your turn may only add to: the cards of yours he has by then, which are one more only if you leave him one. Regression (a player at Fingers Farrow's, 2026-12-25): a card he had yet to take was in the number, and he hit for less. */
+const MORE: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["taken"]);
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
@@ -278,8 +281,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
         op.op === "attack" && op.landed === true
           ? { part: "hit" as const, how: at.how, hits, perHit: n, byThen: [] }
           : landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
-      const guess = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 && ANEW.has(op.amount.of.count) ? op.amount : null;
-      return { ...lands(base), ...flags, ...(guess === null ? {} : { more: { least: lands(guess.base).perHit, each: `${guess.per} for each ${eachPhrase({ game: es.game, combat: null }, guess.of)}` } }) };
+      const by = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 ? op.amount : null;
+      const adds = by !== null && MORE.has(by.of.count);
+      const more = by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
+      return { ...lands(base), ...flags, ...more };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
@@ -305,7 +310,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }] };
+      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }], ...(op.inPlace === true ? { himself: true as const } : {}) };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";
@@ -368,7 +373,11 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const n = mechEnemyOpNow(es, op, evalAmount(es, op.n, ctx), by);
       const actor = actorStatuses(es, ctx);
       const hit = by !== null && actor !== null ? mechEnemyOpHit(es, op, n, by) : null;
-      if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op, { n }) };
+      if (hit === null) {
+        // A word that comes to nothing as things stand is worded empty, and is no part of the move (Mechanic.enemyOp).
+        const text = mechEnemyOpText(es.game, op, { n });
+        return text === "" ? null : { part: "mech", by: op.id, ev: op.ev, n, text };
+      }
       const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
       const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit, ...(hit.says === undefined ? {} : { says: hit.says }) });
       return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };

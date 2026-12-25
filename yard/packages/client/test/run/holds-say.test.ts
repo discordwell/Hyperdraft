@@ -6,12 +6,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { WALK_IN } from "@yard/content-noir";
+import { WALK_IN, noir } from "@yard/content-noir";
 import { RUN_CSS } from "../../src/run/style.ts";
 import { Screen } from "../../src/shared/app/App.tsx";
 import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { Hub, Store } from "../../src/shared/app/store.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { assets, phoneFrame } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
@@ -64,7 +65,10 @@ describe("a finger held on a press", () => {
     // Words on a thing no pointer reaches are told to nobody (a stranger's thumb on A LESSON, 2026-12-24).
     expect(RUN_CSS).toContain(".job-stamp {");
     expect(RUN_CSS).not.toMatch(/\.job-stamp \{[^}]*pointer-events: none/);
-    const nine = tags(at((o) => morning(o) && o.run.act === 1 && o.run.day >= 9, { at: "office" })).filter((t) => t.includes("data-on-door"));
+    const { store } = testStore(), { save } = [...frameSessions((o) => morning(o) && o.run.act === 1)][0]!.frame;
+    store.load(saveSession(noir, { ...save, run: { ...save.run, day: 9 } }));
+    store.goHub({ at: "office" });
+    const nine = tags(page(store)).filter((t) => t.includes("data-on-door"));
     expect(nine).toHaveLength(1);
     expect(nine.filter(saysNothing)).toEqual([]);
   });

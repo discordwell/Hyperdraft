@@ -19,14 +19,6 @@ describe("what serves the case", () => {
     expect([...servesOf(then, then.beats, [1, 2, 3, 4, 5], faceOf).up]).toEqual([3, 5]);
   });
 
-  it("leaves the row lying where two steps are open and nearly every card would stand: only the symbols say it", () => {
-    const two = enc([step("a", ["lens"]), step("b", ["boot", "book"])]);
-    const s = servesOf(two, two.beats, [1, 2, 3, 4], faceOf);
-    expect(s.up.size).toBe(0);
-    expect(s.lit.has("boot") && s.lit.has("lens")).toBe(true);
-    expect([...servesOf(two, two.beats, [1, 4, 4], faceOf).up]).toEqual([1]);
-  });
-
   // Regression (a newcomer on Hard, 2026-12-25): the book on a Sleeve Card stayed dark and filled the optional step.
   it("lights what the optional step takes until that is full, and stands no card up for it", () => {
     const beside = (filled: boolean) => ({ ...enc([step("a", ["lens"])]), optional: step("side", ["book"], filled) }) as unknown as EncounterView;

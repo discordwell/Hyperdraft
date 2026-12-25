@@ -294,6 +294,10 @@ function stageLines(v: EncounterView, w: Words, otherwise?: IfClearedView | null
     out.push(`${capital(beatWord(w))} ${andList(fell)} to ${w.pass} the ${w.fight}.`);
     return out;
   }
+  if (v.wonWhen !== undefined && c !== null && c.then === "passed") {
+    out.push(`${v.wonWhen}.`);
+    return out;
+  }
   // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
   // every tier: those standing, by the game's verb, and who a module told is still to come.
   if (w.goal === "one" && c !== null && c.then === "passed") {

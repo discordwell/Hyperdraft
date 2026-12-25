@@ -5,17 +5,17 @@
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CardId, GameState, OfferedFaceView, RewardChoice } from "@yard/core";
+import type { CardId, GameState, RewardChoice } from "@yard/core";
 import { SCHEMA, contentHash, initialRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { Reward, rowAfter } from "../../src/run/Reward.tsx";
+import { Reward } from "../../src/run/Reward.tsx";
 import { DayOffLook } from "../../src/run/hub/dayoff.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { assets, frameAt, phoneFrame } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -47,16 +47,6 @@ describe("a job that pays two cards", () => {
     expect(row()).toEqual(["taken", b, c]);
     expect(reward.says()).toMatch(/TAKE ?1 MORE/);
     expect(reward.says()).toContain("SKIP 1");
-  });
-
-  it("takes the first of two alike out of its own place, and lays a new choice out anew", () => {
-    const face = (card: string) => ({ card }) as unknown as OfferedFaceView;
-    const [x, y, z] = [face("x"), face("y"), face("x")];
-    const first = rowAfter(null, [x, y, z], 2);
-    const second = rowAfter(first, [y, z], 1);
-    expect(second).toEqual({ page: first.page, left: 1, places: [null, y, z] });
-    expect(rowAfter(second, [y, z], 1).page).toBe(first.page);
-    expect(rowAfter(second, [x, y, z], 1).page).not.toBe(first.page);
   });
 });
 

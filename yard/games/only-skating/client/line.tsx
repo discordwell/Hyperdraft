@@ -59,7 +59,7 @@ export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly m
  * What each kind is for, in a line, as a small tutorial says it (LN606; synthesis 2.2's hover words, kept as written).
  * Spin is damage (LN604), grind is Block (LN607), Hands give Grip (LN609), flip keeps the bar (LN610).
  */
-export const KIND_FOR: Readonly<Record<Kind, string>> = {
+const KIND_FOR: Readonly<Record<Kind, string>> = {
   spin: "Spin is the best for dealing large damage. Four is a 720.",
   grind: "Grind is Block.",
   hands: "Each hand trick gives one Grip. Grip lets you take a hit without wiping out.",
@@ -294,10 +294,10 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
  * come first; none while something else on the page waits for her and is lit. A disabled control that moves the turn on
  * says why on the screen, not only in its tooltip (L100).
  */
-export function offSign(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd">>) | null, choosing = false): GlyphName | null {
+export function offSign(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd" | "tolls">>) | null, choosing = false): GlyphName | null {
   if (choosing || asksFirst(line)) return null;
   return line?.marks.whistled === true ? "whistled" : "land";
 }
 
-/** Whether somebody waits for her answer before anything else is done (the last fight's crowd). */
-export const asksFirst = (line: Partial<Pick<LineView, "crowd">> | null): boolean => (line?.crowd?.asks ?? null) !== null;
+/** Whether somebody waits for her answer before anything else is done (the last fight's crowd, and the Receiver on Hard). */
+export const asksFirst = (line: Partial<Pick<LineView, "crowd" | "tolls">> | null): boolean => (line?.crowd?.asks ?? line?.tolls?.asks ?? null) !== null;
