@@ -1,0 +1,50 @@
+[
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHe does something about it: one long careful step to the right, his weight behind one big flat hand that he pushes forward as one shuts a door that must not bang; the other hand holds the sack. The lamp is on. The arm is stretched out to the right at the height of his chest.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nWide picture, 3 by 2. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/act.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHe swings the full sack off his shoulder round to the right in a wide low arc, both hands on its neck, leaning far back against its weight, one heel off the ground, his face sorry about it. The lamp is on.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nWide picture, 3 by 2. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/swing.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHe makes himself broad: half turned, chin on his chest, the shoulder with the sack turned to the right against whatever comes, both arms round a white parcel to keep it safe. The lamp is on.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nTall picture, 2 by 3. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/guard.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHe has been hit from the right: bent backwards to the left, one boot off the ground, snow and small crumbs of clay fly off his shoulder, one new thin crack in his cheek, his eyes shut, but he does not let go of the parcel. The lamp flickers, half as bright.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nTall picture, 2 by 3. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/hit.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHe has opened a present for himself: he kneels on one knee, the white parcel stands open on his other knee, the paper folded out like a flower, warm yellow light comes up out of it into his face and beard, his thumb still on the big red button of the lid that he holds in the other hand; a little guilty, a little glad.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nTall picture, 2 by 3. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/open.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same old man of clay as in the first reference picture: the same broad kind worried face of clay with fingerprints and few fine gold cracks, the same curls of the same clay, the same long white beard tied once with string, the same red work suit with white bands, white fleece collar and cuffs, black boots, rope over the shoulder, grey sack on his back, round lamp on a strap on his forehead. He is gentle and careful, he does not want to wake anybody; never angry, never a fighter's stance.\n\nHis limit is used up: he stands turned three quarters to the right, shoulders down, both arms hanging, the lamp on his forehead is out and grey; everything on him in the blue of the night, the red dark; his small eyes still open, looking up from below.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nTall picture, 2 by 3. He stands alone, whole, with some room round him, on a perfectly plain flat pure magenta ground (#ff00ff) that touches his outline all round; no shadow on the ground, no floor, nothing else in it; nothing in himself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../him/dry.png",
+  "key": false,
+  "refs": [
+   "key/santa.webp"
+  ]
+ }
+]

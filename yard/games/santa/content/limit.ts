@@ -47,6 +47,7 @@ export const own: Mechanic<Fight, Night> = {
   rules: [
     { id: "limit.clock", text: `Your limit is ${LIMIT}. It does not come back as a turn ends: it is whole again every ${WINDOW} turns.` },
     { id: "limit.present", text: `Open a present: your limit is whole at once and you draw a new hand of ${HAND}. That present is gone, and somebody gets none.` },
+    { id: "limit.sack", text: `The sack holds ${SACK} presents as an act begins, and none can be bought or found. One more lies at the bottom that cannot be opened: it has a name on it.` },
     { id: "limit.desk", text: "After a won fight you may leave a present at the desk. They give you something for it, and in the last fight they give it back." },
   ],
   init: (_, run) => ({ left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {} }),
@@ -80,7 +81,11 @@ export const own: Mechanic<Fight, Night> = {
     init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
-      return { ...r, sack: s?.sack ?? r.sack, desk, been: desk === null ? r.been : [...r.been, desk] };
+      const been = desk === null ? r.been : [...r.been, desk], sack = s?.sack ?? r.sack;
+      if (es.enc.tier !== "boss") return { ...r, sack, desk, been };
+      // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept.
+      const more = es.game.content.acts.some((a) => a.act === es.run.act + 1 && a.road === undefined);
+      return { ...r, sack: more ? Math.max(SACK, sack) : sack, desk, been, before: been };
     },
   },
   hub: {
