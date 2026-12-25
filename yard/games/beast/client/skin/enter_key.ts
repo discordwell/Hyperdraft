@@ -3,8 +3,11 @@
 // back, so a key that goes down goes down in the picture too.
 
 import * as THREE from 'three';
+import { ruthIs } from './body/ruth.ts';
 import type { Build, Point } from './kit.ts';
 import { coat, cream } from './kit.ts';
+import { man } from './man.ts';
+import { DESK, RESTS, RUTHS, overKey, there } from './ruth.ts';
 import { enterDown } from './saying.ts';
 
 /** How far a key goes down, how far over it her finger waits, and how far the keyboard is tipped back. */
@@ -12,7 +15,14 @@ const TRAVEL = 7, OVER = 17, TIPPED = -.66;
 /** A key's side with its gap, and its top. */
 const STEP = 33, KEY = 28;
 
-export const enterKey: Build = ({ body, joint, move, turn }) => {
+/** How large she is to the keyboard, how far her arm comes from the right (radians), and where her hand is for the tip of her finger to come down on ENTER; the key's top. */
+const AS_LARGE = 13, FROM_THE_RIGHT = .85, ON = [12, 41] as const, TOP = 9;
+
+/** The way her finger points, and where that has her knuckles. */
+const POINTS: Point = [-.1, -.42, 1], KNUCKLES: Point = [DESK.enter[0] - 4.5 * POINTS[0], DESK.keys - 4.5 * POINTS[1], DESK.ahead + DESK.enter[1] - 4.5 * POINTS[2]];
+
+export const enterKey: Build = (kit) => {
+  const { body, joint, move, turn } = kit;
   turn(0);
   // The old computer's keyboard (computer.ts): beige, and yellower where hands have been.
   const beige = coat(0xd8cfb4, -.35, .04), old = coat(0xa99d80, -.35, .02), worn = coat(0xe9dfc4, -.3, .05);
@@ -52,32 +62,25 @@ export const enterKey: Build = ({ body, joint, move, turn }) => {
   shade.position.set(17, -1.5, 9.4);
   enter.add(shade);
 
-  // Her right hand, from the lower right: the forefinger on the key, the others drawn in under the palm.
-  const skin = coat(0xffad7e, .06, .35), nail = coat(0xffd3b4, .1, .6), knit = 0x566ab6, cuff = 0x829ade;
-  const hand = joint(body, 0, 0, 0);
-  const finger = (r: number, ...path: Point[]) => {
-    for (let k = 0; k < path.length - 1; k++) hand.cord(skin, r - k * .55, path[k]!, path[k + 1]!);
-    path.slice(1).forEach((q, k) => hand.ball(skin, ...q, r - k * .55));
-  };
-  finger(8.2, [62, -22, 34], [44, -6, 41], [26, 4, 32], [15, 8.5, 18.5]);
-  hand.ball(nail, 13.6, 11.2, 21.6, 4.1, 5, 3.1, .75);
-  finger(8, [70, -32, 32], [54, -26, 40], [42, -27, 28], [48, -34, 17]);
-  finger(7.7, [78, -42, 29], [62, -40, 36], [51, -41, 25], [57, -48, 15]);
-  finger(7, [85, -51, 25], [71, -52, 31], [61, -53, 21], [66, -58, 13]);
-  finger(8, [66, -4, 22], [48, 2, 22], [35, -3, 14]);
-  hand.ball(skin, 82, -30, 27, 24, 23, 13, -.62);
-  hand.ball(skin, 72, -16, 25, 14, 12, 11, -.4);
-  hand.cord(skin, 14, [90, -38, 26], [118, -58, 28]);
-  hand.cord(cuff, 19.5, [112, -54, 28], [124, -62, 28]);
-  hand.cord(knit, 21, [120, -59, 28], [250, -148, 34]);
+  // Her own right hand (figures/foes/ruth.glb), from the lower right: her body as she sits over the key, seen as she sees it, and of it that arm alone.
+  const her = man(kit, 0, RUTHS), tip = new THREE.Vector3(DESK.enter[0], DESK.keys, DESK.ahead + DESK.enter[1]), goes = new THREE.Vector3();
+  her.stand(RESTS);
+  const lies = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), FROM_THE_RIGHT).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))));
 
   move(t => {
     const down = enterDown();
     body.rotation.set(TIPPED, 0, 0);
     // It waits over the key, never quite still, and takes the key down with it.
     const waits = 1 - down;
-    hand.position.set(.6 * Math.sin(t * 1.7) * waits, .5 * Math.sin(t * 2.3) * waits, (OVER + 1.6 * Math.sin(t * 2.9)) * waits - TRAVEL * down);
-    enter.position.z = Math.min(0, hand.position.z);
+    const over = (OVER + 1.6 * Math.sin(t * 2.9)) * waits - TRAVEL * down, { pose, feels } = overKey(1 + .4 * Math.sin(t * .9), 99);
+    enter.position.z = Math.min(0, over);
+    // As large as this her finger is seen along all of its length: flatter over the key than she holds it on the stage.
+    her.stand({ ...pose, hands: [there(pose, KNUCKLES, POINTS, [-.1, -1, -.42]), pose.hands[1]] });
+    ruthIs(her, { ...feels, fingers: { ...feels.fingers, 'curl0a-1': .02 + .1 * down, 'curl0b-1': .12 }, arm: true });
+    // Measured with the keyboard alone.
+    her.stage.scale.setScalar(t === 0 ? 1e-4 : AS_LARGE);
+    her.stage.quaternion.copy(lies);
+    her.stage.position.set(ON[0] + .6 * Math.sin(t * 1.7) * waits, ON[1] + .5 * Math.sin(t * 2.3) * waits, TOP + over).sub(goes.copy(tip).multiplyScalar(AS_LARGE).applyQuaternion(lies));
     under.opacity = .16 + .2 * down;
     halo.opacity = .14 + .4 * down;
   });

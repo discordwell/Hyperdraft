@@ -11,7 +11,7 @@ import { collared, porter } from './porter.ts';
 
 // The Doorman Unlocked — “his second form becomes more shoggoth-like” and “Let it boil” (owner, 2026-12-21). Since 2026-12-24 as
 // his painting has him: a hill of black oil that runs down without an end, in the two halves of his torn coat; doors in it that
-// stand open, eyes with keyholes for pupils, six long arms in his sleeves and his white gloves, a key in a hand for each card at
+// stand open, eyes, six long arms in his sleeves and his white gloves, the handle of a door in a hand for each card at
 // work, and one hand that always offers the way. His own head on top is the one it was, and stays level whatever is under it.
 const { sin, cos, abs, max, min, exp, PI } = Math;
 const TAU = 2 * PI;
@@ -38,7 +38,7 @@ const ARMS: readonly ({ readonly side: 1 | -1; readonly from: V3 } & Reach)[] = 
   { side: 1, from: [12.5, 76, 4], elbow: [29.5, 66.5, 10], wrist: [39.5, 76, 14], to: [.85, .22, .35], thumb: [-.34, .93, .05] },
   { side: 1, from: [15, 70, 6], elbow: [28, 57.5, 13], wrist: [42, 63, 18], to: [.95, -.25, .2], thumb: [-.1, .35, .9] },
 ];
-/** Which hand has the nth key, and how it hangs there: five in fists, the last two beside the fifth from the same fingers. */
+/** Which hand has the nth handle, and how it hangs there: five in fists, the last two beside the fifth from the same fingers. */
 const HOLDS = [3, 0, 4, 1, 5, 5, 5] as const;
 const OFFERS = 2;
 /** How large his hands are, and in how many pieces an arm bends. */
@@ -118,17 +118,17 @@ function cutAll(cut: Cut, b: { readonly arms: readonly { readonly from: number; 
   }
 }
 
-/** A key as long as a forearm: a bow of three rings, a collar, a shaft and a bit with a cross cut in it. */
-const keyShape = (lit: boolean): THREE.BufferGeometry => shaped(lit ? 'porter key, turned' : 'porter key', cut => {
-  const GILT: V3 = lit ? [.62, .92, 1] : GOLD;
-  const on: Hangs = [[0, 1]], gold = { coat: [.80, .07, -.5] as V3, tint: (_u: number, v: number): V3 => times(GILT, .82 + .34 * abs(sin(v * PI))) }, ring = (x: number, y: number, r: number, wire: number): void => cut.cord(Array.from({ length: 13 }, (_, k) => { const a = k / 12 * TAU; return [x + sin(a) * r, y + cos(a) * r, 0, wire] as const; }), 20, 7, on, gold);
-  ring(0, 8.4, 1.55, .46); ring(-1.95, 6.2, 1.35, .42); ring(1.95, 6.2, 1.35, .42);
-  cut.cord([[0, 10.6, 0, .1], [0, 10.9, 0, .45], [0, 11.4, 0, .1]], 6, 8, on, gold);
-  const lathe = (rows: readonly (readonly [number, number])[]): void => cut.sheet(rows.length - 1, 12, (u, v) => { const [y, r] = rows[Math.round(u * (rows.length - 1))]!, a = v * TAU; return [sin(a) * r, y, cos(a) * r]; }, on, gold);
-  lathe([[5.6, 0], [5.5, .9], [4.9, 1.05], [4.4, .7], [4.1, 1.15], [3.6, 1.15], [3.3, .68], [2.2, .62], [2.0, .95], [1.6, .95], [1.4, .62], [-7.2, .58], [-7.3, .9], [-7.8, .9], [-7.9, .58], [-11.2, .56], [-11.6, .3], [-11.6, 0]]);
-  // Its bit: a plate with teeth.
-  const plate = (x0: number, x1: number, y0: number, y1: number): void => { const z = .42, q: V3[] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], w = q.map((p): V3 => [p[0], p[1], -z]); cut.faces([q, [...w].reverse(), ...[0, 1, 2, 3].map(k => { const j = (k + 1) % 4; return [q[k]!, w[k]!, w[j]!, q[j]!]; })], on, { coat: [.80, .06, -.5], tint: () => times(GILT, .9) }); };
-  plate(.4, 3.6, -11.0, -10.0); plate(.4, 3.6, -8.9, -8.0); plate(.4, 1.5, -10.0, -8.9); plate(2.7, 3.6, -10.0, -8.9); plate(1.8, 2.4, -10.0, -8.9);
+/** The handle of a door, torn off it, for no door is shut to him (2026-12-25, a ruling: no keys): a brass lever, the pin it turned on, and the long plate it stood on, as high as his forearm. Lit is one whose door he has reached through. */
+const handleShape = (lit: boolean): THREE.BufferGeometry => shaped(lit ? 'porter handle, lit' : 'porter handle', cut => {
+  const GILT: V3 = lit ? [.62, .92, 1] : GOLD, on: Hangs = [[0, 1]], gold = { coat: [.80, .07, -.5] as V3, tint: (_u: number, v: number): V3 => times(GILT, .82 + .34 * abs(sin(v * PI))) };
+  // The lever, a scroll at its foot, bent over at its head to the pin.
+  cut.cord([[-1.7, -7.4, 0, .35], [-1.5, -8.5, 0, .6], [-.5, -8.9, 0, .8], [.2, -7.8, 0, .9], [0, -5, 0, .82], [0, 0, 0, .86], [0, 4.6, 0, 1.0], [.4, 6.6, 0, 1.15], [1.6, 7.7, 0, 1.2], [3.4, 7.9, 0, 1.2]], 34, 10, on, gold);
+  const round = (x: number, r: number, thick: number): void => cut.sheet(5, 18, (u, v) => { const a = v * TAU, [dx, dr] = ([[0, 0], [0, 1], [.35, 1.06], [.7, 1.04], [1, .9], [1, 0]] as const)[Math.round(u * 5)]!; return [x + dx * thick, 7.9 + cos(a) * r * dr, sin(a) * r * dr]; }, on, gold);
+  round(3.1, 2.1, .9);
+  // The plate, its edge raised, a screw at either end.
+  const slab = (x: number, thick: number, y0: number, y1: number, z: number, bright: number): void => { const cuts = 1.1, side: V3[] = ([[y0, -z + cuts], [y0, z - cuts], [y0 + cuts, z], [y1 - cuts, z], [y1, z - cuts], [y1, -z + cuts], [y1 - cuts, -z], [y0 + cuts, -z]] as const).map(([y, w]): V3 => [x, y, w]), far = side.map((p): V3 => [p[0] + thick, p[1], p[2]]); cut.faces([[...side].reverse(), far, ...side.map((_, k) => { const n = (k + 1) % side.length; return [side[k]!, side[n]!, far[n]!, far[k]!]; })], on, { coat: [.80, .06, -.5], tint: () => times(GILT, bright) }); };
+  slab(4.0, .8, .5, 15, 2.1, .95); slab(3.75, .3, 1.3, 14.2, 1.5, .7);
+  for (const y of [2.4, 13.2]) cut.sheet(3, 8, (u, v) => { const a = v * TAU, r = .5 * (1 - u); return [3.7 - .25 * u, y + cos(a) * r, sin(a) * r]; }, on, gold);
 });
 
 /** The light behind a door: a mist that moves. */
@@ -187,12 +187,12 @@ export const unlocked: Build = kit => {
   });
 
   const seen = eyes(kit, whole, EYES);
-  // His keys: gold as they hang, and lit once he has turned them.
-  const gold = coated(kit, 'worn'), turned = coated(kit, 'worn'), keys = RING.map((n, k) => {
-    const which = HOLDS[k]!, arm = arms[which]!, on = new THREE.Object3D(), hung = new THREE.Mesh(keyShape(false), gold), light = new THREE.Mesh(keyShape(true), turned);
-    hung.name = 'key'; light.name = 'key, turned';
+  // The handles of the doors that stand open: brass, and lit once he has reached through them.
+  const gold = coated(kit, 'worn'), turned = coated(kit, 'worn'), handles = RING.map((n, k) => {
+    const which = HOLDS[k]!, arm = arms[which]!, on = new THREE.Object3D(), hung = new THREE.Mesh(handleShape(false), gold), light = new THREE.Mesh(handleShape(true), turned);
+    hung.name = 'handle'; light.name = 'handle, lit';
     arm.its.add(on); on.add(hung, light);
-    // In a fist it stands up through it, its bow over the thumb; from the last hand the others hang by their bows.
+    // In a fist it stands up through it, its plate over the thumb; from the last hand the others hang by their pins.
     if (which === 5) { on.position.set((k - 5) * 1.5 * GLOVE, -11.5 * GLOVE, -1.2 * GLOVE); } else { on.position.set(0, -6.6 * GLOVE, -2.7 * GLOVE); on.rotation.z = -arm.side * PI / 2; }
     return { n, k, on, hung, light, hangs: which === 5 };
   });
@@ -285,17 +285,17 @@ export const unlocked: Build = kit => {
       for (let k = 0; k < PIECES; k++) { bend(S, E, W, A, k / PIECES, p); q0.copy(p); bend(S, E, W, A, (k + 1) / PIECES, p); side.set(0, 0, 1); lay(arm.pieces[k]!, q0, p, side, arm.long); }
       lay(arm.its, W, p.copy(W).add(A), side.copy(B).multiplyScalar(s));
       arm.its.scale.setScalar(1);
-      // A fist round its key; the one that offers is open, and so is one that has none.
+      // A fist round its handle; the one that offers is open, and so is one that has none.
       const held = RING.some((n_, k) => HOLDS[k] === n && kit.wears(`key_${n_}`, time) > .5), grips = offers ? max(rings, 0) : held || still ? 1 : max(.35, struck * .2);
       arm.fingers.forEach(([one, two], k) => { const thumb = k === 0, wave = still ? 0 : .10 * sin(t * 1.4 - k * .7 + n); const g = n === 5 && !offers ? .72 * grips : grips; one.rotation.x = mix(.05 + .10 * k * .3 + wave, thumb ? .55 : 1.32, g) - .5 * hurt * (1 - g); two.rotation.x = mix(.16 + wave, thumb ? .7 : 1.75, g); one.rotation.z = arm.side * FINGERS[k]!.turn * mix(.52, thumb ? .75 : .18, g); });
     });
 
-    // A key in a hand for each card at work; one he has turned is lit, and lies over on its side.
-    for (const key of keys) {
+    // A handle in a hand for each card at work; one whose door he has reached through is lit, and turned.
+    for (const key of handles) {
       const on = kit.wears(`key_${key.n}`, time), lit_ = kit.wears(`lit_${key.n}`, time);
       key.on.visible = on > .01; key.hung.visible = lit_ < .5; key.light.visible = lit_ >= .5;
       key.on.scale.setScalar(max(.01, on) * (1 + .14 * sin(PI * lit_)));
-      if (key.hangs) { arms[5]!.its.getWorldQuaternion(q).invert(); whole.getWorldQuaternion(q1); key.on.quaternion.copy(q).multiply(q1); const swings = (still ? 0 : .10 * sin(t * 1.9 + key.k)) - .25 * drag + (key.k - 5) * .20; key.on.quaternion.multiply(q1.setFromEuler(EULER.set(0, lit_ * PI / 2, swings, 'ZYX'))); key.hung.position.y = key.light.position.y = -8.4; } else { key.hung.rotation.y = key.light.rotation.y = lit_ * PI / 2; }
+      if (key.hangs) { arms[5]!.its.getWorldQuaternion(q).invert(); whole.getWorldQuaternion(q1); key.on.quaternion.copy(q).multiply(q1); const swings = (still ? 0 : .10 * sin(t * 1.9 + key.k)) - .25 * drag + (key.k - 5) * .20; key.on.quaternion.multiply(q1.setFromEuler(EULER.set(0, lit_ * PI / 2, swings, 'ZYX'))); key.hung.position.y = key.light.position.y = -8.4; } else { key.hung.rotation.y = key.light.rotation.y = (.95 - .45 * lit_) * arms[HOLDS[key.k]!]!.side; }
     }
     bell.visible = rings > .02;
     if (bell.visible) { const it = arms[OFFERS]!; bell.scale.setScalar(max(.01, rings) * 1.25); bell.position.copy(it.wrist).add(p.set(-1.6, 4.2, 2.2)); bell.rotation.set(0, 0, .5 * sin(time * 14) * rings); }

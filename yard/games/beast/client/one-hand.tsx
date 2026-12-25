@@ -19,12 +19,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
 import { SPARE, widthOf } from "./letters.ts";
-import { onFootRail } from "./pay.tsx";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { SLIP, Strip } from "./taped.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
@@ -200,15 +200,19 @@ function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"
   );
 }
 
-/** The open cage's tag in a room that asks how many, or how much push, where a fight's slips hang (pay.tsx `onFootRail`). */
+/** How far over the cage's frame its tag hangs in a room one hand long, px: the signs of the caged stand between. */
+const OVER_FRAME = { desk: 56, phone: 26 } as const;
+
+/** The open cage's tag in a room that asks how many, or how much push. */
 export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect; readonly plate: Rect }) {
   const phone = useForm() === "phone";
   const rungs = props.room.rungs.filter((r) => r.on === undefined);
   if (rungs.length === 0) return null;
-  const { at, line } = onFootRail(props.rect, props.plate, props.rect.w, phone);
+  // Outside, over the frame and over the signs of whoever is in there: at its foot it lay over the faces of a full cage (asked for so, 2026-12-25).
+  const at: CSSProperties = { position: "absolute", zIndex: 2, left: props.rect.x - props.plate.x + (props.rect.w * CAGE_BODY) / 2, top: props.rect.y - props.plate.y - OVER_FRAME[phone ? "phone" : "desk"] };
   return (
     <div style={at}>
-      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...line, ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
+      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ position: "absolute", left: 0, bottom: 0, transform: "translateX(-50%)", display: "flex", alignItems: "flex-end", ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
         {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
       </div>
     </div>

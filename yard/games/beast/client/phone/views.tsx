@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button
 import type { Taken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { Card, Together } from "../pictured.tsx";
-import { CardsCell, shutInOf } from "../offer.tsx";
+import { CardsCell, cameOf, shutInOf } from "../offer.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
@@ -381,7 +381,7 @@ export function PhoneReward(props: Dressed) {
           <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
         </div>
       )}
-      {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
+      {rectOf(l, "cell") !== null && <CardsCell shut={shut} came={cameOf(o)} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div ref={cards} data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}

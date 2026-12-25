@@ -160,7 +160,7 @@ declare module "*/run/table.mjs" {
   export type Choice = readonly [string, Costs, Gives];
   export const HULL: Readonly<Record<"hard" | "regular", number>>;
   export const REGULAR: { readonly mended: number; readonly crew: number; readonly mends: number };
-  export const ACTS: readonly { readonly id: string; readonly name: string; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
+  export const ACTS: readonly { readonly id: string; readonly name: string; readonly mends?: number; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
   export const KINDS: number;
   export const START: { readonly steel: number; readonly offer: { readonly odds: Odds; readonly refitted: number } };
   export const LEANS: { readonly from: number; readonly times: number };

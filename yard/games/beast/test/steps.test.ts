@@ -94,12 +94,12 @@ describe("judging a step from the cells the fight shut", () => {
   });
 
   it("a first step wants the kind alone in the first cell: shut in with another kind, it is not first", () => {
-    const j = stepIn("gym").judge as { readonly thing: string };
-    const other = game.content.cases[CASE("gym")]!.enemies.map((x) => x.enemy as string).find((e) => e !== j.thing)!;
-    expect(nowOf(judged(fightIn("gym"), [[j.thing]], 0, false))).toBe("kept");
-    expect(nowOf(judged(fightIn("gym"), [[j.thing, other]], 0, false))).toBe("lost");
-    expect(nowOf(judged(fightIn("gym"), [[other], [j.thing]]))).toBe("lost");
-    expect(nowOf(judged(fightIn("gym"), [[j.thing], [other]]))).toBe("met");
+    const j = stepIn("chairs").judge as { readonly thing: string };
+    const other = game.content.cases[CASE("chairs")]!.enemies.map((x) => x.enemy as string).find((e) => e !== j.thing)!;
+    expect(nowOf(judged(fightIn("chairs"), [[j.thing]], 0, false))).toBe("kept");
+    expect(nowOf(judged(fightIn("chairs"), [[j.thing, other]], 0, false))).toBe("lost");
+    expect(nowOf(judged(fightIn("chairs"), [[other], [j.thing]]))).toBe("lost");
+    expect(nowOf(judged(fightIn("chairs"), [[j.thing], [other]]))).toBe("met");
   });
 
   it("a one-door step is lost at the first door of a fight still going, and met by one cell", () => {

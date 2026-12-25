@@ -126,7 +126,7 @@ describe("his own blows", () => {
 
   // Regression (2026-12-25): after END TURN he stood on between two gunmen while the others had their turn, for the next blow of his.
   it("leave him nowhere among them: where their turn comes before his next, he goes home", () => {
-    const m = fight(THREE, { relics: ["sap_gloves"] }, (enc, state) => {
+    const m = fight("wine_cellar", { relics: ["sap_gloves"] }, (enc, state) => {
       enc.enemies.splice(2);
       for (const e of enc.enemies) e.hp = e.maxHp = 90;
       enc.player.block = 9;
@@ -154,18 +154,20 @@ describe("his own blows", () => {
     expect(times).toBeGreaterThan(0);
   });
 
-  // Regression (2026-12-25): both bosses of a run sank to what they bled, and he stood 400 px off and did not stir.
-  it("are what a boss sinks to as well: he has gone up to him, and strikes", () => {
-    const m = fight("the_mayors_special", {}, (enc) => {
+  // Regression (2026-12-25): both bosses of a run sank to what they bled, and he stood 400 px off and did not stir; and the
+  // last blow of a run, an answer of 8, was one of the turn's small ones.
+  it.each(["his blood", "an answer to his blow"])("are what a boss sinks to as well (%s): he has gone up to him, and strikes, and the room goes dark", (what) => {
+    const m = fight("the_mayors_special", {}, (enc, state) => {
       enc.enemies.splice(1);
       const boss = enc.enemies[0]!;
       boss.hp = 2;
-      boss.statuses.bleeding = 6;
+      if (what === "his blood") boss.statuses.bleeding = 6;
+      else for (const card of ["every_move_he_makes", "con_artist"]) has(state, enc, card, "habits");
     });
     const boss = m.store.getSnapshot().view!.encounter!.enemies[0]!.uid;
     const from = m.cues.length;
-    const sinks = () => m.cues.slice(from).some(({ d: { cue } }) => cue.t === "event" && cue.event.e === "hp" && cue.event.cause === "bleeding" && cue.event.after <= 0);
-    // He bleeds as he acts, and he sits the first turn out.
+    const sinks = () => m.cues.slice(from).some(({ d: { cue } }) => cue.t === "event" && cue.event.e === "hp" && cue.event.unit.unit === "enemy" && cue.event.after <= 0);
+    // It takes him as he acts, and he sits the first turn out.
     for (let turn = 0; turn < 3 && !sinks(); turn++) {
       m.settle();
       m.run(600);
@@ -178,6 +180,7 @@ describe("his own blows", () => {
     expect(v.took?.by).toBe("augie");
     expect(["boot", "other"]).toContain(a.pose);
     expect(Math.abs(m.look(boss, m.now())!.x - a.x)).toBeLessThan(0.7 * v.height);
+    expect(m.driver()!.director.fx.some((f) => f.kind === "veil" && f.who === boss)).toBe(true);
   });
 
   // Regression (2026-12-25): the Duchess goes for whoever comes in, and struck them at the picture's edge, black shapes yet on

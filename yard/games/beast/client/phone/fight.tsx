@@ -320,10 +320,10 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
   const alone = i.roster.filter((uid) => i.stands.get(uid) === "cage").length === 1;
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).heaps);
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).heaps, tall, cageMost - 2 * CAGE_PAD);
   const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
-  caged.forEach(({ uid, fit, x, up }) => {
+  caged.forEach(({ uid, fit, x, up, line }) => {
     const at = cageFrom + CAGE_PAD + x;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
@@ -332,7 +332,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // As on the desk: shut in, one that looked out over the top is in it whole.
     high = Math.max(high, i.shut === true && size(uid).lies?.whole === true ? bars : Math.min(cageMost, bars));
     stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage" });
+    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage", line });
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };

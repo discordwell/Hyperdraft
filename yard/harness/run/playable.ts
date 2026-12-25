@@ -233,7 +233,15 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       i.copy?.built();
       const lacking = built.lacking.length === 0 ? "" : `no commit holds ${built.lacking.slice(0, 5).join(", ")}${built.lacking.length > 5 ? ` and ${built.lacking.length - 5} more` : ""}`;
       if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
-      return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
+      // A wiki in the game that cannot be made stops no build (packages/wiki/bin/entries.ts `writeEntries`), and says so in one line among the bundler's.
+      const own = `yard/games/${m.id}/wiki/entries.ts`, wikiless = existsSync(join(m.root, own)) && !existsSync(join(site, "wiki/entries.json"));
+      return {
+        ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`),
+        advice: [
+          ...(wikiless ? [{ code: "site.no-wiki", path: own, message: `IT HAS NO WIKI IN IT: whoever presses WIKI is told that it did not come. See why: node packages/wiki/bin/entries.ts --game ${m.id}` }] : []),
+          ...(lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }]),
+        ],
+      };
     }
     return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${whyOf(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
   };

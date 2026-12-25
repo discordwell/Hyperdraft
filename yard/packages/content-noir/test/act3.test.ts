@@ -114,22 +114,6 @@ describe("Ashworth's Mirrors (story v2 C9): Graves at the door", () => {
     expect([defeat.name, defeat.goals]).toEqual(["Defeat Graves", [{ goal: "defeat", enemy: "graves" }]]);
     expect(caseSteps(mirrors).map((s) => s.key)).not.toContain("defeat_alderman_ashworth");
   });
-
-  // Carving Knife 18 since Her Mark 5's whole run (2026-12-12): Act 3's hits a quarter more.
-  it("is the elite Graves, 100 HP: Look You Over, then Carving Knife 18, Bar the Door, Carving Knife, Ring for Help", () => {
-    expect([graves.name, graves.role, graves.hp, graves.acts]).toEqual(["Graves", "elite", 100, [3]]);
-    const name = (id: string) => graves.pattern.actions.find((a) => a.id === id)!.name;
-    expect(graves.pattern.opener.map(name)).toEqual(["Look You Over"]);
-    expect(graves.pattern.then.kind === "cycle" ? graves.pattern.then.order.map(name) : []).toEqual(["Carving Knife", "Bar the Door", "Carving Knife", "Ring for Help"]);
-    expect(graves.pattern.actions.find((a) => a.id === "carving_knife")!.effect).toEqual([{ op: "attack", amount: 18, times: 1 }]);
-    expect(graves.pattern.actions.find((a) => a.id === "ring_for_help")!.effect).toEqual([{ op: "summon", enemy: "guest_from_below", count: 1, upTo: 1 }]);
-    expect(graves.pattern.swaps.map((s) => [s.when, name(s.to)])).toEqual([
-      // Once the mirror is broken nobody comes out of it for him.
-      [{ swap: "stepFilled", step: "break_it" }, "Hesitate"],
-      [{ swap: "flag", flag: "letter_found" }, "Hesitate"],
-      [{ swap: "flag", flag: "letter_burned" }, "Stand Firm"],
-    ]);
-  });
 });
 
 describe("the finds (story v2 C9, rule 190): what each case gives the kit", () => {

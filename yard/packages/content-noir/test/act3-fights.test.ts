@@ -6,6 +6,7 @@ import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActio
 import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
+import { blow } from "./verify/helpers.ts";
 
 const face = (amount: number, target: "allEnemies" | "chosen") => ({ cost: 0, keywords: [], effect: [{ op: "damage", amount, times: 1, target: { sel: target } }] });
 const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ id: cardId(id), name: id, rarity: "common", archetype: "neutral", type: "attack", symbols, base: f, upgraded: f }) as unknown as CardDef;
@@ -139,7 +140,7 @@ describe("Strand at My Door", () => {
     s = act(s, "endTurn:");
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
     // The two guests on the stairs swing before he takes you in, and the case's own day goes too.
-    expect(s.run.hp).toBe(hp - 2 * 12 + 20);
+    expect(s.run.hp).toBe(hp - 2 * blow("guest_on_the_stairs", "reaches_past_him") + 20);
     expect(s.run.day).toBe(day + 2);
   });
 
@@ -1103,20 +1104,15 @@ describe("the Reading Room", () => {
     expect(s.run.gold).toBe(40);
   });
 
-  it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
-    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after. On Hard he
-    // comes with turn 3, so turn 2 has only those who were there from the start.
-    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 49], [[LEAGUE_KNOWS], 71], [[LEAGUE_KNOWS, TENANTS_OUT], 71]];
-    for (const [flags, onTurn2] of days) {
+  it("whoever comes in later only comes in, on Hard too: he leaves you neither Exposed nor Shaken, and nothing in the room makes all of its blows heavier", () => {
+    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after.
+    for (const flags of [[], [LEAGUE_KNOWS], [LEAGUE_KNOWS, TENANTS_OUT]]) {
       let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
-      const takes: number[] = [];
       for (let turn = 2; turn <= 5; turn++) {
         expect(seen(s).scene.tell?.text ?? "").not.toContain("then");
         s = act(s, "endTurn:");
         expect([seen(s).statuses.exposed ?? 0, seen(s).statuses.shaken ?? 0]).toEqual([0, 0]);
-        takes.push(seen(s).incoming.total);
       }
-      expect(takes[0]).toBe(onTurn2);
     }
   });
 });

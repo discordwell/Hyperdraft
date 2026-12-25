@@ -11,7 +11,7 @@ import { endsOnStamp } from "../shared/timeline/blows.ts";
 import { StageClock } from "./clock.ts";
 import { stageBlockCues, stageEventCues, stageMarkCues } from "./cues.ts";
 import { OWED_THING } from "../shared/theme/poses.ts";
-import type { Coming, DirectorEnv } from "./director.ts";
+import type { Coming, DirectorEnv, Who } from "./director.ts";
 import { Director } from "./director.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -60,6 +60,7 @@ export class StageDriver {
       this.director.blowPoints = first?.points ?? null;
     }
     if (c.t === "block" && c.block === "enemyAct" && c.edge === "start") this.director.actHits = this.actHits();
+    if (c.t === "block" && c.block === "sceneAct" && c.edge === "start") this.director.roomHits = this.roomHits(d);
     if (c.t === "event" && c.event.e === "stepFilled") this.director.closes = endsOnStamp(this.timeline.pending());
     if (c.t === "event" && c.event.e === "waveIn") this.director.arriving = this.arrivals(d);
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
@@ -138,6 +139,16 @@ export class StageDriver {
       if (c.cue.event.e === "arrived") n++;
     }
     return n;
+  }
+
+  /** The blows the room's act now starting deals by itself, with nobody seen to strike them. */
+  private roomHits(d: Delivered): { readonly on: Who; readonly t: number; readonly points: number }[] {
+    const out: { readonly on: Who; readonly t: number; readonly points: number }[] = [];
+    for (const c of this.timeline.pending()) {
+      if (c.cue.t === "block" && c.cue.block === "sceneAct" && c.cue.edge === "end") break;
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.blow?.by === null) out.push({ on: c.cue.event.target.unit === "player" ? "augie" : c.cue.event.target.uid, t: this.time.of({ ...c, snap: false, replay: d.replay }).t, points: c.cue.event.amount });
+    }
+    return out;
   }
 
   /** How many of the enemy act now starting's hits strike Augie as an attack, or one of its own row: what the act does, its intent shown or not. */

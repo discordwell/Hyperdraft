@@ -19,7 +19,7 @@ import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card, DeadSymbols, MissStamp } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardName, cardNow, cardWords, costOn } from "../shared/ui/card/words.ts";
+import { cardName, costOn } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -29,6 +29,7 @@ import { askedOf, pickingOf, reachedBy } from "./asked.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { drinkMarks, drinkSaid } from "./drink-marks.ts";
 import { guideMarks } from "./guide.ts";
+import { handPlaces } from "./hand-places.ts";
 import { Cuffs, Reach, pullsOf } from "./Hand.tsx";
 import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
@@ -40,7 +41,7 @@ import { nowKey } from "./places.ts";
 import { SpendPress } from "./SpendPress.tsx";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
-import { cannotPlay } from "./why.ts";
+import { cannotPlay, handWords } from "./why.ts";
 import { PHONE_ENC, RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 
@@ -56,7 +57,9 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const spendable = store.spendable();
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
-  const veil = useVeil(m, m.layout.handCards);
+  const laid = handPlaces(store).of(m);
+  const spots = m.hand.map((h) => laid.get(h.uid as CardUid));
+  const veil = useVeil(m, spots);
   const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
@@ -64,7 +67,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const would = reachedBy(store.currentSession(), m, source);
   const asked = new Set(askedOf(m).map((c) => c.card as number));
   const foot = tabFoot(m.hand.flatMap((h, i) => {
-    const [r, face] = [m.layout.handCards[i], m.faceOf(h.uid)];
+    const [r, face] = [spots[i], m.faceOf(h.uid)];
     return r === undefined || face === null ? [] : [{ w: r.w, symbols: tabSymbols(face, drinkMarks(m, face)), name: cardName(face) }];
   }));
   return (
@@ -72,14 +75,14 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       <div data-region="hand" style={at(area, { pointerEvents: "none" })} />
       {veiled && <div {...veil} data-hand-veil="true" aria-hidden="true" style={at({ x: area.x, y: area.y - 4, w: area.w, h: area.h + 8 }, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
-        const r = m.layout.handCards[i];
+        const r = spots[i];
         if (r === undefined) return null;
         return <PhoneTab key={h.uid} foot={foot} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
-      <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
-      <Reach m={m} from={source} to={would} rectOf={(_, i) => m.layout.handCards[i]} side={24} hangs={0.18} />
-      {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
+      <Cuffs m={m} rectOf={(_, i) => spots[i]} side={20} hangs={0.8} />
+      <Reach m={m} from={source} to={would} rectOf={(_, i) => spots[i]} side={24} hangs={0.18} />
+      {selected >= 0 && spots[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={spots[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
   );
 }
@@ -133,7 +136,7 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired), props.tag?.words));
+  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(raw, slot.paired, props.tag?.words));
   if (raw === null) return null;
   const r = props.rect;
   const pending = m.live ? m.enc.pending : null;

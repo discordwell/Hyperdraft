@@ -16,8 +16,8 @@ const SKIN = join(import.meta.dirname, "../client/skin");
 const HIGH = 640, MOST = 34_000;
 /** How wide one of the fallen is taken, pixels. */
 const LAID = 720;
-/** The wiki shows the art run's finals: of those of them no final is painted of, it has this picture without the room round him. */
-const WIKI = join(import.meta.dirname, "../../../../art-runs/yard-beast/final/gloss/wiki"), UNPAINTED = ["chair", "third_chair", "captain", "a2_security"];
+/** The wiki shows the art run's finals: of those of them no final is painted of, it has this picture without the room round him, by its id. */
+const WIKI = join(import.meta.dirname, "../../../../art-runs/yard-beast/final/gloss/wiki"), UNPAINTED: Readonly<Record<string, string>> = { ...Object.fromEntries(["chair", "third_chair", "captain", "a2_security", "scp_096", "a2_scp_106", "a3_scp_035", "a3_gate_one"].map((name) => [name, `beast_${name}`])), director: "beast_a2_director" };
 /** How much of nothing is left round him there, pixels. */
 const ROUND = 14;
 
@@ -44,7 +44,7 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL("index.html", values.at).href);
   const file = `/@fs${join(SKIN, "body/foe-shot.ts")}`;
-  type Shots = { foeShots(): readonly { id: string; who: number; name: string }[]; foeShot(id: string, who: number, high: number, quality: number): Promise<string>; fallenShots(): readonly string[]; fallenShot(role: string, wide: number, quality: number): Promise<string> };
+  type Shots = { foeShots(): readonly { id: string; who: number; name: string }[]; foeShot(id: string, who: number, high: number, quality: number, asBuilt?: boolean): Promise<string>; fallenShots(): readonly string[]; fallenShot(role: string, wide: number, quality: number): Promise<string> };
   const all = await page.evaluate(async (at) => ((await import(at)) as Shots).foeShots(), file);
   for (const { id, who, name } of all.filter((one) => positionals.length === 0 || positionals.includes(one.id))) {
     for (let quality = 0.86; ; quality -= 0.06) {
@@ -53,7 +53,11 @@ try {
       if (picture.length > MOST && quality > 0.4) continue;
       writeFileSync(join(SKIN, `figures/foes/${name}.webp`), picture);
       console.log(`${name}.webp: ${HIGH} high, ${Math.round(picture.length / 1000)} KB at quality ${quality.toFixed(2)}`);
-      if (UNPAINTED.includes(name)) writeFileSync(join(WIKI, `char.beast_${name}.idle.webp`), Buffer.from((await page.evaluate(cutOut, { url, round: ROUND })).split(",")[1]!, "base64"));
+      const book = UNPAINTED[name];
+      if (book !== undefined) {
+        const whole = await page.evaluate(async ({ file, id, who, high }) => ((await import(file)) as Shots).foeShot(id, who, high, 0.95, true), { file, id, who, high: HIGH });
+        writeFileSync(join(WIKI, `char.${book}.idle.webp`), Buffer.from((await page.evaluate(cutOut, { url: whole, round: ROUND })).split(",")[1]!, "base64"));
+      }
       break;
     }
   }

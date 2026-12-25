@@ -4,45 +4,30 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { AT_HOME, CHEST, InWall, chestStyle, followed, goneSaid } from "../in-wall.tsx";
+import { AT_HOME, InWall, bodyAt, chestStyle, goneSaid, isGone } from "../in-wall.tsx";
 import { thingFigure } from "../shape.tsx";
+import type { InPool } from "../skin/in-pool.ts";
 
 const HOME = 1168, TALL = 280;
-const said = (x: number, pose: string, act?: readonly [name: string, at: number]) => ({ id: "e1", pose, x, y: 512, skew: 0, rotation: 0, rise: 0, flash: false, alpha: 1, box: null, ...(act === undefined ? {} : { act: { name: act[0], at: act[1] } }) });
-/** What the stage said of him, 60 ms apart, as a turn ended: down with the card he takes, over to him, and home. */
-const TURN = [
-  said(1168, "idle"), said(1168, "attack", ["sinks", 0.03]), said(1175, "attack", ["sinks", 0.23]), said(1168, "attack", ["sinks", 0.5]), said(1168, "attack", ["sinks", 0.7]), said(1168, "idle", ["sinks", 0.83]),
-  said(1099, "attack", ["sinks", 0.9]), said(901, "attack", ["sinks", 0.97]), said(818, "attack"), said(565, "attack"), said(378, "attack"), said(443, "attack"), said(453, "idle"), said(742, "idle"), said(989, "idle"), said(1148, "idle"), said(1168, "idle"),
-];
+const said = (x: number) => ({ id: "e1", pose: "idle", x, y: 512, skew: 0, rotation: 0, rise: 0, flash: false, alpha: 1, box: null });
+/** Where his body has him in his pool as a turn ends: down with the card he takes, over to him under the floor, up there, down again, and home. */
+const TURN: readonly InPool[] = [[0, 0], [0, 0.4], [0, 1], [-1.2, 0.93], [-2.4, 0.93], [-2.4, 0.28], [-2.4, 0.1], [-2.4, 0.9], [-1, 0.93], [0, 0.93], [0, 0.4], [0, 0]].map(([across, sunk]) => ({ across: across!, down: sunk!, sunk: sunk! }));
 
-// Regression (filmed 2026-12-23): the cards in his chest hung in the air over nobody while he was in the wall, and his plate
-// and his next move stood there with them.
+// Regression (filmed 2026-12-23, and again 2026-12-25 on his new body): the cards in his chest hung in the air over nobody
+// while he was at the Beast, and his plate and his next move stood there with them.
 it("nothing of his stands where he is not, from the end of a turn until he is home", () => {
-  const follow = followed();
-  const seen = TURN.map((x) => ({ x, ...follow(x, HOME, TALL) }));
-  for (const { x, at, gone } of seen) {
-    const s = chestStyle(at, TALL), shown = s.opacity === "" ? 1 : Number(s.opacity);
-    // The hole is in him, or it is not seen.
-    if (shown > 0) expect(HOME + (s.translate === "" ? 0 : parseFloat(s.translate)), `${x.x} ${x.pose}`).toBeCloseTo(x.x, 0);
-    if (gone) expect(shown, `${x.x} ${x.pose}`).toBe(0);
+  for (const pool of TURN) {
+    const at = bodyAt(said(HOME), pool, HOME, TALL), s = chestStyle(at, TALL), shown = s.opacity === "" ? 1 : Number(s.opacity);
+    // The hole is in him, wherever he has come up, or it is not seen.
+    if (shown > 0) expect(s.translate === "" ? 0 : parseFloat(s.translate), `${pool.across}, ${pool.sunk}`).toBeCloseTo(pool.across * TALL, 0);
+    if (pool.sunk > 0.8) expect(shown, `${pool.across}, ${pool.sunk}`).toBe(0);
   }
-  // Gone from where he goes under until he is nearly home; down in his own rot he is there still.
-  expect(seen.map((s) => (s.gone ? "gone" : "here")).join(" ")).toBe([...Array(8).fill("here"), ...Array(7).fill("gone"), "here", "here"].join(" "));
-  expect(seen.at(-1)!.at).toBe(AT_HOME);
-});
-
-it("is down with his card as he sinks, chest and all", () => {
-  const down = [0.03, 0.23, 0.43, 0.7, 0.99].map((k) => followed()(said(HOME, "attack", ["sinks", k]), HOME, TALL).at.down);
-  expect(Math.max(...down)).toBe(down[2]);
-  expect(down[2]).toBeGreaterThan(0.6 * CHEST);
-  expect(down[4]).toBeLessThan(0.05);
+  expect(TURN.map((pool) => (isGone(pool) ? "gone" : "here")).join(" ")).toBe("here here here gone gone gone gone gone gone here here here");
+  expect(bodyAt(said(HOME), TURN.at(-1)!, HOME, TALL)).toBe(AT_HOME);
 });
 
 it("is in no wall as he walks into the cage, or as a blow knocks him", () => {
-  const follow = followed();
-  follow(said(HOME, "idle"), HOME, TALL);
-  expect([1168, 900, 700, 480].map((x) => follow(said(x, "idle"), 480, TALL)).map((s) => [s.gone, s.at.deep])).toEqual(Array(4).fill([false, 0]));
-  expect(follow(said(500, "hit"), 480, TALL)).toMatchObject({ gone: false, at: { deep: 0 } });
+  for (const x of [900, 700, 480]) expect([isGone({ across: 0, down: 0, sunk: 0 }), bodyAt(said(x), { across: 0, down: 0, sunk: 0 }, HOME, TALL).deep]).toEqual([false, 0]);
 });
 
 it("leaves a sign where he went in: his plate is gone, and what he does stands over it", () => {

@@ -5,31 +5,33 @@
 // probe's Act 1 piece list (T4 r2) stood here; Act 1 keeps its ids, so a save of it still finds its cases.
 
 import type { ActDef, ActNo, CaseDef, CaseId, EnemyDef, EnemyId, FlagDef, FlagId, LeadDef, NonEmpty, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
-import { HERO, caseId } from "../../../packages/core/src/index.ts";
+import { HERO, caseId, caseSlots } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { ACT_ONE } from "./act1/index.ts";
 import { ACT_TWO } from "./act2/index.ts";
 import { ACT_THREE } from "./act3/index.ts";
+import { onlyOne } from "./canon.ts";
 import { PREFIX } from "./keys.ts";
 import { roomsOf } from "./one-hand.ts";
 
 /**
  * A room's kind on the plan (content/map.ts `PLAN.kinds`): a cold open, a Fight, an Unknown room, a Hard fight, the
  * middle room, the last guard post, or the act's boss (the plan's last stop). Each act's file uses the same seven, and
- * Act 1's an eighth, `probe`: the probe's two measured Hard fights, cases of the pack that no map deals (A4 r3; LN703).
+ * Act 1's an eighth, `probe`: the probe's two measured Hard fights, cases of the pack that no map deals (A4 r3; LN703). And
+ * `out`, a Fight with somebody who got out of a Hard room he walked past (2026-12-25; `GOT_OUT`).
  */
-export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "probe";
+export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "probe" | "out";
 
 /** A room of an act: its act, its case's key after the pack's prefix, the bible's scene it plays and its kind on the plan. */
-export type Piece = { readonly act: ActNo; readonly key: string; readonly scene: string; readonly kind: PieceKind };
+export type Piece = { readonly act: ActNo; readonly key: string; readonly scene: string; readonly kind: PieceKind; /** Of an `out` room, the key of the Hard room. */ readonly of?: string };
 
 /** The three acts in order, each as its own file writes it. */
 export const ACTS = [ACT_ONE, ACT_TWO, ACT_THREE] as const;
 
 /** Every room of the three acts, Act 1's first, each act's in the bible's order. */
-export const PIECES: readonly Piece[] = ACTS.flatMap((a) => a.pieces.map((p): Piece => ({ act: a.act.act, key: p.key, scene: p.scene, kind: p.kind })));
+export const PIECES: readonly Piece[] = ACTS.flatMap((a) => a.pieces.map((p): Piece => ({ act: a.act.act, key: p.key, scene: p.scene, kind: p.kind, ...(p.of === undefined ? {} : { of: p.of }) })));
 
 /** The bible's scene of a room by its key (keys are the bible's own, one act's each); a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: string): Scene {
@@ -70,6 +72,25 @@ export const HARD: readonly CaseId[] = casesOf("hard");
 
 /** Each Hard room's flag, set when it is walked past (map.ts `PLAN.passed`): its thing waits at the front gate (story 6.2). */
 export const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.assign({}, ...ACTS.map((a) => a.passed));
+
+/** The rooms of who got out, each with the flag that says its Hard room was walked past (map.ts `PLAN.meetsOnce`). */
+export const GOT_OUT: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(
+  PIECES.flatMap((p) => {
+    if (p.of === undefined) return [];
+    const flag = LOOSE[pieceCaseId({ key: p.of })];
+    if (flag === undefined) throw new Error(`content/fights.ts: ${p.key} is a room of who got out of ${p.of}, which is no Hard room`);
+    return [[pieceCaseId(p), flag]];
+  }),
+);
+
+/** Everybody in a room who is the only one there is (canon.ts), by name, whenever they come in and on either setting. */
+export const ONLY_ONES: Readonly<Record<CaseId, readonly string[]>> = Object.fromEntries(
+  CASES.flatMap((c) => {
+    const calls = (c.mech?.[CAGE] as { readonly calls?: readonly string[] } | undefined)?.calls ?? [];
+    const names = [...new Set([...caseSlots(c).map((s) => s.enemy as string), ...calls].flatMap((e) => onlyOne(e) ?? []))];
+    return names.length === 0 ? [] : [[c.id, names]];
+  }),
+);
 
 /** Each pool room's own row, counted from 0 as the core counts (map.ts `PLAN.caseRows`): the bible's day less one. */
 export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.assign({}, ...ACTS.map((a) => a.caseRows));

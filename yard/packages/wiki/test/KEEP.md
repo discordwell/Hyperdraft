@@ -59,6 +59,7 @@ The search (ruling 5.138: "I like search features"): `find.test.ts`
 - Where its fights have it start (2026-12-23, Only Skating's Lord Alabaster), on Hard alone too (2026-12-23 and 24, two wikis did not build)
 - A first pick has odds of its own (review R37, 65 in a hundred said of an even chance)
 - A move that grows is told once, with its step and its end (2026-12-23), one that several share once (2026-12-24), one that only the fight sets is told as that (2026-12-21) and not twice (2026-12-22)
+- The sign of a hit whose size the game works out in the fight shows no 0 (2026-12-25, Moult's Stag)
 
 ## The checks that hold a page to the game (`checks.test.ts`)
 A page that is wrong fails and one that is right passes, a few cases for each kind of claim:
@@ -79,6 +80,7 @@ Of the first game: `build.test.ts`
 Of any game: `pack.test.ts`
 - A new game's wiki says nothing of the first game's (HO-B), and passes its own checks
 - It speaks in the game's own words, of its own statuses, its own tuning (2026-12-21) and its own prices
+- Of a foe no run meets any more, and of the fight that holds him, nothing is told (2026-12-25, the Beast's wiki was not built)
 - What an act holds back stands behind a press, from the act the game names (2026-12-22, Pelagic); with the last act left out nothing names it (Last Train); a rule or a flag that gives the end away likewise (2026-12-22 and 23)
 - Whose work a game takes from is credited, with the licence at every foot (SCP's, B5.26)
 - A foe's and a relic's own old name finds it in the site's search, and stands on no page (2026-12-24)
@@ -95,7 +97,7 @@ Examples: `examples.test.ts`
 
 ## The page a run is planned from
 Ruling 5.103: every card with its upgrades, what each stop gives and how often, the odds of having met a thing by any point, no strategy, surprises behind a press.
-- Its chances are the chances of real runs, against runs rolled out one draw at a time: `plan-odds.test.ts`. Each of these was wrong once: what is left comes last (2026-12-22, Delve!), what was shown waits for the next act (2026-12-22, Only Skating), a thing listed for no act (2026-12-22), one that waits for a stop (2026-12-22), a pool with many sorts, which took 47 seconds (2026-12-22)
+- Its chances are the chances of real runs, against runs rolled out one draw at a time: `plan-odds.test.ts`. Each of these was wrong once: what is left comes last (2026-12-22, Delve!), what was shown waits for the next act (2026-12-22, Only Skating), a rare that is left comes after the others, two relics that never lie in one choice (both 2026-12-25, Harrow), a thing listed for no act (2026-12-22), one that waits for a stop (2026-12-22), a pool with many sorts, which took 47 seconds (2026-12-22)
 - It says what Hard changes, and no chance on Regular alone (2026-12-22 and 23): `hard.test.ts`
 - What a boss heals is the act's own (2026-12-22): `hard.test.ts`
 - Who waits in an act that is held back, a stop the map hides, a surprise: behind a press, and in the script not at all: `plan-page.test.ts`

@@ -262,7 +262,8 @@ sweeping costs it 3 health a fight, which it never has to think about. In the se
 trick of the landing out of her deck. What that is worth goes by the card played last, so it paid to wait a turn for the
 right one.
 
-**From now on, Attendants.**
+**From now on, Attendants.** Since [the third round](hard-round-3.md#1-the-price-tag) this is Regular's alone, at 3 health a
+trick. On Hard a price tag hangs there in its place, for strong decks paid this one next to nothing.
 
 1. Every trick still in her hand as her turn ends stays there for the next. She draws her new cards on top of it, up to
    ten in hand, as ever.

@@ -10,7 +10,7 @@ function picsOf(e: Entries): ReadonlySet<Pic> {
   const { how, say } = e;
   const signs = coursesIn(e).flatMap(signsIn).map((s) => s.sign);
   return new Set([
-    ...[...(how?.turn ?? []), ...(how?.hard ?? []), ...(how?.run ?? [])].flatMap((s) => s.shows ?? []), ...e.plans.flatMap((p) => p.begins ?? []),
+    ...[...(how?.turn ?? []), ...(how?.hard ?? []), ...(how?.run ?? [])].flatMap((s) => [...(s.shows ?? []), ...(s.scene === undefined ? [] : [s.scene])]), ...e.plans.flatMap((p) => p.begins ?? []),
     ...[...Object.values(e.sections), ...e.mistakes, ...e.stops, ...e.events, ...e.eventKinds, ...(say.helper === undefined ? [] : [say.helper])].flatMap((x) => x.pic ?? []),
     ...(say.acts ?? []).flatMap((a) => a.ground ?? []), ...e.cards.flatMap((c) => c.art ?? []), ...[...signs, ...e.signs.map((s) => s.sign), ...e.words.flatMap((w) => w.sign ?? [])].map((s) => `glyph:${s}`),
   ]);

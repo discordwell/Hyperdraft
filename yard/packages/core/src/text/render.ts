@@ -41,7 +41,7 @@ import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
 import { mulBps } from "../math.ts";
-import { restOn } from "../run/economy.ts";
+import { healsNoneFrom, restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { arriving } from "../engine/forecast.ts";
@@ -741,9 +741,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       return `Fights pay ${(mod.set ?? 1 + delta) * 2 === 1 ? "half" : `${mod.set ?? 1 + delta} times`} the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
-    case "offDutyPerAct":
-      if (mod.set !== undefined) return `You may take ${plural(mod.set, w.dayOff, w.daysOff)} in each act.`;
-      return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.`;
+    case "offDutyPerAct": {
+      // Regression (Harrow, six fights on Hard, 2026-12-25): Late Hours is offered before the page that says a closed case heals
+      // nothing from Act 2 on, so nobody knew what a day off is worth there.
+      const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
+      const worth = none === undefined ? "" : ` From Act ${none} on you heal no HP when you ${w.winFight}, only when you ${w.dayOffName.rest}.`;
+      if (mod.set !== undefined) return `You may take ${plural(mod.set, w.dayOff, w.daysOff)} in each act.${worth}`;
+      return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.${worth}`;
+    }
     case "healAfterCase":
       if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;

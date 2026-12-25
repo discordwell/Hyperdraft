@@ -24,7 +24,7 @@ import { ALONE, strikesAlone } from "../mechanics/cage/ops/dread.ts";
 import { FILMED } from "../mechanics/cage/ops/show.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
 import { hornNow } from "../mechanics/cage/words.ts";
-import type { Asked, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
+import type { Asked, Blow, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf, namesAll } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -110,6 +110,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
+  // One that does nothing on its own turn (SCP-173).
+  const idle = new Set(o.screen.view !== "encounter" ? [] : o.screen.enemies.filter((e) => e.intent === null && e.intentHidden !== true).map((e) => e.uid as unknown as number));
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   // As asked, 2026-12-24: a dare this press loses is in its price also where the same door clears the room, whose plan ends before the forfeit lands.
   const later = dare.owed.reduce((a, n) => a + n, 0);
@@ -139,8 +141,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     ...sinksIn(mech, cage),
     endsRun: p.falls,
-    // Whoever is not in the cage as this end is pressed.
-    ...((does === "open" || stuns) && cage.things.every((x) => x.inCage || inside.includes(x.uid)) ? { still: true as const } : {}),
+    ...(cage.things.every((x) => (x.inCage || inside.includes(x.uid) ? does === "open" || stuns || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
     dare,
     ...(cage.oneHand === undefined ? {} : { oneHand: { walks: cage.oneHand.walks && does === "none", pays: cage.oneHand.rungs.filter((r) => r.now === "got" || (r.now === "held" && does === "shut")) } }),
   };
@@ -318,10 +319,10 @@ const flat = (events: readonly (GameEvent | EventBlock)[]): GameEvent[] => event
  * gets past his Block, or null. Exact, as asked (2026-12-24): it is the play's own, so Block the card gives counts.
  */
 function strikeIn(events: readonly (GameEvent | EventBlock)[]): NonNullable<PlayPreview["strikes"]> | null {
-  const all = flat(events), at = all.findIndex((e) => signIn(e)?.kind === "strikes");
+  const all = flat(events), kinds = all.map((e) => signIn(e)?.kind), at = kinds.findIndex((k) => k === "strikes" || k === "snaps");
   if (at < 0) return null;
   const { foe, n } = signIn(all[at]!)!;
-  return { by: foe, n: n ?? 0, left: all.slice(at).reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount - e.absorbed - (e.taken ?? 0) : 0), 0) };
+  return { kind: kinds[at] as Blow["kind"], by: foe, n: n ?? 0, left: all.slice(at).reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount - e.absorbed - (e.taken ?? 0) : 0), 0) };
 }
 
 /** A play that waits on a choice, with the first there is made for it: what a thing does once the card is done comes after that. */
@@ -475,10 +476,10 @@ function asTheyStand(was: GameState, left: ReadonlySet<number>, then: CageView):
 /** What a play makes of the room's bonus (`PlayPreview.bonus`): `then` is how it stands after it. */
 const bonusBy = (was: CageView | undefined, then: NonNullable<CageView["step"]>["now"] | undefined): Pick<PlayPreview, "bonus"> =>
   was?.step === undefined || then === undefined || (was.step.now === "lost") === (then === "lost") ? {} : { bonus: then === "lost" ? "lost" : "back" };
-/** The steps a thing still has to go in a state (`ThingAfter.away`). */
-const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away"> => {
-  const away = state === null ? undefined : cageStateOf(state)?.foes?.[uid as EnemyUid]?.away;
-  return away === undefined ? {} : { away };
+/** The steps a thing still has to go in a state, or the cards it still lets pass (`ThingAfter.away`, `lets`). */
+const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away" | "lets"> => {
+  const foe = state === null ? undefined : cageStateOf(state)?.foes?.[uid as EnemyUid];
+  return { ...(foe?.away === undefined ? {} : { away: foe.away }), ...(foe?.lets === undefined ? {} : { lets: foe.lets }) };
 };
 
 /**
@@ -496,7 +497,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   const asIs = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   const seen = asIs === undefined ? undefined : shotsAhead(asIs, now.signs);
   const asks = cageStateOf(state)?.foes !== undefined || fieldStands(encSim({ game, state, log: createLog(false) }));
-  const steps = Object.values(cageStateOf(state)?.foes ?? {}).some((f) => f.away !== undefined);
+  const steps = Object.values(cageStateOf(state)?.foes ?? {}).some((f) => f.away !== undefined || f.lets !== undefined);
   const fight = state.screen.screen === "encounter" ? state.screen.enc.key : null;
   const lies = onHand(daresIn(observe(game, state)));
   /** What a sign draws of a move: its words' reasons (`byThen`) change with no number of it changing. */
@@ -509,7 +510,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     if (!played.ok) continue;
     const moves = movesIn(played.events, lit.moves);
     const opens = opensPage(played.state), r = opens ? withOne(game, played) : played;
-    // Whoever comes a step nearer with each card is a step nearer once the card is done, its choice made too.
+    // Whoever counts his cards has counted this one once it is done, its choice made too.
     const end = !steps ? null : r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null ? chosen(game, r) : r;
     const strikes = end === null ? null : strikeIn(end.events);
     // Another fight has begun where the card won this one and it leads on to it (SCP-3125 shut in by a card).
@@ -551,7 +552,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...arrivesIn(tried.state, r.state, cage),
       does,
       takes: takenIn(r.events),
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { ...((to) => (to === undefined ? { fright: t.fright, panic: t.panic } : { fright: to, panic: 0, burst: true as const }))(wild[String(t.uid)]), push: t.push, inCage: t.inCage, ...awayIn(end?.state ?? null, t.uid), marks: stacksOn(t), ...(t.family.length === 0 ? {} : { titles: Object.fromEntries(t.family.map((m) => [m.id, m.title])) }), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.pulls === undefined ? {} : { pulls: t.pulls }), ...(t.idle === true ? { idle: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { ...((to) => (to === undefined ? { fright: t.fright, panic: t.panic } : { fright: to, panic: 0, burst: true as const }))(wild[String(t.uid)]), push: t.push, inCage: t.inCage, ...awayIn(end?.state ?? null, t.uid), ...(t.foe?.snaps === undefined ? {} : { snaps: t.foe.snaps }), marks: stacksOn(t), ...(t.family.length === 0 ? {} : { titles: Object.fromEntries(t.family.map((m) => [m.id, m.title])) }), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.pulls === undefined ? {} : { pulls: t.pulls }), ...(t.idle === true ? { idle: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

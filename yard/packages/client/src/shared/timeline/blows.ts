@@ -19,6 +19,8 @@ export type By = "you" | "actor" | null;
 export type Blow = {
   readonly fells: Fells | null;
   readonly by: By;
+  /** It ends a boss: it weighs as much as one can (`weighs`), whatever deals it and however few its points. */
+  readonly ends?: true;
   readonly later?: true;
   /** Which of its deed's blows it is, from 0, and how many there are. */
   readonly nth: number;
@@ -53,8 +55,8 @@ function sinksTo(e: GameEvent, boss: (uid: number) => boolean): number | null {
   return e.e === "hp" && e.cause === "bleeding" && e.after <= 0 && e.unit.unit === "enemy" && boss(e.unit.uid) ? e.unit.uid : null;
 }
 
-/** How many points a blow counts for in all that is seen, heard and felt of it: what a boss sinks to is as large as one gets. */
-export const weighs = (e: Extract<GameEvent, { readonly e: "hit" | "hp" }>): number => (e.e === "hit" ? e.amount : HUGE);
+/** How many points a blow counts for in all that is seen, heard and felt of it: the one that ends a boss is as large as one gets, an answer of 8 or his own blood too. */
+export const weighs = (e: Extract<GameEvent, { readonly e: "hit" | "hp" }>, blow?: Blow): number => (e.e !== "hit" ? HUGE : blow?.ends === true ? Math.max(HUGE, e.amount) : e.amount);
 
 /**
  * Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. What a `boss`
@@ -85,9 +87,11 @@ export function blowsIn(entries: readonly LogEntry[], boss: (uid: number) => boo
     if (event.e !== "hit" && sinks === null) return;
     const last = won !== -1 && i === lastHit;
     const row = rows.get(deed) ?? [];
-    const blow: Blow = event.e !== "hit" ? { fells: last ? "last" : "foe", by: "you", nth: 0, of: 1 } : { fells: fells(all, i, last), by, nth: row.indexOf(event), of: row.length, ...(later ? { later: true } : {}) };
-    out.set(event, blow);
     const uid = sinks ?? (event.e === "hit" && event.target.unit === "enemy" ? event.target.uid : null);
+    const down = event.e !== "hit" ? (last ? "last" : "foe") : fells(all, i, last);
+    const ends = down !== null && uid !== null && boss(uid) ? ({ ends: true } as const) : {};
+    const blow: Blow = event.e !== "hit" ? { fells: down, by: "you", ...ends, nth: 0, of: 1 } : { fells: down, by, ...ends, nth: row.indexOf(event), of: row.length, ...(later ? { later: true } : {}) };
+    out.set(event, blow);
     if (blow.fells === null || uid === null) return;
     const falls = all.slice(i + 1).find((x) => x.event.e === "defeated" && x.event.enemy === uid);
     if (falls !== undefined) out.set(falls.event, blow);

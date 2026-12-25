@@ -132,7 +132,7 @@ function caught(state: GameState): GameState {
     x.hp = 0;
     cage.inCage.push(x.uid as unknown as number);
   }
-  cage.bars = 99;
+  cage.bars = 999;
   return state;
 }
 /** SCP-3125's second fight so far on that `many` of its limbs stand in the room, his health full: to look at them. */
@@ -150,11 +150,23 @@ function amongItsLimbs(n: number, many: number): GameState {
   if (state.screen.screen === "encounter") state.screen.enc.player.block = 25 * many;
   return state;
 }
+/** The turn ended as it stands. */
+function ended(state: GameState): GameState {
+  const g = gameOf(state), r = step(g, state, legalActions(g, state).find((l) => l.action.t === "endTurn")!.action, { events: false });
+  if (!r.ok) throw new Error("gate.ts: the turn does not end");
+  return r.state;
+}
+/** The Doorman in the cage as he comes back, with everybody who is there, the turn that shuts him in for good still to end. */
+const doormanCaught = (n: number): GameState => caught(ended(caught(through(beforeGate(n, GATE_DECKS[0]!)))));
+/** All five of SCP-3125's limbs in the cage on the last turn of its second fight, that turn still to end. */
+const lastTurn = (n: number): GameState => caught(amongItsLimbs(n, 6));
 const afterTheDoorman = (n: number): GameState => asked(through(beforeGate(n, GATE_DECKS[0]!)));
 /** The game's starts, by the names the page's address says (`?start=gate-dread`); `onward`, or `after-the-doorman`: he is shut in for good, and the scene after him stands there (after.tsx). */
 export const GATE_STARTS: Readonly<Record<string, (n: number) => GameState>> = {
   ...Object.fromEntries(STARTS.map((s) => [s.name, (n: number) => beforeGate(n, s.deck, s.at)])),
+  "doorman-caught": doormanCaught,
   "last-caught": handCaught,
+  "last-turn": lastTurn,
   "last-limbs": (n: number) => amongItsLimbs(n, 5),
   "last-caged": (n: number) => caught(amongItsLimbs(n, 2)),
   "last-three": (n: number) => amongItsLimbs(n, 3),

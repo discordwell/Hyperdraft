@@ -4,8 +4,9 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 
 ## The game
 
-- Hard, counted by `players` on 25 December 2026 before the last change: the strongest test player wins 19 of 40 (the aim is 20 to 30 of 100), somebody who knows such games 26 of 200 first runs (2 to 8 of 100), the simple one 3 of 40. After that The Halves and Free Fall got a form of their own there. If it is to be a step harder still: Shield Ships before Free Fall (`play/grid/shadow/COUNTS.md`), then what the captains in the middle of acts 2 and 3 ask. Act 1 is hard enough, 35 of 100 first runs end there; it changes only to become kinder, and then at The Rake.
+- Hard, counted by `players` on 25 December 2026 before the last step: the strongest test player wins 19 of 40 (the aim is 20 to 30 of 100), somebody who knows such games 6 of 40 first runs (2 to 8 of 100). After that everybody on the way through act 3 got a form of his own there; by our own count the strongest then wins 22 of 48 where it won 26. If it is to be a step harder still, the last captain of the run is what is left: The Other One in his own ship ended 1 of 18 runs that came to him, Ice Wall 5 of 22, Free Fall 5 of 19. What was tried on the way there stands in `play/grid/shadow/COUNTS.md`. Act 1 is hard enough, 35 of 100 first runs end there; it changes only to become kinder, and then at The Rake.
 - Regular, the same day: the same newcomer wins 60 of 200, as wanted (25 to 45 of 100). It stays as it is until the owner has played it.
+- Two places where things lie over each other, not looked at yet (25 December 2026): at 1280 by 720, on the map after a stop, part of a press on a Foundry goes to the Fight beside it (`pnpm yard playable`); on a phone sideways, where a great −4 stands beside a bar, it can lie over the "3 short" there, for a number gives way to nothing (1 of 19 crowded turns).
 - Guns are poor as a whole: a deck of guns pays most and wins least.
 - A second Wrecking Ball in the hand can do nothing as long as one hangs.
 - Called It can do nothing against a captain who does not swing.

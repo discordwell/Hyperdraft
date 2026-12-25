@@ -219,6 +219,8 @@ In Acts 1 and 2 a symbol stays worth 6.
 
 **Built** on 2026-12-25. Two more places say what a symbol is worth, and both spoke of a man or of the old number: the slip that comes out as the last step opens now reads "Any symbol goes here now: 12 health each.", and the step pointed at reads "Any symbol goes here, each worth 12 health. What you hit and what you put here add up." Counted at their doors, the quick player, Hard, 24 fights each, half strong decks and half middling: Every Death in Harrow 26.1 health in 5.3 turns before and 23.5 in 4.9 after, one fell before and two after; The Quiet House 8.1 in 5.1 and 9.0 in 4.3, one fell before and none after.
 
+**Said from the start** in Every Death in Harrow, whose rule it is, since 2026-12-25 (somebody missed it for a whole fight): "Once every other step is full, any symbol goes on the Recorder too: 12 health each." Its sign, a wild and −12: "In the end any symbol goes on him".
+
 **The next number.** His hits, 1.4 to 1.6 and hers 1.15 to 1.3.
 
 ## 5. Air
@@ -331,8 +333,8 @@ It stands in the place of a turn 1 in which they waited. The 8 less is so that a
 **Words.**
 
 - Hard, `line`: "They're at supper: hit one, and all three get up with 2 Grit."
-- Hard, `more`: "Left alone they mend 8, and they came hungry. Every other turn they sit down again."
-- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Left alone at supper they mend 8."
+- Hard, `more`: "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
+- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only a card's blow gets them up. Left alone at supper they mend 8."
 - `short`: "Hit nobody at supper", as today.
 
 **The test players.** Nothing new.

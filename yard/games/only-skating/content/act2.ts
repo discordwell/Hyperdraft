@@ -279,7 +279,7 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
 };
 
 /**
- * Who swings as he steps in: his first hit at the act's level, and on Hard `STEPS_IN` of it. A turn that clears a room is otherwise a turn nobody
+ * Who swings as he steps in: `STEPS_IN` of his first hit at the act's level. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
  * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
@@ -307,36 +307,32 @@ export const BESIDE2 = 15;
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
   Object.fromEntries(Object.entries(rooms).map(([k, foes]) => {
     const third = THIRD2[k], once: readonly Op[] = [{ op: "attack", amount: BESIDE2, times: 1 }];
-    const onIn = { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: third === undefined ? swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) : once };
+    const onIn = { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit[2] * STEPS_IN[2]), hard: third === undefined ? swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2]) : once };
     return [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn } : {}) }, ...(third === undefined ? [] : [{ foes: [third] as const, onHard: true as const, onIn: { regular: [], hard: once } }])]];
   }));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
-const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
+const BIBBED = ["Grab", "Bib Up", "Take a Bite"] as const;
 
-/** What each of a room does first, where it isn't his own order from its start. */
+/**
+ * What each of a room does first, where it isn't his own order from its start. In the plain fights every move after a man's
+ * first is a hard one (level.ts `later`). Of whole runs' fights 16 in 37 were over in two or three turns (2026-12-24), so the
+ * hardest move of a room is made on her second turn, by as many of them as come to 50 together with nobody felled: more than
+ * that a middling deck of this act can't answer, though it sees it come.
+ */
 const ORDERS2: Orders = {
   // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
   "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
-  // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
-  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
   "a2-pots": [does("brute", "Bib Up")],
-  // His bite isn't the turn the other one hits hardest on.
-  "a2-gravy": [BIB_FIRST],
-  "a2-trench": [BIB_FIRST],
   // Turn and turn about, from the second turn: one lashes out while the other passes it on.
   "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
-};
-/**
- * The same on Hard, where every move after a man's first is a hard one (level.ts `later`). Of whole runs' fights 16 in 37 were
- * over in two or three turns (2026-12-24), so the hardest move of a room is made on her second turn, by as many of them as
- * come to 50 together with nobody felled: more than that a middling deck of this act can't answer, though it sees it come.
- */
-const HARD_ORDERS2: Orders = {
   // He bites while the other still has his light one to make (40 and 9, 40 and 8).
   "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
   "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
+  // Each bite comes the turn after his bib, and the first has his on as she comes in. With both of them grabbing on her first
+  // turn the second had hold of her and the first bit for 40, whom she couldn't reach, and nothing had said so (played by hand, 2026-12-25).
+  "a2-larder": [["Bib Up", "Take a Bite"], []].map((opens) => does("brute", ...opens, ...BIBBED, ...BIBBED, ...BIBBED)),
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
   "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
@@ -346,5 +342,5 @@ const HARD_ORDERS2: Orders = {
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2, NAMES2);
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, NAMES2);
 }

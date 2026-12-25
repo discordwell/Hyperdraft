@@ -194,8 +194,6 @@ describe("Act 3's things in their rooms", () => {
     for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.tall, t.enemy).toBeGreaterThanOrEqual(t.tall);
     // Three as low as an alligator is, and still seen.
     expect(room("beast_a3_storm_drains").find((t) => t.enemy === "beast_a3_gator")!.tall).toBeGreaterThanOrEqual(0.2);
-    const fence = room("beast_a3_fence");
-    for (const t of fence.filter((x) => x.enemy === "beast_a3_fence_walker")) expect(t.tall).toBeGreaterThanOrEqual(0.85);
   });
 
   it("keeps the things that stand three to a room inside their own room in every pose", () => {

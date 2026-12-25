@@ -219,7 +219,8 @@ export type RewardGrant =
    */
   /** `beside`: the optional step paid it, marked as it is paid (ops/reward.ts), so the page that offers the cards can say what for. */
   | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power"; readonly beside?: true }
-  | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
+  /** `normal`: one of any ordinary rarity. `common`: one of the commons, as the way a case ends pays (`PayWay.relic`). */
+  | { readonly grant: "relic"; readonly tier: "normal" | "common" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   /**

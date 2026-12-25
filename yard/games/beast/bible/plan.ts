@@ -232,7 +232,8 @@ export const plan: Plan = {
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
     // 2026-12-25: and SCP-3125's two fights, which were one with the Doorman's.
     // 2026-12-24: and the three no map deals, where the wiki's examples are played.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2,
+    // 2026-12-25: and ten more of whom there are several, six in Act 2 and four in Act 3, and the rooms of the nine who got out, one in each act from their own on.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2 + 10 + 18,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
