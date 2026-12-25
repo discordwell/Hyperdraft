@@ -518,7 +518,7 @@ const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
 /**
  * Where it begins across a picture that has somebody in its upper left corner on a phone, by the picture, never by its
- * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O-5.
+ * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O5.
  */
 const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.57, "scene/a2-close-1471": 0.57, "scene/a2-close-3199": 0.57, "scene/a2-close-book": 0.36 };
 
@@ -594,7 +594,7 @@ function cardStandIn(key: string): Drawn {
  * 43 new trophies are drawn here as the first 15 are, until the 3D redo (LN193); no picture is painted for them.
  */
 const TROPHY_DRAWN: Readonly<Record<string, string>> = {
-  padlock: stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + flat(ellipse(50, 62, 4, 4), PALETTE.ink),
+  padlock: stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + inked("M31 57h38v16H31Z", PALETTE.paper, 2) + stroke("M43.6 57v16M56.4 57v16", PALETTE.ink, 2),
   // The Stick of Chalk: a stick of his chalk, its worn end and the stroke it leaves.
   chalk: inked("M24 66L70 20L82 32L36 78Z", PALETTE.pink) + stroke("M70 20L82 32", PALETTE.chalkLight, 3) + chalk("M14 88C30 86 40 80 48 70", 4),
   biscuit: inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark),
@@ -756,24 +756,21 @@ function tallyBody(count: number, size: Size, w: number): string {
 const tally = (count: number): Drawn => (size) => svg(size, tallyBody(count, size, Math.max(2, Math.min(size.w, size.h) * 0.08)), `0 0 ${n(size.w)} ${n(size.h)}`, "xMidYMid meet");
 
 /**
- * The Doorman's own key in the lock of the cell he was shut in, from inside, in his white glove, over the cell (`cell`):
- * `into` the lock, 0 to 1, and `turned` in it.
+ * The Doorman's white glove at the lock of the cell he was shut in, from inside, over the cell (`cell`): how `near` it his
+ * knuckles are, 0 out of the picture to 1 on it, and whether it has `heard` him: its lamp, red till then, is green.
  */
-const hisKey = (size: Size, o: { readonly into: number; readonly turned: number }): string => {
-  const { w, h } = size;
-  if (o.into <= 0) return "";
-  const u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
-  const [x, y] = [w * 0.9 - 0.24 * u * (1 - o.into), h * 0.56];
-  const at = (dx: number, dy: number): readonly [number, number] => [x + dx * u, y + dy * u];
-  const lock = steel.lock(w * 0.9 - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u);
-  const round = (dx: number, dy: number, r: number): string => { const [a, b] = at(dx, dy); return `M${n(a - r * u)} ${n(b)}a${n(r * u)} ${n(r * u)} 0 1 0 ${n(2 * r * u)} 0a${n(r * u)} ${n(r * u)} 0 1 0 ${n(-2 * r * u)} 0Z`; };
-  // It turns over in the lock: its teeth, down, come up.
-  const side = Math.cos(Math.PI * o.turned);
-  const teeth = [-0.075, -0.03].map((dx) => inked(poly([at(dx, 0), at(dx + 0.03, 0), at(dx + 0.03, 0.075 * side), at(dx, 0.075 * side)]), PALETTE.lemon, lw)).join("");
-  const shaft = inked(box(at(-0.26, -0.016)[0], at(0, -0.016)[1], 0.27 * u, 0.032 * u), PALETTE.lemon, lw);
-  const bow = inked(`${round(-0.33, 0, 0.085)}${round(-0.33, 0, 0.042)}`, PALETTE.lemon, lw).replace("<path ", '<path fill-rule="evenodd" ');
-  const glove = [[-0.47, 0.02, 0.085], [-0.4, -0.035, 0.034], [-0.385, 0.012, 0.034], [-0.4, 0.056, 0.032]].map(([dx, dy, r]) => inked(round(dx!, dy! * (0.6 + 0.4 * side), r!), PALETTE.paper, lw)).join("");
-  return svg(size, lock + teeth + shaft + bow + glove, `0 0 ${n(w)} ${n(h)}`, "none");
+const hisKnock = (size: Size, o: { readonly near: number; readonly heard: boolean }): string => {
+  const { w, h } = size, u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
+  const [x, y] = [w * 0.9, h * 0.56];
+  const round = (cx: number, cy: number, rx: number, ry = rx): string => ellipse(cx, cy, rx * u, ry * u);
+  const lock = steel.lock(x - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u) + inked(round(x, y, 0.034), o.heard ? PALETTE.green : PALETTE.pink, lw);
+  if (o.near <= 0) return svg(size, lock, `0 0 ${n(w)} ${n(h)}`, "none");
+  // His knuckles come at it from the left and a little from above, his wrist behind them.
+  const turn = 26 * (1 - o.near), at = (dx: number, dy: number): readonly [number, number] => [x + (dx - 0.36 * (1 - o.near)) * u, y + (dy - 0.05 * (1 - o.near)) * u];
+  const [sx, sy] = at(-0.62, -0.075), [px, py] = at(-0.2, 0);
+  const sleeve = inked(box(sx, sy, 0.3 * u, 0.15 * u), LIVERY[1], lw) + inked(box(...at(-0.36, -0.095), 0.05 * u, 0.19 * u), PALETTE.lemon, lw);
+  const glove = inked(round(px, py, 0.12, 0.1), PALETTE.paper, lw) + [-0.066, -0.022, 0.022, 0.066].map((dy) => inked(round(...at(-0.105, dy), 0.03, 0.026), PALETTE.paper, lw)).join("") + inked(round(...at(-0.17, 0.075), 0.055, 0.028), PALETTE.paper, lw);
+  return svg(size, `${lock}<g transform="rotate(${n(-turn)} ${n(px)} ${n(py)})">${sleeve}${glove}</g>`, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /** Bits of his livery as it gives way: cloth in its two reds, and its gold buttons. */
@@ -861,7 +858,7 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
- * - O-5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
+ * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
  * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
@@ -1102,7 +1099,7 @@ export const look: Look = {
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
   cage: (size, bent = { bow: 0, gate: 1 }, bars) => steel.openCage(size, bent, CAGE_BODY, bars),
-  hisKey,
+  hisKnock,
   ownCell,
   gate: steel.gate,
   star,

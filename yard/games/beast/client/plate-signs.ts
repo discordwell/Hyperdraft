@@ -45,8 +45,8 @@ export const SIGN_ORDER: readonly string[] = [
 export const ownSign = (key: string): boolean => /^(push|in-cage|belly|mark-.+|status-.+|sign-.+)$/.test(key);
 
 /**
- * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: the Doorman's keys on his belt
- * and round his head where the stage is 3D (skin/doorman.ts `ringOfKeys`), and on a desk the net at a loose guard's side
+ * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: the open doors in the
+ * Doorman's coat where the stage is 3D (skin/doorman.ts), and on a desk the net at a loose guard's side
  * with the cards in it (signs.tsx `Net`). The cards SCP-106 has are in his chest on both (behind.tsx `Sunk`).
  */
 export const wornBy = (x: { readonly inCage: boolean; readonly foe?: { readonly ask: string } }, drawn: { readonly in3D: boolean; readonly phone?: boolean }): readonly ("keys" | "net")[] => [...(drawn.in3D ? (["keys"] as const) : []), ...((drawn.phone === true && x.foe?.ask !== "scp_106") || x.inCage ? [] : (["net"] as const))];

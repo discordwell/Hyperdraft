@@ -73,14 +73,16 @@ const BUILDS = {
   speaker: (p) => speaker(p, 0, 42),
   speaker_stack: (p) => { speaker(p, -26, 40); speaker(p, 18, 32); speaker(p, 50, 23); },
   door: (p) => { railed(p, steel, navy, 5, 42, 76); p.box(navy, 22, 0, 0, 7, 78, 8); p.box(gold, 17, 0, 5, 9, 13, 5); p.ball(ink, 17, 0, 8, 2, 3.4, 1); },
-  padlock: (p) => { p.box(gold, 0, -8, 0, 38, 32, 14); p.ring(steel, 0, 10, 0, 13, 3.6); p.ball(ink, 0, -5, 8, 4.4); p.box(ink, 0, -12, 8, 3.6, 10, 2); },
+  /** One with numbers to turn: it wants no key (2026-12-25, a ruling: no keys). */
+  padlock: (p) => { p.box(gold, 0, -8, 0, 38, 32, 14); p.ring(steel, 0, 10, 0, 13, 3.6); p.box(black, 0, -8, 6.4, 30, 14, 2.4); for (const at of [-9, 0, 9]) { p.box(white, at, -8, 7.8, 7, 11, 2); p.box(ink, at, -8, 9, 2, 6, .8); } },
+  /** A lock of the Site's: a steel box on a bolt, its lamp lit and a bar of light under it. */
+  lock: (p) => { p.box(steel, 0, -2, 0, 44, 40, 15); p.box(black, 0, -2, 7, 34, 29, 3); p.ball(red, 0, 5, 9, 4.6, 4.6, 2.4); p.box(lit, 0, -8, 9, 22, 4, 1.6); for (const side of sides) p.box(steel, side * 27, -2, 0, 14, 11, 8); },
   crate_seat: (p) => { p.box(wood, 0, 0, 0, 34, 42, 30); for (const up of [-14, 0, 14]) p.box(card, 0, up, 1, 36, 7, 31); for (const side of sides) p.box(card, side * 15, 0, 2, 5, 43, 31); },
   plunger: (p) => { tube(p, wood, -34, 0, 0, 2, 2, 40); tube(p, red, 6, 0, 0, 5, 14, 14); p.ring(red, 0, 0, 0, 1, .5); },
   full_sign: (p) => { p.box(black, 0, 4, 0, 60, 30, 5); p.box(lit, 0, 4, 2, 55, 25, 3); for (const [x, w, bars] of [[-19, 9, [1, .05]], [-6, 9, [-1]], [6, 8, [-1]], [18, 8, [-1]]] as const) { p.box(white, x - w / 2 + 1, 4, 4.4, 2.6, 16, 2); for (const up of bars) p.box(white, x, 4 + up * 7, 4.4, w, 2.6, 2); } p.box(white, -2.8, 4, 4.4, 2.6, 16, 2); },
   toolbox: (p) => { p.box(red, 0, -4, 0, 42, 20, 20); p.box(steel, 0, 7, 0, 43, 4, 21); p.ring(black, 0, 10, 0, 9, 2); p.box(gold, 0, 5, 11, 7, 7, 2); post(p, steel, 14, 8, 0, 1.8, 1.8, 14, -.3); p.box(steel, 18, 22, 0, 9, 6, 4, -.3); },
   torch: (p) => { tube(p, steel, -8, 0, 0, 3.4, 3, 26); tube(p, gold, 17, 0, 0, 3.4, 1.8, 7); tube(p, flame, 24, 0, 0, 3.4, .4, 15); p.cord(black, 1.8, [-8, 0, 0], [-20, -8, 2], [-18, -30, 2]); p.box(red, -2, -7, 0, 4, 10, 4, .2); },
   chalk: (p) => { tube(p, white, -4, 0, 0, 3.8, 3.4, 24); tube(p, chalk, -5, 0, 0, 4, 4, 5); },
-  keys: (p) => { p.ring(steel, 0, 2, 0, 11, 1.6); for (const a of [-.7, 0, .7]) { const x = sin(a) * 12, y = -cos(a) * 12 + 2; p.ring(gold, x, y - 3, 0, 4, 1.7); p.box(gold, x + sin(a) * 12, y - 14, 0, 3, 18, 3, a); p.box(gold, x + sin(a) * 15 + 3, y - 20, 0, 6, 3, 3, a); } },
   ruler: (p) => { tube(p, lemon, -30, 0, 0, .1, .1, .1); p.box(lemon, 10, 0, 0, 74, 11, 2.4); for (let k = 0; k < 12; k++) p.box(ink, -24 + k * 6, k % 3 === 0 ? 2 : 3.4, 1.6, 1.1, k % 3 === 0 ? 7 : 4, 1); },
   pipe: (p) => { tube(p, steel, -14, 0, 0, 3.2, 3.2, 58); tube(p, red, -16, 0, 0, 4, 4, 14); tube(p, navy, 40, 0, 0, 4.6, 4.6, 6); },
 

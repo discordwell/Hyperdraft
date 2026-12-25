@@ -11,11 +11,11 @@ import type { Trophy } from './trophies.ts';
 const iron = coat(0x8d7770, .42, .04), loose = coat(0xd9cbc0, .3, .16), hole = coat(0x1a1110, 0, 0), pink = coat(0xff38ad, .06, .42), bow = coat(0x9b8a86, .55, .04);
 const rock = coat(0xc85441, 0, .03), nail = coat(0xf3dfd0, 0, .14), crease = coat(0x7e2c20, 0, .01);
 
-/** A padlock, its body's middle at 0: `body` its colour, and its shackle home or sprung out of one side. */
+/** A lock with no keyhole, a seam across its front, its body's middle at 0: `body` its colour, and its shackle home or sprung out of one side. */
 const padlock = (body: number, shackle: number, sprung: boolean) => (p: Piece): void => {
   p.box(body, 0, 0, 0, 44, 38, 17);
-  p.ball(hole, 0, 3, 8.6, 5.2, 5.2, 1.4);
-  p.box(hole, 0, -5, 8.6, 4.4, 13, 2.2);
+  p.box(hole, 0, 1, 8.6, 27, 5, 1.6);
+  for (const x of [-16, 16]) p.ball(hole, x, -12, 8.6, 2, 2, 1.2);
   const up = sprung ? 15 : 0;
   p.cord(shackle, 4.4, [-12.5, 14, 0], [-12.5, 27 + up, 0], [-9, 36 + up, 0], [0, 40 + up, 0], [9, 36 + up, 0], [12.5, 27 + up, 0], [12.5, (sprung ? 24 : 14) + up * .3, 0]);
   if (sprung) p.ball(shackle, 12.5, 24 + up * .3, 0, 4.4);

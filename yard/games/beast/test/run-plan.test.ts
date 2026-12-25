@@ -50,7 +50,7 @@ describe("the plan of a run", () => {
   });
 
   // Regressions (2026-12-23), from two Hard runs planned from this page: neither knew of the 25 cards, nor what a card at work is.
-  it("tells of the last boss's look into the deck in the open, and of his keys behind the press", () => {
+  it("tells of the last boss's look into the deck in the open, and of the doors in his coat behind the press", () => {
     expect(open).toContain(`The last boss counts your deck, ${game.content.cards[game.content.hardJunk]!.name} too on Hard: for each card over ${freeCards(game)}, each of its hits lands 1 harder.`);
     const powers = Object.values(game.content.cards).filter((c) => cardDataOf(game, c)?.power === true);
     expect(powers.length).toBeGreaterThan(0);

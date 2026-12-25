@@ -41,7 +41,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
   if (raw["fieldBlock"] !== undefined && (raw["field"] === undefined || !isCount(raw["fieldBlock"]) || (raw["fieldBlock"] as number) < 1)) return "gives Block for its field's cards with no field, or by something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
-  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has keys that make its hits harder by something other than a whole number of 1 or more";
+  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has doors in its coat that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
@@ -219,7 +219,7 @@ export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   return (c === undefined ? null : parseCase(c.mech?.[CAGE])) ?? NO_CASE;
 }
 
-/** How much harder each key on the Doorman's ring makes his hits than the key before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
+/** How much harder each door in the Doorman's coat makes his hits than the one before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
 export function keyStepIn(game: Game, caseId: CaseId | string): number {
   const risen = caseDataOf(game, caseId).gate?.risen;
   return risen === undefined ? 0 : (thingDataOf(game, risen)?.ring ?? 0);

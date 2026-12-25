@@ -1313,7 +1313,7 @@ function CostUnder(props: { readonly o: EndOffer; readonly hp: number; readonly 
 /** The mark of an end that takes the last of his health, over its price. */
 const DiesUnder = ({ o }: { readonly o: EndOffer }) => <Count glyph="runEnds" tone="warn" size={18} keeps n={null} attrs={{ "data-ends-run": o.payload }} tip={{ title: "The run ends", line: costTip(o).line }} />;
 
-/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
+/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and his cell opened from inside where he comes back (2026-12-22). */
 function DoorsUnder(props: { readonly o: EndOffer; /** `Count`'s. */ readonly keeps: boolean }) {
   const d = props.o.doors;
   if (d === null || (d.swings === 0 && !d.back)) return null;
@@ -1321,7 +1321,7 @@ function DoorsUnder(props: { readonly o: EndOffer; /** `Count`'s. */ readonly ke
   return (
     <>
       {d.shuts ? <Count glyph="shut" size={16} keeps={props.keeps} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} keeps={props.keeps} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
-      {d.back && <Count glyph="key" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
+      {d.back && <Count glyph="opensOwn" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
     </>
   );
 }
@@ -1395,7 +1395,7 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
   return homeKey(o) === homeKey(props.o) ? said : <span data-preview="" style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 4, borderRadius: 3, ...IN_THE_AIR }}>{said}</span>;
 }
 
-/** How many signs END TURN has beside its price: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his key, what stops the hits, the skull. */
+/** How many signs END TURN has beside its price: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull. */
 const signsBeside = (o: EndOffer): number =>
   (o.oneHand?.pays.length ?? 0) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
 

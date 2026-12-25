@@ -49,6 +49,7 @@ import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
 import { widthOf } from "../letters.ts";
 import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
+import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -456,7 +457,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
         {shutting ? (
           <>
-            <Slammed size={l.cage} big={b.tally?.big ?? 0} keys={hisCell(m)}>
+            <Slammed size={l.cage} big={b.tally?.big ?? 0} his={hisCell(m)}>
               {hisCell(m) !== "open" && <DrawnBox svg={look.cell({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} />}
             </Slammed>
             {b.tally !== null && <CountPay tally={b.tally} at={{ x: l.cage.w / 2, y: l.cage.h * 0.05 }} />}
@@ -730,10 +731,10 @@ function PhoneCaptions(props: { readonly r: Rect; readonly said: readonly { read
             {i > 0 ? " " : ""}
             {x.by !== null && (
               <span data-words="line" className="display" style={{ marginRight: 6, opacity: 0.85 }}>
-                {x.by}
+                {struck(x.by)}
               </span>
             )}
-            <span data-words="line">{x.text}</span>
+            <span data-words="line">{struck(x.text)}</span>
           </span>
         ))}
       </p>
@@ -1496,7 +1497,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
         {o.doors.shuts ? null : o.doors.swings}
       </span>,
     );
-  if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
+  if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="opensOwn" size={12} />);
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
   if (pricedEnd(priced))
     parts.push(

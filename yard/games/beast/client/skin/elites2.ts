@@ -434,18 +434,20 @@ function clockworks(kit: Kit) {
   disc(knob, brass, 0, 0, 5, 9.3, 6, 16);
   disc(knob, black, 0, 0, 8, 7.3, 4);
   knob.box(gold, 0, 0, 11, 4.4, 13.6, 4.2);
-  const key = joint(body, 0, -31.8, 21);
-  key.scale.setScalar(.73);
+  // The crank it is wound with, under its dial.
+  const crank = joint(body, 0, -31.8, 21);
+  crank.scale.setScalar(.73);
   disc(body, bronze, 0, -31.8, 20, 4.1, 1.6);
   disc(body, black, 0, -31.8, 21, 3.1, 1.6);
-  disc(key, antique, 0, 0, 3, 1.55, 7);
-  for (const s of sides) key.ring(antique, s * 4.2, 0, 6, 4, 1.3);
+  disc(crank, antique, 0, 0, 3, 1.55, 7);
+  crank.box(antique, 4.4, 0, 6, 11, 3, 1.8);
+  disc(crank, red, 8.8, 0, 9.4, 1.9, 6);
   for (const x of [-21, 21]) disc(body, gold, x, -40, 13, 2.66, 2.8, 6);
   move((t, a, h) => {
     const beat = t * 2, tick = Math.floor(beat) + Math.min(1, (beat % 1) * 4);
     const travel = 2 * PI * (tick * .5 + a * a * 10);
     main.rotation.z = -travel / 20;
-    key.rotation.z = .25 + travel / 8;
+    crank.rotation.z = .25 + travel / 8;
     const slip = Math.min(1, Math.max(0, (h - .28) / .44));
     // The two contact angles add up to half a tooth, whatever the time or lunge.
     small.rotation.z = leftAngle + PI + (20 * leftAngle + travel - PI + slip * PI * 2) / 10;
