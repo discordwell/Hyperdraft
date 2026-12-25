@@ -17,6 +17,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "No one card should be run-winning by itself." (12-14)
 - "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
   the first fights.
+- A way of building that is too strong is weakened itself: "it's less about making [the foes] harder and more about curbing the power". (12-25)
 
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
@@ -44,6 +45,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
 - A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
   "are often just kinda there": an act gets several, "to give players some variety". (12-23)
+- A last boss that takes his cards is "the right kind of frustrating"; one that is a "huge sack of HP" is not. (12-25)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
@@ -52,6 +54,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A blind first run: "I kind of got my shit kicked in, which is as it should be." (12-10)
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
 - Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
+- A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
