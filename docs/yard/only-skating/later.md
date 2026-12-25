@@ -3,6 +3,17 @@
 Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
 player stumbles over it. One line each, the most-met first.
 
+**Regular, one more step, once the owner has said how hard it should be** (25 December). It has the heavier blows of Acts 2 and 3
+([level.md](level.md), "Regular"), is counted once and rests. They alone are reckoned to leave 55 to 64 first runs won of 100, by
+runs drawn anew, and 46 to 61 laid on the kept ones. Two things on top of them were reckoned, and neither is built:
+
+- She begins with 60 health and not 70: 44 to 46, or 32 to 45 the harsher way. A test player who has never seen the game came through Act 1 at every
+  start from 40 to 70. Against it: Regular would then begin with less health than Hard, and nobody could say why.
+- An act's end gives back what it does on Hard (nine tenths, half, a quarter, for all, all, half): 50 to 63. It is felt between
+  the acts and not in a fight.
+
+The rest, one line each:
+
 - How a won fight ends: the next foe walks through the one just felled (the kill should lie alone for a moment first), and the
   fallen lie a little above the ground in every row. The Prizefighter stands 400 ms after his last blow. The last ordinary body
   gets little time before the page comes.
