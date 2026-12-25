@@ -1,4 +1,4 @@
-// Never by hand. After a figure has changed or a new one has come, from yard/: OUTLINES=write node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/outlines.test.ts
+// Never by hand. After a figure has changed or a new one has come, from yard/: TABLES=write node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/tables.test.ts
 //
 // The dark outline of every figure of the 3D cast, as the stage stands it, at rest: what stands in its place until its
 // picture is there, and on a page that draws no 3D (outline.ts).

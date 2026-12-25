@@ -1,298 +1,606 @@
-// The hand as this client lays it (the shell's ui/hand/lay.ts and row.ts, through table.tsx's layout): a hand of the
-// most cards the game holds stands inside its row at every size of the grid. Up to seven stand side by side with their
-// words; more lie one over the other, and every one that is covered shows its name, its picture and its noise. The card
-// that is up is larger and stands in the hand's band. From yard/:
-//   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/hand.test.tsx
+// His hand: a card read, taken up, pointed, let go and played, with a mouse and with a finger (KEPT.md B7 to B9, R2 to R5).
+//
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/hand.test.tsx
 
-import type { ReactElement } from "react";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import type { ComponentProps, ReactElement } from "react";
+import { act, createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
+import { enemyDef } from "../../../../packages/core/src/index.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
+import { ghostTop } from "../../../../packages/shell/src/ui/DragLayer.tsx";
+import { TAKES_CLICKS, against } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { cancelDrags, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { refusals } from "../../../../packages/shell/src/ui/refused.ts";
+import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { against } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { PREFIX } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
+import type { TrophyKey } from "../../mechanics/types.ts";
+import type { Entry } from "../../test/helpers/cage-fixture.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
+import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy, ownMoves, thingId } from "../../test/helpers/foe-fight.ts";
+import { HIM, bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
+import { endGate } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
-import { engine } from "../engine.tsx";
+import { engine, pointedAt } from "../engine.tsx";
+import { Fight, figureBox, inRow, keepPlaces, placesKey, staysOutOn } from "../fight.tsx";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
-import { ZONE } from "../shape.tsx";
-import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { signAt } from "../phone/parts.tsx";
+import { TAB_GHOST } from "../phone/play.tsx";
+import { holdReads, opensPage } from "../phone/press.ts";
+import { sheetNow } from "../phone/sheet.ts";
 import { Card } from "../pictured.tsx";
-import { gloss, readsAt } from "../skin.tsx";
-import { LIST } from "../list.tsx";
-import { faceInSight } from "../skin/pictures.ts";
+import type { Sizes } from "../reads.ts";
+import { pictureHigh } from "../reads.ts";
+import type { BeastObs, BeastState, CageTurn, Model, Shape } from "../shape.tsx";
+import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
+import { saidBy } from "../skin.tsx";
 import type { BeastFace } from "../table.tsx";
+import { cageOf, encounterOf, expectedFigure, fightLayout, framedOf, intentOf, layoutFrom, loudNow, slotOf } from "../table.tsx";
+import { rewardParts } from "../views.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
-import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
+import type { El, Form } from "./page.tsx";
+import { FORMS, around, boxAt, inPage, local, pageOf, plain, readOf, storeAt } from "./page.tsx";
+import type { At } from "./stand.tsx";
+import { finger, layOut, mouse, stand } from "./stand.tsx";
 
-/** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
-function withHand(n: number, deck: readonly KindKey[]): GameState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}moths`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4));
-  if (s.screen.screen !== "encounter") throw new Error("no fight");
-  const p = s.screen.enc.piles;
-  const all = [...p.hand.map((h) => h.uid), ...p.unseen];
-  p.hand = all.slice(0, n).map((uid) => ({ uid, paired: false }));
-  p.unseen = all.slice(n);
-  return s;
-}
+type Drawn = ComponentProps<typeof import("../../../../packages/shell/src/ui/card/Card.tsx").Card>;
+/** Every card the page has the shell draw, with the size its letters are asked for at. */
+const drawn = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../../packages/shell/src/ui/card/Card.tsx", async (real) => {
+  const was = await real<typeof import("../../../../packages/shell/src/ui/card/Card.tsx")>();
+  return { ...was, Card: (p: Drawn) => (drawn.push(p), was.Card(p)) };
+});
+afterEach(async () => {
+  await act(async () => (cancelDrags(), drags.set(null), setInputKind("mouse", undefined)));
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
-/** A deck long enough for any hand the game holds: the starter and a long run of finds. */
-const DECK: readonly KindKey[] = [...STARTER, "found_you", "steel_bars", "take_cover", "jump_scare", "lean_on_it", "selfie", "bump", "creepy_mask", "turn_it_up", "unboxing", "encore", "air_horn"];
-
-/** The fight's page at `w` by `h`, a card of the hand taken up where `aim` names one. */
-function markupOf(s: GameState, w: number, h: number, aim: number | null = null): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(s as Shape["state"]);
-  store.settleNow();
-  if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
-  const b = boxFor({ w, h }, "desk", client.fillsWindow);
-  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-}
-
-/** More than any hand of this game holds (it draws five a turn, and the cards that add to them add a few). */
-const HAND_MOST = 16;
-const layoutAt = (w: number, h: number) => {
-  const b = boxFor({ w, h }, "desk", client.fillsWindow);
-  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+const BOX: Readonly<Record<Form, DesignBox>> = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
+const HAND = ["surprise", "duck", "put_up_bars", "surprise", "hello"] as const satisfies readonly KindKey[];
+const uids = (f: FoeFight): readonly number[] => f.hand.map(Number);
+const turnIn = (f: FoeFight): CageTurn => engine.observe(f.s as BeastState).turn!;
+const caged = (key: string): ThingPut => ({ key, in: true });
+/** A thing with so much Fright left to its break. */
+const left = (key: string, n: number): ThingPut => ({ key, fright: enemyDef(game.content, thingId(key)).hp - n });
+const press = (s: GameState, key: string): BeastState => {
+  const r = engine.step(s as BeastState, key as ActionKey);
+  if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+  return r.state;
 };
 
+const by = (els: readonly El[], attr: string, value?: string): readonly El[] => els.filter((e) => (value === undefined ? attr in e.attrs : e.attrs[attr] === value));
+/** The page with a card in the air over a place of it, or over nothing. */
+function held(store: Store<Shape>, form: Form, card: number, over: string | null = null, aims = true) {
+  drags.set({ uid: card, from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over, ...(aims ? { aims: true } : {}) });
+  const page = pageOf(store, form, BOX[form]);
+  drags.set(null);
+  return { page, ...readOf(page) };
+}
+type Held = Pick<ReturnType<typeof held>, "els">;
+/** How the ring on a figure is drawn: "solid", "dashed", or not at all. */
+const ring = ({ els }: Held, on: string): string | undefined => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(by(els, "data-aim-at", on)[0]?.attrs["style"] ?? "")?.[1];
+const rings = (h: Held, f: FoeFight): readonly (string | undefined)[] => f.things.map((uid) => ring(h, thingFigure(uid)));
+
+describe("a card in the air", () => {
+  // R3 (LN503, BRIEF 5.137, 5.144). Regression (2026-12-22): a full copy of the card dragged stayed in the hand.
+  it.each(FORMS)("leaves its place empty where it is for the room, and stays up in the hand with an arrow where it goes to a thing, on a %s", (form) => {
+    const f = foeFight(["moth"], ["duck", "surprise"]), store = storeAt(f.s), [duck, scare] = uids(f) as [number, number];
+    const place = ({ els }: Held, uid: number) => around((form === "desk" ? by(els, "data-card-zone", "hand").find((e) => e.attrs["data-card-uid"] === String(uid)) : by(els, "data-hand-card", String(uid)).find((e) => "data-tab" in e.attrs))!);
+    const empty = (h: Held, uid: number): boolean => place(h, uid).some((e) => /(?:^|;)opacity:0(?:;|$)/.test(e.attrs["style"] ?? ""));
+    const flies = held(store, form, duck, null, false), aimed = held(store, form, scare);
+    expect([empty(flies, duck), empty(flies, scare), by(flies.els, "data-drag-ghost", String(duck)).length]).toEqual([true, false, 1]);
+    expect([empty(aimed, scare), by(aimed.els, "data-drag-ghost").length]).toEqual([false, 0]);
+    if (form === "desk") expect([place(aimed, scare).some((e) => "data-up" in e.attrs), by(aimed.els, "data-arrow", String(scare)).length]).toEqual([true, 1]);
+  });
+
+  // R3 (Act 1 by finger, 2026-12-23): on a phone the hand that aims lies on the plate that says it.
+  it("says over the arrow's point on a phone what it does to the thing it is on", () => {
+    const f = foeFight(["moth"], ["surprise"]), store = storeAt(f.s), [card, moth] = [uids(f)[0]!, f.things[0]!];
+    const says = (over: string | null): string => held(store, "phone", card, over).texts.filter((x) => around(x.el).some((e) => "data-arrow-says" in e.attrs)).map((x) => x.text).join("");
+    const { nerve } = turnIn(f).cage.things[0]!, then = `→${turnIn(f).previews[`play:${card}:e${moth}`]!.things[String(moth)]!.fright}/${nerve}`;
+    // The floor sends it to the one thing.
+    expect([says(DROP.thing(moth)), says(DROP.stage), says(null)]).toEqual([then, then, ""]);
+  });
+
+  // R4 (BRIEF 5.148; as asked, 2026-12-24).
+  it.each(FORMS)("rings each thing it can go to, and whole the one it would get into the cage, whose gate is lit, on a %s", (form) => {
+    const f = foeFight([left("moth", 6), "moth", "moth"], HAND), store = storeAt(f.s), card = uids(f)[0]!, [one, two] = f.things.map(thingFigure) as [string, string];
+    expect(pageOf(store, form)).not.toMatch(/data-aim-at|data-gate="lit"/);
+    const h = held(store, form, card), on = held(store, form, card, DROP.thing(f.things[1]!));
+    expect([rings(h, f), by(h.els, "data-gate", "lit").length]).toEqual([["solid", "dashed", "dashed"], 1]);
+    expect([by(on.els, "data-gate", "lit").length, by(on.els, "data-aim-at", two)[0]!.attrs["data-aim-over"], "data-aim-runs" in by(on.els, "data-aim-at", one)[0]!.attrs]).toEqual([0, "true", true]);
+  });
+
+  it.each(FORMS)("rings for Switcheroo who could run in and who gets out for it, with an arrow between the two, on a %s", (form) => {
+    const f = foeFight(["hands", "monitor", caged("rats"), caged("eyes"), "grey"], ["switcheroo"]), store = storeAt(f.s), card = uids(f)[0]!;
+    // The Hands hold the Monitor back, and the Eyes ran in last.
+    const h = held(store, form, card), on = held(store, form, card, DROP.thing(f.things[4]!));
+    expect([rings(h, f), by(h.els, "data-swaps").length]).toEqual([["solid", undefined, undefined, "dashed", "solid"], 0]);
+    expect([rings(on, f), by(on.els, "data-swaps").length]).toEqual([["solid", undefined, undefined, "solid", "solid"], 1]);
+    // Regression (2026-12-24): the ring on the one in the cage took in its plate at the row's far end, and with it everybody between.
+    const [inside, first] = [3, 0].map((i) => ((style) => ["left", "width"].map((k) => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style)![1])))(by(on.els, "data-aim-at", thingFigure(f.things[i]!))[0]!.attrs["style"]!)) as [number[], number[]];
+    expect(inside[0]! + inside[1]!).toBeLessThan(first[0]!);
+    // Regression (2026-12-24): let go on a loose thing that is held back, it said "Drop it on a thing that's loose".
+    const model = store.getSnapshot().model as Model;
+    expect([0, 1, 4].map((i) => staysOutOn(model, card, DROP.thing(f.things[i]!)) !== null)).toEqual([false, true, false]);
+  });
+
+  // Regression (2026-12-24): where the burst leaves it right where it stood, nothing said that the noise sends it in.
+  it.each(FORMS)("marks for Stampede whom its noise sends in, wherever the burst then leaves them, on a %s", (form) => {
+    const f = foeFight([caged("eyes"), left("monitor", 1), "grey"], ["stampede"]), card = uids(f)[0]!, pv = turnIn(f).previews[`play:${card}`]!;
+    expect([pv.runsIn, pv.things[String(f.things[1])]!.burst]).toEqual([[f.things[1]], true]);
+    expect(by(held(storeAt(f.s), form, card, null, false).els, "data-runs-in").map((e) => e.attrs["data-runs-in"])).toEqual([thingFigure(f.things[1]!)]);
+  });
+
+  it.each(FORMS)("rings for Force It Shut whom its door shuts in, and says over the rest that they get out, on a %s", (form) => {
+    const hard = keyBy((_, push) => push > 8);
+    const f = foeFight([caged(keyBy((_, push) => push > 0 && push <= 6)), caged(hard), caged(keyBy((_, push) => push > 8, hard)), "moth"], ["final_round"], { bars: 6 }), store = storeAt(f.s), card = uids(f)[0]!;
+    const { shutsIn } = turnIn(f).previews[`play:${card}`]!, inside = f.things.slice(0, 3), out = inside.filter((u) => !shutsIn.includes(u));
+    expect([shutsIn.length > 0, out.length > 0]).toEqual([true, true]);
+    const h = held(store, form, card, null, false), lost = (els: readonly El[]): number => by(els, "data-glyph", "lost").length;
+    for (const [over, how] of [[null, "dashed"], [DROP.stage, "solid"]] as const) expect(rings(held(store, form, card, over, false), f).slice(0, 3)).toEqual(inside.map((u) => (shutsIn.includes(u) ? how : undefined)));
+    expect(by(h.els, "data-let-out")[0]!.attrs["data-let-out"]!.split(" ").map(Number).sort()).toEqual([...out].sort());
+    // Each of those loses its move, and its sign says so already; played, they are where it said.
+    expect(lost(h.els) - lost(readOf(pageOf(store, form, BOX[form])).els)).toBe(out.length);
+    expect(encounterOf(engine.observe(press(f.s, `play:${card}`)))!.enemies.map((e) => Number(e.uid)).sort()).toEqual([...out, f.things[3]!].sort());
+  });
+
+  it.each(FORMS)("shows for FREE PIZZA! whoever would come where they will stand, and the row does not move as it is played, on a %s", (form) => {
+    const f = foeFight(["monitor", caged("moth")], [["leave_the_light_on", 1]]), store = storeAt(f.s), card = uids(f)[0]!, key = `play:${card}` as ActionKey, box = BOX[form];
+    const { arrives } = turnIn(f).previews[key]!;
+    expect(arrives!.length).toBeGreaterThan(0);
+    expect(pageOf(store, form, box)).not.toContain("expected:");
+    // The page tells the model which play the card held would make, as it does in a browser once it is drawn.
+    local(store, { t: "over", on: null, play: key });
+    const h = held(store, form, card, null, false), over = held(store, form, card, DROP.stage, false);
+    for (const x of arrives!) expect([ring(h, expectedFigure(x.uid)), ring(over, expectedFigure(x.uid)), h.page.includes(`data-value-of="${VALUE.nerve(expectedFigure(x.uid))}">${enemyDef(game.content, x.enemy as never).hp}<`)]).toEqual(["dashed", "solid", true]);
+    expect([ring(h, HERO), ring(h, "cage"), rings(h, f)]).toEqual([undefined, undefined, [undefined, undefined]]);
+    const s = press(f.s, key), stands = fightLayout(DRESS, store.getSnapshot().model as Model, box)!.stands;
+    for (const [figure, at] of fightLayout(DRESS, storeAt(s).getSnapshot().model as Model, box)!.stands) expect([figure, stands.get(figure)?.feet]).toEqual([figure, at.feet]);
+    // Regression (filmed, 2026-12-24): they sit this turn out, and wore the fist of one who does not.
+    for (const e of encounterOf(engine.observe(s))!.enemies) expect(intentOf(e)!.chips.some((c) => c.glyph === "winds" && c.later === true)).toBe(arrives!.some((x) => x.uid === Number(e.uid)));
+  });
+
+  // B2 (2026-12-22): a card that turns a hidden move into Fright tells nothing of that move before it is played.
+  it("shows of a hidden move thrown back the least it does, the same whatever the move is", () => {
+    const s = encounterState(game, { caseId: pieceCaseId({ key: "crates" }), difficulty: "regular", soured: false, deck: (["prize", "duck", "duck", "duck", "duck"] as const).map((k) => ({ card: kindId(k), upgraded: k === "prize", tier: k === "prize" ? 1 : 0 })), relics: [], flags: [], hp: 70 }, 1);
+    if (s.screen.screen === "encounter") s.screen.enc.enemies.forEach(ownMoves);
+    const o = engine.observe(s as BeastState), t = o.turn!, hides = t.cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
+    const key = o.legal.map((l) => l.key as string).find((k) => k === `play:${encounterOf(o)!.hand.find((c) => c.card === kindId("prize"))!.uid}:e${hides.uid}`)!, pv = t.previews[key]!.things[String(hides.uid)]!;
+    expect([pv.atLeast, pv.fright]).toEqual([true, hides.fright + KINDS.prize.upgraded!.loud]);
+    expect(engine.observe(press(s, key)).turn!.cage.things.find((x) => x.uid === hides.uid)!.fright).toBeGreaterThan(pv.fright);
+  });
+});
+
+/** The fight on a page that stays, with every play that leaves it. */
+async function table(f: Pick<FoeFight, "s">, form: Form = "desk", of?: (box: DesignBox, store: Store<Shape>) => ReactElement) {
+  const store = storeAt(f.s), acts: string[] = [], { send } = store, box = BOX[form];
+  store.send = (i) => {
+    if (i.kind === "act") acts.push(i.key);
+    return send(i);
+  };
+  const page = await stand(store, box, of?.(box, store)), model = (): Model => store.getSnapshot().model as Model;
+  return { ...page, acts, model, layout: () => fightLayout(DRESS, model(), box)!, take: (uid: number) => page.clickOn("data-card-uid", String(uid)) };
+}
+
+describe("a card and the mouse", () => {
+  // B9. Regression (2026-12-24): two quick moves along the hand and a press, with no drawing in between; the card read first stood
+  // up over its neighbour's place still, and that card was lifted.
+  it.each(["a drag", "a click"])("the card whose place the mouse is on as it presses is the one taken up, though another's face lies there: %s", async (how) => {
+    const f = foeFight(["moth"], HAND), [first, second] = uids(f) as [number, number], t = await table(f), l = t.layout();
+    const middle = (i: number): At => ({ x: l.hand.x + l.slots(HAND.length)[i]!.x + l.slots(HAND.length)[i]!.w / 2, y: l.hand.y + 40 }), at = middle(1);
+    await t.after(async () => {
+      for (const i of [0, 1]) await t.move("data-card-uid", String(first), mouse(middle(i)));
+      if (how === "a click") await t.clickOn("data-card-uid", String(first), at);
+      else await t.press("data-card-uid", String(first), mouse(at, { buttons: 1 }));
+    });
+    if (how === "a click") return void expect(t.model().aim).toBe(second);
+    await t.tells("pointermove", mouse({ x: at.x, y: 500 }, { buttons: 1 }));
+    expect(drags.get()?.uid).toBe(second);
+  });
+
+  // B9 (2026-12-22): a drag begun on the Loud mark in the corner of a card's picture lifted nothing.
+  it("a drag begun on the Loud mark over a card's picture lifts the card", async () => {
+    const f = foeFight(["moth"], ["surprise"]), t = await table(f);
+    await t.press("data-loud", "1", mouse({ x: 300, y: 700 }, { buttons: 1 }));
+    await t.tells("pointermove", mouse({ x: 330, y: 600 }, { buttons: 1 }));
+    expect(drags.get()?.uid).toBe(uids(f)[0]);
+  });
+
+  // R2 (BRIEF 5.99).
+  it.each(["duck", "surprise"] as const)("%s: each second click puts it back, and so does a drag let go over the hand; let go in the room it is played", async (k) => {
+    const f = foeFight(["moth"], [k, "put_up_bars"]), card = uids(f)[0]!, t = await table(f), l = t.layout();
+    for (const up of [true, false, true, false]) {
+      await t.take(card);
+      expect([t.model().aim, t.acts]).toEqual([up ? card : null, []]);
+    }
+    layOut();
+    const from = { x: l.hand.x + l.slots(2)[0]!.x + 30, y: l.hand.y + 60 }, room = { x: l.stage.x + l.stage.w / 2, y: l.stage.y + l.stage.h / 2 };
+    const drag = async (...way: readonly At[]) => {
+      await t.press("data-card-uid", String(card), mouse(from, { buttons: 1 }));
+      for (const p of way) for (let i = 0; i < 3; i++) await t.tells("pointermove", mouse(p, { buttons: 1 })), await t.frame();
+      await t.tells("pointerup", mouse(way.at(-1)!));
+    };
+    await drag(room, { x: from.x + 40, y: l.hand.y + 10 });
+    expect(t.acts).toEqual([]);
+    await drag(room);
+    expect(t.acts).toEqual([k === "surprise" ? `play:${card}:e${f.things[0]}` : `play:${card}`]);
+  });
+
+  // B9 (2026-12-23): picked by a click, only the card itself or Escape put it down. R2: it is played on a thing alone.
+  it("one that goes to a thing is put down by a click on him, on the empty band or in the room, and is not spent", async () => {
+    const f = foeFight(["security", "security"], HAND), card = uids(f)[0]!, t = await table(f);
+    for (const [attr, value] of [["data-figure-tip", HERO], ["data-region", "band"], ["data-open-cage", "0"]] as const) {
+      await t.take(card);
+      expect(t.model().aim).toBe(card);
+      await t.clickOn(attr, value);
+      expect([value, t.model().aim, t.acts]).toEqual([value, null, []]);
+    }
+  });
+
+  // R2. Regression (2026-12-23): Put Up Bars rose at a click and nothing showed where it goes.
+  it.each([["duck", HERO], ["put_up_bars", "cage"], ["hello", "moth"]] as const)("%s aims at no thing: held, what it is for is ringed, and a click anywhere in the room plays it, once", async (k, on) => {
+    const f = foeFight(["moth"], [k]), card = uids(f)[0]!, moth = thingFigure(f.things[0]!);
+    for (const [attr, value] of [["data-room-lit", "true"], ["data-open-cage", "0"], ["data-figure-tip", HERO], ["data-figure-tip", moth], ["data-plate-of", moth]] as const) {
+      const t = await table(f);
+      if (attr !== "data-room-lit") await t.clickOn(attr, value);
+      expect([value, t.acts, t.having("data-room-lit").length], "nothing held, a click plays nothing").toEqual([value, [], 0]);
+      await t.take(card);
+      expect(t.having("data-aim-at").map((x) => x.attrs.get("data-aim-at"))).toEqual([on === "moth" ? moth : on]);
+      await t.clickOn(attr, value);
+      expect([value, t.acts]).toEqual([value, [`play:${card}`]]);
+      await t.away();
+    }
+  });
+
+  // B9 (2026-12-22, 12-23, 12-24): with a card picked up a click on a thing opened the thing's page in the wiki and played nothing.
+  // A finger's tap with nothing held is how it points, so that stays each sign's own.
+  it("the whole room, whatever stands in it, takes a mouse's click always, and a finger's tap while a card is held", () => {
+    const f = foeFight(["security", "security"], ["hello", "surprise"]), store = storeAt(f.s);
+    const takes = (): readonly boolean[] => {
+      const { els } = readOf(pageOf(store, "desk", BOX.desk));
+      return [["data-figure-tip", HERO], ...f.things.flatMap((uid) => [["data-figure-tip", thingFigure(uid)], ["data-plate-of", thingFigure(uid)]])].map(([a, v]) => around(by(els, a!, v)[0]!).some((e) => TAKES_CLICKS in e.attrs));
+    };
+    expect(new Set(takes())).toEqual(new Set([true]));
+    setInputKind("touch", undefined);
+    expect(new Set(takes())).toEqual(new Set([false]));
+    for (const card of uids(f)) {
+      local(store, { t: "aim", card });
+      expect(new Set(takes())).toEqual(new Set([true]));
+      local(store, { t: "drop" });
+    }
+  });
+
+  // R5 (as asked, 2026-12-23). Regression (a player on Hard, 2026-12-23): pressing a guard's middle put the card back, three times.
+  it("on the sign over a thing's head or the plate at its feet it is on that thing, and leaves its plate to be read", async () => {
+    // The Canteen's four, and the Radio Room's on its fifth turn, a low one between two tall ones.
+    for (const row of [["specimen", "clerk", "lab_rat", "white"], ["gate_guard", "crawler", "scp_1048", "bear", "moth"]]) {
+      const f = foeFight(row, ["surprise"], { bars: 6 }), model = storeAt(f.s).getSnapshot().model as Model, enemyOf = (u: number): string => encounterOf(model.obs!)!.enemies.find((e) => Number(e.uid) === u)?.enemy ?? "";
+      for (const [box, card] of [[BOX.desk, { w: 172, h: 232 }], [BOX.phone, TAB_GHOST]] as const) {
+        const l = fightLayout(DRESS, model, box) as PhoneFightLayout, desk = box === BOX.desk, room = roomOf(l, desk ? l.bandTop : l.hand.y, bodies(l, null, enemyOf, game));
+        for (const [i, uid] of f.things.entries()) {
+          const at = l.stands.get(thingFigure(uid))!, plate = l.lines.get(uid)!, sign = desk ? { x: at.intent.x - 40, y: at.intent.y - 39, w: 80, h: 38 } : l.phone.intents.get(uid)!;
+          for (const r of [sign, plate]) for (const x of [r.x + 1, r.x + r.w / 2, r.x + r.w - 1]) for (const y of [r.y + 1, r.y + r.h / 2]) expect([row[i], x, y, landsAt(room, { x, y })]).toEqual([row[i], x, y, DROP.thing(uid)]);
+          for (let y = Math.max(l.stage.y, figureBox(at, enemyOf(uid), game).y - 30); y < plate.y + plate.h; y += 12) {
+            const p = { x: plate.x + plate.w / 2, y };
+            if (landsAt(room, p) !== DROP.thing(uid)) continue;
+            for (const by of [0.1, 0.9]) expect(ghostTop({ ...card, y, grab: { x: card.w / 2, y: card.h * by } }, plateUnder(l, room, p, { cage: false, things: [uid] })) + card.h, `${row[i]} at ${y}, held at ${by}`).toBeLessThan(plate.y);
+          }
+        }
+      }
+      const t = await table(f), low = f.things[row.indexOf("lab_rat") < 0 ? 1 : 2]!, { intent } = t.layout().stands.get(thingFigure(low))!;
+      await t.take(uids(f)[0]!);
+      await t.clickOn("data-intent-of", thingFigure(low), { x: intent.x - 40, y: intent.y - 20 });
+      expect(t.acts).toEqual([`play:${uids(f)[0]}:e${low}`]);
+    }
+  });
+
+  // B9. Regression (2026-12-24): taken up by a click and played by a click on a foe, the mouse left where it was: the card beside
+  // it came into its place in the row, and stood up as if it were pointed at, 400 px under the pointer.
+  it("no card is read once one has gone from the hand to a foe by two clicks, wherever the mouse is left", async () => {
+    const f = foeFight(["moth"], ["duck", "surprise", "duck", "hello"]), uid = uids(f)[1]!;
+    const Stays = ({ box, store }: { readonly box: DesignBox; readonly store: Store<Shape> }) => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
+    const t = await table(f, "desk", (box, store) => createElement(Stays, { box, store })), l = t.layout(), foe = l.stands.get(thingFigure(f.things[0]!))!;
+    const click = async (attr: string, value: string, at: At) => {
+      await t.press(attr, value, mouse(at, { buttons: 1, movementX: 0 }));
+      await t.tells("pointerup", mouse(at, { movementX: 0 }));
+      await t.point(attr, value, mouse(at, { movementX: 0 }));
+      await t.click(mouse(at, { movementX: 0 }));
+    };
+    const on = { x: l.hand.x + l.slots(4)[1]!.x + 30, y: l.hand.y + 40 }, goes = { x: foe.feet.x, y: foe.feet.y - foe.height / 2 }, raised = () => t.having("data-up").length;
+    await t.move("data-card-uid", String(uid), mouse(on));
+    expect(raised()).toBe(1);
+    await click("data-card-uid", String(uid), on);
+    expect(drags.get()).toMatchObject({ uid, carried: true });
+    for (const y of [l.hand.y - 20, goes.y]) await t.tells("pointermove", mouse({ x: goes.x, y }));
+    await click("data-region", "fight", goes);
+    expect([t.acts.length, drags.get(), raised()]).toEqual([1, null, 0]);
+  });
+
+  // B9 (2026-12-24): a browser says a leave of its own where the page has moved under a mouse at rest.
+  it("a card stays up under a mouse at rest while the cards beside it glide away, and goes down as the mouse goes", async () => {
+    const f = foeFight(["moth"], [...HAND, "duck", "duck"]), t = await table(f), l = t.layout(), on = { x: l.hand.x + l.hand.w / 2, y: l.hand.y + 60 };
+    const up = (): string | undefined => t.having("data-up")[0]?.all().find((k) => k.attrs.has("data-card-uid"))?.attrs.get("data-card-uid");
+    const is = Knot.prototype.matches;
+    let hovers = true;
+    vi.spyOn(Knot.prototype, "matches").mockImplementation(function (this: Knot, q: string) { return q === ":hover" ? hovers : q !== ":focus-visible" && is.call(this, q); });
+    await t.point("data-zone", "hand", mouse(on));
+    await t.move("data-zone", "hand", mouse(on));
+    const card = up();
+    expect(card).toBeDefined();
+    // A card is drawn: its place glides from under the mouse, which is not on the hand for a moment.
+    hovers = false;
+    await t.point("data-region", "fight", mouse(on, { movementX: 0 }));
+    expect(up()).toBe(card);
+    await t.tells("pointermove", { type: "pointermove", ...mouse({ x: on.x + 3, y: on.y - 300 }) });
+    await t.frame();
+    expect(up()).toBeUndefined();
+    hovers = true;
+    await t.point("data-zone", "hand", mouse(on));
+    await t.move("data-zone", "hand", mouse(on, { movementX: -3 }));
+    expect(up()).toBe(card);
+    await t.point("nowhere", "", mouse({ x: on.x, y: 940 }, { movementX: 0 }));
+    expect(up(), "gone out of the window").toBeUndefined();
+  });
+
+  // B20 (as asked, 2026-12-24).
+  it("over a thing it can't go to it says why, once it rests there, and nothing over one that takes it or as it goes by", async () => {
+    // The Hall Monitor asks 12, and the Thousand Eyes, frightened by 20, ask 3.
+    const f = foeFight(["monitor", { key: "eyes", fright: 20 }], ["pay_you_to_get_in"], { before: (es) => void (es.run.gold = 8) }), [dear, takes] = f.things as [number, number], t = await table(f);
+    vi.useFakeTimers();
+    const rests = async (over: number | null, ms: number) => {
+      await t.after(() => drags.set({ uid: uids(f)[0]!, from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over: over === null ? null : DROP.thing(over), aims: true }));
+      await t.after(() => void vi.advanceTimersByTime(ms));
+      return refusals.get()?.why ?? null;
+    };
+    expect([await rests(takes, 400), await rests(dear, 20), await rests(null, 400)]).toEqual([null, null, null]);
+    expect(await rests(dear, 400)).toMatch(/12 .* 8/);
+    refusals.clear();
+  });
+});
+
+describe("a card and a finger", () => {
+  // B9. Regression (played by finger, 2026-12-24): a card read first could not be pulled up: no arrow, no ring, and let go on a thing it did nothing.
+  it.each([{ w: 844, h: 390 }, { w: 667, h: 331 }])("a card read under a finger goes up out of the row with it, to a thing, at $w by $h", async (size) => {
+    const f = foeFight(["security", "security"], ["surprise", "duck", "hello"]), box = boxAt("phone", size), card = uids(f)[0]!;
+    vi.useFakeTimers();
+    setInputKind("touch", undefined);
+    const store = storeAt(f.s), acts: string[] = [], { send } = store;
+    store.send = (i) => (i.kind === "act" && acts.push(i.key), send(i));
+    const t = await stand(store, box), l = fightLayout(DRESS, store.getSnapshot().model as Model, box) as PhoneFightLayout, over = l.phone.columns.find((c) => c.id === `e${f.things[0]}`)!.r;
+    layOut();
+    const tab = t.having("data-hand-card", String(card)).find((k) => k.attrs.has("data-tab"))!.getBoundingClientRect(), from = { x: tab.x + tab.width / 2, y: tab.y + tab.height / 2 }, to = { x: over.x + over.w / 2, y: over.y + over.h * 0.6 };
+    const read = (): string | undefined => t.having("data-card-read")[0]?.all().find((k) => k.attrs.has("data-card-uid"))?.attrs.get("data-card-uid");
+    await t.press("data-tab", "", finger(from));
+    await t.after(() => void vi.advanceTimersByTime(700));
+    expect([read(), drags.get()]).toEqual([String(card), null]);
+    for (let i = 1; i <= 40; i++) await t.tells("pointermove", finger({ x: from.x + ((to.x - from.x) * i) / 40, y: from.y + ((to.y - from.y) * i) / 40 }));
+    expect([read(), drags.get()?.uid, t.having("data-arrow").length, t.having("data-aim-at").length]).toEqual([undefined, card, 1, f.things.length]);
+    await t.tells("pointerup", finger(to));
+    expect(acts).toEqual([`play:${card}:e${f.things[0]}`]);
+  });
+
+  const over = (_x: number, y: number) => y > 280, from = { x: 100, y: 300 };
+  const event = (type: string, at: At, after = 0): Event => Object.defineProperties(new Event(type), Object.getOwnPropertyDescriptors({ ...finger(at), timeStamp: performance.now() + after }));
+
+  // B9. Regression (2026-12-23): slid away after it had strayed as it stood, it played the card unseen behind the sheet its hold had opened.
+  it("plays nothing where a finger that strayed as it stood slides off the card, and drops a quick drag heard late", () => {
+    vi.useFakeTimers();
+    const page = new EventTarget(), dropped = vi.fn(() => "taken" as const);
+    vi.stubGlobal("window", page);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] }));
+    const begin = (reads: boolean) => {
+      dropped.mockClear();
+      if (reads) holdReads(page, finger(from), 10, 400, over, { show: () => {}, done: () => {} });
+      startDrag({ uid: 9, from: "hand", event: { ...finger(from), target: null } as never, card: { x: 80, y: 180, w: 84, h: 119 }, blocked: () => false, over: () => "stage", onDrop: dropped });
+    };
+    for (const reads of [false, true]) {
+      begin(reads);
+      page.dispatchEvent(event("pointermove", { x: 105, y: 295 }));
+      vi.advanceTimersByTime(500);
+      for (const type of ["pointermove", "pointerup"]) page.dispatchEvent(event(type, { x: 120, y: 150 }));
+      expect([reads, dropped.mock.calls.length]).toEqual([reads, reads ? 0 : 1]);
+    }
+    begin(true);
+    vi.advanceTimersByTime(500);
+    page.dispatchEvent(event("pointermove", { x: 110, y: 250 }, -400));
+    page.dispatchEvent(event("pointerup", { x: 120, y: 150 }));
+    expect(dropped).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  // B9. Regression (played by finger, 2026-12-23): a tap that puts the picked card back, heard late, left its page over the fight.
+  it("opens the picked card's page for a finger that stood, and leaves none open for a tap heard late", () => {
+    const opens = (after: number): readonly string[] => {
+      vi.useFakeTimers();
+      const page = new EventTarget(), said: string[] = [];
+      holdReads(page, finger(from), 10, 400, over, opensPage(() => said.push("open"), () => said.push("shut")));
+      vi.advanceTimersByTime(500);
+      page.dispatchEvent(event("pointerup", from, after));
+      return said;
+    };
+    expect([opens(0), opens(-400)]).toEqual([["open"], ["open", "shut"]]);
+  });
+
+  // B19 (as asked, 2026-12-23): whichever sign was held, the thing's column told them all, 160 words over the whole height of the phone.
+  it("reads the one sign under it, a finger's width round a small one, and none beside them", () => {
+    const sign = (title: string, x: number, y: number, w: number, h: number) => ({ row: { title, line: "" }, at: { x, y, w, h } });
+    const signs = [sign("Fright", 100, 300, 80, 44), sign("Push", 150, 310, 28, 20), sign("Block", 104, 270, 24, 18)];
+    expect([[110, 320], [160, 320], [116, 279], [96, 279], [140, 200]].map(([x, y]) => signAt(signs, { x: x!, y: y! })?.title ?? null)).toEqual(["Fright", "Push", "Block", "Block", null]);
+  });
+
+  // B8. Regression (2026-12-20): a reward of two card picks opened its second pick with the first pick's sheet up, for both number
+  // their cards alike: a second tap took a card he never chose.
+  it("a sheet over a page between fights is shut on the reward's next pick", () => {
+    const pick = (options: readonly string[]): Model => ({
+      obs: { screen: { view: "reward", choice: { choice: "card", options: options.map((card) => ({ card, name: card, type: "skill", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, text: "", upgrade: null })), take: null } } },
+      shown: null, legal: options.map((card) => ({ key: `takeCard:${card}`, action: { t: "takeCard", card } })),
+    }) as unknown as Model;
+    const first = pick(["beast_dont_flinch"]), second = pick(["beast_encore"]), { uid } = rewardParts(first).cards[0]!;
+    expect(rewardParts(second).cards.map((c) => c.uid)).toContain(uid);
+    expect([sheetNow({ what: uid, on: first.obs }, first.obs), sheetNow({ what: uid, on: first.obs }, second.obs)]).toEqual([uid, null]);
+  });
+});
+
 describe("the hand's row", () => {
-  // Asked for so, 2026-12-23: up to seven side by side with their words, and more laid one over the other evenly.
-  it("lies evenly inside its room, side by side with its words or the same of each card in sight, at every size of the grid", () => {
+  const layoutAt = (w: number, h: number) => ((box) => layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] }))(boxAt("desk", { w, h }));
+
+  // As asked, 2026-12-23. Sixteen are more than any hand of this game holds.
+  it("lies evenly inside its room, up to seven side by side with their words, more with the same of each in sight, at every size of a desk", () => {
     for (const [w, h] of [...SIZE_GRID, [1728, 934]] as const) {
       const l = layoutAt(w, h);
-      for (let n = 1; n <= HAND_MOST; n++) {
-        const slots = l.slots(n), whole = slots.every((s) => s.inSight === s.w);
-        const at = `${n} cards at ${w}x${h}`;
-        expect(slots.length, at).toBe(n);
+      for (let n = 1; n <= 16; n++) {
+        const slots = l.slots(n), whole = slots.every((s) => s.inSight === s.w), last = slots.at(-1)!, at = `${n} cards at ${w}x${h}`;
         if (n <= (w === 1024 ? 5 : 7)) expect(whole, at).toBe(true);
-        expect(slots.map((s) => s.narrow), at).toEqual(slots.map(() => !whole));
-        if (whole) expect(slots[0]!.w, at).toBeGreaterThanOrEqual(96);
-        expect(new Set(slots.slice(0, -1).map((s) => s.inSight)).size, at).toBeLessThanOrEqual(1);
-        expect(slots.at(-1)!.inSight, at).toBe(slots.at(-1)!.w);
-        expect([slots[0]!.x >= 0, slots.at(-1)!.x + slots.at(-1)!.w <= l.hand.w], at).toEqual([true, true]);
+        expect([slots.length, slots.every((s) => s.narrow === !whole), new Set(slots.slice(0, -1).map((s) => s.inSight)).size <= 1, last.inSight === last.w, slots[0]!.x >= 0, last.x + last.w <= l.hand.w], at).toEqual([n, true, true, true, true, true]);
       }
     }
   });
 
-  // Asked for so, 2026-12-23: the card that is up is larger, and never over the plates above it.
-  it("has the card that is up larger, all of it in the hand's band, at every size of the grid", () => {
-    for (const [w, h] of [...SIZE_GRID, [1728, 934]] as const) {
-      const l = layoutAt(w, h), up = upIn(l), card = slotOf(l.size);
-      const top = l.hand.y + up.y, foot = top + card.h * up.by;
-      expect(up.by, `${w}x${h}`).toBeGreaterThanOrEqual(1.12);
-      expect(top, `${w}x${h}`).toBeGreaterThanOrEqual(Math.max(l.bandTop, ...[l.heroPlate, l.plate, ...l.lines.values()].map((r) => r.y + r.h)));
-      expect(foot, `${w}x${h}`).toBeLessThanOrEqual(l.window.y + l.window.h);
+  // B7. Regression (2026-12-22): past seven cards every card but the last lost its name.
+  it("shows of a card another lies over its name and its noise, and of the last one its words", () => {
+    const cards = ["surprise", "duck", "put_up_bars", "hello", "found_you", "steel_bars", "take_cover", "jump_scare", "selfie", "bump"] as const satisfies readonly KindKey[];
+    const store = storeAt(foeFight(["moth"], cards).s), page = pageOf(store, "desk", BOX.desk), strips = page.split('data-strip=""').slice(1).map((x) => x.split("data-tip-through")[0]!), faces = cards.map((k) => cardFace(kindId(k)) as BeastFace);
+    expect([...page.matchAll(/data-strip-name="([^"]*)"/g)].map((x) => plain(x[1]!))).toEqual(faces.slice(0, -1).map((f) => f.title));
+    for (const [i, strip] of strips.entries()) expect([faces[i]!.title, strip.includes("data-loud="), strip.includes("data-card-number=")]).toEqual([faces[i]!.title, faces[i]!.loud !== null, false]);
+    expect(page).toContain('class="card-text"');
+  });
+
+  // As asked, 2026-12-23. Regression (LN400, 2026-12-17): a new session on the same room and turn kept the places of the last one.
+  it("has a card drawn at its end and one taken back where it was, nobody else changes places, and a new session lays it afresh", () => {
+    const key = placesKey(1, "beast_rats", 1);
+    let at = keepPlaces(null, key, [1, 2, 3, 4, 5]);
+    for (const [hand, row] of [[[1, 2, 4, 5], [1, 2, 4, 5]], [[9, 1, 2, 4, 5], [1, 2, 4, 5, 9]], [[1, 2, 4, 5, 9, 3], [1, 2, 3, 4, 5, 9]]]) {
+      at = keepPlaces(at, key, hand!);
+      expect(inRow(at, hand!, null)).toEqual(row);
     }
+    expect([...keepPlaces(at, placesKey(2, "beast_rats", 1), [5, 1, 9]).at.values()].sort()).toEqual([0, 1, 2]);
   });
 });
 
-describe("a card another lies over", () => {
-  /** Each covered card as drawn, up to the next card's place. */
-  const strips = (m: string): readonly string[] => m.split('data-strip=""').slice(1).map((x) => x.split("data-tip-through")[0]!);
+describe("the numbers on a card", () => {
+  // B7 (as asked, 2026-12-24).
+  const CARDS = ["surprise", "selfie", "hello", "put_up_bars", "unboxing"] as const satisfies readonly KindKey[];
+  const texts = (o: BeastObs): readonly string[] => encounterOf(o)!.hand.map((c) => c.text);
+  const number = (o: BeastObs, i: number): number => Number(/\d+/.exec(texts(o)[i]!)![0]);
+  /** Things that ask nothing, with three Chills on the last of them. */
+  const chilled = (row: readonly ThingPut[], hand: readonly Entry[], bars = 0) => ((f) => ({ ...f, s: edit(f.s, (_, c) => void (famOf(c, "dread").creep[String(f.things.at(-1))] = { "-1": 3 }), f.game) }))(foeFight(row, hand, { bars }));
 
-  // Regression (seen on the pages, 2026-12-22): past seven cards every card but the last lost its name.
-  it("shows its name and its noise, and none of its words; the last one shows its words", () => {
-    for (const [w, h] of [[1728, 934], [1440, 900], [1024, 768]] as const)
-      for (const n of [8, 10, 12]) {
-        const at = `${n} cards at ${w}x${h}`, s = withHand(n, DECK), m = markupOf(s, w, h), o = engine.observe(s).screen;
-        if (o.view !== "encounter") throw new Error("no fight");
-        const covered = strips(m);
-        if (layoutAt(w, h).slots(n)[0]!.narrow) expect(covered.length, at).toBe(n - 1);
-        expect([...m.matchAll(/data-strip-name="([^"]*)"/g)].map((x) => x[1]!.replaceAll("&#x27;", "'")), at).toEqual(o.hand.slice(0, covered.length).map((c) => c.name));
-        for (const [i, strip] of covered.entries()) {
-          const face = cardFace(o.hand[i]!.card as string) as BeastFace;
-          expect(strip.includes("data-loud="), `${at}: ${face.title}'s noise`).toBe(face.loud !== null);
-          expect(strip.includes("data-card-number="), `${at}: ${face.title}`).toBe(false);
-        }
-        expect(m.split('class="card-text"').length - 1, at).toBeGreaterThan(0);
-      }
-  });
-
-  it("is seen in the part in sight with his face in its middle, as far as the picture reaches", () => {
-    // A picture 300 wide in a window of 150 by 150 with 90 of it in sight.
-    const seen = (at: number): number => at * 300 - (faceInSight(at, 90, 150, 150) / 100) * 150;
-    expect(seen(0.5)).toBeCloseTo(45, 0);
-    expect(seen(0.3)).toBeCloseTo(45, 0);
-    // One at the picture's left edge stands as near the middle as the picture reaches, and in sight.
-    expect(seen(0.1)).toBeCloseTo(30, 0);
-    expect(faceInSight(0.4, 90, 300, 150)).toBe(50);
-  });
-});
-
-describe("the card that is up", () => {
-  it("is the one taken up by the keys, one alone, with its words, whichever place it has in a row of ten", () => {
-    const s = withHand(10, DECK);
-    const o = engine.observe(s);
-    if (o.screen.view !== "encounter") throw new Error("no fight");
-    for (const i of [0, 4, 9]) {
-      const card = o.screen.hand[i]!.uid as unknown as number;
-      const m = markupOf(s, 1728, 934, card);
-      expect(m.split('data-up=""').length - 1).toBe(1);
-      const up = m.split('data-up=""')[1]!;
-      expect(/data-card-uid="(\d+)"/.exec(up)![1]).toBe(String(card));
-      expect(up.slice(0, up.indexOf(`data-card-uid="${card}"`))).not.toContain("data-strip=");
-      expect(m.split('data-strip=""').length - 1).toBe(i === 9 ? 9 : 8);
+  it("while a thing is pointed at are what lands on that thing, and go back when it is left", () => {
+    const f = chilled(["monitor", "monitor"], CARDS), o = engine.observe(f.s as BeastState), [bare, on] = f.things as [number, number], at = pointedAt(o, on), fright = (x: BeastObs): number => ((t) => t.fright + t.panic)(cageOf(x)!.things.find((t) => t.uid === on)!);
+    expect(number(at, 0)).toBeGreaterThan(number(o, 0));
+    for (const i of [0, 1]) {
+      const key = o.legal.map((l) => l.key as string).find((x) => x.startsWith(`play:${f.hand[i]}`) && (x.endsWith(`:e${on}`) || !x.includes(":e")))!;
+      expect([CARDS[i], number(at, i)]).toEqual([CARDS[i], fright(engine.observe(press(f.s, key))) - fright(o)]);
     }
-  });
-});
-
-describe("the hand after a card is played", () => {
-  it("draws nothing where the card was", () => {
-    const s = withHand(5, DECK);
-    const o = engine.observe(s);
-    const quiet = engine.legal(o).find((l) => l.action.t === "play" && l.action.target === null);
-    if (quiet === undefined) throw new Error("no card to play");
-    const r = engine.step(s, quiet.key as ActionKey);
-    if (!r.ok) throw new Error(r.reason);
-    const m = markupOf(r.state, 1440, 900);
-    expect(m).not.toContain("data-slot=");
-    expect(m).toContain('data-card-zone="hand"');
-  });
-});
-
-// Regression (asked for, 2026-12-23): the Loud mark stood beside the name on one card and over the picture on the next, so
-// it had to be looked for on each.
-describe("a card's Loud mark", () => {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const drawn = (el: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
-  const wide = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow);
-  if (!wide.ok) throw new Error("no box");
-  const hand = slotOf(wide.box.size);
-
-  it("stands over the picture's corner on every card of the pack, in the hand and as a card is offered, and never by its name", () => {
-    const faces = Object.keys(game.content.cards).flatMap((id) => [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]);
-    expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(100);
-    expect(faces.filter((f) => f.quiet === true).length).toBeGreaterThan(50);
-    for (const { w, h } of [hand, SLOT, { w: 200, h: 279 }])
-      for (const face of faces) {
-        const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
-        const [picture, words] = rest.split('class="card-text"') as [string, string];
-        const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
-        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : undefined, undefined]);
-      }
+    expect(texts(at)[3]).toBe(texts(o)[3]);
+    // On the one with nothing on it, with none pointed at and with the pointer on himself the hand reads as it did.
+    for (const to of [bare, null, HIM]) expect(texts(pointedAt(o, to))).toEqual(texts(o));
   });
 
-  it("stands at the top of a spine, in the strip a fan leaves in sight", () => {
-    const face = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.loud !== null)!;
-    const [bar, rest] = drawn(createElement(Card, { face, w: SLOT.w, h: SLOT.h, spine: true })).split('class="card-window"') as [string, string];
-    expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
+  // B7. Regression (two players by mouse, 2026-12-25): over the cage a card for the whole room said "Frighten every loose thing 2" where it landed 4.
+  it("of a card for every loose thing are the same wherever he points", () => {
+    const f = chilled([caged("monitor"), "monitor", "monitor"], ["hello", "conga_line", "surprise"], 40), o = engine.observe(f.s as BeastState);
+    for (const on of [...f.things, HIM]) expect(texts(pointedAt(o, on)).slice(0, 2), String(on)).toEqual(texts(o).slice(0, 2));
+    expect(texts(pointedAt(o, f.things[0]!))[2]).toBe(texts(o)[2]);
   });
 
-  // Asked for, 2026-12-23: the sentence "Loud 2." goes from the face, since the mark says it, and "Quiet." since no mark does.
-  it("says what the words leave out, no more and no less, on a large card too", () => {
-    let left = 0;
-    for (const id of Object.keys(game.content.cards))
-      for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
-        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}${face.saves === true ? " so far" : ""}.` : "Quiet.";
-        if (text !== face.text) left += 1;
-        // Scream in the Dark says nothing else, and Free Samples counts its Loud: both keep their words.
-        if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
-        if (face.text !== "") expect(text, face.title).not.toBe("");
-        expect(readsAt(face, LIST.large.most, 374)!.text, face.title).toBe(text);
-      }
-    expect(left).toBeGreaterThan(200);
+  // B7. Regression (2026-12-22): under Second Camera the horn said 1 beside words of Loud 2, and a quiet aimed card that lands 1 had no horn.
+  it.each<readonly [string, readonly TrophyKey[], KindKey | null, Entry]>([
+    ["nothing", [], null, ["surprise", 1]], ["Second Camera, on a quiet card", ["second_camera"], null, "selfie"], ["The Bullhorn", ["bullhorn"], null, "encore"],
+    ["Indoor Voice", ["indoor"], null, ["surprise", 1]], ["Turn It Up", [], "eleven", ["surprise", 1]], ["Superfan", [], "superfan", "hype_man"], ["Quiet on Set!", [], "quiet_set", "encore"],
+  ])("the horn, the words and the noise that lands are one: %s", (_, trophies, first, card) => {
+    const f = foeFight(["monitor", "monitor"], [card, ...(first === null ? [] : [first])], { trophies }), s = first === null ? (f.s as BeastState) : press(f.s, `play:${f.hand[1]}`), o = engine.observe(s), seen = encounterOf(o)!.hand.find((c) => c.uid === f.hand[0])!;
+    const said = /Loud (\d+)(?: \((\d+|quiet) now\))?|quiet \(Loud (\d+) now\)/.exec(seen.text), words = said === null || said[2] === "quiet" ? 0 : Number(said[2] ?? said[1] ?? said[3]);
+    // Played on the first thing, so the second hears its noise and nothing else.
+    const heard = (x: BeastState): number => cageOf(engine.observe(x))!.things[1]!.fright, key = o.legal.map((l) => l.key as string).find((x) => x.startsWith(`play:${f.hand[0]}`))!;
+    expect([loudNow(o, seen as never) ?? 0, words]).toEqual([words, heard(press(s, key)) - heard(s)]);
   });
 
-  it("goes with a number that is another now, and leaves a Loud that counts in the words", () => {
-    const face = (text: string, loud: number | null, quiet = false): BeastFace => ({ ...(cardFace(kindId("encore")) as BeastFace), text, loud, quiet });
-    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text!;
-    expect(said(face("Draw a card. Loud 3 (5 now).", 5))).toBe("Draw a card.");
-    expect(said(face("Draw a card. Loud 3 (quiet now).", null, true))).toBe("Draw a card.");
-    expect(said(face("Draw a card. Quiet (Loud 2 now).", 2))).toBe("Draw a card.");
-    expect(said(face("Use up your hand. Loud 2 for each (6 now).", 6))).toBe("Use up your hand. Loud 2 for each (6 now).");
-    expect(said(face("Loud 5.", 5))).toBe("Loud 5.");
-    // Junk wears no mark, so it keeps whatever it says.
-    expect(said(face("Never played. Quiet.", null))).toBe("Never played. Quiet.");
-  });
-
-  it("is new on a better card whose noise alone changed, and on no other", () => {
-    const base = { ...(cardFace(kindId("encore")) as BeastFace), text: "Draw a card. Loud 3.", loud: 3 };
-    const fresh = (up: Partial<BeastFace>, was: Partial<BeastFace>): boolean => drawn(createElement(Card, { face: readAgainst({ ...base, ...up }, { ...base, ...was }), w: 240, h: 336 })).includes('data-new=""');
-    expect(fresh({ text: "Draw a card. Loud 4.", loud: 4 }, {})).toBe(true);
-    expect(fresh({ text: "Draw 2 cards. Quiet.", loud: null, quiet: true }, { text: "Draw a card. Quiet.", loud: null, quiet: true })).toBe(false);
-  });
-
-  // Regression (seen on Hype Man+ in the wiki, 2026-12-24): the shell reads an upgrade against the card before it by itself
-  // (a reward held, the wiki), and every loud card made better wore the ring of a new number, "3" beside "3".
-  it("is new on the pack's better cards only where the number is another, as the shell reads them too", () => {
+  // B7. Regression (2026-12-24): in the wiki every loud card made better wore the ring of a new number, "3" beside "3".
+  it("its Loud mark is new on a better card only where the number is another", () => {
+    const hand = slotOf(BOX.desk.size), store = storeAt(null);
     const ups = Object.keys(game.content.cards).flatMap((id) => {
       const card = cardFace(id) as BeastFace, better = upgradesOf(id, false) as BeastFace[];
       return against(card, better).map((up, i) => ({ up: up as BeastFace, before: (better[i - 1] ?? card).loud }));
     }).filter(({ up }) => up.loud !== null);
-    expect(ups.filter(({ up, before }) => up.loud === before).length).toBeGreaterThan(20);
-    expect(ups.filter(({ up, before }) => up.loud !== before).length).toBeGreaterThan(0);
-    for (const { up, before } of ups) expect(drawn(createElement(Card, { face: up, ...hand })).includes('data-new=""'), up.title).toBe(up.loud !== before);
+    expect(new Set(ups.map(({ up, before }) => up.loud === before))).toEqual(new Set([true, false]));
+    for (const { up, before } of ups) expect(inPage(store, BOX.desk, createElement(Card, { face: up, ...hand })).includes('data-new=""'), up.title).toBe(up.loud !== before);
   });
 
-  // As asked, 2026-12-23: a card without a mark is quiet, and nothing on it says the word instead.
-  it("is on no quiet card, nor the word in its place, and is shown in the tip of the word Loud alone", () => {
-    const quiet = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).filter((f) => f.quiet === true);
-    expect(quiet.length).toBeGreaterThan(20);
-    for (const face of quiet) {
-      const card = drawn(createElement(Card, { face, ...hand }));
-      expect(card, face.title).not.toContain("data-loud=");
-      expect(card.replace(/<[^>]+>/g, " "), face.title).not.toMatch(/\bQuiet\.\s*$/);
+  // LN731: Loud and Quiet each do one job, which is Fright, and say it in one sentence.
+  it("Loud and Quiet say the one job they do in one sentence", () => {
+    for (const word of ["Loud", "Quiet"]) expect(client.words.keywords![word]).toMatch(/^(?!.*\b(?:Hype|Block|bars?|draws?|health|prize|push|panic)\b)[^.!?]*\bfright[^.!?]*\.$/i);
+  });
+
+  // As asked, 2026-12-25 (settings, TEXT): the words of a hand are as much larger as he asks for, as far as its wordiest card still
+  // says all it says and keeps at least half of its picture, and all cards of a hand have them at one size.
+  it("at the largest step of TEXT the wordiest card of every hand stands whole", () => {
+    const cards = (Object.keys(game.content.cards) as CardId[]).filter((id) => cardFace(id) !== null), n = 5;
+    const handAt = (of: readonly CardId[], text: TextSize) => {
+      const store = storeAt(encounterState(game, { caseId: pieceCaseId({ key: "drain" }), difficulty: "regular", soured: false, deck: of.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 1));
+      store.setSettings({ text });
+      drawn.length = 0;
+      pageOf(store, "desk", BOX.desk);
+      return (drawn as Drawn[]).filter((c) => c.zone === "hand").map((c) => ((r) => ({ name: c.face.title, words: r.words, picture: pictureHigh(saidBy(c.face), c.w, c.h, r.words, r.row ?? r.name) }))(c.reads as Sizes));
+    };
+    let grew = 0, hands = 0;
+    for (let i = 0; i < cards.length; i += n) {
+      const of = Array.from({ length: n }, (_, j) => cards[(i + j) % cards.length]!), normal = handAt(of, "normal"), hand = handAt(of, "largest");
+      expect([of.join(), normal.length, hand.filter((c, j) => c.words !== hand[0]!.words || c.picture === null || 2 * c.picture < normal[j]!.picture!)]).toEqual([of.join(), n, []]);
+      hands++;
+      if (hand[0]!.words > normal[0]!.words) grew++;
     }
-    const shown = (id: string): string => drawn((gloss.card!.term!(id) as ReactElement | null) ?? createElement("i"));
-    expect(shown("loud")).toMatch(/data-term-mark="loud".*>3</);
-    for (const id of ["quiet", "panic"]) expect(shown(id)).toBe("<i></i>");
+    expect(2 * grew, "hands that have their words larger").toBeGreaterThan(hands);
   });
 });
 
-// Regression (LN400, screen.hand-veiled, G2 r1, 2026-12-17): the frames runner opens each frame on the same page, and the
-// hand's places were kept by the room and turn alone, so `pick-hundred` (three cards in the moths' room on turn 1) kept
-// the seven slots an earlier frame of that room and turn had laid: drawn as a fan at 1024 and 1280, A Hundred Days
-// picked under its own peek. A new session (a run, a save, a frame) lays its hand afresh; an undo keeps the places.
-describe("the hand's places", () => {
-  it("are laid afresh in a new session on the same room and turn, and kept through the session", () => {
-    const seven = keepPlaces(null, placesKey(1, "beast_moths", 1), [1, 2, 3, 4, 5, 6, 7]);
-    expect(seven.at.get(6)).toBe(5);
-    const fresh = keepPlaces(seven, placesKey(2, "beast_moths", 1), [5, 1, 6]);
-    expect([...fresh.at.values()].sort((a, b) => a - b)).toEqual([0, 1, 2]);
-    const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
-    expect(same.at.get(1)).toBe(0);
-    expect(same.at.get(6)).toBe(5);
+describe("two quick presses on END TURN", () => {
+  // B8. Regression (2026-12-19): the engine's step of the first tap holds the page, the second waits behind it, and when it lands the new
+  // turn's END TURN stands under it and takes it.
+  it("end one turn where the second was made while the first was being taken", () => {
+    const store = storeAt(foeFight(["moth", "moth"], HAND).s), clock = { t: 0 }, gate = endGate(() => clock.t), turn = (): number => (store.obs()!.screen as unknown as { readonly turn: number }).turn, first = turn();
+    const tap = (timeStamp: number): number => {
+      let dropped = false;
+      gate.onClickCapture({ timeStamp, preventDefault: () => void (dropped = true), stopPropagation: () => undefined });
+      if (!dropped) {
+        clock.t = Math.max(clock.t, timeStamp);
+        store.send({ kind: "act", key: store.obs()!.legal.find((l) => (l.key as string).startsWith("endTurn:press"))!.key as never });
+        store.settleNow();
+        clock.t += 3000;
+        gate.onClick({ target: { closest: (sel: string) => (sel === "[data-action-key]" ? {} : null) } as unknown as EventTarget });
+      }
+      return turn() - first;
+    };
+    expect([tap(1000), tap(1100), tap(4100)]).toEqual([1, 1, 2]);
   });
 
-  it("of a hand of one card are two by turns: the next card turns over beside the one played, never under a second click", () => {
-    const first = turnOver(null, "t1", [1]);
-    expect([first.at.get(1), nextPlace(first)]).toEqual([0, 1]);
-    // The card played is on its way, and the page draws the hand without it first.
-    const away = turnOver(first, "t1", []);
-    expect(nextPlace(away)).toBe(1);
-    const second = turnOver(away, "t1", [2]);
-    expect([second.at.get(2), nextPlace(second)]).toEqual([1, 0]);
-    expect(turnOver(turnOver(second, "t1", [2]), "t1", [3]).at.get(3)).toBe(0);
-    expect(turnOver(second, "t2", [4]).at.get(4)).toBe(0);
-  });
-
-  // Asked for so, 2026-12-23: new cards come in at the right end, and nobody else changes places.
-  it("stand a card drawn in the turn at the end, and one taken back where it was", () => {
-    const key = placesKey(1, "beast_rats", 1);
-    let at = keepPlaces(null, key, [1, 2, 3, 4, 5]);
-    at = keepPlaces(at, key, [1, 2, 4, 5]);
-    expect(inRow(at, [1, 2, 4, 5], null)).toEqual([1, 2, 4, 5]);
-    at = keepPlaces(at, key, [1, 2, 4, 5, 9]);
-    expect(inRow(at, [9, 1, 2, 4, 5], null)).toEqual([1, 2, 4, 5, 9]);
-    at = keepPlaces(at, key, [1, 2, 4, 5, 9, 3]);
-    expect(inRow(at, [1, 2, 4, 5, 9, 3], null)).toEqual([1, 2, 3, 4, 5, 9]);
-    // As the turn's hand is laid away each goes from where it stood.
-    expect(inRow(at, [4, 9], [1, 2, 4, 5, 9])).toEqual([null, null, 4, null, 9]);
+  // B8. Regression (2026-12-19): a tap that landed during the foe's replay skipped it, and its click ended the turn that had just begun.
+  it("do nothing where the press began during the foe's replay, though its click comes on his turn", () => {
+    let live = false;
+    const gate = endGate(() => 0, () => live), dropped = (timeStamp: number): boolean => {
+      let is = false;
+      gate.onClickCapture({ timeStamp, preventDefault: () => void (is = true), stopPropagation: () => undefined });
+      return is;
+    };
+    gate.onPointerDownCapture({ timeStamp: 1e12 });
+    live = true;
+    expect(dropped(1e12 + 80)).toBe(true);
+    gate.onPointerDownCapture({ timeStamp: 1e12 + 500 });
+    // The keys and a screen reader press with nothing before their click.
+    expect([dropped(1e12 + 580), dropped(1e12 + 900)]).toEqual([false, false]);
   });
 });
