@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 
 import pytest
 
@@ -12,7 +13,7 @@ from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, deal
 from src.cards.hearth.decks import CLASSES
 from src.engine.hearthstone_core import CARDS, LIFE, SHIELD, TAUNT, Card, Move, Stone
 from src.table.games.hearthstone import COUNTS, GAME, _cheaper, _stronger, printed
-from tests.table.nine_fires import hold, lay, legal, make, refused, seated, seen, stand, table
+from tests.table.nine_fires import hold, lay, legal, lies, make, refused, seated, seen, stand, table
 
 TRAPS = ("ambush", "jaws", "powder_keg", "snare")
 
@@ -88,6 +89,10 @@ def test_a_preview_before_a_hidden_trap_hangs_on_nothing_hidden():
     hit, play = told["snare"]
     assert all(t == told["snare"] for t in told.values()), "it hangs on what the player cannot know"
     assert {a["name"]: a["does"] for a in hit["answers"]} == {"Snare": "back", "Powder Keg": 2} and [a["name"] for a in play["answers"]] == ["Jaws"]
+    game, mine, _ = before_a_trap("snare")
+    wall = stand(game, 1, "pack_mother")
+    blow = seated(game).preview(f"attack:{mine}:{wall}")["board"]
+    assert str(mine) not in blow["you"]["minions"] and {a["name"]: a["does"] for a in blow["answers"]}["Snare"] == "back", "also where it would have died"
 
 
 def springs(before: Hearth, id: str, stone: int, trap: str) -> bool:
@@ -119,7 +124,9 @@ def test_what_a_hidden_trap_may_be(trap):
 # --- A move and what is told of it -------------------------------------------------------------------------------------------------------
 
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart():
-    """Promise: a match of any legal moves with each deck; no card fails, none is lost or doubled, and it ends."""
+    """Promise: a match of any legal moves with each deck; no card fails, none is lost or doubled, and it ends. And a card that is asked for says where
+    it goes, as the fire refused one that was chosen to burn (22nd)."""
+    put = set()
     for i, cls in enumerate(CLASSES):
         rng = random.Random(i)
         game = deal(cls, rng.choice(CLASSES), i)
@@ -129,10 +136,17 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart():
                 break
             moves = legal(game)
             assert len({a.label for a in moves.values()}) == len(moves), sorted(a.label for a in moves.values())
-            make(game, rng.choice(sorted(moves)))
+            move = moves[rng.choice(sorted(moves))]
+            by, was = (g.ask.source, {str(c.id): lies(game, c.id) for c in g.ask.cards}) if g.ask else ("", {})
+            make(game, move.id)
+            chosen = move.source or "".join(move.targets)
+            if chosen in was and by != "pour":  # what that one melts may come to the hand
+                assert lies(game, int(chosen)) in ("", move.placement or was[chosen]), f"{by} does not say where the card goes"
+                put.add(move.placement)
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
             assert len(set(ids)) == len(ids) and all(s.mana >= 0 for s in g.sides)
         assert g.over
+    assert put >= {"hearth", "hand"}
 
 
 def test_the_beats_of_a_step_add_up_to_its_board():
@@ -545,8 +559,13 @@ def test_what_would_only_hurt_your_own_can_be_refused(cls, key):
 
 
 def test_a_card_speaks_to_the_one_who_reads_it():
-    """Their Old Fox said "Your other Beasts have +1 Attack" and meant theirs; Echo did not say that burning it deals 1 (23rd)."""
+    """Their Old Fox said "Your other Beasts have +1 Attack" and meant theirs; Echo did not say that burning it deals 1 (23rd). On every card whoever is
+    "you" where it is printed is "they" across the table, and an enemy there is "you"."""
+    named = lambda text, who: len(re.findall(rf"\b(?:{who})\b", text, re.I))
     for d in CARDS.values():
+        across = d.across or d.text
+        assert named(across, "they|them|their") >= named(d.text, "you|your") and named(across, "you|your") >= named(d.text, "enemy|enemies"), d.name
+        assert not named(across, "enemy|enemies"), d.name
         says = printed(d, across=True)
         assert (says["ember"] is not None, says["trap"] is not None) == (d.ember is not None, d.is_trap), d.name
         assert says["glow"] is not None or (d.glow is None and d.glow_aura is None), d.name

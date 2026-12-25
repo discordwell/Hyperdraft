@@ -52,6 +52,22 @@ def test_nothing_hidden_is_shown():
             assert PORT.apply(g, rng.choice(moves[:-1] if len(moves) > 1 and rng.random() < 0.9 else moves)).ok
 
 
+def test_nobody_is_told_of_a_card_he_does_not_see():
+    """What a search found by itself, or was the only answer to a question, was told to the other side by its id, which says which card it is (24th, twice)."""
+    alone = 0
+    for seed, decks in enumerate((("Gardevoir", "Miraidon"), ("Festival", "Chien-Pao"), ("Charizard", "Dragapult"))):
+        match, rng = Match("m", Setup("pokemon", decks, 0, "regular", seed)), random.Random(seed)
+        match.bots, ids = {}, match.now.game.cards.keys()
+        while match.ended is None and len(match.moves) < 150:
+            moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+            match.act(rng.choice([a for a in moves if a.kind != "end"] or moves).id, match.mover)
+        for steps in match.now.seen.values():
+            for was, now in zip(steps, steps[1:]):
+                alone += now.kind == "alone" and now.by == "foe"
+                assert {now.source, *now.targets} & ids <= was.board["cards"].keys() | now.board["cards"].keys(), now.label
+    assert alone
+
+
 def test_a_match_can_be_opened_again():
     """Hard named the Energy for Hail Blade in an order that the list, which names each set once, leaves out: five of eight matches against
     Chien-Pao could not be opened again after a restart (22nd)."""
@@ -73,10 +89,11 @@ def test_a_match_can_be_opened_again():
 
 def test_a_preview_never_calls_a_coin_sure():
     """Three coins fell alike, and the page said what was left (22nd)."""
-    match = seated(position([("Applin", "GG")], ["Charizard ex"]))
-    blow = next(m for m in match.legal() if m.label.startswith("Tumbling Attack"))
-    foe = match.board()["foe"]["active"]
-    assert match.preview(blow.id)["board"]["cards"][foe]["hp_left"] == UNSURE
+    for seed in range(12):
+        match = seated(position([("Applin", "GG")], ["Charizard ex"]), seed)
+        blow = next(m for m in match.legal() if m.label.startswith("Tumbling Attack"))
+        foe = match.board()["foe"]["active"]
+        assert match.preview(blow.id)["board"]["cards"][foe]["hp_left"] == UNSURE
 
 
 # --- Attacks -----------------------------------------------------------------------------------------------------------------------------

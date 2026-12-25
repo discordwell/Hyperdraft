@@ -39,6 +39,12 @@ def stand(game: Hearth, seat: int, *keys: str) -> int:
     return m.id
 
 
+def lies(game: Hearth, id: int) -> str:
+    """Where this card is: hearth, hand or table; "" elsewhere."""
+    return next((where for s in game.core.sides for where, cards in (("hearth", [x.card for x in s.hearth]), ("hand", s.hand), ("table", s.board))
+                 for c in cards if c.id == id), "")
+
+
 def legal(game: Hearth) -> dict[str, object]:
     return {a.id: a for a in HAND.legal(game, HAND.decision(game)) if a.disabled_reason is None}
 
