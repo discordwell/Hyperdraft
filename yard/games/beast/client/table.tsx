@@ -35,7 +35,7 @@ import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
-import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { allOut, COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { GROWS as GROWS_BACK } from "../mechanics/cage/foes/scp_682.ts";
 import { EACH_LOUD, breathIn } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
@@ -1271,7 +1271,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
-          return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
+          if (move == null || move.hesitate) return null;
+          return move.name === EVEN && allOut(x.foe ?? {}) ? "even" : (DIAL[move.name] ?? null);
         }
         // It lies in the cage with its ears out over the top, and outside it a paw comes up and both ears go to him while a
         // card is held that it would hear (scp_939.ts).
