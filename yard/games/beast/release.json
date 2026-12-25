@@ -1,14 +1,14 @@
 {
- "commit": "16b7d6e238a5bbf76ace0769e0144585716373d6",
+ "commit": "a3ebedb3ecdcbbe291bc90bfabbc8c2da386e3d1",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T00:31:16Z",
+ "moved": "2026-12-25T01:07:16Z",
  "news": {
-  "said": "Quick on slow computers",
-  "at": "2026-12-25T00:31:16Z"
+  "said": "The Foundation's people are here",
+  "at": "2026-12-25T01:07:16Z"
  }
 }

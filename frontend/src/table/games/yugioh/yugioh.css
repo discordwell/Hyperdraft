@@ -163,8 +163,7 @@
 .yg-grit[data-of=dust] { z-index: -1; }
 .yg-grit[data-of=chips] { z-index: 11; }
 .yg-grit i { position: absolute; will-change: transform, opacity; }
-.yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
-.yg-puff-soft { background: radial-gradient(closest-side, rgb(255 249 235 / .95), rgb(226 206 170 / .7) 52%, transparent); }
+.yg-puff { background: center / 100% 100% no-repeat; }
 .yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
 /* one of 2500 and more comes down (towers.ts) */
 .yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }
