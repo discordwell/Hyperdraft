@@ -20,7 +20,7 @@ export type CardLook = {
 export type RelicLook = { readonly relic: string; readonly name: string; readonly text: string };
 
 /** One of those who stand against the player. `foe`: the id its picture goes by, or null for one named in words. */
-export type FoeLook = { readonly foe: string | null; readonly name: string };
+export type FoeLook = { readonly foe: string | null; readonly name: string; /** His number in the fight, by which one who comes later is known from those who were there. */ readonly uid?: number };
 
 export type RunLook = {
   /** The act, from 1. */
