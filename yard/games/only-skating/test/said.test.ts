@@ -170,6 +170,18 @@ it("what is in her comes out on a landing that deals something, and on no other"
   }
 });
 
+// Regression (2026-12-25, played on Hard): with a Bailiff before her, LAND on him said only that he falls. What was left of it went on into Velvet at 1,
+// and the Receiver stood there a turn early.
+it("what is in her comes out where what is left of a landing on another reaches her, and LAND on him says so", () => {
+  const at = edit(game, unhurt(spotFight("a4-park")), (es) => void (es.enc.enemies.find((e) => (e.enemy as string) === "velvet")!.hp = 1));
+  const him = read(game, at).enc.enemies.find((e) => (e.enemy as string) !== "velvet")!;
+  for (const [points, comes] of [[9999, true], [5, false]] as const) {
+    const s = tricksFor(at, [[points, "grind"]]), l = viewOf(s).lands.find((x) => x.foe === (him.uid as number))!;
+    expect([l.brings, l.words.includes("What's in Velvet comes out.")], `${points}`).toEqual([comes, comes]);
+    expect(mechEvents(endTurn(game, s, `land:${him.uid}`).events).some((e) => e.ev === LINE_EV.receiver), `${points}`).toBe(comes);
+  }
+});
+
 it("what pays for the landing that wins a fight pays where the place wins it by that landing, or later in that turn", () => {
   const parts = ["hat_on_the_ground", "strongbox"] as const;
   // The Sergeant's men go home once he is down.
