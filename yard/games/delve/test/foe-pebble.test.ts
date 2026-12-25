@@ -46,6 +46,11 @@ describe("Fieldstone", () => {
     expect([again.lost, at(again.next)]).toEqual([20, [1, 4]]);
   });
 
+  it("a wall it rolls into gains what it would have lost, with Is That All? laid", () => {
+    const t = asShown(meadow([ROLL], ["isthatall", null, null, "wall"]));
+    expect([t.lost, stands(t.next)]).toEqual([0, [[4, 10 + 9]]]);
+  });
+
   it("one that has lost its move rolls nowhere", () => {
     const t = asShown(meadow([{ ...ROLL, stilled: true }], [null, null, null, "cairn"]));
     expect([t.lost, t.signs, stands(t.next).length]).toEqual([0, [], 1]);

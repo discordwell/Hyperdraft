@@ -17,6 +17,9 @@ export const HIS_CSS = `
 [data-form="phone"] .fight-purse { padding: 3px 6px; }
 [data-form="phone"] .fight-purse .leaf-purse { font-size: 20px; }
 
+/* One page moves over another: neither has them, and the one pair lies over both (His.tsx HisGoes). */
+[data-his="away"] :is([data-region="run-bar"], .wall-leaf, .desk-slip, .cal-fall) { visibility: hidden; }
+.his-goes { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; }
 .his { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-display); letter-spacing: 0.02em; }
 .his > * { pointer-events: auto; }
 /* The strip his things lie on in a fight is not one of them: on a phone it lay over the sign of the case's odd rule, and a finger held there read nothing (2026-12-24). */
@@ -67,6 +70,8 @@ export const HIS_CSS = `
 .his-under { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .his-under > * { pointer-events: auto; }
 .leaf-card { margin-top: -10px; padding: 11px 10px 4px; background: var(--slip); color: var(--ink); border-bottom: 3px solid var(--aim-line); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent); font-size: ${asText(17)}; line-height: 1; white-space: nowrap; }
+/* On a phone the longest of the names grows no wider than his column, or it lies on the page's first card. */
+[data-form="phone"] .leaf-card { padding-inline: calc(10px - 13px * var(--text-more, 0)); font-size: calc(17px + 8px * var(--text-more, 0)); }
 .his-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; min-height: 0; padding: 0; background: none; border: 0; color: var(--paper); font-size: 30px; }
 button.his-kept:focus-visible { outline: 3px solid var(--paper); }
 .his-kept > span, .his-kept [data-relic-id] { display: block; }

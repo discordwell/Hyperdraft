@@ -277,7 +277,7 @@ export const LOY: Table<LoyRule> = {
   follows: {
     words: {
       name: "Card for card",
-      says: () => "Loy hits you twice, and once more for each attack you play. Each other card puts Shell on Loy, and when you moult, Loy moults.",
+      says: () => "Loy hits you once more for each attack you play. Each other card puts Shell on Loy, and when you moult, Loy moults.",
       more: () => `Loy does it as your turn ends. Jars do not count. Loy's moult takes off all of Loy's Shell, for 1 Might for every ${TUNING.per} of it.`,
     },
     again: (a, _r, _move, times) => times + a.mine.n,

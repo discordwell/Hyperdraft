@@ -5,7 +5,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
@@ -13,21 +15,24 @@ import { fightsIn } from "../../content/act2/fights.ts";
 import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
+import { haulsHome } from "../blow-sounds.ts";
+import { HAULS } from "../gaits.ts";
 import { engine } from "../engine.tsx";
 import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, CALLS_ANEW, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
-import { figureAspect } from "../skin/cast.ts";
+import { figureAspect, plain } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { SLATE, boardAs, boardAt, boardIn } from "../skin/slate.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
-import { layoutOfModel, sceneOf } from "../table.tsx";
+import { courseOf, layoutOfModel, sceneOf, waitingOf } from "../table.tsx";
 
 const STEP = 10;
 /** The room The Geode lies in. */
@@ -115,10 +120,12 @@ describe("the ring of Standing Stones as it turns", () => {
   });
 
   // Regression (2026-12-22, seen in the film): the plate of the one struck went behind the others' for a sixth of a second,
-  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt.
-  it("passes the plate of the one struck under the others', and says where it has gone from its blow", () => {
+  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt. (It goes with whom it is on, like
+  // every number: packages/shell/test/stage/number-goes.test.ts, by where theatre.tsx `drawnAt` has it.)
+  it("passes the plate of the one struck under the others', the whole way to the back of the ring", () => {
     const f = foeFight(RING, row, { lit: true, len: 4 });
     let passed = 0, went = 0;
+    const began = new Map<number, number>();
     played(lay(f), (stage) => {
       const { rigs } = stage.driver.director, off = stage.carried();
       const plates = f.foes.map((uid) => ({ x: rigs.get(foeFigure(uid))!.slot.final() + (off.get(foeFigure(uid))?.x ?? 0), under: off.get(foeFigure(uid))?.under ?? 0 }));
@@ -128,9 +135,12 @@ describe("the ring of Standing Stones as it turns", () => {
         passed++;
         expect(Math.abs(a.under - b.under)).toBeGreaterThan(0.9);
       }
-      const struck = [...off.values()].filter((c) => c.struck);
-      expect(struck.length).toBeLessThan(2);
-      for (const c of struck) went = Math.max(went, c.went);
+      expect([...off.values()].filter((c) => c.up > 0).length).toBeLessThan(2);
+      for (const [i, uid] of f.foes.entries()) {
+        const { x } = plates[i]!;
+        if ((off.get(foeFigure(uid))?.up ?? 0) === 0) began.set(uid, x);
+        else went = Math.max(went, Math.abs(x - began.get(uid)!));
+      }
     });
     expect(passed).toBeGreaterThan(5);
     expect(went).toBeGreaterThan(400);
@@ -307,6 +317,47 @@ describe("one who steps in during her Work", () => {
     expect(struck.some((t) => t !== undefined)).toBe(true);
     for (const [i, who] of came.entries()) expect(shown.get(who)!, who).toBeLessThan((struck[i] ?? Infinity) - 200);
     expect(lost).toEqual([]);
+  });
+});
+
+describe("one who waited at the edge and is called in", () => {
+  /** On Hard, for each kind that waits for a turn somewhere, the first fight it waits in, and on which turn it comes. */
+  const waits = (): ReadonlyMap<string, { readonly s: DelveState; readonly on: number }> => {
+    const out = new Map<string, { readonly s: DelveState; readonly on: number }>();
+    for (const c of Object.values(game.content.cases)) {
+      if (c.waves.length === 0 && c.hardWaves === undefined) continue;
+      const inner = encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("brace") as never, upgraded: false })), relics: [], flags: [], hp: 900 }, 5);
+      const s: DelveState = { inner, row: [] };
+      for (const w of waitingOf({ obs: engine.observe(s), shown: null, view: null } as never)) if (w.second !== undefined && w.second.turn <= 3 && !out.has(w.enemy)) out.set(w.enemy, { s, on: w.second.turn });
+    }
+    return out;
+  };
+
+  // Regression (filmed, 2026-12-24): at the Foreman's the Crawler came in from beyond the stage, and his outline stood there
+  // beside him and faded for 0.3 s. It was so for everybody with no gait of his own (gaits.ts).
+  it("sets out from his own outline, whoever he is, and no outline is seen to go", () => {
+    const wrong = new Set<string>(), came = new Set<string>();
+    for (const [kind, { s, on }] of waits()) {
+      // One fight brings in more than one kind: each is seen once.
+      if (came.has(kind)) continue;
+      const { works } = standing(s), outlines = new Map<string, { readonly art: string; readonly x: number }>(), there = new Set<string>();
+      let state = s;
+      for (let turn = 1; turn < on; turn++) state = works(state, (stage) => {
+        const now = stage.driver.time.now(), rigs = [...stage.driver.director.rigs.values()];
+        for (const r of rigs.filter((r) => r.kind === "fighter" && !there.has(r.who))) {
+          there.add(r.who);
+          const from = [...outlines.values()].filter((o) => o.art === plain(r.art)).map((o) => o.x), x = r.slot.final() + (stage["comesOn"](r, now)?.x ?? r.slot.at(now) - r.slot.final());
+          if (from.length === 0) continue;
+          came.add(plain(r.art).replace("enemy/", ""));
+          if (!from.some((o) => Math.abs(o - x) < 30)) wrong.add(`${plain(r.art)} at ${Math.round(x)}, his outline at ${from.map(Math.round).join(", ")}`);
+        }
+        for (const r of rigs) if (r.kind === "waiting" && r.leaveAt !== null) wrong.add(`${kind}'s fight: the outline of ${plain(r.art)} goes`);
+        outlines.clear();
+        for (const r of rigs) if (r.kind === "waiting") outlines.set(r.who, { art: plain(r.art), x: r.slot.at(now) });
+      });
+    }
+    expect(came.size).toBeGreaterThan(6);
+    expect([...wrong]).toEqual([]);
   });
 });
 
@@ -678,6 +729,53 @@ describe("Wren with little health left", () => {
   });
 });
 
+// 2026-12-24, as asked: the Foreman "comes home the same way after his blows. Nobody's turn gets longer".
+describe("the Foreman after his blow", () => {
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
+  it("goes home once, each thing he does on the way heard once at its moment, and nothing waits for it", () => {
+    const heard: { readonly t: number; readonly sound: string }[] = [], at: { readonly t: number; readonly off: number }[] = [];
+    const f = lay(foeFight([{ key: "foreman" }], ["pick"], { lit: true, len: 4 })), { stage, works, rests } = standing(f), now = () => stage.driver.time.now();
+    let from = NaN;
+    const looks = (s: FightStage) => {
+      const he = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id !== HERO)!, rig = s.driver.director.rigs.get(he.id)!;
+      from = rig.homeFrom;
+      at.push({ t: now(), off: he.x - rig.slot.final() });
+    };
+    takeBeds({ sink: () => {}, end: () => {}, again: () => {}, play: (a) => void heard.push({ t: now(), sound: a.sound }) });
+    works(f, looks);
+    expect(now()).toBeLessThan(from + HAULS.home.ms);
+    rests(looks);
+    const way = at.filter((x) => x.t >= from);
+    expect(way[0]!.off).toBeLessThan(-300);
+    for (const [i, x] of way.slice(1).entries()) expect(x.off, `${x.t - from}`).toBeGreaterThanOrEqual(way[i]!.off);
+    const home = way.find((x) => x.off > -1)!;
+    expect(Math.abs(home.t - from - HAULS.home.lands)).toBeLessThanOrEqual(3 * STEP);
+    // His board after it, once he stands there (below).
+    expect(heard.map((h) => h.sound)).toEqual([...haulsHome().map((a) => a.sound), "foe.chalk"]);
+    for (const [i, a] of haulsHome().entries()) expect(Math.abs(heard[i]!.t - from - a.after!), a.sound).toBeLessThanOrEqual(2 * STEP);
+  });
+
+  // 2026-12-24, as asked: "The board goes down and comes up with the new number on a knock of chalk, under the deal."
+  it("calls the next number by his board as her turn starts, wiped while it is down, and the replay waits for none of it", () => {
+    const f = lay(foeFight([{ key: "foreman" }], ["pick"], { lit: true, len: 4 })), { state, seen } = played(f, () => {}), n = (s: DelveState) => courseOf(engine.observe(s))!.foes[0]!.n;
+    expect(n(state)).not.toBe(n(f));
+    expect(seen.flatMap((c) => c.beats.filter((b) => b.beat === "own" && b.move === CALLS_ANEW))).toEqual([{ beat: "own", move: CALLS_ANEW, who: expect.anything(), n: n(state), ms: 0 }]);
+    const way = Array.from({ length: SLATE.ms + 1 }, (_, t) => boardIn(boardAt(3, 2, t))!), runs = way.map((x) => x.n).filter((x, i, all) => x !== all[i - 1]);
+    expect(runs).toEqual([3, 0, 2]);
+    expect(way.findIndex((x) => x.n === 2)).toBe(SLATE.knock);
+    expect([way[0]!.low, way.at(-1)!.low]).toEqual([0, 0]);
+    // The number goes and comes where it is lowest.
+    const lowest = Math.max(...way.map((x) => x.low));
+    expect(way.filter((x) => x.n === 0).every((x) => x.low === lowest)).toBe(true);
+    expect(boardAt(3, 2, SLATE.ms)).toBe(boardAs(2));
+  });
+});
+
 describe("the King's walking house in the replay", () => {
   const PLAIN = { lit: true, len: 5 } as const;
   const steps = (row: Row, { past = 0, warm = false, ...more }: { readonly past?: number; readonly warm?: boolean; readonly hp?: number } = {}) =>
@@ -699,6 +797,16 @@ describe("the King's walking house in the replay", () => {
     expect(struck[0]! - down[0]!).toBeGreaterThanOrEqual(HOUSE_MS.steps);
     expect(struck[1]! - down[1]!).toBeGreaterThanOrEqual(HOUSE_MS.then);
     expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
+  });
+
+  // As asked, 2026-12-24: "on Hard one foot comes down on turn one".
+  it("comes down on turn one on Hard with its left foot alone, and falls over then where a wall holds that", () => {
+    const on = (row: Row) => {
+      const f = foeFight([{ key: "kinghouse" }], row, { ...PLAIN, hard: true }), { seen } = played({ inner: f.s, row: [] }, () => {});
+      return [own(seen), seen.flatMap((c) => c.beats).some((b) => b.beat === "attack" && b.who === foeFigure(f.foes[0]!))];
+    };
+    expect(on([])).toEqual([[[HOUSE_STEPS, 0], [HOUSE_LIFTS, null]], false]);
+    expect(on([{ stands: { kind: "wall", health: 90 } }])).toEqual([[[HOUSE_HELD, 0], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]], false]);
   });
 
   it("falls over where a wall holds a foot, draws back the leg that is free, kicks with it, and then gets up", () => {

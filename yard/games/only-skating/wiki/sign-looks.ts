@@ -37,7 +37,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   // on the page
   deck: "box of cards", map: "folded map", relic: "cog over a skateboard", upgrade: "spanner, wrench", shut: "closed door", "no-land": "arrow down crossed out red",
   // what a place's rule does
-  strikes: "man and a white burst", over: "chequered flag, finish", nobody: "man crossed out red", heavier: "hammer, mallet", plate: "strongbox on wheels, safe, wagon", prize: "wrapped present, gift",
+  strikes: "man and a white burst", over: "chequered flag, finish", nobody: "man crossed out red", heavier: "hammer, mallet", lighter: "small hammer, mallet", plate: "strongbox on wheels, safe, wagon", prize: "wrapped present, gift",
 };
 
 /** Each place's sign, by the thing it is drawn as. */
@@ -55,8 +55,8 @@ const THINGS: Readonly<Record<string, string>> = {
 const CARD = "On a card", PAGE = "On the page", RULE = "In a place's rule", PLACES = "The places";
 
 /** What a place's rule can do, whose sign is none of those over a foe (client/place-marks.ts says each). */
-const IN_A_RULE: readonly SpotDoes[] = ["strikes", "over", "nobody", "heavier", "plate"];
-const NAMED: { readonly [K in SpotDoes]?: string } = { strikes: "Hits them", over: "Over", nobody: "Nobody comes", heavier: "Heavier", plate: "Off the Wagon" };
+const IN_A_RULE: readonly SpotDoes[] = ["strikes", "over", "nobody", "heavier", "lighter", "plate"];
+const NAMED: { readonly [K in SpotDoes]?: string } = { strikes: "Hits them", over: "Over", nobody: "Nobody comes", heavier: "Heavier", lighter: "Lighter", plate: "Off the Wagon" };
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**

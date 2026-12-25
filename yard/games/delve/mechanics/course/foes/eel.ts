@@ -57,6 +57,7 @@ export const eel: Foe = {
     "A block counts if you laid a card on it this Work or something of yours is on it, a wall that is down too. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",
     "The Shock is one hit, so Rise and Ravenous add to it once. Two Lake Eels that shock in one turn each run the same stretch.",
+    "In The Flooded Stair on Hard the Shock goes past your walls, and the blocks they stand on count as ever.",
     "Of two who open a fight together the second opens on Bite or on Coil, so one of them shocks each turn.",
   ],
   counted: (x, done) => {

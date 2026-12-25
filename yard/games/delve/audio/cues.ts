@@ -35,7 +35,7 @@ export const SOUNDS = [
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.breath.in", "hero.breath.out", "hero.lamp", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.boot", "foe.chalk", "foe.fall", "foe.flee",
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
   "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
@@ -61,8 +61,8 @@ export const SOUNDS = [
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); and the wind over a lost run (client/climb.tsx). */
-export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); the wind over a lost run (client/climb.tsx); and the Foreman's chalk (client/skin/stage.ts). */
+export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands", "foe.chalk"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
@@ -105,7 +105,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   // A morning is heard where it is seen to come, after a night at the bunk (client/nights.ts). Any other stop left is heard
   // as its page goes, and a fight that a day opens on as the fight.
   day: "silent",
-  actStarted: ["act.deeper"],
+  // Heard as the act's first page comes (client/beats.tsx, at its day).
+  actStarted: "silent",
   // The act's closing picture plays over its bed, and the next act's start is heard.
   actEnded: "silent",
   // The ending's own bed plays.
@@ -160,6 +161,15 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   loosed: "course.loosed",
   packed: "course.quiet",
   burnt: null,
+  putBack: "course.mended",
+  bridged: null,
+  // Heard as the hit it is.
+  turnsOn: null,
+  gone: null,
+  // Heard as the foe goes.
+  dropped: null,
+  rolled: null,
+  rolledOff: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
@@ -192,8 +202,11 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   stripped: null,
   kept: null,
   honed: null,
-  edgesUp: null,
+  toolsMarked: null,
+  froze: null,
+  wentOut: null,
   sanded: null,
+  drilled: null,
   stayed: null,
   gapped: null,
   rebuilt: null,
@@ -214,8 +227,14 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
   landed: "course.built",
   rose: "course.broke",
-  // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
+  // 2026-12-24: a Counting Stones that sends its block once more is heard as a stone set upright, and a foe a Swinging Gate
+  // sends back as one that shies. A card that gives Guard in place of its fire is heard by that Guard.
   counted: "course.stood",
+  hunkered: null,
+  // 2026-12-24: a card laid on a heap is heard as a stone set on it, and a tool on the Anvil as the forge.
+  heaped: "course.stood",
+  reworked: "forge.raise",
+  sentBack: "course.shied",
   // The events that are dug: a swing, and what comes of it, is heard as it is seen (client/dig-times.ts `swingSounds`).
   swung: null,
   stirred: null,
@@ -236,6 +255,8 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   arrived: null,
   neverCame: null,
   forward: null,
+  bone: "noise.stirs",
+  below: null,
   waits: "noise.tell",
 };
 
@@ -269,7 +290,7 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "mech":
       const sign = signIn(e);
       if (sign !== null) return SIGN_SOUND[sign.kind] ?? null;
-      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === COURSE) return startsFire(e.ev) && e.ev !== "hunkered" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":
