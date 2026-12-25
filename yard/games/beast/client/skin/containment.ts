@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OPEN_CEILING, polygon, shades, walls } from "./drawn-room.ts";
+import { hatchWay } from "./hatch.ts";
 import { ownPlace } from "./own-place.ts";
 
 /** `onWall`: a wall as a texture, painted by its own px (world.ts). */
@@ -62,11 +63,15 @@ export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => v
   map.offset.x = (1-map.repeat.x)/2;
   const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({map, alphaTest:.5}));
   wall.position.z = -5.8;
+  const way = hatchWay();
   room.add(wall);
+  root.add(way.root);
   const { behind, place, animate } = ownPlace();
   root.add(room, behind, place);
   return {root, animate(t: number) {
     const gone = animate(t);
+    way.animate();
     room.visible = behind.visible = !gone;
+    if (gone) way.root.visible = false;
   }};
 }

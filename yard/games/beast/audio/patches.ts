@@ -1283,20 +1283,20 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     claps(s, 0.4, 0.7, 26, 0.35);
   }, 1),
   // Ruth comes in from the side (client/skin/room-acts.ts `RUTH`): a wheel is spun, the hatch lets go and swings, she steps over its
-  // edge onto the plates, six steps, and stops.
+  // edge onto the plates, seven steps that come nearer, and stops.
   "ruth.comes": fx(2400, -5, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 620, to: 980, q: 9, attack: 0.05, peak: 0.24 });
     steel(s, 0.3, 150, 0.7, 0.9);
     s.burst({ at: 0.3, dur: 0.36, type: "highpass", freq: 2400, attack: 0.01, peak: 0.2 });
     s.burst({ at: 0.36, dur: 0.5, type: "bandpass", freq: 210, to: 330, q: 8, attack: 0.1, peak: 0.3 });
-    for (let i = 0; i < 6; i++) s.footfall(0.78 + i * 0.235, 0.62, s.vary(1500, 0.12));
+    for (let i = 0; i < 7; i++) s.footfall(0.96 + i * 0.178, 0.34 + i * 0.07, s.vary(1500, 0.12));
   }, 1),
-  // And sits down: her stool's castors, the stool under her, and a sleeve over the keys to have the dust off them.
-  "ruth.sits": fx(900, -6, (s) => {
-    for (let i = 0; i < 3; i++) s.footfall(i * 0.13, 0.5, s.vary(1500, 0.12));
-    s.burst({ at: 0.34, dur: 0.2, type: "bandpass", freq: 700, to: 1300, q: 5, attack: 0.05, peak: 0.2 });
-    thump(s, 0.5, 140, 0.14, 0.8);
-    s.burst({ at: 0.68, dur: 0.18, type: "bandpass", freq: 2600, q: 0.8, attack: 0.05, peak: 0.12 });
+  // And goes to sit down: five steps, her stool's castors, the stool under her, and a sleeve over the keys to have the dust off them.
+  "ruth.sits": fx(1350, -6, (s) => {
+    for (let i = 0; i < 5; i++) s.footfall(0.14 + i * 0.146, 0.5, s.vary(1500, 0.12));
+    s.burst({ at: 0.92, dur: 0.16, type: "bandpass", freq: 700, to: 1300, q: 5, attack: 0.05, peak: 0.2 });
+    thump(s, 1.07, 140, 0.14, 0.8);
+    s.burst({ at: 1.16, dur: 0.14, type: "bandpass", freq: 2600, q: 0.8, attack: 0.05, peak: 0.12 });
   }, 1),
   // The little window goes exactly into the corner of the sleeping screen: two notes so small that one is not sure.
   "screen.corner": fx(420, -14, (s) => {

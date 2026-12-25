@@ -127,6 +127,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   // Out of a cell again by a card of his, it stands in the open cage at once (Group Photo, 2026-12-24).
   const back = backIn(e as unknown as GameEvent);
   if (back !== null) return { ...(told ?? { ran: [], burst: false }), ran: [...(told?.ran ?? []), back.uid] };
+  // Ruth is on her feet from when she comes in until the computer wakes under her hands (skin/ruth.ts).
+  if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.terminal) return { ...(told ?? { ran: [], burst: false }), ruth: "stands" };
   if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   // Half of it goes with the health it loses, as its egg stands there.
   if (e.e === "hp" && e.unit.unit === "enemy" && told?.laying === (e.unit.uid as unknown as number)) {
@@ -137,6 +139,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
+  if (e.ev === "terminalWakes") return { ...was, ruth: "sits" };
   if ((e.ev === "fieldUp" || e.ev === "beastMode") && d.beats?.some((b) => b.beat === "hold") === true) return { ...was, opens: { on: e.ev === "fieldUp" ? "field" : "beast", at: d.at ?? 0 } };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };

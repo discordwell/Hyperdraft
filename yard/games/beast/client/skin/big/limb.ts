@@ -189,6 +189,9 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     const holds_on = kind.wound ? 0 : fist;
     let_go = still || fresh ? holds_on : holds_on > .4 ? min(1, let_go + dt / .42) : max(0, let_go - dt / .5);
 
+    // Thrown out at him with all its fingers open, it closes on him as it is there.
+    const there = mood.aim === null ? step(.55, .95, blow) : step(.84, .99, clamp(mood.across / min(-.01, mood.aim.across + .62)));
+
     const calm = (1 - running) * (1 - fist) * (1 - above) * (1 - .8 * thin) * (1 - asleep);
     // It stands quite still, and then has moved: from place to place in a tenth of a second.
     const span = 2.1, turn = t / span, n = Math.floor(turn), into = still ? 1 : step(0, .06, turn - n);
@@ -197,7 +200,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     for (let k = 0; k < N; k++) now[k] = own.rest[k]!;
     now[0]! += 8 * shifts(1) * calm; now[1]! += (7 * shifts(2) + .8 * breath) * calm; now[3]! += .5 * shifts(3) * calm; now[4]! += .22 * shifts(4) * calm; now[5]! += .3 * shifts(5) * calm; now[6]! += .3 * shifts(6) * calm;
     const to = (s: Stand, much: number): void => { if (much > 0) for (let k = 0; k < N; k++) now[k] = mix(now[k]!, s[k]!, much); };
-    to(WINDS, wound); to(HOLDS, penned); to(STRIKES, struck); to(GRIPS, struck * step(.55, .95, blow)); to(THROWN, .8 * hurt); to(FALLS, max(opens, above)); to(LIMP, max(thin, .0)); to(FIST, max(fist, asleep * .7));
+    to(WINDS, wound); to(HOLDS, penned); to(STRIKES, struck); to(GRIPS, struck * there); to(THROWN, .8 * hurt); to(FALLS, max(opens, above)); to(LIMP, max(thin, .0)); to(FIST, max(fist, asleep * .7));
     now[1]! += 150 * above ** 1.4 - 12 * lands - 6 * running + 5 * abs(sin(stride)) * running + 190 * gone;
     now[8] = max(now[8]!, 1.1 * step(.55, 1, above));
     now[0]! += shoves * (-4 - 5 * (.5 + .5 * sin(time * 7.3)));

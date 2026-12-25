@@ -84,7 +84,7 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | 
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", gives: "place.gives", ...AFTER_SOUND, ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", gives: "place.gives", corner: "screen.corner", ...AFTER_SOUND, ...SCRIPT_SOUND };
 
 /** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
 const theyThin = (m: Model): boolean => {

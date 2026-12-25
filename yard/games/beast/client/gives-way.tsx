@@ -15,11 +15,12 @@ import { BOSSES_LATER } from "./acts.ts";
 import { run } from "./door.tsx";
 import { OPENS } from "./last-opens.ts";
 import { closing, heldNow } from "./script-shots.ts";
-import { HERO, type Model } from "./shape.tsx";
+import { HERO, type Model, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
-import { roomIs, thereIs } from "./skin/whole-now.ts";
+import { DESK_ROOM, HATCH, RUTH_AT } from "./skin/room-acts.ts";
+import { cornerNow, roomIs, thereIs } from "./skin/whole-now.ts";
 import type { FightLayout } from "./table.tsx";
-import { cageOf, pageObs, standing } from "./table.tsx";
+import { DESK, cageOf, pageObs, standing } from "./table.tsx";
 
 /** One time the room gives way, in ms: how long all of it lasts, and in the first of two that follow each other, how long the first is and how long the room is back between them. */
 export type Blink = { readonly for: number; readonly first?: number; readonly slow?: true };
@@ -67,8 +68,11 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
   // What the stage is told of him, as it draws.
   const him = l.stands.get(HERO);
   if (room && him !== undefined) {
-    const u = 5 / l.stage.h;
-    roomIs({ seen: again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
+    const u = 5 / l.stage.h, desk = l.stands.get(thingFigure(standing(m).find((e) => e.enemy === BOSSES_LATER.enemies.terminal)?.uid as unknown as number ?? DESK));
+    // The hatch she comes in by, in the measure the computer is drawn in (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`).
+    const by = desk === undefined ? 0 : (0.92 * desk.height) / (DESK_ROOM.high[1] - DESK_ROOM.low[1]), middle = (DESK_ROOM.high[1] + DESK_ROOM.low[1]) / 2;
+    const hatch = desk === undefined ? null : { x: (desk.feet.x + RUTH_AT.hatch.x * by - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - desk.feet.y + 0.53 * desk.height + (RUTH_AT.hatch.y + HATCH.up - middle) * by) * u, w: HATCH.w * by * u, h: HATCH.h * by * u };
+    roomIs({ hatch, seen: again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
   }
   const now = useRef({ m, off, pace });
   now.current = { m, off, pace };
@@ -89,7 +93,8 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
     };
     const stop = run(store.clock, (real) => {
       const ms = real - after, level = ms < 0 ? 0 : givesAt(b, ms);
-      if (ms >= 0 && !heard) {
+      // With motion off nothing is taken from the ear either (as asked, 2026-12-25).
+      if (ms >= 0 && !heard && b.slow !== true) {
         heard = true;
         store.send({ kind: "local", msg: { t: "heard", what: "gives", step: b.for } });
       }
@@ -140,6 +145,17 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
       return true;
     });
   }, [free, store]);
+  // The one time in a fight that the little window on the sleeping screen goes exactly into its corner is heard (skin/computer.ts).
+  useLayoutEffect(() => {
+    if (!room || off) return;
+    let was = false;
+    return run(store.clock, () => {
+      const is = cornerNow();
+      if (is && !was) store.send({ kind: "local", msg: { t: "heard", what: "corner" } });
+      was = is;
+      return true;
+    });
+  }, [room, off, store]);
   if (!room) return null;
   return <i ref={at} aria-hidden="true" style={{ display: "none" }}><style>{GONE}</style></i>;
 }

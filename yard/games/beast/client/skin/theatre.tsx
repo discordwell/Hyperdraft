@@ -8,7 +8,8 @@ import { castKind, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
 import { casting } from "./prisoners.ts";
 import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, SIDE_DOOR, SMUDGE } from "./names.ts";
-import { thereNow } from "./whole-now.ts";
+import { RUTH_FIGURE } from "../shape.tsx";
+import { hatchIs, thereNow } from "./whole-now.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
 import { makeFist, makeGiant } from "./scp_2317.ts";
@@ -236,6 +237,7 @@ export function Theatre(props: StageProps) {
   heroTall = 5 * (props.scene.figures.find((f) => f.id === "hero")?.height ?? 0) * 0.92 / props.scene.rect.h || heroTall;
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
+  if (!props.scene.figures.some((f) => f.id === RUTH_FIGURE)) hatchIs(0);
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.

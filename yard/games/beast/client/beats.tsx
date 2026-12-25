@@ -45,7 +45,7 @@ import { CAGE, DARE, GATE_WAYS } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
-import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
+import { HERO, MARK_GLYPH, RUTH_FIGURE, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
@@ -59,7 +59,7 @@ import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wo
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { THROW } from "./skin/lock-throw.ts";
-import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove, RUTH } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
@@ -202,8 +202,8 @@ const gapOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LA
 function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   // What they come through is the gap in the wall, which is there already.
   if (def === BOSSES_LATER.enemies.portal) return [];
-  // Her first line waits until she has opened the laptop.
-  if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
+  // The computer stands there already. Ruth comes in by the hatch, and her first line waits until she has stopped and looked up.
+  if (def === BOSSES_LATER.enemies.terminal) return at.level === "off" ? [] : [{ beat: "arrive", who: RUTH_FIGURE, from: "right", by: roomMove("comesIn") }];
   // SCP-3125 is in its room as he comes in, and unfolds there.
   if (def === BOSSES_LATER.enemies.scp3125) return [{ beat: "arrive", who, from: "right", by: roomMove("unfolds") }];
   // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him (lamps.tsx).
@@ -886,7 +886,7 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean, last: Las
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
   // SCP-3125's part: its field bursts over the shut door (skin/field.tsx), and for a breath nothing is heard and nobody comes in.
-  if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH + ROOM_ACTS.runsIn.ms } : b)), ...([0, 90, 180] as const).map((later): Beat => ({ beat: "sound", sound: "card.discard", after: COMES_BACK.at + COMES_BACK.ms - 90 + later })), hold(BREATH, at)];
+  if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH } : b)), ...([0, 90, 180] as const).map((later): Beat => ({ beat: "sound", sound: "card.discard", after: COMES_BACK.at + COMES_BACK.ms - 90 + later })), hold(BREATH, at)];
   // Shut in for good: nothing moves, and only then whoever is loose runs (unlocks.ts).
   if (forGood !== null) return [...falls, ...heard, hold(HIS_STILL, at)];
   // Every door opens for the Doorman: his cell stands long enough to be believed, then he is heard to knock in it.
@@ -1117,7 +1117,13 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
   ruthComes: () => [],
-  terminalWakes: () => [],
+  // She goes to the computer and sits down, and it wakes under her hands (skin/room-acts.ts `RUTH`); a press has her there.
+  terminalWakes: (_e, _cue, at) => (at.level === "off" ? [{ beat: "sound", sound: "screen.wakes" }, hold(HOLD.power, at)] : [
+    { beat: "pose", who: RUTH_FIGURE, pose: "sitsDown", as: "attack", ms: RUTH.sitting },
+    { beat: "sound", sound: "ruth.sits" },
+    { beat: "sound", sound: "screen.wakes", after: RUTH.wakes },
+    { beat: "hold", ms: RUTH.wakes + 900, press: "over" },
+  ]),
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. The doors in his coat, as one opens and as he reaches through one, each a stamp.
   swung: (e, _cue, at) => {

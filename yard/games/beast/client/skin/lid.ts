@@ -1,4 +1,4 @@
-// What stands on the lid of Ruth's laptop between the last room's lines (skin/scp_3125.ts `terminal` paints it): the end of
+// What stands on the monitor of the old computer between the last room's lines (skin/computer.ts paints it): the end of
 // the last line, its percent as a bar that fills, his own numbers. The page says which turn's line is over (script-stage.tsx);
 // one stage is drawn at a time. No three here.
 
@@ -35,6 +35,9 @@ export function lidOf(turn: number): Lid {
   const done = /(\d+)% complete\.?$/.exec(l.text);
   return { said: done?.[0] ?? endOf(l.text), hers: l.by === "screen", share: done === null ? null : Number(done[1]) / 100, asks: false };
 }
+
+/** The tube while she types: the end of what stands there so far. */
+export const typeOnLid = (text: string): void => { now = { said: text.slice(-ROOM), hers: true, share: null, asks: false }; };
 
 let now: Lid = lidOf(0);
 export const lidNow = (): Lid => now;
