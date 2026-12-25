@@ -93,7 +93,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B1.** 4 Dec. With a card laid that calls Big Sal in, the heart showed 3 and the turn took 15; a pitch that closed the case still showed bites. `client/truth/foretold`, `protocol/truth/plan`.
 - **B2.** 3 Dec. Behind the next turn's new signs END TURN lost what was coming ("SHOWN THREATS ONLY"). `client/truth/foretold`.
-- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
+- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `chips`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
 - **B4.** 4, 23 and 25 Dec. The wild under the slots was promised and not given ("Nothing you spent fits a step, so you get a wild"), or counted where it never comes ("5 of 4 for a wild"). `client/truth/foretold`, `client/encounter/wild-row`.
 - **B5.** 24 Dec. The sign for later was not what came: a meter promised three boxes at the Women at the Gate, a grey 14 at Major Farrell was a 29. `client/truth/foretold`.
 - **B6.** 23 and 24 Dec. The number over a man was not his blow: 12 and it took 18, 26 twice with nothing said the turn before, a move he no longer made. `noir/act2-fights`, `noir/act3-fights`, `noir/on-the-case`. C4.
@@ -119,7 +119,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 **A press did what was not meant, or nothing**
 
-- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`.
+- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`; that the page asks it before a press (`shared/app/App.tsx`) shows in a browser alone.
 - **B27.** 22 to 24 Dec. The neighbour of the card one meant was taken: the hand closed up between press and release, the ones left slid under the second tap. `client/encounter/drag`, `thumb-row`, `hand-room`, `client/run/first-of-two`. C5.
 - **B28.** 23 and 24 Dec. A card let go went somewhere else: where the pointer was and not where the card lay, to another step, into the air at Escape; one stood on the page twice. `client/encounter/places`, `first-step`, `drag`, `scry`. C5.
 - **B29.** 22 Dec. A click on a man opened his panel instead of taking the raised card. `client/encounter/raised-play`.
