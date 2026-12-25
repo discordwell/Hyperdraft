@@ -18,39 +18,21 @@ const within = (v: number, from: number, to: number) => (from > to ? (from + to)
 
 /**
  * A hand whose card `up` has come up, `wide` px wide: where each card lies and the middle of the one that is up, in px from the
- * middle of the hand. What comes up covers the place it came from, and of every other card its own strip is still seen, so that
- * the mouse goes from one to the next: each lies over the one to its left.
+ * middle of the hand. Which card is read is asked of the row at rest and of nothing else (`overRow`), so what one sees of another beside the
+ * one that is up lies at that one's own place: those before it do not move, and of those after it the first that looks out goes
+ * so far that its own left edge is seen, where its numbers are. The one that is up stands over the middle of its place.
+ * (2026-12-24: the others made way, and whoever went to one of them had another come up under the mouse, twice in a row.)
  * `box`: how wide the hand is; `step`: from one card to the next while none is up.
  */
 export function makesWay({ n, up, wide, card, box, step }: { n: number; up: number; wide: number; card: number; box: number; step: number }): { at: number[]; middle: number } {
-  const lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step), end = Math.max(box / 2, lies[n - 1] + card / 2), over = Math.max(0, (wide - card) / 2);
-  const before = up, after = n - 1 - up, bit = Math.max(0, Math.min(step * 0.8, card * 0.4, (2 * end - wide - card) / Math.max(1, n - 2)));
-  // As near to its own place as leaves the others their strips; but always over what was seen of it, where the mouse is.
-  const wants = within(lies[up], before * bit + wide / 2 - end, end - wide / 2 - (after ? (after - 1) * bit + (after > 1 ? card : bit) : 0));
-  const least = lies[up] - card / 2 + (after ? Math.min(card, step * 1.1) : card) - wide / 2;
-  const middle = Math.max(Math.min(least, lies[up]), Math.min(lies[up] + over, wants)), left = middle - wide / 2, right = middle + wide / 2;
-  const at = lies.slice();
-  const one = Math.min(step, (left + end) / Math.max(1, before)), next = Math.min(step, (end - card - right) / Math.max(1, after - 1));
-  for (let k = 1; k <= before; k++) at[up - k] = Math.min(lies[up - k], left - k * one + card / 2);
-  for (let k = 1; k <= after; k++) at[up + k] = Math.max(lies[up + k], Math.min(right + (k - 1) * next, end - card) + card / 2);
+  const lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step), end = Math.max(box / 2, lies[n - 1] + card / 2), place = (i: number) => (i < n - 1 ? Math.min(step, card) : card);
+  const middle = within(lies[up] - card / 2 + place(up) / 2, wide / 2 - end, end - wide / 2), right = middle + wide / 2;
+  const at = lies.map((x, i) => (i > up && x - card / 2 + place(i) > right ? Math.max(x, Math.min(right, end - card) + card / 2) : x));
   return { at, middle };
 }
 
 /** The card that lies at `x` in a row at rest, where each lies over the one to its left: `lies` are the middles, all from the middle of the hand. */
 export const overRow = (lies: readonly number[], card: number, x: number): number => Math.max(0, lies.filter((middle) => middle - card / 2 <= x).length - 1);
-
-/**
- * The card whose own place in the row at rest the mouse has come to, while card `up` covers it: `lies` are the middles of the cards at
- * rest, `x` where the mouse is and `from` where it was as `up` came up, all from the middle of the hand. What is up is wider than its
- * place, so whoever went along the row had to go to its far edge first, 264 px for one card and 60 for the next (SCP, 2026-12-24).
- * One that was pointed at where it had made way does not lie at its place: only a mouse that goes on, half a card's step or more, means the next.
- */
-export function goesTo({ lies, card, up, x, from }: { lies: readonly number[]; card: number; up: number; x: number; from: number }): number {
-  const step = lies.length > 1 ? lies[1] - lies[0] : card, gone = x - from;
-  if (Math.abs(gone) < step / 2) return up;
-  const over = overRow(lies, card, x);
-  return gone < 0 ? Math.min(up, over) : Math.max(up, over);
-}
 
 /** Beside a thing on the table, wholly in `room`, never over the thing itself, and over as little else as may be. */
 export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box): Box & { side: Side } {
