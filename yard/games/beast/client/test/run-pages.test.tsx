@@ -522,7 +522,7 @@ describe("the run on the Site's plan", () => {
   });
 
   it("says what an Unknown room may hold, from the act's own Unknown rooms", () => {
-    expect(unknownSays()).toMatch(/^one hand to win something with, or a fight with (one|two|three)( or (two|three|four))? things? in it\. From the room before it you see which it is$/);
+    expect(unknownSays()).toMatch(/^one hand to win something with, or a fight with (one|two|three)( or (two|three|four))? things? in it, and from the room before it you see which it is$/);
   });
 });
 

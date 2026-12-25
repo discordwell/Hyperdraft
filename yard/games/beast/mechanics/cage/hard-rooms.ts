@@ -24,7 +24,7 @@ export function isHardRoom(game: Game, kind: string): boolean {
 }
 
 /** What the plan says of a room one hand long that he sees from the room before it (as asked, 2026-12-24): in the words its button has (words.ts `doorName`). */
-export const ASLEEP_SAYS = "everything outside your cage is asleep, and you get one hand. Walking on costs nothing";
+export const ASLEEP_SAYS = "you get one hand while everything outside your cage is asleep, and walking on costs nothing";
 
 /** Whether a stop of the plan is known to be a room one hand long. */
 export const isAsleepRoom = (game: Game, id: string | null | undefined): boolean => id != null && oneHandOf(game, id) !== null;
