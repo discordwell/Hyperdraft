@@ -33,11 +33,14 @@ export type WeighDraftNumbers = {
   readonly stays: number;
   /** The most fights for one question. */
   readonly most: number;
-  /** A coin is worth this part of a full health bar, spread over so many fights. */
+  /**
+   * A coin is worth this part of a full health bar, spread over so many fights. In Delve!'s second act a start card less was worth
+   * 0.022 of it a fight, for 75 coins; and at 1/400 twice as much gold lay unspent there as with `--draft trials` (2026-12-25).
+   */
   readonly coin: number;
   readonly spread: number;
 };
-export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, comes: 30, stays: 300, most: 48, coin: 1 / 400, spread: 6 };
+export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, comes: 30, stays: 300, most: 48, coin: 1 / 1000, spread: 6 };
 
 export type Asked = Rival & { readonly key: ActionKey };
 /** What a question came to, for a tool that wants to see it. */
@@ -103,7 +106,9 @@ export class WeighDraftBot implements Bot {
     });
     // The same done to another copy of a card is the same answer.
     const names = new Set<string>();
-    return out.sort((a, b) => Number(b.key === own) - Number(a.key === own) || b.guess - a.guess).filter((x) => !names.has(x.name) && names.add(x.name)).slice(0, this.n.many);
+    // To leave all as it is comes in with the player's own: a shop has more than so many answers, and without it one had to be bought.
+    const first = (x: Asked): number => Number(x.key === own || x.name === UNCHANGED), worth = (x: Asked): number => x.guess + x.pays;
+    return out.sort((a, b) => first(b) - first(a) || worth(b) - worth(a)).filter((x) => !names.has(x.name) && names.add(x.name)).slice(0, this.n.many);
   }
 
   private offered(offer: readonly { readonly card: Parameters<Faces["of"]>[0]["card"]; readonly tier: number }[]): void {
@@ -130,6 +135,7 @@ function changeOf(was: RunState, now: RunState): string {
   const cards = (of: RunState, but: RunState) => Object.values(of.deck).filter((c) => but.deck[c.uid]?.tier !== c.tier).map((c) => `${c.card}+${c.tier}`).sort().join(" ");
   return `${cards(was, now)} > ${cards(now, was)}`;
 }
+const UNCHANGED = " > ";
 
 /** Whether all that changed is that one card was made better. */
 function raisesOne(was: RunState, now: RunState | undefined): boolean {
