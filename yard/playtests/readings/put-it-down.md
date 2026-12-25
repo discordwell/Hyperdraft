@@ -1,4 +1,4 @@
-# Put It Down: Hard on 18d396549 (not live yet), read by 00:57 UTC on 25 December 2026
+# Put It Down: whole runs on Hard (live since 00:58, 18d396549), read by 00:58 UTC on 25 December 2026
 
 - **Hard is where it should be.** Our player that thinks this turn through and one more won 26 of 96, and the one that thinks no further than this turn 18. On the build before it was 28 and 17, on the same starts.
 - **What changed:** from the ninth floor on the one more who gets on after the first turn comes to the whole floors only. The two good players notice little of it.
