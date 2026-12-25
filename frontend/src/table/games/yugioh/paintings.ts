@@ -3,10 +3,9 @@ import { pic } from '../../kit/face';
 import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './grain.webp';
+import { artWidth } from './first';
 import type { DuelBoard } from './types';
 
-/** How wide a card's painting is asked for: in the hand and on the court the same file, so that it is there when it is put down. */
-export const artWidth = (phone: boolean) => (phone ? 110 : 186);
 const LARGE = 300; // held up to be read
 const WHOLE = 640; // all of the painting there is
 
@@ -36,6 +35,17 @@ export function layCourt() {
   void want(typeof innerWidth === 'number' && innerWidth < 700 ? low : noon);
   void want(grain);
   void document.fonts?.load?.('40px Nib', '0123456789').catch(() => {});
+}
+
+/** A picture, unpacked, to be drawn from: asked for once. */
+const whole = new Map<string, Promise<HTMLImageElement>>();
+export function unpacked(src: string): Promise<HTMLImageElement> {
+  const had = whole.get(src);
+  if (had) return had;
+  const img = new Image(), made = (img.src = src, img.decode().then(() => img));
+  whole.set(src, made);
+  made.catch(() => whole.delete(src));
+  return made;
 }
 
 const idle = (then: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(then, { timeout: 1500 }) : setTimeout(then, 200));

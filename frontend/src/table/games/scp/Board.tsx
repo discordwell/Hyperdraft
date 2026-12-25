@@ -15,6 +15,7 @@ import type { Glow } from './glow';
 import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
+import { offers } from './Offers';
 import { site, unit, type Site } from './plan';
 import { Peek } from './Peek';
 import { Rests, Wakes } from './Rests';
@@ -46,13 +47,11 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   return [own, s];
 }
 
-const stands = (board: Scp, id: string) => placesOf(board).some((c) => c.card === id || c.doors.includes(id)) || [board.you, board.foe].some((side) => side.hand.includes(id) || side.table.includes(id));
-
 /** What a card asks of you, when the cards to choose from are on the board: the card, and what it does in its signs. */
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
-    if (q.cards.length && !q.cards.some((id) => stands(board, id))) return null; // the panel holds them out, with the card itself: The Archive Sprint showed itself three times (2026-12-24)
+    if (offers(board)) return null; // the card stands by those it holds out: The Archive Sprint showed itself three times (2026-12-24)
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
       <div className="scp-asks t-stuff" data-look={q.card} data-small="">

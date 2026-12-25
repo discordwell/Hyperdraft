@@ -11,10 +11,10 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Here, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
+import { Here, LOSES, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
 import { overRow } from './kit/read';
-import { PRESS_MS, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
+import { OWN, PRESS_MS, meantOf, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -154,6 +154,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Asked | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null); // the move whose button has said that it loses the match
   const [promised, setPromised] = useState<Promised | null>(null); // what was in sight of the move that was let go
   const [put, setPut] = useState<{ hold: Hold; board: Board } | null>(null); // the board once what is held stands where it was put
   const [mount, setMount] = useState<HTMLElement | null>(null);
@@ -220,6 +221,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     askedAt.current = performance.now();
     clear();
+    setFatal(null);
   }, [n, board, clear]);
   useLayoutEffect(() => {
     if (!table.yours && !table.busy && !made) clear(); // what was made stays until the board that shows it
@@ -270,16 +272,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPromised(sight?.move === move ? { seen: sight, at: now.steps.length - 1 } : null);
     setWays(null);
     setLooking(null);
+    setFatal(null);
     const ids = whole(move);
     void (ids.length > 1 ? line(ids) : act(move)).then((why) => {
       underWay.current = null;
       if (why) {
-        note(why, at);
         clear();
         setPromised(null);
+        if (why === LOSES && el(`move:${move.id}`)?.isConnected) { // the button says it, and what it does stays in sight
+          setFatal(move.id);
+          rest(move);
+        } else note(why, at);
       } else setTimeout(() => setMade((now) => (now === move ? null : now)), 0);
     });
-  }, [act, line, whole, note, clear, keep]);
+  }, [act, line, whole, note, clear, keep, el, rest]);
 
   const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && can(m), [game]);
   /** Marks a card for the move that takes one of several, or takes the mark off; false if it has none. */
@@ -336,7 +342,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     void line(ids).then((why) => {
       if (why) {
         note(why);
-        setPlan(NO_PLAN);
+        setPlan(why === LOSES ? { on: s.left, made: null } : NO_PLAN);
       }
     });
   }, [line, note, laysOn]);
@@ -905,13 +911,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
       }
-      const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
+      const touch = e.pointerType !== 'mouse', beside = besideRead(e), hit = beside ?? (e.target as Element), inHand = touch || s.hold ? null : hit.closest<HTMLElement>('.t-hand-card');
+      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : hit;
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;
       const read = s.looking;
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
-      if (target.closest('button, a, input, select, [data-own-touch]')) return;
+      if (target.closest(OWN)) return;
       acting.current = e.pointerId;
       opened = null;
       const id = dataset(target, 'thing');
@@ -1050,6 +1057,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && (s.asked.spots.has(thing(was.id)) || laysOn(was.id)) ? el(thing(was.id)) : null;
       if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
+      // Nor is a sweep across the open board an answer, whatever it ends on.
+      if (was.pulled && was.id === null && !was.onward && !s.hold && s.table.yours && Math.hypot(e.clientX - was.x, e.clientY - was.y) > NEAR[was.touch ? 'finger' : 'mouse']) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);
     };
 
@@ -1168,13 +1177,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, fatal, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

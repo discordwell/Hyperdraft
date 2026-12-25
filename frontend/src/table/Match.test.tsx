@@ -4,6 +4,7 @@ import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
+import * as audio from './audio';
 import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
@@ -134,6 +135,69 @@ describe('a match in the page', () => {
     point('pointerup', window, 50, 20);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
+  });
+
+  // A finger that pulled their creature had answered "Let it happen": the pass was told with the creature it was about (the critic, Magic, 2026-12-24).
+  it.each(['mouse', 'touch'])('what cannot be pulled answers nothing when it is pulled, nor does a sweep over the open board (%s)', async (by) => {
+    first = page([step(0, board())], { ask: 'respond', moves: [...MOVES.slice(0, 2), move('pass', { kind: 'pass', source: 'imp' })] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, atOnce: () => true });
+    await sit();
+    const imp = screen.getByLabelText('Imp'), field = screen.getByLabelText('Your field');
+    expect(imp.dataset.can).toBeUndefined();
+    const pull = (from: Element, to: Element) => {
+      under(to);
+      point('pointerdown', from, 100, 100, by);
+      point('pointermove', window, 130, 200, by);
+      point('pointermove', window, 140, 300, by);
+      point('pointerup', window, 140, 300, by);
+    };
+    pull(imp, field);
+    pull(field.parentElement!, imp);
+    await act(async () => { await new Promise((done) => { setTimeout(done, 50); }); });
+    expect(moves()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'pass' }));
+    await waitFor(() => expect(moves()).toEqual(['pass']));
+  });
+
+  // One press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back (the critic, Magic, 2026-12-24).
+  describe('a move that loses the match for whoever makes it takes a second press', () => {
+    const lethal = move('lethal', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] });
+    beforeEach(() => {
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (!url.endsWith('/move') || JSON.parse(init!.body as string).line === undefined) return answer(url, init);
+        return new Response(JSON.stringify({ ...(first as Page), steps: [], loses: true }));
+      });
+    });
+
+    it('a button', async () => {
+      first = page([step(0, board())], { ask: 'choice', moves: [lethal, move('no', { kind: 'pick', label: 'Discard a card' })] });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      const pay = await screen.findByRole('button', { name: 'Pay 3 life' });
+      pushButton(pay);
+      await screen.findByText('Once more');
+      expect(moves()).toEqual([]);
+      await act(async () => { await new Promise((done) => { setTimeout(done, 320); }); }); // the second half of a double click is no second press
+      pushButton(screen.getByRole('button', { name: /^Pay 3 life/ }));
+      await waitFor(() => expect(moves()).toEqual(['lethal']));
+    });
+
+    it('a card let go on a target', async () => {
+      await sit();
+      const drag = () => {
+        under(screen.getByLabelText('Imp'));
+        point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+        point('pointermove', window, 40, 100);
+        point('pointermove', window, 50, 20);
+        point('pointerup', window, 50, 20);
+      };
+      drag();
+      await screen.findByText('Once more');
+      expect(moves()).toEqual([]);
+      await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+      drag();
+      await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    });
   });
 
   // A creature held over the draft's table emptied the page: its strength hung on hidden cards, and the drawing did not know that (the critic, 2026-12-24).
@@ -2550,6 +2614,17 @@ describe('a match in the page', () => {
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
     seen.disconnect();
     expect(calls).toEqual(['Now you']);
+  });
+
+  // Clankers' sign, dial and light say whose turn it is, and the words lay over the prices in the yard (critic-14j, 2026-12-25).
+  it('lets your turn be heard alone where the table says it itself', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: () => '' });
+    const said = vi.spyOn(audio, 'say');
+    first = page([step(0, { ...board(), turn: 1 }), step(1, { ...board(), turn: 2 })]);
+    await sit();
+    await waitFor(() => expect(said.mock.calls.map(([voice]) => voice)).toContain('turn'), { timeout: 4000 });
+    expect(document.querySelector('.t-banner')).toBeNull();
+    said.mockRestore();
   });
 
   // "Your turn" stood a whole second over the middle of the table in every turn of a match (critic-14, 2026-12-24); and where nothing moved any more

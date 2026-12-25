@@ -84,7 +84,7 @@ export default defineGame<Clankers>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
   drifts: 'swings', // on its chain
-  opening: 1, // what comes down first says itself how long (`data-arriving`, Begin.tsx)
+  opening: 1, // what comes down first says itself how long (`data-begins`, Begin.tsx)
   Board,
   Face,
   Picture: DoorHall,
@@ -114,7 +114,7 @@ export default defineGame<Clankers>({
   tell,
   beat,
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
-  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
+  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : ''), // the crane's sign, the dial and the light say it; the words lay over the yard's prices (critic-14j, 2026-12-25)
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),

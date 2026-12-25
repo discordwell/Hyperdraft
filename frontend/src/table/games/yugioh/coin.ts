@@ -49,7 +49,7 @@ export function toss(court: Court, who: Side): void {
     PRESSES.forEach((press) => document.removeEventListener(press, skip));
     say('coinlands');
     const foot = { x, y, w: w * 1.05, h: w * 0.7 };
-    dust(foot, 0.6);
+    dust(foot, 0.6, 0, true);
     chips(x, y, [0, who === 'you' ? 1 : -1], 0.2, STONE[who]);
     jolt([0, 1], 5);
     holder.animate([{ translate: '0 0' }, { translate: '0 -9%', offset: 0.35 }, { translate: '0 0' }], { duration: 170, easing: 'ease-in-out' });

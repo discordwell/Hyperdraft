@@ -3,6 +3,9 @@ import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string; readdirSync(path: string, how: { recursive: true; encoding: 'utf8' }): string[] } };
+const fs = process.getBuiltinModule('fs');
+
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
 let bring: () => void;
@@ -80,6 +83,26 @@ describe('from page to page', () => {
     expect(screen.getByText('match: seen')).toBeInTheDocument();
   });
 
+  // Nine Fires' door opened as a dark wall with three buttons, and its windows came up to a second later (2026-12-24).
+  it('does not open onto what a worker still paints for it, and leaves the pressed box marked until then', async () => {
+    let ready: Promise<void> | null = null, opened = false;
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      expect(box).toHaveAttribute('data-going'); // so it is in the picture of the old page
+      ready = update().then(() => { opened = true; });
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const box = document.createElement('a'), door = document.createElement('div');
+    door.setAttribute('data-arriving', 'unseen');
+    void turnTo('/quick', () => document.body.append(door), box);
+    await later(300);
+    expect([door.isConnected, opened]).toEqual([true, false]);
+    door.removeAttribute('data-arriving');
+    await later(100);
+    expect(opened).toBe(true);
+    expect(box).not.toHaveAttribute('data-going');
+  });
+
   // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
   it('fetches the pictures in sight at once, also those that would wait to be drawn', async () => {
     const how: string[] = [];
@@ -114,6 +137,17 @@ describe('from page to page', () => {
     await later(20);
     expect(skip).toHaveBeenCalledTimes(1);
     document.getAnimations = had;
+  });
+
+  // Clankers' crane said that it was arriving until its robots were gone, and began only when it could be seen: the door stood frozen for 1.5 s at every match (2026-12-25).
+  it('waits for nobody who waits for it: who begins when he can be seen says `data-begins`, and not that he is arriving', () => {
+    const all = 'src/table/games', both = fs.readdirSync(all, { recursive: true, encoding: 'utf8' }).filter((path) => {
+      if (!/\.tsx?$/.test(path) || /\.test\./.test(path)) return false;
+      const text = fs.readFileSync(`${all}/${path}`, 'utf8');
+      return /data-arriving|dataset\.arriving/.test(text) && /useCovered\(|t-covered/.test(text);
+    });
+    // These paint, seen or not, and take it away as soon as they stand; only what they begin with waits for the page.
+    expect(both.sort()).toEqual(['depths/Board.tsx', 'depths/scene/stage.ts', 'minecraft/World.tsx']);
   });
 
   it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
