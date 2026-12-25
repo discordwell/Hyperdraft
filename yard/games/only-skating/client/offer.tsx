@@ -478,7 +478,7 @@ export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true; re
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk">
       {props.strip === true ? (
-        <OnPaper>{does}</OnPaper>
+        <OnPaper><span style={{ fontSize: "0.8em" }}>{does}</span></OnPaper>
       ) : (
         <OnTail word={stays ? does : "Walk on"} under={stays ? undefined : <span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
       )}
