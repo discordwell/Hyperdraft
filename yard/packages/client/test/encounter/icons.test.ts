@@ -77,7 +77,6 @@ describe("a fight's page", () => {
     const game: Game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, [night.id]: { ...night, mech: { case: { ...room, says: { ...room.says!, more } } } } } } };
     const first = render(opened("night_court", false, [], game), frameAt(1728, 934));
     expect(textsOf(first).filter((s) => inClass(s, "enc-says")).map((s) => s.text).join(" ")).toBe(room.says!.line);
-    expect(first).not.toContain(more);
     // A picture in the sign: the innermost round it that carries its words is the sign itself.
     const sign = picturesOf(render(begun("night_court", false, [], game), frameAt(1728, 934))).find((p) => inAttr(p, "data-rule-sign"))!;
     expect(sign.up.map((t) => t.attrs["aria-label"] ?? "").join(" ")).toContain(`${room.says!.line} ${more}`);

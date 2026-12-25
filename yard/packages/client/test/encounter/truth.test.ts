@@ -124,10 +124,10 @@ function innerOf(markup: string, attr: string): string | null {
 const ORDER = ["boot", "lens", "lips", "key", "book", "wild"];
 const inOrder = (syms: readonly string[]): readonly string[] => [...syms].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 
-/** The symbols the clip draws as held for a later beat, and those it strikes, on the cards that show them and beside them ("wild" for a wild). */
+/** The symbols the clip draws as held for a later beat, and those that go on no step, on the cards that show them and beside them ("wild" for a wild): struck, or on the yellow of the wild they earn (waste.ts `earnsOn`). */
 function drawnPools(markup: string): { readonly held: readonly string[]; readonly lost: readonly string[] } {
   const syms = (inner: string | null, mark: string): string[] => (inner === null ? [] : [...inner.matchAll(new RegExp(`${mark}="([a-z]+)"`, "g"))].map((m) => m[1]!));
-  return { held: syms(innerOf(markup, "data-held="), "data-pool-symbol"), lost: inOrder(syms(markup, "data-struck-symbol")) };
+  return { held: syms(innerOf(markup, "data-held="), "data-pool-symbol"), lost: inOrder([...syms(markup, "data-struck-symbol"), ...syms(markup, "data-earns-symbol")]) };
 }
 
 /** What the end of turn held for a later beat and lost (rule 28), as the events of the player's end of turn say. */
