@@ -22,7 +22,7 @@ const all: readonly Potion[] = [
   jar("slime", "Snail Slime", "common", [does("slip", 2)], "The next two hits on you miss."),
   jar("chalk", "Wet Plaster", "common", [thingDoes("chalk", 20)], "Gain 20 Shell, even past what your shell holds. It has to dry: no moult this turn."),
   jar("vinegar", "Pickling Vinegar", "common", [thingDoes("bare", 1, true), cracked(3)], "Take all the Shell off a foe. It is Cracked 3."),
-  jar("ammonia", "Ammonia Rag", "common", [{ op: "draw", n: 2, free: true }], "Draw 2 cards that cost nothing."),
+  jar("ammonia", "Ammonia Rag", "common", [{ op: "draw", n: 2, free: true }], "Draw 2 cards. They cost nothing."),
   jar("broth", "Oyster Broth", "common", [either(isSoft, [heal(20)], [heal(8)])], "Heal 8, or 20 if you are Soft."),
   jar("guts", "Squid Ink", "uncommon", [thingDoes("hush"), shell(10)], "Moult, then gain 10 Shell. Nobody smells it.", { moults: true }),
   jar("glue", "Mussel Glue", "uncommon", [thingDoes("glue", 12)], "Your old shell stands in front of you, with 12 more Shell in it."),
