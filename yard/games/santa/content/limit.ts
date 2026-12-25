@@ -26,7 +26,7 @@ export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, 
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt. */
 function whole(es: EncSim, by: "clock" | "present"): void {
-  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : LIMIT), saved = things.savedFrom(es, by);
+  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : things.fullOf(es.run)), saved = things.savedFrom(es, by);
   set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The limit resets." : "A reset is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
@@ -39,7 +39,7 @@ function whole(es: EncSim, by: "clock" | "present"): void {
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, holds: null, fresh, left: fresh ? WINDOW : left - 1 });
+  set(es, { kept: {}, holds: null, fresh, left: fresh ? things.windowOf(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) things.opens(es);
   if (fresh) whole(es, "clock");
@@ -100,6 +100,8 @@ export const own: Mechanic<Fight, Night> = {
   costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, face, deeds.costs(es, card, face))),
   playing: (es, _, card, cost, effect) => { const free = deeds.paidFor(es, card); krampus.paid(es, card); return things.plays(es, card, cost, effect, free); },
   hitBonus: (es, _, __, by) => things.harder(es, by),
+  beforeBlock: (es, _, hit) => things.softer(es, hit),
+  foeDeals: (es, _, __, amount) => things.louder(es, amount),
   afterHit: (es, _, hit) => things.hurt(es, hit.lost ?? 0),
   keepsUp: things.keepsUp,
   economy: things.economy,
@@ -112,7 +114,8 @@ export const own: Mechanic<Fight, Night> = {
     apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); deeds.does(es, ev, n, at); },
     text: (ev, n) => (ev === "later" ? "Next turn one of them does this turn's move as well" : deeds.saysOf(ev, n)),
   },
-  enemyOp: words, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
+  // A word with nobody behind it is an artifact's: the cards' own.
+  enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
   afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit.foe, hit.source); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
   acts: {
     menu: things.hold.menu,

@@ -5,6 +5,7 @@ import type { CardDef, CardUid, Game, HubOffer, RewardRoll, RunState, Sim } from
 import { gainGold, give, giftWorth, kindSaid, openGifts, rngKeys, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { isForNow } from "./given.ts";
+import { has } from "./things.ts";
 import type { Night } from "./night.ts";
 
 const at = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.desk);
@@ -34,6 +35,7 @@ export function deskApply(sim: Sim, r: Night, payload: string): Night {
   if (d === undefined || payload === "desk:keep") return gone;
   const run = sim.state.run;
   if (d.also === "cookies" && run.gold > 0) gainGold(sim, -run.gold);
+  if (has(run, "blanket")) give(sim, "blanket", { heal: 8 });
   // Each gift by a key of its own: two of a kind are two rolls.
   const later: RewardRoll[] = [...d.gives.flatMap((g, i) => give(sim, `${d.id}${i}`, g)), ...(d.also === "forNow" ? twoForNow(sim) : [])];
   if (later.length > 0) openGifts(sim, later);
