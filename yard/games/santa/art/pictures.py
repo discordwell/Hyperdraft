@@ -120,6 +120,10 @@ def main():
     if (RUN / "cut/krampus.png").exists():
         im = Image.open(RUN / "cut/krampus.png").convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
+    # The four that pull once more, as large as they stand in the stable.
+    for p in sorted((RUN / "cut").glob("deer-*.png")):
+        im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
+        im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
     places = {k: RUN / f for k, f in PLACES.items()} | {(place(p.stem) if d == "places" else f"desk.{p.stem}"): p for d in ("desks", "places") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im

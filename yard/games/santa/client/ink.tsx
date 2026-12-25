@@ -3,7 +3,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { inksOf } from "./night.ts";
-import { painted } from "./painted.ts";
+import { PICTURES, painted } from "./painted.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 /** The rows of houses: 0 at the back, 2 before us. */
@@ -281,12 +281,14 @@ const ANTLERS: Readonly<Record<Puller, string>> = {
   opus: "M0 0C-16 -8 -28 -20 -26 -38M-22 -20L-38 -24M-26 -30L-40 -38M-26 -36L-22 -52M-14 -11L-18 -28M8 0C18 -10 30 -20 28 -40M22 -16L38 -20M28 -28L42 -34M28 -38L24 -54",
   fable: "M0 0C-14 -14 -20 -34 -8 -56M-11 -18L-26 -22M-15 -30L-32 -38M-23 -33L-28 -48M-14 -42L-24 -58M-10 -52L-2 -68M7 0C4 -18 12 -36 28 -50M8 -16L24 -18M12 -28L30 -30M22 -29L36 -40M20 -42L22 -60M27 -49L40 -56",
 };
+/** How wide each is where it is painted, in the drawn ones' measure: the picture's own reins and antlers are in it. */
+const PAINTED: Readonly<Record<Puller, number>> = { haiku: 108, sonnet: 146, opus: 200, fable: 172 };
 /** How large one of the four is beside the others. */
 export const pullerSize = (who: Puller): number => PULLS[who].s;
 /** One of the four that pull, its nose to the right. */
 export function Reindeer(props: { readonly who: Puller; readonly walks?: boolean }) {
-  const p = PULLS[props.who], url = painted(`reindeer.${props.who}`);
-  if (url !== null) return <image href={url} x={n1(-60 * p.s)} y={n1(-160 * p.s)} width={n1(150 * p.s)} height={n1(161 * p.s)} preserveAspectRatio="xMidYMax meet" />;
+  const p = PULLS[props.who], pic = PICTURES[`reindeer.${props.who}`];
+  if (pic !== undefined) { const w = PAINTED[props.who], h = (w * pic.h) / pic.w; return <image href={pic.url} x={n1(-0.46 * w)} y={n1(2 - h)} width={w} height={n1(h)} />; }
   const t = p.thick, line = props.who === "opus" ? 6 : props.who === "haiku" ? 3.4 : 4, go = props.walks === true ? 1 : 0, w = 2.6 / p.s;
   const leg = (x: number, bend: number, fill: string): ReactNode => <Ink d={`M${n1(x - 6 * t)} -36L${n1(x + 6 * t)} -36L${n1(x + 3 * t + bend)} -16L${n1(x + 4 * t + bend * 0.5)} 0H${n1(x - 3 * t + bend * 0.5)}L${n1(x - 2 * t + bend)} -16Z`} fill={fill} w={w} off={0.6} />;
   return (

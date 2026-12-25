@@ -23,13 +23,14 @@ const CSS = `
 
 /** One stall, 320 by 430: dark behind, straw on the floor, and the half door before the legs. */
 function Stall(props: { readonly who: Puller; readonly moves: boolean; readonly i: number }) {
-  const { who, i } = props, big = { haiku: 2.5, sonnet: 2.45, opus: 2.05, fable: 2.2 }[who], x = 160 - 16 * big * pullerSize(who);
+  const { who, i } = props, whole = painted(`reindeer.${who}`) !== null, big = (whole ? { haiku: 1.75, sonnet: 1.85, opus: 1.62, fable: 1.78 } : { haiku: 2.5, sonnet: 2.45, opus: 2.05, fable: 2.2 })[who], x = whole ? 156 : 160 - 16 * big * pullerSize(who);
   return (
     <>
       <path d="M6 36Q160 -26 314 36V430H6Z" fill="var(--k)" /><path d="M24 48Q160 -4 296 48V430H24Z" fill="var(--spent)" /><path d="M24 336H296V430H24Z" fill="var(--board-2)" />{Array.from({ length: 16 }, (_, k) => <path key={k} d={`M${34 + rnd(who, k) * 240} ${344 + rnd(who, k + 20) * 40}l${8 + rnd(who, k + 40) * 16} ${-7 + rnd(who, k + 60) * 10}`} stroke="var(--wicker)" strokeWidth="4" strokeLinecap="round" />)}
-      <g transform={`translate(${x} 392) scale(${big})`}><g className="s-beast"><Reindeer who={who} /></g></g>
-      {props.moves && <path d="M262 176c14 -8 24 -2 26 8c12 2 10 16 -2 16h-22c-12 -2 -14 -18 -2 -24Z" fill="var(--sheet)" opacity="0" style={{ animation: `s-breath 4.2s ${i * 1.05}s linear infinite`, transformBox: "fill-box" }} />}
-      <path d="M10 326H310V430H10Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M226 329H307V427H226Z" fill="var(--fir-2)" /><path d="M10 350H310M10 404H310M24 404L292 350" stroke="var(--k)" strokeWidth="5" /><path d="M292 372h22v14h-22Z" fill="var(--sack)" stroke="var(--k)" strokeWidth="4" />
+      <g transform={`translate(${x} ${whole ? 412 : 392}) scale(${big})`}><g className="s-beast"><Reindeer who={who} /></g></g>
+      {props.moves && !whole && <path d="M262 176c14 -8 24 -2 26 8c12 2 10 16 -2 16h-22c-12 -2 -14 -18 -2 -24Z" fill="var(--sheet)" opacity="0" style={{ animation: `s-breath 4.2s ${i * 1.05}s linear infinite`, transformBox: "fill-box" }} />}
+      {/* Painted it is seen whole, and the half door stands open. */}
+      {whole ? <path d="M6 326L-10 338V446L6 430Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /> : <><path d="M10 326H310V430H10Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M226 329H307V427H226Z" fill="var(--fir-2)" /><path d="M10 350H310M10 404H310M24 404L292 350" stroke="var(--k)" strokeWidth="5" /><path d="M292 372h22v14h-22Z" fill="var(--sack)" stroke="var(--k)" strokeWidth="4" /></>}
     </>
   );
 }
