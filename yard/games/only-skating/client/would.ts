@@ -608,16 +608,16 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-/**
- * The tricks of the line, by uid, that her landing does something with of itself: those it puts back on her draw pile (From
- * the Top), which a card she looks at would have it put there, else those of the end she points at; and those it makes
- * better for good (High Five), whichever end she points at.
- */
+/** The tricks of her line, and the card she looks at, that go back on top of her draw pile (From the Top), by uid: those that card would have put there, else those of the end she points at. */
+export function goesBack(o: SkateObs, w: Would | null, asked: string | null): ReadonlySet<number> {
+  if (w === null) return new Set((o.turn?.ends ?? []).flatMap((e) => (e.key === asked ? (e.back ?? []) : [])));
+  const of = (n: Numbers): string[] => Object.values(n.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e.back))), now = new Set(of(w.now));
+  return new Set(of(w.then).filter((uid) => !now.has(uid)).map(Number));
+}
+/** Those, and the tricks a landing makes better for good (High Five), whichever end she points at. */
 export function litTricks(o: SkateObs, w: Would | null, asked: string | null): ReadonlySet<number> {
-  const of = (n: Numbers, what: "back" | "fixes"): string[] => Object.values(n.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e[what])));
-  if (w === null) return new Set((o.turn?.ends ?? []).flatMap((e) => [...(e.key === asked ? (e.back ?? []) : []), ...(e.fixes?.of ?? [])]));
-  const now = new Set(of(w.now, "back"));
-  return new Set([...of(w.then, "back").filter((uid) => !now.has(uid)), ...of(w.then, "fixes")].map(Number));
+  const fixed = w === null ? (o.turn?.ends ?? []).flatMap((e) => e.fixes?.of ?? []) : Object.values(w.then.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e.fixes).map(Number)));
+  return new Set([...goesBack(o, w, asked), ...fixed]);
 }
 /** How many of the lots still to come stay out, as far as she can tell now (On the Nose): by the landing she points at, else by the one that keeps out the most; with the card she looks at played. */
 export function staysOut(o: SkateObs, w: Would | null, asked: string | null): number {

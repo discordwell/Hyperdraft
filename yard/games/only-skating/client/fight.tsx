@@ -108,7 +108,7 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { litTricks, coinOf, doesNothing, endThen, landsWith, ridden, standsWith, sureParts, turnsTo, staysOut, useBrings, useOnEach, useOnHer, useWould } from "./would.ts";
+import { goesBack, litTricks, coinOf, doesNothing, endThen, landsWith, ridden, standsWith, sureParts, turnsTo, staysOut, useBrings, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, FightPlace, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { BLOW_H, CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
@@ -1143,7 +1143,7 @@ export function Fight(props: Props) {
       <Wheel form="desk" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn + (mech?.line.energyOver ?? 0)} then={would?.then.energy}>
         {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", top: `calc(100% + ${u(5)})`, transform: "translateX(-50%)" }}><OnceOff line={mech.line} /></span>}
       </Wheel>
-      <Pile form="desk" x={piles.draw} of="draw" n={held.draw} then={would?.then.draw} lit={back.size > 0} shuts={pileShuts(shut, "draw")} onOpen={openPile} />
+      <Pile form="desk" x={piles.draw} of="draw" n={held.draw} then={would?.then.draw} lit={goesBack(o, would, asked).size > 0} shuts={pileShuts(shut, "draw")} onOpen={openPile} />
       <Pile form="desk" x={piles.played} of="discard" top={held.last} n={held.discard} shuts={pileShuts(shut, "discard")} onOpen={openPile} />
       <Undo form="desk" right={piles.draw + UNDO_REACH} />
       <div data-goes="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>

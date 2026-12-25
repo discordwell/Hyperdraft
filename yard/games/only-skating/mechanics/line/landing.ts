@@ -170,7 +170,7 @@ function doorOf(es: EncSim, s: LineState, clears: (line: LineState) => boolean):
     return rest;
   };
   const shuts = Math.min(toCome, ask.filter((c) => !clears(without(c))).length);
-  return { shuts, says: shuts === 0 ? "The room would clear anyway, and whoever is next comes in." : shuts === 1 ? "Whoever is next stays out." : `The next ${numberWord(shuts)} lots stay out.` };
+  return { shuts, says: shuts === 0 ? "Whoever is next comes in, for the room would clear anyway." : shuts === 1 ? "Whoever is next stays out." : `The next ${numberWord(shuts)} lots stay out.` };
 }
 
 /** What the line comes to, item by item, and what that does to them. */
