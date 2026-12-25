@@ -17,10 +17,10 @@ const grit = (sel: string) => ({ op: "applyStatus", status: "grit", stacks: 3, t
 /** Alone it does nothing: every blow after it is harder. */
 const DRUM = card("drum", 0, grit("player"));
 /** It speaks of the same and is a rarer card, and it is the foes whose blows are harder. */
-const HORN = { ...card("horn", 0, grit("allEnemies")), rarity: "rare" } as CardDef;
+const HORN = { ...card("horn", 0, grit("allEnemies")), rarity: "rare" } as CardDef, BUGLE = card("bugle", 0, grit("allEnemies"));
 /** Two that read alike and cost alike, and one of them is worth making better. */
 const BLADE = card("blade", 1, hit(5), hit(30)), SPOON = card("spoon", 1, hit(5), hit(6));
-const game = { ...scaffold, content: { ...scaffold.content, cards: { ...scaffold.content.cards, ...Object.fromEntries([DRUM, HORN, BLADE, SPOON].map((c) => [c.id, c])) } } } as Game;
+const game = { ...scaffold, content: { ...scaffold.content, cards: { ...scaffold.content.cards, ...Object.fromEntries([DRUM, HORN, BUGLE, BLADE, SPOON].map((c) => [c.id, c])) } } } as Game;
 
 const begun = newRun(game, { seed: seed(1), difficulty: "regular" });
 /** Takes the first thing it is offered. */
@@ -36,7 +36,7 @@ const answers = (s: GameState): string => {
 it("takes a card for what it does through the others, and leaves one that does harm", () => {
   const offered = (...options: CardDef[]): GameState => ({ ...begun, screen: { screen: "reward", queue: [{ choice: "card", options: options.map((c) => ({ card: c.id, tier: 0 })) }], later: [], followUps: [], bossClosed: false } }) as unknown as GameState;
   expect(answers(offered(HORN, DRUM))).toBe(`takeCard:${DRUM.id}`);
-  expect(answers(offered(HORN))).toBe("skipCard");
+  expect(answers(offered(BUGLE))).toBe("skipCard");
 });
 
 it("makes better the card that gains most by it, wherever it lies in the deck", () => {

@@ -13,7 +13,7 @@
 // A kit file (kit.ts).
 
 import type { Action, ActNo, CardId, CardInstance, Game, GameState, RunState } from "@yard/core";
-import { createCard, legalActions, step } from "@yard/core";
+import { legalActions, step } from "@yard/core";
 import type { BotOptions } from "../src/bots.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
 import type { Bigger, Pilot, Trial, TrialResult } from "../src/trials.ts";
@@ -65,23 +65,6 @@ export function answersOn(game: Game, state: GameState): Leaves[] {
 export function between(game: Game, after: GameState, state: GameState): GameState {
   const deck = Object.fromEntries(kept(after.run).map((c) => [c.uid, c]));
   return dealtAs(game, { ...after, screen: state.screen, run: { ...after.run, deck } }, state);
-}
-
-/** `after` with what it changed of `was` done so many times over, or as often as the deck has such cards to make better or put out. */
-export function again(after: GameState, was: RunState, times: number): { readonly state: GameState; readonly times: number } {
-  const run: RunState = structuredClone(after.run), like = (c: CardInstance) => Object.values(run.deck).filter((x) => x.card === c.card && x.tier === c.tier);
-  const came = Object.values(run.deck).filter((c) => was.deck[c.uid] === undefined), gone = Object.values(was.deck).filter((c) => run.deck[c.uid] === undefined);
-  const raised = Object.values(run.deck).flatMap((c) => { const old = was.deck[c.uid]; return old !== undefined && old.tier < c.tier ? [{ old, by: c.tier - old.tier }] : []; });
-  let n = 1;
-  for (; n < times && came.length + gone.length + raised.length > 0 && [...gone, ...raised.map((r) => r.old)].every((c) => like(c).length > 0); n++) {
-    for (const c of gone) delete run.deck[like(c)[0]!.uid];
-    for (const { old, by } of raised) { const c = like(old)[0]!; run.deck[c.uid] = { ...c, tier: c.tier + by }; }
-    for (const [i, c] of came.entries()) {
-      const uid = createCard(run, c.card, c.tier, c.lifetime, "sim/again" as Parameters<typeof createCard>[4]);
-      run.deck[uid] = { ...run.deck[uid]!, origin: `trial/again/${n}/${i}` as CardInstance["origin"] };
-    }
-  }
-  return { state: { ...after, run }, times: n };
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +151,6 @@ export type WorthNumbers = {
   readonly least: number;
   /** An answer this many standard errors behind the best one fights no more. */
   readonly behind: number;
-  /** How many bouts what was guessed of an answer beforehand counts for. At ten rewards of Delve! four tenths of what 24 bouts said was true, which makes it 30. */
-  readonly guess: number;
   /** So much of what an earlier question said of the same change still holds at the next one, for the deck is another by then. */
   readonly holds: number;
   /** How much a fight is wanted, by the foe's rank and by the acts he is ahead; the last number holds for all after it. */
@@ -181,7 +162,6 @@ export const WORTH: WorthNumbers = {
   pilot: { beam: 4, maxNodes: 40, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 2000 },
   least: 3,
   behind: 1.5,
-  guess: 30,
   holds: 0.7,
   tiers: { normal: 0, elite: 1, boss: 2 },
   acts: [1, 1, 0.7],
@@ -189,10 +169,10 @@ export const WORTH: WorthNumbers = {
 
 /**
  * An answer in the contest: what it changes, by a name that is the same at every question; the run after it; what it is
- * guessed to be worth, and what it pays beside its fights, both as a share of full health a fight.
+ * guessed to be worth and for how many bouts that guess counts; and what it pays beside its fights, a share of full health
+ * a fight as the guess is.
  */
-export type Rival = { readonly name: string; readonly after: GameState; readonly guess: number; readonly pays: number };
-export type Question = { readonly most: number; readonly times: number };
+export type Rival = { readonly name: string; readonly after: GameState; readonly guess: number; readonly counts: number; readonly pays: number };
 /**
  * What the contest says of it: its worth, a share of full health a fight over the deck as it stands, and its bouts, each against that deck.
  * `played`: how often a fight the card it brings was played, null where it brings none new to the deck or the game's cards are not played one by one.
@@ -201,9 +181,9 @@ export type Said<R extends Rival> = { readonly rival: R; readonly worth: number;
 
 /** The variance of the difference between two decks in one bout: at a reward they lay 0.6 of full health apart from bout to bout. */
 const LUCK = 0.36;
-/** Bouts against the deck as it stands: the sum of what they said of a change, and how many bouts of the change made once they are worth. */
+/** Bouts against the deck as it stands: the sum of what they said of a change, and how many there were. */
 type Known = { readonly sum: number; readonly n: number };
-type Entry<R> = { readonly rival: R; readonly state: GameState; readonly times: number; readonly was: Known; sum: number; n: number; readonly bouts: number[]; readonly brings: CardId | null; plays: number | null };
+type Entry<R> = { readonly rival: R; readonly state: GameState; readonly was: Known; sum: number; n: number; readonly bouts: number[]; readonly brings: CardId | null; plays: number | null };
 
 export class Contest {
   private readonly game: Game;
@@ -232,17 +212,17 @@ export class Contest {
 
   /**
    * What the answers on `state` are worth, the best first. Each fights beside the deck as it stands until it is plainly
-   * behind; all of it ends when one answer is left, or after `most` fights. `times`: a change is made so often over, where the deck lets it.
+   * behind; all of it ends when one answer is left, or after `most` fights.
    */
-  fight<R extends Rival>(state: GameState, rivals: readonly R[], key: number, { most, times }: Question): readonly Said<R>[] {
+  fight<R extends Rival>(state: GameState, rivals: readonly R[], key: number, most: number): readonly Said<R>[] {
     const { n } = this, { run } = state, now = run.act, over = actIsOver(this.game, run), stays = between(this.game, state, state);
     const foes = foesAhead(this.game, run).filter((f) => this.wanted(f, now) > 0 && !(over && f.act === now));
     const had = new Set(kept(run).map((c) => c.card));
-    const its = rivals.map((rival): Entry<R> => ({ rival, ...again(between(this.game, rival.after, state), run, times), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [], brings: kept(rival.after.run).find((c) => !had.has(c.card))?.card ?? null, plays: null }));
+    const its = rivals.map((rival): Entry<R> => ({ rival, state: between(this.game, rival.after, state), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [], brings: kept(rival.after.run).find((c) => !had.has(c.card))?.card ?? null, plays: null }));
     // An answer that leaves the deck as it is needs no fight: it is worth what it pays.
     const same = new Set(its.filter((e) => standOf(e.state) === standOf(stays)));
-    const count = (e: Entry<R>): number => e.n + e.was.n + n.guess;
-    const worth = (e: Entry<R>): number => e.rival.pays + (same.has(e) ? 0 : (e.sum + e.was.sum + n.guess * e.rival.guess) / count(e));
+    const count = (e: Entry<R>): number => e.n + e.was.n + e.rival.counts;
+    const worth = (e: Entry<R>): number => e.rival.pays + (same.has(e) ? 0 : (e.sum + e.was.sum + e.rival.counts * e.rival.guess) / count(e));
     const unsure = (e: Entry<R>): number => (same.has(e) ? 0 : LUCK / count(e));
     const best = (of: readonly Entry<R>[]): Entry<R>[] => [...of].sort((a, b) => worth(b) - worth(a));
     const used = new Map<string, number>();
@@ -258,8 +238,8 @@ export class Contest {
         const bout = scoreOf(got[i + 1]!) - scoreOf(got[0]!), { plays } = got[i + 1]!;
         if (e.brings !== null && Object.keys(plays).length > 0) e.plays = (e.plays ?? 0) + (plays[e.brings] ?? 0);
         e.bouts.push(bout);
-        e.sum += bout * e.times;
-        e.n += e.times ** 2;
+        e.sum += bout;
+        e.n++;
       }
       if (k + 1 < n.least) continue;
       left = best(left);

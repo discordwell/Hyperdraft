@@ -14,23 +14,30 @@ import type { PublicModel } from "../src/model.ts";
 import { mix, mixString } from "../src/model.ts";
 import { Faces } from "./faces.ts";
 import { Mind } from "./genre.ts";
-import type { Question, Rival, Said, WorthNumbers } from "./worth.ts";
+import type { Rival, Said, WorthNumbers } from "./worth.ts";
 import { Contest, WORTH, between } from "./worth.ts";
 
 export type WeighDraftNumbers = {
   readonly worth: WorthNumbers;
   /** So many answers to a question are fought out, those that read best, the player's own among them. */
   readonly many: number;
-  /** What one point of the reading, an ordinary card, is as a share of full health a fight: 0.053 at the same ten rewards (worth.ts `guess`). */
+  /** What one point of the reading, an ordinary card, is as a share of full health a fight: 0.053 at ten rewards of Delve!. */
   readonly point: number;
-  /** The most fights for which card to take, to buy or to put out; and for which one to make better, where the answers lie closer and come up again, and several like it are made better at once. */
-  readonly cards: Question;
-  readonly raises: Question;
+  /** For how many bouts the reading counts where a card comes: at those rewards four tenths of what 24 bouts said was true. */
+  readonly comes: number;
+  /**
+   * And where a card of the deck is only made better or goes. That moves a fight by 0.02 or so, where a card moves it by 0.1 and
+   * luck by 0.6: with the reading at 30 the luckiest card was made better, three of four times a start card, while the same
+   * raises on the picked cards won a fight more in Delve!'s second act (2026-12-25).
+   */
+  readonly stays: number;
+  /** The most fights for one question. */
+  readonly most: number;
   /** A coin is worth this part of a full health bar, spread over so many fights. */
   readonly coin: number;
   readonly spread: number;
 };
-export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, cards: { most: 96, times: 1 }, raises: { most: 32, times: 3 }, coin: 1 / 400, spread: 6 };
+export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, comes: 30, stays: 300, most: 48, coin: 1 / 400, spread: 6 };
 
 export type Asked = Rival & { readonly key: ActionKey };
 /** What a question came to, for a tool that wants to see it. */
@@ -72,9 +79,7 @@ export class WeighDraftBot implements Bot {
     if (obs.screen.view === "encounter") return own;
     const state = model.sample(0), asked = this.asked(obs, state, own.key);
     if (asked.length < 2) return own;
-    const from = this.contest.work;
-    const raises = own.key.startsWith("mech:") || own.key.startsWith("upgrade");
-    const said = this.contest.fight(state, asked, mix(mixString("weigh-draft"), model.key), raises ? this.n.raises : this.n.cards);
+    const from = this.contest.work, said = this.contest.fight(state, asked, mix(mixString("weigh-draft"), model.key), this.n.most);
     this.onWeighed?.({ act: state.run.act, own: own.key, work: this.contest.work - from, broken: this.contest.broken, said });
     return { key: said[0]!.rival.key, steps: 0, search: null };
   }
@@ -94,9 +99,11 @@ export class WeighDraftBot implements Bot {
       if (action.t !== "mech" ? raises || !CHANGES.has(action.t) : !raises) return [];
       const s = after(action);
       if (s === null || (raises && !raisesOne(from, s.run))) return [];
-      return [{ key, name: changeOf(from, s.run), after: s, pays: ((s.run.gold - from.gold) * this.n.coin) / this.n.spread, guess: this.n.point * this.reads(from, s.run) }];
+      return [{ key, name: changeOf(from, s.run), after: s, pays: ((s.run.gold - from.gold) * this.n.coin) / this.n.spread, guess: this.n.point * this.reads(from, s.run), counts: Object.keys(s.run.deck).some((uid) => from.deck[uid as unknown as keyof typeof from.deck] === undefined) ? this.n.comes : this.n.stays }];
     });
-    return out.sort((a, b) => Number(b.key === own) - Number(a.key === own) || b.guess - a.guess).slice(0, this.n.many);
+    // The same done to another copy of a card is the same answer.
+    const names = new Set<string>();
+    return out.sort((a, b) => Number(b.key === own) - Number(a.key === own) || b.guess - a.guess).filter((x) => !names.has(x.name) && names.add(x.name)).slice(0, this.n.many);
   }
 
   private offered(offer: readonly { readonly card: Parameters<Faces["of"]>[0]["card"]; readonly tier: number }[]): void {

@@ -48,7 +48,7 @@ describe("what is laid into a build", () => {
       "deck-trials.ts": ["createCard", "step"],
       "pace.ts": ["newRun", "seed", "step"],
       "becoming.ts": ["createCard", "seed"],
-      "worth.ts": ["createCard", "legalActions", "step"],
+      "worth.ts": ["legalActions", "step"],
       "weigh-draft.ts": ["step"],
       // Loaded only where a player looks ahead. Every build hosted on 2026-12-25 has them; that is read off the build named on play-build.ts.
       "doors/core.ts": ["actionDef", "actionKey", "actionText", "blowsToCome", "cardUid", "caseDef", "clearLine", "createLog", "dealBeside", "effectiveAction", "encSim", "endTurn", "enemyUid", "finishEndedEncounters", "hash32", "intentHidden", "isLastAct", "legalActions", "mechFoeMove", "mechFoeTraits", "newRun", "opensWithOf", "passRowScenes", "payloadsOf", "redrawPiles", "rngKeys", "rollBelow", "seed", "settle", "shuffled", "step", "stepKey", "uncompared"],
