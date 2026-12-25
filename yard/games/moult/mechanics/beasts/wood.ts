@@ -206,7 +206,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.`, more: () => "You slide two steps if the sand takes health." },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand hurts you: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.` },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),

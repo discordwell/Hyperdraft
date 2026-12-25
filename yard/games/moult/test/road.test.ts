@@ -10,8 +10,9 @@ import { tracks } from "../content/tracks.ts";
 import { cameAt, eventAt } from "../mechanics/road.ts";
 import { gives, promised } from "../mechanics/things.ts";
 import { fumble } from "../players/blind.ts";
-import { can, cardOf, does, enc, game, hand, inFight } from "./helpers/fight.ts";
-import { first, into, onward, run, stops, to, win } from "./helpers/run.ts";
+import { N } from "../wiki/reads.ts";
+import { can, cardOf, does, enc, game, hand, inFight, shell, view } from "./helpers/fight.ts";
+import { chose, first, into, meets, onward, run, stops, to, win } from "./helpers/run.ts";
 
 const { cards, enemies, relics } = game.content, ON = ["regular", "hard"] as const, SEEDS = Array.from({ length: 40 }, (_, k) => k + 1);
 
@@ -23,6 +24,14 @@ it("23: the first hand of a run has the Crusher, a Cut and a Plate in it, and no
     return hand(s);
   })).filter((has) => !["crusher", "cut", "plate"].every((c) => has.includes(c)) || has.some((c) => cards[c as never]!.type === "junk"));
   expect(poor).toEqual([]);
+});
+
+// 25: "All you walk in with counts double on turn 1": of 27 Shell only 15 did, for the Shell that events had given her came after.
+it("25: with the Oilcloth Cover the Shell an event has her walk in with counts double too", () => {
+  const at = chose("trestle", 1), bare = shell(meets(at, "a1_watchman")), s = structuredClone(at);
+  s.run.relics = ["cover" as RelicId];
+  const walks = meets(s, "a1_watchman");
+  expect([bare > N.wears, shell(walks), view(walks).moult.might]).toEqual([true, bare + 5, Math.floor((2 * (bare + 5)) / N.per)]);
 });
 
 // The second shop of an act came two rows after the first, and she had 8 pearls.

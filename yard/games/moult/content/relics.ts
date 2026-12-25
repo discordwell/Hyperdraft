@@ -43,7 +43,7 @@ export const relics: readonly RelicDef[] = [
   relic("steel", "Sharpening Steel", "common", "The first attack you play each turn counts Might once more.", [thing("steel", 1)]),
   relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
   relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
-  relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most.", [thing("hook")], { emptiedBy: ["belt"] }),
+  relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most just then, or the leftmost of several.", [thing("hook")], { emptiedBy: ["belt"] }),
   relic("aniseed", "Bag of Stones", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
@@ -57,7 +57,7 @@ export const relics: readonly RelicDef[] = [
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Grindstone", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
-  relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
+  relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost no energy deal 4 more damage.", [thing("gaff", 4)]),
   // The lead's words (2026-12-23).
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
 

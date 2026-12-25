@@ -133,7 +133,7 @@ export const HASP: Table<HaspRule> = {
   lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` }, rests: (a) => shows(a.e) !== "drill" },
   // n: turns it still lies up full.
   gorges: {
-    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.` },
+    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit of yours does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.`, more: () => "What the Chained Collars pass on from a kill is no hit of yours, and does all of it." },
     // Flat or full, its mark says what that does.
     rests: () => true,
     put: (a) => (a.mine.n > 0 ? "full" : null),
@@ -146,7 +146,7 @@ export const HASP: Table<HaspRule> = {
     },
     // The bite that filled it is no turn of lying up.
     acted: (a) => void (a.mine.flat ? (a.mine.flat = false) : a.mine.n > 0 && (a.mine.n -= 1)),
-    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit does more than ${r.most} to it.` }]),
+    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit of yours does more than ${r.most} to it.` }]),
     worth: (a) => 7 * a.mine.n,
   },
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
@@ -170,7 +170,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. Alone, it kicks you once.`, more: () => "Nothing hurts it then." },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. If it is the last one, it kicks you once and is gone.`, more: () => "Nothing hurts it then." },
     live: true,
     over: (a) => a.mine.in,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
