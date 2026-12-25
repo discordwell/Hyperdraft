@@ -317,12 +317,13 @@ export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.lengt
 /** The coin a landing would have thrown in the Hat on the Ground: nothing unless it wins the fight. */
 export const hatCoin = (es: EncSim, landing: Landing): number => (landing.endsFight && holds(es, "hat_on_the_ground") ? hatPays(Math.floor(landing.deals / wholeFight(es)), lineTuning(es.game).parts) : 0);
 
-/** The Notched Deck: a landing has felled a foe, and its last trick has a point more for good, now too if it stays in the line. A card that is hers for this fight alone takes none. */
-function notchLast(es: EncSim, s: LineState): void {
-  if (!holds(es, "notched_deck")) return;
-  const last = s.cards.findLast((c) => !c.plain && es.run.deck[c.uid as CardUid]?.lifetime === "run");
+/** The Notched Deck: the trick that a landing which fells a foe gives more points for good, the last of the line; none after a fight's first turn, and never a card that is hers for this fight alone. */
+export const notched = (es: EncSim, s: LineState, landing: Landing): LineState["cards"][number] | undefined =>
+  es.enc.turn === 1 && landing.fells.length > 0 && holds(es, "notched_deck") ? s.cards.findLast((c) => !c.plain && es.run.deck[c.uid as CardUid]?.lifetime === "run") : undefined;
+/** It has them, now too if it stays in the line. */
+function notchLast(es: EncSim, s: LineState, landing: Landing): void {
+  const last = notched(es, s, landing), n = lineTuning(es.game).parts.notch;
   if (last === undefined) return;
-  const n = lineTuning(es.game).parts.notch;
   s.notches = { ...s.notches, [last.uid]: (s.notches[last.uid] ?? 0) + n };
   last.points += n;
   s.trickPoints += n;
@@ -377,7 +378,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (most !== undefined) partDid(es, "training_wheels", most.n);
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
-  if (landing.fells.length > 0) notchLast(es, s);
+  notchLast(es, s, landing);
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
