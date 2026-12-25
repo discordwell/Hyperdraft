@@ -104,7 +104,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 
 | | What the game promises | Number | Shown by |
 |---|---|---|---|
-| 1 | Every rule in the rule book is what happens: each has an example, and the example is played. | the plan's promises 1 to 30, 32 and 33 | `examples`, one test an example; `rules` "agrees with the game"; `promises` "each of them is named by a test" |
+| 1 | Every rule in the rule book is what happens: each has an example, and the example is played. | the plan's promises 1 to 30, 32 and 33 | `examples`, one test an example; `rules` "agrees with the game" |
 | 2 | Every answer the wiki gives to a question is true. | BRIEF 5.103 | `wiki-questions` "${page} ${id}" |
 | 3 | A road is built on the way: rewards other than more of the same help the deck. | promise 34 | no test yet: `pack` "promise 34: a road is built during the run" is a todo |
 | 4 | Cracks take a foe's health as its turn starts, and its Guard does not stop them. | promise 35 | `pool/quarry` "promise 35" |
