@@ -78,7 +78,7 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 function Label(props: { readonly kind: Kind; readonly n: number; readonly past: number; readonly now: number; readonly comes: boolean; readonly l: Pick<FightLayout, "stage" | "foes">; readonly named: boolean; readonly phone: boolean }) {
   const { kind, n, now, comes, l, phone: p } = props, { stage } = l, is = pieceIs(kind, stage.w / stage.h, +besideHim(l));
   const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - (STANDS_TALL / STANDS) * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
-  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you ${falls(n, props.past, kind)}` : now === DOWN ? `${capitalize(doublesAll(kind))}.` : `It comes down on you ${falls(n, props.past, kind)}`;
+  const many = PIECE[kind].endsWith("s"), words = now === UP ? `Your first ${KIND_NAME[kind].one} brings ${many ? "them" : "it"} down on you ${falls(n, props.past, kind)}` : now === DOWN ? `${capitalize(doublesAll(kind))}.` : `${many ? "They come" : "It comes"} down on you ${falls(n, props.past, kind)}`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
   const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;

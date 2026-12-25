@@ -22,6 +22,7 @@ import { type BlessingId, type DebtRun, KINDS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { stampOf } from "../fight.tsx";
+import { landLine } from "../bill-words.ts";
 import { looseEnd } from "../hung.tsx";
 import client from "../index.tsx";
 import { popAt, popsAt } from "../pops.tsx";
@@ -141,6 +142,17 @@ it.each([[1728, 934], [844, 390]] as const)("has all four before whoever stands 
     expect(lefts).toHaveLength(4);
     for (const x of lefts) expect(x).toBeLessThan(foes[0]!.feet.x);
   }
+});
+
+// Regression (2026-12-25, played by thumb): LAND said that he falls and gets back up, and not that every piece she had paid for goes back up with him.
+it.each([[], ["double_set"]])("LAND says that what stands in the pool goes back up with him, whether or not her turn ends with it (parts: %s)", (...parts) => {
+  const s = edit(game, plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard", parts }), ["kickflip"]), (es) => {
+    lineIn(game, es.state).spot.trick!.on = KINDS.map(() => DOWN);
+    es.enc.enemies[0]!.hp = 1;
+  });
+  const played = does(s, `play:${uidOf(s, "kickflip")}`), end = (client.engine.observe(played) as Shape["obs"]).turn!.ends.find((e) => e.kind === "land")!;
+  expect(landLine(end, () => "He", 1, 200)).toContain("the pool");
+  expect(lineIn(game, does(played, end.key)).spot.trick!.on).toEqual(KINDS.map(() => UP));
 });
 
 describe("the stamp on a card in hand", () => {

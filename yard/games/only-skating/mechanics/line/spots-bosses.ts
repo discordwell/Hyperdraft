@@ -254,6 +254,7 @@ export const PAST = "past";
 export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
 /** What moves as he has what stood in the pool hauled back up (client/skin/spots/hung.ts). */
 export const HAULS = "hauls";
+const HAULED = "What stood in the pool goes back up.";
 const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
@@ -709,8 +710,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * (pieceHits(isHard(at.es)) - piecePast(isHard(at.es)));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
     },
-    hears: (_, heard) => {
-      const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length, hauls = heard.find((h) => h.thing === HAULS), past = heard.find((h) => h.thing === PAST);
+    hears: (at, heard, landing) => {
+      // Of a landing that fells him it stands with his getting up (`rises`), whether or not her turn ends with it.
+      const lord = collectorOf(at), up = lord !== null && landing?.up.includes(lord as EnemyUid) === true;
+      const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length, hauls = up ? undefined : heard.find((h) => h.thing === HAULS), past = heard.find((h) => h.thing === PAST);
       const says = [...(hauls === undefined ? [] : [hauls.told]), ...(n === 0 ? [] : [`${n === 1 ? "A piece falls" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you${past === undefined ? "." : `: ${past.told}`}`])];
       return says.length === 0 ? null : { n, later: true, says: says.join(" ") };
     },
@@ -731,14 +734,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       placeCostsHer(at, n);
     },
     turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === FALLS ? DOWN : x))),
-    rises: (at, enemy) => (enemy === foe("lord_collection") ? { yet: standsYet(at), whole: standsYet({ ...at, now: { ...at.now, n: 0 } }).reduce((n, hp) => n + hp, 0) } : null),
+    rises: (at, enemy) => (enemy === foe("lord_collection") ? { ...(standsYet(at).length > 0 && piecesAt(at, DOWN).length > 0 ? { besides: HAULED } : {}), yet: standsYet(at), whole: standsYet({ ...at, now: { ...at.now, n: 0 } }).reduce((n, hp) => n + hp, 0) } : null),
     // What stands in the pool goes up again. What she has brought loose is over her still: he is up in time to let it go.
     gone: (at, uid) => {
       if (uid !== collectorOf(at) || standsYet(at).length === 0) return;
       const down = piecesAt(at, DOWN).length;
       at.now.n += 1;
       at.now.on = at.now.on.map((x) => (x === DOWN ? UP : x));
-      if (down > 0) moved(at.es, down, 1, () => "What stood in the pool goes back up.", uid, HAULS);
+      if (down > 0) moved(at.es, down, 1, () => HAULED, uid, HAULS);
     },
     stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
