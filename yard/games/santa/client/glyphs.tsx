@@ -54,6 +54,7 @@ const DRAWN: GlyphSet = {
   cordnext: { svg: line("M3 5h8v6H3ZM13 14h8v6h-8ZM7 11v6h6"), title: "It falls on another drawer" },
   cordyou: { svg: line("M12 2v11M7 9l5 5 5-5") + fill("M12 16a3 3 0 1 0 .01 0Z"), title: "It falls on you" },
   bannerback: { svg: line("M3 4h18M4 4v14c3-2 5 2 8 0s5 2 8 0V4"), title: "The banner is coming back" },
+  open: { svg: line("M4 21V4h9v17M13 4l7 3v14h-7M10 12.500v1M2 21h20"), title: "Open" },
   steps: { svg: line("M3 20h5v-5h5v-5h5V5h4"), title: "Steps" },
   lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
   flat: { svg: line("M12 2v10M8 8l4 4 4-4M3 17h18M3 21h18"), title: "Flattens them" },

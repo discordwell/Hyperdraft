@@ -31,11 +31,11 @@ export function foesOf(...acts: readonly ActNo[]) {
 /** The same foe with a move that is not in its order: its own rule puts it in (its way's `move`). */
 export const aside = (def: EnemyDef, ...more: readonly ActionDef[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: [...def.pattern.actions, ...more] as never } });
 
-/** A fight of an act: who stands in it, from left to right. */
-export const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly string[]): CaseDef => ({
+/** A fight of an act: who stands in it, from left to right; `["cron", 80]`: with that much health in this room. */
+export const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly (string | readonly [string, number])[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })),
+  enemies: foes.map((f) => ({ enemy: enemyId(typeof f === "string" ? f : f[0]), cast: null, ownStep: null, ...(typeof f === "string" ? {} : { hp: f[1] }) })),
   // The rest of a case is the first game's; a plain fight has none of it.
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });

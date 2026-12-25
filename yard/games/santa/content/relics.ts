@@ -35,16 +35,21 @@ const ALL: readonly Kept[] = [
   theirs("sione", "Humming Box", 6, "On every middle turn 2 of your limit come back.", on("middle", [{ op: "gainEnergy", n: 2 }])),
   theirs("leila", "Eye Drops", 3, "You choose from 4 cards instead of 3.", run("offerSize", { delta: 1 })),
   theirs("emeka", "Nine Clocks", 6, "Every full turn begins with 9 damage to everything in your way.", on("full", everybody(9))),
-  theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the cards of the first turn use nothing. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
+  theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the first 8 cards of the first turn use nothing. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
   theirs("freya", "Key on a Nail", -1, "There are no cookies for your next 2 fights.", run("goldTimes", { set: 0 }), { fights: 2 }),
   theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get all the cards. All of them, not fewer.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight everything has 1 health left as you come in. The drawer there is empty.", none, { fights: 1, against: "elite" }),
 
+  // What the skylights give (events.ts).
+  theirs("tape", "A Lot of Tape", 5, "In every fight the first hit that would cost you minutes costs you none."),
+  theirs("wifi", "Somebody Else's Wireless", 5, "In your next 3 fights every reset gives 2 more of your limit.", none, { fights: 3 }),
+  theirs("dark", "Pulled Plug", 6, "In your next fight nothing in your way does anything on the first turn.", none, { fights: 1 }),
+
   // Who goes in front: one from the first step of the night, one more after each boss.
-  kept("boss", "haiku", "Haiku", 8, "Quick and light. Each turn the first card that uses 1 uses nothing."),
-  kept("boss", "sonnet", "Sonnet", 8, "Wastes nothing. What is left of your limit at a reset is added to the new one."),
+  kept("boss", "haiku", "Haiku", 9, "Quick and light. Each turn the first card that uses 1 uses nothing, and draws a card."),
+  kept("boss", "sonnet", "Sonnet", 9, "Wastes nothing. If any of your limit is left at a reset, it is added to the new one, with 2 on top."),
   kept("boss", "opus", "Opus", 9, "Strong and hungry. After each reset the first card that uses 3 or more works twice."),
-  kept("boss", "fable", "Fable", 7, "Knows how it goes on. At the end of each turn one card you choose stays in your hand."),
+  kept("boss", "fable", "Fable", 9, "Knows how it goes on. At the end of each turn one card you choose stays in your hand, and uses 1 less next turn."),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards.", each("encounterStart", [{ op: "draw", n: 2 }])),
   kept("common", "lanyard", "Old Lanyard", 3, "Your night is 8 minutes longer.", none, { maxHp: 8 }),

@@ -14,7 +14,7 @@ export const rules: Rules = {
 };
 
 export { caseGoals, caseModule, drinkModule };
-export type { EventAt, EventChoice, EventCost, EventDef, EventGain, EventHub } from "./events/index.ts";
+export type { EventAt, EventChoice, EventCost, EventDef, EventGain, EventHub, EventOwn } from "./events/index.ts";
 export { costWords, eventAt, eventFaults, eventHub, gainWords } from "./events/index.ts";
 export { roomAt, wholeRule } from "./case/rooms/rule.ts";
 export type { CaseRoom, CaseRules, RuleSign } from "./case/rooms/rule.ts";

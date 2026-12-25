@@ -42,6 +42,16 @@ function nextThree(run: Pick<RunState, "relics">, { resets, left, last }: Fight)
 /** The same for the page; null where he is not. */
 export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };
 
+/** As the last fight begins: whoever had to look for his basket is a tenth weaker for it. */
+export function opens(es: EncSim): void {
+  if (!isLast(es) || nightOf(es.run)?.moved !== true) return;
+  for (const e of es.enc.enemies.filter((x) => WAY[x.enemy] !== undefined)) {
+    const less = Math.floor(e.maxHp / 10);
+    e.hp -= less; e.maxHp -= less;
+    es.log.emit({ e: "hp", unit: { unit: "enemy", uid: e.uid }, delta: -less, after: e.hp, cause: "damage" });
+  }
+}
+
 /** Which of the three he has with him tonight, from the first map on; null in a game without the last house. */
 export function tonight(game: Game, run: RunState): Last["way"] | null {
   const act = game.content.acts.find((a) => a.road !== undefined);
@@ -51,7 +61,7 @@ export function tonight(game: Game, run: RunState): Last["way"] | null {
 // ---- who got one gives it back ----
 
 /** Everybody who got one tonight and has not given it back yet. */
-const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
+export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
 export const light = {
   menu: (es: EncSim): string[] => lit(es).map((id) => `light:${id}`),
   problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : "Nobody has one for you there."),
