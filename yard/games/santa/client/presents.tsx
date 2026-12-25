@@ -1,6 +1,6 @@
 // The presents he carries, in the open sack beside him: white parcels with one big red push button on the lid. The first press takes one up and
-// says what it does, the second, on its button, opens it; Escape or a press elsewhere puts it back. One stands behind the others that cannot be
-// taken up: it has a name on it.
+// says what it does, the second, on its button, opens it; Escape or a press elsewhere puts it back. One lies at the bottom that cannot be taken up:
+// all there is to be seen of it is the tag with the name, over the rim.
 
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Point } from "../../../packages/shell/src/game.ts";
@@ -29,19 +29,18 @@ export function Parcel({ w, named = false, bare = false, tagged = false, pressed
 }
 
 /** Where the parcels stand in the sack, the nearest last: at the foot of each, from the sack's left, and up from its mouth. */
-const STAND = [[70, 40], [18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
+const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 
 /** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
 export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; readonly w: number; readonly onTake: () => void }) {
-  const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length - 1), can = props.open !== null;
+  const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length), can = props.open !== null;
   const tip = useTip({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your limit is whole at once, and you get a new hand. Then there is one less to give away." }, { page: "t:present" });
   const name = useTip({ title: "Not this one", line: "It has a name on it." }, { page: "t:present" });
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
-      <span {...name} data-control="named-present" role="img" aria-label="Not this one. It has a name on it." style={{ position: "absolute", left: 78 * u, top: 2 * u, cursor: "help" }}><Parcel w={72 * u} named /></span>
       <button {...tip} type="button" data-control="present" data-own-touch="" aria-label={`Take up a present, ${n} left`} disabled={!can} onClick={props.onTake} style={{ position: "absolute", left: 0, right: 0, top: 30 * u, bottom: 0, padding: 0, background: "none", border: 0, boxShadow: "none", opacity: 1, minHeight: 0 }}>
-        {Array.from({ length: Math.max(0, shown) }, (_, i) => STAND[i + 1]!).map(([x, y], i, all) => (
+        {Array.from({ length: Math.max(0, shown) }, (_, i) => STAND[i]!).map(([x, y], i, all) => (
           <span key={i} data-parcel={i === all.length - 1 ? "next" : ""} className="santa-parcel" style={{ position: "absolute", left: (x - 4) * u, top: (40 - y - 14) * u }}><Parcel w={76 * u} /></span>
         ))}
         <svg width={w} height={146 * u} viewBox="0 30 200 146" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} strokeLinejoin="round">
@@ -51,6 +50,10 @@ export function Sack(props: { readonly n: number; readonly open: ActionKey | nul
         </svg>
         <span className="display" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 80 * u, fontSize: 52 * u, lineHeight: 1, color: c("snow"), textAlign: "center", WebkitTextStroke: `${8 * u}px ${c("ink")}`, paintOrder: "stroke" }}>{n}</span>
       </button>
+      {/* Beside the press, not on it: a finger that wants a present has the whole sack. A parcel with a tag among the others was counted with them (a reader, 12-25). */}
+      <span {...name} data-control="named-present" role="img" aria-label="Not this one. It has a name on it." style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>
+        <svg width={50 * u} height={62 * u} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
+      </span>
     </div>
   );
 }
