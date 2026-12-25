@@ -16,7 +16,7 @@ import { there } from './there.js'
 import { beside, between as on, stands } from './flight.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
-export const OPENS = 0.5, RISES = 0.9 // seconds: from the last picture of a fight to his wreck alongside her, and from there up to the map
+export const OPENS = 1.3, STANDS = 0.5, RISES = 0.9 // seconds: from the last picture of a fight to his wreck alongside her, for that is what the fight was for (24 December 2026: it was half a second, and the cards lay over her before the crane had come); until what hangs somewhere can be read, where the eye is there already; and from there up to the map
 const MASS = [1500, 2600, 760], HIM = 0.9, LAST = 1.25, BESIDE = -104, CLEAR = 96 // act by act: how large what she goes toward is; how large he is, and whoever holds the end; how far from her way one lies whom she has broken, on her port side, where he has lain when she cut him open (alongside.js); how far from a stop its courses begin
 export const OTHER = 'other' // the ship of the one who is there from the first map on and is the last (the owner, 2026-12-24: "people only really have enough mental capacity for one major villain")
 const FADES = 0.3 // seconds the place she leaves is still there: ./road.css takes it away in them
