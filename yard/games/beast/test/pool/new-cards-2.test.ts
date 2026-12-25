@@ -192,8 +192,8 @@ describe("Just a Rehearsal", () => {
 
   it("says what it does, at both faces", () => {
     expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("just_a_rehearsal")]!, t))).toEqual([
-      "Take back the cards you played this turn from your discard pile, Loud +2 this fight. Used up. Quiet.",
-      "Take this turn's cards back from your discard pile, upgraded and Loud +2 this fight. Used up. Quiet.",
+      "Take this turn's cards back from your discard pile, Loud +2 this fight, quiet ones too. Used up. Quiet.",
+      "Take this turn's cards back from your discard pile, upgraded and Loud +2 this fight, quiet or not. Used up. Quiet.",
     ]);
   });
 
