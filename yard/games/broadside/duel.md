@@ -143,6 +143,7 @@ More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 t
 | Headlong | Begins right before her bow, 15 ahead | he is there in three turns, and she has to have turned by then | 2.1 / 2.2 | 1.4 / 1.4 |
 | Long Fuse | A Guard Flight out from the first turn | it takes her first hits: send something small first, and what is strong after it | 3.0 / 2.9 | 1.7 / 1.4 |
 | Full Side | Breakers come from ahead | her way lies between them and his guns | 2.7 / 3.1 | 1.1 / 1.7 |
+| Held Fire | Begins nearer, with three Grapple+ | whoever is held cannot leave before his guns go off | 2.4 / 3.0 | 1.0 / 2.0 |
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
