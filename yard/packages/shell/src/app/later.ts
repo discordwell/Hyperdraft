@@ -83,7 +83,7 @@ export const useLostPart = (part: Later<unknown> | null): boolean => useSaid(par
  * Fetches the parts one after another, nearest first, each once nothing the page draws is still on its way: a picture
  * of the title comes before any of them.
  */
-export async function behind(parts: readonly Later<unknown>[], still: () => Promise<void> = quiet): Promise<void> {
+async function behind(parts: readonly Later<unknown>[], still: () => Promise<void> = quiet): Promise<void> {
   for (const p of parts) {
     if (p.now().it !== null) continue;
     await still();
