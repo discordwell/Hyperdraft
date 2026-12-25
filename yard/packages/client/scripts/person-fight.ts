@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { noir } from "@yard/content-noir";
-import { artIdOf } from "../src/shared/assets/catalog.ts";
+import { artIdOf, firstOf } from "../src/shared/assets/catalog.ts";
 import { figureIn } from "../src/shared/assets/figure-in.ts";
 import { firstTurnState } from "../src/shared/hooks/fixtures.ts";
 
@@ -45,9 +45,11 @@ if (process.argv.length === 2) {
 }
 mkdirSync(out, { recursive: true });
 
-/** The cases someone fights in, soonest met first: those he opens before those he joins later, or is called into by another. */
+/** The cases someone fights in, soonest met first: those he opens before those he joins later, or is called into by another. The second of a trade stands where two of it open the fight. */
 const casesOf = (id: string): string[] => {
   const { cases, enemies } = noir.content;
+  const first = firstOf(id);
+  if (first !== null) return Object.values(cases).filter((c) => c.enemies.filter((e) => artIdOf(e.enemy) === first).length > 1).map((c) => String(c.id));
   const callers = Object.values(enemies).filter((e) => JSON.stringify(e).includes(`"enemy":"${id}"`)).map((e) => String(e.id));
   const has = (part: unknown, who: readonly string[]): boolean => [...JSON.stringify(part ?? null).matchAll(/"enemy":"(\w+)"/g)].some((m) => who.some((w) => m[1] === w || artIdOf(m[1]!) === w));
   const all = Object.values(cases);

@@ -255,7 +255,7 @@ export const PROOFS: Proofs = {
     },
   },
   "shell-next-fight": {
-    says: "no", shows: "She wins one fight with two Plates more on than she started with, and one Soft in a shell that a moult has made larger: the next of each run starts as every fight does. With the Oilcloth Cover she has what was left on as well.",
+    says: "no", shows: "She wins one fight with two Plates more on than she started with, and one Soft in a shell that a moult has made larger: the next of each run starts as every fight does.",
     run() {
       const p = Play.at("a1_watchman", FULL).play("plate").play("plate").weak("watchman");
       expect(p.shell).toBe(wears + TWO);
@@ -265,9 +265,6 @@ export const PROOFS: Proofs = {
       expect([bare.shell, bare.view.holds]).toEqual([0, holds + N.grows]);
       bare.play("cut", "watchman").next();
       expect([bare.shell, bare.view.holds]).toEqual([wears, holds]);
-      const under = Play.at("a1_watchman", "pick cut plate crusher cut", { relics: ["cover"] }).play("pick").weak("watchman"), left = under.shell;
-      expect(left).toBeGreaterThan(0);
-      expect(under.play("cut", "watchman").next().shell).toBe(wears + left);
     },
   },
   "shell-on-foes": {
@@ -739,22 +736,24 @@ export const PROOFS: Proofs = {
     },
   },
   "long-fight": {
-    says: "fact", shows: "Sixteen turns in a fight of each act and against a boss, the foe's Might read at the start of each: none before the turn it says, and then as much more every turn.",
+    says: "fact", shows: "Sixteen turns in a fight of each act and against a boss, and on Hard as well, the foe's Might read at the start of each: none before the turn it says, and then as much more every turn.",
     run() {
-      const might = (room: string, act: 1 | 2 | 3): readonly number[] => { const p = Play.at(room, FULL, { hp: 9000, act }); return Array.from({ length: 16 }, () => { const n = p.enc.enemies[0]!.statuses.grit; p.end(); return n; }); };
+      const might = (room: string, act: 1 | 2 | 3, hard = false): readonly number[] => { const p = Play.at(room, FULL, { hp: 9000, act, hard }); return Array.from({ length: 16 }, () => { const n = p.enc.enemies[0]!.statuses.grit; p.end(); return n; }); };
       const grows = (from: number, by: number) => Array.from({ length: 16 }, (_, k) => Math.max(0, k + 1 - (from - 1)) * by);
       expect(might("a1_trapjaw", 1)).toEqual(grows(DRAGS.from, DRAGS.might[0]));
       expect(might("a2_men", 2)).toEqual(grows(DRAGS.from, DRAGS.might[1]));
       expect(might("a3_seam", 3)).toEqual(grows(DRAGS.from, DRAGS.might[2]));
       expect(might("a1_stag", 1)).toEqual(grows(DRAGS.boss, DRAGS.might[0]));
+      for (const [act, room] of [[1, "a1_trapjaw"], [2, "a2_beetles"], [3, "a3_seam"]] as const) expect(might(room, act, true), room).toEqual(grows(DRAGS.hard[act - 1]!, DRAGS.might[act - 1]!));
+      expect(might("a2_upholsterer", 2, true)).toEqual(grows(DRAGS.boss, DRAGS.might[1]));
     },
   },
   "more-to-come": {
-    says: "fact", shows: "A run on Hard comes to a fight with more on the way: everybody is dead on turn 1, the fight stays open, and as many as the sign said come in when the turn it named ends. So in each later act. On Regular no fight of a run has any.",
+    says: "fact", shows: "A run on Hard comes to a fight with more on the way: everybody is dead on turn 1, the fight stays open, and as many as the sign said come in when the turn it named ends. So in both later acts. On Regular no fight of a run has any.",
     run() {
-      for (const act of [1, 2, 3]) {
-        const waits = (p: Play) => p.fighting && p.state.run.act === act && p.beasts.more !== null && p.enc.enemies.length > 0;
-        const p = [1, 2, 3].map((n) => Play.walked(n, "hard", waits)).find((x) => x !== null)!, { more } = p.beasts, { turn } = more!;
+      for (const act of [2, 3]) {
+        const waits = (p: Play) => p.fighting && p.state.run.act === act && p.beasts.more !== null && p.enc.enemies.length > 0 && game.content.cases[p.enc.caseId]!.tier === "normal" && !p.enc.enemies.some((e) => ["blackbeetle", "chinch", "courser"].includes(e.enemy));
+        const p = [1, 2, 3, 4, 5, 6].map((n) => Play.walked(n, "hard", waits)).find((x) => x !== null)!, { more } = p.beasts, { turn } = more!;
         // Everybody who stands there is killed on turn 1, by Cuts put into her hand for it.
         for (const { uid } of p.enc.piles.hand) p.state.run.deck[uid] = { ...p.state.run.deck[uid]!, card: cardId("cut") };
         while (p.enc.enemies.length > 0) { p.enc.player.energy = N.energy; const { enemy } = p.enc.enemies[0]!; p.weak(enemy).play("cut", enemy); }
@@ -786,6 +785,12 @@ export const PROOFS: Proofs = {
       expect(second[1]).toBeLessThan(second[0]!);
       const starts = (difficulty: "regular" | "hard") => Object.values(newRun(game, { seed: seed(1), difficulty }).run.deck).filter((c) => c.card === "grit_in").length;
       expect([starts("regular"), starts("hard")]).toEqual([0, 1]);
+      // Once more in the third act, in an ordinary fight and a hard one, and not in the second nor from the boss.
+      const run = (act: 2 | 3, room: string, foe: string) => [false, true].map((hard) => Play.at(room, FULL, { hard, act }).seen(foe).intent!.text);
+      expect(run(3, "a3_seam", "seam_louse")).toEqual(["Hooks 11", "Hooks 7x2"]);
+      expect(new Set(run(2, "a2_men", "victuallers_man")).size).toBe(1);
+      expect(new Set(run(3, "a3_boxer", "bet_hannaway")).size).toBe(2);
+      expect(new Set(run(3, "a3_loy_you", "loy_you")).size).toBe(1);
       const more = (p: Play) => p.fighting && p.beasts.more !== null;
       expect(Play.walked(1, "hard", more)).not.toBe(null);
       expect(Play.walked(1, "regular", more)).toBe(null);

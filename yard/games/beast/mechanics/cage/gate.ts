@@ -9,20 +9,23 @@
 //   still loose goes (`afterDoors`), and no one else waiting at the gate comes through.
 // - LN697: then the door of SCP-3125's room stands open, a figure that stands aside (types.ts `ThingData.aside`), and the
 //   turn's end is the choice: press walks away (the fight is won, and the act's ending is the one that does not read the
-//   script's flag), and `enter` goes in (SCP-3125's part comes in, with its field: the integrator's rule, LN741). Each
-//   end's words say what it does, the door's trait what is behind it (LN698: the cost is read before entering).
-// - LN699, LN711, LN723: once the part is shut in, the terminal comes in, and the script plays by the script's turn (the
-//   fight's turn less the turn the part was shut in): T1 Ruth at the computer; T2 his health back to full and his Block
-//   gone (his state reset, a turn to prepare) and the portal; T3 to T7 a spider entity at each turn's start, the portal
-//   gone at T7's (nothing comes at T8), of which only the one in front reaches him (`inLine`); T8 every spider still out shows Derealizing (its `fade` move), and as T8 ends every
+//   script's flag), and `enter` goes in (his health back to full, 2026-12-24, as asked; then SCP-3125's part comes in, with
+//   its field: the integrator's rule, LN741). Each end's words say what it does, the door's trait what is behind it (LN698:
+//   the cost is read before entering).
+// - LN699, LN711, LN723: once the part is shut in, the terminal comes in, and the script plays by the script's turn: T1 is
+//   the end of the turn that shuts it in, Ruth at the computer and nothing to play (2026-12-24, as asked: it was a turn of
+//   its own, so he had two to prepare); T2 his health back to full and his Block gone (his state reset, the one turn to
+//   prepare) and the portal; T3 to T7 a spider entity at each turn's start, each with more nerve than the last (types.ts
+//   `GateData.nerves`), which hits as that turn ends, and so does every other one that is loose; the portal gone at T7's
+//   (nothing comes at T8); T8 every spider still out shows Derealizing (its `fade` move), and as T8 ends every
 //   spider still loose vanishes, the terminal goes, and the fight is won with the script's flag set, and with the kept
 //   flag where a spider is in a cell (LN715: that is a line in the ending).
 //
 // Core lets a module hold a cleared room open CLEARED_MOST (three) times a fight: his second form, the door, and the
 // terminal. The part comes in at the choice, before the door goes, so the room is never cleared there.
 
-import type { EncSim, EnemyId, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
+import type { Arrival, EncSim, EnemyId, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, rouse, setFlag } from "../../../../packages/core/src/index.ts";
 import { FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageState, GateData, GateStage, GateState } from "../types.ts";
@@ -31,7 +34,6 @@ import { caseDataOf, keyStepIn } from "./data.ts";
 import { cagePort } from "./port.ts";
 import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
-import { REACHES } from "./room-words.ts";
 import { scriptSaid } from "./words.ts";
 
 /** The front gate's chain in this fight's room, or undefined in any other. */
@@ -53,14 +55,40 @@ const stageTo = (s: CageState, stage: GateStage, since: number): void => {
   s.gate = { stage, since, ...(ring === undefined ? {} : { ring }) };
 };
 
-/** One thing comes in, as a call's does (index.ts `call`), and acts a turn later. */
-function bring(es: EncSim, s: CageState, enemy: string): EnemyUid {
+/** One thing comes in, as a call's does (index.ts `call`), and acts a turn later. `more`: where its moves begin, and a nerve of its own. */
+function bring(es: EncSim, s: CageState, enemy: string, more: Pick<Arrival, "skip" | "hp"> = {}): EnemyUid {
   const id = enemyId(enemy);
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...more });
   s.arrived[key(uid)] = es.enc.turn;
   checkBag(es, uid);
   cagePort(es, null).emit("arrived", 1, uid);
   return uid;
+}
+
+/**
+ * The spider of a fight turn comes through, and it hits as this very turn ends: its 25 stands over it as it comes in.
+ * 2026-12-24, as asked, in these words: "you effectively get two turns to prepare--you should only get one (the portal
+ * appears right away, but what's in it doesn't come out right away, hence the delay)". So its first turn counts as one it
+ * has been here for (rules.ts `turnStartRules`): 25, then 30, then 35.
+ *
+ * Every one that is loose hits, every turn. 2026-12-24, as asked, in these words: "a bit easy because they all politely
+ * waited their turn / they should all attack at once". From 2026-12-22 until then only the first one loose reached him.
+ * Whoever leaves them loose takes 25, then 55, 90, 130 and 175.
+ *
+ * Each has more nerve than the one before it (types.ts `GateData.nerves`; 2026-12-24, as asked: five times the same spider is
+ * a switch, for a deck that puts one away a turn does it five times, and one that cannot falls behind at once).
+ */
+function comesThrough(es: EncSim, s: CageState, g: GateData, t: FightTurn): void {
+  const uid = bring(es, s, g.spider, { hp: g.nerves[es.run.difficulty === "hard" ? "hard" : "regular"][FIGHT_TURNS.indexOf(t)]! });
+  s.arrived[key(uid)] = es.enc.turn - 1;
+  const shows = es.enc.enemies.find((e) => e.uid === uid)?.intent;
+  if (shows != null) rouse(es, uid, shows.action);
+}
+
+/** His health back to full: as he goes in (2026-12-24, as asked: "you should get a heal first"), and at the script's T2 (LN699). */
+function mended(es: EncSim): void {
+  const healed = healPlayer(es.run, es.run.maxHp);
+  if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
 }
 
 /** These go from the board, as things that flee do (core `defeatEnemies` "fled": no cell, no prize). */
@@ -76,15 +104,15 @@ function say(es: EncSim, lines: readonly ScriptLine[], turn: number): void {
   for (const l of lines) emitMech(es, CAGE, "script", turn, () => scriptSaid(l));
 }
 
-/** The script's turn now: the fight's turn less the turn SCP-3125's part was shut in; 0 off the script. */
+/** The script's turn now, T1 the one SCP-3125's part was shut in on; 0 off the script. A fight saved before 2026-12-24 may stand a turn behind. */
 export function scriptTurn(es: EncSim, s: CageState): number {
   return s.gate?.stage === "script" || s.gate?.stage === "done" ? es.enc.turn - s.gate.since : 0;
 }
 
 /**
  * The room is cleared (cage `cleared.say`): true where the gate took it. His first form shut in brings his second; his
- * second shut in (and everything with him gone) brings the open door; the part shut in brings the terminal. Anything
- * else brings no one, and the fight is won.
+ * second shut in (and everything with him gone) brings the open door; the part shut in brings the terminal, and with it the
+ * script's T1, a cutscene at the end of that turn. Anything else brings no one, and the fight is won.
  */
 export function gateCleared(es: EncSim, s: CageState): boolean {
   const g = gateOf(es);
@@ -104,8 +132,10 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
       stageTo(s, "door", turn);
       return true;
     case "part":
-      bring(es, s, g.terminal);
-      stageTo(s, "script", turn);
+      // T1 is over with this turn, so the terminal opens on T2's word.
+      bring(es, s, g.terminal, { skip: 1 });
+      stageTo(s, "script", turn - 1);
+      say(es, SCRIPT[1] ?? [], 1);
       return true;
     default:
       return true;
@@ -125,14 +155,15 @@ export function afterDoors(es: EncSim, s: CageState): void {
 }
 
 /**
- * A turn's end before the cage's door (`hooks.turnEnd`): at the open door, `enter` brings SCP-3125's part in and the door
- * goes; any other end walks away, and the door's going wins the fight.
+ * A turn's end before the cage's door (`hooks.turnEnd`): at the open door, `enter` puts his health back to full and brings
+ * SCP-3125's part in, and the door goes; any other end walks away, and the door's going wins the fight.
  */
 export function gateTurnEndBefore(es: EncSim, s: CageState, payload: string): void {
   const g = gateOf(es);
   if (g === undefined || s.gate?.stage !== "door") return;
   const door = onBoard(es, g.door);
   if (payload === GATE_ENTER) {
+    mended(es);
     const uid = bring(es, s, g.part);
     stageTo(s, "part", es.enc.turn);
     cagePort(es, null).emit("entered", 1, uid);
@@ -149,22 +180,20 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
   afterDoors(es, s);
   const g = gateOf(es);
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
-  const t = scriptTurn(es, s);
-  inLine(es, s);
-  if (t < LAST_TURN) return;
+  if (scriptTurn(es, s) < LAST_TURN) return;
   const spiders = onBoard(es, g.spider);
   if (spiders.length > 0) cagePort(es, null).emit("derealized", spiders.length);
   setFlag(es, g.won as FlagId);
   if (s.cells.some((c) => c.kinds.includes(g.spider))) setFlag(es, g.kept as FlagId);
   stageTo(s, "done", s.gate.since);
-  // The last in the line goes first, and the one that would have reached him goes last; Ruth is there until they are gone.
+  // The last to come goes first; Ruth is there until they are gone.
   leave(es, [...spiders.reverse(), ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
 }
 
 /**
- * A turn's start, after the cage's own (`hooks.turnStart`): the script's turn begins. T1 and T2 say their lines; T2 puts
- * his health back to full, takes his Block and opens the portal; T3 to T7 each bring a spider, T7 closes the portal; T8
- * turns every spider still out to Derealizing.
+ * A turn's start, after the cage's own (`hooks.turnStart`): the script's turn begins. T2 says its lines, puts his health back
+ * to full, takes his Block and opens the portal; T3 to T7 each bring a spider, T7 closes the portal; T8 turns every spider
+ * still out to Derealizing.
  */
 export function gateTurnStart(es: EncSim, s: CageState): void {
   afterDoors(es, s);
@@ -179,40 +208,14 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
   // What the machine says of a fight turn comes before its spider (2026-12-23, as asked), so each is looked at alone.
   say(es, SCRIPT[t] ?? [], t);
   if (t === 2) {
-    const healed = healPlayer(es.run, es.run.maxHp);
-    if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
+    mended(es);
     loseBlock(es, { unit: "player" }, es.enc.player.block);
     bring(es, s, g.portal);
   }
-  if ((FIGHT_TURNS as readonly number[]).includes(t)) {
-    bring(es, s, g.spider);
-    if (t === (FIGHT_TURNS[FIGHT_TURNS.length - 1] as FightTurn)) leave(es, onBoard(es, g.portal));
-  }
-  delete s.gate.behind;
+  const fights = FIGHT_TURNS.find((x) => x === t);
+  if (fights !== undefined) comesThrough(es, s, g, fights);
+  if (t === FIGHT_TURNS[FIGHT_TURNS.length - 1]) leave(es, onBoard(es, g.portal));
   if (t === LAST_TURN) derealize(es, g);
-  else inLine(es, s);
-}
-
-/**
- * Only the first of the spiders loose reaches him (2026-12-22; room-words.ts): the others wait behind it and make no move,
- * though each still counts the turn (rules.ts `turnStartRules`), so one left waiting hits harder when it is the first.
- * Loose together they hit for 25, 55, 90 and 130, which no hand answered. Read again as each card is done and as the
- * turn's doors have shut, so the next steps up as the first goes into the cage, and its sign says so at once: with nobody
- * hitting on the turn the first went in, a blind player lasted 16 of 40.
- */
-export function inLine(es: EncSim, s: CageState): void {
-  const g = gateOf(es);
-  if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null || scriptTurn(es, s) >= LAST_TURN) return;
-  const waits = new Set(s.gate.behind);
-  const line = es.enc.enemies.filter((e) => (e.enemy as string) === g.spider && s.arrived[key(e.uid)] !== es.enc.turn && !s.inCage.includes(e.uid as number));
-  for (const [i, { uid }] of line.entries()) {
-    if (i >= REACHES) {
-      if (!waits.has(uid as number)) hesitate(es, uid);
-      waits.add(uid as number);
-    } else if (waits.delete(uid as number) && !s.prized.includes(uid as number)) resume(es, uid);
-  }
-  if (waits.size > 0) s.gate.behind = [...waits];
-  else delete s.gate.behind;
 }
 
 /**

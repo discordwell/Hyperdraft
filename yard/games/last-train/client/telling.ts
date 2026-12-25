@@ -4,7 +4,7 @@
 // painting has come (opening.tsx).
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
-import { askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
+import { LOOK_MS, askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 
 const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
 /** By the painting's art key. */
@@ -24,22 +24,30 @@ export function expects(opening: boolean): void {
 /** Whether the opening's paintings come before anything else behind the page. `begun`: a run is on the page. */
 export const tells = (begun: boolean): boolean => expected && !begun;
 
+/** Whether the opening was left: its paintings have the line no more. */
+let left = false;
+export const openingLeft = (): void => void (left = true);
+/** Resolves once these paintings of the opening are here, or it is not told or was left: what is heard under it comes after them (audio.ts). */
+export async function paintingsHere(urls: readonly string[]): Promise<void> {
+  while (expected && !left && !sparing() && urls.some((url) => !hasCome(url))) await new Promise((on) => setTimeout(on, LOOK_MS));
+}
+
 /**
  * Fetches these in their order, `lanes` at a time, and has everything the shell fetches behind the page wait for all of them
  * (its sound, its wiki, a figure's other poses, the pictures of what comes next), until what this returns is called: the
- * page is left. One that does not come its own page asks for again. What the page begins on is only `shown`: it is held back
+ * page is left. Told that the next page `wants` them, that lets those on their way come. One that does not come its own page asks for again. What the page begins on is only `shown`: it is held back
  * for those (the shell's app/whole.ts), and for none of the others.
  * Regression (2026-12-23, filmed on a slow line): START ended the fetching of the paintings, and a toy drawing stood in
  * their frame on every page but the first.
  */
-export function fetchNow(shown: readonly string[], behind: readonly string[], lanes = 1): () => void {
-  if (sparing()) return () => {};
+export function fetchNow(shown: readonly string[], behind: readonly string[], lanes = 1): (wants?: boolean) => void {
+  if (sparing() || typeof Image === "undefined") return () => {};
   const asked = [...shown, ...behind].map((url, n) => ({ url, over: askFor(url, n < shown.length) }));
-  const left = [...asked];
+  const waiting = [...asked];
   const stops = Array.from({ length: lanes }, () => {
     const img = new Image();
     const fetch = (): void => {
-      const one = left.shift();
+      const one = waiting.shift();
       if (one === undefined) return;
       const on = (): void => (one.over(), fetch());
       if (hasCome(one.url)) return on();
@@ -53,8 +61,8 @@ export function fetchNow(shown: readonly string[], behind: readonly string[], la
       if (!img.complete) img.removeAttribute("src");
     };
   });
-  return () => {
-    for (const stop of stops) stop();
-    for (const one of asked) one.over();
+  return (wants = false) => {
+    for (const one of wants ? waiting.splice(0) : asked) one.over();
+    if (!wants) for (const stop of stops) stop();
   };
 }

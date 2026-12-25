@@ -16,13 +16,13 @@ import type { CaseDef, EnemySlot } from "../content.ts";
 import type { Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
-import type { EffectSource, EncounterState, WaveState } from "../state.ts";
+import type { EffectSource, EncounterState, EnemyState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
 import { enemyMaxHp } from "../run/difficulty.ts";
 import { caseHere } from "../run/jobs.ts";
-import { nobodyComes } from "../run/worn.ts";
+import { laterFirst, nobodyComes } from "../run/worn.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
@@ -115,6 +115,13 @@ export function wavesOnTheirTurn(es: EncSim): void {
   if (es.enc.outcome === null && i !== null) bringIn(es, i, "turn");
 }
 
+/** Whether he came in with a wave whose turn is `turn` and sits it out (content `WaveDef.hardLate`). */
+export function sitOut(es: EncSim, { origin }: Pick<EnemyState, "origin">, turn: number): boolean {
+  if (es.run.difficulty !== "hard") return false;
+  const i = es.enc.waves.findIndex((w, n) => w.due === turn && origin.startsWith(`w${n}s`));
+  return i !== -1 && caseHere(es).waves[i]?.hardLate === true;
+}
+
 /** Rule 182's growth: the health a last wave's enemy comes with on the `times`-th return in a row, each `bps` of the last's (15000: half again), rounded down. */
 export function grownHealth(base: number, bps: Bps, times: number): number {
   let hp = base;
@@ -125,7 +132,8 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
 /**
  * On Hard, with nobody left standing who would ever hit you, the next wave comes sooner where it says so (content
  * `WaveDef.ifQuiet`): with your next turn, and its tell shows from the moment the last of them is down. One that falls
- * while they act leaves you the turn after to see who comes.
+ * while they act leaves you the turn after to see who comes. What holds the first to come in back a turn (the Black
+ * Cloth) holds him back here too.
  */
 function comeIfQuiet(es: EncSim): void {
   const { enc } = es;
@@ -134,7 +142,8 @@ function comeIfQuiet(es: EncSim): void {
   if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
   const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
   if (enc.enemies.some((e) => hits(e.enemy))) return;
-  const soon = enc.turn + (enc.phase === "player" ? 1 : 2);
+  const first = next === caseHere(es).waves.findIndex((x) => x.turn !== null);
+  const soon = enc.turn + (enc.phase === "player" ? 1 : 2) + (first ? laterFirst(es.game, es.run) : 0);
   if (typeof w.due === "number" && w.due <= soon) return;
   w.due = soon;
   oneWaveATurn(enc.waves);

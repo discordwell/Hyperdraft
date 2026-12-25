@@ -12,6 +12,7 @@ import { barSize, emptyBar } from "../../mechanics/types.ts";
 import { plantHand } from "../helpers/fixture.ts";
 import { act, edit, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
+import { PAIR } from "../../wiki/questions.ts";
 import { AT_PLAIN, barOf, blockIs, closingHits, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
 /** One symbol of each of these kinds. */
@@ -418,17 +419,16 @@ export const PROOFS: Proofs = {
   },
   "bigger-multiplier": {
     says: "fact",
-    shows: "what one more symbol adds, what two, three and four kinds add, and a bar of thirty beating a bar of twenty",
+    shows: "what the fourth spin adds, that it and each new kind add more than a symbol of a kind that is up already, and a bar of thirty beating a bar of twenty",
     run: (a) => {
       const at = (b: Bar): number => timesOf(lined(start(), 9, b));
-      const symbol = at(each("grind")) - 1;
-      // What a kind's first symbol adds over one more of a kind that is up already.
-      const kinds = [["grind", "hands"], ["grind", "hands", "flip"]].map((b) => at(each(...(b as Kind[]))) - at(each(...(b.slice(0, -1) as Kind[]))) - symbol);
-      const all = at(each("grind", "hands", "flip", "spin")) - at(each("grind", "hands", "flip")) - (at(each("spin")) - 1);
-      const spin = (n: number): number => at({ ...emptyBar(), spin: n });
-      expect(a).toContain(`A spin adds ${spin(1) - spin(0)} and any other symbol ${symbol}.`);
-      expect(a).toContain(`your fourth spin, which adds ${spin(4) - spin(3)} at once`);
-      expect(a).toContain(`${kinds[0]} more for the second, ${kinds[1]} for the third, ${all} for the fourth.`);
+      const symbol = at({ ...emptyBar(), grind: 2 }) - at({ ...emptyBar(), grind: 1 });
+      const spin = (n: number): number => at({ ...emptyBar(), spin: n }), fourth = spin(4) - spin(3);
+      expect(a).toContain(`your fourth spin: ${fourth} at once.`);
+      expect(fourth).toBeGreaterThan(spin(3) - spin(2));
+      expect(fourth).toBeGreaterThan(spin(5) - spin(4));
+      for (const [had, now] of [[["grind"], ["grind", "hands"]], [["grind", "hands"], ["grind", "hands", "flip"]], [["grind", "hands", "flip"], ["grind", "hands", "flip", "spin"]]] as const)
+        expect(at(each(...now)) - at(each(...had))).toBeGreaterThan(symbol);
       expect(at({ ...emptyBar(), grind: 30 })).toBeGreaterThan(at({ ...emptyBar(), grind: 20 }));
     },
   },
@@ -599,6 +599,9 @@ export const PROOFS: Proofs = {
       expect([deals(once), deals(twice)]).toEqual([20, 40]);
       expect(deals(plays(twice, ["ollie"])) - deals(twice)).toBe(POOL.ollie.points![0]);
       expect(timesOf(plays(twice, ["kickflip"]))).toBeGreaterThan(2);
+      // The example the bar's page opens with (wiki/entries.ts).
+      const pair = start({ hand: ["ollie_180", "ollie_flip"] });
+      expect(deals(plays(pair, ["ollie_180", "ollie_flip"]))).toBe(PAIR.lands);
     },
   },
   "block-at-the-start": {

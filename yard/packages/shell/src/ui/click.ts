@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { PressAt } from "./again.ts";
 import { isAgain } from "./again.ts";
 
@@ -52,9 +52,13 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
  */
 export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
   const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  made.add(click);
   mark?.(click);
   on.dispatchEvent(click);
 }
+const made = new WeakSet<Event>();
+/** Whether a click is one of the page's own (`clickFor`), and none of the browser's. */
+export const isMade = (click: Event): boolean => made.has(click);
 
 /**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
@@ -80,13 +84,21 @@ let last: PressAt | null = null;
 if (typeof window !== "undefined") window.addEventListener?.("click", (e) => void (last = pressAt(e)), { capture: true });
 export const lastPress = (): PressAt | null => last;
 
-/** The press whose second does nothing now (`swallowAgain`), and when what it brought was drawn. */
-let guarded: { readonly first: PressAt; drawn: number } | null = null;
+/** The press whose second does nothing now (`swallowAgain`), when what it brought was drawn, and whether it took a step (`useStepsOnce`). */
+let guarded: { readonly first: PressAt; readonly step: boolean; drawn: number } | null = null;
+/** A game's own say in it, where a place takes no press for longer than two quick ones last: whether that is so at a spot, or anywhere, at a time by the page's clock. */
+type Shut = (at: number, spot: { readonly x: number; readonly y: number } | null) => boolean;
+let shut: Shut = () => false;
+export const shutsPlaces = (by: Shut): void => void (shut = by);
 /** Whether a finger's press is that second one, for what a tap does with no click: it opens the words under it as it lifts (ui/Tip.tsx). */
-export const isGuarded = (next: PressAt): boolean => guarded !== null && isAgain(guarded.first, next, guarded.drawn);
+export const isGuarded = (next: PressAt): boolean => (guarded !== null && isAgain(guarded.first, next, guarded.drawn)) || shut(next.at, next);
 
-/** Whether a press at `at` where the last guarded one was made does nothing: what a machine that presses at once waits out (page.ts `ShellHooks.pressable`). */
-export const isGuarding = (at: number): boolean => guarded !== null && isGuarded({ ...guarded.first, at });
+/**
+ * Whether a press at `at` where the last guarded one was made does nothing: what a machine that presses at once waits out
+ * (page.ts `ShellHooks.pressable`). Where a step was taken is asked by its place: a machine takes the next one elsewhere
+ * as a rule, and would wait a third of a second after each.
+ */
+export const isGuarding = (at: number): boolean => shut(at, null) || (guarded !== null && !guarded.step && isGuarded({ ...guarded.first, at }));
 
 /** Says when the page's next two frames begin: the first draws what a press has just changed, and by the second it stands on the screen. */
 function nextFrames(then: (at: number) => void): void {
@@ -103,8 +115,8 @@ function nextFrames(then: (at: number) => void): void {
  * under it, which the next tap only closed (`isGuarded`); and where the deck took 300 ms to draw, a tap made for want of
  * an answer came later than a double click does, and picked a card (`drawn`).
  */
-export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (then: (at: number) => void) => void = nextFrames): void {
-  const mine = { first, drawn: first.at };
+export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (then: (at: number) => void) => void = nextFrames, step = false): void {
+  const mine = { first, step, drawn: first.at };
   guarded = mine;
   frames((at) => void (mine.drawn = at));
   on.addEventListener(
@@ -140,10 +152,48 @@ const OPENS_MS = 1500;
  */
 export const openedBy = (last: PressAt | null, now: number): PressAt | null => (last !== null && now - last.at < OPENS_MS ? last : null);
 
+/** The key whose holding down made a button's click: a repeated Enter makes one again and again, a Space held long makes its one as it is let go. Null for every other press. */
+export type HeldKey = "Enter" | " " | null;
+
+/**
+ * Tells of a button's click whether a key held down made it (`HeldKey`), for a button that asks once more before it does what
+ * cannot be taken back: the repeat of a key is nobody's answer. Regression (a game's lead, 2026-12-24): Enter held on Regular
+ * over a saved run asked, and half a second later its own repeat gave the run up.
+ */
+export function useHeldKey(): (click: Pick<MouseEvent, "detail">) => HeldKey {
+  const held = useRef<HeldKey>(null);
+  useEffect(() => {
+    const down = (e: KeyboardEvent): void => void (held.current = e.repeat && (e.key === "Enter" || e.key === " ") ? e.key : null);
+    addEventListener("keydown", down, true);
+    return () => removeEventListener("keydown", down, true);
+  }, []);
+  // A key's click has no count of presses.
+  return (click) => (click.detail > 0 ? null : held.current);
+}
+
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {
   useEffect(() => {
     const opened = openedBy(lastPress(), performance.now());
     if (opened !== null) swallowAgain(opened);
   }, []);
+}
+
+/**
+ * A press that takes a step takes one: where nothing of the step plays that the player did not start, what comes stands there
+ * at once, and the second of two quick presses goes to none of it. While the foes' turn plays, `Presses` (app/App.tsx) tells
+ * them apart, and while a page turns, ui/kept-press.ts. `taken`: the last step a press took; `plays`: whether the page takes
+ * a press for a wish to hurry now.
+ *
+ * Regression (a game's lead, 2026-12-24, on a machine that fidgets): at the pace Instant a double click on END TURN ended two
+ * turns, and one on a stop of the map took up a card of the fight it led to.
+ */
+export function useStepsOnce(taken: object | null, plays: () => boolean): void {
+  const known = useRef(taken);
+  useEffect(() => {
+    if (known.current === taken) return;
+    known.current = taken;
+    const by = taken === null || plays() ? null : openedBy(lastPress(), performance.now());
+    if (by !== null) swallowAgain(by, window, nextFrames, true);
+  }, [taken]);
 }

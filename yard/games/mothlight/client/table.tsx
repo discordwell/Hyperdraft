@@ -205,8 +205,8 @@ const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", 
  * The signs of a foe's own rules as its plate has them. The arms a foe has up are how often its blow lands, and stand over it as that alone: "'8×5' over
  * him, 8 arms up ... I never made these agree" (a stranger, 2026-12-23).
  */
-export const signsOf = (marks: readonly Mark[], i: IntentView | null): readonly Mark[] => marks.filter((m) => m.id !== "arms" || i === null || i.hesitate).map((m) => (m.adds !== undefined ? { ...m, n: m.adds } : m.n === 0 && QUIET.has(m.id) ? { ...m, n: null } : m));
-const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
+export const signsOf = (marks: readonly Mark[], i: IntentView | null): readonly Mark[] => marks.filter((m) => (m.id !== "arms" || i === null || i.hesitate) && (orOf(marks, i) === undefined || m.or === undefined)).map((m) => (m.adds !== undefined ? { ...m, n: m.adds } : m.n === 0 && QUIET.has(m.id) ? { ...m, n: null } : m));
+const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.line === undefined ? {} : { line: m.line }), ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -246,6 +246,21 @@ function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChi
   }
 }
 
+/** The other move of a foe that answers your last card, where one stands over it beside the one it makes now. */
+const orOf = (marks: readonly Mark[], i: IntentView | null): Mark["or"] => (i === null || i.hesitate || i.nothing === "falls" ? undefined : marks.find((m) => m.or !== undefined)?.or);
+
+/**
+ * Both blows stand over a foe that answers your last card: the one that lands if you end the turn here, and after the sign of
+ * the last card that would change it, dashed, the one that would land then. Regression (a newcomer on Hard, 2026-12-24): the
+ * Choir Gull showed 13 and hit for 22, "because the last thing I did was an attack". Its rule stood behind a small sign.
+ */
+export function orChips(marks: readonly Mark[], i: IntentView | null, page?: string): readonly IntentChip[] {
+  const or = orOf(marks, i);
+  if (or === undefined) return [];
+  const when = or.last === "attack" ? "If your last card is an attack" : "If your last card is not an attack";
+  return [{ glyph: `last-${or.last}`, n: null, times: 1, later: true, tip: `${when}, it does this instead.` }, ...or.move.parts.map((p) => chipOf(p, or.move, page)).map((c) => ({ ...c, later: true as const, tip: `${when}: ${c.tip}` }))];
+}
+
 /** The first `n` of these hits miss (Blow Out the Lamp): they stand by themselves, struck through. */
 function missed(chips: readonly IntentChip[], n: number): readonly IntentChip[] {
   let left = n;
@@ -266,7 +281,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, page?: string, m
     return { chips: [up === null ? { glyph: "goes-under", n: null, times: 1, tip: "It falls before it can act." } : { glyph: "foe-rights", n: up, times: 1, tip: `It falls before it can act, and gets up again with ${up} health.` }], unread: false };
   }
   const arms = marks.find((m) => m.id === "arms");
-  return { chips: missed(i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), misses), unread: false };
+  return { chips: missed(i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), misses).concat(orChips(marks, i, page)), unread: false };
 }
 
 /** What a foe's signs say of its next move, for the wiki's tables of turns. */

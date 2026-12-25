@@ -55,11 +55,10 @@ it("counts what is on her before her first turn once, whatever put it there", ()
   const sworn = begin("cut");
   const next = go(wearing(sworn, 28), "endTurn");
   expect(view(next).old).toBe(28);
-  // The next fight begins with the relic that brings the last one's Shell along.
-  next.run.mech = { ...next.run.mech, moult: { ...(next.run.mech?.["moult" as never] as object | undefined), wore: 22 } } as never;
+  // The next fight begins with the relic that makes what she walks in with count double at once, and nothing of the last one is on her.
   next.run.relics = ["cover"] as never;
   startEncounter({ game, state: next, log: createLog(false) }, { caseId: "a1_watchman" as CaseId, soured: false, street: null });
-  expect([encOf(next).turn, view(next).shell > 15, view(next).old]).toEqual([1, true, 0]);
+  expect([encOf(next).turn, view(next).shell, view(next).old]).toEqual([1, 20, 20]);
 });
 
 it("counts what stood through their turn double, and what she put on since once", () => {

@@ -5,7 +5,10 @@ import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
 import { fresh, pairs, road, struck, VERSION } from './road.mjs'
-import { hung } from '../grid/board/hangs.js'
+import { bodyOf, hung } from '../grid/board/hangs.js'
+import { fleet } from '../grid/pieces/fleet.js'
+import { CARDS } from '../grid/shadow/cards.mjs'
+import { FOES } from '../grid/shadow/foes.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
 import { shipIn } from '../grid/shadow/ships.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TAKEN, TURNED, WRECK, YARD } from './table.mjs'
@@ -276,6 +279,11 @@ test('a run saved while 20 steel bought 3 hull has as much in the steel of today
 // (23 December: over every wreck hung an empty claw, "Taken" and its steel.)
 test('as many claws of their own as ships were taken, and none where none was', () => {
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
+})
+// (24 December: a refitted Corvette of a captain was taken, and after he was beaten the page threw and stood still: only the plain card has a body.)
+test('whoever can be taken has a body to hang over the wreck, refitted or not', () => {
+  const words = JSON.parse(readFileSync(new URL('../grid/names/shadow.json', import.meta.url))), has = fleet({}), taken = [...Object.keys(CARDS).filter((id) => CARDS[id].ship && id !== 'claw'), ...Object.keys(FOES).filter((id) => !FOES[id].great)]
+  assert.ok(taken.includes('corvette2')); assert.deepEqual(taken.filter((id) => !has[bodyOf(id, words)]), [])
 })
 // (24 December: a captain sends small ships until the last turn. With a steel for each, whoever had him beaten did best to leave him alive.)
 test('the first ship of theirs that is taken brings steel when the fight is won, those after it no more, and nothing when it is lost', () => {

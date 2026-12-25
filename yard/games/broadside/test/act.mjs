@@ -35,11 +35,18 @@ function hand({ page, phone, T, shot }) {
   }
   const until = async (f, a, why, ms = 30000) => { for (const end = Date.now() + ms; ;) { if (await T(f, a)) return; if (Date.now() > end) { await shot('stood still'); throw new Error(`${why}: the page stands still, ${JSON.stringify(await T(() => ({ road: document.querySelector('.road')?.className, hidden: document.querySelector('.road')?.hidden, panel: !document.querySelector('.tb-panel').hidden, busy: window.table.busy, place: window.table.road.state.place, at: window.table.road.state.at })))}`) } await page.waitForTimeout(60) } }
   const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen,.backs') && !document.querySelector('.tb.flies') } // backs: the eye draws back from a fight, and the stops are not there yet. flies: the eye is still on its way here from the first page, and a press only ends that
-  return { press, until, stopped }
+  /** The stop, its lists and the map are pages of their own, at the desk too: the one is opened on which this order stands (as reach.js in play/grid/board does it). */
+  const turnsTo = async (key, at) => {
+    for (let i = 0; i < 4; i++) {
+      const by = await T((key) => { const is = (k) => `.road [data-road="${k}"]`, there = (sel) => [...document.querySelectorAll(sel)].some((b) => !b.disabled && !b.matches('.early') && b.checkVisibility({ opacityProperty: true, visibilityProperty: true })), [what] = key.split(':'); return there(is(key)) ? null : [/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop', `list:${what}`, 'list:', 'view:'].map(is).find(there) ?? null }, key)
+      if (!by) return; await press(by, `${at}, on the way to ${key}`); await page.waitForTimeout(300); await until(stopped, null, `${at}, on the way to ${key}`)
+    }
+  }
+  return { press, until, stopped, turnsTo }
 }
 /** Sails from stop `from` of the act to stop `to`, or over its end. begun: on from where the run stands. visits(s): at every place she comes to. */
 export async function sail(p, { seed, act, from = 0, to = 99, begun = false, done = { undo: false, match: 0, back: false }, visits = () => {} }) {
-  const { page, phone, T, saved, mine, agree, again, rest, shot, errors } = p, { press, until, stopped } = hand(p), began = Date.now(), lost = []
+  const { page, phone, T, saved, mine, agree, again, rest, shot, errors } = p, { press, until, stopped, turnsTo } = hand(p), began = Date.now(), lost = []
   const fine = (at) => must(!errors.length, `${at}: the page broke`)
 
   /** The stop is answered as the sailor would, button by button, and she goes on. */
@@ -47,8 +54,11 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     const { kind } = R.see(s).stop, at = `${where(s)}, ${kind}`, keys = sails.keys(s); say(`${at}: ${keys.join(' ')}`); let now = s
     await page.waitForTimeout(50); await until(stopped, null, at); if (!done[kind]) { done[kind] = true; await shot(`act ${s.act + 1} ${kind}`) }
     for (const key of keys) {
-      if (phone && key !== 'sail') { const side = /^(next|after)/.test(key) ? 'chart' : 'stop'; if (!(await T((side) => document.querySelector('.road').matches(`.see-${side}`), side))) await press(`.rd-top [data-road="side:${side}"]`, at) }
+      await turnsTo(key, at)
       await press(`.road [data-road="${key}"]`, `${at}, for ${key}`); now = R.step(now, key).state; const is = key === 'sail' ? null : JSON.stringify(now.want)
+      const wants = () => T((is) => JSON.stringify(window.table.road.state.want) === is, is)
+      if (is) for (let i = 0; i < 30 && !(await wants()); i++) await page.waitForTimeout(100)
+      if (is && !(await wants())) await press(`.road [data-road="${key}"]`, `${at}, for ${key} once more`) // while the wreck still slides in, the first press is only the end of that (road.js, `goes`)
       if (is) await until((is) => JSON.stringify(window.table.road.state.want) === is, is, `${at}, after ${key}`)
     }
     await page.waitForTimeout(150); if (await T(() => document.querySelector('.road').matches('.sailing'))) await (phone ? page.touchscreen.tap(400, 190) : page.mouse.click(800, 400)) // a press shows the end of the way
@@ -72,7 +82,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     const at = `the end of the match, ${name}`, stands = () => !!document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); await until(stands, null, at); const text = await T(() => document.querySelector('.tb-panel').innerText); must(!/undefined|NaN|\[object/.test(text), `${at} says ${text}`)
     const q = await saved(), next = q.at === 0 && !q.end; if (!done.page && !next) { done.page = true; await page.waitForTimeout(300); await shot('end of a match'); await looksBack(at, () => { const r = document.querySelector('.road'); return (!r.hidden && !r.matches('.unseen')) || !!document.querySelector('.tb-panel:not([hidden]) [data-road=new]') }) } else await press('.tb-panel [data-do=on]', `${at}, Go on`)
     // (23 December: the press on Go on that began the way into the next act was taken for one that ends it, and the map stood there with a cut.)
-    if (next) await until(() => document.querySelector('.road').matches('.coming'), null, `${at}, the way into act ${q.act + 1}`, 1500)
+    if (next) await until(() => document.querySelector('.road').matches('.along') && !window.table.moves, null, `${at}, the way into act ${q.act + 1}`)
   }
   /** Turn by turn to its end. Gives how it ended. */
   async function fights(s) {
@@ -127,7 +137,7 @@ export async function learns(p) {
 /** The wiki from where she is and back: a page is read, and the run stands as it stood and takes the next press. */
 async function reads(p, at) {
   const { page, phone, saved, agree, shot } = p, { press } = hand(p), go = (sel) => { const l = page.locator(sel).first(); return phone ? l.tap() : l.click() }, was = JSON.stringify(await saved())
-  await press('[data-do=menu]', at); await page.locator('[data-region^=drawer]').waitFor(); await page.waitForTimeout(300); await go('[data-region^=drawer] [data-control=rules]'); await page.locator('[data-region=wiki] [data-wiki-link^="t:"]').first().waitFor(); await page.waitForTimeout(400); await shot(`wiki ${at}`)
+  await press('.corner .cn-wiki', at); await page.locator('[data-region=wiki] [data-wiki-link^="t:"]').first().waitFor(); await page.waitForTimeout(400); await shot(`wiki ${at}`)
   await go('[data-region=wiki] [data-wiki-link^="t:"]'); await page.waitForTimeout(500); const text = await page.locator('[data-region=wiki]').innerText(); must(text.length > 60 && !/undefined|\[object/.test(text), `${at}: the wiki's page says ${text}`); await shot(`wiki page ${at}`)
   await go('[data-wiki-close]'); await page.locator('[data-region=wiki]').waitFor({ state: 'detached' }); if (await page.locator('[data-control=drawer-close]').count()) await go('[data-control=drawer-close]'); await page.waitForTimeout(500); must(JSON.stringify(await saved()) === was, `${at}: the run is another one after the wiki`); await agree('after the wiki'); say(`${at}: the wiki was opened, a page read, and she stands where she stood`)
 }
