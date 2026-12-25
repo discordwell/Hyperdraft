@@ -3,13 +3,17 @@
 // settlement in a fight reads `mechanics/state.ts` `featsInput`; its tests here plant the debt's fight state by hand.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim } from "../../../packages/core/src/index.ts";
+import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
 import type { DebtAsk, Settlement, SettleIn } from "../mechanics/feats.ts";
-import { COUNTER_REACH, askWords, asked, counterWords, featsOf, featsOn, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
-import { featsInput } from "../mechanics/state.ts";
+import { COUNTER_REACH, askWords, asked, counterWords, featsOf, featsOn, nearer, nearestTo, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
+import { featsInput, lineRunOf } from "../mechanics/state.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Bar, Debt, DebtState, Kind, Seen } from "../mechanics/types.ts";
 import { DEBT, KINDS, barSize, emptyBar } from "../mechanics/types.ts";
+import { edit, endTurn, lineIn, nextFight, read } from "./helpers/fight.ts";
+import { lineFor, spotFight } from "./helpers/spots.ts";
 
 /** A bar in `KINDS` order: [spin, grind, hands, flip]. */
 const bar = (spin = 0, grind = 0, hands = 0, flip = 0): Bar => ({ spin, grind, hands, flip });
@@ -375,6 +379,38 @@ describe("the ways to pay a debt, as the offer draws them", () => {
 
 // 2026-12-23, a stranger's first runs: they landed a line that paid the other debt than the one they meant, and twice
 // landed three kinds that had paid already. So each debt shows its own feats filled by what is left for it.
+describe("how near a landing of this run has come to what the gods ask", () => {
+  it("is the one with the fewest symbols missing, for each line they ask for by itself, and the later of two", () => {
+    const wide = nearer(undefined, bar(9, 9, 0, 0)), even = nearer(wide, bar(4, 4, 4, 2)), after = nearer(even, bar(9, 9, 0, 0));
+    expect(nearestTo(wide, "flip", 3)).toEqual(bar(9, 9, 0, 0));
+    for (const near of [even, after]) for (const god of KINDS) expect(nearestTo(near, god, 3)).toEqual(bar(4, 4, 4, 2));
+    // A 4x4 led by flips is two short of the even one; led by spins it is landed.
+    expect([nearestTo(after, "flip", 2), nearestTo(nearer(after, bar(1, 1, 0, 4)), "flip", 2)]).toEqual([bar(4, 4, 4, 2), bar(1, 1, 0, 4)]);
+    expect(nearestTo(nearer(after, bar(4, 4, 2, 4)), "spin", 3)).toEqual(bar(4, 4, 2, 4));
+  });
+
+  it("is nothing before her first landing, nor in Act 1", () => {
+    for (const god of KINDS) expect([nearestTo(undefined, god, 2), nearestTo(undefined, god, 3), nearestTo(nearer(undefined, each(4)), god, 1)]).toEqual([null, null, null]);
+  });
+
+  it("is kept by the run from fight to fight, and a run from before it was kept goes on", () => {
+    const near = (s: GameState) => lineRunOf(s.run)?.record?.near?.groove;
+    const wins = (s: GameState, b: Bar): GameState => {
+      let won = s;
+      while (won.screen.screen === "encounter") {
+        won = edit(game, lineFor(won, 9000), (es) => { es.enc.waves = []; es.enc.enemies.forEach((e) => (e.hp = 1)); lineIn(game, es.state).bar = { ...b }; });
+        won = endTurn(game, won, `land:${read(game, won).enc.enemies[0]!.uid as number}`).state;
+      }
+      return won;
+    };
+    const first = wins(spotFight("a2-gap"), bar(4, 4, 4, 2));
+    expect(near(first)).toEqual(bar(4, 4, 4, 2));
+    const old = structuredClone(first) as GameState;
+    delete (lineRunOf(old.run)!.record as { near?: unknown }).near;
+    for (const [run, best] of [[first, bar(4, 4, 4, 2)], [old, bar(9, 0, 0, 0)]] as const) expect(near(wins(nextFight(game, run, fight("a2-gap")), bar(9, 0, 0, 0)))).toEqual(best);
+  });
+});
+
 describe("what each debt asks over the line as it lies", () => {
   const two = [{ id: 1, god: "spin" }, { id: 2, god: "flip" }] as const;
   const drawn = (i: SettleIn) => asked(i).map((a) => a.ways.map((w) => `${w.feat}${w.pays ? " pays" : w.spent ? " spent" : ""} ${w.tricks.map((t) => `${t.kind ?? "other"}${t.has ? "+" : ""}`).join(" ")}`));

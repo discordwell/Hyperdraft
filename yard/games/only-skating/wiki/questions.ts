@@ -666,6 +666,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
     },
     {
+      id: "times-on-a-card",
+      q: `What does +${spinAdds(2)}× on a card mean?`,
+      a: "Play that card now and your multiplier goes up by that much. It changes as you play, because a new kind or a fourth spin brings more. Point at your multiplier and each card of the line says what it brought.",
+      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "What does the + and × on my card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
+    },
+    {
       id: "bigger-multiplier",
       q: "How do I get a bigger multiplier?",
       a: `Put up more symbols. The big steps are each new kind, and your fourth spin: ${spinAdds(4)} at once. There's no top to it.`,
@@ -1451,6 +1457,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What if my line is too small for the pot?",
       a: `Then you can't land on it. It takes one landing of its heat or more, and it gets ${POT.grows[0]} hotter each turn it hangs there, ${POT.grows[1]} on Hard.`,
       also: ["Can I land on the pot with less than its heat?", "Why can't I tip the pot over?", "Can I hit the pot twice?", "Can I wear the pot down?", "Why can't I land on the pot?"],
+    },
+    {
+      id: "dipped",
+      q: "Why did I lose health at the end of my turn with my Block up?",
+      a: `You rode on while a pot hung, and he dipped you in it: ${POT.dip[0]} health for each 100 of its heat, ${POT.dip[1]} on Hard, and Block doesn't stop it. Tip a pot that turn and nobody is dipped.`,
+      also: ["He dipped me in the pot", "Why did the pot hurt me?", "Does Block stop the pot?", "How do I not get dipped?", "What does it cost to ride on under the pot?"],
+    },
+    {
+      id: "more-than-the-pots",
+      q: "What happens to a landing that is bigger than all his pots?",
+      a: "What is over after the last pot goes on into him. What isn't enough for the next pot is lost.",
+      also: ["Is the rest of my landing wasted?", "Can I kill him with one landing?", "Do I hit him when the last pot goes over?", "Can one landing tip all the pots?"],
     },
   ],
   "e:deep_attendant": [

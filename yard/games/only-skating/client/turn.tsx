@@ -177,7 +177,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.ev === LINE_EV.spotDone) r.trick = "done";
       else if (e.ev === LINE_EV.spotLost) r.trick ??= r.theirs ? "lostLater" : "lost";
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
-      else if (e.ev === LINE_EV.grip || e.ev === FOE_EV.netted) r.grip += 1;
+      else if (e.ev === LINE_EV.grip) r.grip += 1;
       else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.crumpled) {
         // A blow her line takes is one that meets her, and stands over him though none of it is left for her.
@@ -320,7 +320,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
-    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }) } }),
+    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }), ...(thing.landing.rest === undefined ? {} : { rest: thing.landing.rest.n }) } }),
     ...debts,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
@@ -369,13 +369,14 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + (mech?.line.energyOver ?? 0);
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
-  const place = rowOf(mech?.line.spot.trick?.key ?? "");
+  const place = rowOf(mech?.line.spot.trick?.key ?? ""), his = enc.enemies.filter((e) => e.enemy === place?.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) }));
   return {
     ends,
     sticker: ride,
     noRide: ride === null ? noRideOf(g, state, obs) : null,
-    ...(place?.wholeOnLand === true ? { wholeOnLand: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) })) } : {}),
-    ...(place?.oneBlow === true ? { oneBlow: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => e.uid as number) } : {}),
+    ...(place?.wholeOnLand === true ? { wholeOnLand: his } : {}),
+    ...(place?.asksAfter === true ? { hitsBack: his } : {}),
+    ...(place?.oneBlow === true ? { oneBlow: his.map((e) => e.uid) } : {}),
   };
 }
 
@@ -410,7 +411,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
 export function godsIn(g: Game, state: GameState, obs: Observation): Gods {
-  return mechOf(obs)?.debt ?? godsOfRun(g, state.run.act, debtRunOf(state.run));
+  const near = lineRunOf(state.run)?.record?.near;
+  return mechOf(obs)?.debt ?? { ...godsOfRun(g, state.run.act, debtRunOf(state.run)), ...(near === undefined ? {} : { near }) };
 }
 
 /** The run's gods of a state. Reads the state; writes nothing. */

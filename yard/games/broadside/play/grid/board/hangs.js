@@ -29,7 +29,7 @@ export const plate = ({ name, cost = '', tone, line, all = '', foot = '' }) => `
 /** The whole row, as wide and as high as it is told; every plate is as high as the one that says most. what: [{ key, slim, on, may, tone, html, cls }] in the order of `cols`. */
 export function plates(box, what, press) {
   const px = (q) => `${q.toFixed(1)}px`, show = box.cols.flat().map((q, i) => ({ ...q, ...what[i], i })).filter((q) => q.x > -1 && q.x < box.W); if (!show.length) return ''; const track = show.flatMap((q, i) => [...(i ? [px(q.x - show[i - 1].x - show[i - 1].w)] : []), px(q.w)]).join(' ')
-  return `<div class="rack" style="left:${px(show[0].x)};top:${px(box.top)};grid-template-columns:${track};--head:${px(box.head)};--thing:${px(box.thing)}">${show.map((q, n) => press(q, `style="grid-column:${2 * n + 1};${q.tone ? `--tone:${q.tone}` : ''}" data-i="${q.i}"`)).join('')}</div>`
+  return `<div class="rack" style="left:${px(show[0].x)};top:${px(box.top)};grid-template-columns:${track};--head:${px(box.head)};--thing:${px(box.thing)}">${show.map((q, n) => press(q, `style="grid-column:${2 * n + 1};--i:${n};${q.tone ? `--tone:${q.tone}` : ''}" data-i="${q.i}"`)).join('')}</div>`
 }
 
 /** The same for a place she has come to (there.js): what one sees of it above, and under that the plates, one for each thing one can do there. wide: how wide a plate is at most; room: what of the page the place has; list: a choice wants a card of her deck named, so all of it goes up and her cards lie over her own deck; under: its plates fill the page from side to side, so on a phone what stands there gives way: it lies behind them, and what is taken from it comes out below. side: so much of the page at its right belongs to the card that is shown large (list.js). */
@@ -40,3 +40,5 @@ export function stand(all, { W: page, H, k, phone, list = false, under = false, 
   const cols = wide.map((w) => { const q = { x, w }; x += q.w + m.gap * k; return q }), [l, a, r, b] = m.room
   return { W: page, H, u: m.u * k, how: m.how * k, top: m.top * k, gap: m.gap * k, eye: phone && side ? 262 : m.eye * k, room: phone && side ? [W + 4, 250, page - 10, 334] /* a phone has room for it under the card that is shown large */ : [l * W, a * k, r * W, b * k], cols }
 }
+/** Which small ship hangs there for one that was taken: a kind of the foes, or the card of a captain's own ship, refitted or not. */
+export const bodyOf = (id, words) => { const plain = id.replace(/2$/, ''); return words.cards?.[plain]?.piece ?? plain }

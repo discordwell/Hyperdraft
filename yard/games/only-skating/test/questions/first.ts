@@ -587,7 +587,11 @@ export const PROOFS: Proofs = {
       const costly = spotKeys().filter((k) => rowOf(k)!.landCosts !== undefined);
       expect(costly.length).toBeGreaterThan(5);
       expect(costly.filter((k) => FIGHTS[k]!.act === 1)).toEqual([]);
-      for (const k of costly) expect(spotSign(k, true)!.figure.marks.map((m) => m.does), k).toContain("costs");
+      for (const k of costly) {
+        // By the button, or hung beside what stands there.
+        const { marks, tags = [] } = spotSign(k, true)!.figure;
+        expect([...marks, ...tags.map((t) => t.mark)].map((m) => m.does), k).toContain("costs");
+      }
       const s = at("a2-seal", STARTER, { act: 2, keep: true }), [him, other] = ["privateer", "front_trooper"].map((k) => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe(k as FoeKey))) as [number, number];
       // What a landing on the trooper costs by the place alone: with the place's rule, less without it.
       const price = (x: GameState): number => loses(x, lands(lined(x, 1), other)) - loses(x, lands(lined(bare(x), 1), other));
