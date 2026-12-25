@@ -29,6 +29,7 @@ import type { Beside, CageThing, CageView, DoorForecast, FamilyMark, ThingMark }
 import type { LostBy } from "../mechanics/cage/moves.ts";
 import type { FieldAhead } from "../mechanics/cage/field.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
+import type { TurnEnd } from "../mechanics/cage/turn-end.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Opens } from "./last-opens.ts";
 import type { Awaited } from "./quiet.ts";
@@ -54,85 +55,12 @@ export type BeastEvent = GameEvent;
 
 // ---- what a player may see (engine.tsx `observe`, the turn built by turn.tsx) -----------------------------------------
 
-/**
- * One end of the turn the pack offers now (cage `endTurn.menu`: `press` always in a fight turn, `hold` only while the
- * cage is short and holding would not end the run), as the press would play it. Read from core's `endTurnPlan(game,
- * state, payload)` and its `mech` events, the cage's `DoorForecast` and the observation's `endTurnNames`. What is shown
- * is what happens: the frames runner and `screen.truth` hold every number here to the step.
- */
-export type EndOffer = {
-  readonly payload: EndPayload;
+/** One end of the turn the pack offers now: what it does (mechanics/cage/turn-end.ts), under the pack's own key and name for it. */
+export type EndOffer = TurnEnd & {
   /** The pack's legal key: `endTurn:press`, `endTurn:hold`. */
   readonly key: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
   readonly name: string;
-  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. `holds`: only what stays in the cage is in there (`stays`), and it is kept in. `open`: the bars hold and Foot in the Door keeps the door open, so what is in the cage waits there (2026-12-24). */
-  readonly does: "none" | "shut" | "burst" | "holds" | "open";
-  /** The Fright a cage that bursts at this end gives everything (Stampede, 2026-12-24); absent with none. */
-  readonly tramples?: number;
-  /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
-  readonly stuns?: true;
-  /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
-  readonly footOut?: true;
-  /** After it nobody is left to move: all there is is shut in, waits in the cage, got out of it and is stopped (`stuns`), or does nothing on its own turn. */
-  readonly still?: true;
-  /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
-  readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
-  /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
-  readonly takes: number;
-  /** The Hype holding takes before any health (Crowd Barrier), and the Hype the hits after this end give him (Reaction Shot), a move hidden from him left out. */
-  readonly hype: { readonly pays: number; readonly gets: number };
-  /**
-   * What this end takes from his health, as the one number its control says (main's fresh player, 2026-12-22): a held
-   * door's price (`takes`), what gets past the bars and his Block (`hits.afterBlock`) and the forfeit of a dare it loses,
-   * whenever that is taken. With `hits.unknown`, the part he can know.
-   */
-  readonly costs: number;
-  /** How much of `costs` he still has after it, for it is taken as his next fight starts (`dare.owed`); absent for none. */
-  readonly later?: number;
-  /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
-  readonly caught: readonly number[];
-  readonly out: readonly number[];
-  /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (SCP-650). By uid. */
-  readonly walksIn: readonly number[];
-  /** How many get out of the door as it shuts, by a rule of their own (mechanics/cage/foes `slips`). */
-  readonly slips: number;
-  /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
-  readonly clears: boolean;
-  /**
-   * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
-   * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
-   * hits, and only the rest reaches his Block), core's plan `taken`.
-   */
-  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
-  /**
-   * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
-   * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
-   * but those a guard cuts. For a shut door: none where the cell takes every bar, more under
-   * Scaffolding, whose cell takes only the bars it needs, or The Perfect Lock, whose door leaves half the bars it did not
-   * need, and any that go up as the door shuts (Folding Fence, Scaffolding past the first). The module's own turn end,
-   * on a copy.
-   */
-  readonly barsLeft: number;
-  /**
-   * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
-   * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding, half of them under The Perfect Lock, every bar under No Bar
-   * Wasted where the door needs them all); `taken`, the rest of them. The
-   * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Perfect Lock while
-   * another card left the bars, and said the cell took only what it needed of bars Folding Fence put up.
-   */
-  readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
-  /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
-  readonly doors: DoorsDo | null;
-  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
-  readonly endsRun: boolean;
-  /** The card SCP-106 takes with him as this end is pressed (mechanics/cage/foes/scp_106.ts), by its name; absent where he takes none. */
-  readonly sinks?: { readonly card: number; readonly name: string };
-  /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
-  readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
-  /** In a room one hand long, which this end ends: whether it only walks on (mechanics/cage/one-hand.ts `walksOn`), and the signs whose prize he then takes home. */
-  readonly oneHand?: { readonly walks: boolean; readonly pays: NonNullable<CageView["oneHand"]>["rungs"] };
 };
 
 /** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */

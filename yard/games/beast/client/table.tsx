@@ -15,7 +15,7 @@
 // (bars over push) stands under the cage.
 
 import type { CSSProperties } from "react";
-import type { ActionId, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { doorNow, nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";

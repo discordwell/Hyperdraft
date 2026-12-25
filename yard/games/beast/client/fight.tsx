@@ -57,11 +57,12 @@ import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage, thingAttr } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { nameAndUnit } from "../content/units.ts";
-import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
+import { holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { UNPAID_ONE } from "../mechanics/cage/pay-words.ts";
+import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -484,25 +485,6 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
  */
 export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", exhausted: "Used up" } as const satisfies Readonly<Record<"draw" | "discard" | "played" | "exhausted", string>>;
 
-/** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
-export const PILE_TIPS = {
-  // Regression (a reader, 2026-12-25): one counted on the cards he had just played to come up again.
-  draw: { title: "Draw pile", line: "You draw five each turn. If it runs out, the cards you played this turn aren't shuffled in." },
-  discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
-  played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
-  exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
-  box: { title: "In the box", line: "They come back as your next turn starts, besides your five." },
-} as const;
-
-/** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
-export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
-  const words = PILE_TIPS[pile];
-  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played." };
-  if (pile === "draw" && holdsOne(g)) return { ...words, line: "Cards still to come up. The next one does as you play the card you hold." };
-  if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
-  return words;
-}
-
 /** The cards of a pile by name, as a sentence of its own: no second stop after a name that ends in one ("Surprise!"). */
 const named = (cards: readonly HandCard[]): string => {
   const names = cards.map((c) => cardLabel(c)).join(", ");
@@ -749,7 +731,6 @@ export function ForfeitNote(props: { readonly landed: { readonly n: number; read
 }
 
 // ---- the hand's faces ------------------------------------------------------------------------------------------------------
-
 
 /** What a card does as it comes up, goes back, or makes room: within 100 ms (asked 2026-12-23). `astray`: picked, and the pointer is on what it can't go to, so it stands grey. */
 const MOVES = "90ms ease-out";
