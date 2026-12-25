@@ -2,6 +2,7 @@
 // the page's marks before it does, and the sentences more than one thing's rule needs.
 
 import type { Fire, FoeSign, SignKind, Slip } from "../../types.ts";
+import { FETCH } from "./corgi.ts";
 import { litIn } from "./gate_fire.ts";
 import { BROOD } from "./gull.ts";
 import { BLAST } from "./penguin.ts";
@@ -20,13 +21,14 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   follows: ({ who }) => `${who} runs in right behind.`,
   shutsDoor: ({ who }) => `${who} shuts the cage's door.`,
   walksOut: ({ who, on, n }) => `${who} shuts the door ${n} ${n === 1 ? "bar" : "bars"} short, and ${on} walks straight out.`,
-  noBars: ({ who, n }) => `${who} knocks down the ${n === 1 ? "bar" : `${n} bars`} of your card.`,
+  noBars: ({ who, n }) => `${who} smashes the ${n === 1 ? "bar" : `${n} bars`} of your card.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   letOut: ({ on }) => `A bear of ${on}'s lets it out again as the door shuts.`,
+  wearsDoor: ({ on }) => `${on} puts the door on and walks out in it.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} is standing in the cage.`,
   rams: ({ who, n }) => `A door shut without ${who}, and he rams you for ${n}.`,
   strikes: ({ who, n }) => `${who} is right behind you, and hits you for ${n}.`,
-  cuts: ({ who, on, n }) => `${who} shoots you for ${n}: ${on} left in your hand.`,
+  cuts: ({ who, on, n }) => `${who} hits you for ${n}: ${on} left in your hand.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
   types: ({ who, on, n }) => `${who} plays ${on} back, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes the noise of ${on} land ${n} harder.`,
@@ -34,12 +36,12 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   handsBack: ({ who, on }) => `${who} hands ${on} back to you.`,
   harder: ({ on, n }) => `${on} hits ${n} harder from now on.`,
   misses: ({ on }) => `Your card misses ${on}.`,
-  forgets: ({ on, n }) => `${on} takes his shot and forgets: the ${n} Fright on him is gone.`,
+  forgets: ({ on, n }) => `${on} forgets all its Fright: ${n} gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
-  pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
+  pulled: ({ who, on }) => `${who} takes ${on} back out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
-  burns: ({ who }) => `${who} burns open the last cell you shut.`,
+  burns: ({ who }) => `${who} opens the last cell you shut.`,
   eatsInside: ({ who }) => `${who} takes the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} takes the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
@@ -80,6 +82,9 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   brings: ({ who }) => `One more gull comes out of ${who}.`,
   overIt: ({ on }) => `Your card goes over ${on}: there's only a cat down there.`,
   strips: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "bar" : "bars"} of your card.`,
+  drops: ({ who, n }) => `${n} ${n === 1 ? "card falls" : "cards fall"} out of ${who}'s full net, onto your discard pile.`,
+  blanks: ({ who, on, n }) => `${who} takes ${n} Fright: ${on} left in your hand.`,
+  fetches: ({ who, on, n }) => `${who} fetches: ${n} more Fright on ${on}, and it pushes ${FETCH.push} harder.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

@@ -21,7 +21,8 @@ FILES = {
     "archivo-words.woff2": ("Archivo[wdth,wght].ttf", {"wght": (450, 700), "wdth": (83, 90)}),
 }
 
-signs = subprocess.run(["node", str(HERE / "letters.ts")], check=True, capture_output=True, text=True).stdout
+LETTERS = ["node", str(HERE / "letters.ts")]
+signs = subprocess.run(LETTERS, check=True, capture_output=True, text=True).stdout
 for name, (source, axes) in FILES.items():
     font = TTFont(pathlib.Path(sys.argv[1]) / source)
     lacks = sorted(s for s in signs if ord(s) not in font.getBestCmap())
@@ -38,3 +39,4 @@ for name, (source, axes) in FILES.items():
     font = instancer.instantiateVariableFont(font, axes, overlap=instancer.OverlapMode.KEEP_AND_SET_FLAGS)
     subset.save_font(font, OUT / name, keep)
     print(f"{name}: {len(font.getBestCmap())} signs, {(OUT / name).stat().st_size} bytes")
+subprocess.run([*LETTERS, "held"], check=True)

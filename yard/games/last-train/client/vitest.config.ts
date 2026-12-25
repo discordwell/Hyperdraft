@@ -12,6 +12,8 @@ export default defineConfig({
   root: import.meta.dirname,
   resolve: { alias: [{ find: /^(react|react-dom|pixi\.js)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
+    // One worker keeps the game, the shell and the pictures loaded for all its files: a file leaves nothing behind it.
+    isolate: false,
     ...tmpTest,
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],

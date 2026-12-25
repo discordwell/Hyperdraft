@@ -18,7 +18,7 @@ describe("the Hammer Down", () => {
       const shut = playIn(foeFight(row, ["put_up_bars"], { bars: 20 }), 0);
       expect(barsOf(shut)).toBe(20);
       expect(shut.signs).toEqual([{ foe: shut.things[1], kind: "noBars", on: { bars: barsOf(put) }, n: barsOf(put) }]);
-      expect(shut.said).toEqual([`Hammer Down knocks down the ${barsOf(put)} bars of your card.`]);
+      expect(shut.said).toEqual([`Hammer Down smashes the ${barsOf(put)} bars of your card.`]);
     }
   });
 

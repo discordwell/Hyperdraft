@@ -6,14 +6,14 @@
 // room, the boss as big as the rooms and counting 1 a move. Each kind is sized from the Act 1 kind it stands in for
 // (content/things.ts): Red Right Hand from the Site Security (14/5 -> 21/8, hits 6 and 9 -> 7 and 10),
 // the small office things from the D-Class and the Researcher, the Hard rooms' things from the Hall Monitor and
-// the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
+// the Thing with a Thousand Eyes, and O5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
 // opening hand can answer: no thing's first move is past 10 alone, the boss's first move
 // calls one more in and hits nothing, and SCP-914's hits nothing. Every number is a draft's; A6 tunes them.
 //
-// A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
-// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
-// brought O-5 to 175/30 and a count of 1, SCP-914 to 137/20 and SCP-049 to 140/24, with gentler hits. Read on 208
+// A4 r3, the fixer (2026-12-21; LN746): O5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
+// (`BIG_TURN`), not from Act 1: O5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
+// brought O5 to 175/30 and a count of 1, SCP-914 to 137/20 and SCP-049 to 140/24, with gentler hits. Read on 208
 // arrivals at the six Hard rooms of Acts 2 and 3 (whole Hard runs of the player whose decks draw little, a room walked
 // past included), it won 75% before and 84% after (8 points more, 4 to 12). With 35 health or more at the door it won 93%
 // and then all 128, for 19 health, where a plain room of these acts costs it 10 to 12.
@@ -35,11 +35,11 @@
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
 // an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
-// SCP-914 calls by its rule instead, as often as he aims at it on 1:1 (the case's `again`).
+// SCP-914 calls by its rule instead, when he aims at it on 1:1, twice in a fight at most (the case's `again`).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars
-// (mechanics/cage/data.ts, section 9), `call` (SCP-914, SCP-049, O-5), and `burn` (the last cell
+// (mechanics/cage/data.ts, section 9), `call` (SCP-914, SCP-049, O5), and `burn` (the last cell
 // shut comes open: the Fire Eater). SCP-914 on 1:1 mends 8 of its nerve.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
@@ -52,12 +52,14 @@ import { BROOD, PECKS } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { hardNerveOf } from "../hard.ts";
+import { O5 } from "../her-name.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
   "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199", "gull", "suit",
+  "robot", "brass", "ink", "grub", "hawk", "hider", "snake", "balloons", "chair", "third_chair",
 ] as const;
 export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
 export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
@@ -111,7 +113,7 @@ const woundUp = (name: string, m: Move): readonly [Move, Move] => [{ name, how: 
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
  * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
  * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
- * Hard room on turn 1 in 5 of 6 meetings. On Hard, O-5 still stands after a turn of `fright` with `bars` up, and each
+ * Hard room on turn 1 in 5 of 6 meetings. On Hard, O5 still stands after a turn of `fright` with `bars` up, and each
  * Hard room's SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that
  * lands all of it on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning
  * stage sizes them against the drawing player (LN747).
@@ -204,10 +206,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [rots("Out of the Wall", "reach", 12, 1, 2)],
     moves: [rots("Corrode", "reach", 8, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 21, 1, 2)), rots("Rot the Bars", "reach", 14, 1, 4)],
   },
-  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
+  // O5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
   // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).
   director: {
-    // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
+    // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5". Her name as it stands since: ../her-name.ts.
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
     // leaves her standing, and she makes her move before the next.
     // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
@@ -217,11 +219,11 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // ahead. In the players' fights it took 13 health a time with her guard still loose, and 3 without him: he makes no
     // move that turn now. What that took off her went onto hits he sees coming (6, 3 twice and 11 before): the same 55
     // boards of players' Hard runs lose 24 of 47 health to her, 25 before, and 14 of the runs end there, 16 before.
-    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe",
+    name: O5, role: "boss", nerve: 175, push: 30, cls: "safe",
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
-  // SCP-1471, the act's second boss (2026-12-24): as big as O-5 and alone. Its one move is a step, and the blow once it is
+  // SCP-1471, the act's second boss (2026-12-24): as big as O5 and alone. Its one move is a step, and the blow once it is
   // right behind him, in his turn or at its end (mechanics/cage/foes/scp_1471.ts).
   scp_1471: { name: "SCP-1471", role: "boss", nerve: 175, push: 30, cls: "euclid", moves: [hit("Right Behind You", "reach", STRIKE)], word: BEHIND },
   // SCP-3199, the act's third (2026-12-24): as big as the other two, and alone as the fight opens. It lays, and its nerve and
@@ -237,6 +239,26 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   gull: { name: "SCP-3586", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
   // SCP-4723: 6, 9. Only noise finds him (mechanics/cage/foes/suit.ts), so his nerve is small.
   suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 3, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
+  // More of the wiki in the rooms (2026-12-24; act1/things.ts), seven of them here. What each asks is in mechanics/cage/foes, a file
+  // each by its key. SCP-1370: 2, 4, and never more: on its page it can't hurt anybody.
+  robot: { name: "SCP-1370", role: "regular", nerve: 14, push: 5, cls: "safe", moves: [hit("Pinch Your Shin", "club", 2), hit("Fall on Your Foot", "club", 4)], waits: "Announce Itself" },
+  // SCP-531: 3, 4. The Maz Hatter's numbers, for they go in by twos as he does.
+  brass: { name: "SCP-531", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Stare", "reach", 3), hit("Land on Your Foot", "club", 2, 2)], waits: "Look at the Other One" },
+  // SCP-2303: 5, 8.
+  ink: { name: "SCP-2303", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Drip", "reach", 5), hit("Bleed Through", "reach", 4, 2)], waits: "Spread Out" },
+  // SCP-7416: 6, 8, and its fine for each card he keeps.
+  grub: { name: "SCP-7416", role: "regular", nerve: 16, push: 6, cls: "euclid", moves: [hit("Read You the Rules", "reach", 6), hit("All Four Feelers", "club", 2, 4)], waits: "Look It Up" },
+  // SCP-4384: 6, 8. The Sound Man's numbers.
+  hawk: { name: "SCP-4384", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [hit("Screech", "reach", 2, 3), hit("Thunderclap", "reach", 8)], waits: "Put Its Head on One Side" },
+  // SCP-9404: 7, 11. Never alone in a room: it needs somebody to stand behind.
+  hider: { name: "SCP-9404", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [hit("One Claw Round the Corner", "reach", 7), hit("Out from Behind", "reach", 11)], waits: "Breathe on Your Neck" },
+  // Met in another act first (content/units.ts `firstOf`), here at this act's size. SCP-4743: 3, 4.
+  balloons: { name: "SCP-4743", role: "regular", nerve: 9, push: 2, cls: "euclid", moves: [hit("Static Shock", "reach", 3), hit("Rub Your Hair", "reach", 2, 2)], waits: "Drift Behind You" },
+  // The Researcher: 6, 7. And the Fox Breacher: 10, 12, and his ram for each door shut without him.
+  chair: { name: "Researcher", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Throw the Files", "club", 6), hit("Swing a Binder", "club", 7)] },
+  third_chair: { name: "Fox Breacher", role: "regular", nerve: 21, push: 7, cls: "euclid", moves: [hit("Elbow, Elbow", "club", 5, 2), hit("Swing the Ram", "club", 12)], waits: "Take a Run-up" },
+  // SCP-8647: 10, 9, and once a fight 6 with the last cell opened. The Fire Eater's numbers.
+  snake: { name: "SCP-8647", role: "regular", nerve: 21, push: 4, cls: "keter", moves: [hit("Slam, Slam", "club", 5, 2), hit("Every Door at Once", "club", 9)], waits: "Rattle Every Handle", apart: [{ ...hit("Come Unlocked", "club", 6), cage: { ev: "burn", n: 1 } }] },
 };
 
 function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {

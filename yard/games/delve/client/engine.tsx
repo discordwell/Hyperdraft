@@ -143,18 +143,25 @@ function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): D
 }
 
 /**
- * The foe whose hit took Wren's last health, in a step that ended the run: the foe whose act (the log's `enemyAct` block,
- * labelled with its name) holds the last loss of her health, by that name and its content id. Regression (G2 r2,
- * looker-rules 5): the lost ending named only the fight, and three fights are named for a place (Under the Floor, The
- * Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw whose hit took her.
+ * The foe whose hit took Wren's last health, in a step that ended the run: the one whose act (the log's `enemyAct` block,
+ * labelled with its name) holds the last loss of her health, or in her own Work the one the course said it of just before
+ * (a `sign` or a `snapped` about him). Regression (G2 r2, looker-rules 5): the lost ending named only the fight, and three
+ * fights are named for a place (Under the Floor, The Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw
+ * whose hit took her. 2026-12-25: a King's Miner who felled her by his pick, in her own Work, was named nowhere.
  */
 function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): DelveTook | undefined {
-  // The actor of the last loss of her health in the log, depth first.
-  const walk = (xs: readonly LogEntry[], actor: string | null, last: string | null): string | null =>
-    xs.reduce<string | null>((at, x) => ("block" in x ? walk(x.children, x.block === "enemyAct" ? x.label : actor, at) : x.e === "hp" && x.unit.unit === "player" && x.delta < 0 ? actor : at), last);
-  const by = walk(entries, null, null);
+  if (before.screen.screen !== "encounter") return undefined;
+  let told: number | undefined, by: string | number | undefined;
+  const walk = (xs: readonly LogEntry[], actor: string | null): void => {
+    for (const x of xs) {
+      if ("block" in x) walk(x.children, x.block === "enemyAct" ? x.label : actor);
+      else if (x.e === "mech" && x.by === COURSE && (x.ev === "sign" || x.ev === "snapped")) told = x.about?.foe;
+      else if (x.e === "hp" && x.unit.unit === "player" && x.delta < 0) by = actor ?? told;
+    }
+  };
+  walk(entries, null);
   const nameOf = (e: { readonly enemy: string; readonly cast: string | null }): string => e.cast ?? g.content.enemies[e.enemy as keyof Game["content"]["enemies"]]?.name ?? e.enemy;
-  const foe = by === null || before.screen.screen !== "encounter" ? undefined : before.screen.enc.enemies.find((e) => nameOf(e) === by);
+  const foe = before.screen.enc.enemies.find((e) => e.uid === by || nameOf(e) === by);
   return foe === undefined ? undefined : { name: nameOf(foe), enemy: foe.enemy };
 }
 
@@ -551,7 +558,7 @@ function playsOn(g: Game, inner: GameState): boolean {
  * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
  * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
  */
-export function benchBehind(inner: GameState): void {
+function benchBehind(inner: GameState): void {
   const map = inner.run.map;
   if (map === undefined) return;
   const benches = map.stops.filter((s) => s.kind === "bench" && (s.id === map.at || map.taken.includes(s.id)));

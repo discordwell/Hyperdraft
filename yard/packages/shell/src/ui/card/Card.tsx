@@ -413,10 +413,13 @@ export function RulesText(props: RulesProps) {
   const now = sides?.(props.text) ?? null;
   if (now === null) return <SaidRules {...props} />;
   const before = props.was === undefined ? null : (sides?.(props.was) ?? null);
+  // The parts with a name are counted from 0, whatever stands above them.
+  const unnamed = now.filter((s) => s.name === "").length;
   return (
     <>
       {now.map((s, i) => (
-        <div key={i} data-side={i}>
+        <div key={i} data-side={s.name === "" ? "above" : i - unnamed}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={props.size * 1.1} style={{ verticalAlign: "-0.18em", marginRight: "0.34em" }} />}
           <span data-side-name="">
             {/* A part whose own cost is another says what it was, as the words under it do; a cost it only now has to say is none. */}
             <SaidRules {...props} text={s.name} was={props.inPlace === true && sameWords(before?.[i]?.name, s.name) ? before?.[i]?.name : undefined} />

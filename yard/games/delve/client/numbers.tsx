@@ -31,7 +31,7 @@ const BACK = { to: 0.7, ms: 90 } as const;
 const steppedTo = (tall: number): number => Math.min(1, Math.max(BACK.to, LEAST / tall));
 
 /** How tall the digits of `n` stand where Wren stands `wren` tall, in design px. */
-export function digitsTall(of: NumberOf, n: number, wren: number): number {
+function digitsTall(of: NumberOf, n: number, wren: number): number {
   const i = Math.max(1, TALL.findIndex(([at]) => n <= at)), [[a, p], [b, q]] = n > TALL.at(-1)![0] ? [TALL.at(-1)!, TALL.at(-1)!] : [TALL[i - 1]!, TALL[i]!];
   const px = a === b ? p : p + ((q - p) * (Math.max(a, n) - a)) / (b - a), k = wren / WREN;
   const tall = (of === "guard" || of === "heal" ? Math.min(GAINED, px) : px) * k;
@@ -68,7 +68,7 @@ function blocksOf(signs: string): { readonly w: number; readonly at: readonly (r
 }
 
 /** The box a number fills, its edge with it. */
-export function numberSize(of: NumberOf, n: number, tall: number): { readonly w: number; readonly h: number } {
+function numberSize(of: NumberOf, n: number, tall: number): { readonly w: number; readonly h: number } {
   const cell = tall / 5;
   return { w: (blocksOf(signsOf(of, n)).w + 2 * EDGE.x) * cell, h: (5 + EDGE.top + EDGE.under) * cell };
 }

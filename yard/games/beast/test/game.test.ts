@@ -14,8 +14,9 @@ import heldFalls from "../../../packages/lint/src/mechanic/held-falls.ts";
 import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
+import { foeId } from "../content/act1/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { FIGHT_KEYS, fightId, thingId } from "../content/keys.ts";
+import { FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { FightKey } from "../content/keys.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { CageState } from "../mechanics/types.ts";
@@ -96,20 +97,20 @@ describe("Tier 0's event fold as a fight starts on the Site's plan", () => {
 // case (`mech.cage.hides`), and a module that read only a thing's own data found no hider in the pack, so fork hidden
 // measured fights with none. The cage reads both (cage/data.ts `hidersIn`).
 describe("promise 15 on the probe pack", () => {
-  it("promise 15: the coat rack's chair, a hider by its case's list, hides its intent until a card is aimed at it, and the moths beside it never hide", () => {
+  it("promise 15: SCP-966 among the crates, a hider by its case's list, hides its intent until a card is aimed at it, and the penguin on top of one never does", () => {
     const deck = Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false }));
-    const s0 = encounterState(game, { caseId: pieceCaseId({ key: "coat_rack" }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, DEV[0]!);
+    const s0 = encounterState(game, { caseId: pieceCaseId({ key: "crates" }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, DEV[0]!);
     const es0 = fightOf(s0);
-    const uid = (k: "chair" | "moth"): EnemyUid => es0.enc.enemies.find((e) => e.enemy === thingId(k))!.uid;
-    expect([intentHidden(es0, uid("chair")), intentHidden(es0, uid("moth"))]).toEqual([true, false]);
-    const aim = legalActions(game, s0).find((l) => l.action.t === "play" && l.action.target === uid("chair"));
+    const uid = (k: "shoes" | "penguin"): EnemyUid => es0.enc.enemies.find((e) => e.enemy === foeId(k))!.uid;
+    expect([intentHidden(es0, uid("shoes")), intentHidden(es0, uid("penguin"))]).toEqual([true, false]);
+    const aim = legalActions(game, s0).find((l) => l.action.t === "play" && l.action.target === uid("shoes"));
     expect(aim).toBeDefined();
     const s1 = step(game, s0, aim!.action);
     if (!s1.ok) throw new Error(s1.rejected.reason);
     const es1 = fightOf(s1.state);
     // Its Fright may have sent it into the cage; still on the board, its intent shows.
-    if (es1.enc.enemies.some((e) => e.uid === uid("chair"))) expect(intentHidden(es1, uid("chair"))).toBe(false);
-    expect((es1.enc.mech?.[CAGE] as unknown as CageState).found).toContain(uid("chair"));
+    if (es1.enc.enemies.some((e) => e.uid === uid("shoes"))) expect(intentHidden(es1, uid("shoes"))).toBe(false);
+    expect((es1.enc.mech?.[CAGE] as unknown as CageState).found).toContain(uid("shoes"));
   });
 });
 

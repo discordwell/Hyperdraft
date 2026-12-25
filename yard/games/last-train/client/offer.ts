@@ -15,7 +15,7 @@ import type { TextPx } from "./text.ts";
 import { DRAWN_PX, grownPx, triedFrom } from "./text.ts";
 
 /** What lies on the car: so many tickets, or fittings with what each says. */
-export type Lies = { readonly tickets: number } | { readonly fittings: readonly { readonly name: string; readonly text: string }[] };
+type Lies = { readonly tickets: number } | { readonly fittings: readonly { readonly name: string; readonly text: string }[] };
 
 type Drawn = {
   readonly w: number;
@@ -104,7 +104,7 @@ export type OfferLay = {
 const LETTERS: readonly (readonly [RegExp, number])[] = [[/\s/, 0.18], [/[iljI.,:;!'\u2019]/, 0.25], [/[ftr()/-]/, 0.31], [/[mwMW%]/, 0.79], [/[A-Z]/, 0.62], [/./, 0.51]];
 const wideOf = (text: string): number => [...text].reduce((a, c) => a + LETTERS.find(([like]) => like.test(c))![1], 0);
 /** The lines `text` takes in `w` at `px`, broken at spaces. */
-export function linesOf(text: string, px: number, w: number): number {
+function linesOf(text: string, px: number, w: number): number {
   let [lines, used] = [1, 0];
   for (const word of text.split(/\s+/)) {
     const wide = wideOf(word) * px;

@@ -7,7 +7,7 @@
 
 import type { Foe } from "./foe.ts";
 
-/** The cards its memory holds: its screen has a place for each (client/skin/elites3.ts). */
+/** The cards its memory holds: its screen has a place for each (client/skin/big/scp_079.ts). */
 export const MEMORY = 3;
 /** How many times over the card that is one too many frightens it. At twice, minding its memory saved 1 to 3 health in the room over never looking at it; at three times it saves 6 (2026-12-22). */
 export const TIMES = 3;

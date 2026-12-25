@@ -43,9 +43,9 @@ function entryOf(id: string, name: string): string | null {
   return page !== null && CREDITED.has(page) ? page : null;
 }
 
-/** Each thing that is an entry of the SCP Wiki, by its id: the entry's credit, as the credits page states it, and its page there. */
+/** Each thing and each trophy that is an entry of the SCP Wiki, by its id: the entry's credit, as the credits page states it, and its page there. */
 export const FROM_THE_WIKI: Readonly<Record<string, { readonly line: string; readonly page: string; /** Its number and who wrote it. */ readonly says: string }>> = Object.fromEntries(
-  Object.values(game.content.enemies).flatMap((e) => {
+  [...Object.values(game.content.enemies), ...Object.values(game.content.relics).map((r) => ({ id: r.id, name: r.number ?? "" }))].flatMap((e) => {
     const page = entryOf(e.id, e.name);
     if (page === null) return [];
     const line = entryCredit(page), by = /^.*?" ?(?:\(.*?\) )?by (.*?), from the SCP Wiki,/.exec(line)?.[1];
@@ -53,5 +53,5 @@ export const FROM_THE_WIKI: Readonly<Record<string, { readonly line: string; rea
   }),
 );
 
-/** The things based on a credited entry, each with its credit and the entry's page, by the thing's id: their pages link both. */
+/** The things and trophies based on a credited entry, each with its credit and the entry's page, by the thing's id: their pages link both. */
 export const BASED_ON: Readonly<Record<string, { readonly line: string; readonly page: string }>> = Object.fromEntries(Object.entries(FROM_THE_WIKI).map(([id, { line, page }]) => [id, { line, page }]));

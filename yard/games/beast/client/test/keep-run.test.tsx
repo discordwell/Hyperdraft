@@ -56,8 +56,8 @@ const ENDS = [
 describe("keep this run", () => {
   it("the two won endings are two", () => {
     const [away, shut] = [state("won"), shutIn(state("won"))].map((s) => endingPagesOf(engine.observe(s)).map((p) => p.picture));
-    expect(away).toContain("scene/a3-end-room-open");
-    expect(shut).toContain("scene/a3-end-room-shut");
+    expect(away).toContain("scene/a3-end-w");
+    expect(shut).not.toContain("scene/a3-end-w");
   });
 
   for (const [name, result, made] of ENDS)

@@ -4,8 +4,7 @@
 // not the next, and the steam and the wind come and go by themselves. What is loud and known again is left out of it: a
 // thing that can be told from the rest is counted when it comes round.
 //
-// The joints come at the pace of the land in the picture (client/rail/ride.ts `JOINT`, parts.ts `CRUISE`; held together
-// by client/test/heard.test.tsx), and all the music of a fight keeps to them (score.ts).
+// The joints come at the pace of the land in the picture (client/rail/ride.ts `JOINT`, parts.ts `CRUISE`), and all the music of a fight keeps to them (score.ts).
 
 import type { AudioBed } from "../../../packages/shell/src/game.ts";
 import type { Mode, Stroke } from "./tape.ts";

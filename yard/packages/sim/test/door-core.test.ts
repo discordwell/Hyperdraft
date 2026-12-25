@@ -62,7 +62,7 @@ function twinOf(game: Game, s: GameState): GameState | null {
   const page = pageOf(game, s);
   for (const uid of hiding(s, game)) for (const further of [1, 2, 3]) {
     const twin = cloneState(s, game), { enemies, piles, turn } = encOf(twin), e = enemies.find((x) => x.uid === uid)!;
-    twin.run.seed = seed(99);
+    twin.run = { ...twin.run, seed: seed(99) };
     piles.unseen.reverse();
     const es = encSim({ game, state: twin, log: createLog(false) });
     for (let i = 0; i < further; i++) e.intent!.action = moveFor(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, turn + i);
@@ -85,6 +85,8 @@ describe("a deal", () => {
     const deals = DEALS.map((n) => door.might(s, n));
     expect(DEALS.map((n) => door.might(twin, n))).toEqual(deals);
     for (const d of deals) expect(pageOf(game, d)).toBe(pageOf(game, s));
+    expect(door.quick!(twin, 1)).toEqual(door.quick!(s, 1));
+    expect(door.turns!(twin, 1, 4)).toEqual(door.turns!(s, 1, 4));
     const dealt = new Set(deals.flatMap(movesOf));
     for (const move of [...movesOf(s), ...movesOf(twin)]) expect(dealt).toContain(move);
     expect(new Set(deals.map((d) => encOf(d).piles.unseen.join())).size).toBeGreaterThan(1);

@@ -88,6 +88,7 @@ it("two positions that look alike and differ in all that the page hides are deal
     const t = twin(s);
     expect(page(t), id).toEqual(page(s));
     expect(door.alike(t), id).toBe(door.alike(s));
+    expect(door.quick!(t, 1), id).toEqual(door.quick!(s, 1));
     for (let n = 0; n < 3; n++) {
       let [a, b] = [door.might(s, n), door.might(t, n)];
       expect(b, `${id}, turn ${s.turn}, deal ${n}`).toEqual(a);

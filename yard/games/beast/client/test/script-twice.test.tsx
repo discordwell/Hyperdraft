@@ -101,11 +101,11 @@ describe("the last room's script, played through", () => {
     expect([...said].join("\n")).not.toContain(ON_ENTER);
   });
 
-  // Regression (2026-12-23): the machine's lines stood whole for 0.8 s, while a spider landed and his cards were dealt.
-  it("has the machine's line of each fight turn stand whole for two seconds before its spider comes in, and the cards after that", () => {
+  // Regression (2026-12-23): the machine's lines stood whole for 0.8 s, while a limb landed and his cards were dealt.
+  it("has the machine's line of each fight turn stand whole for two seconds before its limb comes in, and the cards after that", () => {
     for (const turn of FIGHT_TURNS) {
       const from = first.shown.find((x) => x.turn === turn && x.says.includes(line(turn)))!.at;
-      const lands = when(first.heard, turn, (e) => e.e === "arrived");
+      const lands = when(first.heard, turn, (e) => e.e === "arrived" && (e.def as string) === "beast_a3_spider");
       expect(lands - from, `T${turn}`).toBeGreaterThanOrEqual(STANDS);
       expect(first.heard.filter((x) => x.turn === turn && x.at > from && x.at < lands), `T${turn}`).toEqual([]);
       const dealt = first.heard.filter((x) => x.turn === turn && x.event.e === "cardMoved" && x.at > from);
@@ -116,7 +116,7 @@ describe("the last room's script, played through", () => {
 
   // Regression (the last fight, filmed whole, 2026-12-23): they stood whole in the room it came back to, and were all half gone at
   // once, unheard, when his hand had been dealt; and still were where they had just burst out of the cage.
-  it("has the spiders thin as the close is over, heard once, and before his hand is dealt, also where they have just burst out", async () => {
+  it("has its limbs thin as the close is over, heard once, and before his hand is dealt, also where they have just burst out", async () => {
     const burst = await page.play(false, cageBursts(from), 8);
     expect(burst.heard.some((x) => x.event.e === "mech" && x.event.ev === "burst")).toBe(true);
     for (const { shown, heard } of [first, burst]) {
@@ -132,8 +132,8 @@ describe("the last room's script, played through", () => {
   it("goes on at once where he presses while a line is typed, with the line whole", async () => {
     const { shown, heard } = await page.play(true);
     for (const turn of FIGHT_TURNS) {
-      const lands = when(heard, turn, (e) => e.e === "arrived");
-      expect(lands, `T${turn}`).toBeLessThan(when(first.heard, turn, (e) => e.e === "arrived") - STANDS);
+      const lands = when(heard, turn, (e) => e.e === "arrived" && (e.def as string) === "beast_a3_spider");
+      expect(lands, `T${turn}`).toBeLessThan(when(first.heard, turn, (e) => e.e === "arrived" && (e.def as string) === "beast_a3_spider") - STANDS);
       expect(shown.find((x) => x.turn === turn && x.at > lands)!.says, `T${turn}`).toContain(line(turn));
     }
   });
