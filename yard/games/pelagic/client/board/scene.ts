@@ -60,7 +60,7 @@ import type { Size } from "./size.ts";
 import type { ShieldHeld, ShieldNow, ShieldSpot } from "./shield.ts";
 import { shieldR, shieldsAt, standsBefore, stepShields } from "./shield.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextSeen, nextWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, tallOf, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextSeen, nextWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, tallOf, waves, guardAt } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -2815,7 +2815,7 @@ export class Scene {
       if (post !== null) {
         const l = this.lanes.get(post.ref);
         if (l !== undefined) {
-          const s = guardSpot(l.way, post.j, post.n, m);
+          const s = guardAt(b, f, post, l.way, m);
           // One that he will eat stops nothing: it hangs there, and what it stood against goes by.
           const comes = (l.way.lane.comes || l.way.lane.hidden) && f.eaten === null;
           Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: (this.lanes.size > 1 || post.n > 1) && !overHer(b, m, f, s) });

@@ -1,9 +1,9 @@
 // What helps against each hunter and each of its kin: what somebody who lost to it would want to have known, in a few plain
 // sentences. The line stands on the foe's page in the wiki, with the other hints (./hints.ts).
 //
-// A hint that is not true is worse than none: test/wiki-hints.test.ts plays each line in the hunt it speaks of, on Regular
-// and on Hard. Change a line and its proof together. A new hunter or kin takes a line here and a proof there. A number stands here
-// only where it is the same on both, and no line names another hunter.
+// A hint that is not true is worse than none, and nothing plays them: who changes a hunter reads its line here again, on
+// Regular and on Hard. A new hunter or kin takes a line here. A number stands here only where it is the same on both, and
+// no line names another hunter.
 
 import type { FightKey, Kin } from "../content/foes.ts";
 import { hunterOf } from "../content/keys.ts";

@@ -19,7 +19,8 @@ it("a boss brings music of its own, and a common fight brings its act's", () => 
   expect([...bosses.values()].filter(({ music, plain }) => music === plain).map((f) => f.enemy)).toEqual([]);
 });
 
-const map = { at: null, stops: [{ id: "a", kind: "fight" }] }, road = (scenes: readonly unknown[]) => ({ run: { act: 2, map: { ...map, scenes } }, screen: { view: "map" } });
+// A map is heard to grow once in a sitting, and test files share theirs (vitest.config.ts): this one is in no other file.
+const map = { at: null, stops: [{ id: "sounds", kind: "fight" }] }, road = (scenes: readonly unknown[]) => ({ run: { act: 2, map: { ...map, scenes } }, screen: { view: "map" } });
 // On leaving a boss's page the next act's map was heard to grow under the pictures that lay over it, and again after them.
 it("the next act's map is heard to grow after the pictures that lie over it, and once", () => {
   const told = road([{ id: "a", panels: [] }]);

@@ -1,17 +1,17 @@
 // Fights through the engine: a fresh fight of a case with a deck, keepsakes, health and the kit as a run's stops would
 // leave them; a step by an action's key; the fall's state. `packWith` makes cards and keepsakes from the text of their
 // rules, beside every card there is; `test/helpers/water.ts` then sets them on a floor of the test's own in one call
-// (`new Water({ floor, hand, deck, food, kin, hunt }, packWith({ ... }))`), and `test/helpers/hunt.ts` makes up a hunt.
+// (`new Water({ floor, hand, deck, food, kin, hunt }, packWith({ ... }))`).
 
-import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, indexById, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { NAMED_CARDS } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import { NAMED_KEEPSAKES } from "../../content/keepsakes.ts";
 import { cardDefOf, idOf } from "../../mechanics/fall/data.ts";
-import { fallOf, fallRunOf, NEW_RUN } from "../../mechanics/state.ts";
-import type { Ask, Colour, Face, FallPayload, FallRun, FallState, Keyword, ManaCost } from "../../mechanics/types.ts";
-import { FALL, payloadText } from "../../mechanics/types.ts";
+import { fallOf, NEW_RUN } from "../../mechanics/state.ts";
+import type { Ask, Colour, Face, FallRun, FallState, Keyword, ManaCost } from "../../mechanics/types.ts";
+import { FALL } from "../../mechanics/types.ts";
 
 export type FightOpts = {
   readonly seed?: number;
@@ -20,7 +20,6 @@ export type FightOpts = {
   /** Cards practised (tier 1), by index into the deck. */
   readonly practised?: readonly number[];
   readonly hp?: number;
-  readonly gold?: number;
   /** The kit as the run's ways left it, in the order brought. */
   readonly kit?: readonly string[];
   /** Played as the run's act this fight is in (the hand's late limit from Act 3). */
@@ -63,7 +62,7 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
     forced: {},
     deck: deck.map((k, i) => ({ card: cardId(k), upgraded: practised.has(i), tier: practised.has(i) ? 1 : 0 })),
     hp: opts.hp ?? game.content.economy.maxHp,
-    gold: opts.gold ?? 99,
+    gold: 99,
     relics: (opts.keepsakes ?? []).map((k) => relicId(k)),
     flags: [],
   });
@@ -76,24 +75,15 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
   return state;
 }
 
-/** The next fight of the same run: the run as the last fight left it, the case by key. */
-export function nextFight(game: Game, s: GameState, key: string): GameState {
-  const state = cloneState(s);
-  state.screen = { screen: "board" };
-  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(key), soured: false, street: null });
-  return state;
-}
-
 /** The state's fight as a sim, with the log off. */
 export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: s, log: createLog(false) });
 
-/** The fall's state in the state's fight (throws outside one), and its run state. */
+/** The fall's state in the state's fight (throws outside one). */
 export function fallIn(game: Game, s: GameState): FallState {
   const f = fallOf(read(game, s));
   if (f === null) throw new Error("no fall in this fight");
   return f;
 }
-export const fallRunIn = (run: RunState): FallRun => fallRunOf(run);
 
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
@@ -111,24 +101,7 @@ export function act(game: Game, s: GameState, k: string): { readonly state: Game
   return { state: r.state, events: r.events };
 }
 
-/** Plays a card from the hand by its uid, at a foe when given. */
-export const play = (game: Game, s: GameState, uid: number, at: number | null = null) => act(game, s, at === null ? `play:${uid}` : `play:${uid}:e${at}`);
-
-/** Ends the turn on a payload, given as the string or as its parts (`payloadText` writes it). */
-export const endTurn = (game: Game, s: GameState, payload: string | FallPayload = "") => act(game, s, `endTurn:${typeof payload === "string" ? payload : payloadText(payload)}`);
-
-/** The uids of the hand's cards of a key, in hand order. */
-export function inHand(game: Game, s: GameState, key: string): number[] {
-  const es = read(game, s);
-  return es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === cardId(key)).map((h) => h.uid as number);
-}
-
 /** Every event of a step, the blocks opened. */
 export function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
-}
-
-/** The modules' events of a step, in order, as `{ by, ev, n }`. */
-export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
-  return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
 }
