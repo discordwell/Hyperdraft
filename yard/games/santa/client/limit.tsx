@@ -31,7 +31,7 @@ export function LimitRow(props: { readonly left: number | null; readonly turn: n
   const clock = useTip({ title: resetsIn === 1 ? "Resets as this turn is over" : `Resets in ${resetsIn} turns`, line: "Then your limit is whole again, whatever is left of it." });
   const box = useTip({ title: `${sack} ${sack === 1 ? "present" : "presents"}`, line: "Open one: your limit is whole at once, and you get a new hand. The developers are waiting for them too." });
   return (
-    <div data-region="limit" className="row" style={{ alignItems: "center", gap: 14, flexWrap: "nowrap", padding: "8px 16px", borderRadius: 14, background: "color-mix(in srgb, var(--night) 82%, transparent)" }}>
+    <div data-region="limit" className="row" style={{ alignItems: "center", gap: 14, flexWrap: "nowrap", height: 52, lineHeight: 1, padding: "0 14px", borderRadius: 14, background: "color-mix(in srgb, var(--night) 82%, transparent)" }}>
       <span {...lamps} role="img" aria-label={`Limit ${n} of ${LIMIT}`} className="row" style={{ gap: 5, flexWrap: "nowrap", alignItems: "center" }}>
         {Array.from({ length: Math.max(LIMIT, n) }, (_, i) => <Lamp key={i} on={i < n} />)}
         <span className="display" style={{ fontSize: "var(--fs-title)", minWidth: 40, textAlign: "center", color: n === 0 ? "var(--red)" : "var(--snow)" }}>{left === null ? "" : <span data-value-of="energy">{n}</span>}</span>

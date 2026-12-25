@@ -194,7 +194,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <div style={{ position: "absolute", left: l.window.x + 16, top: l.bandTop - 66, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
+      <div style={{ position: "absolute", left: l.window.x + 16, top: l.bandTop - 56, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={v === null || v.turn === 0 ? null : v.energy} turn={enc.turn} resetsIn={countOf(o, "resets") ?? 3} sack={countOf(o, "sack") ?? 0} open={m.legal.find((x) => x.action.t === "mech")?.key ?? null} phone={box.form === "phone"} />
       </div>
       {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
