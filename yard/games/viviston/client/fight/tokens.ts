@@ -12,7 +12,9 @@ export type Token = { readonly icon?: Icon | undefined; readonly face?: string |
 export type Stands = Spot & { readonly w: number; readonly h: number };
 
 /** In heights of its number: how high an icon is, the gaps, and the dots. */
-const HIGH = 1.28, GAP = 0.2, DOT = { r: 0.12, first: 0.42, next: 0.4 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
+/** So high is a sign beside a number, in heights of that. */
+export const HIGH = 1.28;
+const GAP = 0.2, DOT = { r: 0.12, first: 0.42, next: 0.4 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
 const paths = new Map<Icon, readonly { readonly path: Path2D; readonly line: number | undefined }[]>();
 const layersOf = (icon: Icon): NonNullable<ReturnType<typeof paths.get>> => { let it = paths.get(icon); if (it === undefined) paths.set(icon, (it = ICONS[icon].map(([d, line]: readonly [string, number?]) => ({ path: new Path2D(d), line })))); return it; };
 
@@ -37,8 +39,10 @@ function outline(kind: string, wide: number, color: string): HTMLCanvasElement |
 
 /** Somebody's small round face, once its picture is there. */
 const faces = new Map<string, Painting | null>();
+/** Its picture is fetched, before it is needed. */
+export function knowsFace(who: string): void { if (!faces.has(who)) { faces.set(who, null); picture(`face-${who}`).then((it) => { faces.set(who, it); }, () => faces.delete(who)); } }
 function face(g: CanvasRenderingContext2D, who: string, at: Spot, r: number): void {
-  if (!faces.has(who)) { faces.set(who, null); picture(`face-${who}`).then((it) => { faces.set(who, it); }, () => faces.delete(who)); }
+  knowsFace(who);
   const it = faces.get(who); g.save(); g.fillStyle = DARK; g.beginPath(); g.arc(at.x, at.y, r + EDGE / 2, 0, 7); g.fill();
   if (it != null) { g.beginPath(); g.arc(at.x, at.y, r, 0, 7); g.clip(); g.drawImage(it, at.x - r, at.y - r, 2 * r, 2 * r); }
   g.restore();
