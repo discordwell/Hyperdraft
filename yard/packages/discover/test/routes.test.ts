@@ -91,7 +91,7 @@ describe("a card that grows through a fight", () => {
 
   // Bugs 2026-12-10 and 22: a bigger hand, and a board that fills up by itself, were told as growth.
   it("is no plain card in a game whose hand grows with the deck, or whose board fills up by itself", async () => {
-    expect((await read(1, ["plain"], PLAIN, (cards) => cards.length, { drawGrows: true })).verdicts).toEqual(["dead"]);
+    expect((await read(1, ["plain"], PLAIN, (cards) => cards.length ** 4, { drawGrows: true })).verdicts).toEqual(["dead"]);
     const board: Sum = (cards, _, t) => 3 * Math.min(t, 6) + count(cards, ["grows"]) * 6 * (t - 1);
     expect((await read(1, ["plain", "grows"], PLAIN, board, { baseWindow: "late" })).verdicts).toEqual(["dead", "self-starting"]);
   });

@@ -52,11 +52,11 @@ const growthPool = (judged: number) =>
     const brings = (draft === "first" ? -2 : draft === "judged" ? judged : 0) - added.length;
     return run(seed, 10 + (seed % 5) + (brings === 0 ? 0 : brings + (i % 2) / 2), false);
   });
-async function growth(pool: PlantPool<CensusJob>, budget: MeasureBudget) {
+async function growth(pool: PlantPool<CensusJob>, budget: MeasureBudget, per = 10) {
   const written: { text: string; read: BudgetRead }[] = [];
   pool.onPlayed = (_, ms) => budget.charge(ms);
   const player = { name: "p", what: "planted", spec: { bot: "greedy" as const } };
-  const arms = await measureGrowth({ pool: pool as unknown as Pool, ref: { module: "test:breadth", export: "game" }, difficulty: "hard", runs: FULL, first: 10, per: 10, seedPool: "dev", from: 0, engine: [], player, live: ["a", "b", "c", "d", "e"], act: 1, budget, log: () => {}, onPass: (a, read) => void written.push({ text: JSON.stringify(packStamped(a)), read }) }).catch(() => null);
+  const arms = await measureGrowth({ pool: pool as unknown as Pool, ref: { module: "test:breadth", export: "game" }, difficulty: "hard", runs: FULL, first: 10, per, seedPool: "dev", from: 0, engine: [], player, live: ["a", "b", "c", "d", "e"], act: 1, budget, log: () => {}, onPass: (a, read) => void written.push({ text: JSON.stringify(packStamped(a)), read }) }).catch(() => null);
   return { written, arms, judged: arms === null ? null : judgeGrowth({ players: [player], act: 1, arms } as unknown as GrowthMeasured) };
 }
 
@@ -78,13 +78,16 @@ describe("a measure on a budget", () => {
 
   // Bugs 2026-12-15: a measure stopped part way had all runs of its first decks and none of the rest; started again it spent its budget again.
   it("has runs of every deck that decides when it is stopped, and goes on with what is left of its budget", async () => {
+    const drafts = (arms: readonly Sampled[]) => Object.fromEntries(arms.filter((a) => a.arm.added.length === 0).map((a) => [a.arm.draft, a.runs.length]));
+    // Its budget spent within the first pass.
+    expect(drafts((await growth(growthPool(5), new MeasureBudget(null, "k", 4 * PART), 5)).arms!)).toEqual({ none: 5, first: 5, random: 5, judged: 5 });
+
     const file = join(dir, "budget.json");
     const pool = growthPool(5);
     pool.stop = 7;
     const stopped = await growth(pool, new MeasureBudget(file, "k", 10 * PART));
     expect(stopped.arms).toBeNull();
-    const read = unpackStamped(JSON.parse(stopped.written.at(-1)!.text)) as Sampled[];
-    expect(Object.fromEntries(read.filter((a) => a.arm.draft !== "none" || a.arm.added.length === 0).map((a) => [a.arm.draft, a.runs.length]))).toEqual({ none: 20, first: 10, random: 20, judged: 10 });
+    expect(drafts(unpackStamped(JSON.parse(stopped.written.at(-1)!.text)) as Sampled[])).toEqual({ none: 20, first: 10, random: 20, judged: 10 });
     pool.stop = Infinity;
     await growth(pool, new MeasureBudget(file, "k", 10 * PART));
     expect(pool.played).toHaveLength(10);

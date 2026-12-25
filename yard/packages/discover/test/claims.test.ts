@@ -22,7 +22,7 @@ describe("a claim", () => {
     const plain = [0.1, -0.2, 0.3, -0.1, 0.2, -0.3, 0, 0.15].map((x, i) => row(`p${i}`, `q${i}`, 4 + x, x, x / 2, 1));
     const claimed = (r: PairRow): string[] => pairClaims([...plain, r]).map((c) => c.pair.b);
     expect(claimed(row("key", "friend", 12, 8, 1.8, 6))).toEqual(["friend"]);
-    expect(claimed(row("key", "trap", -5.6, 0.5, 1.8, -16))).toEqual([]);
+    expect(claimed(row("key", "trap", 2, 0.5, 1.8, -8))).toEqual([]);
   });
 
   // Bug 2026-12-07: "worth far more" held on a second reading a third the size, by its sign alone.

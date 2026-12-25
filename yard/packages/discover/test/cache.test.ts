@@ -51,7 +51,7 @@ describe("a kept fight", () => {
 });
 
 describe("what a kept run rests on of the code", () => {
-  const policy = join(dir, "run-policy.json");
+  const policy = join(dir, "refitted.json");
   writeFileSync(policy, '{ "weights": { "study": 1 } }\n');
   const code = { pack: join(YARD, "harness/scaffold/content/index.ts"), specs: [{ bot: "p4", policy }] };
   const was = censusCodeStamp(YARD, code);
@@ -64,7 +64,7 @@ describe("what a kept run rests on of the code", () => {
   // Bug 2026-12-15: a kept result stood though the table its player reads was refitted; and none stood after a comment.
   it("is the rules it plays by and the table its player reads, not a comment, a type or another game", () => {
     expect(again("packages/core/src/run/fence.ts", (t) => t.replace(/=== "attack"/, '=== "skill"'))).toBe(true);
-    expect(again("run-policy.json", (t) => t.replace("1", "4"))).toBe(true);
+    expect(again("refitted.json", (t) => t.replace("1", "4"))).toBe(true);
     expect(again("packages/core/src/observe.ts", (t) => `/** A note. */\n${t}\nexport type Probe = { readonly said?: string };\n`)).toBe(false);
     expect(censusCodeFiles(YARD, code).filter((f) => relative(YARD, f).startsWith("games/"))).toEqual([]);
   });

@@ -72,5 +72,5 @@ describe("a part of a measure that will not end", () => {
     expect(p).toMatchObject({ state: "stopped", done: 12, stopped: { fault: "lab.chunk-stuck", arm: "planted", seeds: [101, 101] } });
     const kept = join(fileURLToPath(new URL("../../..", import.meta.url)), p.stopped!.replay.split(" ").at(-1)!);
     expect((JSON.parse(readFileSync(kept, "utf8")) as KeptChunk).job.input).toMatchObject({ arm: { id: "planted" }, seeds: [101] });
-  }, 120_000);
+  }, 60_000);
 });
