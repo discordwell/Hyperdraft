@@ -56,6 +56,11 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 [data-region="run-bar"] button, [data-region="corner"] button { box-shadow: none; }
 [data-intent-of] [data-chip-glyph] .display { border-radius: 0 !important; }
 [data-intent-of] [data-chip-glyph="hit"] .display { color: var(--game-red) !important; }
+/* The Tutorial's line lies in the bar: the limit hangs where the shell puts it, and that is what it speaks of. */
+[data-region="guide"][data-lesson-step] { top: 0 !important; }
+[data-region="guide"][data-lesson-step] > div { background: var(--paper) !important; color: var(--ink) !important; border-radius: 0 !important; padding: 0 0 0 18px !important; font-weight: 700; box-shadow: 0 4px 0 var(--ink); }
+[data-guide-ring] { outline: 3px solid var(--ink); }
+[data-region="guide"][data-lesson-step] button { min-height: 36px !important; border: 0; box-shadow: none; }
 [data-hp-bar] { border-width: 2px !important; border-radius: 0 !important; }
 @media (prefers-reduced-motion: no-preference) {
   .santa-pane > i { transition: opacity 70ms steps(2) var(--late, 0ms); }

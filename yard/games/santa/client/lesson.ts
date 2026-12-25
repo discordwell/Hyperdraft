@@ -53,6 +53,8 @@ const forBlock = (n: number): number => Math.ceil(n / BLOCKS);
 const at = (o: Seen["obs"], card: string): string => { const h = inHand(o, card)[0]; return h === undefined ? "" : `[data-card-zone="hand"][data-card-uid="${h.uid}"]`; };
 
 const END = '[data-control="end-turn"]', CLOCK = '[data-region="limit"] [aria-label^="Whole again"]', NEXT = '[data-region="then"]';
+/** The sack, and once one is taken up its button. */
+const SACK = '[data-region="fight"]:not(:has([data-region="present-up"])) [data-control="present"], [data-control="open-present"]';
 /** The fight is over before its time. */
 const won = (s: Seen): boolean => fight(s.obs) === null;
 
@@ -62,7 +64,7 @@ export const coached: Coached<Shape> = {
       id: "turn",
       begins: bakery,
       says: (s) => (lights(s.obs) === LIMIT ? "Every card puts out lights. Play one." : `It hits for ${hits(s.obs, 1)} next turn. Keep ${forBlock(hits(s.obs, 1))} lights and end this one.`),
-      at: (s) => (lights(s.obs) === LIMIT ? '[data-card-zone="hand"]' : NEXT),
+      at: (s) => (lights(s.obs) === LIMIT ? '[data-card-zone="hand"]' : lights(s.obs) > forBlock(hits(s.obs, 1)) ? NEXT : END),
       done: (s) => fight(s.obs)?.turn === 2 && lights(s.obs) >= forBlock(hits(s.obs, 0)),
       missed: (s) => won(s) || (fight(s.obs)!.turn === 1 ? lights(s.obs) < forBlock(hits(s.obs, 1)) : true),
     },
@@ -82,8 +84,8 @@ export const coached: Coached<Shape> = {
     },
     {
       id: "dry",
-      says: (s) => (lights(s.obs) > 0 ? "All on again. Now use up every one." : "Nothing left, and two turns to go. Open a present."),
-      at: (s) => (lights(s.obs) > 0 ? '[data-region="limit"]' : '[data-control="open-present"], [data-control="present"]'),
+      says: (s) => (lights(s.obs) === LIMIT ? `All ${LIMIT} are back. Use up every one.` : lights(s.obs) > 0 ? `Use up the last ${lights(s.obs)} as well.` : `Nothing left, and ${WINDOW} turns till the reset. Open a present.`),
+      at: (s) => (lights(s.obs) > 0 ? '[data-region="limit"]' : SACK),
       // One opened with lights still on has wasted them.
       done: (s, from) => sack(s.obs) < sack(from) && lights(s.step?.before ?? null) === 0,
       missed: (s, from) => won(s) || fight(s.obs)!.turn !== fight(from)!.turn || (sack(s.obs) < sack(from) && lights(s.step?.before ?? null) > 0),
@@ -91,7 +93,7 @@ export const coached: Coached<Shape> = {
     { id: "win", says: () => `All ${LIMIT} at once, and five new cards. Finish it.`, at: (s) => at(s.obs, "refactor"), done: won, missed: (s) => s.obs?.screen.view === "over" },
     {
       id: "desk",
-      says: (s) => (s.obs?.screen.view === "reward" ? "Take a card, or none." : "They ran into their limit too. Leave a present, and see what it brings."),
+      says: (s) => (s.obs?.screen.view === "reward" ? "Take a card, or none." : "Their limit is used up too. Leave a present here."),
       at: (s) => (s.obs?.screen.view === "reward" ? '[data-region="options"]' : '[data-control="desk-leave"]'),
       // What it brings is looked at first (views.tsx `LeftOver`).
       done: (s, from) => gave(s.obs) > gave(from) && s.model.left === null,
