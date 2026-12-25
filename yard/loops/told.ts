@@ -5,10 +5,11 @@
 // interface tells them (docs/yard/players/README.md), so a rule it leaves out is a run lost for nothing. Run it when a
 // game's page or its words have changed much. It advises, and holds nothing back.
 //
-//   node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE] [--told FILE] [--pages N]
+//   node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE] [--told FILE] [--every FILE] [--pages N]
 //
 //   --text TREE    the session of another checkout beside this page: an older one, to see its faults found
 //   --again        reads the page and the text anew where this build was read before
+//   --every FILE   every sentence that is lacking, under its finding: the report shows the first few of each
 //   --told FILE    what was taken as told, each with the line it was found in, the weakest first: for whoever checks the matching
 //   --plant FILE   sentences put into the page's side, a line each, to see them found (what was planted is said)
 //
@@ -34,7 +35,7 @@ import { type Stands, chooseStands, keptStands } from "./told-states.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
 import { CACHE, openPage } from "./touch-state.ts";
 
-const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" } } });
+const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" }, every: { type: "string" } } });
 if (v.game === undefined) throw new Error("usage: node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE]");
 const m = readManifest(v.game);
 const say = (s: string): void => console.error(`told: ${s}`);
@@ -134,5 +135,6 @@ const report = reportOf({
 if (v.out === undefined) console.log(report.text);
 else writeFileSync(v.out, report.text);
 if (v.told !== undefined) writeFileSync(v.told, report.told);
+if (v.every !== undefined) writeFileSync(v.every, report.every);
 say(`${report.said} (${since()})${v.out === undefined ? "" : `: ${relative(process.cwd(), v.out)}`}`);
 process.exitCode = report.whole ? 0 : 1;

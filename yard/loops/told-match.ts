@@ -46,7 +46,8 @@ export function sameWords(pairs: readonly (readonly [string, string])[]): Readon
 
 /** The sentences of a text, a line at least one: a rule in brackets stays with what it is of. */
 export const sentencesOf = (text: string): readonly string[] =>
-  text.split("\n").flatMap((l) => l.split(/(?<=[.!?][”"’)]?)\s+(?=[\p{Lu}\d“"])/u)).map((s) => s.trim()).filter((s) => /[\p{L}\d]/u.test(s));
+  // "Rise 4 Each point adds 1 to every hit." is a sign with its number, and what the sign says.
+  text.replace(/^(\p{Lu}[\p{L}' -]{1,30} \d+|\d+ \p{Ll}[\p{L}' -]{1,30}) (?=\p{Lu}[^\n]*[.!?]$)/gmu, "$1\n").split("\n").flatMap((l) => l.split(/(?<=[.!?][”"’)]?)\s+(?=[\p{Lu}\d“"])/u)).map((s) => s.trim()).filter((s) => /[\p{L}\d]/u.test(s));
 
 /** The same sentence with other numbers in it is one finding, and so is one with another name, where `names` finds them. */
 export const masked = (s: string, names?: RegExp): string => (names === undefined ? s : s.replace(names, "\u00a7")).toLowerCase().replace(/\d+(?:\.\d+)?/g, "#").replace(/[^\p{L}#\u00a7]+/gu, " ").replace(/(# \p{L}{3,}?)s\b/gu, "$1").trim();

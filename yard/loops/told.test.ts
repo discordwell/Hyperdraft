@@ -30,7 +30,7 @@ const report = (p: PageRead, plant: readonly string[] = []): Report =>
     names: { cards: new Set(["rope", "lamp"]), relics: new Set(), foes: new Set(["gull"]), hero: "" },
     reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: ["Gull hits for 7 and you take 7.", "you lose 7 health, and 13 are left"], foes: { e1: "Gull" }, view: {} }],
   });
-const lacks = (r: Report, words: string): boolean => r.text.split("## The page lacks")[0]!.split("\n").some((l) => l.startsWith("- page:") && l.includes(words));
+const lacks = (r: Report, words: string): boolean => r.text.split("## The page lacks")[0]!.split("\n").some((l) => l.startsWith("- page:") && l.split(" | text:")[0]!.includes(words));
 
 // 2026-12-25: a report that cries over the same fact in other words is not read, and one that takes another number for it is believed.
 it("the same fact in other words is no gap, and another number is one", () => {

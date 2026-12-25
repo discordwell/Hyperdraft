@@ -99,9 +99,10 @@ export class OwnInterface {
  */
 export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number; /** What stops a blow before its health does. */ readonly block: number }[]): readonly string[] {
   const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
-  const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.[1] ?? 0), 0);
-  const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)/);
-  const own = lost === 0 ? `you lose no health, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you: the run is lost" : `you lose ${lost} health, and ${hero - lost} are left`;
+  const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.slice(1).find((x) => x !== undefined) ?? 0), 0);
+  // "hits you for 17." is all of it where nothing stopped a part: the lines that say what was stopped say what you take.
+  const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)|\bhits you for (\d+)(?=[ .](?!.*\byou take\b))/i);
+  const own = lost === 0 ? `you lose no health, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you, 0 are left: the run is lost" : `you lose ${lost} health, and ${hero - lost} are left`;
   return [
     ...lines,
     own,
