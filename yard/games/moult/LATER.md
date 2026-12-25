@@ -7,6 +7,10 @@ The Stag ends 4. Tried on 2026-12-25, one on top of the other: health 250 in pla
 Shell in place of 55. It still ended 18. So its numbers are not the reason. Watch what those decks do while it is behind its door before
 anything else about it is changed.
 
+**On Hard no first run is won yet.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 four times over, with softer rooms, a softer Loy and with 3
+health back after every won fight, while the strongest player went from 19 to about 35 of 96. So less of everything is not the way: it helps
+who does not need it. The point below is the likelier one.
+
 **A first run goes round shell and shed half as often as the strongest player.** Both moult first on the same turn. Then the first run moults 2.0
 times in 4.0 turns and loses 4.6 health in a fight of Act 1, the strongest 4.4 times in 5.8 turns and loses 1.7 (players, 2026-12-25). Something among
 the first cards, or on the page, has to show that the round goes on.
