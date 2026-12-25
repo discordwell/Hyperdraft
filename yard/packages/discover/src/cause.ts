@@ -25,7 +25,7 @@ import type { CensusArm, CensusRun } from "./census.ts";
 import type { Pool } from "./pool.ts";
 
 /** The three arms' ids. */
-export const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;
+const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;
 
 const armOf = (id: string): CensusArm => ({ id, player: "cause", added: [], draft: "own" });
 
@@ -72,7 +72,6 @@ export type CauseInput = {
   readonly per: number;
   readonly budget: MeasureBudget | null;
   readonly onPass?: (m: CauseMeasured) => void;
-  readonly writeEvery?: number;
   readonly log: (line: string) => void;
 };
 
@@ -161,7 +160,6 @@ export async function measureCause(x: CauseInput): Promise<CauseMeasured> {
       runsPlayed = arms.reduce((n, a) => n + a.runs.length, 0);
       x.onPass?.(judged(arms, read));
     },
-    ...(x.writeEvery === undefined ? {} : { writeEvery: x.writeEvery }),
     log: x.log,
   };
   const { arms, read } = await sampleArms(input);

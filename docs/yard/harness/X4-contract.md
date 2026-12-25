@@ -292,8 +292,8 @@ Each is optional. Absent, it says what the first game said, so the first game re
   read).
 
 Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
-`packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
-chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+`packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the chassis's words, which the mechanic
+contract's fixture reads; a new game states the new words in its own pack.
 
 ## What HJ added (BRIEF 5.24: how the game scales)
 
@@ -573,13 +573,13 @@ same numbers, rolls and result). Each key has its test.
   count, as a hunt's kin feed the fall. The measures' stress (discover `shaped`: the routes measure, the later horizon)
   raises the health of the foes the module's `fellToWin` names as each case's fight opens, and every other foe keeps
   its own, so the kin still fall inside the windows the routes measure reads. A game whose `fellToWin` names no foe
-  is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes-hunt.test.ts`.
+  is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes.test.ts`.
 - **`baseWindow: "late"`** (ask T3-routes-board-growth), for a game whose creatures stay on the board: a new one cannot
   strike the turn it joins and one card is drawn a turn, so the board fills up as a fight runs, and every deck, the
   starter's too, cleared `routes.line` against the base's early turns. The routes measure then reads the base over the
   late window, as every deck: growth is a deck's late damage a turn against the base's late damage a turn. The line's
   number is the same; it was set on controls of the first games' kind. The result says so (`baseWindow: "late"`) and
-  its page words it. `yard/packages/discover/test/routes-seed.test.ts`, "a game whose creatures stay on the board".
+  its page words it. `yard/packages/discover/test/routes.test.ts`.
 - **`strikesFrom`** (ask T3-wait-first-strike), for a game whose creatures cannot strike the turn they join: the first
   turn of a fight a creature of the player's could strike, a whole number from 1 (2 where one joins on turn 1).
   `fights.safe-wait`'s waiter plays as the plain player before it and holds back its `wait.turns` turns from it, so
