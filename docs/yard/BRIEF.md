@@ -6313,3 +6313,12 @@ the private copy of his words and in no file of this repository.)
 
 - After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
 - **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
