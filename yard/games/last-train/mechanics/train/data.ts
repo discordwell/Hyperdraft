@@ -116,6 +116,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   bottles: [(x) => Array.isArray(x) && x.length > 0 && x.every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each turn"],
   quick: [(x) => x === true, "true"],
   parting: [(x) => x === true, "true"],
+  sings: [(x) => isObj(x) && some(x["move"]) && some(x["health"]), "the place of its song in its order and the health it gives, 1 or more"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 

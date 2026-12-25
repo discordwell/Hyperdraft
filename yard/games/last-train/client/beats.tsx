@@ -929,6 +929,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // One that moves before it falls is seen to start as the hit that fells it is on its way.
     case "parting":
       return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("by.whip", { rate: 0.9, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    // One that sings is hit for all it has and keeps its feet: the tune is heard over the blow.
+    case "singsOn":
+      return [heard("voice.hush", { rate: 1.12, gain: 1, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    // Its song has it on its feet again: what it gains is told next (`heal`).
+    case "sung":
+      return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("voice.hush", { rate: 0.94, gain: 2, dip: 10 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

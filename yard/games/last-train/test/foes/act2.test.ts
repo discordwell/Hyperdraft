@@ -23,7 +23,7 @@ const ACT2 = FIGHT_KEYS.filter((k) => FIGHTS[k].act === 2);
 
 describe("Act 2's foes", () => {
   theFoes(ACT2_FOES, {
-    model_one: { at: "alongside", hard: ["104", "hit 11, +3"], regular: ["88", "hit 10, +3"] },
+    model_one: { at: "alongside", hard: ["96", "hit 15, +2"], regular: ["88", "hit 10, +3"] },
     rail_gang: { at: "ahead", hard: ["122", "drag 1, hit 11", "hit 17, +2"], regular: ["104", "drag 1, hit 10", "hit 15, +2"] },
     committee_man: { at: "alongside", hard: ["62", "car:front 9, +1", "hit 11, +1"], regular: ["53", "car:front 8, +1", "hit 10, +1"] },
     chair: { at: "alongside", hard: ["62", "hit 11, +1", "car:third 11, +1"], regular: ["53", "hit 10, +1", "car:third 10, +1"] },
