@@ -108,6 +108,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "removeCard") return ((of) => ({ kind: "click", at: `[data-action-key="removeCard:${of}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(of)].map((c) => `[data-control="${c}"]`) }))(tileOf(obs.run.deck, a.card as unknown as number));
     // Like cards stand once, in the place of the first, which is picked before it is upgraded.
     if (a.t === "upgrade" && obs.screen.view === "study") return ((of) => pickThen(of, `upgrade:${of}`))(tileOf(obs.screen.upgrades, a.card as unknown as number));
+    // A house of the map is marked first, and the same press once more goes in (marks.ts).
+    if (a.t === "travel") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

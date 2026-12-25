@@ -30,7 +30,7 @@ export const FOES: readonly EnemyDef[] = [
   icicle("timeout_small", 6, 10, 1), icicle("timeout", 9, 14, 2), icicle("timeout_big", 14, 22, 5),
   byTheClock("spam", "Spam", "regular", 62, [], move("push", "Pushes one through", null, limit("letters", 1)), move("more", "Pushes two through", null, limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(5, 4, "letter in your hand")))),
 
-  byTheClock("heisenbug", "Heisenbug", "elite", 72, [trait("look", "Gone as soon as you look", "The first blow of each turn lands. Then it is behind the picture until your next turn.")], move("near", "Comes nearer", null, holds(4)), move("pull", "Pulls at you", "reach", strikes(6)), move("bite", "Bites", "bite", strikes(21))),
+  byTheClock("heisenbug", "Heisenbug", "elite", 72, [trait("look", "Gone as soon as you look", "Your first blow of each turn lands. Then it is behind the picture until your next turn.")], move("near", "Comes nearer", null, holds(4)), move("pull", "Pulls at you", "reach", strikes(6)), move("bite", "Bites", "bite", strikes(21))),
   byTheClock("watchdog", "Watchdog", "elite", 92, [trait("fed", "Wants feeding", "Give it 2 cards out of your hand and it lies down for this turn. After the first reset it wants 3. You get them back at the reset, in your discard pile.")], move("growl", "Bites", "bite", strikes(11)), move("snarl", "Bites", "bite", strikes(14)), move("chain", "Bites", "bite", strikes(18))),
   byTheClock("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits anybody. If it goes out, the house goes cold: your next reset gives 3 less.")], move("one", "Warms one", null, limit("warmsFirst", 6)), move("other", "Warms the other", null, limit("warmsLast", 6)), move("both", "Warms everybody", null, limit("warms", 6))),
 
@@ -43,6 +43,6 @@ export const FOES: readonly EnemyDef[] = [
 export const LAST_FOES: readonly EnemyDef[] = [
   last.byTheClock("krampus_list", "Krampus", "boss", 1400, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(12, 10, "name on his list")), limit("reads", 2))),
   last.byTheClock("krampus_basket", "Krampus", "boss", 1350, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(14, 2, "thing in the basket")))),
-  last.foe("basket", "The Basket", "regular", 40, [], move("glow", "Glows", null)),
+  { ...last.foe("basket", "The Basket", "regular", 6, [], move("glow", "Glows", null)), hardBaseHp: 6 },
   last.byTheClock("krampus_chain", "Krampus", "boss", 1450, [], move("coil", "Coils it round", null, limit("links", 1)), move("hook", "Hooks it on", "hook", strikes(8), limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(20, 10, "link in the chain")))),
 ];

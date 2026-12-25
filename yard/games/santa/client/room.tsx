@@ -1,8 +1,7 @@
 // The room a fight is in, behind everybody: its picture; the night in its window, which gets paler the less is left of it; and
-// at the right somebody asleep at a desk. Then what lies over everybody: the dark, deeper with each light of the limit that is out, and through it
-// the flat cone of the lamp on his forehead, narrower and paler until it is gone.
+// at the right somebody asleep at a desk. It is lit as it is painted: how much of the limit is left is said by its windows and by how he stands, never by
+// a light of the page's (the owner, 2026-12-25: "I do think that agents do too much with light").
 
-import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Asleep } from "./asleep.tsx";
 import { LimitStrip } from "./light.tsx";
@@ -94,55 +93,5 @@ function Pane({ night, pane, glass, of, at }: { readonly glass: boolean; readonl
       <clipPath id="santa-own-sky"><polygon points={pane.map((p) => p.join()).join(" ")} /></clipPath>
       <g clipPath="url(#santa-own-sky)"><g style={{ transform: `translateY(${-upOf(night) * tall * 1.1}px)`, transition: "transform 700ms steps(8)" }}>{BANDS.map((b, i) => <rect key={b} x="0" y={top + tall * (1 + i * 0.18)} width={of.w} height={tall * (i === BANDS.length - 1 ? 1.2 : 0.19)} fill={b} />)}</g></g>
     </svg>
-  );
-}
-
-/** What the lamp's light does to all it falls on: it makes it that much brighter, its red and green more than its blue, and leaves black black. Laid over it as a pale yellow it lay there like gauze (the lead, 2026-12-25). */
-export const LIT = "rgb(122, 100, 38)";
-const CONE = { ms: 260, steps: 4 } as const;
-
-/** Where the lamp on his forehead is now, in the px of what lies over everybody, and whether it burns in the picture he is drawn in. */
-export type Lamp = { readonly x: number; readonly y: number; readonly burns: boolean };
-/** With nobody on the move but for their breath the page draws so often, ms: eight pictures a second (art.tsx `idleEvery`), as a film drawn by hand has. */
-export const REST_MS = 125;
-
-/**
- * What lies over everybody. The cone is written on each of the page's frames, past React: it comes from his forehead wherever he is drawn, and
- * goes to a new width in a few hard steps. `lamp`: read on each frame; `still`: a page that is held, which is written once.
- */
-export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean; /** How bright it makes what it falls on, where that is white already. */ readonly lit: string }) {
-  const { w, h, still } = props, dark = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null), out = useRef<HTMLSpanElement>(null), now = useRef({ share: -1, at: 0, from: 0, to: 0 }), latest = useRef(props);
-  latest.current = props;
-  useLayoutEffect(() => {
-    let frame = 0, was = "", drawn = 0;
-    const draw = (): void => {
-      const { left, of, lamp, moves } = latest.current, share = Math.max(0, Math.min(1, left / of)), n = now.current, t = performance.now();
-      if (!still) frame = requestAnimationFrame(draw);
-      if (drawn > 0 && t - drawn < REST_MS && n.to === share && n.share === share && !moves()) return;
-      drawn = t;
-      if (n.share < 0 || still) now.current = { share, at: 0, from: share, to: share };
-      else if (n.to !== share) now.current = { ...n, at: t, from: n.share, to: share };
-      const m = now.current, k = Math.min(1, Math.ceil(((t - m.at) / CONE.ms) * CONE.steps) / CONE.steps);
-      m.share = m.from + (m.to - m.from) * k;
-      const { x, y, burns } = lamp(), on = m.share > 0 && burns, far = w + 60, mid = y + h * 0.2, half = 24 + h * 0.5 * m.share;
-      const p = (a: number, b: number): string => `${a.toFixed(1)}px ${b.toFixed(1)}px`, cone = on ? [p(x, y), p(far, mid - half), p(far, mid + half)] : [p(0, 0), p(0, 0), p(0, 0)], said = `${m.share}|${on ? cone.join() : `${x.toFixed(1)} ${y.toFixed(1)} ${burns}`}`;
-      if (said !== was && dark.current !== null && lit.current !== null) {
-        was = said;
-        dark.current.style.opacity = String(0.14 + 0.46 * (1 - m.share) ** 1.15);
-        dark.current.style.clipPath = `polygon(evenodd, 0px 0px, ${w}px 0px, ${w}px ${h}px, 0px ${h}px, 0px 0px, ${cone.join(", ")}, ${cone[0]}, 0px 0px)`;
-        lit.current.style.clipPath = `polygon(${cone.join(", ")})`;
-        lit.current.style.opacity = on ? "1" : "0";
-        if (out.current !== null) Object.assign(out.current.style, { left: `${x - props.out}px`, top: `${y - props.out * 1.1}px`, opacity: m.share <= 0 && burns ? "1" : "0" });
-      }
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [w, h, still, props.out, ...(still ? [props.left, props.lamp] : [])]);
-  return (
-    <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
-      <div ref={dark} style={{ position: "absolute", inset: 0, background: INK.ink }} />
-      <div ref={lit} style={{ position: "absolute", inset: 0, background: props.lit, mixBlendMode: "color-dodge" }} />
-      <span ref={out} style={{ position: "absolute", width: props.out * 2, height: props.out * 2.2, borderRadius: "50%", background: INK.grey, boxShadow: `inset -3px -3px 0 ${INK.night}`, opacity: 0 }} />
-    </div>
   );
 }

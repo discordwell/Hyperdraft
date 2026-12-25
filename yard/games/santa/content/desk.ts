@@ -6,7 +6,7 @@ import { gainGold, give, giftWorth, kindSaid, openGifts, rngKeys, shuffled } fro
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { isForNow } from "./given.ts";
 import { has } from "./things.ts";
-import type { Night } from "./night.ts";
+import { SACK, type Night } from "./night.ts";
 
 const at = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.desk);
 
@@ -31,10 +31,10 @@ function firsts(game: Game, run: RunState): readonly HubOffer[] {
 
 export function deskApply(sim: Sim, r: Night, payload: string): Night {
   if (payload.startsWith("desk:first:")) return { ...r, first: Number(payload.slice("desk:first:".length)) as CardUid };
-  const d = at(r), gone: Night = { ...r, desk: null };
+  const d = at(r), { fills, ...rest } = r, gone: Night = { ...rest, desk: null, ...(fills === true ? { sack: SACK } : {}) };
   if (d === undefined || payload === "desk:keep") return gone;
   if (has(sim.state.run, "blanket")) give(sim, "blanket", { heal: 8 });
-  return { ...lightsUp(sim, gone, d), sack: r.sack - 1 };
+  return { ...lightsUp(sim, gone, d), ...(fills === true ? {} : { sack: r.sack - 1 }) };
 }
 
 /** Somebody has their light again, and gives him what they have for it. */

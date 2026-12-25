@@ -125,7 +125,7 @@ const FOES: Readonly<Record<string, OwnFoe>> = {
   krampus_list: { rule: "A card he has read out uses twice as much, until you play it all the same.", looks: "krampus horns goat legs grey sweater list" },
   krampus_basket: { rule: "What the clock keeps back lies in his basket. Hit the basket, and it falls out.", looks: "krampus horns goat legs grey sweater basket" },
   krampus_chain: { rule: "Each link of his chain takes 1 off your next reset. Every blow on him breaks one.", looks: "krampus horns goat legs grey sweater chain" },
-  basket: { rule: "Every good blow knocks one thing out of it.", looks: "basket glowing" },
+  basket: { rule: "Take 6 health from it and the top thing falls out, up to 3 a turn.", looks: "basket glowing" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
 

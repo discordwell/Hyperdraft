@@ -75,14 +75,6 @@ def edged(im, by=(7, -5)):
     out.alpha_composite(ice, (by[0], 0)); out.alpha_composite(im, (0, -by[1]))
     return out
 
-def lamp(im):
-    """Where the lamp on his forehead burns, as shares of the picture: the middle of the pale yellow disc in the top of it, without the yellow threads on his skin and the seams of the parcel. None with it out."""
-    w, h = im.size; px = im.load(); on = Image.new("L", (w, int(h * 0.16))); put = on.load()
-    for y in range(on.height):
-        for x in range(w): r, g, b, a = px[x, y]; put[x, y] = 255 if a > 200 and r > 235 and g > 215 and 90 < b < 190 else 0
-    box = on.filter(ImageFilter.MinFilter(11)).getbbox()
-    return [round((box[0] + box[2]) / 2 / w, 3), round((box[1] + box[3]) / 2 / h, 3)] if box else None
-
 def screen(im):
     """Where the screen on a sleeper's desk is, x, y, w, h as shares of the picture: the even dark blue at the right."""
     w, h = im.size; px = im.load()
@@ -118,7 +110,7 @@ def dark(im, keep):
     return im
 
 def out(im):
-    """The red lamp of a mast that has no vote, out: painted dull, it still burns on the page, where his own lamp shines on it."""
+    """The red lamp of a mast that has no vote, out: painted dull, it still burned on the page."""
     px = im.load()
     for y in range(im.height // 4):
         for x in range(im.width // 2):
@@ -139,7 +131,7 @@ def bare_post(im):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    rows, feet, lamps, screens, done, told = {}, {}, {}, {}, set(), {}
+    rows, feet, screens, done = {}, {}, {}, set()
     def made(k, p):
         """What was made of a picture before, if neither it nor this script has changed since."""
         out = OUT / f"{k}.webp"
@@ -152,7 +144,7 @@ def main():
     his = json.loads(him.read_text()) if him.exists() else {}
     for n, at in his.items():
         k, p = key(Path(n)), RUN / f"cut/him/{n}.png"
-        feet[k], told[k] = round(at["foot"] / at["w"], 3), at.get("lamp")
+        feet[k] = round(at["foot"] / at["w"], 3)
         if not made(k, p): im = Image.open(p).convert("RGBA"); rows[k] = im.resize((round(im.width * HIS_SCALE), round(im.height * HIS_SCALE)), Image.LANCZOS)
     fits = {key(Path(n)): at["h"] for f in (RUN / "cut/fit").glob("*.json") for n, at in json.loads(f.read_text()).items()}
     for p in sorted((RUN / "cut").glob("*.png")):
@@ -207,10 +199,9 @@ def main():
     for f in OUT.glob("*.webp"):
         if f.stem not in rows: rows[f.stem] = Image.open(f)
     for k, im in rows.items():
-        if k.startswith("santa."): lamps[k] = told[k] if k in told else lamp(im.convert("RGBA"))
         if k.startswith("asleep."): screens[k] = SCREEN.get(k) or screen(im.convert("RGBA"))
-    lines = [kept.get(k) or f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" and not k.startswith("relic.") else ""}{f", lamp: {lamps[k]}" if lamps.get(k) else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
-    (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
+    lines = [kept.get(k) or f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" and not k.startswith("relic.") else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
+    (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where the screen on a sleeper's desk is, x, y, w, h, as shares of its width and height. */ readonly screen?: readonly [number, number, number, number] };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")
 
 main()

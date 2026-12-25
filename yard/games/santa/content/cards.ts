@@ -73,7 +73,8 @@ const COMMON: readonly CardDef[] = [
     says: ["Deal 7 damage to every foe. Goes back into your draw pile at cost 0 until the reset.", "Deal 10 damage to every foe. Goes back into your draw pile at cost 0 until the reset."],
     hand: ["Deal # damage to every foe. Goes back into your draw pile at cost 0 until the reset.", "Deal # damage to every foe. Goes back into your draw pile at cost 0 until the reset."],
   }),
-  card("cherry", "Cherry-Pick", "skill", "common", face(1, limit("cherry", 1)), face(1, limit("cherry", 2))),
+  // (the owner, 2026-12-25: "your deck manipulation tech is just too strong", and then "slightly weaker") One notch at a time, each counted before the next: Opus, this one, Memoize, Merge Everything.
+  card("cherry", "Cherry-Pick", "skill", "common", once(face(1, limit("cherry", 1))), face(1, limit("cherry", 1))),
   card("inbox", "Inbox Zero", "skill", "common", face(0, limit("firstCard", 0), limit("clear", 3)), face(0, limit("firstCard", 0), limit("clear", 5))),
   card("meeting", "Call a Meeting", "skill", "common", once(face(1, limit("firstCard", 0), limit("skip", 0))), once(face(1, limit("firstCard", 0), limit("skip", 1))), {
     says: ["Only as your first card. You and the foes skip this turn; the clock does not.", "First card only. You and the foes skip this turn, the clock does not. Keep your hand."],

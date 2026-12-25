@@ -15,7 +15,7 @@ import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { doors } from "../content/doors.ts";
 import { game } from "../content/index.ts";
 import { lastOf } from "./last.ts";
-import { HAND, ahead, away, cardsMore, comes, fightOf, fullOf, livesHere, nightOf, paying, presses, tonight, type Away, type Fight, type Pays } from "../content/limit.ts";
+import { HAND, ahead, away, cardsMore, comes, fightOf, fullOf, livesHere, nightOf, sackOnMap, paying, presses, tonight, type Away, type Fight, type Pays } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -112,7 +112,7 @@ export type Told = { readonly full: number; readonly back: number; readonly cost
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes home by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: "list" | "basket" | "chain" };
+export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes home by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: "list" | "basket" | "chain" };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -127,18 +127,18 @@ function toldOf(state: GameState): Pick<Tried, "told"> {
   return { told: { full: fullOf(state.run), back: comes(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }
 
-function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "lives" | "gave" | "left" | "brings"> {
+function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings"> {
   const r = nightOf(state.run);
   if (r === null) return {};
   const brings = tonight(game, state.run);
-  return { sack: r.sack, gave: r.gave, left: r.been.filter((id) => !r.gave.includes(id)).length, ...(brings === null ? {} : { brings }), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
+  return { sack: r.sack, onMap: sackOnMap(r), gave: r.gave, left: r.been.filter((id) => !r.gave.includes(id)).length, ...(brings === null ? {} : { brings }), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function ruleOf(state: GameState): Pick<Tried, "rule"> {
   const s = fightOf(state);
   if (s === null || state.screen.screen !== "encounter") return {};
   const { turn, enemies } = state.screen.enc, { squares } = s;
-  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, lamps: s.lamps, deeds: s.deeds } };
+  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && s.kept[e.uid]?.looked === true).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, lamps: s.lamps, deeds: s.deeds } };
 }
 
 function triesOf(state: GameState): Tried["tries"] {

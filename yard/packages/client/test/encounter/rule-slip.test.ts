@@ -9,6 +9,7 @@ import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { UnderFile } from "../../src/encounter/Says.tsx";
 import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
+import { isBack } from "../../src/shared/app/pace.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { mounted } from "../mounted.ts";
@@ -98,6 +99,8 @@ it("a run somebody else tells says first what is different with the cards, and t
 // Regression (2026-12-25): with a case's odd rule out on its first turn, UNDO held and the line of an earlier case that has no
 // such rule pressed, the slip went back into the file saying a rule that room does not have, and the whole page was blank.
 it("the way back from a case with an odd rule into one that has none leaves the page standing, and so does the way on again", async () => {
+  let frames = 0;
+  vi.stubGlobal("requestAnimationFrame", (f: () => void) => (frames++, setTimeout(() => (frames--, f()), 0)));
   const { store, clock } = shown(firstTurnState(noir, "somebodys_been_in_her_room", { oneBlow: true }));
   const now = () => store.getSnapshot().obs!;
   const oddRule = (id: CaseId): boolean => (noir.content.cases[id]!.mech?.["case"] as CaseRoom | undefined)?.says !== undefined;
@@ -118,4 +121,6 @@ it("the way back from a case with an odd rule into one that has none leaves the 
     await page.after(async () => (store.goTo(at), clock.advance(1000)));
     expect([ruled(), slip()]).toEqual([at === on, at === on]);
   }
+  // A page just gone back to makes no sound until it stands, and whatever this worker plays next would make none either.
+  await vi.waitUntil(() => frames === 0 && !isBack());
 });

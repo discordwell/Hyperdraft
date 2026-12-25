@@ -134,6 +134,8 @@ export type FoeRules<S = Json> = {
    * `bleed`): 0, and it loses nothing. Absent: the stacks. It may change what the module keeps of the foe.
    */
   readonly bleeds?: (es: EncSim, s: S, foe: EnemyUid, n: number) => number;
+  /** Its health has come to 0, whatever took it: true, and it does not fall. The rule has given it health again and done what that was worth. */
+  readonly emptied?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -2162,6 +2164,11 @@ export function mechFoeBleeds(es: EncSim, foe: EnemyUid, stacks: number): number
     if (rule !== undefined) n = Math.max(0, askFoe(es, m, "bleeds", rule, foe, n));
   }
   return n;
+}
+
+/** Whether a rule keeps this foe up, whose health has come to 0 (`FoeRules.emptied`). */
+export function mechFoeStands(es: EncSim, foe: EnemyUid): boolean {
+  return foeRulers(es).some((m) => { const rule = m.foes?.emptied; return rule !== undefined && askFoe(es, m, "emptied", rule, foe); });
 }
 
 /** One of your hits has met this foe (`FoeRules.struck`). */
