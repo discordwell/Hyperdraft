@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
+import { wantBody } from "./body/files.ts";
+import { pictureTook } from "./body/fur-much.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
@@ -29,6 +31,8 @@ function timed<T>(what: string, work: () => T): T {
 
 async function open(idle: () => Promise<void>): Promise<Studio> {
   callHelper();
+  // He is on nearly every one of them: until his bodies are here a card wears its sign.
+  await wantBody();
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -53,6 +57,9 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
   return studio;
 }
 
+/** When the last picture came back from the graphics card. */
+let back = 0;
+
 /**
  * Draws one card's picture: he is stood and drawn here, and what the graphics card made of him is put together beside the
  * page (compose-away.ts). It is asked for and comes back some frames later, others being drawn meanwhile: a canvas copied at
@@ -61,7 +68,7 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
 async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
   for (const make of lacks(set, shot)) { await idle(); timed("cast", make); }
   await idle();
-  const { face, eye } = timed("pose", () => pose(set, card, shot));
+  const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = document.hidden;
   const coming = timed("render", () => {
     // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
     renderer.setRenderTarget(plate);
@@ -69,7 +76,10 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
     // Asked for in the same piece: what is drawn on the plate next comes after it in the graphics card's own queue.
     return renderer.readRenderTargetPixelsAsync(plate, 0, 0, WIDE, HIGH, new Uint8Array(WIDE * HIGH * 4));
   });
-  const pixels = (await coming) as Uint8Array<ArrayBuffer>;
+  const pixels = (await coming) as Uint8Array<ArrayBuffer>, came = performance.now();
+  // Of several on their way each waits for those before it; and a page nobody looks at waits for its clock.
+  if (!hid && !document.hidden) pictureTook(came - Math.max(asked, back));
+  back = came;
   if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   // Decoded before a card has it, and held with it, so its window is never empty for a frame. Regression (filmed,
   // 2026-12-24): let go, the browser had forgotten it when a card first came up some seconds later.

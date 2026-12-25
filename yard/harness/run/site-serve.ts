@@ -9,16 +9,31 @@
 import { spawnSync } from "node:child_process";
 import { X509Certificate, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createSecureServer } from "node:http2";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
-import { brotliCompressSync, constants } from "node:zlib";
+import { promisify } from "node:util";
+import { brotliCompress, constants } from "node:zlib";
 import { SUBPATH, TYPES, keeps } from "../../packages/shell/gfx/serve.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 /** What the site packs: the rest is packed already. */
 const TEXT = new Set([".html", ".js", ".css", ".json", ".svg", ".webmanifest"]);
+
+/**
+ * A build's text as the site sends it, by its file: packed at brotli's hardest, and before anybody asks for it, for that takes
+ * seconds. Regression (two games' lead, 2026-12-24): it was packed at 9 as it was asked for, so a visit had more on the line
+ * than a player has, and waited for the packing besides.
+ */
+async function packText(root: string): Promise<ReadonlyMap<string, Buffer>> {
+  const files = (await readdir(root, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && TEXT.has(extname(f.name))).map((f) => join(f.parentPath, f.name));
+  const pack = promisify(brotliCompress);
+  return new Map(await Promise.all(files.map(async (file) => {
+    const body = await readFile(file);
+    return [file, await pack(body, { params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY, [constants.BROTLI_PARAM_SIZE_HINT]: body.length } })] as const;
+  })));
+}
 
 type Key = { readonly key: string; readonly cert: string };
 function makeKey(): Key {
@@ -40,7 +55,7 @@ export type SiteServer = { readonly url: string; /** What a browser that opens i
 
 /** Serves the build in `dir` under SUBPATH, on a free port with 0. A run's record is taken and dropped. */
 export async function serveAsSite(port: number, dir: string): Promise<SiteServer> {
-  const root = resolve(dir), pem = makeKey(), packed = new Map<string, Buffer>();
+  const root = resolve(dir), pem = makeKey(), packed = await packText(root);
   const server = createSecureServer({ ...pem, allowHTTP1: true }, (req, res) => {
     const end = (status: number, head: Record<string, string | number> = {}, body?: Buffer): void => {
       res.writeHead(status, head);
@@ -62,9 +77,8 @@ export async function serveAsSite(port: number, dir: string): Promise<SiteServer
         const [from, to] = [Number(part[1]), part[2] === "" ? body.length - 1 : Math.min(Number(part[2]), body.length - 1)];
         return end(206, { ...head, "accept-ranges": "bytes", "content-range": `bytes ${from}-${to}/${body.length}`, "content-length": to - from + 1 }, body.subarray(from, to + 1));
       }
-      if (!TEXT.has(ext) || !/\bbr\b/.test(String(req.headers["accept-encoding"] ?? ""))) return end(200, { ...head, "content-length": body.length }, body);
-      const small = packed.get(etag) ?? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } });
-      packed.set(etag, small);
+      const small = /\bbr\b/.test(String(req.headers["accept-encoding"] ?? "")) ? packed.get(file) : undefined;
+      if (small === undefined) return end(200, { ...head, "content-length": body.length }, body);
       end(200, { ...head, "content-encoding": "br", "content-length": small.length }, small);
     }).catch(() => end(404));
   });

@@ -63,10 +63,15 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
   };
   const guard = (f: ReturnType<typeof ride>): number => 28 - played(f).lost;
 
-  it("only Scratches up there, hit or not, and a wall meets that", () => {
-    expect(played(ride([], [SHELL, CLIMBER]))).toMatchObject({ lost: 14, jumps: [] });
-    expect(played(ride([{ stands: { kind: "wall", health: 50 } }], [SHELL, CLIMBER])).lost).toBe(0);
+  const WALL = { stands: { kind: "wall", health: 50 } } as const;
+  it("on Hard Grabs from up there for 14 past her walls, and Scratches once something of hers has hit it", () => {
+    expect(played(ride([WALL], [SHELL, CLIMBER]))).toMatchObject({ lost: 14, jumps: [] });
+    expect(played(ride([WALL, "chisel"], [SHELL, CLIMBER])).lost).toBe(0);
+  });
+
+  it("on Regular only Scratches up there, hit or not, and a wall meets that", () => {
     expect(played(ride([], [SHELL, CLIMBER], { hard: false })).lost).toBe(8);
+    expect(played(ride([WALL], [SHELL, CLIMBER], { hard: false })).lost).toBe(0);
   });
 
   it("jumps at her past her walls as the Shell-Beast falls, from the card that fells it, and Scratches after", () => {
@@ -127,9 +132,12 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
     expect(asShown(next).lost).toBe(29);
   });
 
-  it("climbs on as the fight opens and strikes nobody that turn, but jumps if the Shell-Beast falls in it", () => {
-    const room = encounterState(game, { caseId: ROOM as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);
-    expect(read(room).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.id === e.intent!.action)!.name)).toEqual(["Uncoil", "Climb On"]);
+  it("climbs on as the fight opens on Regular and strikes nobody that turn, but jumps if the Shell-Beast falls in it; on Hard it is up there, and the Shell-Beast strikes nobody", () => {
+    const opens = (difficulty: "regular" | "hard") => {
+      const room = encounterState(game, { caseId: ROOM as never, difficulty, soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);
+      return [read(room).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.id === e.intent!.action)!.name), 70 - bareTurn(room).run.hp];
+    };
+    expect([opens("regular"), opens("hard")]).toEqual([[["Uncoil", "Climb On"], 12], [["Stand Up", "Grab"], 17]]);
     const climbs: FoePut = { ...CLIMBER, move: "Climb On" };
     expect([played(ride([], [SHELL, climbs])).lost, played(ride(["pick"], [FRAIL, climbs])).lost, played(ride(["pick", "chisel"], [FRAIL, climbs])).lost]).toEqual([0, 14, 14]);
   });
