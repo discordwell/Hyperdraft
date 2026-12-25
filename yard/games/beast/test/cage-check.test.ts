@@ -64,12 +64,12 @@ describe("cage.check on the fixture and the pack", () => {
     expect(readCase(undefined)).toEqual({});
     expect(readCase({ hides: ["a"], calls: ["b"] })).toEqual({ hides: ["a"], calls: ["b"] });
     expect(readCase({ calls: "b" })).toMatch(/calls with something other than a list/);
-    // 2026-12-24: the nerve of each spider of SCP-3125's room, five for either difficulty.
-    const last = pack.content.cases["beast_a3_gate" as never] as CaseDef, gate = (last.mech![CAGE] as { readonly gate: Record<string, Json> }).gate;
+    // 2026-12-24: the nerve of each limb that comes in SCP-3125's second fight, five for either difficulty.
+    const last = pack.content.cases["beast_a3_last_again" as never] as CaseDef, gate = (last.mech![CAGE] as { readonly gate: Record<string, Json> }).gate;
     expect(readCase({ gate })).toMatchObject({ gate: { nerves: gate["nerves"] } });
     for (const nerves of [undefined, [100, 125, 150, 175, 200], { regular: [100, 125, 150, 175, 200] }, { regular: [100, 125, 150, 175, 200], hard: [100, 125, 150, 175] }, { regular: [100, 125, 150, 175, 200], hard: [0, 125, 150, 175, 200] }]) {
       const { nerves: _, ...rest } = gate;
-      expect(readCase({ gate: nerves === undefined ? rest : { ...rest, nerves: nerves as Json } }), JSON.stringify(nerves)).toMatch(/no nerve for each of its 5 spiders/);
+      expect(readCase({ gate: nerves === undefined ? rest : { ...rest, nerves: nerves as Json } }), JSON.stringify(nerves)).toMatch(/no nerve for each of its 5 limbs/);
     }
   });
 

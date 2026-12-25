@@ -441,6 +441,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     hesitate: () => false,
     resume: () => false,
     draw: () => 0,
+    replace: () => 0,
     block: () => {},
     hurt: () => {},
     heal: () => 0,

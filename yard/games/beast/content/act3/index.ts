@@ -10,10 +10,11 @@
 // Doorman, in the Porter's place, is the act's boss and the first fight is him alone. Shut in, he unlocks his own cell
 // and changes: his second form lets in what the run walked past, then two things of the yard (the queue: every
 // Hard room of the run walked past, in all three acts, sends its thing ahead to the gate, each act's `passed` flag;
-// `mech.cage.queue`). Shut him in again and it is over for good. Then the door of SCP-3125's room stands open, and the
-// turn's end is the choice: walk away, a whole ending, or go in, to SCP-3125's part and the owner's script (the
-// terminal, the portal, five spider entities, the close). Both are wins of this one case; the act's ending reads the
-// script's flag (`WON`) and whether a spider is in a cell (`KEPT`). Who comes in with his second form is what the run
+// `mech.cage.queue`). Shut him in again and it is over for good. Then he is asked (2026-12-25, as asked, BRIEF 5.168 and
+// 5.169): take the win, a whole ending, or go on with Ruth, to two more fights, each a case of its own (`SCP_3125_FIGHTS`) that
+// core starts as the one before it leads on to it: SCP-3125, and SCP-3125 again, the owner's
+// script (Ruth at the terminal, the gap, five limbs of it, the close). The act's ending reads the script's flag
+// (`WON`) and whether a limb is in a cell (`KEPT`). Who comes in with his second form is what the run
 // walked past; what that costs, mechanics/cage/index.ts `queueAt`.
 //
 // Staging. A fight has no steps: it is won by caging the last thing (promise 11), so its stages are its waves. The Beast
@@ -33,15 +34,16 @@ import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSl
 import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import type { CaseData, GateWay } from "../../mechanics/types.ts";
+import type { CaseData, GateData, GateWay } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, SPIDER_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
 import * as actOne from "../act1/index.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { THINGS, windUpIds } from "../things.ts";
+import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import { WAYS, wentPast } from "./ways.ts";
@@ -274,7 +276,7 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 
 // ---- the front gate ---------------------------------------------------------------------------------------------------
 
-/** The script's flags (mechanics/cage/gate.ts): it was survived; a spider entity is in a cell as it ends (LN715). */
+/** The script's flags (mechanics/cage/gate.ts): it was survived; a limb of SCP-3125 is in a cell as it ends (LN715). */
 const WON = flagId(`${PREFIX}a3_script_won`);
 const KEPT = flagId(`${PREFIX}a3_spider_kept`);
 
@@ -286,21 +288,6 @@ const KEPT = flagId(`${PREFIX}a3_spider_kept`);
  */
 const WAITED = 75;
 
-/**
- * The gate holds the run's queue (mechanics/types.ts `CaseData.queue`), which the Doorman's second form lets through,
- * and his chain (`CaseData.gate`; mechanics/cage/gate.ts): his second form, the open door of SCP-3125's room, its part,
- * the terminal, the portal and the spider entity, and the flags the script sets.
- */
-const GATE_CHAIN = {
-  door: foeId("door"),
-  part: foeId("scp_3125"),
-  terminal: foeId("terminal"),
-  portal: foeId("portal"),
-  spider: foeId("spider"),
-  won: WON,
-  kept: KEPT,
-} as const;
-
 /** His second form, for each way he comes (ways.ts). */
 export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_chains"), fire: foeId("gate_fire") };
 /** What he opens his door to as he comes back. */
@@ -311,8 +298,11 @@ const letsIn = (way: GateWay): boolean => way === "queue";
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
 
-/** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!]), GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
+/** What comes in at the gate beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
+const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!])];
+
+/** SCP-3125's two fights, behind the Doorman's (2026-12-25, as asked: "two separate fights so your deck & properties are reset after each one"). */
+const LAST = { first: caseId(`${PREFIX}a3_last`), again: caseId(`${PREFIX}a3_last_again`) } as const;
 
 // ---- the cases ----------------------------------------------------------------------------------------------------------
 
@@ -348,7 +338,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes), nerves: SPIDER_NERVES, comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { fight: "doorman" as const, comes: p.comes, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes) } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -375,10 +365,39 @@ function caseOf(p: Piece): CaseDef {
     onClose: [],
     followUps: [],
     ...(marks === null ? {} : { marks }),
+    ...(p.comes === undefined ? {} : { leadsOn: LAST.first }),
   };
 }
 
-export const ACT_THREE_CASES: readonly CaseDef[] = ACT_THREE_PIECES.map(caseOf);
+/** One of SCP-3125's two fights: its case, what stands in the room as it begins, and its rules. Nobody is with him as either begins. */
+const lastFight = (id: CaseId, name: string, stands: ActThreeThingKey, gate: GateData, leadsOn?: CaseId): CaseDef => ({
+  id,
+  name,
+  mech: { [CAGE]: { gate } satisfies CaseData },
+  act: 3,
+  tier: "boss",
+  street: false,
+  place: { plate: `bg/case/${GATE}`, mirror: false, ways: [] },
+  opening: null,
+  people: [],
+  enemies: [{ enemy: foeId(stands), cast: null, ownStep: null }],
+  waves: [],
+  scene: { name, pattern: null },
+  beats: [],
+  optional: null,
+  rival: null,
+  onClose: [],
+  followUps: [],
+  ...(leadsOn === undefined ? {} : { leadsOn }),
+});
+
+/** The run's last two fights, which no plan deals: the first begins once he has said that he goes on, and the second as that one is won (core `CaseDef.leadsOn`). */
+export const SCP_3125_FIGHTS: readonly [CaseDef, CaseDef] = [
+  lastFight(LAST.first, "SCP-3125", "scp_3125", { fight: "part", part: foeId("scp_3125") }, LAST.again),
+  lastFight(LAST.again, "SCP-3125 Again", "portal", { fight: "whole", nerves: LIMB_NERVES, terminal: foeId("terminal"), portal: foeId("portal"), limb: foeId("spider"), takes: FIELD_TAKES, block: FIELD_BLOCK, won: WON, kept: KEPT }),
+];
+
+export const ACT_THREE_CASES: readonly CaseDef[] = [...ACT_THREE_PIECES.map(caseOf), ...SCP_3125_FIGHTS];
 
 export const actThreeCasesOf = (kind: PieceKind): CaseId[] => ACT_THREE_PIECES.filter((p) => p.kind === kind).map(pieceCaseId);
 
@@ -386,7 +405,10 @@ export const actThreeCasesOf = (kind: PieceKind): CaseId[] => ACT_THREE_PIECES.f
 export const GATES = Object.fromEntries(ACT_THREE_PIECES.flatMap((p) => (p.comes === undefined ? [] : [[p.comes, pieceCaseId(p)]]))) as Readonly<Record<GateWay, CaseId>>;
 
 /** Each case of the act with the bible's scene it plays and its kind: the fight's captions read the room's lines by it. */
-export const ACT_THREE_ROOMS: readonly { readonly case: CaseId; readonly scene: string; readonly kind: PieceKind }[] = ACT_THREE_PIECES.map((p) => ({ case: pieceCaseId(p), scene: p.scene, kind: p.kind }));
+export const ACT_THREE_ROOMS: readonly { readonly case: CaseId; readonly scene: string; readonly kind: PieceKind }[] = [
+  ...ACT_THREE_PIECES.map((p) => ({ case: pieceCaseId(p), scene: p.scene, kind: p.kind })),
+  ...SCP_3125_FIGHTS.map((c) => ({ case: c.id, scene: "a3-boss", kind: "boss" as const })),
+];
 
 // ---- the flags -------------------------------------------------------------------------------------------------------
 
@@ -464,13 +486,13 @@ const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
  * The game's ending (story 8, `a3-end`, Day One), as the run's flags choose its pictures (core `EndingSlot`; A4 r3,
  * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's camera on the cage, then
  * "Stop looking at me." and "You're famous" together, and the room by the gatehouse. Walked away: his line at the room's
- * open door in their place. Where a spider entity is in a cell (`KEPT`, LN715), his line at its door. Then every run's:
+ * open door in their place. Where a limb of it is in a cell (`KEPT`, LN715), his line at its door. Then every run's:
  * the shut gate; at his own cell door, "After you."; the Doorman's "After you." and "I'm not going
  * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
  *
  * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
  * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. Nor
- * did one that read the script through and shut in no spider: its cage stands open and empty (a3-end-loose). The last
+ * did one that read the script through and shut in no limb: its cage stands open and empty (a3-end-loose). The last
  * is the end card's, his block with everybody this run shut in (client/back_in.tsx).
  */
 const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
@@ -587,8 +609,9 @@ export const ACT_THREE: {
   pieces: ACT_THREE_PIECES,
 };
 
-/** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), and at the gate the chain (`GATE_CHAIN`). */
+/** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), at the gate his second form, and in SCP-3125's second fight Ruth's terminal and its limbs. */
 function roomCalls(c: CaseDef): readonly EnemyId[] {
+  if (c.id === LAST.again) return [foeId("terminal"), foeId("spider")];
   const piece = ACT_THREE_PIECES.find((p) => pieceCaseId(p) === c.id);
   return [...(piece?.calls ?? []).map(foeId), ...(piece?.comes === undefined ? [] : gateChainKinds(piece.comes))];
 }
