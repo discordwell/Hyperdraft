@@ -59,7 +59,7 @@ import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
-import { FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
+import { BOSS_HEALS, FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The blocks", noise: "Noise" };
@@ -304,7 +304,7 @@ function runParts(): OwnPart[] {
         "In the first act Landslide and Capstone come only to a deck with a Cairn in it, and Shatter and Brittle Ground to one that gives Cracks, or beside a card that does.",
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward or an event, or sold at a stall, comes ${acts.map(tierSaid).join("; ")}.`,
-        `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
+        `Between the acts you heal ${BOSS_HEALS}.`,
       ],
     },
     {

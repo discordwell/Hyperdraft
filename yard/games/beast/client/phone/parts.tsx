@@ -35,7 +35,7 @@ export const box = (r: Rect): CSSProperties => ({ position: "absolute", left: r.
 export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-form="phone"] [data-region="run-bar"] > div { gap: 4px !important; }
 [data-form="phone"] [data-region="run-bar"] [data-dress="item"] { min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
-[data-form="phone"] [data-region^="drawer-"] > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }
+[data-form="phone"] [data-region^="drawer-"]:not([data-spread]) > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }
 [data-form="phone"] [data-region="run-bar"] > div { padding: 0 12px !important; }
 [data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 20px; padding: 0 8px; white-space: nowrap; }`;
 
@@ -125,6 +125,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
   const face = (props.offered === true ? offeredFace : faceOf)(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
   const s = phoneCardSheet(sheetRoom(props.size), props.act !== undefined, raised !== null, typeof props.note === "string");
+  const both = raised !== null && s.peek !== null ? [face, raised.face] : [face];
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -144,7 +145,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
       style={{ ...box(s.box), zIndex: SHEET_OVER[props.over ?? "page"], background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" style={rel(s.face)}>
-        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" tips />
+        <Card face={face} among={both} w={s.face.w} h={s.face.h} zone="sheet" tips />
       </div>
       {raised !== null && s.peek !== null && (
         <>
@@ -152,7 +153,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
             <Glyph name="raised" size={SHEET_BETWEEN - 10} style={{ transform: "rotate(90deg)" }} />
           </span>
           <div data-region="peek" data-peek-of={String(props.uid)} style={rel(s.peek)}>
-            <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
+            <Card face={raised.face} among={both} w={s.peek.w} h={s.peek.h} zone="peek" tips />
           </div>
         </>
       )}

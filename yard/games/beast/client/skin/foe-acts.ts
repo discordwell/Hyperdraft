@@ -290,6 +290,13 @@ export const GRASPS = "grasps";
 const ARMS = 5;
 /** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
 const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
+/**
+ * How much further in than the spot its figure gives it a camera of O-5's hits him, and an arm of SCP-3125's, in his heights.
+ * Regression (filmed on his new body, 2026-12-25): he is broader than the drawn one and is thrown off further by a blow, and
+ * a moment after it her cameras were at his shoulder and four of its five arms at his sleeve or beside his ear.
+ */
+const FURTHER = { cameras: 0.1, arms: 0.05 } as const;
+const further = (to: Aimed, by: number): Aimed => ({ ...to, across: to.across - by * to.tall });
 /** How far each of `n` arms is on its way: one a blow, and then the next, or `all` of them for each. */
 function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows): readonly number[] {
   const comes = landed < of ? landed % n : -1, goes = landed > 0 ? (landed - 1) % n : -1;
@@ -301,7 +308,7 @@ function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows
 }
 const graspsAt: FoeAct = {
   ms: 1000, aim: "him",
-  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => ({ attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms: armsOut(ARMS, blows.of <= 1, t, blows), to } }) }),
+  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => ({ attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms: armsOut(ARMS, blows.of <= 1, t, blows), to: further(to, FURTHER.arms) } }) }),
 };
 
 /**
@@ -320,7 +327,7 @@ const commandsAt = (all: boolean): FoeAct => ({
     const first = all ? 1 - 0.8 * ease(t, 0, 230) + 0.8 * ease(t, 270, 440) : 0.6 - 0.45 * ease(t, 0, 160) + 0.85 * ease(t, 190, 370);
     const word = blows.landed === 0 ? first : blows.landed < blows.of ? 1 - 0.6 * swell(blows.next, 0, 0.3, 0.75) : 1 - ease(t, 640, 940);
     const stood = all ? { tall: 1.05 + 0.05 * swell(t, 0, 230, 440) - 0.05 * ease(t, 280, 480) } : { tip: 0.05 * (1 - ease(t, 0, 160)) };
-    return { attack: word, ...stood, ...(to === null ? {} : { grasps: { arms: armsOut(CAMERAS, all, t, blows), to } }) };
+    return { attack: word, ...stood, ...(to === null ? {} : { grasps: { arms: armsOut(CAMERAS, all, t, blows), to: further(to, FURTHER.cameras) } }) };
   },
 });
 const commands = commandsAt(false), commandsAll = commandsAt(true);
@@ -328,11 +335,12 @@ const commands = commandsAt(false), commandsAll = commandsAt(true);
 /**
  * The Doorman strikes him with his door (2026-12-24): he pulls it to and leans away behind it, walks it over, and throws it
  * open at him; from one blow to the next he pulls it to again. His legs and the door are doorman.ts's. Regression (filmed,
- * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung.
+ * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung; and (2026-12-25) the door
+ * opened beside the Beast's new body, against the end of his arm.
  */
 export const SLAMS = "slams";
 /** How far short of his middle the one with the door stands, and what is under his livery, in its own heights; how many steps each way; and when the blow leaves, of the 500 to it. */
-const DOOR = 0.64, TIDE = 0.76, STEPS = 2, SWUNG = 425;
+const DOOR = 0.5, TIDE = 0.76, STEPS = 2, SWUNG = 425;
 /** Quicker and quicker to the blow. */
 const strikes = (t: number, from: number): number => (max(0, t - from) / (500 - from)) ** 2;
 /** Lower with its feet apart. */

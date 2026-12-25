@@ -34,7 +34,7 @@ export const attack: OpModule<"attack"> = {
   text(said, tc) {
     const op = tc.combat === null ? said : attackNow(tc.combat.es, said, tc.combat.ctx);
     const hits = hitsPhrase(tc, op.times);
-    const size = sizedByWords(tc, op) ? "damage" : quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) });
+    const size = sizedByWords(tc, op) ? "damage" : quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n, op.landed) });
     return `${words(size, hits)}${hitWordsText(tc, op)}`;
   },
 };
@@ -63,10 +63,10 @@ export function attackNow(es: EncSim, op: AttackOp, ctx: EffectCtx): AttackOp {
   return now === null ? op : { ...op, ...now, sized: true };
 }
 
-/** Rule 47: the hit as it would land now on the player, before Block; the printed number outside combat. */
-export function shownAttack(tc: TextCtx, amount: number): number {
+/** Rule 47: the hit as it would land now on the player, before Block; the printed number outside combat, and of a blow that has landed. */
+export function shownAttack(tc: TextCtx, amount: number, landed?: true): number {
   const combat = tc.combat;
-  if (combat === null) return amount;
+  if (combat === null || landed === true) return amount;
   const { es, ctx } = combat;
   const attacker = actorOf(ctx);
   const attackerStatuses = attacker !== null && selectEnemies(es, { sel: "self" }, ctx).length > 0 ? statusesOf(es, attacker) : null;

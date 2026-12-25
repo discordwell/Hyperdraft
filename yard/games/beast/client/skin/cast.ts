@@ -10,6 +10,7 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { PIZZA_BOX_FIGURE } from './pizza_box.ts';
 import { doctor } from './doctor.ts';
 import { STAFF_FIGURES } from './staff.ts';
 import { UNITS_ONE } from './units1.ts';
@@ -56,6 +57,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...SIDE_DOOR_FIGURE,
+  ...PIZZA_BOX_FIGURE,
   // The Mobile Task Forces (2026-12-24).
   ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
   ...FODDER, ...BIG,

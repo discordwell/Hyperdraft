@@ -19,6 +19,20 @@ const PAD = 14, EDGE = 2;
 
 const placeOf = ({ size: { w, h }, form }: DesignBox): Rect => (form === "phone" ? { x: 0, y: 0, w, h } : { x: ROUND, y: ROUND, w: w - 2 * ROUND, h: h - 2 * ROUND });
 
+/** What stands where a part of the script is still to come: what it is, or that it did not come and a way to ask for it again. */
+export function Coming({ lost, again, phone }: { readonly lost: boolean; readonly again: () => void; readonly phone: boolean }) {
+  return (
+    <div className="col" role="status" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <p style={{ margin: 0 }}>{lost ? WORDS.lost : WORDS.coming}</p>
+      {lost && (
+        <button type="button" data-control="kept-again" onClick={again} style={phone ? { minHeight: PHONE.tap } : undefined}>
+          {WORDS.again}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function KeptLayer(props: { readonly box: DesignBox; readonly runId: string }) {
   const phone = props.box.form === "phone", at = placeOf(props.box), part = useLater(KEPT);
   useEffect(() => void KEPT.want(), []);
@@ -30,14 +44,7 @@ export function KeptLayer(props: { readonly box: DesignBox; readonly runId: stri
         {part.it !== null ? (
           <part.it.KeptRunPage runId={props.runId} room={{ w: at.w - 2 * (x + edge), h: at.h - 2 * (y + edge) }} phone={phone} />
         ) : (
-          <div className="col" role="status" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
-            <p style={{ margin: 0 }}>{part.lost ? WORDS.lost : WORDS.coming}</p>
-            {part.lost && (
-              <button type="button" data-control="kept-again" onClick={() => void KEPT.want()} style={phone ? { minHeight: PHONE.tap } : undefined}>
-                {WORDS.again}
-              </button>
-            )}
-          </div>
+          <Coming lost={part.lost} again={() => void KEPT.want()} phone={phone} />
         )}
       </div>
     </Drawer>

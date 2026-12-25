@@ -67,8 +67,14 @@ ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
 ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
 /* Her last runs, each its foe's head beside its act and its number (last-runs.tsx). */
 ${LAST} { display: flex; align-items: center; gap: 30px; }
-${LAST} > span { display: inline-flex; align-items: center; gap: 10px; }
-${LAST} > span > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
+${LAST} > [data-past-run] { display: inline-flex; align-items: center; gap: 10px; }
+${LAST} > [data-past-run] > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
+/* The run he kept: its frame stands clear of the mark, which stays where it was, and all of it takes the press, a finger's height on a phone. */
+${LAST} > button { position: relative; flex: none; min-width: 0; min-height: 0; margin: 0; padding: 0; ${OUTLINE}; background: none; box-shadow: none; }
+${LAST} > button::before { content: ""; position: absolute; inset: -7px -10px; border: 2px solid var(--game-bone-dim); border-radius: 6px; }
+@media (hover: hover) { ${LAST} > button:hover::before { border-color: var(--game-bone); } }
+${LAST} > button:focus-visible { outline: none; }
+${LAST} > button:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
 ${LAST} small { font: 500 ${LINE}/1 var(--font-body); color: var(--game-bone); }
 ${LAST} b { font-size: ${gothic(34)}; line-height: 0.85; font-weight: inherit; color: var(--game-brass, var(--hot)); }
 /* The boards that wait stand behind HARD, their tops over its edge (title.tsx). */
@@ -232,7 +238,7 @@ ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-bo
 [data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
 /** A run's last page (end.tsx): the ways to the next run stand on the kerb, plates of one size as on the title, the one just played lit; what a board changes of it is said under its name. */
-const ENDS = '[data-region="ends-foot"] [data-row="ways"]', PLATES = `${ENDS} > [data-move-on="new-run"]`;
+const KEEPS = '[data-region="keeps"]', ENDS = '[data-region="ends-foot"] [data-row="ways"]', PLATES = `${ENDS} > [data-move-on="new-run"]`;
 const ending = `
 ${ENDS} { --stroke-sides: 22px; display: flex; align-items: center; gap: 16px; }
 ${ENDS} button { flex: none; box-sizing: border-box; }
@@ -248,6 +254,9 @@ ${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${got
 [data-form="phone"] ${PLATES}:has(> small) { font-size: ${gothic(24)}; }
 [data-form="phone"] ${ENDS} small { font-size: 11px; }
 [data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
+${KEEPS} button { ${BARE}; white-space: nowrap; font-size: ${gothic(30)} !important; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
+[data-form="phone"] ${KEEPS} button { font-size: ${gothic(20)} !important; }
+${KEEPS} p { flex: 0 1 auto; line-height: 1.15; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
 `;
 
 /** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */
@@ -291,11 +300,12 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
 /* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
-   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
+   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there,
+   and while they come to her, for whoever strikes her stands there (a phone, 2026-12-24: the captain's head and hammer were under them for his whole blow). */
 [data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
 [data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 22.7%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
 [data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
-body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
+body:has([data-region="fight"]:is([data-lands], [data-theirs])) [data-region="lesson"] { visibility: hidden; }
 /* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
 [data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; left: 22.5%; max-width: 41%; }
 /* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP beside it. */

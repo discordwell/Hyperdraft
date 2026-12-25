@@ -145,20 +145,20 @@ function does(card: string): readonly string[] {
   const evs = EVS.get(`c:${card}`) ?? [];
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
-    "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
+    "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|prize)$/),
     "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves|stampede)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
-    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
+    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock|swap|swapNear)$/),
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
     chills: has(/creep|haunt|contagion|doubleTick/i),
-    calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
-    "stops a move": has(/^(prize|prizeAll|edge)$/),
-    "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
+    calm: has(/^(calm\w*|soothe|mosh)$/),
+    "stops a move": has(/^(prize|edge|moveOut|moveIn)$/),
+    "shuts the door": has(/^(shutNow|shutFit|lockOne)$/),
+    "brings them in": has(/^(runNow|swap|swapNear|payIn|runAgain|letIn|letInByHeads|stepBack|stepBackHalf)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
-    marks: has(/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
+    marks: has(/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
 }
 
@@ -169,9 +169,9 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
   { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
-  { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
+  { makes: [/^(guest|runNow|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
-  { makes: [/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
+  { makes: [/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];
 
 /** The kind of deck a trophy is for, as the pool's plan has it; a bet's for the dares, and none for one any deck wants. */
@@ -217,12 +217,12 @@ const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
 /** What shows best what each word means, for its page's picture. */
 const SHOWS: Readonly<Record<string, Address>> = {
   starstruck: "c:beast_selfie", fright: "c:beast_surprise", panic: "e:beast_moth", push: "e:beast_chair", bars: "c:beast_put_up_bars",
-  cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_check_locks", calm: "c:beast_there_there", loud: "c:beast_lights_out",
+  cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_hundred_days", calm: "c:beast_there_there", loud: "c:beast_lights_out",
   quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_chair", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
   block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
-  "used-up": "c:beast_prize", "prize-money": "c:beast_bet_i_can", "antimemetic-field": "e:beast_grey",
+  "used-up": "c:beast_prize", "prize-money": "c:beast_bet_cant", "antimemetic-field": "e:beast_grey",
 };
 
 /** The ground of each act's fights. */

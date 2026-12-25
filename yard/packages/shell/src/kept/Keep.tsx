@@ -27,8 +27,8 @@ export const KEEP_WORDS = {
 /** What the button says before it is pressed and after, where a game gives no words of its own for it. */
 const LABELS = { keep: "KEEP THIS RUN", open: "LOOK AT THIS RUN" } as const;
 
-/** `style`: where the page has the button stand; `box`: where the words do that say it found no room; `labels`: the button's words as the page's other buttons are written. */
-export function KeepRun(props: { readonly labels?: { readonly keep: string; readonly open: string } | undefined; readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined }) {
+/** `style`: where the page has the button stand; `box`: where the words do that say it found no room; `labels`: the button's words as the page's other buttons are written; `className`: a class of the page's own buttons, whose look it has then and none of the shell's. */
+export function KeepRun(props: { readonly labels?: { readonly keep: string; readonly open: string; readonly file?: string } | undefined; readonly className?: string | undefined; readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined }) {
   const store = useStore() as unknown as Store<GameShape>;
   useSnap();
   const phone = useForm() === "phone";
@@ -36,11 +36,11 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
   const [no, setNo] = useState<{ readonly of: string; readonly why: Exclude<Keeping, "kept"> } | null>(null);
   const ended = store.endedRun();
   if (ended === null) return null;
-  const { run, lines } = ended, labels = props.labels ?? LABELS;
-  const look: CSSProperties = { ...QUIET, ...(phone ? { fontSize: "var(--fs-md)", minHeight: PHONE.tap } : {}), ...props.style };
+  const { run, lines } = ended, labels = props.labels ?? LABELS, { className } = props;
+  const look: CSSProperties = { ...(className !== undefined ? {} : { ...QUIET, ...(phone ? { fontSize: "var(--fs-md)", minHeight: PHONE.tap } : {}) }), ...props.style };
   if (runs.some((r) => r.runId === run.runId && r.endedAt === run.endedAt))
     return (
-      <TipButton words={KEEP_WORDS.open} data-control="kept-open" style={look} onClick={() => store.openKept(run.runId)}>
+      <TipButton words={KEEP_WORDS.open} data-control="kept-open" className={className} style={look} onClick={() => store.openKept(run.runId)}>
         {labels.open}
       </TipButton>
     );
@@ -50,8 +50,8 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
         <p role="status" className="small" style={{ margin: 0, maxWidth: "36em", textWrap: "balance" }}>
           {KEEP_WORDS[no.why]}
         </p>
-        <TipButton words={KEEP_WORDS.file} data-control="kept-file" style={look} onClick={() => saveFile(fileName(store.game.id, run), textOfRun(lines))}>
-          SAVE AS A FILE
+        <TipButton words={KEEP_WORDS.file} data-control="kept-file" className={className} style={look} onClick={() => saveFile(fileName(store.game.id, run), textOfRun(lines))}>
+          {props.labels?.file ?? "SAVE AS A FILE"}
         </TipButton>
       </div>
     );
@@ -61,7 +61,7 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
     void tellKept(store, run.runId, run.endedAt);
   };
   return (
-    <TipButton words={KEEP_WORDS.keep} data-control="keep-run" style={look} onClick={keep}>
+    <TipButton words={KEEP_WORDS.keep} data-control="keep-run" className={className} style={look} onClick={keep}>
       {labels.keep}
     </TipButton>
   );

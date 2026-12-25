@@ -1,8 +1,10 @@
 // The numbers of blocks (numbers.tsx): their sizes as asked for, and that none lies over the page's own or over another.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { digitsTall, numberSize, standsAt } from "../numbers.tsx";
+import type { NumberSaid } from "../../../../packages/shell/src/stage/fx/numbers.ts";
+import { digitsTall, numberSize, numbers, standsAt, standsOn } from "../numbers.tsx";
+import { HERO } from "../shape.tsx";
 
 const WREN = 284;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -23,5 +25,28 @@ describe("the numbers of blocks", () => {
     const low = standsAt(size, { x: 216, y: 430 }, room, [plate], [], 250);
     expect(meets(low, plate)).toBe(false);
     expect(low.y).toBeLessThan(430 - size.h / 2);
+  });
+
+  // Regression (filmed, 2026-12-24): a -284 off the Gas Toad stood over Wren, for beside its -63 the next free place was hers.
+  it("stand over the figure that was struck: the second of two blows above the first, and in its place where there is no room", () => {
+    const room: Rect = { x: 4, y: 40, w: 1657, h: 820 }, big = (n: number) => numberSize("hit", n, digitsTall("hit", n, WREN));
+    const on = { x: 1060, y: 227, w: 420 }, over = (r: Rect) => r.x + r.w / 2 > on.x - on.w / 2 && r.x + r.w / 2 < on.x + on.w / 2;
+    const first = standsOn(big(63), on, room, [], [], []), back = { x: first.x + first.w * 0.15, y: first.y + first.h * 0.3, w: first.w * 0.7, h: first.h * 0.7 };
+    const second = standsOn(big(284), on, room, [], [], [back]);
+    expect([over(second), meets(second, back), second.y + second.h < back.y]).toEqual([true, false, true]);
+    expect(second.x + second.w / 2).toBeCloseTo(on.x);
+    const low = { ...room, y: 100 }, only = standsOn(big(284), on, low, [], [], [back]);
+    expect([only.x + only.w / 2, only.y + only.h / 2].map(Math.round)).toEqual([on.x, on.y]);
+    // Two small ones stand beside each other over somebody as wide as this.
+    const five = standsOn(big(5), on, room, [], [], []), next = standsOn(big(5), on, room, [], [], [five]);
+    expect([next.y, meets(five, next), over(next)]).toEqual([five.y, false, true]);
+  });
+
+  // Regression (filmed, 2026-12-24): the second -110 her Guard held stood over the King, beside the first.
+  it("stand over her as well where her Guard held the blow, one above the other", () => {
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    vi.stubGlobal("document", { querySelectorAll: () => [] });
+    const said: NumberSaid = { who: HERO, of: "blocked", n: 110, at: { x: 400, y: 520 } }, first = numbers.place(said, [])!, second = numbers.place(said, [{ ...first, who: HERO, of: "blocked" }])!;
+    expect([Math.round(second.x), second.y + second.h < first.y]).toEqual([Math.round(first.x), true]);
   });
 });

@@ -275,7 +275,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   empties: { as: "tag", glyph: "stone-open", title: "It opens here", rank: 72, good: true },
   fills: { as: "ground", glyph: "ore", title: "It is full again", rank: 12 },
   patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
-  gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
+  // What he will strike with next turn, over his head in the turn before (2026-12-24, as asked: "as long as it stands on the page a turn before").
+  gilds: { as: "tag", glyph: "gold-on", title: "His number next turn", rank: 11, later: true },
 };
 
 /** A card that breaks a stone and does nothing else. */

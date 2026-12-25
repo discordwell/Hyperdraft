@@ -61,6 +61,7 @@ const BUILDS = {
   crossed_bars: (p) => { for (const side of sides) { p.box(steel, 0, 0, side * 2, 7, 74, 7, side * .72); p.box(navy, 0, 0, side * 2, 8.4, 9, 8.4, side * .72); } p.ball(gold, 0, 0, 7, 5); },
   bar_panel: (p) => railed(p, steel, navy, 6, 62, 74),
   barrier: (p) => { railed(p, steel, steel, 8, 66, 34, 1.7); for (const side of sides) p.box(steel, side * 26, -22, 0, 5, 12, 20); p.box(lemon, 0, 0, 3, 46, 11, 2); },
+  pizza: (p) => { p.box(card, 0, 0, 0, 46, 5, 42); p.box(red, 0, 2.8, 0, 27, .8, 10); },
   carton: (p) => { p.box(card, 0, 0, 0, 42, 34, 32); p.box(cream, 0, 0, 0, 8, 35, 33); for (const side of sides) p.box(card, side * 25, 19, 0, 17, 2, 30, side * -.5); },
   plank: (p) => { p.box(wood, 0, 0, 0, 15, 80, 7, .5); p.box(card, 0, 0, 3, 3, 70, 3, .5); for (const side of sides) p.ball(steel, -side * 17, side * 31, 5, 2.2); },
   domino: (p) => { p.box(black, 0, 4, 0, 32, 64, 12); p.box(white, 0, 4, 6.4, 27, 2, 1); for (const [x, y] of [[-7, 26], [7, 26], [-7, 14], [7, 14], [0, -12]] as const) disc(p, white, x, y, 6.6, 3.6, 1.4); },
@@ -80,7 +81,6 @@ const BUILDS = {
   toolbox: (p) => { p.box(red, 0, -4, 0, 42, 20, 20); p.box(steel, 0, 7, 0, 43, 4, 21); p.ring(black, 0, 10, 0, 9, 2); p.box(gold, 0, 5, 11, 7, 7, 2); post(p, steel, 14, 8, 0, 1.8, 1.8, 14, -.3); p.box(steel, 18, 22, 0, 9, 6, 4, -.3); },
   torch: (p) => { tube(p, steel, -8, 0, 0, 3.4, 3, 26); tube(p, gold, 17, 0, 0, 3.4, 1.8, 7); tube(p, flame, 24, 0, 0, 3.4, .4, 15); p.cord(black, 1.8, [-8, 0, 0], [-20, -8, 2], [-18, -30, 2]); p.box(red, -2, -7, 0, 4, 10, 4, .2); },
   chalk: (p) => { tube(p, white, -4, 0, 0, 3.8, 3.4, 24); tube(p, chalk, -5, 0, 0, 4, 4, 5); },
-  keys: (p) => { p.ring(steel, 0, 2, 0, 11, 1.6); for (const a of [-.7, 0, .7]) { const x = sin(a) * 12, y = -cos(a) * 12 + 2; p.ring(gold, x, y - 3, 0, 4, 1.7); p.box(gold, x + sin(a) * 12, y - 14, 0, 3, 18, 3, a); p.box(gold, x + sin(a) * 15 + 3, y - 20, 0, 6, 3, 3, a); } },
   ruler: (p) => { tube(p, lemon, -30, 0, 0, .1, .1, .1); p.box(lemon, 10, 0, 0, 74, 11, 2.4); for (let k = 0; k < 12; k++) p.box(ink, -24 + k * 6, k % 3 === 0 ? 2 : 3.4, 1.6, 1.1, k % 3 === 0 ? 7 : 4, 1); },
   pipe: (p) => { tube(p, steel, -14, 0, 0, 3.2, 3.2, 58); tube(p, red, -16, 0, 0, 4, 4, 14); tube(p, navy, 40, 0, 0, 4.6, 4.6, 6); },
 

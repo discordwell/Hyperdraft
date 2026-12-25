@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { bubblePlace, chipBox, clearPlace, faceBox, linePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
+import { bubblePlace, chipBox, clearPlace, faceBox, headDrawn, linePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { faceShows, nameAt, nameSize } from "../../src/encounter/Standers.tsx";
@@ -236,8 +236,8 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
     const file: Rect = { x: l.band.x, y: l.band.y, w: Math.min(l.band.w, ({ night_court: 205, box_forty_one: 690 }[id as string] ?? 400) * u), h: l.band.h };
     const size = phone ? SLIP.phone : SLIP.size * u;
-    const at = says === undefined ? null : slipAt(m, [], says.line.length, [size], file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
-    const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line.length, at.w, size, at.top) }];
+    const at = says === undefined ? null : slipAt(m, [], says.line, [size], file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
+    const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line, at.w, size, at.top) }];
     // The names of the people in the picture, as they stand there the first time he meets them.
     const names = m.extras.filter((e) => e.kind === "person" && isProperName(e.name) && faceShows(m, e)).map((e): Rect => {
       const s = nameAt(m, e, nameSize(m)) as { readonly left: number; readonly top: number; readonly transform?: string };
@@ -257,4 +257,29 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     if (met.length > 0) on.push(`${id}: ${JSON.stringify(r)} on ${JSON.stringify(met)}`);
   }
   expect(on).toEqual([]);
+});
+
+// Regression (2026-12-24, seen on the page where June Lacey tells it, at the barber's): he gets down to the tray in a
+// crouch, but until its body has come over the line he stands there, and the tail of his line ended on his belly.
+it("the tail of Augie's line ends at his face as the stage draws him, standing where his step has him crouch", async () => {
+  await assets();
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "five_chairs"));
+  clock.advance(400);
+  const at = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
+  const { feet, height } = at.layout.augie;
+  expect(at.augie.pose).toBe("lens");
+  // His face as the stage has it (stage/app.ts `face`).
+  const face = { x: feet.x - 0.12 * height, y: feet.y - height, w: 0.4 * height, h: 0.2 * height };
+  const m = { ...at, augie: { ...at.augie, head: headDrawn(at, face)! } };
+  const shape = { px: 18, max: 330, w: 330, h: 105 };
+  for (const p of [clearPlace(m, [shape], [m.layout.band])!, bubblePlace(m, { who: { by: "augie" } } as Parameters<typeof bubblePlace>[1], 330, 105, false)]) {
+    const tip = { x: p.x + p.tail!.to.x - 1, y: p.y + p.tail!.to.y - 1, w: 2, h: 2 };
+    expect(overlaps(tip, faceBox(feet.x, feet.y - height, height))).toBe(true);
+  }
+  // Where he crouches as his step has him, a line already up does not hop for the few pixels between the two.
+  expect(headDrawn(at, { ...face, y: feet.y - 0.62 * height })).toBeUndefined();
+  // Nowhere, or still where the last fight had him: his place in the picture says where his head is.
+  expect(headDrawn(at, null)).toBeUndefined();
+  expect(headDrawn(at, { ...face, x: face.x + height })).toBeUndefined();
 });

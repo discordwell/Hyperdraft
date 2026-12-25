@@ -220,7 +220,7 @@ describe("how a thing stands while its rule holds it so", () => {
     const hero = inFight("hero"), { root, animate, becomes } = inFight("enemy/beast_scp_2006") as Figure;
     animate(20, 0, 0);
     becomes?.("enemy/beast_scp_2006+prized");
-    const seen = [0.5, 0.8, 0.93, null].map((at, i) => {
+    const seen = [0.5, 0.75, 0.93, null].map((at, i) => {
       hero.animate(20 + i, 0, 0, at === null ? null : { name: GIVES, began: 1, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
       animate(20 + i, 0, 0);
       return root.getObjectByName("prize")?.visible;

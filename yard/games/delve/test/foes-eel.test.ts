@@ -44,6 +44,13 @@ describe("the Lake Eel's Shock", () => {
     expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 6]]);
   });
 
+  it("goes past her walls in The Flooded Stair on Hard, and a gap still ends its stretch; in another room and on Regular they meet it", () => {
+    const wall = { stands: { kind: "wall", health: 90 } } as const, room = "delve_a2_mid_pack";
+    expect([shock([wall, wall, wall], { room }).lost, shock([wall, null, wall], { room }).lost]).toEqual([18, 6]);
+    expect([shock([wall, wall, wall], { room, hard: false }).lost, shock([wall, wall, wall], { room: "delve_fight_8" }).lost]).toEqual([0, 0]);
+    expect(shock([wall, wall, wall], { room }, [BITE]).lost, "its Bite meets them").toBe(0);
+  });
+
   it("is shown for what gets past her Guard, and each eel's for what the one before it left of that", () => {
     const blows = (row: Row, foes: readonly FoePut[] = [EEL]) => asShown(foeFight(foes, row, { hard: true, lit: true })).blows.map(([, kind, lost]) => [kind, lost]);
     expect(blows(["brace", "pick", "pick"])).toEqual([["stretch", 12]]);
