@@ -954,9 +954,10 @@ export type Beat =
    * the attack's from when that leaves it (`flies`).
    * `sends`: what goes over to the one it strikes from a sweep, which is struck from where it stands: a word of the game's own
    * for the stage that draws it (cinema/scene.tsx `Shots`). It leaves as the swing comes round, lands with the blow, and
-   * takes no time of its own.
-   * `raises`: it draws back on its own spot this long before it sets out, ms at Normal, and the attack takes that much
-   * longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
+   * takes no time of its own. With `flies` it is there from the wind-up on, and the swing is over that long before it
+   * lands: what the swing lets go, that or a thing of the scene's own, falls on whom it is for, and who swung stands in that until it has.
+   * `raises`: it draws back on its own spot this long before it sets out, or before an act that strikes nobody, ms at
+   * Normal, and the attack takes that much longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
    * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
    * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.

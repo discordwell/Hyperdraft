@@ -157,8 +157,8 @@ const WINCE_MIN = 60;
 /** How much of its class's knock a scratch gives (game.ts Beat "hit" `light`). */
 const LIGHT = 0.4;
 
-/** What goes over from a sweep (game.ts Beat "attack" `sends`) is on its way this long, at the most this share of the wind-up, and is seen so long after it has landed. */
-const SENT = { ms: 270, share: 0.6, stays: 260 } as const;
+/** What goes over from a sweep (game.ts Beat "attack" `sends`) is on its way this long, at the most this share of the wind-up, and is seen so long after it has landed: longer where it falls on them (`flies`), and lies there. */
+const SENT = { ms: 270, share: 0.6, stays: 260, lies: 620 } as const;
 /** A gun kicks so long after the shot has left it, in so long, and is back where it was so long after that, ms. */
 const KICKS = { after: 34, by: 26, home: 260 } as const;
 /** The smoke of a shot that flies hangs this long. */
@@ -661,7 +661,7 @@ export type Fx =
   | { readonly kind: "impact"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly high: number; readonly size: number; readonly kill: boolean; readonly toward: 1 | -1; readonly force?: number; readonly by?: FigureId; readonly starred?: true; readonly over?: true }
   | { readonly kind: "guard"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: FigureId; readonly over?: true }
   | { readonly kind: "muzzle"; readonly who: FigureId; readonly t0: number; readonly t1: number }
-  | { readonly kind: "sent"; readonly who: FigureId; readonly to: FigureId; readonly what: string; readonly t0: number; readonly lands: number; readonly t1: number }
+  | { readonly kind: "sent"; readonly who: FigureId; readonly to: FigureId; readonly what: string; readonly falls?: number; readonly t0: number; readonly lands: number; readonly t1: number }
   | { readonly kind: "shot"; readonly who: FigureId; readonly to: FigureId | null; readonly t0: number; readonly lands: number; readonly t1: number }
   | { readonly kind: "throw"; readonly who: FigureId; readonly to: FigureId; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: FigureId; readonly to: FigureId; readonly t0: number; readonly t1: number }
@@ -1884,8 +1884,8 @@ export class Director {
     if (r.throws === null) {
       if (this.reduced) return;
       if (r.using !== null && (this.byItself(r) || this.manned(r))) {
-        const lands = t + beat.windUp;
-        r.swung = { from: t, up: t + beat.windUp / 2, goes: t + beat.windUp / 2, blow: lands, on: false, shown: lands + SHOWN_MS };
+        const goes = t + (b.raises ?? 0) + beat.windUp / 2, lands = goes + beat.windUp / 2;
+        r.swung = { from: t, up: t + (goes - t) * (b.raises === undefined ? 1 : 0.7), goes, blow: lands, on: false, shown: lands + SHOWN_MS };
         if (this.byItself(r)) return;
       }
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
@@ -1897,8 +1897,10 @@ export class Director {
       this.sweepWindUp(r, t);
       const at = Math.max(t, blow);
       const v = this.victim(r);
-      if (b.sends !== undefined && v !== undefined && !this.reduced) this.fx.push({ kind: "sent", who: r.who, to: v.who, what: b.sends, t0: at - Math.min(SENT.ms, (at - t) * SENT.share), lands: at, t1: at + SENT.stays });
-      if (own && !this.reduced) r.swung = { from: t, up: t + (at - t) / 2, goes: Math.max(t + (at - t) / 2, at - STRIKES_MS), blow: at, on: false };
+      const falls = b.flies === undefined ? null : Math.min(b.flies, (at - t) * SENT.share);
+      if (b.sends !== undefined && v !== undefined && !this.reduced) this.fx.push({ kind: "sent", who: r.who, to: v.who, what: b.sends, ...(falls === null ? { t0: at - Math.min(SENT.ms, (at - t) * SENT.share), t1: at + SENT.stays } : { falls, t0: t, t1: at + SENT.lies }), lands: at });
+      if (own && !this.reduced && falls !== null) this.sendsOff(r, t, at - falls, STRIKES_MS, at);
+      else if (own && !this.reduced) r.swung = { from: t, up: t + (at - t) / 2, goes: Math.max(t + (at - t) / 2, at - STRIKES_MS), blow: at, on: false };
       return;
     }
     const lead = ACT_LEAD[r.weight] + r.flies;

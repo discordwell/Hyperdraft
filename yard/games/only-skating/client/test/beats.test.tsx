@@ -1214,7 +1214,7 @@ describe("who strikes her", () => {
       const s = plays(fightOf(game, fight(key), STARTER, { seed: SEED, act }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state;
       return beatsOf(take(s, "endTurn:ride").laid, "attack").flatMap((b) => (b.sends === undefined ? [] : [b.sends]));
     };
-    expect(sent("a3-boss", 3)).toEqual(["stones"]);
+    expect(sent("a3-boss", 3)).toEqual(["load"]);
     expect(sent("a1-first-boots", 1)).toEqual([]);
   });
 });

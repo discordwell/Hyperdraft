@@ -55,7 +55,7 @@ import { COMES_DOWN, FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { DIPS, TIPS } from "./tips.ts";
 import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
-import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
+import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -303,6 +303,9 @@ function endsHer(cue: EventCue, at: At): boolean {
   return next !== undefined && !isBlock(next) && next.e === "hp" && next.after <= 0;
 }
 
+/** Whether these, of one act, leave her nothing. */
+const endsIn = (evs: readonly GameEvent[], at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter" && evs.some((e) => e.e === "hp" && e.unit.unit === "player" && e.after <= 0);
+
 /** A hit as the one that ends her: `striker` for one no attack of his brings. */
 const lastOfHer = (hit: Extract<Beat, { readonly beat: "hit" }>, striker?: FigureId): Beat => ({ ...hit, force: ENDS_HER.force, jolt: ENDS_HER.jolt, pause: ENDS_HER.after, ends: true, ...(striker === undefined ? {} : { striker }) });
 
@@ -441,14 +444,15 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 300 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: SAND_CART.strikes } as const] : [])], ms: SAND_CART.strikes }),
   },
 };
-/** Whether what he does comes to her as a thing of the place already: his cart, or a piece of the park he lets go over her. */
-const comesOver = (at: At): boolean => BOSS_MOVES[keyAt(at) ?? ""]?.["cart"] !== undefined || fallsOn(at) > 0;
 /** How many pieces of the park he lets go over her now. */
 const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => isMech(e, LINE, LINE_EV.spotMoved) && (e.about?.own as SpotMoved | undefined)?.thing?.startsWith("fall-") === true && e.about?.foe !== undefined).length;
 /** The fight whose place this is, by its key. */
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
+/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). */
+const TIPS_IT = { raises: 110 } as const;
+const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", raises: TIPS_IT.raises }]);
 /** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
 const CALLS = 620;
 function calledIn(at: At): readonly Beat[] {
@@ -489,7 +493,7 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n, Math.max(1, fallsOn(at))) : own;
-    return [...(thing === undefined ? calledIn(at) : []), ...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
+    return [...(thing === "cart" && e.about?.foe !== undefined ? tipsIt(FIG.foe(e.about.foe as number), at) : []), ...(thing === undefined ? calledIn(at) : []), ...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
   }
   return [{ beat: "sound", ...PLACE }, ...thrownBy(e, cue, at), hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
@@ -887,8 +891,10 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}), ...(shakesHer(using) ? { shakes: true as const } : {}) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
     return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
-  const shown = actOf(uid, at)?.shown, sends = shown === undefined || comesOver(at) ? undefined : sentBy(shown);
-  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
+  // A piece of the park he lets go over her is a thing of the place: all he does is to let it go.
+  const shown = actOf(uid, at)?.shown, lets = fallsOn(at) > 0, sends = shown === undefined || lets ? undefined : sentBy(shown);
+  const more = sends === "load" && (at.view.encounter?.turn === 1 || endsIn(evs, at)) ? LETS_GO.shown : null;
+  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(lets || falls(sends) ? { flies: more?.falls ?? LETS_GO.falls } : {}), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises + (more?.raises ?? 0) }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
 }
 
 /**
