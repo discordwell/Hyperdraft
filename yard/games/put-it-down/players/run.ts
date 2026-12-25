@@ -8,6 +8,7 @@ import type { Count, Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door, makes } from "../fight/door.ts";
 import { ahead, dice, near, newcomer } from "./fights.ts";
+import { novice, road } from "./genre.ts";
 import { TUNED, WORTH } from "./worth.ts";
 
 type S = RunState<Mine>;
@@ -171,4 +172,8 @@ export const pilots = {
   knows: thinks(ahead()),
 };
 /** And one between them for the counts of floors.ts: he thinks a turn through and no further, and knows what things are worth. */
-export const crew = { ...pilots, near: thinks(near()) };
+export const crew = {
+  ...pilots, near: thinks(near()),
+  /** Knows such games and has never seen this one (genre.ts). */
+  genre: (seed: number): Player => player(novice(seed), road()),
+};
