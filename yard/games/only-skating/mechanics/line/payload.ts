@@ -434,7 +434,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const took = rises ? keepsLanding(es, s, landed) : new Set<number>();
   const stays = took.size === 0 ? keeping : { ...keeping, cards: new Set([...keeping.cards].filter((c) => !took.has(c.uid))) };
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
-  if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
+  if (es.enc.outcome === null && bolted !== null && stays.cards.has(bolted)) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
   const { mult, gave, trickPoints } = s;
   const counted = landed.reduce((n, c) => n + (c.into ?? 0), 0);
