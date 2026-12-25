@@ -82,6 +82,8 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
   "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "terminal", "portal", "scrap",
+  "squid", "corgi", "goat", "gator", "truck", "crab",
+  "hands", "third_chair", "captain",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -217,11 +219,11 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_ch
 /**
  * The nerve of each limb that comes through, first to last (mechanics/types.ts `WholeGate.nerves`). 2026-12-24, as asked: each
  * is harder to put away than the one before it, the first a little under the 125 of the example and the fifth well over: 20
- * more each time on Regular, 35 on Hard. Counted on Hard with 47 decks that had just beaten the Doorman there: the
- * strongest player brings 19 of them through, 12 of those with less than half his health. That count is older than its field
- * of two, Beast Mode and the full health before it (2026-12-25).
+ * more each time on Regular. On Hard the first is over it since 2026-12-25, and each has 55 more than the last. Counted there
+ * with 47 decks that had just beaten the Doorman: the strongest player brings 43 through the first fight and 19 through both,
+ * and 3, 11 and 10 fall as the third, fourth and fifth limb comes; on Regular 45 and 30 (one draw a deck, about 3 either way).
  */
-export const LIMB_NERVES = { regular: [110, 130, 150, 170, 190], hard: [110, 145, 180, 215, 250] } as const;
+export const LIMB_NERVES = { regular: [110, 130, 150, 170, 190], hard: [165, 220, 275, 330, 385] } as const;
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
@@ -258,7 +260,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // SCP-610's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
-  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)] },
+  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)], waits: "Yawn" },
   // Between SCP-610 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
   // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
@@ -410,6 +412,25 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-1661: 6, 6. It takes half of the bars his cards put up
   // while it flies (mechanics/cage/foes/scrap.ts).
   scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 6, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
+  // More of the wiki in the rooms (2026-12-24; act1/things.ts), six of them here. What each asks is in mechanics/cage/foes, a file
+  // each by its key. SCP-7566: 5, 8. The Mole Rat's numbers, so the Hard rooms he stood in cost what they did.
+  squid: { name: "SCP-7566", role: "regular", nerve: 16, push: 4, cls: "keter", moves: [move("Tongue", "reach", 5), move("Knock, Knock", "reach", 4, 2)], waits: "Three Polite Knocks" },
+  // SCP-3097: 5 once, then 12 and 11 in turn, and a push that grows each time it has fetched.
+  corgi: { name: "SCP-3097", role: "regular", nerve: 20, push: 3, cls: "safe", opener: [move("Jump Up", "fist", 5)], moves: [move("Wag, Wag", "club", 6, 2), move("Sit on You", "club", 11)], waits: "Front Down, Rear Up" },
+  // SCP-1175: 9, 13. Hammer Down's numbers.
+  goat: { name: "SCP-1175", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Horns Down", "club", 9), move("Sickle and Staff", "knife", 13)], waits: "Scrape the Ground" },
+  // SCP-3579: 7, 10. Three of them break together, so their pushes are one of 24.
+  gator: { name: "SCP-3579", role: "regular", nerve: 28, push: 8, cls: "euclid", moves: [move("Up Out of the Puddle", "bite", 7), move("Roll Over", "bite", 5, 2)], waits: "Sink Out of Sight", long: true },
+  // SCP-3899: 6, 10. The Angle Grinder's numbers.
+  truck: { name: "SCP-3899", role: "regular", nerve: 23, push: 10, cls: "keter", moves: [move("Full Beam", "reach", 6), move("Death of All Barriers", "club", 10)], waits: "Rev the Engine" },
+  // SCP-1568: 8, 12. Bigger than the Field Medic, whose rule it has, for it comes alone.
+  crab: { name: "SCP-1568", role: "regular", nerve: 30, push: 10, cls: "euclid", moves: [move("One Claw", "club", 8), move("Both Claws", "club", 4, 3)], waits: "Listen at the Bars" },
+  // Nine-Tailed Fox once more, whom he has met in the two acts before (2026-12-24): the same three at this act's size, each a kind of its
+  // own here (content/units.ts `firstOf`) with the rule he had. The Fox Shield: 8, 9. The Fox Breacher: 10, 13, and his ram as it was. The Fox
+  // Captain: 8, 12.
+  hands: { name: "Fox Shield", role: "regular", nerve: 17, push: 9, cls: "euclid", moves: [move("Two Shots", "gun", 4, 2), move("Shield Bash", "club", 9)], waits: "Brace the Shield" },
+  third_chair: { name: "Fox Breacher", role: "regular", nerve: 27, push: 11, cls: "euclid", moves: [move("Elbow, Elbow", "club", 5, 2), move("Swing the Ram", "club", 13)], waits: "Take a Run-up" },
+  captain: { name: "Fox Captain", role: "regular", nerve: 28, push: 9, cls: "euclid", moves: [move("Sidearm", "gun", 8), move("Open Fire", "gun", 4, 3)], waits: "Hand Up" },
   portal: {
     name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Tearing Open")],

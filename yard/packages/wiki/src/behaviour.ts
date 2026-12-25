@@ -158,7 +158,7 @@ function sharedParts(game: Game, pattern: PatternDef, actor: "enemy" | "scene"):
 }
 
 /** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). `put`: the move a foe's own rule puts in. */
-export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: (move: ActionId) => string = () => SET_BY_FIGHT, put: FoePut | null = null): Behaviour {
+export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: (move: ActionId) => string | null = () => SET_BY_FIGHT, put: FoePut | null = null): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // An action is written out the first time a page names it and by its name after (tune-fights, 2026-12-06, for the
@@ -266,11 +266,14 @@ export const SET_BY_FIGHT = "When the fight calls for it, instead: ";
 /**
  * When the moves come that only the fight itself sets (own.ts `OwnLines.called`), as what opens the sentence that names
  * them, its colon and its space with it: one for every foe of the game ("On the last turn: "), or one for a foe's move by
- * their ids in core, undefined where the game says nothing of it (`SET_BY_FIGHT` then opens it).
+ * their ids in core, undefined where the game says nothing of it (`SET_BY_FIGHT` then opens it), and null for one that no fight has
+ * it make any more, kept for the fights saved with it: that one is named nowhere.
  */
-export type Called = string | ((enemy: string, move: string) => string | undefined);
-const calledBy = (called: Called | undefined, enemy: string | undefined) => (move: ActionId): string =>
-  (typeof called === "function" ? (enemy === undefined ? undefined : called(enemy, move)) : called) ?? SET_BY_FIGHT;
+export type Called = string | ((enemy: string, move: string) => string | null | undefined);
+const calledBy = (called: Called | undefined, enemy: string | undefined) => (move: ActionId): string | null => {
+  const when = typeof called === "function" ? (enemy === undefined ? undefined : called(enemy, move)) : called;
+  return when === undefined ? SET_BY_FIGHT : when;
+};
 
 /**
  * What changes a pattern: rule 139's swaps, then the moves only the fight itself sets, each opened by what `called` says
@@ -278,7 +281,7 @@ const calledBy = (called: Called | undefined, enemy: string | undefined) => (mov
  * reader in the fight, who is not told what others open with, but where the move he sees could be either: one of its order
  * made once more before it.
  */
-function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>, called: (move: ActionId) => string, here = false): Behaviour {
+function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>, called: (move: ActionId) => string | null, here = false): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
@@ -375,8 +378,9 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four foes of Delve! with a move kept
   // under its old id for the fights saved on it.
   const said = pattern.actions.filter((a) => told.has(a.id) || swapped.has(a.id) || some.some((o) => o.moves.includes(a.id)));
-  const news = setByFight.filter((a, i) => ![...said, ...setByFight.slice(0, i)].some((b) => sameMove(a, b)));
-  if (actor === "enemy") for (const when of new Set(news.map((a) => called(a.id)))) sentences.push([when, ...news.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
+  // One that no fight has it make any more, kept for the fights saved with it, is said nowhere (`called` answers null).
+  const news = setByFight.filter((a, i) => called(a.id) !== null && ![...said, ...setByFight.slice(0, i)].some((b) => sameMove(a, b)));
+  if (actor === "enemy") for (const when of new Set(news.map((a) => called(a.id)!))) sentences.push([when, ...news.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 

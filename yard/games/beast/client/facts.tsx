@@ -1214,11 +1214,11 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment("the marks", () => {
     const deck: KindKey[] = ["creepy_mask", "prize", "selfie", "duck", "put_up_bars", "surprise"];
     const [mask, prize, selfie] = (["creepy_mask", "prize", "selfie"] as const).map((k) => KINDS[k].name);
-    let s = enterHolding(fight("coat_rack"), { variant, deck }, [mask!, prize!, selfie!]);
+    let s = enterHolding(fight("a3_radio"), { variant, deck }, [mask!, prize!, selfie!]);
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
-    if (a === undefined) throw new Missed("every thing of the coat rack hides");
-    // The prize first: a thing Jumpy hears its noise twice, and the first of the moths in would bring the other.
+    if (a === undefined) throw new Missed("every thing in the Radio Room hides");
+    // The prize first: a thing Jumpy hears its noise twice, and the first in may bring another.
     s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));
     if (!["spooked", "prize", "hiding"].every((m) => marks.has(m as "spooked"))) throw new Missed(`the marks shown are ${[...marks].join(", ")}`);
@@ -1228,14 +1228,14 @@ export function script(variant: string | null = null): { readonly frames: readon
   // A pick (T3-noise-count (3)): A Hundred Days held with a moth in the cage, its pick on the thing it would shut; Last One
   // In held with a moth at half its nerve, its pick on the thing it would run in.
   moment("A Hundred Days' pick", () => {
-    let s = enterHolding(fight("moths"), { variant, deck: ["hundred_days", "surprise", "surprise", "surprise", "put_up_bars", "duck"] }, ["A Hundred Days", "Surprise!", "Surprise!"]);
+    let s = enterHolding(fight("catcher"), { variant, deck: ["hundred_days", "surprise", "surprise", "surprise", "put_up_bars", "duck"] }, ["A Hundred Days", "Surprise!", "Surprise!"]);
     const moth = thingsIn(s)[0]!;
     s = play(play(s, "Surprise!", moth), "Surprise!", moth);
     if (cageIn(s)?.picks.lockOne !== moth) throw new Missed("A Hundred Days picks no moth in the cage");
     push("pick-hundred", s, [`${AIM_TAG}:${cardIn(s, "A Hundred Days")}`]);
   });
   moment("Last One In's pick", () => {
-    let s = enterHolding(fight("moths"), { variant, deck: ["last_one", "surprise", "surprise", "put_up_bars", "duck"] }, ["Last One In", "Surprise!"]);
+    let s = enterHolding(fight("catcher"), { variant, deck: ["last_one", "surprise", "surprise", "put_up_bars", "duck"] }, ["Last One In", "Surprise!"]);
     const moth = thingsIn(s)[0]!;
     s = play(s, "Surprise!", moth);
     if (cageIn(s)?.picks.runNow !== moth) throw new Missed("Last One In picks no moth halfway to breaking");
@@ -1248,9 +1248,11 @@ export function script(variant: string | null = null): { readonly frames: readon
   const threeNew: KindKey[] = [...STARTER, "got_your_nose", "tug_of_war", "switcheroo"];
   const [nose, tug, switcheroo] = (["got_your_nose", "tug_of_war", "switcheroo"] as const).map((k) => KINDS[k].name) as [string, string, string];
   moment(nose, () => {
-    let s = enterHolding(fight("chairs"), { variant, deck: threeNew }, [nose, "Surprise!"], 4);
-    const at = thingsIn(s)[0]!;
-    s = play(s, "Surprise!", at);
+    // Three lizards that break at 10: the noise of two cards leaves the first just the 5 that this one has.
+    const hello = KINDS["hello"].name;
+    let s = enterHolding(fight("change"), { variant, deck: threeNew }, [nose, hello, "Surprise!"], 4);
+    const [at, other] = thingsIn(s) as [number, number];
+    s = play(play(s, hello), "Surprise!", other);
     if (engine.observe(s).turn?.previews[playKey(s, nose, at)]?.back !== true) throw new Missed(`${nose} would not come back`);
     push("card-got-your-nose", s);
   });
@@ -1301,7 +1303,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment(photo, () => {
     const deck: KindKey[] = [...STARTER, "group_photo", "surprise", "surprise", "put_up_bars"];
     for (let n = 1; n < 200; n++) {
-      let s = enter(fight("third_chair"), { variant, seed: n, deck });
+      let s = enter(fight("showers"), { variant, seed: n, deck });
       for (let t = 0; t < 6 && inFight(s); t++) {
         // Where nobody has the door in his hand: they are in the cage once it is down, and push.
         const inHand = handOf(s).find((h) => h.name === photo)?.uid, then = engine.observe(s).turn?.previews[`play:${inHand}`];

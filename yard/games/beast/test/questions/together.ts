@@ -11,7 +11,7 @@ import type { Action, CardUid, Check, DeckEntry, ExampleSetup, GameState, MechCh
 import { buildExampleState, createLog, defOf, encSim, listed, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { CORNERED, STARSTRUCK, fightId, trophyId } from "../../content/keys.ts";
 import { THINGS } from "../../content/things.ts";
 import { CAGE_POOL } from "../../mechanics/cage/tuning.ts";
@@ -690,7 +690,7 @@ export const PROOFS: Proofs = {
   },
   "extra-card": {
     says: "fact",
-    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, and for one Quiet on Set! drew. The hand Wait For It kept adds none, and neither does the card SCP-738 hands back.",
+    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of The Eye Pods' two on the first turn, and for one Quiet on Set! drew. The hand Wait For It kept adds none, and neither does the card SCP-738 hands back.",
     plays: ((): Play[] => {
       const by = (extra: number, first: readonly DeckEntry[], script: readonly Step[] = [], more: Partial<ExampleSetup> = {}): Play => ({
         setup: EYES([...first, card("Extra", "previously_on"), ...rest(8, "More")], more),

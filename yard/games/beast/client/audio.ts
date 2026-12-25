@@ -8,6 +8,7 @@
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
 import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { relicsOffered } from "../../../packages/core/src/index.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import { BEDS as PINNED } from "../audio/beds.ts";
@@ -31,6 +32,7 @@ import { listAsked } from "./card-now.ts";
 import { cageOf, hisLamps, inForGood, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
+import { ARRIVES } from "./storeroom.tsx";
 import { chapterAct } from "./seam.ts";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 import { atTheScene, cameTo, overOf } from "./views.tsx";
@@ -71,7 +73,7 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
  * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
  * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs">): BedAt {
+export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs" | "shown">): BedAt {
   // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
   if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
@@ -84,7 +86,9 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | 
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", gives: "place.gives", corner: "screen.corner", ...AFTER_SOUND, ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", hatch: "lamps.contact", gives: "place.gives", corner: "screen.corner", ...AFTER_SOUND, ...SCRIPT_SOUND };
+/** A lamp of the machine's is heard well under the coin that paid (as asked, 2026-12-25), dB. */
+const HATCH = -11;
 
 /** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
 const theyThin = (m: Model): boolean => {
@@ -108,7 +112,7 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
   const heard = to.heard ?? null;
   // The room of SCP-3125 is gone for so long, and every sound of it with it (gives-way.tsx).
   if (heard?.what === "gives" && heard.n !== from.heard?.n) return { sound: "place.gives", dip: 60, dipFor: heard.step ?? 300 };
-  if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
+  if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }), ...(heard.what === "hatch" ? { gain: HATCH } : {}) };
   // A page of cards to pick from is laid over the fight, and left with nothing taken the card is back in its place.
   const [was, now] = [listAsked(from.obs), listAsked(to.obs)];
   if (was === null && now !== null) return { sound: "card.draw", rate: 0.85 };
@@ -142,6 +146,11 @@ function newAct(m: Model): readonly (SoundAsk & { readonly sound: BeastSound })[
   if (over === "rested") return [{ sound: "heal", after: 120 }];
   if (over !== null || !cameTo(m)) return [];
   return [{ sound: "act.up" }, { sound: "day.chalk", after: 420 }, ...(m.obs?.screen.view === "encounter" ? [{ sound: "fight.start", after: 900 } as const] : [])];
+}
+/** The locks of the lockers a page opens on, each as it is seen to let go (storeroom.tsx `ARRIVES`), a tone higher than the one before; none where the same stood before it. */
+function locksOpen(was: BeastObs | null, now: BeastObs | null): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const [before, here] = [was, now].map((o) => (o?.screen.view === "reward" ? relicsOffered(o.screen.choice).map((r) => r.relic) : []));
+  return here!.join() === before!.join() ? [] : here!.map((_, i) => ({ sound: "locker.opens", after: ARRIVES.first + i * ARRIVES.next, rate: 2 ** ((2 * i) / 12) }));
 }
 const both = (own: SoundAsk | null, more: readonly SoundAsk[]): readonly SoundAsk[] => [...(own === null ? [] : [own]), ...more];
 
@@ -303,8 +312,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null))) return null;
       // Under an act's closing nothing of the page is heard, which turns there unseen.
       if (m !== null && comesUp(m) && overOf(m) === "scene") return null;
-      const own = turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost");
-      return m !== null && was !== null && act === was + 1 ? both(own, newAct(m)) : own;
+      const own = both(turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"), to === "reward" ? locksOpen(null, o) : []);
+      return m !== null && was !== null && act === was + 1 ? both(null, [...own, ...newAct(m)]) : own;
     },
     over: (from, to, o, m) => {
       // The opening's first picture comes as its page does, and is heard with it.
@@ -333,7 +342,12 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (to.shell.back === true && from.obs !== to.obs) return null;
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
-      if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
+      const [was, now] = [from.shown ?? from.obs, to.shown ?? to.obs], left = rewardPart(was);
+      if (left !== null && rewardPart(now) === "trophy") {
+        const opens = locksOpen(was, now);
+        if (left === "card") return both(TURN_SOUND.swing, opens);
+        if (opens.length > 0) return opens;
+      }
       const own = modelSound(from, to), step = stepHeard(from, to);
       return step.length === 0 ? own : own === null ? step : [own, ...step];
     },

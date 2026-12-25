@@ -3,7 +3,7 @@ import type { Build, Kit, Point } from './kit.ts';
 import { man, toward, type Bones, type Foot, type Hold, type Pose } from './man.ts';
 import { ruthIs, type Feels } from './body/ruth.ts';
 import { room } from './fodder/coats.ts';
-import { DESK_ROOM, RUTH_TALL, type RuthDoes, type RuthPose, ruthAt, ruthWorks } from './room-acts.ts';
+import { DESK_ROOM, RUTH_TALL, type RuthDoes, type RuthPose, ruthAt, ruthBehind, ruthWorks } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
 import { hatchIs, thereNow } from './whole-now.ts';
 
@@ -231,11 +231,11 @@ export const ruthThere: Build = (kit) => {
   });
   her.stage.rotation.order = 'XYZ';
   move((t) => {
-    // On her way in, on her feet while they talk, on her way to the stool, or at work.
+    // Behind him in another room; or in SCP-3125's: on her way in, on her feet while they talk, on her way to the stool, or at work.
     const talks = wears('talks', t) > .5;
     if (talks && sits) since = t;
     sits = !talks;
-    is = mood.comes !== null ? ruthAt(mood.comes) : talks ? ruthAt('talks', (t - (since ?? t)) * 1000) : wears('over_key', t) > .5 ? ruthAt('over_key') : ruthWorks(t, thereNow().nth);
+    is = wears('behind', t) > .5 ? ruthBehind(t) : mood.comes !== null ? ruthAt(mood.comes) : talks ? ruthAt('talks', (t - (since ?? t)) * 1000) : wears('over_key', t) > .5 ? ruthAt('over_key') : ruthWorks(t, thereNow().nth);
     hatchIs(is.hatch);
     her.stage.visible = is.here;
     her.stage.position.set(is.x, is.y, is.z);

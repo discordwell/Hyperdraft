@@ -17,7 +17,7 @@
 import type { CSSProperties } from "react";
 import type { ActionId, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
-import { nameOver } from "./quiet.ts";
+import { doorNow, nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
@@ -26,7 +26,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { GATES, RISEN } from "../content/act3/index.ts";
-import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, calledWhen } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
@@ -34,8 +34,9 @@ import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
+import { FETCH } from "../mechanics/cage/foes/corgi.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
-import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { allOut, COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { GROWS as GROWS_BACK } from "../mechanics/cage/foes/scp_682.ts";
 import { EACH_LOUD, breathIn } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
@@ -63,6 +64,7 @@ import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import type { InDeck } from "./in-deck.ts";
+import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -152,7 +154,9 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
   const woke = wokeNow(m);
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+  // Those who sleep sit there from the first picture, before the replay has told of anybody (as asked, 2026-12-25).
+  const sits = v.turn === 0 ? (cageOf(pageObs(m))?.oneHand?.asleep ?? []) : [];
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || sits.includes(e.uid as unknown as number) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
 
 /**
@@ -1243,12 +1247,17 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return inTheCage(m, uid) ? "lies" : null;
         case "scp_3199":
           return x.foe?.egg === true ? "egg" : inTheCage(m, uid) ? "peers" : null;
+        // He may aim no card now: Dr. Gears has a hand up, and SCP-9404 stands behind somebody else.
         case "head":
+        case "hider":
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
         case "kennel_dog":
           return dueOf(x) === null ? null : "listens";
+        // It is a puddle from the card that breaks it until the one it runs in with.
+        case "squonk":
+          return dueOf(x) !== null ? "puddle" : !x.inCage ? null : bursting ? "shoves" : bodyKind("squonk") === "small" ? "penned" : null;
         case "scp_096":
           return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
         // The card held or being played is one it has seen before, so it scares it only half (mechanics/cage/foes/scp_2006.ts).
@@ -1258,7 +1267,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
-          return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
+          if (move == null || move.hesitate) return null;
+          return move.name === EVEN && allOut(x.foe ?? {}) ? "even" : (DIAL[move.name] ?? null);
         }
         // It lies in the cage with its ears out over the top, and outside it a paw comes up and both ears go to him while a
         // card is held that it would hear (scp_939.ts).
@@ -1272,8 +1282,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return heldBy(uid) !== null ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
-        // He cuts for what is in the hand now.
+        // It counts what is in the hand now.
         case "clerk":
+        case "grub":
           return turn?.signs.some((s) => s.kind === "cuts" && s.foe === uid) === true ? "snaps" : null;
         // It has an eye on his hand while there is a card in it to copy.
         case "copy":
@@ -1325,17 +1336,32 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         case "security":
           return ([1, 2, 3, 4] as const).filter((n) => n <= (x.foe?.holds?.length ?? 0)).map((n) => `net_${n}` as const);
-        case "typewriter": {
+        case "typewriter":
+        case "hawk": {
           const n = Math.min(5, ends.find((s) => s.kind === "types" && s.foe === uid)?.n ?? 0);
           return n < 1 ? [] : [`loud_${Math.max(1, Math.round(n)) as 1 | 2 | 3 | 4 | 5}`];
         }
         case "specimen":
+        case "brass":
           return handUp(x) ? ["counts_two"] : [];
         case "storm_arm":
           return ends.some((s) => s.kind === "pulled" && s.foe === uid) ? ["has_line"] : [];
+        // Its claw is between the bars, on whoever it will take back.
+        case "crab":
+          return ends.some((s) => s.kind === "pulled" && s.foe === uid) ? ["claw_in"] : [];
+        // A size bigger for each throw it has brought back, with the card held as well.
+        case "corgi": {
+          const n = Math.min(4, (x.foe?.gathered ?? 0) + (held?.does.filter((s) => s.kind === "fetches" && s.foe === uid).length ?? 0) * FETCH.push);
+          return n < 1 ? [] : [`grown_${n as 1 | 2 | 3 | 4}`];
+        }
+        // It holds your cage's door beside its own while the bars up would let it out in it.
+        case "squid":
+          return (held ?? turn)?.signs.some((s) => s.kind === "wearsDoor" && s.foe === uid) === true ? ["measures"] : [];
+        case "goat":
         case "gate_guard":
           return !x.inCage && ((turn?.cage ?? cageOf(o))?.things.some((y) => y.inCage) === true || signs.some((s) => s.kind === "noBars")) ? ["shoulders"] : [];
         case "masked":
+        case "snake":
           return x.foe?.spent === true ? ["spent_gas"] : [];
         // SCP-1779 is fatter after each meal, and only the first SCP-3586 has a tag round its ankle.
         case "lizard":
@@ -1366,6 +1392,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
+    if (ruthIsThere(pageObs(m))) {
+      const { feet, height } = ruthStand(hero);
+      figures.unshift({ id: RUTH_FIGURE, art: stanced(RUTH_ART, "behind"), faces: "left", feet: local(feet), height, weight: "small", kind: "bystander", dark: false });
+    }
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
     const dark = new Map(outOfTheDark(m));
@@ -1410,7 +1440,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // Whoever comes from the far end of the room stands behind him and behind the cage.
         if (t.stand === "loose" && stepsOf(now(t.uid)) !== null) figures.unshift({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
-        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: halvedWeight(weightOf(enemy, g), now(t.uid)?.foe?.halved), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
+        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: halvedWeight(weightOf(enemy, g), now(t.uid)?.foe?.halved), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(sleeps(room, t.uid) ? { comes: 0 } : {}), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
     // The box on the floor by the first who came for it, from when the card is played for as long as one of them is loose. There
@@ -1461,8 +1491,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
+    const great = doorNow(m, enc.case.id as string);
     const sign = his ? HIS_SIGN : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null && great === null ? {} : { scenery: { ...(sign === null ? {} : { sign }), ...(great === null ? {} : { door: great }) } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 
@@ -2317,7 +2348,7 @@ const nextTurn = (c: IntentChip): IntentChip => (c.glyph === "hit" ? { ...c, gly
  */
 export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true, next));
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
 }
 
 /**

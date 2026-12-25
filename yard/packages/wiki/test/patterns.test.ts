@@ -43,6 +43,17 @@ describe("the check of a foe's moves on its page", () => {
   const WHEN = "The last card you played chooses its move.";
   const MOVES = ["Swing: 6 damage.", "Brace: 3 damage and gains 4 Block."];
 
+  // Regression (2026-12-24): a wind-up that no room asks of a foe any more is kept for the fights saved with it and said nowhere,
+  // and the check asked its page for it.
+  it("asks for no move that the game's wiki says no fight has it make, and for every other", () => {
+    const [swing] = later.pattern.actions;
+    const kept: EnemyDef = { ...later, pattern: { ...later.pattern, actions: [...later.pattern.actions, { ...swing!, id: actionId("kept_wind"), name: "Kept Wind" }] } as EnemyDef["pattern"] };
+    const data = (called: string | null): PackWikiData => ({ foldsFrom: 2, own: { lines: { called: () => called } } });
+    expect(faults(data(null), [kept])).toEqual([]);
+    expect(faults(data("On a turn of its own, "), [kept])).toEqual([]);
+    expect(faults(data(null), [kept], (html) => html.replaceAll(swing!.name, "?"))).not.toEqual([]);
+  });
+
   it("reads a game's own part in place of the moves, each as its plate prints it or as a page says it", () => {
     expect(faults(told(WHEN, ...MOVES))).toEqual([]);
     expect(faults(told(WHEN, "It makes Swing 6 after an attack.", MOVES[1]!))).toEqual([]);

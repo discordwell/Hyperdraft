@@ -113,14 +113,15 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
 const POPS = 150;
 const eased = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
-/** A line said, on his own paper, with its point toward who says it. */
-function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "right" | "below"; readonly tail?: number; readonly onPress: () => void }) {
+/** A line said, on his own paper, with its point toward who says it, or with that one's `name` where nobody is seen there. */
+export function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "right" | "below" | "over" | "none"; /** How far its point is from its right end, from its left where it stands `over` who says it. */ readonly tail?: number; readonly name?: string; readonly onPress: () => void }) {
   const k = eased(props.since / POPS);
-  const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : props.from === "right" ? { right: -7, top: "50%", marginTop: -6, borderWidth: "2px 2px 0 0" } : { right: props.tail ?? 40, bottom: -8, borderWidth: "0 2px 2px 0" };
+  const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : props.from === "right" ? { right: -7, top: "50%", marginTop: -6, borderWidth: "2px 2px 0 0" } : { ...(props.from === "over" ? { left: props.tail ?? 40 } : { right: props.tail ?? 40 }), bottom: -8, borderWidth: "0 2px 2px 0" };
   return (
     <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "left" ? "0 50%" : props.from === "right" ? "100% 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
-      <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />
-      {props.line.text}
+      {props.from !== "none" && <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />}
+      {props.name !== undefined && <b style={{ marginRight: "0.45em", fontSize: "0.72em", letterSpacing: "0.04em", textTransform: "uppercase", opacity: 0.62 }}>{props.name}</b>}
+      {unbroken(props.line.text)}
     </p>
   );
 }

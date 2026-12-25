@@ -11,7 +11,7 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { relicFeatures } from "../../../packages/sim/src/policy.ts";
 import { PRIOR_RATES } from "../../../packages/sim/src/run-policy.ts";
 import { REFERENCE } from "../players/forks.ts";
-import { game as pack } from "../content/index.ts";
+import { game as pack } from "./helpers/as-it-was.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";

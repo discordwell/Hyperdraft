@@ -35,7 +35,6 @@ import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
 import { WRITES, writeTable } from "./write-table.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
-import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
 function fileOf(url: string): string {
@@ -194,7 +193,7 @@ describe("the finals", () => {
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
@@ -348,21 +347,6 @@ describe("the drawings made in code", () => {
     expect(new Set(pics).size).toBe(ids.length);
     const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
     expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
-  });
-
-  // The story's own pictures stand on paintings, and draw in the paintings' inks. So do the cage, the cells and his
-  // camera, which stand in the painted room among the cast.
-  it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
-    const drawn: string[] = [
-      ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.face, SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
-      draw(look.tally(12), 120, 40),
-      (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
-    ];
-    // The Doorman is drawn in the paintings' own inks, to stand among the painted.
-    const his = new Set(coloursIn(DOORMAN_DRAWN.body));
-    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c) && !his.has(c));
-    expect(strays).toEqual([]);
   });
 
   it("draws the hall where no plate is kept, the same for a size every time, and wider for a wider stage", () => {

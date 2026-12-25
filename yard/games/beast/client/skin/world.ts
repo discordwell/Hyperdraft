@@ -3,6 +3,7 @@ import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-te
 import { PLACES, ROOM_INKS, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
+import { greatDoor } from "./great-door.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
@@ -448,12 +449,13 @@ function placeAt(backdrop: string, title: boolean): World {
   dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
   const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(air);
-  const name = nameHangs(root, palette);
+  const name = nameHangs(root, palette), door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
   return {
     root,
     animate(time, _mood, scenery) {
       clock.value = time;
       name(scenery);
+      door(time, scenery);
       // Each in its own time (2026-12-23): all six went in one beat.
       warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
       lives.animate(time);

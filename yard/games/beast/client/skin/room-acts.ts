@@ -50,6 +50,8 @@ export type RuthPose = {
 };
 const FACES = { him: -0.92, room: -0.86, way: -0.74, back: 1.3, keys: -1.43 } as const;
 const AT_WORK: RuthPose = { here: true, ...RUTH_AT.stool, z: stoolSeen.z, turn: FACES.keys, pitch: SEEN[0], does: "types", at: 0, looks: 0, hatch: 1 };
+/** Ruth on her feet in his other rooms, turned as he is; her eyes go over what is there now and then. Pure. */
+export const ruthBehind = (t: number): RuthPose => ({ ...AT_WORK, x: 0, y: DESK_ROOM.low[1], z: 0, pitch: 0, turn: 0.72, does: "stands", at: t, looks: 0.3 * trip(t % 9, 3, 3.4, 5, 5.6), hatch: 0 });
 /** How long after its own place has shown through the room she looks up from the keys (whole-now.ts), and for how long, in s. */
 const GLANCES = { after: 0.1, up: 0.2, stays: 1.2, down: 0.5 } as const;
 let glanced = { nth: 0, at: -9 };

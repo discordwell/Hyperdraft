@@ -18,7 +18,7 @@ import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 export const FOE_LEAD = 300;
 
 /** Whom the act is aimed at, from the thing's place in its own heights: right is positive, him at the left end. */
-export type Aimed = { readonly across: number; readonly up: number; readonly tall: number };
+export type Aimed = { readonly across: number; readonly up: number; readonly tall: number; readonly who?: string };
 
 export type FoeAct = {
   /** How long it runs, in ms at Normal. */
@@ -34,10 +34,20 @@ const { sin, cos, PI, max, min } = Math;
 /** How far short of the one it goes for it stops. */
 const short = (to: Aimed | null, by: number, none: number): number => (to === null ? none : to.across - Math.sign(to.across) * min(by, Math.abs(to.across)));
 
-const L = FOE_LEAD;
+/**
+ * The open cage, for an act that goes to it: who is in it, or, where the stage names him instead, the place beside him where it stands. Regression (logged in the
+ * page, 2026-12-24): SCP-1568 reached for his feet and not into the cage, for its own blow comes next, and the stage says whom that is on before whom the act is on
+ * (packages/shell/src/stage/director.ts `toward`).
+ */
+const cageBy = (to: Aimed | null): Aimed | null => (to?.who === "hero" ? { ...to, across: to.across + 0.96 * to.tall } : to);
+
 /** How long one that runs into the cage is on its way (`FLEES`): as long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
 export const FLEES_MS = 1160;
 
+/** How far one goes that lays its head against a cell he has shut, and to which side: they stand at the end of the room, to its right, where the stage names nobody. */
+const cellBy = (to: Aimed | null): number => (to === null || to.who === "hero" ? 0.1 : Math.sign(to.across) * max(0.1, Math.abs(to.across) - 1.05));
+
+const L = FOE_LEAD;
 /** SCP-914 at work (big/scp_914.ts): every wheel of it races, it shakes on its feet, and its right door is thrown open. */
 const churns: FoeAct = { ms: 820, aim: "none", at: (t) => ({ own: trip(t, 0, L - 60, 520, 820), up: leap(t, 60, L + 60, 0.055), tip: 0.03 * sin(t / 17) * trip(t, 0, 120, 480, 760) }) };
 
@@ -82,21 +92,21 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
   // ---- Act 2
-  // Law's Left Hand goes up with his stamp over his head and brings it down as it lands on each card left.
-  cuts: {
-    ms: 760, aim: "none",
-    at: (t) => ({ up: leap(t, 30, L, 0.42) + leap(t, L + 100, 700, 0.12), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
-  },
-  // The Sound Man clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
+  // SCP-7416 has three of its feelers up and taps the cards left with them, one after another (scps/grub.ts; it was Law's Left Hand's until 2026-12-24,
+  // who brought a stamp down on them).
+  cuts: { ms: 760, aim: "none", at: (t) => ({ tall: 1 + 0.06 * swell(t, 40, 180, 280) - 0.07 * swell(t, L - 40, L + 20, 480), wide: 1 + 0.05 * swell(t, L - 30, L + 20, 480), attack: trip(t, 170, L, L + 90, 560), own: t / 760 }) },
+  // SCP-4384 gives his noise back from where it sits (`own`: its beak, its breast and the rings are scps/hawk.ts's), and
+  // the Sound Man clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
   types: {
     ms: 900, aim: "none",
     at: (t) => {
       const keys = Math.abs(sin((t / 65) * PI)) * (1 - ease(t, 175, 200) + trip(t, 420, 480, 780, 880));
-      return { across: -0.95 * ease(t, 0, 195) * (1 - ease(t, 380, 900)), up: 0.16 * keys + leap(t, 190, 460, 0.42), tip: 0.13 * sin((t / 65) * PI) * (1 - ease(t, 175, 200)) - 0.4 * swell(t, 180, 250, 470), attack: max(0.55 * keys, trip(t, 180, 250, 380, 520)) };
+      return { own: trip(t, 0, L, 560, 900), across: -0.95 * ease(t, 0, 195) * (1 - ease(t, 380, 900)), up: 0.16 * keys + leap(t, 190, 460, 0.42), tip: 0.13 * sin((t / 65) * PI) * (1 - ease(t, 175, 200)) - 0.4 * swell(t, 180, 250, 470), attack: max(0.55 * keys, trip(t, 180, 250, 380, 520)) };
     },
   },
   // Security throws the net over his cards, and shakes them out again.
   takes: { ms: 720, aim: "him", at: (t) => ({ tip: -0.16 * swell(t, 0, 140, 240) + 0.2 * trip(t, 180, L, 440, 720), across: -0.3 * trip(t, 160, L, 440, 720), attack: trip(t, 140, L, 440, 720) }) },
+  drops: { ms: 420, aim: "none", at: (t) => ({ tip: 0.09 * sin((t / 420) * 4 * PI) * swell(t, 0, 140, 420) }) },
   givesBack: { ms: 560, aim: "none", at: (t) => ({ tip: 0.16 * sin((t / 560) * 6 * PI) * swell(t, 0, 200, 560), up: leap(t, 0, 260, 0.08) }) },
   // ●●|●●●●●|●●|● swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
@@ -111,18 +121,20 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   wrecks: churns,
   halves: churns,
   leaves: churns,
-  // A Forget-Me-Not shakes its head clean.
-  forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
+  // SCP-1370 falls over, gets up, bows, and is somebody else (scps/robot.ts; it was a Forget-Me-Not's until 2026-12-24, who shook his head clean).
+  forgets: { ms: 1150, aim: "none", at: (t) => ({ own: min(1, t / 1150), up: leap(t, 90, L + 80, 0.09), tall: 1 + 0.06 * trip(t, 0, 120, 380, 640) }) },
   // The White one turns its back on him until tomorrow.
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
-  // The Fire Eater goes to the cell and leans his torch into its bars.
-  burns: { ms: 1100, aim: "on", at: (t, to) => ({ attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) + 0.02 * sin(t / 14) * trip(t, 200, 280, 640, 720), tip: (to !== null && to.across > 0 ? -0.18 : 0.18) * trip(t, 60, 260, 700, 900) }) },
+  // SCP-8647 goes to the cell and lays its head against the bars, and the lock falls out (scps/snake.ts; it was the Fire Eater's until 2026-12-24, who
+  // leaned his torch into them).
+  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: cellBy(to) * trip(t, 0, 240, 720, 1100) }) },
 
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
-  // The Hammer Down strides up to the cage, stands wide before it with his baton out, and goes back.
-  noBars: { ms: 900, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 40, 600, 900), up: leap(t, 0, L - 40, 0.1), wide: 1 + 0.22 * trip(t, 120, L, 560, 760), attack: 0.6 * trip(t, 120, L, 560, 800) }) },
+  // SCP-1175 screams, crosses the yard at a run, beats the new bar flat as it goes up, and walks back to its place (scps/goat.ts; it was the Hammer
+  // Down's until 2026-12-24, who strode up to the cage and stood wide before it).
+  noBars: { ms: 1300, aim: "none", at: (t) => ({ across: -0.62 * trip(t, 20, L - 20, 640, 1290), attack: 0.6 * trip(t, 120, L, 560, 800), own: t / 1300 }) },
   // SCP-106 sinks out of sight and comes up again as he goes from card to card; caught, he is jerked up out of his stain and shakes.
   comesUp: { ms: 460, aim: "none", at: (t) => ({ tall: 1 - 0.3 * trip(t, 0, 150, 200, 440), wide: 1 + 0.12 * trip(t, 0, 150, 200, 440) }) },
   caught: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.2) + leap(t, L + 40, 620, 0.06), tip: 0.15 * sin(t / 18) * trip(t, 40, L, 560, 820), tall: 1 + 0.14 * trip(t, 0, 180, 420, 820) }) },
@@ -140,8 +152,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   overflows: { ms: 1100, aim: "none", at: (t) => ({ up: leap(t, 0, L + 40, 0.12), tip: 0.075 * sin(t / 21) * trip(t, 60, L, 620, 860), own: trip(t, 0, L - 80, 640, 1080) }) },
   // The Foxhound barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
-  // A Field Medic reaches into the cage and drags one out.
-  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), tip: 0.34 * trip(t, 0, L, 340, 520) - 0.24 * swell(t, 380, 600, 960), attack: trip(t, 60, L, 560, 900) }) },
+  // SCP-1568's claw goes in between the bars and takes one out again, all of it but the claw staying as far back as its arm is long (scps/crab.ts; it was a
+  // Field Medic's until 2026-12-24, who dragged him out).
+  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(cageBy(to), 0.95, -0.4) * trip(t, 0, L, 380, 900), attack: trip(t, 60, L, 560, 900), own: t / 980 }) },
   // The pole sways with all it can take.
   caps: { ms: 860, aim: "none", at: (t) => ({ tip: 0.2 * sin((t / 860) * 5 * PI) * (1 - t / 860), tall: 1 - 0.05 * swell(t, 0, 90, 300) }) },
   // The Crawler folds flat and is through.
@@ -156,6 +169,11 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   shoots: { ms: 760, aim: "on", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
   // SCP-1661 is down over the bars as they go up, two turns of the pliers, and off with half of them in a neat bundle (fodder/scrap.ts).
   strips: { ms: 1100, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 50, 560, 1100), up: -0.24 * trip(t, 40, L - 50, 480, 900), attack: 0.94 * trip(t, 90, L, 460, 560), own: trip(t, L + 40, 460, 960, 1090) }) },
+  // SCP-2303 shrinks from the blank side of his cards along the wall, as low as it gets, and is back.
+  blanks: { ms: 760, aim: "none", at: (t) => ({ across: 0.34 * trip(t, 60, L, 460, 760), tall: 1 - 0.34 * trip(t, 40, L, 460, 740), wide: 1 + 0.22 * trip(t, 40, L, 460, 740) }) },
+  // SCP-3097 is off after what he threw, over whoever it hit, and back; and SCP-7566 stands your cage's door beside its own, is the taller for a moment, and goes in yours.
+  fetches: { ms: 940, aim: "on", at: (t, to) => ({ across: short(to, 0.5, -0.9) * trip(t, 0, L, 420, 900), up: leap(t, 20, L, 0.16) + leap(t, 440, 700, 0.12) + leap(t, 700, 900, 0.07), tip: 0.12 * swell(t, 40, L, 420) - 0.1 * swell(t, 440, 620, 880), attack: 0.6 * trip(t, 80, L, 380, 620) }) },
+  wearsDoor: { ms: 900, aim: "none", at: (t) => ({ own: ease(t, 200, 480), across: 0.16 * trip(t, 0, 160, 300, 460), tip: 0.09 * swell(t, 0, 140, 300) - 0.09 * swell(t, 280, 420, 600), wide: 1 - 0.3 * swell(t, 240, 400, 620), up: leap(t, 560, 880, 0.1) }) },
   // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   // The Doorman plucks the lock that has just sprung open off the rail and throws it underhand (lock-throw.ts).
@@ -434,6 +452,12 @@ export const halvedWeight = (whole: Weight, halved = 0): Weight => (halved === 0
 /** A stance each kind of body has its own of. */
 const ofItsBody = (): FoePose => ({});
 
+/** So many sizes bigger than it came, and it pops up to it. */
+const grown = (n: number) => (t: number): FoePose => {
+  const by = 0.055 * n * (ease(t, 0, 260) + 0.35 * swell(t, 160, 300, 520));
+  return { tall: 1 + by, wide: 1 + by };
+};
+
 /**
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
@@ -469,6 +493,8 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The last Foxhound of a pack sits with its head up while it waits for tomorrow (2026-12-22): units3.ts has its body.
   listens: ofItsBody,
+  // SCP-9192 is water, from the card that breaks it until the one it runs in with (2026-12-24; mechanics/cage/foes/squonk.ts).
+  puddle: ofItsBody,
   // SCP-939 with a Loud card held (2026-12-24): a paw up and both ears on him; with one played, down in front with its jaw open, for that is a
   // turn it bites in; and in the cage it lies with its ears out over the top (its body is scp_939.ts's).
   hears: ofItsBody,
@@ -496,6 +522,8 @@ export const STANCES = {
   seen: (t: number): FoePose => ({ across: -0.12 * ease(t, 0, 200), tall: 1 + 0.05 * swell(t, 60, 200, 380) }),
   // SCP-914 on 1:1 (2026-12-22): its right door stands open a crack; once he has aimed at it, wide, for the copy. It shuts as the dial turns on (big/scp_914.ts).
   ajar: ofItsBody, gapes: ofItsBody,
+  // And on 1:1 once its two copies are out: the door shut, for nobody comes (as asked, 2026-12-25).
+  even: ofItsBody,
   // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's and big/gate_two.ts's.
   bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
   flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),
@@ -587,6 +615,10 @@ export const STANCES = {
   counts_two: ofItsBody,
   // A Field Medic whose hook is in somebody in the cage (storm_arm.ts), and a Hammer Down while no bar of yours will stand (gate_guard.ts): units3.ts.
   has_line: ofItsBody, shoulders: ofItsBody,
+  // SCP-1568 with a claw between the bars, on whoever it will take back as the turn ends; SCP-7566 with your cage's door beside its own, while it would
+  // leave in it; and SCP-3097 a size bigger for each throw it has brought back (2026-12-24; mechanics/cage/foes/crab.ts, squid.ts, corgi.ts).
+  claw_in: ofItsBody, measures: ofItsBody,
+  grown_1: grown(1), grown_2: grown(2), grown_3: grown(3), grown_4: grown(4),
   // A Fire Eater who has burned his one cell (masked.ts): the dial on his bottle says so (act2.ts).
   spent_gas: ofItsBody,
 
@@ -614,6 +646,8 @@ export const STANCES = {
   talks: ofItsBody,
   // Her finger over the last key; and she looks up at what is over them, wherever she stands.
   over_key: ofItsBody, looks_up: ofItsBody,
+  // And in his other rooms, on her feet behind him (ruth-there.ts).
+  behind: ofItsBody,
 
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,
@@ -624,14 +658,14 @@ export const STANCES = {
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
-/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts), or in its egg (scp_3199.ts). */
-export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
+/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts), or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
+export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -727,6 +761,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gorilla: { Slingshot: "braced", "Bucket on the Door": "braced_2", "Glitter Bomb": "braced_3" },
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
+  // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
+  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: { Screech: "braced", Thunderclap: "braced_2" }, hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
+  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O5's (the Doorman has `DOORMAN_READY`). */

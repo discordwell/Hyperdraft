@@ -32,6 +32,9 @@ import { GATE_STARTS } from "./gate.ts";
 import { POOL_STARTS } from "./try-pool.ts";
 import { outOfTheOneFight } from "./older.ts";
 import { ROOM_STARTS, TRY_STARTS } from "./try-cards.ts";
+import { LOCKER_STARTS } from "./try-lockers.ts";
+import { MEET_STARTS } from "./meet.ts";
+import { TROPHY_STARTS } from "./try-trophies.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
 import { byName, turnFrom, withNone } from "./turn.tsx";
@@ -324,7 +327,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: { ...STORY_STARTS, ...GATE_STARTS, ...POOL_STARTS, ...TRY_STARTS, ...ROOM_STARTS },
+  starts: { ...STORY_STARTS, ...GATE_STARTS, ...POOL_STARTS, ...TRY_STARTS, ...ROOM_STARTS, ...TROPHY_STARTS, ...MEET_STARTS, ...LOCKER_STARTS },
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {

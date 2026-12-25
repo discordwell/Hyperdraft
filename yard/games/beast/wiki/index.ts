@@ -24,8 +24,9 @@ import { CREDITS } from "../client/credits.ts";
 import { svg } from "../client/lines.ts";
 import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
-import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
+import { UNDEALT } from "../content/undealt.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
@@ -236,6 +237,7 @@ export const wikiData: PackWikiData = {
   credits: [...CREDITS, NOTICE],
   licence: LICENCE_LINE,
   basedOn: BASED_ON,
+  undealt: UNDEALT,
   // What the cage keeps in its own data, on the fight's and the thing's pages, and the run between fights for the manual
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).
@@ -249,7 +251,7 @@ export const wikiData: PackWikiData = {
     readings: READINGS,
     strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is a Giant Limb's, on the last turn of the act.
-    lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    lines: { flags: "What the run remembers", called: calledWhen },
     // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
     flagActs: { beast_a3_spider_kept: 3 },
   },

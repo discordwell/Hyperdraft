@@ -134,6 +134,13 @@ export const LAST_TURN = 8;
 /** What the terminal shows on that turn, which a player can see coming, and the words that open a limb's move on it wherever its moves are given in order (packages/wiki `foeOrder`). */
 export const LAST_TURN_SHOWN = "Requesting Permission";
 export const ON_LAST_TURN = `On the turn the terminal shows ${LAST_TURN_SHOWN}, instead: `;
+/**
+ * The same for any foe's move that stands in no order of its, as its hover and its page ask it (packages/wiki `Called`). A turn it winds
+ * up or waits (content/things.ts `windUpIds`, `waitIds`) is said with the rooms that have it open so, and with none that do it
+ * is one kept for the fights saved with it. Regression (2026-12-24): as its last such room went, the D-Class was said to look
+ * for the exit "on the turn the terminal shows Requesting Permission".
+ */
+export const calledWhen = (_enemy: string, move: string): string | null => (/_(long|wind|blow|wait)$/.test(move) ? null : ON_LAST_TURN);
 
 /** How many of its limbs come, one at the start of each fight turn (LN723, LN724: SCP-3125's theme of five). */
 export const LIMBS = FIGHT_TURNS.length;

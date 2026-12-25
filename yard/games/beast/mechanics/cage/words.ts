@@ -144,7 +144,7 @@ export type Who = "a thing" | "it";
 /**
  * What a card's words need of the game beyond the operation: the tunings that a clause says, and `held`, the trophies the
  * run holds where the words are read for a run (A3 r2, judge-true-text TT-4: core hands a module the relics held, and the
- * cage dropped them, so every face printed its base numbers under Collector's Shelf, Confetti Cannon, The Seeker's Lamp,
+ * cage dropped them, so every face printed its base numbers under Lord Blackwood, Confetti Cannon, The Seeker's Lamp,
  * Second Camera, The Bullhorn, Indoor Voice and Everything Must Go). Only a number a trophy sets for the whole run is said;
  * one that changes within a turn (Running Commentary's price) is the page's dry play (asks A3-loud-lift,
  * A3-aim-lift).
@@ -1090,7 +1090,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
     case "tinHype":
-      return `The Biscuit Tin: you start the fight with ${n} Hype.`;
+      return `${TROPHIES.biscuit.name}: you start the fight with ${n} Hype.`;
     case "ringHype":
       return `Ring Light: you gain ${n} Hype.`;
     case "pleaserHype":
@@ -1112,7 +1112,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "megaphoneHit":
       return `Star Power: ${who ?? "it"} ${verb("takes", "take")} your ${n} Hype as Fright.`;
     case "spareKey":
-      return `Doorstop: holding the door costs ${n} health a bar.`;
+      return `Many-Armed Coat: holding the door costs ${n} health a bar.`;
     default:
       // A3 r1: a family's own event ("dread:ticked") is said by its family.
       return poolLine(ev, n, names);
@@ -1540,7 +1540,7 @@ export type CageView = {
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Star Power or Go Viral); null
    * while not shown. A maker's or a trophy's Hype in a deck with no reader does nothing, so it is not on the screen: T5 r5
-   * triage F8, the Biscuit Tin put Hype on the screen of a deck where nothing read it, and content.counts-explained read
+   * triage F8, the Tickle Monster put Hype on the screen of a deck where nothing read it, and content.counts-explained read
    * Hype in 137 fights, then in 40 where only makers named it, showing what it does in none (LN172).
    */
   readonly hype: number | null;
@@ -1551,12 +1551,12 @@ export type CageView = {
    * rule for Last One In, read from the hand. T5 r7: shown with a reader in hand, 31 and 15.
    */
   readonly noise: number | null;
-  /** Holding the door's price a bar under Doorstop, null without it (T5 r9, looker-screen S5). */
+  /** Holding the door's price a bar under Many-Armed Coat, null without it (T5 r9, looker-screen S5). */
   readonly spareKey: number | null;
   /** The powers down for the fight, and this turn's, each in a card's words. */
   readonly fight: readonly string[];
   readonly turn: readonly string[];
-  /** The Old Padlock held: every door leaves half the bars it did not need standing (A3 r1: no first, so held is in force). */
+  /** The Perfect Lock held: every door leaves half the bars it did not need standing (A3 r1: no first, so held is in force). */
   readonly padlock: boolean;
   /** The Stick of Chalk's Fright waiting for his next card (T5 r6), 0 with none. */
   readonly chalk: number;
@@ -1905,9 +1905,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
   else if (v.door.press === "holds") lines.push(`  End of turn: the bars hold${v.door.takes === 0 ? "" : `, and ${v.door.takes === up ? "every bar breaks" : `${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}`}.`);
   else if (v.door.press === "open") lines.push(`  End of turn: the door stays open, and ${v.door.heads === 1 ? "what is in the cage waits" : `the ${numberWord(v.door.heads)} in the cage wait`} there${v.door.takes === 0 ? "" : `. ${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}.`);
-  // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
+  // The Perfect Lock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
-  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);
+  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Perfect Lock leaves half the bars it does not need)" : ""}.`);
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
@@ -1924,8 +1924,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const freed = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(t0.cornerBps)}${comes === "" ? gone : ""}`;
     const burst = comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
-    // Doorstop named where it sets the price (T5 r9, looker-screen S5).
-    const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Doorstop`;
+    // Many-Armed Coat named where it sets the price (T5 r9, looker-screen S5).
+    const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Many-Armed Coat`;
     // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
     const slips = nameList(v.things.filter((x) => v.door.slips?.includes(x.uid) === true).map((x) => x.name));
     const held = `hold the door (${holdTakes(v.door)}${v.door.hold === 0 ? "" : key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;

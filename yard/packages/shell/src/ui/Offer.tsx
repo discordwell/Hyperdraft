@@ -95,8 +95,8 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
   );
 }
 
-/** A thing the run holds, in the run bar: its picture, saying its name and what it does when pointed at. */
-export function ThingHeld(props: { readonly thing: Thing; readonly size?: number }) {
+/** A thing the run holds, in the run bar: its picture, saying its name and what it does when pointed at. `children`: the picture, where the game draws it itself. */
+export function ThingHeld(props: { readonly thing: Thing; readonly size?: number; readonly children?: ReactNode }) {
   const tip = useTip({ title: props.thing.name, line: props.thing.text }, { page: thingPage(props.thing) });
   const size = props.size ?? 24;
   const look: CSSProperties = { display: "inline-block", width: size, height: size, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" };
@@ -106,14 +106,14 @@ export function ThingHeld(props: { readonly thing: Thing; readonly size?: number
     return (
       <span {...tip} role="img" aria-label={props.thing.name} data-held={props.thing.picture} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none", padding: room.padding, margin: room.margin }}>
         <span style={look}>
-          <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />
+          {props.children ?? <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />}
         </span>
       </span>
     );
   }
   return (
     <span {...tip} role="img" aria-label={props.thing.name} data-held={props.thing.picture} style={look}>
-      <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />
+      {props.children ?? <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />}
     </span>
   );
 }

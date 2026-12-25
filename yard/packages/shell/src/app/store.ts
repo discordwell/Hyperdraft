@@ -1831,13 +1831,19 @@ export class Store<G extends GameShape> {
     if (begins === undefined || this.coached !== null) return;
     const s = this.session;
     const run = s !== null && s.mode === "run" ? { session: s, local: this.local } : null;
-    this.hadTutorial();
-    this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run });
+    // Its foes come in and its cards are dealt, as in every fight (as asked, 2026-12-25); at motion off they stand there.
+    const opens = levelOf(this.settings.motion) === "off" ? undefined : steps[0]?.comes?.();
+    const clears = run !== null && this.pageNow() === "fight";
+    if (clears && opens !== undefined) this.fx.handDrops(CLEARS.offMs);
+    this.asOne(() => {
+      this.hadTutorial();
+      this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run }, { opens, clears });
+    });
   }
 
   /** The lesson at a step's beginning: a copy of it is played, so the step can begin again. */
-  private coachedOn(to: NonNullable<Store<G>["coached"]>): void {
-    this.begin(to.began.copy(), this.game.slice.init(), { coached: to });
+  private coachedOn(to: NonNullable<Store<G>["coached"]>, comes: { readonly opens?: Opening<G> | undefined; readonly clears?: boolean } = {}): void {
+    this.begin(to.began.copy(), this.game.slice.init(), { coached: to, ...comes });
   }
 
   /** The step is done: the next one, from where he stands if it `serves`, or from the position it `begins` on; after the last, out of it. */
@@ -2013,7 +2019,7 @@ export class Store<G extends GameShape> {
     if (opens !== undefined) {
       const from = seenIn(engine, opens.before);
       this.lastKind = "other";
-      this.replayer.play({ shown: engine.shown(opens.log, from, session.obs()), expected: session.view(), kind: "other", panels: [], before: from, ...(this.clearing ? { after: CLEARS.offMs + CLEARS.emptyMs } : {}) });
+      this.replayer.play({ shown: engine.shown(opens.log, from, session.obs()), expected: session.view(), kind: "other", panels: [], before: from, rate: opens.rate ?? 1, ...(this.clearing ? { after: CLEARS.offMs + CLEARS.emptyMs } : {}) });
     }
     this.emit();
     if (opens === undefined) this.noteFight();

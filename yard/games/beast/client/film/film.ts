@@ -164,7 +164,7 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
     load: async (key, painting, deep) => {
       if (kept.has(key)) return;
       const [a, b] = await Promise.all([picture(painting), deep === null ? null : picture(deep)]);
-      if (!over && !gl.isContextLost()) kept.set(key, [texture(a, false), b === null ? flat() : texture(b, true)]);
+      if (!over && !kept.has(key) && !gl.isContextLost()) kept.set(key, [texture(a, false), b === null ? flat() : texture(b, true)]);
     },
     size: (w, h) => {
       if (canvas.width === w && canvas.height === h) return;

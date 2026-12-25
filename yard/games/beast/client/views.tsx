@@ -116,7 +116,7 @@ import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, StillBar, StillLook, besideHim } from "./end-screen.tsx";
 import { Storeroom } from "./storeroom.tsx";
-import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
+import { TraysIn, trayCards, traysOf, useLamps } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { beforePictures, chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
@@ -126,6 +126,7 @@ import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { offeredFace } from "./in-deck.ts";
 import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
+import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
@@ -229,7 +230,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
-      held={<Held o={o} />}
+      held={<Held o={o} works={worksOf(props.model.told, null)} />}
       counts={
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
@@ -1055,6 +1056,7 @@ export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
 function Shop(props: Dressed) {
   const { parts, stop } = useShopParts(props.model);
+  const lamps = useLamps(parts.trays);
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
   const [gone, setGone] = useState<Gone | null>(null);
@@ -1081,12 +1083,12 @@ function Shop(props: Dressed) {
                 w={w}
                 h={h}
                 n={n}
-                lamps={parts.trays.map(lampOver)}
+                lamps={lamps}
                 shut={offer === "used"}
                 does={machineDoes(stop, parts.trays, gone?.card ?? null)}
                 chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
               >
-                <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
+                <TraysIn trays={parts.trays} lamps={lamps} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
               </Machine>
               <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />
@@ -2005,8 +2007,12 @@ function SceneOver(props: Dressed) {
   );
 }
 
-/** Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of its two ways (core `RunView.onward`). */
-export const atTheScene = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "board" && m.obs.run.onward !== undefined;
+/**
+ * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, the page has turned from his
+ * fight, and the run waits for one of its two ways (core `RunView.onward`). Regression (seen on film, 2026-12-25): it was read
+ * off the newest observation, so the scene lay over the last door from the press that shut it, and its slam was never seen.
+ */
+export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => ((o) => o?.screen.view === "board" && o.run.onward !== undefined)(m.shown ?? m.obs);
 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;

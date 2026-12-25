@@ -10,7 +10,8 @@ import { cardTextAt, caseSlots, fenceActions, newRun, relicText, rollFenceStock,
 import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
-import { KINDS, ONE_HAND } from "../content/fights.ts";
+import { story } from "../bible/story.ts";
+import { KINDS, ONE_HAND, PIECES } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
@@ -24,10 +25,13 @@ import { GATE_WAYS } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { examples as EXAMPLES } from "../examples/index.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
+import { entries } from "../wiki/entries.ts";
+import { FROM_THE_WIKI } from "../wiki/notice.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
+import { NOT_YET } from "./helpers/not-yet.ts";
 
 const cases = Object.values(game.content.cases);
 const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
@@ -108,7 +112,7 @@ describe("the run's page on Hard", () => {
   it("names every thing whose own rule is another there, in the act it is met in", () => {
     const parts = runParts(game).filter((p) => p.title.startsWith("On Hard in Act"));
     const said = parts.flatMap((p) => p.lines);
-    const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false));
+    const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false) && !NOT_YET.includes(e.id));
     expect(harder.length).toBeGreaterThan(0);
     for (const e of harder) expect(said).toContain(`${e.name}: ${saysOf(e.id, true)}`);
     // SCP-3199, whose hover says the same on both: what it has done as the fight opens there (2026-12-24), here and on its own page.
@@ -128,7 +132,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const own = (id: string): number => thingDataOf(game, id)!.push;
     expect(push("beast_a2_security")).toContain(`On Hard it pushes with ${own("beast_a2_security") + HARD_PUSH[1]}.`);
     expect(push("beast_rats")).toContain(`On Hard it pushes with ${own("beast_rats") + HARD_PUSH[1]} in Act 2.`);
-    const first = ACT_ONE_PIECES.find((p) => p.key === "wheels")!;
+    const first = ACT_ONE_PIECES.find((p) => p.key === "gorillas")!;
     expect(push(game.content.cases[pieceCaseId(first)]!.enemies[0]!.enemy)).not.toContain("On Hard");
   });
 
@@ -137,16 +141,19 @@ describe("what Hard adds in Acts 2 and 3", () => {
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? 3)), "5", "up to 10", "nothing", "nothing"]);
-    expect(blow("beast_moth")).toEqual(["On Hard, each of its moves that hits you hits 10 harder in Act 3 from turn two on, shared out over its hits."]);
+    const gate = hardBlowOf(3, { key: "a3_gate", kind: "boss" }).blow!;
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual([String(gate), ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? gate)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing", "nothing"]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
+    const most = Math.max(...met("beast_scp_1048").filter((c) => c.act === 3).map((c) => hardBlowIn(game, c, "beast_scp_1048", 1, 2)));
+    expect(most).toBeGreaterThan(0);
+    expect(blow("beast_scp_1048")).toEqual([expect.stringMatching(new RegExp(`^On Hard, each of its moves that hits you hits (?:up to )?${most} harder in Act 3 from turn two on, shared out over its hits\\.$`))]);
     for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
   });
 
   it("is more Fright to break for the things the run's page names, by the act", () => {
-    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined).map((e) => e.id);
-    expect(later).toContain("beast_a2_specimen");
+    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined && !NOT_YET.includes(e.id)).map((e) => e.id);
+    expect(later).toContain("beast_a2_brass");
     const named = runParts(game).filter((p) => p.title.startsWith("On Hard in Act")).map((p) => p.lines.find((l) => l.startsWith("More Fright to break: ")) ?? "");
     // The Doorman as he comes back is met in no room of his own, and his fight's page has him.
     for (const id of later) if (!Object.values(RISEN).some((x) => x === id)) expect(named.join(" "), id).toContain(game.content.enemies[id]!.name);
@@ -154,8 +161,8 @@ describe("what Hard adds in Acts 2 and 3", () => {
   });
 
   it("is one more in a room, on the room's page, and said on the run's", () => {
-    const [meeting, nets] = ["beast_a2_meeting", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
-    expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Red Right Hand comes in\./)]);
+    const [late, nets] = ["beast_a2_late", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
+    expect(late!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 SCP-610 comes in\./)]);
     expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
     const said = runParts(game).find((p) => p.title === "Hard")!.lines;
     expect(hardMore).toHaveLength(4);
@@ -163,7 +170,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
-    for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
+    for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits ${hardBlowOf(3, { key: `a3_gate_${way}`, kind: "boss" }).blow} harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
   });
 });
 
@@ -251,4 +258,34 @@ describe("the pages' words", () => {
     const said = [...Object.values(FOES).flatMap((f) => f.more ?? []), ...Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => q.a))];
     expect(said.filter((s) => advice.test(s))).toEqual([]);
   });
+});
+
+// The licence's promise, for the trophies that are SCPs (BRIEF 5.164, 2026-12-25): whoever wrote the page is named with the thing.
+it("credits the page of every trophy that is an SCP, and links it on that trophy's own", () => {
+  const scps = Object.values(game.content.relics).filter((r) => r.number !== undefined);
+  expect(scps.length).toBeGreaterThan(0);
+  expect(scps.filter((r) => entries.relics?.[r.id]?.source?.page.endsWith(`/${r.number!.toLowerCase()}`) !== true).map((r) => r.name)).toEqual([]);
+});
+
+// Regression (2026-12-24): with the rooms dealt anew, fifteen credits named an act their number is not met in any more, or left one out.
+it("says of each number of the wiki, in its credit, which acts it is met in, and whether in one fight or more", () => {
+  const met = new Map<string, Map<number, Set<string>>>();
+  for (const p of PIECES.filter((x) => x.kind !== "probe")) {
+    const c = game.content.cases[pieceCaseId(p)]!;
+    for (const id of new Set([...caseSlots(c).map((e) => e.enemy as string), ...(c.hardWaves ?? []).flatMap((w) => w.enemies.map((e) => e.enemy as string)), ...(caseDataOf(game, c.id).calls ?? [])])) {
+      const page = FROM_THE_WIKI[id]?.page.split("/").at(-1);
+      if (page === undefined) continue;
+      const acts = met.get(page) ?? new Map<number, Set<string>>();
+      met.set(page, acts.set(p.act, (acts.get(p.act) ?? new Set()).add(c.id)));
+    }
+  }
+  const wrong = (story.strings ?? []).flatMap((s) => {
+    const said = /(A fight|Fights) of (Acts? [\d, and]+?) (?:is|are) based on it/.exec(s.text), acts = met.get(s.path.split("/").at(-1)!);
+    // SCP-3125 is behind the last fight's door, and in no room of its own.
+    if (said === null || s.path.endsWith("scp-3125")) return [];
+    const nth = [...(acts?.keys() ?? [])].sort(), fights = [...(acts?.values() ?? [])].reduce((n, x) => n + x.size, 0);
+    const is = `${fights === 1 ? "A fight" : "Fights"} of ${nth.length === 1 ? "Act" : "Acts"} ${nth.length === 1 ? nth[0] : `${nth.slice(0, -1).join(", ")} and ${nth.at(-1)}`}`;
+    return is === `${said[1]} of ${said[2]}` ? [] : [`${s.path}: ${said[1]} of ${said[2]}, and it is ${is}`];
+  });
+  expect(wrong).toEqual([]);
 });

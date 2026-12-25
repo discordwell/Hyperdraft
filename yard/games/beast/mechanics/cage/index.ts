@@ -9,7 +9,7 @@
 //
 // Members, as 13.1 has them: `atZero: "stays"`; `aimable` core's default (no thing at 0, which is every thing in the
 // cage) less a figure that stands aside (A4 r3: the front gate's door, terminal and portal, types.ts `ThingData.aside`);
-// `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
+// `init` an empty cage (The Tickle Monster's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
 // `written` from the case's enemies and waves; `run` the block (`close` on a win and on a loss, LN229: the fight's
 // cells to the block, prize money by the square of each cell's heads on a win); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut`, `call`, and A4's `open`
@@ -386,11 +386,13 @@ const payRate = (es: EncSim, card: CardUid): number | null => faceNow(es, card)?
  */
 export function asksAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): { readonly of: number; readonly price: number; readonly not: "kept" | "dear" | null } | null {
   const rate = payRate(es, card);
-  const th = rate === null ? undefined : wouldLand(es, s, card, enemy)[0];
+  const on = rate === null ? [] : wouldLand(es, s, card, enemy);
+  const th = on.find((x) => x.uid === (enemy as number)) ?? on[0];
   if (rate === null || th === undefined) return null;
   const { port } = dryPort(es);
   if (keptOut(s, port, th)) return { of: th.uid, price: walkPrice(th.left, rate), not: "kept" };
-  const price = walkPrice(th.left - frightOfAim(es, s, card, th), rate);
+  // Each it lands on is paid (SCP-3579): the price is for all of them.
+  const price = on.reduce((n, x) => n + (keptOut(s, port, x) ? 0 : walkPrice(x.left - frightOfAim(es, s, card, x), rate)), 0);
   return { of: th.uid, price, not: price > port.purse() ? "dear" : null };
 }
 
@@ -529,7 +531,7 @@ export const cage: Mechanic = {
     // A4 r3: the last fights (gate.ts).
     const gate = gateStart(es);
     if (gate !== undefined) s.gate = gate;
-    // A3 r1: the families' `init` (Creepy Doll, Toolbox, Old Boombox, The Tally Wall...), with the run's block.
+    // A3 r1: the families' `init` (Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall...), with the run's block.
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
@@ -546,14 +548,14 @@ export const cage: Mechanic = {
       const won = es.enc.outcome === "victory";
       if (s !== null && cageOf(s).foes !== undefined) foesClose(pointOf(es, cageOf(s)));
       unmake(es.run);
-      // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
+      // A3 r1: the families' `close` (The Money Cat), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
         const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (The Money Cat) says its own line (A3 r1's integrator, P-giveaway's report).
         if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
@@ -562,7 +564,7 @@ export const cage: Mechanic = {
         owed = step?.owed;
         if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
         if (more > 0) {
-          // Named by the trophy that paid, where one did; what no plain use paid is Donation Box's cards.
+          // Named by the trophy that paid, where one did; what no plain use paid is The Money Cat's cards.
           const plain = plainPays(es, cageOf(s!), trophiesOf(es));
           const by = new Set(plain.map((x) => x.trophy));
           if (more > plain.reduce((n, x) => n + x.n, 0)) by.add("donation_box");

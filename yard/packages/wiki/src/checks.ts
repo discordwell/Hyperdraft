@@ -306,12 +306,13 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   // nothing is its quiet turn, which its page says as "it does nothing" (section 7.2 prints a room by what it does).
   const printed = (a: PatternDef["actions"][number], actor: "enemy" | "scene"): string | null => (a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : withoutNone(a, actionText(itc, a, actor)));
   // `lines`: what the page says of each move in a line of its own, where the pattern may then give its name alone.
-  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null, lines = ""): void => {
+  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null, lines = "", idle: ReadonlySet<string> = new Set()): void => {
     if (text === null || text === "") {
       details.push(`${who}: no pattern on its page`);
       return;
     }
     for (const a of pattern.actions) {
+      if (idle.has(a.id)) continue;
       const said = printed(a, actor);
       const named = said !== null && said.startsWith(`${a.name}: `) && text.includes(a.name) && lines.includes(said.slice(`${a.name}: `.length));
       if (said !== null && !named && !text.includes(said) && !growsTo(text, said)) details.push(`${who}: its page does not print “${said}”`);
@@ -336,8 +337,10 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     return all;
   };
   const { called } = model.own.lines;
+  /** The moves no order of its comes to and the game's wiki says nothing of when: kept for the fights saved with them, or with none. */
+  const idleOf = (e: EnemyDef, facts: { readonly behaviour: Behaviour }): ReadonlySet<string> => new Set(facts.behaviour.setByFight.filter((move) => (typeof called === "function" ? called(e.id, move) : called) == null));
   const untold = (e: EnemyDef, facts: { readonly behaviour: Behaviour }, text: string): readonly ActionDef[] => {
-    const idle = new Set(facts.behaviour.setByFight.filter((move) => (typeof called === "function" ? called(e.id, move) : called) === undefined));
+    const idle = idleOf(e, facts);
     const told = (a: ActionDef): boolean =>
       tellings(a).some(({ effect, beside }) => (effect.length === 0 && beside.length > 0 ? text.includes(a.name) : text.includes(printed({ ...a, effect }, "enemy")!) || text.includes(`${a.name}: ${does(a, effect)}`)) && beside.every((words) => text.includes(words)));
     return e.pattern.actions.filter((a) => !idle.has(a.id) && !told(a));
@@ -360,7 +363,9 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     const told = held ? (behind ?? html) : html;
     const { moves } = placed(model.own.enemyParts?.(e.id) ?? []);
     if (moves.length === 0) {
-      missing(e.name, e.pattern, "enemy", sectionText(told, /<h2>What it does<\/h2>/), sectionText(told, /<h2>Intents<\/h2>/) ?? "");
+      // Regression (2026-12-24): a wind-up kept for the fights saved with it was asked of a page that rightly leaves it out.
+      const idle = facts === undefined || typeof called !== "function" ? undefined : idleOf(e, facts);
+      missing(e.name, e.pattern, "enemy", sectionText(told, /<h2>What it does<\/h2>/), sectionText(told, /<h2>Intents<\/h2>/) ?? "", idle);
       continue;
     }
     const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();

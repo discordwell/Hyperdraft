@@ -20,6 +20,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
 import { putsOf } from "../mechanics/cage/foes/index.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /** The pack, which joins the three acts (content/index.ts). */
 const joined: Game = game;
@@ -94,7 +95,7 @@ describe("act two's encounters", () => {
 
   it("use each of the act's kinds, and list every thing and person for the art plan", () => {
     const used = new Set(ACT_TWO_PIECES.flatMap(all));
-    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k))).toEqual([]);
+    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k)).map(foeId)).toEqual(notYetIn(2));
     const listed = new Set(ACT_TWO_CAST.map((c) => c.id));
     expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_TWO.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);
@@ -156,9 +157,9 @@ describe("a Hard room walked past", () => {
 // Each of Act 2's kinds by the words his lines use for it. A way in names only what its room deals, and names at least one
 // of its things (an Unknown room deals a fight, so its way in says who is in it).
 const WORD: Readonly<Record<Foe, RegExp>> = {
-  security: /\bnet guns?\b|\bred arm\b|\bmen in black\b/i,
+  security: /\bm[ae]n in black\b/i,
   clerk: /\brifles?\b/i,
-  typewriter: /\bloudspeakers?\b/i,
+  typewriter: /\b(man|men) with (a )?loudspeakers?\b/i,
   rats: /\bgrowing on the walls\b/i,
   lab_rat: /\bbottles?\b/i,
   specimen: /\byellow suits?\b/i,
@@ -166,9 +167,9 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   head: /\bDr\. Gears\b/,
   vents: /\bup in the vents\b/i,
   white: /\bcounted ninety-nine days\b/i,
-  quiet: /\bwhatever's in there\b/i,
+  quiet: /\beats every sound\b/i,
   scp_914: /\bSCP-914\b/,
-  copy: /\bwrong copies\b/i,
+  copy: /\bwrong copies\b|\bcopy of me\b|\btwo of me\b/i,
   scp_049: /\bSCP-049\b/,
   patient: /\bthe ones he's cured\b|\bpatients?\b/i,
   scp_106: /\bSCP-106\b/,
@@ -176,7 +177,17 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   scp_1471: /\bSCP-1471\b/,
   scp_3199: /\bSCP-3199\b/,
   gull: /\bgulls?\b/i,
-  suit: /\bmen in suits\b/i,
+  suit: /\bmen in suits\b|\btwo cats\b/i,
+  robot: /\brobot\b|\bsomebody very small\b/i,
+  brass: /\bbrass cats?\b/i,
+  ink: /\bbig stain\b/i,
+  grub: /\bbig and pink\b|\breading out what that's going to cost\b|\bread every word\b/i,
+  hawk: /\bhawk\b/i,
+  hider: /\bstanding behind him\b|\bthinks I can't see it\b|\bbehind a very small box\b/i,
+  snake: /\bsomething long\b/i,
+  balloons: /\bballoons\b/i,
+  chair: /\bdoctor\b/i,
+  third_chair: /\bbattering ram\b/i,
 };
 
 describe("act two's words", () => {

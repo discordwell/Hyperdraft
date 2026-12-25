@@ -39,7 +39,7 @@ import { foeOf, type FoeId } from "./body/foes.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
-export { trophies } from "./trophies.ts";
+export { livesOn, trophies } from "./trophies.ts";
 /** Has the bodies of these figures fetched, by their art's keys, the next first. */
 export const foesSoon = (arts: readonly string[]): void => foesAhead([...new Set(arts.map((art) => foeOf(castKind(art) ?? "")).filter((id): id is FoeId => id !== null))]);
 export { Corridor } from "./corridor.tsx";
