@@ -30,7 +30,7 @@ import { ASKED, FIGHT_TURNS, LAST_TURN, LIMBS, PREPARES, RUTH_COMES, SCRIPT, TYP
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageEvent, CageState, DoormanGate, GateData, GateStage, GateState, WholeGate } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf, keyStepIn } from "./data.ts";
+import { caseDataOf, keyStepIn, queueOf } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { beastMode } from "./beast-mode.ts";
@@ -169,6 +169,7 @@ export function afterDoors(es: EncSim, s: CageState): void {
     return;
   }
   if (g.fight !== "doorman" || s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
+  if (queueOf(es.game, es.run.flags).some((enemy) => !s.cells.some((c) => c.kinds.includes(enemy)))) setFlag(es, g.out as FlagId);
   s.waiting = [];
   s.inCage = [];
   if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));

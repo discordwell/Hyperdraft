@@ -57,6 +57,35 @@ const bad = (ms: number, round: number, dips: readonly (readonly [at: number, ms
 
 const SHOTS: readonly Shot[] = [
   {
+    // Up from his camera under the boot to everybody who runs.
+    key: "scene/a1-open",
+    runsTo: [0.355, 0.42],
+    from: { at: [0.3, 0.66], near: 1.55, gone: [0, 0, 0.05] },
+    to: { at: [0.52, 0.45], near: 1.03, gone: [0, 0, 0] },
+    goes: [500, 7000],
+    lights: [],
+    breathes: [],
+  },
+  {
+    // From the hand in the cage and the two beside it, back and back, until one sees whose it is; and it looks at him.
+    key: "scene/a3-all-of-it",
+    runsTo: [0.56, 0.12],
+    from: { at: [0.56, 0.68], near: 2.05, gone: [0, 0, 0.04] },
+    to: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
+    goes: [900, 7500],
+    lights: [{ at: [0.565, 0.18], far: 0.9, on: "red", lit: (ms) => 0.12 + 0.18 * wave(ms, 4100) }],
+    breathes: [],
+  },
+  {
+    key: "scene/a3-end-grass",
+    runsTo: [0.55, 0.45],
+    from: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
+    to: { at: [0.56, 0.42], near: 1.45, gone: [0, 0, 0.08] },
+    goes: [600, 16000],
+    lights: [],
+    breathes: [{ at: [0.54, 0.45], far: 0.3, deep: 0.005, ms: 5200 }],
+  },
+  {
     key: FRONT_DOOR,
     runsTo: [0.575, 0.6],
     from: { at: [0.53, 0.47], near: 1.09, gone: [-0.1, 0, 0] },

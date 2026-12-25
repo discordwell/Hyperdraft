@@ -116,7 +116,8 @@ export type ThingData = {
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
-export type DoormanGate = { readonly fight: "doorman"; readonly comes: GateWay; readonly risen: string; readonly with?: string; readonly blow?: number };
+/** `out`: the flag set as he is shut in for good, where something the run walked past was not shut in with him. */
+export type DoormanGate = { readonly fight: "doorman"; readonly comes: GateWay; readonly risen: string; readonly with?: string; readonly blow?: number; readonly out: string };
 export type PartGate = { readonly fight: "part"; readonly part: string };
 export type WholeGate = {
   readonly fight: "whole";

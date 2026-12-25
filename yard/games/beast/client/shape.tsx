@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Action, CaseId, Difficulty, EncounterView, EnemyView, Game, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -443,6 +443,8 @@ export type Local = {
   readonly aim: number | null;
   /** The newest of what the page itself makes heard. */
   readonly heard?: Heard | null;
+  /** One of SCP-3125's two fights has just begun with this step, by its case: its own page stands before it (content/act3 `BEFORE_LAST`). Absent: none, or a reload. */
+  readonly before?: CaseId;
   /** How far the music is gone in the scene after the Doorman (after.tsx): cut off, with nothing to hear; then the room's hum. Absent: it plays. */
   readonly after?: "cut" | "hum";
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
@@ -683,6 +685,8 @@ export type Model = {
   readonly lost?: LostRoom | null;
   /** The plans of the acts the run has left (`Local.plans`). */
   readonly plans?: readonly KeptPlan[];
+  /** `Local.before`, or null. */
+  readonly before?: CaseId | null;
   /** `Local.after`. */
   readonly after?: "cut" | "hum" | null;
   /** The script's turn that came up on this page (`Local.script`), or null. */

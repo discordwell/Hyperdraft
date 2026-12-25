@@ -79,7 +79,7 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "./boss-says.ts";
 import { namesOf } from "./cage.tsx";
-import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
+import { sentencesOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
 import { FilmPages } from "./film/pages.tsx";
 import { pagesLookedAt } from "./story-starts.ts";
@@ -118,7 +118,7 @@ import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, St
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
+import { beforePictures, chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
 import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
@@ -1398,10 +1398,11 @@ const CLOSE_SCENE = "a1-close";
  * telling's own. Regression (the looker-rules, T7 r2, 2026-12-11): the won ending said his first line alone over his
  * empty block, and dropped the close's exchange and its painting.
  */
+const string = (path: string): string => story.strings!.find((s) => s.path === path)!.text;
 export function endingLines(won: boolean): readonly Said[] {
   const him = speakerName("player");
   if (won) return (story.scenes.find((x) => x.key === CLOSE_SCENE)?.lines ?? []).map((l) => ({ by: speakerName(l.by), text: l.text }));
-  return [...["Incident closed.", "The Beast is back in his cell.", "This time it has a lock."].map((text) => ({ by: null, text })), { by: him, text: "Hey! Who locked this?" }];
+  return [...sentencesOf(string("loss/report")).map((text) => ({ by: null, text })), { by: him, text: string("loss/line") }, { by: speakerName("keeper"), text: string("loss/ruth") }];
 }
 
 /** What the won ending says it is, plainly, beside what he locked up: the run is over, and won. */
@@ -1439,33 +1440,6 @@ export type EndingPage = { readonly picture: string; readonly lines: readonly Sa
 const panelLines = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? speakerName("player") : l.name, text: l.says }));
 
 /**
- * An ending picture's lines as captions (dress.tsx `captionsOf`): each in CAPTION_WORDS with its speaker's name, its
- * speaker named on its first; at most CAPTION_LINES captions a page, whole lines together where they stand in one, and a
- * line carried to a new page named again there. The ending is a page of its own, so `screen.dress` holds its captions to
- * CAPTION_WORDS: Day One opens on a line of twenty words (bible a3-end).
- */
-export function pagesOfPicture(picture: string, lines: readonly Said[]): readonly EndingPage[] {
-  const pages: Said[][] = [];
-  let page: Said[] = [];
-  for (const l of lines) {
-    const caps = captionsOf(l.by ?? "", l.text).map((c, i): Said => ({ by: i === 0 ? l.by : null, text: c.text }));
-    if (page.length > 0 && page.length + caps.length > CAPTION_LINES) {
-      pages.push(page);
-      page = [];
-    }
-    for (const c of caps) {
-      if (page.length === CAPTION_LINES) {
-        pages.push(page);
-        page = [];
-      }
-      page.push(page.length === 0 ? { ...c, by: l.by } : c);
-    }
-  }
-  if (page.length > 0 || pages.length === 0) pages.push(page);
-  return pages.map((p) => ({ picture, lines: p }));
-}
-
-/**
  * The ending's pages, gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run); the last
  * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One), each
  * picture its captions (`pagesOfPicture`); with none (the pack's one act), Act 1's close two lines a page as a scene says
@@ -1482,7 +1456,7 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
     return o !== null && o.block.length > 0 ? [report, { picture: ART.lost, lines: [] }] : [report];
   }
   const close = endingLines(true);
-  const told: EndingPage[] = over.ending.flatMap((p) => pagesOfPicture(p.panel, panelLines(p)));
+  const told: EndingPage[] = over.ending.map((p) => ({ picture: p.panel, lines: panelLines(p) }));
   for (let i = 0; over.ending.length === 0 && i < close.length; i += 2) told.push({ picture: ART.close(1), lines: close.slice(i, i + 2) });
   return [...told, { picture: ART.endCard, lines: [], card: true }];
 }
@@ -1636,6 +1610,27 @@ const CAPTION_HALF = 190;
 
 /** The letters of the ways on along an ending's foot, in px: his keys' own, and smaller where a window is too narrow for a row of them. */
 const WAYS_PX = [LOUD_FS.lg, 24, 21, 18, 15] as const;
+
+/** A won run's end: its story as the other pages tell theirs (film/pages.tsx), then his block with everybody in it, and the card that offers the next one. */
+function EndingPages(props: Dressed) {
+  const o = pageObs(props.model), pages = endingPagesOf(o), n = Math.min(props.model.scene, pages.length - 1);
+  const films = o?.screen.view === "over" && o.screen.result === "won" ? pages.findIndex((p) => p.picture === ART.endCard) : 0;
+  if (n >= films) return <Ending {...props} />;
+  const phone = props.box.form === "phone", small: CSSProperties = { opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) };
+  const on = (to?: number) => props.send({ kind: "local", msg: { t: "scene", ...(to === undefined ? {} : { to }) } });
+  return (
+    <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
+      <FilmPages
+        box={props.box}
+        pages={pages.slice(0, films)}
+        n={n}
+        onPress={() => on()}
+        aside={<TipButton words={{ title: "Skip", line: "To the last page." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), on(films))} style={small}>SKIP</TipButton>}
+        go={<TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), on())} style={small}>CONTINUE</TipButton>}
+      />
+    </div>
+  );
+}
 
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
@@ -1966,7 +1961,7 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
   const looked = pagesLookedAt(m.obs);
   if (looked !== null) return looked;
   // G2 (the architect): an act's seam the last step told (seam.ts), before the scenes of the row it came to.
-  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
+  return [...seamPictures(m.seam), ...beforePictures(m.before), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
 }
 
 /**
@@ -2113,6 +2108,8 @@ export function overOf(m: Model): "scene" | "rested" | null {
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
   if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
   // An act's closing waits until what he did last in it is told. Regression (filmed, 2026-12-24): it covered the trophy he had just taken.
+  // The page before one of the last fights waits until the fight behind it is told to its end.
+  if (m.before != null && !cameTo(m)) return null;
   return scenes && ((m.seam ?? null) === null || cameTo(m) || m.told?.actOver === true) ? "scene" : null;
 }
 
@@ -2172,7 +2169,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
-    ending: at(Ending),
+    ending: at(EndingPages),
     deals: { ...DEALS_DRESS, Page: cover },
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },

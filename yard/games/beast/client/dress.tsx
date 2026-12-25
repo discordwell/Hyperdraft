@@ -273,7 +273,7 @@ export function captionsOf(by: string, text: string): readonly Named[] {
   return sentencesOf(text).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
 }
 
-const sentencesOf = (text: string): readonly string[] => text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u);
+export const sentencesOf = (text: string): readonly string[] => text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u);
 
 /** How many captions stand stacked over the stage at once: a video's subtitles, two or three lines. */
 export const CAPTION_LINES = 3;

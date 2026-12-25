@@ -17,9 +17,9 @@ export function saysOf(lines: readonly Line[]): EndingSays {
 /** The painting a scene has, by its key in the bible. */
 export const paintingOf = (key: string): string => `scene/${key}`;
 
-/** A scene as its pages: its lines two at a press, over its own painting; without a word, the painting alone. */
-export const pagesOf = (s: Pick<Scene, "key">, lines: readonly Line[], when: readonly Condition[] = []): EndingSlot[] =>
-  (lines.length === 0 ? [[]] : twoByTwo(lines)).map((two) => [{ when, panel: paintingOf(s.key), says: saysOf(two) }]);
+/** A scene as its pages: its lines two at a press, over its own painting or another; without a word, the painting alone. */
+export const pagesOf = (s: Pick<Scene, "key">, lines: readonly Line[], when: readonly Condition[] = [], painting = paintingOf(s.key)): EndingSlot[] =>
+  (lines.length === 0 ? [[]] : twoByTwo(lines)).map((two) => [{ when, panel: painting, says: saysOf(two) }]);
 
 /** The row a scene plays before, counted as the core counts: that row's day in the bible, less one. */
 export const rowBefore = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;

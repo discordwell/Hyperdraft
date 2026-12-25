@@ -139,7 +139,7 @@ export function FilmPages(props: {
           {url !== null && <img key={page.picture} src={url} alt="" draggable={false} data-art={page.picture} style={{ position: "absolute", left: (-still.x / still.w) * size.w, top: (-still.y / still.h) * size.h, width: size.w / still.w, height: size.h / still.h, maxWidth: "none", visibility: stands || held ? "visible" : "hidden", ...(held ? { filter: "brightness(.35)" } : {}) }} />}
           {moves && <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
           {moves && <canvas ref={over} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "screen" }} />}
-          <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length > 1 ? "48%" : "36%", background: "linear-gradient(to top, rgba(3,6,9,.94) 0, rgba(3,6,9,.8) 34%, rgba(3,6,9,.36) 70%, rgba(3,6,9,0) 100%)", transition: moves ? "height .6s" : "none" }} />
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>
           {stands && <Lines key={n} page={page} at={at} px={px} room={phone ? 104 : 190} />}
@@ -162,7 +162,8 @@ function Lines(props: { readonly page: FilmPage; readonly at: readonly (readonly
       <div style={{ display: "flex", flexDirection: "column", gap: px * 0.35, maxWidth: px * 44, ...(beside ? comes(at?.[0]?.[0], "film-beside") : {}) }}>
         {page.lines.map((l, i) => (
           <p key={i} style={{ margin: 0, fontSize: px, lineHeight: 1.28, textWrap: "balance", textShadow: "0 2px 3px #000, 0 0 16px #000" } as CSSProperties}>
-            {l.by !== null && (
+            {/* Whoever says two lines one after the other is named once. */}
+            {l.by !== null && l.by !== page.lines[i - 1]?.by && (
               <span data-words="screen" className="display" style={{ display: "block", fontSize: px * 0.74, lineHeight: 1.2, color: "#ffc774", ...comes(at?.[i]?.[0]) }}>
                 {l.by}
               </span>

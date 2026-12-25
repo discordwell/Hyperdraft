@@ -10,8 +10,9 @@
 // own; the plans of the acts a run has left ride its save (`kept`, history.tsx `plansAfter`), and the device keeps its
 // past videos and the Site's book (`device`, history.tsx `historyAfter`), written once a run ends.
 
-import type { GameEvent, View } from "../../../packages/core/src/index.ts";
+import type { CaseId, GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { BEFORE_LAST } from "../content/act3/index.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
@@ -277,6 +278,12 @@ export function healedWon(won: WonRoom, d: Pick<Delivered<BeastEvent>, "cue">, v
   return e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? { ...won, healed: (won.healed ?? 0) + e.delta } : won;
 }
 
+/** The one of SCP-3125's fights a step began, for the page that stands before it. */
+function beganLast(step: Committed<Shape>): Pick<Local, "before"> {
+  const at = (o: BeastObs | null): CaseId | null => (o?.screen.view === "encounter" ? o.screen.case.id : null), now = at(step.after);
+  return now === null || now === at(step.before) || BEFORE_LAST[now] === undefined ? {} : { before: now };
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
@@ -303,6 +310,7 @@ export const slice: Slice<Shape> = {
     plans: i.local.plans ?? [],
     script: i.local.script ?? null,
     after: i.local.after ?? null,
+    before: i.local.before ?? null,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -364,7 +372,7 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ends: _ends, after: _after, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ends: _ends, after: _after, before: _before, ...kept } = local;
     const won = wonAfter(step, before), lost = lostIn(step);
     const script = scriptTurn(step.after);
     return {
@@ -380,6 +388,7 @@ export const slice: Slice<Shape> = {
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
       ...(won === undefined ? {} : { won }),
+      ...beganLast(step),
       ...(lost === undefined ? {} : { lost }),
       ...(step.ended === "won" && step.before.screen.view === "encounter" ? { ends: { shown: step.before, obs: step.after, view: null, told: null } } : {}),
     };

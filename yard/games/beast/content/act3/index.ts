@@ -27,13 +27,14 @@
 // Rooms. Act 3 holds four to six things a room (synthesis 12.5) with three on the board at once (ask G2-gate-row), the
 // rest coming in order; a cold open and an Unknown room hold fewer, as Act 1's do. Every number is a draft's; A6 tunes.
 //
-// Words. A fight says nothing (content/said.ts). One scene stands before the first row (`a3-home`); what the book's page
+// Words. A fight says nothing (content/said.ts). One page stands before the middle room (`a3-roof`); what the book's page
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
+import { pagesOf, rowScene } from "../pages.ts";
 import type { CaseData, GateData, GateWay } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
@@ -279,6 +280,8 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 /** The script's flags (mechanics/cage/gate.ts): it was survived; a limb of SCP-3125 is in a cell as it ends (LN715). */
 const WON = flagId(`${PREFIX}a3_script_won`);
 const KEPT = flagId(`${PREFIX}a3_spider_kept`);
+/** The Doorman is shut in for good, and an SCP the run walked past was not shut in with him (gate.ts `afterDoors`). */
+const OUT = flagId(`${PREFIX}a3_still_out`);
 
 /**
  * Three quarters of its nerve is gone from each thing the run walked past, as the Doorman lets it in (the coordinator,
@@ -338,7 +341,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { fight: "doorman" as const, comes: p.comes, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes) } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { fight: "doorman" as const, comes: p.comes, risen: RISEN[p.comes], out: OUT, ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes) } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -430,6 +433,7 @@ const FLAGS: readonly FlagDef[] = [
   // of an act sets them (the kit's flags page), and they told the whole of what waits behind the Doorman. So their words say
   // only that the ending reads them.
   { id: WON, name: "How the run ended", meaning: "the run ended another way than most, and its ending says how." },
+  { id: OUT, name: "Who is still out there", meaning: "somebody who was walked past was never shut in, and the morning after says so." },
   { id: KEPT, name: "Who was in a cell at the end", meaning: "somebody was still in a cell as the run ended, and its ending says who." },
 ];
 
@@ -453,78 +457,47 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes ---------------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`), shown where `when` holds. */
-function picturesOf(key: string, groups: readonly (readonly StoryLine[])[], when: readonly Condition[] = []): EndingSlot[] {
-  return groups.map((g) => {
-    const two = g.map(lineOf);
-    if (two.length === 0 || two.length > 2) throw new Error(`content/act3: a picture of ${key} says ${two.length} lines`);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    return [{ when, panel: `scene/${key}`, says }];
-  });
-}
+const linesOf = (key: string): readonly Line[] => (sceneOf(key).lines ?? []).map(lineOf);
 
-/** A scene's lines as its pictures, two at a time. */
-const panelsOf = (key: string, lines: readonly StoryLine[], when?: readonly Condition[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)), when);
+/** On the way to the middle room, the two of them on the roof. */
+const SCENES: readonly RowScene[] = [rowScene(3, sceneOf("a3-roof"), linesOf("a3-roof"))];
 
-/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
-const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
+/** The act's opening (`a3-open`): the yard at night, the gate held open; after the act's card. */
+const OPENING: readonly EndingSlot[] = pagesOf(sceneOf("a3-open"), linesOf("a3-open"));
 
-/** The Grey Man is in the block: the run's first act ended on him and on no other boss (act1/index.ts `SHUT_IN`). */
-const GREY_MAN_IN: readonly Condition[] = Object.values(actOne.SHUT_IN).flatMap((x) => (x === undefined ? [] : [{ cond: "flag" as const, flag: x.flag, set: false }]));
-/**
- * The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. The Grey
- * Man speaks in it from his cell, so a run that shut in another boss goes straight on (2026-12-24).
- */
-const HOME = sceneOf("a3-home");
-const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? [], GREY_MAN_IN) }];
-
-/** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
-const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];
-const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
+/** The page before each of SCP-3125's two fights, as it begins (client/slice.tsx, seam.ts): he is stuck in its hatch; and once one hand of it is in the cage, all of it. */
+export const BEFORE_LAST: Readonly<Record<CaseId, readonly EndingSlot[]>> = {
+  [LAST.first]: pagesOf(sceneOf("a3-hatch"), linesOf("a3-hatch")),
+  [LAST.again]: pagesOf(sceneOf("a3-all-of-it"), linesOf("a3-all-of-it")),
+};
 
 /**
- * The game's ending (story 8, `a3-end`, Day One), as the run's flags choose its pictures (core `EndingSlot`; A4 r3,
- * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's camera on the cage, then
- * "Stop looking at me." and "You're famous" together, and the room by the gatehouse. Walked away: his line at the room's
- * open door in their place. Where a limb of it is in a cell (`KEPT`, LN715), his line at its door. Then every run's:
- * the shut gate; at his own cell door, "After you."; the Doorman's "After you." and "I'm not going
- * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
- *
- * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
- * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. Nor
- * did one that read the script through and shut in no limb: its cage stands open and empty (a3-end-loose). The last
- * is the end card's, his block with everybody this run shut in (client/back_in.tsx).
+ * The game's ending, as the run's flags choose its pages (core `EndingSlot`). After SCP-3125 (`WON`), it is famous: in its
+ * cage where a limb of it was shut in (`KEPT`), else the cage stands open and empty; and that limb gives him a high five.
+ * After "Take the W", the hatch behind them. Then every run's night and morning, what he walked past and never shut in (`OUT`),
+ * Ruth's last word on his file, and "Day one!" in the middle of his block with everybody this run shut in (client/back_in.tsx).
  */
-const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
-const WON_SET: Condition = { cond: "flag", flag: WON, set: true };
-const KEPT_SET: Condition = { cond: "flag", flag: KEPT, set: true };
-/** Each picture as its choices, first that holds: what it shows, the lines of a3-end by their place, and the flags it needs. */
-const ENDING_CHOICES: readonly (readonly { readonly shows: string; readonly lines: readonly number[]; readonly when: readonly Condition[] }[])[] = [
-  [{ shows: "scene/a3-end", lines: [0], when: [WON_SET, KEPT_SET] }, { shows: "scene/a3-end-loose", lines: [0], when: [WON_SET] }, { shows: "scene/a3-end-room-open", lines: [4], when: [] }],
-  [{ shows: "scene/a3-end", lines: [1, 2], when: [WON_SET, KEPT_SET] }, { shows: "scene/a3-end-loose", lines: [1, 2], when: [WON_SET] }],
-  [{ shows: "scene/a3-end-room-shut", lines: [3], when: [WON_SET] }],
-  [{ shows: "scene/a3-end-kept", lines: [5], when: [KEPT_SET] }],
-  [{ shows: "scene/a3-end-gate", lines: [6], when: [] }],
-  [{ shows: "scene/a3-end-after-you", lines: [7], when: [] }],
-  [{ shows: "scene/a3-end-inside", lines: [8, 9], when: [] }],
-  [{ shows: "scene/a3-end-waiting", lines: [10], when: [] }],
-  [{ shows: "scene/a3-end-page", lines: [11], when: [] }],
-  [{ shows: "scene/a3-end-morning", lines: [12], when: [] }],
-  [{ shows: "panel/end_card", lines: [13], when: [] }],
+const is = (flag: FlagId, set = true): Condition => ({ cond: "flag", flag, set });
+const page = (key: string, when: readonly Condition[] = [], painting?: string): EndingSlot[] => pagesOf(sceneOf(key), linesOf(key), when, painting);
+const ENDING: readonly EndingSlot[] = [
+  ...page("a3-end", [is(WON), is(KEPT)]),
+  ...page("a3-end", [is(WON), is(KEPT, false)], "scene/a3-end-loose"),
+  ...page("a3-end-kept", [is(KEPT)]),
+  ...page("a3-end-w", [is(WON, false)]),
+  ...page("a3-end-inside"),
+  ...page("a3-end-grass"),
+  ...page("a3-end-one-out", [is(OUT)], "scene/a3-end-morning"),
+  ...page("a3-end-morning"),
+  ...page("a3-end-page"),
+  ...page("a3-day-one", [], "panel/end_card"),
 ];
-const ENDING: readonly EndingSlot[] = ENDING_CHOICES.map((choices) => {
-  const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: c.shows, says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
-  return [first!, ...rest];
-});
-const endingUsed = new Set(ENDING_CHOICES.flat().flatMap((c) => c.lines));
-if (endingUsed.size !== ENDING_LINES.length || ENDING_LINES.some((_, i) => !endingUsed.has(i))) throw new Error(`content/act3: the ending's pictures hold ${endingUsed.size} of a3-end's ${ENDING_LINES.length} lines`);
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
 /** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman and Gus. */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "villain"]);
-  for (const l of [...(HOME.lines ?? []), ...OPENING_LINES, ...ENDING_LINES]) roles.add(l.by);
+  for (const x of story.scenes) if (x.act === 3 && (x.slot === "cutscene" || x.slot === "office" || x.slot === "ending")) for (const l of x.lines ?? []) roles.add(l.by);
   return [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {
@@ -594,6 +567,8 @@ export const ACT_THREE: {
   readonly follows: Readonly<Record<CaseId, CaseId>>;
   readonly kinds: typeof KINDS;
   readonly pieces: readonly Piece[];
+  /** What the ending reads: SCP-3125 beaten, a limb of it in a cell, and somebody walked past who was never shut in. */
+  readonly endingFlags: { readonly won: FlagId; readonly kept: FlagId; readonly out: FlagId };
 } = {
   act: ACT,
   leads: LEADS,
@@ -607,6 +582,7 @@ export const ACT_THREE: {
   follows: FOLLOWS,
   kinds: KINDS,
   pieces: ACT_THREE_PIECES,
+  endingFlags: { won: WON, kept: KEPT, out: OUT },
 };
 
 /** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), at the gate his second form, and in SCP-3125's second fight Ruth's terminal and its limbs. */
