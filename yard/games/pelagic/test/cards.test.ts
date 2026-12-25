@@ -46,6 +46,11 @@ it("and the page is told what it can name, also where it must name two (One Body
 });
 
 describe("what sank", () => {
+  it("is still counted by a Barrel Shrimp that joins once more with nobody left to sink (a walk of made fights, 2026-12-25)", () => {
+    const fry = (w: Water): number => w.end().floor.filter((f) => f.startsWith("fry")).length;
+    const barrel = (): Water => at({ floor: ["wreckfish"], hand: ["barrel-shrimp+", "follow-the-light"] }).cast("barrel-shrimp+", { name: ["wreckfish"] });
+    expect(fry(barrel().cast("follow-the-light"))).toBe(fry(barrel()));
+  });
   const crab = (...sunk: readonly string[]): number => at({ floor: ["king-crab", "wreckfish", "rockfish"], hand: ["down-they-go"] }).cast("down-they-go", { name: sunk }).dealt;
   it("is heard by a King Crab though one card sinks several, the crab the last of them (2026-12-22)", () => {
     expect(crab("wreckfish", "rockfish", "king-crab")).toBeGreaterThan(crab("wreckfish", "rockfish"));
