@@ -15,7 +15,7 @@ import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../
  * when she means to bring them to the last stop, where each is a light. `taste`: she knows what every part has been
  * measured to save, as somebody does after many runs, or goes by its grip and how rare it is, as somebody new does.
  */
-export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks" };
+export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks"; /** Somebody else's mind, in the place of both tastes (genre.ts): blood a fight that a part saves, what a person is worth, and what a part is missed when one has to go. */ readonly judge?: { readonly part: (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }) => number; readonly person: (s: RunState, id: string) => number; readonly missed: (s: Pick<RunState, "deck">, c: CardInDeck) => number } };
 export const HABITS: Habits = { day: 14, container: 16, part: 1.5, crate: 8, taste: "known" };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
@@ -54,7 +54,7 @@ function again(s: Pick<RunState, "deck">, c: Pick<CardInDeck, "id"> & { readonly
   return second ? (has > 0 ? second.less : 0) : AGAIN * has;
 }
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - again(s, c)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.judge !== undefined ? h.judge.part(s, c) * h.part : h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - again(s, c)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
@@ -104,15 +104,17 @@ const MISSED = { seam: 0.5, palm: 1 } as const;
 const isPaired = (c: CardInDeck): boolean => c.id === "palm" && (c.way === "own" || c.both === true);
 /** Who goes home first: a Palm before a Suture, unless a Paired one would be left without its other. */
 export function worst(s: Pick<RunState, "deck">, h: Habits): CardInDeck {
+  const { judge } = h;
+  if (judge !== undefined) { const by = new Map(s.deck.map((c) => [c, judge.missed(s, c)])); return [...s.deck].sort((a, b) => (by.get(a) as number) - (by.get(b) as number))[0] as CardInDeck; }
   const of = h.taste === "known" ? saves : looks;
   const palms = s.deck.filter((c) => c.id === "palm"), paired = palms.some(isPaired) && palms.length <= 2 * palms.filter(isPaired).length;
   const missed = (c: CardInDeck): number => of(c.id, c.way) + (c.way !== null ? 0 : c.id === "seam" ? MISSED.seam : c.id === "palm" && paired ? MISSED.palm : 0);
   return [...s.deck].sort((a, b) => missed(a) - missed(b))[0] as CardInDeck;
 }
-const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
+const personWorth = (s: RunState, id: string, h: Habits): number => (h.judge === undefined ? tongue.personWorth(id) : h.judge.person(s, id)) * ahead(s);
 
 /** Who of those that ask does most for her; null when each would do more harm than good. */
-const bestPerson = (s: RunState, who: readonly string[], least = 0): string | null => who.map((id) => ({ id, worth: personWorth(s, id) })).filter((x) => x.worth >= least).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
+const bestPerson = (s: RunState, who: readonly string[], h: Habits, least = 0): string | null => who.map((id) => ({ id, worth: personWorth(s, id, h) })).filter((x) => x.worth >= least).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
 
 const has = (legal: readonly Act[], key: string): boolean => legal.some((a) => a.key === key);
 
@@ -134,10 +136,10 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       }
       case "aboard": {
         // In a port she has weighed the price before she asked.
-        const who = bestPerson(s, ask.who, has(legal, "nobody") ? 0 : Number.NEGATIVE_INFINITY);
+        const who = bestPerson(s, ask.who, h, has(legal, "nobody") ? 0 : Number.NEGATIVE_INFINITY);
         return who === null ? "nobody" : `yes:${who}`;
       }
-      case "arm": return `arm:${[...ask.kinds].sort((a, b) => personWorth(s, b) - personWorth(s, a))[0]}`;
+      case "arm": return `arm:${[...ask.kinds].sort((a, b) => personWorth(s, b, h) - personWorth(s, a, h))[0]}`;
       case "parts": {
         const part = bestPart(s, ask.cards, h);
         return part && part.worth > 0 && has(legal, `take:${part.card.id}`) ? `take:${part.card.id}` : "none";
@@ -161,7 +163,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       const deals = place.deals.map((d, i) => {
         const price = asked(rules, d);
         const { goods } = d;
-        const worth = goods.kind === "part" ? partWorth({ ...s, containers: s.containers - price }, goods.card, h) + 4 : goods.kind === "person" ? personWorth(s, goods.id) : goods.kind === "surgery" ? (bestFurther(s, h)?.worth ?? 0) : bloodWorth(s, goods.n);
+        const worth = goods.kind === "part" ? partWorth({ ...s, containers: s.containers - price }, goods.card, h) + 4 : goods.kind === "person" ? personWorth(s, goods.id, h) : goods.kind === "surgery" ? (bestFurther(s, h)?.worth ?? 0) : bloodWorth(s, goods.n);
         return { key: `deal:${i}`, worth: worth - priceOf(s, price, h) };
       });
       const best = deals.filter((d) => has(legal, d.key)).sort((a, b) => b.worth - a.worth)[0];
