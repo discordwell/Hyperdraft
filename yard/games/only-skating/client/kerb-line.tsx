@@ -417,7 +417,7 @@ function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
   if (g.gold === 0 || oneNumber(s) || (empty && s.times === 1)) return 0;
   const one = (x: string): number => x.length * 0.42 * as(SUM.px), times = s.times === 1 ? [] : [groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
   const more = s.more === UNSURE ? [] : s.more.flatMap((x) => (x === UNSURE ? [] : [one(`${x.sign}${figure(x.n)}`)]));
-  const parts = !g.sum ? times : [...(empty || s.points === 0 ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
+  const parts = !g.sum ? times : [...(empty ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
   return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM.gap);
 }
 /** The sum's figures, and what is between two parts of it. */
@@ -472,7 +472,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
     <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(g.sum ? 7 : 4), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
       {g.gold > 0 && !alone && !(empty && s.times === 1) && (
         <span data-line-sum="" style={{ display: "flex", alignItems: "center", gap: u(SUM.gap), fontSize: u(as(SUM.px)), lineHeight: 0.86 }}>
-          {g.sum && !empty && s.points !== 0 && <span style={{ color: "var(--game-spin)" }}><Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} /></span>}
+          {g.sum && !empty && <span style={{ color: "var(--game-spin)" }}><Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} /></span>}
           {s.times !== 1 && (
             <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}. Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ position: "relative", display: "inline-flex" }}>
               <TimesPlate plate={plate} px={as(platePx(s.times, ground))} says={<Taking key={`times:${key}`} now={said(s.times, "×")} takes={TIMES} attrs={{ "data-line-times": said(s.times) }} />} />
@@ -592,7 +592,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
   /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
   const there = cards.some((c) => c.uid === gets?.uid && c.comes === true), end = there ? lay.at(n - 1) : lay.end;
-  const asked = useSyncExternalStore(tips.subscribe, () => ((el) => el !== undefined && (el === row.current || el.contains(plate.current)) && plate.current !== null)(tips.get()?.el));
+  const asks = (): boolean => ((el) => el !== undefined && (el === row.current || el.contains(plate.current)) && plate.current !== null)(tips.get()?.el);
+  const asked = useSyncExternalStore(tips.subscribe, asks, asks);
   const last = n - 1, empty = then === null ? v.cards.length === 0 && tally.total === 0 : then.cards !== UNSURE && then.cards.length === 0 && then.total === 0;
   return (
     <>
