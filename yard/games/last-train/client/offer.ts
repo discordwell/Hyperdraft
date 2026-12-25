@@ -73,6 +73,12 @@ export function offerUnder(box: DesignBox): number {
   return Math.round((d.under * box.size.h) / d.h);
 }
 
+/** The least between the row of what is offered and what stands beside it. */
+export function offerClear(box: DesignBox): number {
+  const d = DRAWN[box.form === "phone" ? "phone" : "desk"];
+  return (d.clear * box.size.h) / d.h;
+}
+
 /** Whether his car has a side what the fight paid is lettered on: three fittings' plates cover it. */
 export const saysPay = (o: Observation): boolean => o.screen.view === "reward" && (o.screen.choice.choice === "card" || relicsOffered(o.screen.choice).length < 3);
 

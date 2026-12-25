@@ -164,7 +164,7 @@ const stops: readonly StopEntry[] = [
 const SIGN_LINES: Readonly<Record<string, string>> = {
   leg: "The King's leg comes down here: on whoever strikes the hardest blow this turn.",
   order: "What nobody may do this turn. Do it, and you break the order.",
-  orderNext: "What nobody may do next turn.",
+  orderStill: "What nobody has been allowed to do since last turn. It is over when this turn ends.",
   again: "It strikes once more on the turn it says, if the Sac lives.",
 };
 /** Whose a sign is: the relic's that has its name, else the foe's whose rule it is, where few have that rule. */
@@ -204,9 +204,9 @@ const SHOWS: OwnEntries["shows"] = {
 /** Who comes into a fight later does so only on Hard, and most of them only from one stop of the act on (content/foes/kit.ts `late`). */
 const when: OwnEntries["when"] = (fight, foe) => {
   const room = content.cases[fight as never] as CaseDef, late = (room.mech?.[MOULT] as unknown as RoomData | undefined)?.late, [wave] = room.hardWaves ?? [];
-  const slots = (wave?.enemies ?? []).flatMap((e, i) => (e.enemy === foe ? [i] : [])), n = slots.length;
+  const n = (wave?.enemies ?? []).filter((e) => e.enemy === foe).length;
   if (n === 0 || late === undefined || wave === undefined) return undefined;
-  return `Only on Hard${slots.some((i) => i < (late.soon ?? 0)) ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
+  return `Only on Hard${late.from === 1 ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
 };
 
 export const entries: OwnEntries = {

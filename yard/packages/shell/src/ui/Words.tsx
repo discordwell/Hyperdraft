@@ -185,9 +185,10 @@ const taps = new WeakMap<Element, () => void>();
  * A word inside a held explanation of `depth` (the kit's GRAMMAR.md rules 3 and 4): marked, and a tab stop. The mouse
  * resting on it opens its own explanation beside this one (a sibling's gives way to it); a finger's tap, or the keys'
  * focus, opens it in its place; a click, a second tap on it once open, or Enter opens its page (`page`), where the build
- * holds one. On the deepest level it opens nothing more, and still goes to its page.
+ * holds one. On the deepest level it opens nothing more, and still goes to its page. `text`: the word as it is drawn, or a
+ * sign with its number.
  */
-export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly learned?: true | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
+export function InWord(props: { readonly text: ReactNode; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly learned?: true | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
   installWordsCss();
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();

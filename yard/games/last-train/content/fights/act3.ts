@@ -17,13 +17,14 @@ export const ACT3_FIGHTS = {
   a3_herd: { kind: "plain", trouble: "ahead", scene: "a3-herd", room: ["night_rider", "night_rider", "night_herd"] },
   // A card you play deals them half. Do you lay your guns, and let the train shoot? Each in turn carries off the carriage that
   // gained you the most Block, holds it till it falls, and strikes hardest the turn after, without it. What do you let it take?
+  // And each moves before it falls, but one you have brought to half: whose move do you pay for this turn?
   a3_birds: { kind: "plain", trouble: "alongside", scene: "a3-birds", room: ["vulture", "vulture", "vulture"] },
   // The post makes all three stronger, and the one that hits three times the most of all. Which goes first? Not the engine.
   // The van stops your third carriage for the turn the engine delivers in. What stands third?
   a3_mail: { kind: "plain", trouble: "alongside", scene: "a3-post", room: ["mail_engine", "gun_car", "mail_van"] },
   // Drag every third turn, and in the smoke you have to count, or hit them, to see it coming. When do you Highball?
   a3_drovers: { kind: "hard", trouble: "alongside", scene: "a3-smoke", room: ["drover"] },
-  // The saws have your back carriage every other turn unless you Highball. Have you kept one for it?
+  // While both saws stand, a Highball costs your back carriage. What stands there, and is it worth it this turn?
   a3_saws: { kind: "hard", trouble: "ahead", scene: "a3-saws", room: ["trestle_foreman", "sawyer", "sawyer"] },
   // Her hooks take the back carriage turn about, and she hits harder for each they hold. What do you feed them?
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },

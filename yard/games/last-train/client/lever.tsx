@@ -394,11 +394,12 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
 const DIGIT = 0.53;
 /**
  * What a pull gives, about `x` with its digits' foot at `y`: a sign and its number, or two. One alone stands larger. Where
- * two are too long for `room` the signs give way first, then the digits. Regression (a player's look, 2026-12-24): signs
- * and digits shrank alike, and two numbers of two digits on Wide open stood 13.6 px wide of type on a desk, 9 on a phone.
+ * two are too long for the room between `from` and `to` the signs give way first, then the digits. Regression (a player's
+ * look, 2026-12-24): signs and digits shrank alike, and two numbers of two digits on Wide open stood 13.6 px wide of type on
+ * a desk, 9 on a phone.
  */
-function Gives(props: { readonly gives: readonly Given[]; readonly x: number; readonly y: number; readonly room: number }) {
-  const { gives, room } = props;
+function Gives(props: { readonly gives: readonly Given[]; readonly x: number; readonly y: number; readonly from: number; readonly to: number }) {
+  const { gives } = props, room = props.to - props.from;
   const size = gives.length === 1 ? 26 : 21;
   const says = gives.map((g) => countWords(g.n, g.sure));
   const digits = says.join("").length;
@@ -406,13 +407,14 @@ function Gives(props: { readonly gives: readonly Given[]; readonly x: number; re
   let [sign, digit, off, apart] = [size * 0.92, size * DIGIT, 1.5, size * 0.34];
   if (wide(sign, digit, off, apart) > room) {
     [off, apart] = [1, 4];
-    sign = Math.max(size * 0.5, Math.min(sign, (room - wide(0, digit, off, apart)) / gives.length));
+    sign = Math.max(size * 0.45, Math.min(sign, (room - wide(0, digit, off, apart)) / gives.length));
     digit = Math.min(digit, (room - wide(sign, 0, off, apart)) / digits);
   }
   const tall = digit < size * DIGIT ? size * 0.9 : size;
   // A sign squeezed is as tall as its number still.
   const high = Math.min(size * 0.92, sign * 1.5);
-  let at = props.x - wide(sign, digit, off, apart) / 2;
+  const all = wide(sign, digit, off, apart);
+  let at = Math.max(props.from, Math.min(props.to - all, props.x - all / 2));
   return gives.map((g, i) => {
     const from = at;
     const long = says[i]!.length * digit;
@@ -518,12 +520,19 @@ const NOTCH_MOST = 1.13;
 const WIDE_MOST = 1.06;
 /** Cinders past this many lie up to the price as it is drawn, and it grows no more. */
 const HEAP_LOW = 3;
-/** What is written on a notch, in units, its name and its price `by` as large as drawn. The strap of the first that can't be paid lies over the foot of its left side, so nothing stands there. */
-function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean; readonly by: number }) {
-  const { face: f, phone, by } = props;
+/** The least a notch's name and price stand at on the page, px. */
+const NOTCH_LEAST = 11;
+/**
+ * What is written on a notch, in units of `k` px, its name and its price `by` as large as drawn. The strap of the first that
+ * can't be paid lies over the foot of its left side and a little of the right side before it, so nothing stands there.
+ * Regression (a stranger's look by finger, 2026-12-24): of the sword before Wide open's damage the strap left its tip alone,
+ * and the last letter of HIGHBALL, 10.5 px tall, ran into it.
+ */
+function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean; readonly by: number; readonly k: number }) {
+  const { face: f, phone, by } = props, least = NOTCH_LEAST / props.k;
   if (props.notch === "end" && props.hurry) return <Hurry />;
   const { energy, cinders } = f;
-  const price = (phone ? 17 : 16) * (cinders > HEAP_LOW ? 1 : by);
+  const price = cinders > HEAP_LOW ? (phone ? 17 : 16) : Math.max(least, (phone ? 17 : 16) * by);
   // The larger they are the lower the name and the numbers under it: the face narrows over the one, and has room over the price.
   const down = (by - 1) / (NOTCH_MOST - 1);
   switch (props.notch) {
@@ -535,20 +544,22 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           <Name x={-130} y={-29} size={29} w={74}>TURN</Name>
         </>
       );
-    case "highball":
+    case "highball": {
+      const size = Math.max(least, (phone ? 15 : 14) * by);
       return (
         <>
-          <Name x={-104 - 1.5 * down} y={-129 + 3.5 * down} size={(phone ? 15 : 14) * by} w={52 * by}>HIGHBALL</Name>
-          <Gives gives={f.gives} x={-106.5} y={-105.5 + 2.5 * down} room={74} />
+          <Name x={-106} y={-129 + Math.max(3.5 * down, 0.5 * (size - 15.7))} size={size} w={49 + 3 * down}>HIGHBALL</Name>
+          <Gives gives={f.gives} x={-106} y={-105.5 + 2.5 * down} from={-134} to={-71.5} />
           <Price x={phone ? -110 : -108} y={-82} size={price} energy={energy} cinders={cinders} heap={{ x: -64, foot: -80, size: 9.8 }} />
         </>
       );
+    }
     case "wide":
       return (
         <>
-          <Name x={-43 - down} y={-169 + 2 * down} size={(phone ? 16 : 15) * Math.min(by, WIDE_MOST)} w={62 * Math.min(by, WIDE_MOST)}>WIDE OPEN</Name>
-          <Gives gives={f.gives} x={-42.5} y={-148 + 2.5 * down} room={63} />
-          <Price x={-63.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
+          <Name x={-43 - down} y={-170.5 + 2 * down} size={Math.max(least, (phone ? 16 : 15) * Math.min(by, WIDE_MOST))} w={62 * Math.min(by, WIDE_MOST)}>WIDE OPEN</Name>
+          <Gives gives={f.gives} x={-42.5} y={-149.5 + 2.5 * down} from={-69.5} to={-10.5} />
+          <Price x={-59.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
         </>
       );
   }
@@ -556,13 +567,13 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
 
 /** The strap across the arm's way, bolted on the line where the first notch that can't be paid begins. */
 function Strap(props: { readonly before: Exclude<Notch, "end"> }) {
-  const [a, r, dy] = props.before === "highball" ? [ENDS.end, RIM.end, 1] : [ENDS.highball, RIM.highball, -3];
+  const [a, r, dy] = props.before === "highball" ? [ENDS.end, RIM.end, 1] : [ENDS.highball, RIM.highball, -2];
   return (
     <g className="strap" data-strap={props.before} transform={`rotate(${a}) translate(0 ${dy})`}>
-      <rect x={-r - 6} y={-6.5} width={r - 100} height={13} rx={4} />
-      <path className="shine" d={`M${-r + 13} -3H-128`} />
-      <circle className="bolt" cx={-r + 3} cy={0} r={4} />
-      <circle className="bolt" cx={-115} cy={0} r={4} />
+      <rect x={-r - 6} y={-5.5} width={r - 100} height={11} rx={4} />
+      <path className="shine" d={`M${-r + 13} -2.4H-128`} />
+      <circle className="bolt" cx={-r + 3} cy={0} r={3.4} />
+      <circle className="bolt" cx={-115} cy={0} r={3.4} />
     </g>
   );
 }
@@ -676,13 +687,17 @@ export function Lever(props: LeverProps) {
     const timer = setTimeout(() => setRests(true), PULL_SEEN);
     return () => clearTimeout(timer);
   }, [props.rest]);
-  // The way on comes under a mouse that ended the turn before it. Regression (films, 2026-12-23): all a won fight held out
-  // went grey as it came, as if it were being left.
-  const [found] = useState(() => (one ? mouseAt() : null));
-  const press = useRef<LastPress>({ at: found });
+  const press = useRef<LastPress>({ at: null });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
   const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
   usePointerMoves((p) => (strays(press.current, p), strays(pressed.current, p, GONE)));
+  // The way on comes under a mouse that pressed what stood there before it, a turn's end or the opening's CONTINUE, which
+  // Buck's page lies under until it is left. Regressions: all a won fight held out went grey as it came, as if it were being
+  // left (films, 2026-12-23); and so did Buck's three cards on every first visit (2026-12-24).
+  const under = one && snap.shell.intro;
+  useLayoutEffect(() => {
+    if (one && !under) press.current.at = mouseAt();
+  }, [under]);
   /**
    * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
    * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.
@@ -1002,7 +1017,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
               </>
             )}
             {!poor && <path className="gloss" d={gloss[notch]} />}
-            {notch === "on" ? way !== null && <WayWords words={way.words} /> : <Words notch={notch} face={f} phone={phone} hurry={props.hurry} by={Math.min(NOTCH_MOST, tx(14 * k) / (14 * k))} />}
+            {notch === "on" ? way !== null && <WayWords words={way.words} /> : <Words notch={notch} face={f} phone={phone} hurry={props.hurry} by={Math.min(NOTCH_MOST, tx(14 * k) / (14 * k))} k={k} />}
           </g>
         </svg>
       </ActionButton>
