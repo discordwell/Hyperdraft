@@ -11,13 +11,14 @@ const goes: { of: Element; frames: Keyframe[] }[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   goes.length = 0;
+  vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true); // jsdom fetches no pictures
   Element.prototype.animate = function (frames) {
     goes.push({ of: this, frames: frames as Keyframe[] });
     return { cancel() {}, finish() {} } as unknown as Animation;
   };
   document.body.innerHTML = `<style>${rule('.yg-relief {')}${rule('.yg-court[data-hews')}</style><div class="yg-court"><canvas class="yg-relief" data-side="foe"></canvas><canvas class="yg-relief" data-side="you"></canvas></div>`;
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 /** 2026-12-24: he was led back to nothing, and then stood there all at once. */
 it('ends as he lies there for the rest of the match, and not at nothing', () => {

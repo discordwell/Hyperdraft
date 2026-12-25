@@ -2,7 +2,7 @@
 import bedUrl from '../paint/bed.webp?url';
 import skyUrl from '../paint/sky.webp?url';
 import wavesUrl from '../paint/waves.webp?url';
-import { canvas, picture } from './hulls';
+import { RIM, canvas, picture } from './hulls';
 import { lightEdge, type Metrics } from './layout';
 import { clamp, mix, rng, smooth } from './maths';
 
@@ -284,11 +284,7 @@ export function gloomShape(w: number): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   const off = w * 3;
   const s = w / 1000;
-  g.shadowColor = '#01080f';
-  g.shadowOffsetX = off;
-  g.translate(-off, 0);
-  for (const blur of [w * 0.045, w * 0.016, w * 0.016]) {
-    g.shadowBlur = blur;
+  const shape = () => {
     g.beginPath();
     g.moveTo(910 * s, 236 * s);
     g.bezierCurveTo(904 * s, 190 * s, 810 * s, 176 * s, 700 * s, 176 * s);
@@ -308,7 +304,28 @@ export function gloomShape(w: number): HTMLCanvasElement {
     g.lineTo(104 * s, 262 * s);
     g.bezierCurveTo(180 * s, 300 * s, 300 * s, 318 * s, 480 * s, 320 * s);
     g.bezierCurveTo(670 * s, 322 * s, 890 * s, 318 * s, 910 * s, 236 * s);
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = '#01080f';
+  g.shadowOffsetX = off;
+  g.translate(-off, 0);
+  for (const blur of [w * 0.045, w * 0.016, w * 0.016]) {
+    g.shadowBlur = blur;
+    shape();
     g.fill();
+  }
+  g.restore();
+  const light = g.createLinearGradient(0, 60 * s, 0, 330 * s); // the thin light round it, as round every dark shape
+  light.addColorStop(0, RIM.high);
+  light.addColorStop(1, RIM.low);
+  g.strokeStyle = light;
+  g.lineJoin = 'round';
+  for (const [wide, a] of [[RIM.wide(w) * 4, 0.25], [RIM.wide(w) * 1.2, 1]]) {
+    g.lineWidth = wide;
+    g.globalAlpha = a;
+    shape();
+    g.stroke();
   }
   return c;
 }

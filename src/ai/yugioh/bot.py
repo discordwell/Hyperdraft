@@ -152,7 +152,8 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
     def ranked(row: list[int]) -> list[int]:
         usual = sum(total[i] for i in row) / sum(count[i] for i in row)
         open_ = 4 * usual * (1 - usual)  # a card is worth less of a match that is all but lost or won
-        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + open_ * looks[i])) / (count[i] + mind.first) - open_ * leans[i])
+        return sorted(row, key=lambda i: (-(total[i] + mind.first * (usual + open_ * looks[i])) / (count[i] + mind.first) - open_ * leans[i],
+                                          -seen[i]))  # where the match is lost or won whatever it does, the first look says what is sensible
 
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
@@ -194,14 +195,49 @@ def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
         met.add(key)
         if m[0] == "guess":
             guesses.setdefault(m[1], []).append(m)
-        elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+        elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])) and not only_its_own(d, seat, m):
             out.append(m)
     for cid, moves in guesses.items():
         p = sense.odds(d, seat, d.spell(cid))
         best = max(moves, key=lambda m: p[m[2][0]])
         if p[best[2][0]] >= sure:
             out.append(best)
-    return out
+    return out or listed
+
+
+def let_be(d: Duel, move: Move) -> Duel:
+    """What comes of a move when nobody answers it."""
+    n = d.copy()
+    n.plain = True
+    Y.take(n, move)
+    while n.over is None and n.ask.kind == "respond":
+        Y.take(n, Y.PASS)
+    return n
+
+
+def only_its_own(d: Duel, seat: int, move: Move) -> bool:
+    """Whether all that a card would do is to clear ``seat``'s own cards off the field: Hard laid Ring of Destruction and then
+    played Heavy Storm on it (the owner's critic, 2026-12-25). Where that wins the match, ``win.winning`` finds it."""
+    verb, cid, picks = move
+    if verb not in ("play", "answer", "use", "pick") or verb == "pick" and not picks:
+        return False
+    card, foe = d.card(cid), 1 - seat
+    hit = [d.side(c) for c in (card.hits(d, seat, cid, picks) if verb in ("play", "answer") and card.hits is not None else picks) if c != cid]
+    if seat not in hit or foe in hit:
+        return False
+    after = let_be(d, move)
+    if after.over is not None or after.ask.kind == "choice" and after.ask.about[0] == cid:
+        return False
+    without = let_be(d, Y.PASS) if verb == "answer" else d
+
+    def side(n: Duel, s: int) -> set[str]:
+        return {x.id for x in (*n.mons(s), *n.backs(s))}
+
+    def theirs(n: Duel) -> tuple:
+        return n.lp[foe], len(n.hand[foe]), side(n, foe)
+
+    lost = side(without, seat) - side(after, seat) - {cid}
+    return bool(lost) and not side(after, seat) - side(without, seat) and theirs(after) == theirs(without)
 
 
 def shown(d: Duel, cid: str) -> bool:
