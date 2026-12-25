@@ -21,12 +21,12 @@ export const TOLL_FOOT = "Each only once: what you don't give now, it asks for l
 export const TOLL_LAST = "That's the last thing it wants.";
 
 const T = PARK_LEVEL.hard.tolls!;
-/** What a price goes by, in signs: so much for each trick, a part of the health she has, a part of its hit, for which it loses its turn. All of its hit is the price itself. */
+/** What a price goes by, in signs: so much for each trick, a part of the health she has, a part of its hit, for which it loses its turn where it has one to lose. All of its hit is the price itself. */
 function GoesBy(props: { readonly toll: TollPrice; readonly px: number }) {
-  const { toll, of } = props.toll, sign = (name: string): ReactNode => <Glyph name={name} style={{ width: "1.05em", height: "1.05em" }} />;
+  const { toll, of, idle } = props.toll, sign = (name: string): ReactNode => <Glyph name={name} style={{ width: "1.05em", height: "1.05em" }} />;
   return (
     <span className="display" data-goes-by={toll} style={{ display: "inline-flex", alignItems: "center", gap: u(props.px * 0.24), height: "1.2em", fontSize: u(props.px), lineHeight: 1, whiteSpace: "nowrap" }}>
-      {toll === "tricks" ? <>{of}{sign("trick")}× {T.trick}</> : toll === "share" ? <>1/{T.share} × <Plaster h={props.px * 1.05} />{of}</> : toll === "hit" ? <>{T.hit > 1 && <>1/{T.hit} × {sign("hit")}{of}<span style={{ width: u(props.px * 0.2) }} /></>}{sign("spares")}</> : null}
+      {toll === "tricks" ? <>{of}{sign("trick")}× {T.trick}</> : toll === "share" ? <>1/{T.share} × <Plaster h={props.px * 1.05} />{of}</> : toll === "hit" ? <>{T.hit > 1 && <>1/{T.hit} × {sign("hit")}{of}<span style={{ width: u(props.px * 0.2) }} /></>}{idle !== true && sign("spares")}</> : null}
     </span>
   );
 }
@@ -39,7 +39,7 @@ function Give(props: { readonly toll: TollPrice & { readonly key: string }; read
     <ActionButton actionKey={t.key} tip={tip} control={`give:${t.toll}`} attrs={{ "data-answer": "", ...TIP_OFFER }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={name} w={props.w} f={z.name} words={z.n} middle>
         <span data-on-paper="" style={{ display: "flex", flexDirection: props.beside ? "row" : "column", alignItems: "center", gap: u(z.n * (props.beside ? 0.6 : 0.35)) }}>
-          <Price comes={{ n: t.n, fatal: t.fatal }} h={props.beside ? z.n * 2 : z.sign * 0.8} paper star={props.i * 2 + 1} />
+          <Price comes={t.stands === undefined ? { n: t.n, fatal: t.fatal } : { stands: t.stands }} h={props.beside ? z.n * 2 : z.sign * 0.8} paper star={props.i * 2 + 1} />
           {(t.toll !== "flat" || !props.beside) && <GoesBy toll={t} px={z.n} />}
         </span>
       </Slip>

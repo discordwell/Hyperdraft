@@ -222,6 +222,11 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!eq(paid, t.pays)) out("land/trick-pays", `"${t.says}" says ${JSON.stringify(t.pays)}, and it paid ${JSON.stringify(paid)}`);
     }
   } else if (l.trick === undefined && done.some((x) => x.at === "own")) out("land/trick-", `the place's trick is done and nothing says so: ${p.words}`);
+  // Regression (2026-12-25, played on Hard): what was left of a landing on a Bailiff reached Velvet at 1, and LAND said only that he falls.
+  const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"));
+  if (comesOut && !sentences(e.words).some((x) => COMES_OUT.test(x))) out("land/comes-out-unsaid", e.words);
+  // Regression (2026-12-25, played on Hard): where the place sends the last of them home, LAND said nothing of who steps in then, and he hit her for 4.
+  if (afterWave(d) > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${afterWave(d)}`);
   // Sentence by sentence, as they stand on the page.
   let heads = true;
   for (const x of sentences(e.words)) {
@@ -296,8 +301,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && !goes && !came.some((u) => out_.includes(u))) out("land/in-behind", `"${x}", and ${out_} are out of reach`);
     } else if (x === "The Block you get first fells the last of them: the fight is won before you land.") {
       if (!won || line(d, LINE_EV.landed).length > 0) out("land/won-first", x);
-    } else if (/^What's in her comes out\.$/.test(x)) {
-      if (!dead && !won && !own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"))) out("land/comes-out", x);
+    } else if (COMES_OUT.test(x)) {
+      if (!dead && !won && !comesOut) out("land/comes-out", x);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {
@@ -335,6 +340,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   }
   // What it takes off each of them that still stands: what his bar then says.
 }
+
+const COMES_OUT = /^What's in (?:her|Velvet) comes out\.$/;
 
 /** Lines of the log that only tell of something, and hit nobody. */
 const TOLD_ONLY: ReadonlySet<string> = new Set([LINE_EV.fired, LINE_EV.stopped, LINE_EV.fixed, LINE_EV.spotLost, FOE_EV.paid]);

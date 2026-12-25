@@ -25,7 +25,12 @@ it("the map says of a fight ahead just what that fight then opens with", () => {
       if (trait("her_licence") !== undefined) expect(has("licence"), at).toBeDefined();
       expect([has("unseen") !== undefined, law.every((e) => e.intent?.hesitate === true)], at).toEqual([law.length > 0, true]);
       for (const x of left) seen.add(x.mark);
-      expect(leftAt(game.content.cases[fight(key)]!, { act, of }, act + 1, true), `${at}, in the act after`).toEqual([]);
+      // Regression (somebody new, 2026-12-25): won in the act before with no hard fight left on the way, the tip was gone. Of two each has a fight of its own.
+      const before = { act: act - 1, of: { ...of, tip: 2 } };
+      Object.assign(from.run.mech!, { line: { bar: null, notches: {}, marks: before } });
+      const later = nextFight(game, from, fight(key)), more = read(game, later).enc.bonusRewards.filter((g) => g.grant === "more").length;
+      expect([more, lineIn(game, later).marks.of], `${at}, from the act before`).toEqual(has("tip") === undefined ? [0, { tip: 2 }] : [1, { tip: 1 }]);
+      expect(leftAt(game.content.cases[fight(key)]!, before, act, difficulty === "hard").map((x) => x.mark), `${at}, from the act before`).toEqual(has("tip") === undefined ? [] : ["tip"]);
     }
   expect([...seen].sort()).toEqual(Object.keys(of).sort());
 });

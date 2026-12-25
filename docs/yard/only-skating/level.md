@@ -77,7 +77,7 @@ Regular), and its 470 health where it had 430 (280 on Regular, as before). Its s
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
 quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
-most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
+most, whoever's he is. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
 *Regular* has 65 in 100 of the health in every act, and 50 of the hits in Act 1 ([below](#regular)); the Giant has 62 in 100 of that health (`APART`). Of 200 first runs a simulated newcomer, who plays any card she

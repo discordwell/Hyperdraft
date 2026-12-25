@@ -115,6 +115,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   // Velvet, Lord Alabaster, Suet, the Pay Wagon.
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
+  "and where what is left of one on another reaches her": { at: "a4-park", line: WON, foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "a line kept from her goes back on no pile": { at: "a4-park", plays: ["kickflip", "from_the_top"], foes: () => ({ hp: 1, block: 0 }) },
   "the marks on his floor once his Attendants fell after him": { at: "a3-boss", line: WON, foes: () => ({ hp: 5 }), then: (es, line) => (pieces(9)(es, line), void es.enc.enemies.sort((a, b) => Number(b.enemy === "lord") - Number(a.enemy === "lord"))) },
   "and where one of them gets up": { at: "a3-boss", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }), then: pieces(9) },
@@ -135,6 +136,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "they take coin the golden hand has just given": { at: "a3-lost", opts: { gold: 0 }, line: [..."12345"].map(() => [90, "spin"] as const), foes: () => ({ hp: 1 }) },
   "and not what it gives after them": { at: "a3-private", opts: { gold: 30 }, line: [..."12345"].map(() => [90, "hands"] as const), foes: () => ({ hp: 1 }) },
   "no coin she hasn't got": { at: "a3-private", opts: { gold: 24 }, line: [[900, "hands"]], foes: () => ({ hp: 1 }) },
+  "the other one pays and goes, and the next one steps in": { at: "a3-bids", plain: 100, foes: () => hp(90), then: ({ enc }) => void (enc.player.block = 60) },
   "his collar grabs what Block her hits leave": { at: "a3-bids", plain: 9000, then: ({ enc }) => void (enc.player.block = 60) },
   "his kind costs nothing where he falls by it": { at: "a2-debt", line: [[500, "spin"]], foes: () => ({ intent: null }), then: (_, line) => void (Object.assign(line.spot.trick!, { on: [0] }), (line.tricksThisTurn = 1)) },
   "he bites for a tenth of the drag": { at: "a2-first-scouts", plain: 100, then: grip(1) },

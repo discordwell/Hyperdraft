@@ -34,7 +34,7 @@ export function partLine(p: BillPart): string {
     case "bares": return `You lose ${n} Block first.`;
     case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
     case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
-    case "wants": return wantsWords({ n, fatal: p.fatal === true });
+    case "wants": return wantsWords({ n, fatal: p.fatal === true, ...(p.stands === undefined ? {} : { stands: p.stands }) });
   }
 }
 
@@ -169,20 +169,22 @@ function withBeside(beside: string | undefined, said: string): string {
 }
 /** What the Receiver wants for getting up, which the end tells with it. */
 const wantsOf = (e: Pick<End, "bill">): string | undefined => ((p) => (p === undefined ? undefined : partLine(p)))(e.bill?.parts.find((p) => p.why === "wants"));
+/** What the Receiver does for a landing that puts it down, a sentence of its own: it keeps the cards, and what it wants. */
+const receiverKeeps = (e: End): string | undefined => (e.pile?.startsWith("The Receiver ") === true ? andThen(e.pile, wantsOf(e)?.replace(/^The Receiver /, "it ")) : undefined);
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = [e.brings ? "What's in her comes out." : undefined, e.besides, e.door?.says, e.fixes?.says, e.pile, wantsOf(e)].reduce(andThen, doesLine(e, name, his));
+  const keeps = receiverKeeps(e), does = [e.brings ? "What's in her comes out." : undefined, e.besides, e.door?.says, e.fixes?.says, ...(keeps === undefined ? [e.pile, wantsOf(e)] : [])].reduce(andThen, doesLine(e, name, his));
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined, steps !== undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
-  return both(does, last ? after : andSo(after, comesLine(e)));
+  return both(does, keeps ?? "", last ? after : andSo(after, comesLine(e)));
 };
 /** The hit of whoever steps into the room a landing clears, where what it costs her doesn't say it: her Block takes all of it, or more than that hit is in the number. */
 const stepsIn = (e: End, hp: number | null): string | undefined => {
   const hit = afterLine(e, hp).includes(STEPS_IN) ? undefined : e.bill?.parts.find((p) => p.why === "enters" && p.n > 0);
   return hit === undefined ? undefined : `Who steps in hits you for ${hit.n}.`;
 };
-/** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
-const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
+/** What whoever it lets in does as they come, where it comes to anything and the landing's strip has no picture of it. */
+const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || arrives.says === "" || trick?.says === arrives.says ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words); who steps in beside the one who is left; and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick" | "beside">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null);

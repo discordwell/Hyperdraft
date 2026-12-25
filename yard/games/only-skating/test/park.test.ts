@@ -2,7 +2,7 @@
 // with her, for whoever owes the gods nothing; and what is in her, which gets up again as often as its parts say.
 
 import { expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -10,7 +10,7 @@ import { PARK, PARK_LEVEL } from "../content/park.ts";
 import type { Blessing, DebtRun, Kind } from "../mechanics/types.ts";
 import { BLESSINGS, KINDS } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { act, edit, endTurn, fightOf, lineIn, mechEvents } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, lineIn, mechEvents } from "./helpers/fight.ts";
 import { standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import { keysOf, until } from "./helpers/stops.ts";
 
@@ -48,6 +48,15 @@ it.each(LEVELS)("Velvet falls in a turn and stands at 1, what is in her comes ou
     expect(lineIn(game, s).cards).toEqual([]);
   }
   expect([met, s.screen.screen, s.run.hp > 0]).toEqual([PARK_LEVEL[difficulty].parts, "over", true]);
+});
+
+// Regression (somebody new, 2026-12-25): the last boss had just taken her last trick, and Bolts said that it was still in the line.
+it("Bolts says that her last trick is still in the line where it is, and nothing where the last boss has taken it", () => {
+  const lines = [park, atOne].map((at) => {
+    const s = tricksFor(at({ parts: ["bolts"] }), [[5, "spin"], [9, "grind"]]), last = lineIn(game, s).cards.at(-1)!.uid, { state, events } = endTurn(game, s, `land:${first(s).uid}`);
+    return [lineIn(game, state).cards.some((c) => c.uid === last), flat(events as unknown as LogEntry[]).some((e) => e.e === "mech" && e.about?.relic === "bolts")];
+  });
+  expect(lines).toEqual([[true, true], [false, false]]);
 });
 
 // LN621: with eight blessings free and clear she can skate with Velvet at 1 instead of hitting her, once the 8x4 is in the line or landed.
@@ -115,4 +124,25 @@ it("asks on Hard as it gets up, and nothing goes on until she has given one: wha
   }
   expect([s.screen.screen, had.length]).toEqual(["over", PARK_LEVEL.hard.parts.length]);
   expect(asked(lands(out(), 4))).toBeNull();
+});
+
+// Regression (2026-12-25, played on Hard): Chicken had cost it that turn already, and the slip of its hit still said that it would make no move for it.
+it("the slip of its own hit says whether giving that spares her anything", () => {
+  const up = edit(game, lands(out({ difficulty: "hard" }), 4), (es) => void (es.enc.player.block = 0)), lost = edit(game, up, (es) => void (es.enc.enemies[0]!.intent!.hesitate = true));
+  const rides = (s: GameState, toll: string): number => { const paid = act(game, s, asked(s)!.find((t) => t.toll === toll)!.key).state; return paid.run.hp - endTurn(game, paid, "ride").state.run.hp; };
+  for (const s of [up, lost]) expect(asked(s)!.find((t) => t.toll === "hit")!.idle === true).toBe(rides(s, "hit") === rides(s, asked(s)!.find((t) => t.toll !== "hit")!.toll));
+});
+
+// Regression (2026-12-25, played on Hard): the slip and LAND said of a price that it was all she had, and Bail Money stood her up again.
+it("where a price takes all her health and Bail Money pays, the slip and LAND say what she stands up at", () => {
+  for (const [parts, gold] of [[["bail_money"], 400], [["bail_money"], 0], [[], 400]] as const) {
+    // Without the share, which never takes the last of it.
+    const lined = edit(game, tricksFor(out({ difficulty: "hard", parts }), [[99_999, "flip"]]), (es) => void ((es.run.hp = 1), (es.run.gold = gold), (es.enc.player.block = 5000), (lineIn(game, es.state).tolls = { had: ["share"], due: [] })));
+    const wants = viewOf(lined).lands[0]!.wants!, s = endTurn(game, lined, `land:${first(lined).uid}`).state;
+    for (const t of asked(s)!) {
+      const paid = act(game, s, t.key).state, stands = paid.screen.screen === "over" ? undefined : paid.run.hp;
+      expect([t.toll, t.stands, t.fatal]).toEqual([t.toll, stands, stands === undefined]);
+      expect([wants.stands, wants.fatal]).toEqual([stands, stands === undefined]);
+    }
+  }
 });
