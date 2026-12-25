@@ -88,8 +88,6 @@ const FIGHTS = Object.entries(GROUPS).map(([group, { foes }], i) => {
 
 /** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
-  { what: "a hand goes to a place of hers that is empty", by: ["hand", "key"], is: (key, s) => key.startsWith("sit:") && !s.arms.some((a) => a.at === Number(key.split(":")[2])) },
-  { what: "the Cradle holds somebody aboard", by: ["hand", "key"], is: (key) => /^grab:\w+:q/.test(key) },
   { what: "a finger meets a hand that lies on Everything in its place: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => f.kind === "everythingInItsPlace") },
   { what: "a blow is grabbed while Ifeoma keeps the ships still, and none is shown", by: ["hand", "key"], is: (key, s) => /^grab:\w+:x/.test(key) && s.people.some((q) => q.id === "ifeoma") },
 ];
