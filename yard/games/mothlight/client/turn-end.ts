@@ -4,7 +4,7 @@
 import type { GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, gameForRun, legalActions, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import type { WickView } from "../mechanics/wick.ts";
+import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 
 export type TurnEnd = {
@@ -22,8 +22,7 @@ export const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) =
 export const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
 /** What the lantern is left with after a fight that is won. */
-export function leftBy(state: GameState): WickView["won"] {
-  const lantern = lanternOf(state.run), { lit, last, gave = 0, healed = 0 } = lantern;
+export function leftBy({ lit, last, gave = 0, healed = 0 }: Lantern): WickView["won"] {
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
@@ -48,5 +47,5 @@ export function turnEndOf(state: GameState): TurnEnd | null {
   const end = events.findIndex(unseen), sure = end < 0 ? events : events.slice(0, end);
   const wins = sure.some((e) => e.e === "encounterEnded" && e.result === "victory");
   const takes = sure.flatMap((e) => (e.e === "mech" && e.by === "foes" && (e.ev === "steals" || e.ev === "buries") && e.about?.card !== undefined ? [{ card: e.about.card as unknown as number, by: e.ev === "steals" ? "foe-thief" as const : "foe-buries" as const }] : [])).filter(({ card }) => hand.includes(card));
-  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: leftBy(r!.state) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
+  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: leftBy(lanternOf(r!.state.run)) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
 }
