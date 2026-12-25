@@ -16,7 +16,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
 import { behindPictures } from "../shared/app/store.ts";
-import { PAYS, SLIP, rowsOf, slipTall } from "../shared/layout/encounter.ts";
+import { PAYS, SLIP, lettersIn, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { bottom } from "../shared/layout/screens.ts";
 import { nameSize, namesAt } from "./Standers.tsx";
@@ -57,11 +57,7 @@ const NARROW = { rows: 8, letters: 13 } as const;
 const widthOf = (letters: number): number => (letters + SLIP.spare) * SLIP.wide + 2 * SLIP.side;
 
 /** The least it is wide with its words in no more than so many rows, and none of them cut. */
-function widthIn(words: string, rows: number): number {
-  let letters = Math.max(...words.split(/\s/).map((w) => w.length));
-  while (letters < words.length && rowsOf(words, letters) > rows) letters++;
-  return widthOf(letters);
-}
+const widthIn = (words: string, rows: number): number => widthOf(lettersIn(words, rows));
 
 /**
  * The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs and none of `names`,
