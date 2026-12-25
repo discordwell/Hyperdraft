@@ -27,9 +27,10 @@ import { lostAtGate } from "../facts.tsx";
 import { ON_HARD } from "../hard.ts";
 import client from "../index.tsx";
 import { SPARE } from "../letters.ts";
-import { HIM, phoneTitleLayout } from "../phone/pages.tsx";
+import { phoneTitleLayout } from "../phone/pages.tsx";
 import { wrap } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
+import { reachOn } from "../title-lies.ts";
 import { Ways } from "../title-ways.tsx";
 
 const DESK = boxFor({ w: 1440, h: 900 });
@@ -117,7 +118,7 @@ describe("the title's ways to begin", () => {
 describe("the ways on a phone", () => {
   const sizes = [[712, 331], [712, 353], [750, 340], [844, 340], [844, 390], [932, 430]] as const;
   it.each(sizes)("at %i by %i keep each line in its own width, Hard's in three at the most, and stand clear of his mouth", (w, h) => {
-    const aside = Math.max(0, Math.min(HIM.aside * h, w / 2 - HIM.hand * h)), mouth = { x: w / 2 + aside + HIM.mouth * h, y: HIM.foot * h };
+    const { mouth } = reachOn({ w, h }, true);
     for (const saved of [false, true])
       for (const ran of [false, true]) {
         const { parts } = phoneTitleLayout({ w, h }, { keys: [], ran, title: client.words.title, hook: client.words.hook ?? "", saved, notice: ran || saved ? null : RECORD_NOTICE });

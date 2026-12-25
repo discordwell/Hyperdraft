@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Size, StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
@@ -80,9 +81,8 @@ function Scenery({ scene, paints, light = 0, wears, of }: { scene: Scene; paints
       if (!w || !h) return;
       if (of === undefined) fitCanvas(el, w, h, 1, form);
       else [el.width, el.height] = [of.w, of.h];
-      const ctx = el.getContext("2d")!;
       rests();
-      rests = live(ctx, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
+      rests = live(el, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -150,9 +150,11 @@ function AtTheGate() {
     };
     const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively, left());
     [el.width, el.height] = [MINE.w, MINE.h];
-    ctx.imageSmoothingEnabled = false;
-    life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
-    draw();
+    const over = keepPainted(el, (pen) => {
+      pen.imageSmoothingEnabled = false;
+      life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
+      draw();
+    });
     const early = setTimeout(() => lively && life?.isReady === false && groundLater(groundKey("gate", MINE.w, MINE.h), (paints) => void life?.ready(paints)), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -175,6 +177,7 @@ function AtTheGate() {
     }
     return () => {
       gate = null;
+      over();
       stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);
@@ -207,6 +210,8 @@ export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly hi
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  /** The rock as it was open for the choice before this one: it stands so until her blow opens it anew. */
+  const before = useRef<Rock | null>(null);
   latest.current = props;
   const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
@@ -225,13 +230,14 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
+      const open = !p.lively || scene.open(performance.now());
+      behind(paint(null), open || before.current === null ? p.won : { ...p.won, rock: before.current }, p.room, open || before.current !== null);
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
     const { lively, won: { breaks } } = latest.current;
     if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
     stage.current = { scene, draw, slow };
-    draw();
+    const over = keepPainted(el, draw);
     const resize = new ResizeObserver(draw);
     resize.observe(el);
     let frame = 0, last = 0;
@@ -244,16 +250,20 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
     };
     frame = requestAnimationFrame(loop);
     return () => {
+      over();
       cancelAnimationFrame(frame);
       resize.disconnect();
       stage.current = null;
     };
   }, [home, face, hole, wide, rows, form]);
-  const offered = useRef(props.offers), { out, breaks } = props.won;
+  const offered = useRef(props.offers), { out, breaks, rock: cut } = props.won, stood = useRef(cut);
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
-    offered.current = props.offers;
+    if (props.offers !== offered.current && props.lively && breaks !== null) {
+      before.current = stood.current;
+      s?.scene.breaks(performance.now(), breaks.next);
+    }
+    [offered.current, stood.current] = [props.offers, cut];
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
@@ -468,16 +478,10 @@ export function Theatre(props: StageProps) {
     }
     // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
     // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
-    // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
+    // (fight.tsx `FoeParts`, `FoeHead`).
     let moved: readonly HTMLElement[] = [], thrown: readonly HTMLElement[] = [];
-    const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
-      const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
-      const now = [...carried].flatMap(([who, { x, went, struck, up, under }]) => {
-        for (const pop of pops) {
-          if (struck && !numbers.has(pop) && pop.dataset["fxWho"] === who) numbers.set(pop, who);
-          if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
-        }
+      const now = [...stage.carried()].flatMap(([who, { x, up, under }]) => {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) return [];
         parts.style.transform = `translate(${x}px, calc(${under} * var(--foe-tall)))`;
@@ -545,7 +549,11 @@ export function Theatre(props: StageProps) {
       stage.herComes();
       draw();
     }
-    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw, drawnAt: who => {
+      const id = who === HERO_OUT ? HERO : who, f = facts.figures.find(x => x.id === id), { rect } = latest.current.scene;
+      const at = f?.box ? { x: f.x, y: f.y, w: f.box.w } : stage.boss.goesBy(id, stage.driver.time.now());
+      return at === null ? null : { x: rect.x+at.x, y: rect.y+at.y, w: at.w };
+    } });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;

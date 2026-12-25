@@ -68,7 +68,7 @@ export const NEUTRAL_KINDS = {
   // Its fell is read off the hits family row makes (`hits`, once): a plain `hit` notes no fell for `oreOnFall`
   // (mechanics/course/ops/row.ts; the part's report asks the skeleton's shape to read `hits`).
   luckyfind: { name: "Lucky Find", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hits", who: "front", size: s(1), times: 1 }, { op: "oreOnFall", n: 1 }] } },
-  commission: { name: "Keld's Favour", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "guard", size: s(1) }, { op: "forgeFree" }] } },
+  commission: { name: "Keld's Favour", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, firstHand: true, ops: [{ op: "guard", size: s(1) }, { op: "forgeFree" }] } },
   // 2026-12-22: it mends before it hits, since a fight its hit ends takes no op after it.
   crust: { name: "Crust of Bread", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }, { op: "hitPer", who: "front", count: "lost", per: 1 }] } },
   clear: { name: "Clear the Rubble", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hitPer", who: "every", count: "hand", per: dig(1) }, { op: "exhaustJunk" }] } },

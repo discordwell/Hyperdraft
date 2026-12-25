@@ -9,7 +9,7 @@ import { INK } from "./after_you.ts";
 export type Seat = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 /** The part of the day-one painting that is his cell: from its door to past his camera. */
-export const HIS = { x: 26, y: 0, w: 1540, h: 941 } as const;
+export const HIS = { x: 62, y: 0, w: 1520, h: 941 } as const;
 
 /** The least his cell is wide for its height, with all that must stay in it: from the hand on its door to the lens on its wall (framing.ts). */
 const LEAST = 1.46;
@@ -44,8 +44,9 @@ export function seats(count: number, { w, h }: Size): { readonly his: Seat; read
   }
 }
 
-const WALL = "#96cdaa", WALL_SHADE = "#78b892", TILE = "#7ed0ce", JOINT = "#5fb0ae", FLOOR = "#88a0c8", FLOOR_EDGE = "#546ea0";
-const FRAME = "#566ab6", FRAME_SHADE = "#3a4c96", FRAME_LIT = "#7d90cf", BACK = "#3f8a86", BACK_FOOT = "#2c6967", BAR = "#c4cfcb", BAR_LIT = "#eef3f0", TAG = "#e23aae", DARK = "#0d3a37";
+// His cell's own concrete and steel (its painting; 2026-12-24).
+const WALL = "#454953", WALL_SHADE = "#2f333c", TILE = "#3a3e48", JOINT = "#2e323b", FLOOR = "#2b3340", FLOOR_EDGE = "#171c26";
+const FRAME = "#5a6170", FRAME_SHADE = "#3a404c", FRAME_LIT = "#868e9d", BACK = "#2b3442", BACK_FOOT = "#1f2631", BAR = "#8d939d", BAR_LIT = "#c9ced5", TAG = "#e23aae", DARK = "#10151d";
 
 const inked = (d: string, fill: string, w: number): string => flat(d, fill) + stroke(d, INK, w);
 /** The thickness of the picture's lines, by a row's height. */

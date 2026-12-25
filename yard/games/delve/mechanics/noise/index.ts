@@ -271,6 +271,12 @@ export function drawnIn(es: EncSim): boolean {
   return n !== null && drawnRise(noiseTuning(es.game), n.still ?? 0) > 0;
 }
 
+/** The Rise the dark has given a foe that stood there since it drew in, its steps so far together: 1, then 3, then 7. 0 where it has not. */
+export function darkRise(es: EncSim): number {
+  const n = fightOf(es);
+  return n === null ? 0 : Math.max(0, 2 * drawnRise(noiseTuning(es.game), n.still ?? 0) - 1);
+}
+
 /**
  * Rope and Bell (noise@arrivalFelled): the ore of the place's metal a won fight pays for the foes the noise woke, each
  * felled (a fight is won only when none stands). The noise writes no ore (it is the course's run state, L62): the
