@@ -6,7 +6,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
 import { REACH, THEN, g } from "./line.tsx";
 
-export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger"> = {
+export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger" | "packWalls"> = {
   // Each wall it reaches gains its number: "+5 →→" to the right, "+5 all" on every wall.
   mendWalls: (op, tier, t) => `${g("wall")}+${sizeAt(t, op.size, tier)} ${op.at === "all" ? "all" : REACH[op.at]}`,
   // Every wall gives half its health, and one hit for its number and all of it.
@@ -21,4 +21,6 @@ export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack
   rebuild: (op) => `←${g("topple")}${g("hit")}${THEN}${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
   stagger: (op, tier, t) => `${g("wall")}+${g("wall")}+${sizeAt(t, op.size, tier)} ${REACH.right}`,
+  // A foe's hit gives a wall its health, so many times.
+  packWalls: (op) => `${g("hit")}→${g("wall")}+${op.n === 1 ? "" : `×${op.n}`}`,
 };

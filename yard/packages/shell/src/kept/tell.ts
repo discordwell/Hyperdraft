@@ -173,9 +173,15 @@ class Teller<G extends GameShape> {
   }
 
   opens(first: ObsOf<G>): void {
-    const seen = lookOf(this.game, first), opens = this.game.engine.opening?.(first) ?? null;
-    if (seen !== null) this.stopAt(seen);
+    const seen = this.stands(first), opens = this.game.engine.opening?.(first) ?? null;
     if (opens !== null) this.begins(opens, seen);
+  }
+
+  /** The run stands at the stop this state shows. */
+  stands(at: ObsOf<G>): RunLook | null {
+    const seen = lookOf(this.game, at);
+    if (seen !== null) this.stopAt(seen);
+    return seen;
   }
 
   private begins(m: { readonly id: string; readonly name: string; readonly hp: number }, seen: RunLook | null): void {
@@ -259,6 +265,18 @@ function added(a: Got, b: Got): Got {
 /** A name for an id this build has no word for any more. */
 const spoken = (id: string): string => ((words) => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`)(id.replace(/[_-]+/g, " ").trim());
 
+/**
+ * A run's last state on a story that did not come to it: the map of the act it ended in, with the way it took there, and what it
+ * ended with. The story as it was for a game that does not say what its states show.
+ */
+export function closed<G extends GameShape>(story: KeptStory, game: Told<G>, last: ObsOf<G>, model: unknown): KeptStory {
+  const teller = new Teller(game, model);
+  teller.stands(last);
+  const { acts, faces, relics, end } = teller.story(last, false);
+  if (end === null) return story;
+  return { ...story, acts: [...story.acts.filter((a) => !acts.some((b) => b.act === a.act)), ...acts], faces: { ...story.faces, ...faces }, relics: { ...story.relics, ...relics }, end };
+}
+
 /** What a run's last line says of it, for a build that cannot step it: its fights, each with its turns and what it cost, and what it ended with. */
 export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: unknown): KeptStory {
   // The shell's own last line says how the run ended and no more (session/record.ts); the chassis's says all of this.
@@ -276,7 +294,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
   const relics = Object.fromEntries((said?.relics ?? []).map((r) => [r, { name: spoken(r), text: "" }]));
   const { hp, maxHp: most, gold } = said ?? {}, whole = hp !== undefined && most !== undefined && gold !== undefined && said?.deck !== undefined;
   const end = !whole ? null : { hp, most, gold, deck: counted(said.deck.map((c) => ({ card: face(c) })), (c) => c.card), relics: said.relics ?? [] };
-  return { v: 1, acts: [], stops, faces, relics, end, whole: false };
+  return { v: 1, acts: [], stops, faces, relics, end, whole: false, summed: true };
 }
 
 /** Whether this build is the one that played the run, and can step it again. */

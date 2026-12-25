@@ -25,8 +25,9 @@ describe("the first-time player lays the hand as it was dealt", () => {
           const hand = state.screen.enc.piles.hand.map((c) => c.uid).filter((u) => deck[u]!.card !== game.content.hardJunk) as readonly number[];
           const row = payloadsOf(game).cards(legal.action.payload) as readonly number[];
           expect(row.length).toBeGreaterThan(0);
-          expect(row[0]).toBe(hand[0]);
-          // Only a card wider than the blocks left is passed over, so the row keeps the hand's order.
+          // Only a card wider than the blocks left is passed over, so the row begins with the first that finds room and keeps the hand's order.
+          const room = (u: number): boolean => Array.from({ length: 12 }, (_, b) => `endTurn:${u}@${b}`).some((k) => legalAction(game, state, k) !== null);
+          expect(row[0]).toBe(hand.find(room));
           expect(row).toEqual(hand.filter((u) => row.includes(u)));
           works++;
         }

@@ -25,6 +25,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
+import { leftBy } from "./turn-end.ts";
 import type { Layout, Placed } from "./table.tsx";
 import { Boat } from "./boat.tsx";
 import { LightString } from "./string.tsx";
@@ -54,7 +55,7 @@ import { END_W, HAND_WORDS, HERO, LOOK, encounterOf, enemyId, enemyPlate, faceOf
 type Props = ViewProps<Shape>;
 
 /** Every way a card of the hand can be played now: on the open sea, or at a foe. */
-export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
+const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
   legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, at: l.action.target === null ? TABLE : enemyId(l.action.target) }] : []));
 
 /** Whether a card needs a foe: it is aimed at one with the arrow, and never carried (the owner, 2026-12-24). */
@@ -97,7 +98,7 @@ function standing(w: WickView | null): Waits[] {
 export const waitsNow = (w: WickView | null): string[] => standing(w).map((x) => x.line);
 const MARK_SIGN: Readonly<Record<string, Sum[0]>> = { guard: "guard", grit: "flame", bleeding: "bleeding", energy: "energy", draw: "draw", hit: "hit" };
 /** A line of what comes with the next turn, by the numbers of its own words; one with none is only a thing to come. */
-export function comesSaid(line: string): Waits {
+function comesSaid(line: string): Waits {
   const does = line.replace(/^Next turn[:,] /, ""), down = /^you go down to (\d+) energy/.exec(does)?.[1];
   if (down !== undefined) return { line, sums: [["later"], ["energy", down]] };
   return { line, sums: [["later"], ...numbersOf(does.replace(/^./, (c) => c.toUpperCase()).replace(/\.?$/, ".")).flatMap(({ glyph, n }): Sum[] => (MARK_SIGN[glyph] === undefined ? [] : [[MARK_SIGN[glyph]!, glyph === "hit" ? n : `+${n}`]]))] };
@@ -128,7 +129,7 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
   const lost = Math.max(0, end.lost);
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
@@ -160,7 +161,9 @@ export type Ending = ReturnType<typeof turnSaid> & { /** The wick is seen to bur
  */
 export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly string[]): Ending {
   const o = m.shown ?? m.obs!, is = encounterOf(m.obs), here = { enc, hp: o.run.hp, turnEnd: o.turnEnd };
-  const now = turnSaid(is === null || is.turn !== enc.turn || is.pending !== null ? here : { enc: is, hp: m.obs!.run.hp, turnEnd: m.obs!.turnEnd });
+  // The fight is over and still to be seen: a last blow on its way and the foe going under. The button said what it had cost to end the turn (filmed 2026-12-25).
+  const over = is === null && m.obs!.run.hp > 0 ? { ...here, turnEnd: { lost: 0, falls: false, hits: 0, bleeds: 0, wins: { lantern: leftBy(m.obs!.lantern) } } } : null;
+  const now = turnSaid(over !== null ? over : is === null || is.turn !== enc.turn || is.pending !== null ? here : { enc: is, hp: m.obs!.run.hp, turnEnd: m.obs!.turnEnd });
   // A foe the card held would fell strikes no more: End turn went on naming its blow (filmed 2026-12-24).
   const wins = goes.length > 0 && goes.every((key) => outcomeOf(m.obs, key)?.wins === true), won = { lost: 0, falls: false, hits: 0, bleeds: 0, wins: { lantern: wonBy(goes.map((key) => outcomeOf(m.obs, key))) } };
   const then = wins ? { ...here, turnEnd: won } : afterAll(m.obs, goes), said = then === null ? now : turnSaid(then);

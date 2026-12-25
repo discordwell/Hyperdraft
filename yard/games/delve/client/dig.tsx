@@ -44,10 +44,10 @@ import { rimOf } from "./skin/paint.ts";
 import { INK, LIGHT } from "./skin.tsx";
 import { LOOK, PlaceName } from "./places.tsx";
 import { faceOf, pageObs } from "./table.tsx";
-import { foePage, keepsakePage } from "./things.tsx";
+import { keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, leftOver, pageLegal } from "./views.tsx";
 import { useSignPx } from "./sign-px.ts";
-import { CHIP, WaitFigure, nextWords } from "./waits.tsx";
+import { CHIP, WaitFigure, WaitMarks } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
 import { BlockSigns, ChoiceKey, ChoiceSigns, ROAD, SIGNS, keyAt, roadWide } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
@@ -318,17 +318,12 @@ function WayOut(props: { readonly v: DigView["out"]; readonly l: DigLayout; read
 }
 
 /** Who has gone on to the next fight. */
-function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
-  const { who } = props;
-  const words = nextWords(who);
-  const tip = useTip(words, { focusable: false, page: foePage(who.kind) });
-  return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <Glyph name="fight" size={Math.round(props.h * 0.5)} />
-      <WaitFigure who={who} h={props.h} />
-    </span>
-  );
-}
+const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]>[]; readonly h: number }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <Glyph name="fight" size={Math.round(h * 0.5)} />
+    <WaitMarks who={who} h={h} />
+  </span>
+);
 
 /** How large a thing found stands by her plate, and `bare`, as on a phone, without its name beside it. */
 type FoundLook = { readonly size: number; readonly bare: boolean };
@@ -460,7 +455,12 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const form = phone ? "phone" : "desk", { gap, found: large } = BY_HER[form], by = byHer(l, hersIn(props.box).plate, form);
   // Who woke is seen going before it stands among those who wait. Its place is there from the press on, since what is found stands beside it and flies from there (gave.tsx).
   const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? v.next;
-  const next = waits === null ? null : <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={waits} h={large} /></span>, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
+  const next = waits === null && v.down.length === 0 ? null : (
+    <>
+      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={large} /></span>}
+      {v.down.length > 0 && <InNext who={v.down} h={large} />}
+    </>
+  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>

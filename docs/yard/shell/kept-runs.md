@@ -31,6 +31,13 @@ import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 button for the file). `box` is the place of the two lines that say there is no room, with that button under them. `className` is
 the class of your own small buttons: with one it has nothing of the shell's look. It draws nothing on a run that goes on.
 
+**A row of ways on with one button more than it has room for:** `useRowFits(sizes)` (`ui/row-fits.ts`) gives the row its letters, the
+largest of `sizes` at which all of it stands on one line, and at none of them the smallest on two. The row takes `ref` and `style`, each
+button `ROW_LETTERS`.
+
+**A test** has a run that has ended and was recorded from `endedRun(client, state, "won")` (`packages/shell/test/ended-run.ts`); a frame's state
+alone draws no button.
+
 **A title of your own** has the row by `<LastRuns />` already. `most` is how many marks there is room for: each is 20 px wide on a
 desk and the newest 26, on a phone each is a finger wide. A row you draw yourself goes by three things: `store.past.last`
 (newest first), `<RunMark>` from `ui/Past.tsx`, and `store.shelf.runs()` with `store.openKept(runId)` for the ones he kept.
@@ -69,6 +76,10 @@ measures of its own, and one game's rule for a drawer at the side stretched it.
 
 - A run is told right after it is kept, a few milliseconds at a time, and the story is stored beside it. A later build of the game,
   which could not step the run again, draws the same page from that.
+- A run that was begun on an older build than it ended on cannot be stepped again. Its page has what the last page of the run showed:
+  the map of the act it ended in with the way it took, the deck, the relics, health and gold. In place of the stops it says that they
+  can't be told. An ending of your own that keeps the run itself hands that page over as the last argument of `tellKept`:
+  `tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs)`.
 - The browser has about 5 MB for all games together. A run of 280 to 490 steps takes 14 to 24 KB and its story 42 to 55 KB (Last Train, measured). A run is kept only while the
   save of the next one still fits beside it.
 - `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `look.ts` what it is

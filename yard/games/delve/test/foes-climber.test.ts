@@ -91,6 +91,12 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
     expect(played(nextTurn(f, asShown(f).next, ["pick"])).jumps).toEqual([[1, 14]]);
   });
 
+  it("doesn't jump off a Shell-Beast she drops down a hole, which nothing has felled", () => {
+    const down = played(ride(["downstairs", null], [SHELL, CLIMBER]));
+    expect(down).toMatchObject({ lost: 14, jumps: [] });
+    expect(down.said.join(" ")).not.toMatch(/fells/);
+  });
+
   it("one blow on every foe that fells the Shell-Beast hits it too", () => {
     expect(played(ride(["sledge"]))).toMatchObject({ jumps: [] });
   });

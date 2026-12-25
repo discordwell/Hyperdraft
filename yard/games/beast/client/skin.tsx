@@ -9,7 +9,7 @@
 // and the card's two marks (the Loud number and the punched tag), which draw in them.
 
 import type { CSSProperties, HTMLAttributes, Ref } from "react";
-import type { CardFace, CardSlots, FaceReads, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardSlots, FaceReads, Skin, SkinSet, SlotAt } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { FACES, STAND_INS, loadType } from "./faces.ts";
@@ -18,8 +18,10 @@ import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
+import { DrawnFirst, FIRST_DRAWN_CSS } from "./first-drawn.tsx";
 import { DRAWER_CSS, GLASS, KEY_CSS, WAY_BACK_CSS } from "./keys.ts";
 import { LINE_CSS } from "./title-line-css.ts";
 import { WAYS_CSS } from "./title-ways-css.ts";
@@ -44,11 +46,17 @@ const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCas
  */
 export const READ = 15.5;
 
-/** What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk; a phone keeps its own size. */
-export function useRead(): (px: number) => number {
-  const desk = useForm() === "desk";
-  return (px) => (desk ? Math.max(px, READ) : px);
+/**
+ * What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk, and as large as the player
+ * has the words where the part has the room (`grows`); a phone keeps its own size.
+ */
+export function useRead(grows = false): (px: number) => number {
+  const desk = useForm() === "desk", textPx = useTextPx();
+  return (px) => (!desk ? px : grows ? textPx(Math.max(px, READ)) : Math.max(px, READ));
 }
+
+/** Whether the player has the words larger than normal (the settings' TEXT): what is laid out for the normal size may then stand another way. */
+export const useLarger = (): boolean => useTextPx()(1) > 1;
 
 export const gloss: Skin = {
   id: "gloss",
@@ -103,18 +111,19 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: overPicture, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none" },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
   // The + behind a better card's name (plus.tsx) is pink, so that it is a sign and no letter of the name.
   // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
+  // On a phone the line over a held card's upgrades is as large as its words: the shell sets it at 11.
   // A card's last line is no single number ("Frighten it / 2.").
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } ${KEY_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } [data-form="phone"] .tip [data-upgrades] > .small { font-size: var(--fs-sm) !important; } ${KEY_CSS}${FIRST_DRAWN_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -270,6 +279,16 @@ export function InDeckSign(props: { readonly on: InDeck; readonly ref?: Ref<HTML
 function InDeckMark(props: { readonly on: InDeck }) {
   const tip = useCardPart({ title: "In your deck", line: props.on.line });
   return <InDeckSign {...tip} on={props.on} />;
+}
+
+/** What a card's top edge has: the word for its rarity, and in a look at the draw pile the sign of the one drawn first. */
+function onTheEdge(f: CardFace, at?: SlotAt) {
+  return (
+    <>
+      <RarityEdge face={f} phone={at?.form === "phone"} />
+      {(f as Partial<BeastFace>).looked === true && <DrawnFirst />}
+    </>
+  );
 }
 
 /** The marks over a card's picture: at the lower right its Loud, at the lower left, on a card offered, what of the deck gives what it counts. */

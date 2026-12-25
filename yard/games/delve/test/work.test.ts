@@ -987,7 +987,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: a Lampstone that keeps its block below the meadow (the rule before T3 round 3), caught by promise 5", async () => {
-    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!goesBeside(r.data(b.card), t) || (r.place !== \"fell\" && r.data(b.card).kind === \"stands\")) continue;"]);
+    const m = await planted(["builtNow.filter((x) => goesBeside(r.data(x.card), t))", "builtNow.filter((x) => goesBeside(r.data(x.card), t) && (r.place === \"fell\" || r.data(x.card).kind !== \"stands\"))"]);
     expect(() => promise5(m)).toThrow(/Lampstone in salt: expected/);
   });
 
@@ -1115,7 +1115,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
 
   // A3 r1 (bold B1): Temper keeps its block for the fight; leaving it after its Work is the rule before the pool.
   it("break: a Temper that leaves its block after the Work it is set, caught by promise 29", async () => {
-    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!(goesBeside(r.data(b.card), t) || isTemper(r.data(b.card)))) continue;"]);
+    const m = await planted(["builtNow.filter((x) => goesBeside(r.data(x.card), t))", "builtNow.filter((x) => goesBeside(r.data(x.card), t) || isTemper(r.data(x.card)))"]);
     expect(() => promise29(m, "whole")).toThrow(/whole: its block at the next Work: expected/);
   });
 

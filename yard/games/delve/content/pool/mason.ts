@@ -33,11 +33,11 @@ export const MASON_KINDS = {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
-  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
-  // Turf Wall does (2026-12-22), so a strike between the two takes from both.
+  // The wall that turns the line round (2026-12-24; it Blinded who hit it, and struck as the Turf Wall does): the next foe
+  // stands in front, and the row after it is laid for that one.
   hurdle: {
     name: "Swinging Gate", width: 1, type: "skill", rarity: "uncommon",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), turns: true } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so a card laid to its left under the Fold guards as it mends
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler). 2026-12-23, by what an act costs: one act went on for
@@ -66,6 +66,8 @@ export const MASON_KINDS = {
   // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
   // and a Raise a Course or Wall on Wall before it, and it climbs.
   behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
+  // 2026-12-24: it asks which blow to take on the walls.
+  isthatall: { name: "Is That All?", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "packWalls", n: [1, 1, 2, 3, 4] }] } },
   // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
   // right again): the order the walls stand in is the sum.
   staggered: { name: "Wall on Wall", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },

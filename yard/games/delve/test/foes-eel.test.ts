@@ -5,10 +5,11 @@ import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { deckOf, edit, raise, read, work } from "./helpers/course-fixture.ts";
-import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
+import type { EncSim, Game, GameState, WaveDef } from "../../../packages/core/src/index.ts";
 import { changeStacks, observe } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import { sooner } from "../content/second.ts";
 import { RISE } from "../content/statuses.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
@@ -70,18 +71,20 @@ describe("the Lake Eel's Shock", () => {
     expect(risen).toEqual({ signs: [[0, 2, 20]], lost: 20 });
   });
 
-  // Regression, 2026-12-24: the eel just in on turn two of Shell and Eel read "Shock 9 (for each block ...)", its Ravenous on every block, and struck for 21.
+  // Regression, 2026-12-24: the eel just in on turn two of Shell and Eel, as the room was then, read "Shock 9 (for each block ...)", its Ravenous on every block, and struck for 21.
   it.each([[0, 9, "for one block, 6 for each more of your longest unbroken stretch; "], [1, 9, ""], [3, 21, ""]])("reads for one just in as it will land: with %i walls standing Shock %i", (walls, n, each) => {
-    const open = encounterState(game, { caseId: "delve_fight_12" as never, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("wall"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 5000 }, 1);
+    const kase = game.content.cases["delve_fight_12" as never]!, [{ enemies: [eel] }] = kase.waves as [WaveDef];
+    const then: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [kase.id]: { ...kase, waves: [{ enemies: [{ ...eel, hardOpensWith: undefined }], turn: 3, ...sooner(3), afterTurnEnd: true }] } } } };
+    const open = encounterState(then, { caseId: "delve_fight_12" as never, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("wall"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 5000 }, 1);
     const stand = (s: GameState): GameState => edit(s, (es, c) => {
       Object.assign(es.run, { hp: 5000, maxHp: 5000 });
       c.built.splice(0);
       deckOf(open, "wall").slice(0, walls).forEach((uid, i) => raise(es, c, uid, i, { health: 999 }));
-    }, game);
-    const eelIn = (s: GameState) => (observe(game, s).screen as { enemies: readonly { name: string; justIn: boolean; intent: { text: string } }[] }).enemies.find((e) => e.name === "Lake Eel")!;
-    const seen = stand(work(open, "", game).state);
+    }, then);
+    const eelIn = (s: GameState) => (observe(then, s).screen as { enemies: readonly { name: string; justIn: boolean; intent: { text: string } }[] }).enemies.find((e) => e.name === "Lake Eel")!;
+    const seen = stand(work(open, "", then).state);
     expect([eelIn(seen).justIn, eelIn(seen).intent.text]).toEqual([true, `Shock ${n} (${each}half of it from behind)`]);
-    if (walls > 0) expect(eelIn(stand(work(seen, "", game).state)), "and so it does as her next turn opens").toMatchObject({ justIn: false, intent: { text: eelIn(seen).intent.text } });
+    if (walls > 0) expect(eelIn(stand(work(seen, "", then).state)), "and so it does as her next turn opens").toMatchObject({ justIn: false, intent: { text: eelIn(seen).intent.text } });
   });
 
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {

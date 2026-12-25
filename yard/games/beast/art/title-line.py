@@ -287,7 +287,7 @@ def figures(which):
             a[y : y + h, x : x + w] = p
         x, y, w, h = PIECES[who]
         a = a[y : y + h, x : x + w]
-        webp(a, OUT / f"{who}.webp", 1, 84, 80)
+        webp(a, OUT / f"{who}.webp", 1, 72, 60)
         webp(a, OUT / f"{who}-small.webp", 0.6, 66, 60)
 
 
@@ -297,7 +297,7 @@ def hanging(name):
     k = 1.35
     corner = FIST - ORIGIN + off - np.array(held) * size
     a = warp(painting(name), lambda g: (g / k + [x, y] - corner) / size, (round(h * k), round(w * k)))
-    webp(a, OUT / f"{name}.webp", 1, 80, 80)
+    webp(a, OUT / f"{name}.webp", 1, 72, 60)
     webp(a, OUT / f"{name}-small.webp", 0.6 / k, 70, 60)
 
 
