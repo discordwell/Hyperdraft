@@ -13,33 +13,33 @@ import { mix } from "../src/model.ts";
 import { buttonKey, choiceName } from "./acts.ts";
 
 const HOW = ["never", "always", "once", "twice", "last", "any"] as const;
-type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, from this act of the run on, and up to the end of this act. */ readonly on?: number; readonly from?: number; readonly until?: number };
+type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, from this act of the run on, and up to the end of this act. */ readonly on?: number; readonly from?: number; readonly until?: number; /** Only while the deck holds so many cards or more. */ readonly cards?: number };
 
 /**
  * "never X", "always X" (the first X there is), "once X" and "twice X" (always, until the deck holds one or two of the card
  * X names), "last X" and "any X" (of those that begin so, where two or more are open), "; " between them; the first that
  * finds its choice open goes before the later ones; or what is wrong with them. In a fight a button can be closed, "never act:x", or pressed once in each
  * turn, as the player would end it, "always act:x"; with "on turn 1", "from act 2" or "until act 3", or several of them in this order, after it where that
- * holds there alone.
+ * holds there alone. "with 14 cards" after any of them: only while the deck holds so many or more.
  */
 export function turnsOf(words: string): readonly Turn[] | string {
   const out: Turn[] = [];
   for (const w of words.split(";").map((x) => x.trim())) {
-    const [, how, what, on, from, until] = /^(\w+) (.+?)(?: on turn (\d+))?(?: from act (\d+))?(?: until act (\d+))?$/.exec(w) ?? [];
+    const [, how, what, on, from, until, cards] = /^(\w+) (.+?)(?: on turn (\d+))?(?: from act (\d+))?(?: until act (\d+))?(?: with (\d+) cards)?$/.exec(w) ?? [];
     if (!HOW.includes(how as never)) return `--turned takes ${HOW.join(", ")} and the beginning of a choice's name, not "${w}"`;
     if ((on ?? from ?? until) !== undefined && ((how !== "never" && how !== "always") || !what!.startsWith("act:"))) return `--turned: a turn or an act goes with "never act:..." and "always act:..." alone, not "${w}"`;
-    out.push({ how: how as Turn["how"], what: what!, ...(on === undefined ? {} : { on: Number(on) }), ...(from === undefined ? {} : { from: Number(from) }), ...(until === undefined ? {} : { until: Number(until) }) });
+    out.push({ how: how as Turn["how"], what: what!, ...(on === undefined ? {} : { on: Number(on) }), ...(from === undefined ? {} : { from: Number(from) }), ...(until === undefined ? {} : { until: Number(until) }), ...(cards === undefined ? {} : { cards: Number(cards) }) });
   }
   return out;
 }
 
-/** Whether what is said of a button holds on this turn of a fight, in this act. */
-const holds = (t: Turn, turn: number, act: number): boolean => (t.on === undefined || turn === t.on) && (t.from === undefined || act >= t.from) && (t.until === undefined || act <= t.until);
+/** Whether what is said holds on this turn of a fight, in this act, with so many cards in the deck. */
+const holds = (t: Turn, turn: number, act: number, cards: number): boolean => (t.on === undefined || turn === t.on) && (t.from === undefined || act >= t.from) && (t.until === undefined || act <= t.until) && (t.cards === undefined || cards >= t.cards);
 
 /** The game with the buttons these turns name closed where they name them. */
 export function closing(game: Game, turns: readonly Turn[]): Game {
   const its = turns.filter((t) => t.how === "never" && t.what.startsWith("act:"));
-  return its.length === 0 ? game : withoutButtons(game, (es, button) => its.some((t) => button.startsWith(t.what) && holds(t, es.enc.turn, es.run.act)));
+  return its.length === 0 ? game : withoutButtons(game, (es, button) => its.some((t) => button.startsWith(t.what) && holds(t, es.enc.turn, es.run.act, Object.keys(es.run.deck).length)));
 }
 
 /** The game with every button of a fight closed that `isShut` holds of, by its key (acts.ts `buttonKey`): it is on no menu, and refused. */
@@ -88,7 +88,7 @@ export class Turned implements Bot {
     let legal = obs.legal;
     for (const t of this.turns) {
       const { how, what } = t;
-      if (!holds(t, t.on ?? 0, obs.run.act)) continue;
+      if (!holds(t, t.on ?? 0, obs.run.act, obs.run.deck.length)) continue;
       const its = legal.filter((l) => choiceName(this.game, obs, l.action).startsWith(what));
       if (its.length === 0) continue;
       if (how === "never") {
@@ -112,7 +112,7 @@ export class Turned implements Bot {
     const here = `${obs.run.day} ${at.case.id} ${at.turn}`;
     if (here === this.pressed || obs.legal.find((l) => l.key === said.key)?.action.t !== "endTurn") return said;
     for (const t of this.turns) {
-      if (t.how !== "always" || !holds(t, at.turn, obs.run.act)) continue;
+      if (t.how !== "always" || !holds(t, at.turn, obs.run.act, obs.run.deck.length)) continue;
       const button = obs.legal.find((l) => l.action.t === "mech" && buttonKey(l.action).startsWith(t.what));
       if (button === undefined) continue;
       this.pressed = here;
