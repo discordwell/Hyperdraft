@@ -989,7 +989,7 @@ export class EncounterFx {
         const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, h: 250, side: his ? (1 as const) : (-1 as const) });
         if (chest === null) return;
         const small = Math.max(0.6, this.page.w / 1440);
-        const size = (req.blocked ? 40 : lossSize(req.n, his)) * small;
+        const size = (req.blocked ? 40 : lossSize(req.as ?? req.n, his)) * small;
         const rise = LOSS.rise * small;
         const wide = 0.3 * size * String(req.n).length;
         if (!his && this.fist > 0) this.bursts(chest, t0);

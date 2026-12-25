@@ -363,7 +363,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     >
       <span ref={own} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>
         {chips.slice(0, first).map(drawn)}
-        {justIn && <JustInMark u={u} first={m.enc.turn <= 1 && props.door !== true} reduced={props.reduced} presses={presses} />}
+        {justIn && <JustInMark u={u} when={props.door === true ? "comes" : m.enc.turn <= 1 ? "first" : "in"} reduced={props.reduced} presses={presses} />}
       </span>
       {(tail !== undefined || first < chips.length) && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{tail ?? chips.slice(first).map((c, i) => drawn(c, first + i))}</span>}
     </div>
@@ -371,8 +371,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
 }
 
 /** Rule 54's mark in a just-in row: the pause of whoever does nothing this turn, as large as any blow of this turn, so the heart's number and the man's say one thing. */
-function JustInMark(props: { readonly u: number; /** The case has only just opened: nobody acts yet. */ readonly first: boolean; readonly reduced: boolean; readonly presses: boolean }) {
-  const words = justInTip(props.first);
+function JustInMark(props: { readonly u: number; readonly when: Parameters<typeof justInTip>[0]; readonly reduced: boolean; readonly presses: boolean }) {
+  const words = justInTip(props.when);
   const tip = useTip(words, { reduced: props.reduced, holderClicks: props.presses });
   return <SymChip family="none" sym="hesitate" label={`${words.title}. ${words.line}`} scale={props.u} attrs={{ ...tip, "data-just-in-mark": "true" }} />;
 }

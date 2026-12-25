@@ -122,7 +122,7 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
     return b === undefined ? { stacks: now, later: false } : { stacks: b.stacks, later: true };
   };
   const by = (later: boolean): string => (later ? " by then" : "");
-  const out: string[] = [], gone: string[] = [];
+  const out: string[] = [];
   const grit = then("grit", "it");
   if (grit.stacks > 0) out.push(`its Grit ${grit.stacks}${by(grit.later)} (+${grit.stacks} a hit)`);
   const exposed = then("exposed", "you");
@@ -131,8 +131,9 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
   if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
-  for (const b of p.byThen) if (b.stacks === 0) gone.push(`${b.on === "you" ? "Your" : "Its"} ${STATUS_NAME[b.status]} is gone by then.`);
-  return out.length + gone.length === 0 ? null : [...(out.length === 0 ? [] : [`These numbers count ${and(out)}.`]), ...gone].join(" ");
+  const gone = p.byThen.filter((b) => b.stacks === 0).map((b) => `${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}`);
+  if (gone.length === 0) return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  return `These numbers ${out.length === 0 ? "" : `count ${and(out)}, and `}leave out ${and(gone)}, gone by then.`;
 }
 
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
@@ -163,7 +164,8 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
-      return "It will not live to act. Nothing this turn.";
+      // Beaten, or gone home with a step that sends him: the clappers and the Sleepers were said to die (2026-12-25).
+      return "It's gone before it can act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
     default: {
@@ -503,7 +505,7 @@ export function fallChips(c: IfClearedView, last: string | null): Chip[] {
 export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
 
 /** Over whoever moves before your cards land, for a card laid past your limit (core `PlanActor.first`): where in their order he comes. */
-export const goesFirstChip = (nth: number): Chip => ({ family: "harm", sym: "goesFirst", times: null, n: String(nth), byThen: null, nothing: false, riders: [], faces: [], tip: { title: "He moves early", line: "You're past your limit.", page: "t:spend-limit" }, hit: null });
+export const goesFirstChip = (nth: number): Chip => ({ family: "harm", sym: "goesFirst", times: null, n: String(nth), byThen: null, nothing: false, riders: [], faces: [], tip: { title: "He moves early", line: "You're past your limit. He won't move again this turn.", page: "t:spend-limit" }, hit: null });
 
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
@@ -527,8 +529,15 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts. */
-export const justInTip = (first: boolean): TipWords => (first ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." } : words("justIn"));
+/**
+ * Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts;
+ * `comes`, of one the end of this turn brings, who is not here yet. Regression (somebody who had won, 2026-12-25, Down
+ * Number Nine): "It came in during your turn" stood over an empty place on turn 1, and he took the blow behind it for Nell's.
+ */
+export const justInTip = (when: "first" | "comes" | "in"): TipWords =>
+  when === "first" ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." }
+  : when === "comes" ? { ...words("justIn"), title: "Comes in as this turn ends", line: "It does nothing this turn. What it does next turn stands behind this, small." }
+  : words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {

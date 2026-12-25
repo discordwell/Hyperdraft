@@ -93,14 +93,16 @@ function told(game: Game): Told<Noir> {
         const r = legal === null ? null : step(g, s, legal.action);
         return r === null || !r.ok ? { ok: false, reason: "" } : { ok: true, state: r.state, action: legal!.action, log: r.events as never };
       },
-      name: (o, key) => spokenName(o, key),
+      // What cost nothing gave nothing up: the page says it of no choice.
+      name: (o, key) => spokenName(o, key).replace(/, for free$/, ""),
       marks: (log, before) => coreMarks(game, log as never, before),
       opening: (first) => coreOpening(first),
       ended,
       profiles: { parse: (raw) => raw as Profile },
     },
     begins: (head) => newRun(game, setupOf(head.setup)),
-    kept: { stop: (obs, key) => stopOf(game, obs, key) },
+    // What he told whoever called at the office.
+    kept: { stop: (obs, key) => stopOf(game, obs, key), answers: ({ screen }, key) => screen.view === "board" && screen.caller?.ways.some((w) => (w.key as string | null) === (key as string)) === true },
     sort: {
       // Everybody by the figure he is drawn as and the name he was met by.
       observation: (o) => (o.screen.view !== "encounter" ? o : { ...o, screen: { ...o.screen, enemies: o.screen.enemies.map((e) => ({ ...e, enemy: figureOf(e.enemy, e.cast), name: e.cast ?? e.name })) } }),

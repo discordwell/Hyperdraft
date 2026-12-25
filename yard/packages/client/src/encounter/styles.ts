@@ -64,6 +64,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
 [data-along][data-coming] { opacity: 0; transition: none; }
+.enc-say[data-along][data-coming] { opacity: 1; translate: none; }
 /* What a foe is about to do swells as he does it and is gone as his blow lands; his next comes down on him once all have struck (fx.ts deed). */
 [data-intent-of] { transition: opacity calc(90ms * var(--pace)), scale calc(90ms * var(--pace)) var(--ease-out); }
 [data-intent-of]:is([data-deed="does"], [data-deed="done"]) { scale: 1.15; }
@@ -154,6 +155,8 @@ button.enc-block { --tick: 1.05; }
 .enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
 .enc-slip[data-beside] > .enc-says { padding: 0.5em 0.6em 0.5em 0.8em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Where there is more to know than it says it is pointed at, as a sign is. */
+.enc-slip[data-out] > .enc-says[data-tip] { pointer-events: auto; }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
 :is([data-ends], [data-comes="laid"]) .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 /* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
