@@ -249,8 +249,9 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * director.glowAt(stamp) ** 2);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
-      // It comes nearer as one with what lies on it, and grows over what the page had under it.
-      const gone = director.travelledAt(stamp);
+      // It comes nearer as one with what lies on it, and grows over what the page had under it. A cut goes on from there (`cut.from`), so
+      // under one it lies on the stage no more, though the step that brought it nearer plays on for a while.
+      const gone = shot === null ? director.travelledAt(stamp) : null;
       travelled = gone && {...gone,from:{x:current.scene.rect.x,y:current.scene.rect.y}};
       if (whole.current) whole.current.style.transform = gone ? `scale(${gone.nearer})` : "";
       scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery,(gone?.x ?? 0)*unit);

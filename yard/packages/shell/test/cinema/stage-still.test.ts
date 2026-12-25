@@ -15,7 +15,9 @@ import { scene } from "../stage/fixture.ts";
 import { run } from "../stage/stage-app.ts";
 
 let drawn = 0;
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} clear() {} clearDepth() { drawn++; } dispose() {} render() {} } }));
+/** How wide a part of the stage the last picture was drawn of, or null for all of it. */
+let eye: number | null = null;
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} clear() {} clearDepth() { drawn++; } dispose() {} render(_what: unknown, by: { readonly view?: { readonly enabled: boolean; readonly width: number } | null }) { eye = by.view?.enabled ? by.view.width : null; } } }));
 vi.mock("../../src/cinema/painted-texture.ts", () => ({ paintedTexture: () => new Texture() }));
 vi.mock("../../src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
 
@@ -114,4 +116,32 @@ it("has whoever stands elsewhere on the next page of a stage that goes on from p
   const way = across[0]! - across.at(-1)!;
   expect(way).toBeGreaterThan(1);
   expect(Math.max(...across.slice(1).map((x, i) => across[i]! - x))).toBeLessThan(0.4 * way);
+});
+
+// Regression (filmed in one game, 2026-12-25): the picture had come nearer as the fight ended, and the page after it opened on
+// a picture that had come nearer by as much once more, and a third of a second later it was back: the blow's own step still played.
+it("opens the next page's picture as near as the fight left it, and only comes nearer from there, while the last step plays on", async () => {
+  const clock = new ManualClock();
+  let cueNow: ((cue: Cue<never>) => void) | null = null, began: number | null = null;
+  const style = { makeWorld: () => ({ root: new Group(), animate() {} }), makeCast: () => ({ root: new Group(), animate() {} }), rim: 0, key: 0, accent: 0 } satisfies Cinema;
+  const fight = scene([{ id: "e1", art: "blob", x: 1000 }]), { w, h } = fight.rect;
+  const props = { ...ON, table: { ...ON.table, pages: ["fight", "ending"] }, scene: { ...fight, travels: { foot: 1.2 * h, after: 0 } }, clock, replay: { ...replay, progress: () => (began === null ? null : { replay: 1, t: clock.now() - began, factor: 1 }), subscribe: (on: typeof cueNow) => ((cueNow = on), () => {}) }, motion: () => "lively" };
+  const stage = makeStage(style), { after, draw, styles } = await mounted(createElement(stage, props as unknown as StageProps));
+  await after(() => run(clock, 1000));
+  const nears: Beat = { beat: "pace", rate: 1, nears: 0 }, near: number[] = [];
+  const look = (): void => void near.push(Number(/scale\((.+)\)/.exec(String(styles("data-region")[0]!["transform"] ?? ""))?.[1] ?? 1) * (w / (eye ?? w)));
+  began = clock.now();
+  await after(() => cueNow!({ t: 0, at: 0, dur: 0, beats: [nears], replay: 1, snap: false, d: { beats: [nears], at: 0, dur: 0 } } as never));
+  for (let i = 0; i < 20; i++) await after(() => run(clock, 80));
+  look();
+  expect(near[0]).toBeCloseTo(1.2, 3);
+  await after(() => draw(createElement(stage, { ...props, scene: { ...fight, shot: { part: { x: 0, y: h / 2, w: w / 2, h: h / 2 }, who: ["e1"], stands: true, over: 900 } } } as unknown as StageProps)));
+  for (let i = 0; i < 30; i++) {
+    if (i === 8) began = null;
+    await after(() => run(clock, 40));
+    look();
+  }
+  expect(near[1]).toBeLessThan(1.25);
+  expect(near.at(-1)).toBeCloseTo(2, 3);
+  expect(near.filter((x, i) => i > 0 && x < near[i - 1]! - 1e-6)).toEqual([]);
 });
