@@ -1,7 +1,7 @@
 // A foe's sheet, read off its record: its plan is asked for one turn after another, as if nobody had laid a hand on it,
 // and what it answers is written down until it comes round again.
 
-import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
+import { type Act, type C, type FoeKind, onHard, type SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";

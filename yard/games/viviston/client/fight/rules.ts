@@ -456,7 +456,7 @@ export const rules: Rules = {
     const end = f.over === null ? rules.ends(f).state.over : null;
     if (end === "lost") return "lost";
     if (end === null || f.foes.some((x) => KINDS[x.kind]?.meek !== true)) return null;
-    const { act, rank } = state(f);
-    return act === 3 && rank === "boss" ? "in" : "take";
+    const { act, rank, follows } = state(f);
+    return act === 3 && rank === "boss" ? (follows === true ? "next" : "in") : "take";
   },
 };

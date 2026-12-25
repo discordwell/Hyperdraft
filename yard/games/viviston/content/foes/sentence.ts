@@ -2,7 +2,6 @@
 
 import { type Act, type C, foe, type Foe, type SeenFoe } from "../../fight/types.ts";
 
-const FALLS = "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks.";
 const BAYS = [0, 1, 2, 3, 4] as const, SHARE = 5;
 /** What falls on each bay: a fifth of the hull it has, shared out, and what is over in the middle. */
 const onBay = (f: SeenFoe, rib: number): number => { const all = Math.ceil(f.hull / SHARE); return Math.max(0, Math.floor(all / BAYS.length) + ([2, 1, 3, 0, 4].indexOf(rib) < all % BAYS.length ? 1 : 0) - f.weak); };
@@ -18,10 +17,14 @@ const shares = (c: C, f: Foe): void => { if (f.memo["falls"] !== 1 && f.acts.som
  */
 export const sentence = foe({
   act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { falls: 2, once: 4, after: 4, share: SHARE, blocks: 12, block: 30 },
-  text: `${FALLS} As its hull goes down, blocks come loose that you can throw back.`,
+  text: "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
   // Who knows the game broke it before it had fallen once, and never met what it asks (counted 2026-12-24; asked for so).
   // Two blocks to a piece, and as much stone in all as on Regular.
-  hard: { pieces: 7, n: { blocks: 14, block: 26 }, text: `${FALLS} It breaks in {pieces:word} pieces, one a turn at most, and blocks come loose that you can throw back.` },
+  hard: {
+    pieces: 7, n: { blocks: 14, block: 26 },
+    // These words (asked for so, 2026-12-24).
+    text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then it breaks in {pieces:word} pieces, one a turn at most. Blocks come loose that you can throw back.",
+  },
   plan: (f, turn, _roll, n): readonly Act[] => {
     // The second counts from the first: put off, that one came two turns before it, and that ended whoever had put it off (counted 2026-12-24).
     const fell = Number(f.memo["fell"] ?? 0), second = fell > 0, wait = Math.max(0, (second ? fell + n.after : n.once) - turn), due = wait > 0 ? { in: wait } : {};

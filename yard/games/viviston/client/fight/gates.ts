@@ -60,6 +60,18 @@ export const offStone = (f: Foe, at: Spot, mid: Spot, page: Page): number => (f.
 export const seatIn = (f: Foe, page: Page): Spot | null => (f.kind === HAS_GATES ? wallAt(page, HULL.x, HULL.y) : f.kind === GATE ? wallAt(page, BLOCK.first + BLOCK.next * (f.slot - 1), BLOCK.y) : null);
 /** Over the opening, on the course above it: there its hull stands, clear of the light and of the hands; the wall has its own in its middle. */
 export const numberOn = (f: Foe, at: Spot, k: number): Spot => (f.kind === GATE ? { x: at.x, y: at.y - 125 * k } : at);
+/** The number of the lit block has the colour of its edge: shutters have their numbers close to both sides of it. */
+export const ON_BLOCK = `rgb(${TOP.gold})`;
+/** So far to both sides of the middle of a shutter goes what is said of its hull, with what this turn leaves of it, and so wide is the great number of the wall; on a phone what is written is larger beside the stone. */
+const SAID = { desk: { from: 46, to: 98, big: 82 }, phone: { from: 44, to: 106, big: 66 } } as const;
+/** On Hard the number of the piece at stake stands on that block, at its left end; where the number of a shutter is over that, at the place of the block that has the most room (asked for so, 2026-12-24). `how`: how large it can be there, 1 as large as it is on Regular. Once the piece is gone it is where that was. */
+export function numberOnPiece(v: Fight, { many, gone, left }: Pieces, page: Page, phone: boolean): Spot & { readonly how: number } {
+  const half = page.w / 2 / page.k, [from, to] = lengthOf(left > 0 ? gone : gone - 1, many, half), said = SAID[phone ? "phone" : "desk"], over = v.foes.filter((f) => f.kind === GATE).map((f) => BLOCK.first + BLOCK.next * (f.slot - 1)).toSorted((p, q) => p - q), wide = ([at, end]: readonly [number, number]): number => Math.min(said.big, end - at);
+  const free = [-Infinity, ...over].map((x, i) => [Math.max(from + 10, x + said.to), Math.min(to, (over[i] ?? Infinity) - said.from)] as const), best = free.reduce((had, x) => (wide(x) > wide(had) ? x : had));
+  return { ...wallAt(page, best[0] + wide(best) / 2, 64), how: wide(best) / said.big };
+}
+/** From where to where on the wall one of its `many` pieces goes, `half` the breadth of the page. */
+const lengthOf = (col: number, many: number, half: number): readonly [number, number] => { const one = (2 * half) / many; return [col * one - half, (col + 1) * one - half]; };
 /** The i-th of `n` hands that hold it, `size` half the breadth of a palm, `long` how far before its heel the part is that it works with: they come from below and lie flat on the slabs, or on the wall under its number, side by side (asked for so by the lead, 2026-12-24). From its middle, as `grasp.ts` says it. */
 export function laidOn(f: Foe, i: number, n: number, size: number, k: number, long: number | null): { readonly at: Spot; readonly turn: number; readonly palm: number; readonly number: number; readonly thick: number; readonly under: boolean; readonly slim: boolean } {
   const wide = f.kind === GATE ? BLOCK.open.w * k : 2 * HULL.r * k, step = n < 2 ? 0 : Math.min(3.4 * size, (wide - 1.6 * size) / (n - 1)), /* the tips of the longest fingers */ tips = f.kind === GATE ? (6 - BLOCK.open.h / 2) * k : 46 * k, far = 2.6 * size + (long === null ? 0 : Math.max(0, long - 1) * size);
@@ -132,27 +144,25 @@ export class Gates {
     s.shadowColor = "rgba(255,170,84,.9)"; for (const q of name === "absolute-wall" ? WINDOWS : spared()) { const on = q.till > 0 && q.till <= this.lit; s.shadowBlur = on ? 5 * k * d : 0; s.fillStyle = on ? `rgb(${255 * q.bright},${206 * q.bright},${138 * q.bright})` : "rgba(9,10,18,.5)"; s.fillRect(q.x, q.y, 2, q.h); }
     s.shadowBlur = 0; this.jointed(s, half); this.kept.set(name, c); return c;
   }
-  /** From where to where one of its pieces goes, `half` the breadth of the page. */
-  private length(col: number, half: number): readonly [number, number] { const one = (2 * half) / this.built.many; return [col * one - half, (col + 1) * one - half]; }
   /** The gaps where pieces of it are gone, and the grooves between those that stand. */
   private jointed(s: CanvasRenderingContext2D, half: number): void {
     const { many, gone } = this.built; if (many === 0) return; const out = new Set(Array.from({ length: gone }, (_, i) => i)); s.save(); s.globalCompositeOperation = "source-over";
-    for (const col of out) { const [from, to] = this.length(col, half); s.clearRect(from - (col === 0 ? 9 : 0), 0, to - from + (col === 0 ? 9 : 0) + (col === many - 1 ? 9 : 0), TOP.foot); }
+    for (const col of out) { const [from, to] = lengthOf(col, many, half); s.clearRect(from - (col === 0 ? 9 : 0), 0, to - from + (col === 0 ? 9 : 0) + (col === many - 1 ? 9 : 0), TOP.foot); }
     for (let col = 1; col < many; col++) {
-      const [x] = this.length(col, half); if (out.has(col)) continue;
+      const [x] = lengthOf(col, many, half); if (out.has(col)) continue;
       if (out.has(col - 1)) { s.beginPath(); s.moveTo(x, 0); s.lineTo(x, TOP.foot); s.lineTo(x - TOP.side, TOP.foot); s.lineTo(x - TOP.side, TOP.low); s.lineTo(x, 0); const c = s.createLinearGradient(x - TOP.side, 0, x, 0); c.addColorStop(0, "#8d929b"); c.addColorStop(1, "#c3c5c8"); s.fillStyle = c; s.fill(); s.fillStyle = `rgba(14,10,22,${this.shade(x)})`; s.fill(); }
       else { s.fillStyle = "rgba(20,17,30,.72)"; s.fillRect(x - 1.2, 0, 2.4, TOP.foot); s.fillStyle = "rgba(255,255,255,.3)"; s.fillRect(x + 1.2, 0, 1.2, TOP.foot); }
     }
     s.restore();
   }
   /** The piece at stake, lit all round, and brighter as much of that as is done. */
-  private stake(s: CanvasRenderingContext2D, half: number, { gone, left, of }: Pieces): void {
-    const [from, to] = this.length(gone, half), inset = 2, x = from + inset, w = to - from - 2 * inset, y = WALL.up + 3, h = TOP.foot - y - 1, round = 2 * (w + h), done = 1 - left / of;
+  private stake(s: CanvasRenderingContext2D, half: number, { many, gone, left, of }: Pieces): void {
+    const [from, to] = lengthOf(gone, many, half), inset = 2, x = from + inset, w = to - from - 2 * inset, y = WALL.up + 3, h = TOP.foot - y - 1, round = 2 * (w + h), done = 1 - left / of;
     s.save(); s.strokeStyle = `rgba(${TOP.gold},.95)`; s.lineWidth = 3; s.shadowColor = `rgba(${TOP.gold},.85)`; s.shadowBlur = 16; s.beginPath(); s.moveTo(x, y + h); s.lineTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.closePath(); s.globalAlpha = 0.6; s.stroke(); if (done > 0) { s.globalAlpha = 1; s.setLineDash([round * done, round]); s.stroke(); } s.restore();
   }
   /** One that has just gone: it drops out of its course, down behind her. */
   private drops(s: CanvasRenderingContext2D, half: number, i: number, t: number): void {
-    const im = this.art.get("absolute-wall"); if (im === undefined || t > TOP.falls) return; const [from, to] = this.length(i, half), fine = im.width / PAINTED.w, mid = (from + to) / 2, w = to - from, a = Math.max(from, PAINTED.from), b = Math.min(to, PAINTED.from + PAINTED.w);
+    const im = this.art.get("absolute-wall"); if (im === undefined || t > TOP.falls) return; const [from, to] = lengthOf(i, this.built.many, half), fine = im.width / PAINTED.w, mid = (from + to) / 2, w = to - from, a = Math.max(from, PAINTED.from), b = Math.min(to, PAINTED.from + PAINTED.w);
     s.save(); s.globalAlpha = 1 - ease((t - 0.8) / 0.8); s.translate(mid, TOP.foot / 2 + 7 * Math.min(1, 6 * t) + 260 * t * t); s.rotate((mid < 0 ? -1 : 1) * 0.1 * t * t); s.drawImage(im, (a - PAINTED.from) * fine, 0, (b - a) * fine, TOP.foot * fine, a - mid, -TOP.foot / 2, b - a, TOP.foot); s.fillStyle = `rgba(14,10,22,${this.shade(mid)})`; s.fillRect(-w / 2, -TOP.foot / 2, w, TOP.foot); s.fillStyle = "#2c3541"; s.fillRect(-w / 2, TOP.foot / 2, w, 12); s.restore();
   }
   /** Who stands behind it: the light comes round that figure, and is gone with it when a hand holds the shutter shut. */

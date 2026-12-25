@@ -85,7 +85,7 @@ function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolea
   return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
 }
 /** `rests`: nothing plays, and a press would be taken. */
-function useOnward(step: Fought | null, fight: Fight | null, rests: boolean, end: () => void): void {
+function useOnward(step: Fought | null, fight: Fight | null, /** The next ship is coming already: nobody presses for it (asked for so, 2026-12-24). */ next: boolean, rests: boolean, end: () => void): void {
   const [on] = useState(() => new Onward());
   useEffect(() => {
     const touch = (): void => on.touch(), of = ["pointerdown", "keydown"] as const;
@@ -94,10 +94,11 @@ function useOnward(step: Fought | null, fight: Fight | null, rests: boolean, end
   }, [on]);
   useEffect(() => {
     on.plays(step);
+    if (rests && next) { const t = setTimeout(end, 0); return () => clearTimeout(t); }
     if (!rests || stands() || !on.goes(fight)) return;
     const t = setTimeout(() => { if (on.goes(fight)) end(); }, STANDS);
     return () => clearTimeout(t);
-  }, [on, step, rests]);
+  }, [on, step, next, rests]);
 }
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
@@ -108,7 +109,7 @@ export function FightPage(props: Props) {
   // When nobody stands there any more the button says what the press does (asked for so by the lead, 2026-12-22).
   const now = model.obs?.page, fight = now !== undefined && "at" in now && now.at === "fight" ? (now.fight as unknown as Fight) : null, over = fight === null ? null : rules.over(fight);
   // With nothing to take it is what comes next: somebody aboard keeps the only wreck, or none was kept (reported 2026-12-24).
-  const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over ?? "end"];
+  const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over === "next" ? "end" : over ?? "end"];
   const dims = fight !== null && over === null && rules.dims(fight);
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
@@ -117,7 +118,7 @@ export function FightPage(props: Props) {
   const end = useTip({ ...words, line: bleeds > 0 ? `${line} ${WORDS.bleeds(bleeds)}` : line, key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
-  useOnward(model.local.played?.step ?? null, over === null ? fight : null, !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
+  useOnward(model.local.played?.step ?? null, over === null ? fight : null, over === "next", !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
   const page = model.obs?.page;
@@ -128,9 +129,11 @@ export function FightPage(props: Props) {
   return (
     <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}{bleeds > 0 ? <span className="hf-bleeds"><Icon id="bleeds" size={phone ? 15 : 19} />{bleeds}</span> : null}<Mark name="go" size={18} /></ActionButton>}>
       <Board
+        // Another ship that comes out of this fight has a board of its own (`Falls`).
+        key={page.group}
         see={page.fight}
         obs={model.obs}
-        next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
+        next={next !== undefined && "at" in next && next.at === "fight" && next.group === page.group ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
         legal={fightKeys(model)}

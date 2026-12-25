@@ -10,7 +10,7 @@ import { drawChart, journeys, lastOf, secondOf, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, behindIt, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, promised } from "./returns.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
@@ -445,9 +445,10 @@ class Work {
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);
-      if (s.second === undefined || s.second === group) return this.end(true, []);
+      const behind = behindIt(book, s, rank, group);
+      if (behind === null) return this.end(true, []);
       // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
-      s.place = { at: "fight", rank, group: s.second, then: [], fight: null };
+      s.place = { at: "fight", rank, group: behind, then: [], fight: null };
       return;
     }
 

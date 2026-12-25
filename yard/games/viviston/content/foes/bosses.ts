@@ -94,14 +94,17 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
   while (c.s.foes.some((x) => x.slot === slot)) slot++;
   return [...all, { id: "opens", slot }].sort((p, q) => p.slot - q.slot);
 }
-const SHUTTERS = "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}.";
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
   act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
-  text: `${SHUTTERS} Nothing shoves it.`,
+  text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
   // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
-  hard: { pieces: 5, text: `${SHUTTERS} It breaks in {pieces:word} pieces, one a turn at most. Nothing shoves it.` },
+  hard: {
+    pieces: 5,
+    // These words (asked for so, 2026-12-24).
+    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. Nothing shoves it.",
+  },
   plan: (_f, turn, _roll, n): readonly Act[] => [turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" }],
   on: {
     // Forty kilometres of it: nothing holds that.
@@ -133,7 +136,11 @@ export const station = foe({
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand on a shut one holds it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
-  hard: { n: { times: 2 }, text: "Strikes when it's open. A hand on a shut one holds it shut. Each turn a hand holds it, it pulls {times:times} as hard the next. You don't have to break it." },
+  hard: {
+    n: { times: 2 },
+    // These words (asked for so, 2026-12-24).
+    text: "Strikes when it's open. A hand on a shut one keeps it shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
+  },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {
     // Counted before the hands tire, as the Capstan's chain does it.

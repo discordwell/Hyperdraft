@@ -50,7 +50,9 @@ test("on Hard another of the last ships lies behind the first, and comes as soon
     expect([fights(then), then.asks, quick.ended(then)]).toEqual([second, [], null]);
     // What the first left her is what she meets the other with.
     const left = [first.blood - 10, first.containers - 1]; expect([then.blood, then.containers]).toEqual(left);
-    const { setup } = (then.place as unknown as { fight: { setup: { blood: number; containers: number; group: string } } }).fight; expect([setup.group, setup.blood, setup.containers]).toEqual([second, ...left]);
+    const setupOf = (x: RunState) => (x.place as unknown as { fight: { setup: { blood: number; containers: number; group: string; follows?: true } } }).fight.setup, setup = setupOf(then); expect([setup.group, setup.blood, setup.containers]).toEqual([second, ...left]);
+    // The first is told that another comes, and the other that none does.
+    expect([setupOf(first).follows, setup.follows]).toEqual([true, undefined]);
     expect(quick.ended(press(then, "f:hold"))).toBe("won"); expect(quick.ended(press(then, "f:lose"))).toBe("lost");
   }
 });

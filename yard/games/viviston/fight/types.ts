@@ -200,6 +200,8 @@ export type State = {
   readonly hulls?: number;
   /** The ships are as they are on Hard (`FoeKind.hard`). Left out: this is Regular, or an older build saved the fight, and it goes on by the rules it began with. */
   readonly hard?: true;
+  /** Another ship lies behind this one, and comes as this one breaks (asked for so, 2026-12-24). */
+  readonly follows?: true;
   /** Her cubicles that hold cargo, by their number (`cargoIn`): the first of these was the place of her first container as the fight began, and so on. */
   readonly cubicles?: readonly number[];
   /** A fight saved before 23 December 2026, 20:30 has this instead: how many of her bays, from the bow on, hold cargo. */
