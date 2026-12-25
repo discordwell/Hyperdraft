@@ -72,21 +72,28 @@ function dinner(k: Kit, clock: Clock): Made {
     const s = pot.scale.x; pot.rotation.z = angle;
     pot.position.set(across+(EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle))*s, (G-EDGE*Math.sin(angle)-G*Math.cos(angle))*s, -back);
   };
-  // Whoever rides on under it has its rim over her: it tips to her side and what is in it is over her head and shoulders, and falls off them.
-  const bath = sheet(k.pin(k.hero.x, k.hero.y, 3.7), 620, 700, [0, 250, 0], clock, false, `
-    vec2 p=st*vec2(620.,700.);
-    for(int i=0;i<44;i++){
+  // Whoever rides on under it has it tipped to her side: what is in it comes over the rim in one gush, over her head and shoulders, and runs off them.
+  const DIP = .2, rim = EDGE+(W*1.05-EDGE)*Math.cos(DIP)+398*Math.sin(DIP), high = G+398*Math.cos(DIP)-(W*1.05-EDGE)*Math.sin(DIP)-1000*(.73-k.hero.y);
+  const bath = sheet(k.pin(k.hero.x, k.hero.y, 3.7), 950, 640, [145, 120, 0], clock, false, `
+    vec2 p=st*vec2(950.,640.)-vec2(330.,200.), on=vec2(-14.,176.), slope=vec2(0.); float f=0., bit=0.;
+    for(int i=0;i<90;i++){
       vec4 h=fract(sin(float(i)*vec4(12.99,78.23,37.72,93.99)+4.1)*43758.5);
-      float u=(push-.62*h.x)/.24; if(u<0.||u>1.9) continue;
-      vec2 from=vec2(300.+170.*(h.y-.35),330.), to=vec2(300.+210.*(h.z-.5),290.+110.*h.w), at=mix(from,to,u)+vec2(0.,560.*u*(1.-u)*(.7+.5*h.w)), way=normalize(vec2(to.x-from.x,to.y-from.y+560.*(1.-2.*u)));
-      float R=(15.+34.*h.w*h.w)*(1.-.25*max(0.,u-1.)); vec2 d=p-at; d=vec2(dot(d,way)*.55,dot(d,vec2(-way.y,way.x)))/R; float l=dot(d,d);
-      if(l<1.){ a=1.; vec2 o=mat2(way.x,way.y,-way.y,way.x)*d; c=mix(vec3(.2,.1,.05),vec3(.76,.44,.19),clamp(dot(vec3(o,sqrt(1.-l)),normalize(vec3(-.5,.75,.45))),0.,1.)); }
-    }`); bath.visible = false;
+      float u=(push-.38*float(i)/90.-.05*h.w)/(.2+.07*h.z); if(u<=0.) continue;
+      float R, w=(u-1.)*.56, thin=.42; vec2 at, v;
+      if(u<1.){ vec2 a0=vec2(rim+30.-70.*h.x,${(high-24).toFixed(1)}+50.*h.y), a1=on+vec2(120.*(h.x-.5),30.*(h.y-.5)); float up=60.+.2*rim+230.*h.y; at=mix(a0,a1,u)+vec2(0.,up*u*(1.-u)); v=a1-a0+vec2(0.,up*(1.-2.*u)); R=(9.+15.*h.w*h.w)*(.8+.4*u); }
+      else if(h.z<.5){ at=on+vec2((h.x-.5)*(120.+60.*min(1.,w*4.)),-90.*w-360.*w*w*(.5+h.y)); v=vec2(0.,-1.); R=(12.+13.*h.w)*(1.-.5*smoothstep(.1,.9,w)); }
+      else { v=vec2((h.x-.5)*900.,90.+520.*h.y); at=on+v*w-vec2(0.,1000.*w*w); v.y-=2000.*w; R=(6.+13.*h.w*h.w)*(1.-.3*w); thin=.6; }
+      v=normalize(v); vec2 d=p-at; d=vec2(dot(d,v)*thin,dot(d,vec2(-v.y,v.x)))/R; float g=1.7*exp(-1.6*dot(d,d)); f+=g; slope+=g*(mat2(v.x,v.y,-v.y,v.x)*d)/R;
+      if(h.y>.86) bit=max(bit,smoothstep(.34,.22,dot(d,d)));
+    }
+    f+=.6*puff(p*.0035+vec2(0.,push*2.6))*min(1.,f); a=smoothstep(.5,.6,f)*.94;
+    vec3 n=normalize(vec3(slope*20./max(f,.6),1.)); float lit=clamp(dot(n,normalize(vec3(-.4,.75,.5)))+.4*puff(p*.004+vec2(.4,push*2.6)),0.,1.);
+    c=mix(mix(vec3(.3,.11,.02),vec3(.85,.47,.13),lit*lit),mix(vec3(.4,.27,.14),vec3(.86,.74,.5),lit),bit)+vec3(.6,.5,.32)*pow(max(0.,dot(n,normalize(vec3(-.3,.62,.72)))),24.);`, { rim: 126 }); bath.visible = false;
   let gone = false, brought = Number.NaN, hot = 0;
   /** He dips her in the one that hangs: how far along that is. */
   const dip = (t: number): void => {
     const ms = t*DIPS.ms, over = DIPS.lid+DIPS.over, back = (ms-over-160)/(DIPS.ms-over-160);
-    const angle = ms <= DIPS.lid*.7 ? 0 : ms < over ? .2*((ms-DIPS.lid*.7)/(over-DIPS.lid*.7))**1.6 : back <= 0 ? .2 : .2*Math.max(0, 1-back*1.7)**2-.022*Math.sin(Math.max(0, back-.59)/.41*Math.PI);
+    const angle = ms <= DIPS.lid*.7 ? 0 : ms < over ? DIP*((ms-DIPS.lid*.7)/(over-DIPS.lid*.7))**1.6 : back <= 0 ? DIP : DIP*Math.max(0, 1-back*1.7)**2-.022*Math.sin(Math.max(0, back-.59)/.41*Math.PI);
     // About the edge on her side.
     pot.rotation.z = angle; pot.position.set(-EDGE+EDGE*Math.cos(angle)+G*Math.sin(angle), G+EDGE*Math.sin(angle)-G*Math.cos(angle), 0);
     const u = (ms-DIPS.lid)/(DIPS.ms-DIPS.lid); bath.visible = u > 0 && u < 1; push(bath, Math.max(0, u));
@@ -111,6 +118,9 @@ function dinner(k: Kit, clock: Clock): Made {
     pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(1, t); },
     dips: dip,
     heat: (t) => { hot = t; },
+  }, fit(wide) {
+    // How far its rim is from her: the wider the stage, the farther it has to come. On a narrow one it is over her.
+    bath.material.uniforms['rim']!.value = Math.max(90, 1000*(.398-k.hero.x)*wide-rim);
   }, idle(time) {
     wheel.rotation.z = -time*.5;
     if (!Number.isNaN(brought)) {
