@@ -1,7 +1,7 @@
 // A fight is won (rail/scenery.ts, beds.ts, heard.ts): she brakes and stands beside who fell last, he comes down once and is
 // heard to, and what plays and what rises while she stands says that she does.
 
-import { Texture } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { Beat, StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
@@ -14,7 +14,7 @@ import { PART, bedsUnder } from "../beds.ts";
 import { GOES, arrives } from "../going.ts";
 import { FOES, withSound } from "../heard.ts";
 import { Arrival } from "../rail/arrival.ts";
-import { Lands } from "../rail/down.ts";
+import { Down, Lands } from "../rail/down.ts";
 import { Funnels, MOUTHS } from "../rail/funnels.ts";
 import LIES from "../rail/lies.json" with { type: "json" };
 import LOOSE from "../rail/loose.json" with { type: "json" };
@@ -167,6 +167,32 @@ describe("who falls last", () => {
       expect(LIES, foe).toHaveProperty(foe);
     }
     expect(cutOf("vulture")).toBeUndefined();
+  });
+
+  // Regression (a stranger's film, 2026-12-25): an Outrider still leans back from the blow in the first picture of his fall,
+  // and his hat came off 22 px beside the one painted over his head: the page had two.
+  it("loses what flies off him from where it is painted, however he leans as he is thrown", () => {
+    for (const foe of Object.keys(LOOSE)) {
+      for (const faces of ["left", "right"] as const) {
+        const f = { id: "e1", art: `enemy/${foe}`, faces, feet: { x: 1376, y: 600 }, lies: { turn: 0, from: -0.5, to: 0.5, foot: 0.1 } } as unknown as StageFigure;
+        /** The thing in the first picture of his fall, and his drawing as he leans in it. */
+        const first = (lean: number) => {
+          const [root, body, down] = [new Container(), new Container(), new Down({ load: () => Promise.resolve(), of: () => null } as never)];
+          root.addChild(body);
+          root.position.set(1376, 600);
+          root.skew.x = -lean;
+          body.pivot.set(600, 800);
+          body.scale.set(0.3);
+          down.place(f, true, 500);
+          down.draw(f, root, body, { w: 1500, h: 860 }, 600, null, 500, true);
+          return { thing: down.root.children.find((c) => c instanceof Sprite)!.position, body };
+        };
+        const [straight, leans] = [first(0), first(0.1)];
+        const painted = leans.body.toGlobal(straight.body.toLocal(straight.thing));
+        expect([leans.thing.x, leans.thing.y].map(Math.round), `${foe}, ${faces}`).toEqual([painted.x, painted.y].map(Math.round));
+        expect(Math.abs(leans.thing.x - straight.thing.x), foe).toBeGreaterThan(10);
+      }
+    }
   });
 
   /** She brakes beside one thrown `way` px, at `at` ms and down at `lands`: he and the ground at his row, each 10 ms. */

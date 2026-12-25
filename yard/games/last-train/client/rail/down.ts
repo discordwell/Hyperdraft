@@ -62,7 +62,7 @@ const FURROW = { still: 0.34, deep: 0.04, clods: 0.085, heap: 0.05, line: 0.009 
 const CLODS = { n: 11, ms: 560 } as const;
 const PUFFS = { n: 4, after: 75, ms: 420, r: 0.085 } as const;
 
-type Root = { readonly x: number; readonly y: number; readonly rotation: number };
+type Root = { readonly x: number; readonly y: number; readonly rotation: number; readonly skew: { readonly x: number } };
 type Layer = { readonly pivot: { readonly x: number; readonly y: number }; readonly scale: { readonly x: number; readonly y: number } };
 
 /** Whether what is at `y`, one a frame, from the ground under it, has landed: it has come down, and comes no lower. */
@@ -130,10 +130,13 @@ export class Down {
     if (!moving) this.snap();
     const mirrored = f.faces === "right";
     const [cos, sin] = [Math.cos(root.rotation), Math.sin(root.rotation)];
+    // He still leans from the blow as he is thrown, which is a skew. Regression (a stranger's film, 2026-12-25): his hat came off
+    // him where his head is when he sits straight, 22 px from the painted one, and the page had two of them.
+    const [aside, up] = [Math.sin(root.rotation - root.skew.x), Math.cos(root.rotation - root.skew.x)];
     /** A point of his drawing on the stage, in shares of it as he faces left. */
     const on = (x: number, y: number): { readonly x: number; readonly y: number } => {
       const [dx, dy] = [((mirrored ? 1 - x : x) * at.w - layer.pivot.x) * layer.scale.x, (y * at.h - layer.pivot.y) * layer.scale.y];
-      return { x: root.x + dx * cos - dy * sin, y: root.y + dx * sin + dy * cos };
+      return { x: root.x + dx * cos - dy * aside, y: root.y + dx * sin + dy * up };
     };
     const middle = on(0.5, 0.5);
     if (this.lands?.at(middle.y - ground) === true) {
@@ -199,10 +202,8 @@ export class Down {
   private drop(d: Drops, loose: Loose, art: string, lies: { readonly x: number; readonly y: number; readonly left: number }, mirrored: boolean, k: number, skid: Skid | null, was: { readonly x: number; readonly y: number; readonly turn: number }, t: number): void {
     this.cut(this.outlines.of(art, "hit")?.art ?? null, d, loose);
     const way = mirrored ? -1 : 1;
-    // It lies on the land, which still brings it nearer to him while he ploughs on. In the air it goes with him at first, and with
-    // the land as it comes down. Regression (a stranger's film, 2026-12-25): his hat was 30 px off the painted one in the frame that has both.
-    const lands = this.flies === null ? 1 : Math.min(1, Math.max(0, t - this.flies.at) / d.ms);
-    const stands = { x: lies.x + (d.from === "end" ? lies.left + d.by * k : way * d.by * k) - (skid?.yet ?? 0) * lands, y: lies.y + d.nearer * k };
+    // It lies on the land, which still brings it nearer to him while he ploughs on.
+    const stands = { x: lies.x + (d.from === "end" ? lies.left + d.by * k : way * d.by * k) - (skid?.yet ?? 0), y: lies.y + d.nearer * k };
     const rests = { x: stands.x, y: stands.y - d.foot * k, turn: way * d.turn };
     let at = rests, near = 1;
     const fly = this.flies;
