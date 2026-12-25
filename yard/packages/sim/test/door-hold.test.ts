@@ -74,6 +74,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("the door to a fi
       expect(door.seen(t)).toEqual(door.seen(s));
       if (JSON.stringify(t.foes) !== JSON.stringify(s.foes)) kept++;
       for (const n of [1, 2, 3]) {
+        expect(door.quick!(t, n)).toEqual(door.quick!(s, n));
         expect(door.might(t, n)).toEqual(door.might(s, n));
         expect(door.play(door.might(t, n), "end")).toEqual(door.play(door.might(s, n), "end"));
       }

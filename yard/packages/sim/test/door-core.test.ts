@@ -85,6 +85,8 @@ describe("a deal", () => {
     const deals = DEALS.map((n) => door.might(s, n));
     expect(DEALS.map((n) => door.might(twin, n))).toEqual(deals);
     for (const d of deals) expect(pageOf(game, d)).toBe(pageOf(game, s));
+    expect(door.quick!(twin, 1)).toEqual(door.quick!(s, 1));
+    expect(door.turns!(twin, 1, 4)).toEqual(door.turns!(s, 1, 4));
     const dealt = new Set(deals.flatMap(movesOf));
     for (const move of [...movesOf(s), ...movesOf(twin)]) expect(dealt).toContain(move);
     expect(new Set(deals.map((d) => encOf(d).piles.unseen.join())).size).toBeGreaterThan(1);
