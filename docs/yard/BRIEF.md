@@ -6037,3 +6037,20 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The five that come are limbs of one giant thing, in the first fight too. No word says spider.
 - Balanced anew around Beast Mode: of decks that have just beaten the Doorman on Hard, the strongest
   player takes about four in ten through.
+
+### 5.169 The Beast: what comes after the Doorman (2026-12-25)
+
+> Also once you beat the Doorman, there's a cutscene where Beast and Ruth close the facility front door.
+> Ruth: "We did it!"
+> Beast: "Wait. Something isn't right here. This one isn't contained."
+> Screen shows the cell for 3125. You can see that the inner hatch is shut but the outer hatch has been torn open and the antimemetics dispensors in the corridor are broken.
+> From the side "It's a double door design. The airlock is broken but the inner door is still sealed."
+> Ruth: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+> then you get the option to enter with Ruth or Take the W (exit)
+
+- The Doorman's fight ends as a won fight. This cutscene takes the place of the door that stood open in
+  the fight and of the choice at END TURN; it ends on two buttons, "Enter with Ruth" and "Take the W".
+- The voice from the side is Ruth's, who comes into the picture with the log.
+- His words are exact and marked as such in the code.
+- She goes in with him and first stands in the room as the first turn of the second fight ends (5.168):
+  the airlock lets one person through at a time, and he goes first.
