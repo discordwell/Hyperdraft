@@ -1,6 +1,5 @@
-// Act 2's optional steps (A4 r1, the act-two author, 2026-12-19; ask A1-optional-steps): each room's own, under the
-// bible's name for it (bible/story.ts 7.2 `optional`) and paying what the bible says it pays, with what the fight must
-// show for it. They are in act one's shape (content/act1/steps.ts), so the one judge the stage's integrator wires into
+// Act 2's optional steps (A4 r1, the act-two author, 2026-12-19; ask A1-optional-steps): each room's own, its name, what it
+// pays and what the fight must show for it. They are in act one's shape (content/act1/steps.ts), so the one judge the stage's integrator wires into
 // the cage module (its line on the fight's page and its pay) reads both acts' steps.
 //
 // None is handed over for nothing (LN325; A1 r1, the verifier's finding 8): a step is a harder way to win the fight it
@@ -24,12 +23,12 @@ export type ActTwoStepJudge =
 export type ActTwoStep = {
   /** The piece's key (act2/index.ts `ACT_TWO_PIECES`). */
   readonly piece: string;
-  /** The bible's name for it, as the fight's page shows it. */
+  /** Its name, as the fight's page shows it. */
   readonly name: string;
   /** What to do, in his words' plain register, under the name. */
   readonly does: string;
   readonly judge: ActTwoStepJudge;
-  /** What it pays, the bible's (`Optional.pays`). */
+  /** What it pays. */
   readonly pays: Pay;
 };
 

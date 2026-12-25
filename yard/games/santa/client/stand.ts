@@ -7,13 +7,13 @@ import { type Picture, PICTURES } from "./painted.ts";
 export type Body = { readonly uid: number; readonly enemy: string; readonly traits?: readonly { readonly id: string; readonly n?: number }[] };
 
 /** The figures' feet, height and the plates' places, in the design box. `intent`: the middle of the foot of its signs. `width`: of what is seen. */
-export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number; /** The middle of the thing it is a part of. */ readonly whole?: number; /** One more of the foe with this figure, which has no plate of its own: a carriage, an ant. */ readonly of?: FigureId };
+export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number; /** Where at its left it begins to be meant, if others stand in front of it. */ readonly from?: number; /** The middle of the thing it is a part of. */ readonly whole?: number; /** One more of the foe with this figure, which has no plate of its own: a carriage, an ant. */ readonly of?: FigureId };
 
-/** How high each is, against one of the common size, and whether it hangs from above, or how far over the floor, in its own height. `trails`: the share of its width that only lies on the floor before it. */
-const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: true; readonly over?: number; readonly trails?: number }>> = {
+/** How high each is, against one of the common size, and whether it hangs from above, or how far over the floor, in its own height. `trails`: the share of its width that only lies on the floor before it; `laps`: the share at its right that the next one may stand over, a tower's loose cables, the tail of a car in a queue; `lane`: the share at its left that those before it stand in front of, the near half of a gate with the cars at it. */
+const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: true; readonly over?: number; readonly trails?: number; readonly laps?: number; readonly lane?: number }>> = {
   // Act 3, by the ids its pictures are ordered under.
   race: { tall: 0.4 }, printer: { tall: 1.06 }, turnstile: { tall: 0.62 }, balancer: { tall: 1.1 }, update: { tall: 0.96 }, meeting: { tall: 0.62 }, pointer: { tall: 0.7 }, regression: { tall: 1 }, pager: { tall: 0.36, over: 0.9 }, deadline: { tall: 1.12 },
-  mock: { tall: 1.14 }, parcel: { tall: 0.3 }, debt: { tall: 1 }, bottleneck: { tall: 1.06 }, car: { tall: 0.34 }, consensus: { tall: 1.14 },
+  mock: { tall: 1.14 }, parcel: { tall: 0.3 }, debt: { tall: 1 }, bottleneck: { tall: 1.06, lane: 0.55 }, car: { tall: 0.34, laps: 0.35 }, consensus: { tall: 1.14, laps: 0.15 },
   cron: { tall: 1.14 }, leak: { tall: 0.56 }, zombie: { tall: 0.64 }, body: { tall: 0.34 }, cookie: { tall: 0.84 }, spam: { tall: 1.02 }, heisenbug: { tall: 0.74 }, watchdog: { tall: 0.74 }, daemon: { tall: 0.6 },
   krampus_list: { tall: 1.2, trails: 0.42 }, krampus_chain: { tall: 1.2 },
   timeout_small: { tall: 0.4, hangs: true }, timeout: { tall: 0.54, hangs: true }, timeout_big: { tall: 0.68, hangs: true }, firewall: { tall: 1.14 }, captcha: { tall: 1.14 },
@@ -78,7 +78,7 @@ export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act"
 export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 
 /** `LEAST`: smaller than this they are not drawn to keep the desk in sight. */
-const COMMON = 310, GAP = 14, LEAST = 0.75;
+const COMMON = 310, GAP = 14, LEAST = 0.68;
 /** Those that stand edge to edge, on one rail. */
 const JOINED = "balancer";
 /** The picture of somebody: `<id>` at rest, `<id>.<state>` in a state or a pose; one that is not painted in that state is drawn as at rest. */
@@ -86,35 +86,42 @@ export const pictured = (name: string): Picture | undefined => PICTURES[name] ??
 /** `picture`: whose, with `.<state>` where it is in one; `tall`: how high it is in that state against itself at rest, all being painted at one scale. */
 const shape = (picture: string): { readonly wide: number; readonly foot: number; readonly tall: number } => { const p = pictured(picture); return p === undefined ? { wide: 0.5, foot: 0.5, tall: 1 } : { wide: p.w / p.h, foot: p.foot ?? 0.5, tall: p.h / pictured(picture.split(".")[0]!)!.h }; };
 
+/** Whether a foe hangs from above: whoever sleeps under it is in sight. */
+export const hangs = (enemy: string | undefined): boolean => SIZE[enemy ?? ""]?.hangs === true;
+
+/** Where somebody sleeps: at the right edge, a step behind those who fight. In the stage's px. */
+export const sleeperAt = (w: number, feet: number, u: number): Rect => ({ x: w - 300 * u, y: feet - 14 - 200 * u, w: 300 * u, h: 200 * u });
+
 /** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes', and `edge`: how far they may go where they would get too small on it. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
 export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly edge: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
   const base = Math.min(COMMON * on.u, on.room / 1.14), PLATE = on.u < 1 ? 128 : 216, PLATE_LEAST = on.u < 1 ? 92 : 148, low = on.u < 1 ? 16 : 26;
-  type Slot = { readonly of: readonly Body[]; readonly whole: string | null; readonly h: number; readonly w: number; readonly stands: number; readonly foot: number; readonly room: number; readonly many: readonly { readonly x: number; readonly up: number; readonly h: number; readonly w: number; readonly foot: number }[] };
+  type Slot = { readonly of: readonly Body[]; readonly whole: string | null; readonly h: number; readonly w: number; readonly stands: number; readonly lap: number; readonly lane: number; readonly foot: number; readonly room: number; readonly many: readonly { readonly x: number; readonly up: number; readonly h: number; readonly w: number; readonly foot: number }[] };
   const slots: Slot[] = [];
   for (const b of bodies) {
     const whole = partOf(b, bodies);
     if (whole !== null && slots.some((s) => s.whole === whole)) continue;
-    const s = shape(whole === null ? stateIn(b) : wholePicture(whole)), h = Math.min(on.room, base * (whole === null ? (SIZE[b.enemy]?.tall ?? 1) * (b.enemy in SAME ? 1 : s.tall) : WHOLES[whole]!.tall)), w = h * s.wide, stands = w * (1 - (SIZE[b.enemy]?.trails ?? 0));
+    const s = shape(whole === null ? stateIn(b) : wholePicture(whole)), h = Math.min(on.room, base * (whole === null ? (SIZE[b.enemy]?.tall ?? 1) * (b.enemy in SAME ? 1 : s.tall) : WHOLES[whole]!.tall)), w = h * s.wide, lap = w * (SIZE[b.enemy]?.laps ?? 0), lane = slots.length === 0 ? 0 : (SIZE[b.enemy]?.lane ?? 0), stands = w * (1 - (SIZE[b.enemy]?.trails ?? 0) - lane) - lap;
     const of = whole === null ? [b] : bodies.filter((x) => partOf(x, bodies) === whole), sides = whole !== null && on.u === 1 && WHOLES[whole]!.at.some((a) => a.side !== undefined);
     const m = whole === null ? MANY[b.enemy] : undefined, n = m?.n(b) ?? 0, one = shape(m?.is ?? ""), oh = base * (SIZE[m?.is ?? ""]?.tall ?? 1), ow = oh * one.wide, road = (m?.wide ?? 0) * base;
     const many = Array.from({ length: n }, (_, i) => { const a = m!.at(i, n); return { x: w + (m!.wide === undefined ? a.x * ow : a.x * Math.max(0, road - w - ow * 0.5)), up: a.up * oh, h: oh * a.k, w: ow * a.k, foot: one.foot }; });
-    if (b.enemy === JOINED) { slots.push({ of, whole, many: [], h, w, stands, foot: s.foot, room: Math.max(w, PLATE_LEAST + 6) - GAP }); continue; }
+    if (b.enemy === JOINED) { slots.push({ of, whole, many: [], h, w, stands, lap, lane, foot: s.foot, room: Math.max(w, PLATE_LEAST + 6) - GAP }); continue; }
     const reaches = Math.max(stands, road, ...many.map((o) => o.x + o.w));
-    slots.push({ of, whole, many, h, w: w, stands, foot: s.foot, room: many.length > 0 ? reaches : sides ? w + 2 * (PLATE + GAP) : Math.max(stands, of.length * (PLATE_LEAST + GAP) - GAP) });
+    slots.push({ of, whole, many, h, w, stands, lap, lane, foot: s.foot, room: many.length > 0 ? reaches : sides ? w + 2 * (PLATE + GAP) : Math.max(stands, of.length * (PLATE_LEAST + GAP) - GAP) });
   }
   // Too wide for the floor, all are drawn smaller alike; room to spare goes between them, but no more than a stride.
-  const wide = slots.reduce((n, s) => n + s.room, 0), gaps0 = GAP * (slots.length - 1), to = Math.min(on.edge, Math.max(on.to, on.from + LEAST * wide + gaps0)), free = to - on.from - gaps0, k = Math.min(1, free / Math.max(1, wide));
+  const wide = slots.reduce((n, s) => n + s.room, slots.at(-1)?.lap ?? 0), gaps0 = GAP * (slots.length - 1), to = Math.min(on.edge, Math.max(on.to, on.from + LEAST * wide + gaps0)), free = to - on.from - gaps0, k = Math.min(1, free / Math.max(1, wide));
   const gap = GAP + Math.min(70, Math.max(0, free - wide) / Math.max(1, slots.length - 1));
   const joined = (s: Slot | undefined): boolean => s?.of[0]!.enemy === JOINED, gaps = slots.map((s, i) => (i === slots.length - 1 ? 0 : joined(s) && joined(slots[i + 1]) ? GAP * k : gap));
   let x = (on.from + to - wide * k - gaps.reduce((n, g) => n + g, 0)) / 2;
   return slots.flatMap((s, nth): Placed[] => {
-    const h = s.h * k, w = s.w * k, room = s.room * k, mid = x + (s.many.length > 0 ? Math.max(w, PLATE_LEAST) / 2 : room / 2), left = mid + (s.stands * k) / 2 - w;
+    const h = s.h * k, w = s.w * k, room = s.room * k, mid = x + (s.many.length > 0 ? Math.max(w, PLATE_LEAST) / 2 : room / 2), left = mid + (s.stands / 2 + s.lap) * k - w;
     x += room + gaps[nth]!;
     if (s.whole === null) {
-      const b = s.of[0]!, plate = Math.min(PLATE, (s.many.length > 0 ? Math.max(w, PLATE_LEAST) : room) + (joined(s) ? GAP * k : gap) - 6), hangs = SIZE[b.enemy]?.hangs === true, over = hangs ? on.floor - on.ceiling - h : (SIZE[b.enemy]?.over ?? 0) * h;
+      const b = s.of[0]!, plate = Math.min(PLATE, (s.many.length > 0 ? Math.max(w, PLATE_LEAST) : room) + (joined(s) ? GAP * k : gap) - 6), over = hangs(b.enemy) ? on.floor - on.ceiling - h : (SIZE[b.enemy]?.over ?? 0) * h;
       // The furthest first: whoever is nearer is drawn over them.
       const others = s.many.map((o, i): Placed => ({ id: `e${b.uid}-${i}`, of: `e${b.uid}`, art: `enemy/${MANY[b.enemy]!.is}`, feet: { x: left + (o.x + o.w * o.foot) * k, y: on.floor - o.up * k }, height: o.h * k, width: o.w * k, left: left + o.x * k, plate: { x: 0, y: 0, w: 0, h: 0 }, intent: { x: 0, y: 0 } })).reverse();
-      return [...others, { id: `e${b.uid}`, art: artOf(b), feet: { x: left + w * s.foot, y: on.floor }, height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
+      // A step back from those who stand in front of it: the stage draws by the feet.
+      return [...others, { id: `e${b.uid}`, art: artOf(b), feet: { x: left + w * s.foot, y: on.floor - (s.lane > 0 ? 8 * on.u : 0) }, ...(s.lane > 0 ? { from: mid - room / 2 } : {}), height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
     }
     const def = WHOLES[s.whole]!;
     return s.of.map((b, i): Placed => {

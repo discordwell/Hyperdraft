@@ -21,12 +21,13 @@ import type { Asked, Blow, CageThing, CageTold, CageTurn, FoeSign, MadeSign, Pla
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { SEAT_SHAPE } from "./seat.ts";
 import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** It stands in the cage by now, as the turn's end is told: what said that it would go in is done. */ readonly in?: boolean; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** It stands in the cage by now, as the turn's end is told: what said that it would go in is done. */ readonly in?: boolean; /** It sits on the floor, and what goes by behind it is hidden (seat.ts). */ readonly seated?: true; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
@@ -560,7 +561,7 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  * hook sits on the gate's edge for as long as he is loose, on a line from the hook of the pole he holds (units1.ts).
  * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** Who sits before the rope. */ readonly before: readonly Signed[]; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
@@ -583,7 +584,13 @@ function HisDoor(props: { readonly t: Signed; /** The line says what it is under
     <>
       <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2, pointerEvents: "none" }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <g fill="none" strokeLinecap="round">
+          {props.before.length > 0 && (
+            <mask id="beast-rope-behind" maskUnits="userSpaceOnUse" x={at.x - 40 * u} y={at.y - 40 * u} width={at.w + 80 * u} height={at.h + 80 * u}>
+              <rect x={at.x - 40 * u} y={at.y - 40 * u} width={at.w + 80 * u} height={at.h + 80 * u} fill="#fff" />
+              {props.before.map((b) => <path key={b.x.uid} d={SEAT_SHAPE} fill="#000" transform={`translate(${b.box.x + b.box.w / 2} ${b.box.y + b.box.h}) scale(${b.box.h / 100})`} />)}
+            </mask>
+          )}
+          <g fill="none" strokeLinecap="round" {...(props.before.length > 0 ? { mask: "url(#beast-rope-behind)" } : {})}>
             <path d={line} stroke={INK} strokeWidth={5 * u} />
             <path d={line} stroke={PALETTE.steel} strokeWidth={2.6 * u} />
           </g>
@@ -680,7 +687,7 @@ export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The f
   const out = walkOutOf(does);
   return (
     <>
-      {him !== undefined && <HisDoor t={him} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {him !== undefined && <HisDoor t={him} before={things.filter((t) => t.seated === true)} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
       {/* Regression (a player by mouse, 2026-12-25): he took the hits of a turn sooner than run the guard in one bar short, for his words said the door would shut on him. */}
       {him !== undefined && him.after?.inCage === true && doorHeOf(does) === null && (
         <Said tip={{ title: "Nobody shuts the door", line: `${him.x.name} lets go of it as he runs in. It stays open until you end your turn.` }} attrs={{ "data-stays-open": String(him.x.uid), "data-preview": "" }} at={shortAt({ x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 }, cage, u)} style={{ display: "flex", justifyContent: "center" }}>

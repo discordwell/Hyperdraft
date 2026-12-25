@@ -121,7 +121,7 @@ motion off), and how a thing looks (one who grows as the row closes up, the ligh
 - The site is given what a commit made now would hold: `git-safe.test.ts`
 - `playable` says no for a crash, a dead end, a page that throws or takes nothing and a build that fails, with the reason (2026-12-22), and for nothing else; a finding counts when it comes twice: `playable.test.ts`, and on the shell's stub `machine/playable-stub.test.ts`
 - A choice nothing drawn answers holds a game back (2026-12-20): `playable.test.ts`
-- A game whose wiki cannot be made goes out without it, and the site's build and `playable` say so (2026-12-25, the Beast's held all of the game back): `shelf-build.test.ts`, `playable.test.ts`
+- A game whose wiki cannot be made goes out without it, and the site's build and `playable` say so (2026-12-25: for the Beast's, `shelf:build` had made nothing of the game): `shelf-build.test.ts`, `playable.test.ts`
 - A command under a limit ends with the one that ran it (2026-12-22), and a game shown again keeps its address: `processes.test.ts`
 - `yard new` writes a game that compiles, plays to its end, and whose lesson can be played and left at every moment: `new.test.ts`
 - A person's run is read on the build that wrote it, once it has ended, and no stranger's commit is fetched or run: `on-build.test.ts`, `read-runs.test.ts`

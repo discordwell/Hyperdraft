@@ -9,6 +9,13 @@ export type Victim = { readonly across: number; readonly tall: number };
 /** What a figure stands in on the stage (cinema/scene.tsx): moved to its place, and as large as it is there. */
 const placed = (o: THREE.Object3D): boolean => o.scale.x > 1.01;
 
+/** How many of its own kind stand to the left of a figure on the stage, or null off it: for those that come several at a time and are not to be one picture over and over. */
+export function leftOf(kit: Kit, kind: string): number | null {
+  let me: THREE.Object3D = kit.body;
+  while (me.parent !== null && me.parent.type !== 'Scene') me = me.parent;
+  const isOne = (q: THREE.Object3D, deep = 3): boolean => q.name.includes(kind) || (deep > 0 && q.children.some(c => isOne(c, deep - 1)));
+  return me.parent === null || me.name.includes(kind) ? null : me.parent.children.filter(q => q.position.x < me.position.x && isOne(q)).length;
+}
 /** What a figure itself stands in there, or null off the stage. */
 export function placeOf(kit: Kit): THREE.Object3D | null {
   let me: THREE.Object3D | null = null;

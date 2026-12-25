@@ -160,9 +160,17 @@ describe("keepsakes", () => {
   it("the Squid Pen counts the mana that is off a card (2026-12-23)", () => {
     expect(names(new Water({ floor: ["riser"], hand: ["free"], keepsakes: ["squid-pen"] }, pack).rise("riser").ink("free:g"))).toEqual(["riser"]);
   });
-  it("the Jawbone gives a ghost no Gulp, for it eats nothing (2026-12-23)", () => {
-    const w = at({ floor: ["ghost^2"], food: 5, keepsakes: ["jawbone"] });
-    expect(fallView(w.es, w.s).followers[0]!.gulp).toBe(0);
+  it("the Jawbone passes over a ghost, which eats nothing, and gives its Gulp to the biggest that does (2026-12-23, 2026-12-25)", () => {
+    const w = at({ floor: ["ghost^2", "krill"], food: 5, keepsakes: ["jawbone"] });
+    expect(fallView(w.es, w.s).followers.map((f) => f.gulp > 0)).toEqual([false, true]);
+  });
+  it("a Young one that has grown up is one more that joined, for the Mermaid's Purse too (2026-12-25)", () => {
+    const grown = (...keepsakes: string[]): number => {
+      const w = at({ hand: ["wreckfish", "rockfish"], food: 20, keepsakes }).cast("wreckfish", { young: true }).cast("rockfish").end();
+      while (w.follower("wreckfish").young !== null) w.end([["wreckfish", "e"]]);
+      return w.follower("wreckfish").growth;
+    };
+    expect(grown("mermaids-purse")).toBeGreaterThan(grown());
   });
 
   // The owner, 2026-12-23: "they generally shouldn't be one-trick-combo-ponies". With the cards she starts with alone, in fights

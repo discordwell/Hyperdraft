@@ -11,8 +11,7 @@ export const SPLITS = 3;
 
 export const stone: Foe = {
   // As asked, 2026-12-24, after a stranger who read "three stuck cards split it" as two foes to come, in these words: "At three stuck cards it breaks apart and dies."
-  says: () => "The first card to strike it each Work sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.",
-  brief: () => "The first card to strike it each Work sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.",
+  says: () => "The first laid card to strike it each Work sticks, does nothing and comes back when it dies; what stands strikes it freely. At three stuck cards it breaks apart and dies.",
   more: [
     "Every hit of that card on it is stopped for this Work; all else the card does still happens. As the Work ends the card goes into the stone, until the stone dies. The third to stick breaks it apart at once, and it dies: what activates after it strikes the next foe.",
     "Only a card you lay sticks. What stands on the blocks strikes it freely, on the Work it is laid too, and so does a card that activates from your hand. A card that digs on the last block does not strike. Burst the Vein strikes after the Work, so it sticks only if no card did before it.",
@@ -21,7 +20,7 @@ export const stone: Foe = {
   has: (me, thing) => {
     const n = me.n ?? 0;
     const names = (me.holds ?? []).map(thing);
-    return n === 0 ? null : `${n} of ${SPLITS} stuck${names.length === 0 ? "" : `: ${names.join(" and ")}`}.`;
+    return n === 0 ? null : `${n} stuck${names.length === 0 ? "" : `: ${names.join(" and ")}`}.`;
   },
   lets: (x, hit) => {
     const { me, c } = x;

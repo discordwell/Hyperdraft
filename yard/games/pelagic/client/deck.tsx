@@ -19,7 +19,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { sourcesWith } from "../mechanics/fall/button.ts";
+import { sourcesLeaving, sourcesWith } from "../mechanics/fall/button.ts";
 import { bodyWord } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
@@ -126,21 +126,24 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
 /**
  * The sources that would come into her deck with a card offered, of a colour she has none of yet. (A stranger's run,
  * 2026-12-23: two of three cards asked for Heat, "I do not know if I can ever get a Heat source", and all three were passed.)
+ * With a special source, the plain one that leaves for it, as less than none. (A careful reader's run, 2026-12-25: King Tide
+ * was taken, and only the log said afterwards that a Drift Source was gone.)
  */
 export function comesWith(o: PgObs | null, face: Pick<CardFaceView, "card" | "tier">): ReturnType<typeof sourcesWith> {
   if (o === null || o.deck === null) return [];
   const home = new Set(o.deck.cards.flatMap((c) => (c.home ? [c.uid] : [])));
-  return sourcesWith(game, o.run.deck.filter((c) => !home.has(c.uid as number)), face);
+  const deck = o.run.deck.filter((c) => !home.has(c.uid as number));
+  return [...sourcesWith(game, deck, face), ...sourcesLeaving(game, deck, face).map(({ colour, n }) => ({ colour, n: -n }))];
 }
 export const comesSaid = (all: ReturnType<typeof comesWith>): string =>
-  all.map(({ colour, n }) => `${COLOUR_WORD[colour]}: You have no source of it yet. ${n === 1 ? "One comes" : `${n} come`} into your deck with this card.`).join("\n");
+  all.map(({ colour, n }) => n < 0 ? `${n === -1 ? `A plain ${COLOUR_WORD[colour]} source leaves` : `${-n} plain ${COLOUR_WORD[colour]} sources leave`} your deck for this one.` : `${COLOUR_WORD[colour]}: You have no source of it yet. ${n === 1 ? "One comes" : `${n} come`} into your deck with this card.`).join("\n");
 
-/** By the price of a card offered: how many sources come with it. */
+/** By the price of a card offered: how many sources come with it, or leave for it. */
 export function ComesWith(props: { readonly all: ReturnType<typeof comesWith>; readonly size: number }) {
   const { size } = props;
   return props.all.length === 0 ? null : (
     <span data-comes-with={props.all.map((x) => `${x.colour}:${x.n}`).join()} className="ink display" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 7px 2px 9px", borderRadius: 99, border: "1.6px solid var(--line)", fontSize: Math.round(size * 0.8), fontWeight: 800, lineHeight: 1, whiteSpace: "nowrap" }}>
-      {props.all.map(({ colour, n }) => <span key={colour} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>+{n}<Glyph name={colour} size={size} /></span>)}
+      {props.all.map(({ colour, n }) => <span key={colour} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{n < 0 ? "\u2212" : "+"}{Math.abs(n)}<Glyph name={colour} size={size} /></span>)}
     </span>
   );
 }

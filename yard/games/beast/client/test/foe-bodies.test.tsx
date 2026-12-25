@@ -17,7 +17,7 @@ import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
 /** Every kind but stone, which takes no notice of anything, and those whose own parts do it: the men, those out of paintings and the small fry (drill.ts, held below; big/, fodder/). */
-const THEIR_OWN: readonly BodyKind[] = ["stone", "trained", "upright", "polite", "tar", "small", "limbed"];
+const THEIR_OWN: readonly BodyKind[] = ["stone", "trained", "upright", "polite", "tar", "small", "limbed", "iron"];
 const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => !THEIR_OWN.includes(k));
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 

@@ -44,18 +44,18 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL("index.html", values.at).href);
   const file = `/@fs${join(SKIN, "body/foe-shot.ts")}`;
-  type Shots = { foeShots(): readonly { id: string; who: number; name: string }[]; foeShot(id: string, who: number, high: number, quality: number, asBuilt?: boolean): Promise<string>; fallenShots(): readonly string[]; fallenShot(role: string, wide: number, quality: number): Promise<string> };
+  type Shots = { foeShots(): readonly { id: string; who: number; name: string }[]; foeShot(id: string, who: number, high: number, quality: number, asBuilt?: boolean, name?: string): Promise<string>; fallenShots(): readonly string[]; fallenShot(role: string, wide: number, quality: number): Promise<string> };
   const all = await page.evaluate(async (at) => ((await import(at)) as Shots).foeShots(), file);
   for (const { id, who, name } of all.filter((one) => positionals.length === 0 || positionals.includes(one.id))) {
     for (let quality = 0.86; ; quality -= 0.06) {
-      const url = await page.evaluate(async ({ file, id, who, high, quality }) => ((await import(file)) as Shots).foeShot(id, who, high, quality), { file, id, who, high: HIGH, quality });
+      const url = await page.evaluate(async ({ file, id, who, name, high, quality }) => ((await import(file)) as Shots).foeShot(id, who, high, quality, false, name), { file, id, who, name, high: HIGH, quality });
       const picture = Buffer.from(url.split(",")[1]!, "base64");
       if (picture.length > MOST && quality > 0.4) continue;
       writeFileSync(join(SKIN, `figures/foes/${name}.webp`), picture);
       console.log(`${name}.webp: ${HIGH} high, ${Math.round(picture.length / 1000)} KB at quality ${quality.toFixed(2)}`);
       const book = UNPAINTED[name];
       if (book !== undefined) {
-        const whole = await page.evaluate(async ({ file, id, who, high }) => ((await import(file)) as Shots).foeShot(id, who, high, 0.95, true), { file, id, who, high: HIGH });
+        const whole = await page.evaluate(async ({ file, id, who, name, high }) => ((await import(file)) as Shots).foeShot(id, who, high, 0.95, true, name), { file, id, who, name, high: HIGH });
         writeFileSync(join(WIKI, `char.${book}.idle.webp`), Buffer.from((await page.evaluate(cutOut, { url: whole, round: ROUND })).split(",")[1]!, "base64"));
       }
       break;

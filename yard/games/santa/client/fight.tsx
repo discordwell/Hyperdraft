@@ -44,10 +44,9 @@ import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
 import { lastIn } from "./last.ts";
 import { LastClock, LastParts } from "./last.tsx";
-import { sleeperAt } from "./room.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
-import type { Placed } from "./stand.ts";
+import { type Placed, sleeperAt } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, presentedHand } from "./table.tsx";
@@ -55,7 +54,7 @@ import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, inten
 type Props = ViewProps<Shape>;
 
 /** Where a card played at a foe goes: its figure down to its plate. */
-const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
+const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.from ?? f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
 
 /** Why a card does not go: it uses more than is left, and more comes only with a reset. */
 const tooDear = (cost: number | null, left: number): string | undefined => (cost !== null && left < cost ? `It uses ${cost}, and you have ${left <= 0 ? "nothing" : left} left until the reset.` : undefined);
@@ -122,24 +121,28 @@ const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; re
   { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
 ];
 
+/** How much smaller a name would have to be set for the row over its plate, with so much standing at the right of it: 1 as it is, and under 0.64 it cannot be read. 0.44 of its size is the middle width of a capital in this face. */
+const nameFits = (name: string, wide: number, h: number, beside: number): number => (wide - beside - (beside > 0 ? 10 : 14)) / (name.length * 0.44 * h * 0.86);
+/** How wide what lies on a foe is on a phone, where it stands in the row of the name: beside another each takes what a finger needs. */
+const chipsWide = (on: PlateModel["statuses"]): number => on.reduce((n, s) => n + Math.max(on.length > 1 ? 44 : 0, s.shown === "none" ? 26 : 30 + 9 * `${s.n}`.length), 0);
+
 /** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. A long one is set smaller. */
 function NameTag(props: { readonly name: string; readonly of: Placed; readonly h: number; /** What else stands in its row, at the right. */ readonly beside: number }) {
   const room = props.of.plate.w - props.beside, pad = props.beside > 0 ? 5 : 7;
-  // 0.44 of its size is the middle width of a capital in this face.
-  const fits = (room - 2 * pad) / (props.name.length * 0.44 * props.h * 0.86), size = props.h * 0.86 * Math.max(0.64, Math.min(1, fits));
+  const fits = nameFits(props.name, props.of.plate.w, props.h, props.beside), size = props.h * 0.86 * Math.max(0.64, Math.min(1, fits));
   // Only one of several of the same has so little room, and another of them has the name.
   if (fits < 0.6) return null;
   return <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: room, padding: `0 ${pad}px`, height: props.h, lineHeight: `${props.h}px`, fontSize: size, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>;
 }
 
-/** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name. */
-function PlateAt(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly phone: boolean }) {
+/** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name, or `up` over it where the name needs all of that. */
+function PlateAt(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly phone: boolean; readonly up?: number }) {
   const { plate, rect } = props;
   if (!props.phone) return <Plate plate={plate} name={props.name} rect={rect} />;
   return (
     <>
       <Plate plate={{ ...plate, statuses: [] }} name={props.name} rect={rect} u={0.8} />
-      {plate.statuses.length > 0 && <div style={{ position: "absolute", right: `calc(100% - ${rect.x + rect.w}px)`, top: rect.y - 21, zIndex: "var(--z-live)" }}><StatusRow figure={plate.figure} statuses={plate.statuses} u={0.72} /></div>}
+      {plate.statuses.length > 0 && <div style={{ position: "absolute", right: `calc(100% - ${rect.x + rect.w}px)`, top: rect.y - 21 - (props.up ?? 0), zIndex: "var(--z-live)" }}><StatusRow figure={plate.figure} statuses={plate.statuses} u={0.72} /></div>}
     </>
   );
 }
@@ -183,9 +186,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
-  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. A fork does the same every turn, and what it does is long enough. One with nothing over it takes no room. The parts of one thing are at different heights, but two crabs are not.
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. A fork does the same every turn, and what it does is long enough. One with nothing over it takes no room. The parts of one thing are at different heights, but two crabs are not. `idle`: it does nothing now, and its row is short.
   const speaks = (e: { readonly uid: number }): boolean => ((o as Tried).ahead ?? []).some((t) => (intentOf(t.foes[e.uid] ?? null, false)?.chips.length ?? 0) > 0);
-  const cramped = (f: Placed): boolean => enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < (g.intent.x > f.intent.x ? 126 : 108) * l.signs && Math.abs(g.intent.y - f.intent.y) < (f.whole === undefined ? 26 : 12) * l.signs)(placed(enemyId(e.uid))) && speaks(e));
+  const cramped = (f: Placed, idle: boolean): boolean => enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < (g.intent.x > f.intent.x ? 126 : idle ? 80 : 108) * l.signs && Math.abs(g.intent.y - f.intent.y) < (f.whole === undefined ? 26 : 12) * l.signs)(placed(enemyId(e.uid))) && speaks(e));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -261,13 +264,14 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f);
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
+        const name = (phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name, chips = phone ? chipsWide(plate.statuses) : 0, up = chips > 0 && nameFits(name, f.plate.w, l.name, chips) < 0.64;
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} beside={!phone || plate.statuses[0] === undefined ? 0 : plate.statuses[0].shown === "none" ? 26 : 30 + 9 * `${plate.statuses[0].n}`.length} />}
-            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
+            {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={f} h={l.name} beside={up ? 0 : chips} />}
+            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={up ? l.name + 1 : 0} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
             {e.enemy === "captcha" && rule?.squares !== undefined && <SquaresOn {...rule.squares} f={f} />}

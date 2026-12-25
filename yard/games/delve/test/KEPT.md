@@ -51,6 +51,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 37 | The takes of one sound are equally loud, and no music sinks away where it starts again. | 2026-12-23 | `audio/audio` "the takes of a sound are as loud", "no bed falls 10 dB" |
 | 38 | The map says who waits in each hard room, and he is who is met there. | 2026-12-23 | `stops` "says who waits in each hard room" |
 | 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
+| 40 | Who counts the cards that dig counts none that only shakes ore loose, or brings more of it. | 2026-12-25 | `foes` "the Foreman counts a card that only shakes ore loose" |
 
 ## Rulings
 

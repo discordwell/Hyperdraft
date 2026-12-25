@@ -26,7 +26,7 @@ it("a game stands on the site with its wiki, and keeps what it saves under its o
 });
 
 // Bug (2026-12-25): the Beast kept a room for its saved runs and not the foe in it, so its wiki could not be made, and the
-// site's command then made nothing of the game at all.
+// command here made nothing of the game at all.
 it("a game whose wiki cannot be made stands on the site without it, and that is said loudly", { timeout: 300_000 }, async () => {
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("YARD_BENCH_REFUSED", "wiki");

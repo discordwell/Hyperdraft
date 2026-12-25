@@ -25,6 +25,7 @@ import { REFUSES, shortOf, whyNot } from "../../../packages/shell/src/ui/refused
 import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { withMore } from "../content/more.ts";
 import { TERM } from "../content/term-ids.ts";
 import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
@@ -281,7 +282,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const phone = props.box.form === "phone";
   // On a desk all of it stands on the tile, and only its marked words say more.
-  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
+  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, withMore(THING.relic(props.relic), props.text)), { page: THING.relic(props.relic), hovers: phone });
   const returned = useReturned(props.sold);
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
