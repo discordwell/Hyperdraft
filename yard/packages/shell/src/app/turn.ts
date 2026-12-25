@@ -311,7 +311,11 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     const [was, at] = [shown, next].map(({ snap, stands }) => (stands.over === "intro" ? snap.shell.introAt : null)), intro = store.introduced;
     if (was === null || at === null || was === at || intro === null) return null;
     const picture = introScreens(intro)[at!]?.picture ?? null;
-    return picture === null ? null : fetchNeeded(filesOf(game.art, picture), looks.now);
+    if (picture === null) return null;
+    const files = filesOf(game.art, picture), { part } = game.art;
+    // One drawn in code has no file, and what it is drawn with may be on its way. Regression (filmed on the owner's line,
+    // 2026-12-25): pressed on as the script stood, a story's second page was four seconds of words under an empty dark window.
+    return fetchNeeded(files.length > 0 || part === undefined || part.now().it !== null || part.now().lost ? files : part.want().then(() => {}), looks.now);
   }
 
   /** The stage of the page that comes, where nothing stands there before that is here. One given up on is no longer waited for: the page draws the fight itself. */

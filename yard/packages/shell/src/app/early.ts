@@ -211,8 +211,8 @@ function along(lines: readonly number[], v: number): readonly [number, number] {
   return [next - 1, (v - lines[next - 1]!) / (lines[next]! - lines[next - 1]!)];
 }
 
-/** A number as the markup has it: a ten-thousandth is less than a pixel of the widest box, a scale's too. */
-export const rounded = (x: number): number => Math.round(x * 1e4) / 1e4;
+/** A number as the markup has it, as finely as a browser takes it: a picture 1960 px wide, drawn smaller by 0.3827 for 0.382653, ended a tenth of a px elsewhere, and its every edge changed as the script came (2026-12-25). */
+export const rounded = (x: number): number => Math.round(x * 1e6) / 1e6;
 
 /** A page's markup at a size: its numbers read between the four sizes round it, or off the nearest where those are laid out another way. */
 export function markupAt(page: EarlyPage, rows: readonly Row[], grid: Grid, drawing: (n: number, w: number) => string, size: Size): string {
@@ -364,10 +364,10 @@ function standsOver(root: HTMLElement): Over {
 
 /** How far a thing may lie from where the page before the script has it, px: no eye sees it. */
 const NEAR_PX = 0.5;
-/** Whether every thing of the story's page lies where the one before the script has it, and what is laid in it by an address too. */
+/** Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). */
 function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
   const [a, b] = [mine, its].map((page) =>
-    [...page.querySelectorAll<HTMLElement>('[data-region="intro"] :is(div, p, span, img, button)')].map((e) => {
+    [...page.querySelectorAll<HTMLElement>('[data-region="intro"] :is(div, p, span, img, button)')].filter((e) => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false).map((e) => {
       const { left, top, right, bottom } = e.getBoundingClientRect();
       return [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
     }),
@@ -399,10 +399,17 @@ function offUnseen(root: HTMLElement, over: Over): void {
  * A press under way is let end first, and so is a page of the story he has pressed for. Regression (played on a loaded machine by the makers of one game, 2026-12-24): the
  * button went down before the script took the page over and came up after it, on another button than it went down on, so the
  * browser made no click of it. The button had answered, and nothing happened.
+ *
+ * `drawings`: what the script draws the story's pictures with, while that is on its way. The page before it has them all, so
+ * it goes on being read there until then, or until he leaves the story.
  */
-export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn: () => boolean, draw: (page: HTMLElement) => void, tells: (story: StoryLeft) => void = () => {}): Promise<void> {
+export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn: () => boolean, draw: (page: HTMLElement) => void, tells: (story: StoryLeft) => void = () => {}, drawings: () => Promise<unknown> | null = () => null): Promise<void> {
   const early = (globalThis as Leaves).yardEarly, busy = () => early?.released() ?? early?.story?.stands()?.turning() ?? null;
-  for (let its; (its = busy()) !== null; ) await its;
+  const waits = () => {
+    const its = busy(), drawn = its === null && STORY && early?.story?.stands()?.left()?.goes === false ? drawings() : null;
+    return drawn === null ? its : Promise.race([drawn, early!.story!.over]);
+  };
+  for (let its; (its = waits()) !== null; ) await its;
   const over = standsOver(root), story = early?.story?.stands()?.left() ?? null;
   if (story !== null) {
     // From here on the script has the story on this very page, and he is on that.
@@ -631,8 +638,12 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
     ask,
     drop,
     coming: (soon) => {
-      const now = performance.now(), on = goes ? [] : left().filter(({ since }) => now - since < STORY_MS), until = soon ? lands - way : Infinity;
-      if (on.length === 0 || until <= now) return null;
+      if (goes) return null;
+      // Once the page he has pressed for stands, the pictures of the one after it are asked for: seen on that line 2026-12-25, 300 KB of the
+      // script's went out a moment before them, and the last page of a story came five seconds after his press.
+      const now = performance.now(), on = left().filter(({ since }) => now - since < STORY_MS), turning = stands?.turning() ?? null, until = soon && turning === null ? lands - way : Infinity;
+      if (on.length === 0) return turning;
+      if (until <= now) return null;
       return Promise.race([Promise.all(on.map(({ here }) => here)), over, new Promise((then) => setTimeout(then, Math.min(until, on[0]!.since + STORY_MS) - now))]);
     },
     over,
@@ -845,7 +856,7 @@ const PICTURE_MS = 500;
 export const FILES_MS = 4000;
 /** How long they leave it to what somebody new sees next of the story, ms: one of its pictures that never comes does not keep the game away. */
 const STORY_MS = 8000;
-/** So many KB of the script's files are under way while he reads the story, more than any line brings before the next is asked for: what he comes to next shares the line with no more. */
+/** So many KB of the script's files are under way while he reads the story, more than such a line brings before the next is asked for: what he comes to next shares the line with no more. */
 const LINE_KB = 100;
 /** The title's own pictures come before the script's files where the line brings them within this, ms; else after them. */
 export const PICTURES_MS = 600;
@@ -968,9 +979,10 @@ export function startScript(root: HTMLElement): void {
         for (const [n, file] of [...parts, ...besides].entries()) {
           if (n === parts.length) asked();
           for (;;) {
-            const its = comes.coming(flying.size === 0), full = !comes.isOver() && flying.size > 1 && weightOf([...flying]) > LINE_KB;
+            // With as good as nothing under way the next is asked for while his picture's last bytes come.
+            const kb = weightOf([...flying]), its = comes.coming(kb < LINE_KB / 2), full = !comes.isOver() && flying.size > 1 && kb > LINE_KB;
             if (its === null && !full) break;
-            await (its ?? Promise.race([comes.over, ...[...flying].map((f) => f.here)]));
+            await Promise.race([its ?? comes.over, ...[...flying].map((f) => f.here)]);
           }
           flying.add(file);
           document.head.append(file.it);

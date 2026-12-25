@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyStory, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
-import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
+import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
@@ -92,8 +92,8 @@ export function placeIn<T>(list: T[], key: (x: T) => string): (x: T) => number {
   };
 }
 
-/** One title at every size of its grid, written once where it is the same; `rowAt`: a row's place in the pages' table. */
-export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): EarlyPage {
+/** One page at every size of its grid, written once where it is the same; `rowAt`: a row's place in the pages' table; `digits`: how many each number of a row has behind its point. */
+export function pageOf(texts: readonly string[], rowAt: (row: Row) => number, digits = 4): EarlyPage {
   const forms: string[] = [];
   const formAt = placeIn(forms, (form) => form);
   const text = texts.map((t) => formAt(t.replace(NUMBER, "\0")));
@@ -105,7 +105,7 @@ export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): E
     return texts[first]!.replace(NUMBER, (said) => {
       const i = n++;
       if (texts.every((_, s) => text[s] !== f || numbers[s]![i] === numbers[first]![i])) return said;
-      return numberMark(rows[f]!.push(rowAt(texts.map((_, s) => (text[s] === f ? rounded(numbers[s]![i]!) : 0)))) - 1);
+      return numberMark(rows[f]!.push(rowAt(texts.map((_, s) => (text[s] === f ? Math.round(numbers[s]![i]! * 10 ** digits) / 10 ** digits : 0)))) - 1);
     });
   });
   return { texts: written, text, rows };

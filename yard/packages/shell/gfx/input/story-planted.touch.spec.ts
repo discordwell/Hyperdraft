@@ -3,7 +3,7 @@
 // test's own (story-game.tsx) built as a build does it: its page, the story's file, the game's whole script, and each of its
 // files held back for as long as the test likes. What the real games' stories look like as the script comes: story-ways.ts.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -11,9 +11,10 @@ import type { Plugin } from "vite";
 import { build, runnerImport } from "vite";
 
 const HERE = import.meta.dirname, SHELL = join(HERE, "../..");
+const GAMES = join(SHELL, "../../games");
 /** Three pictures there are: the covers of games, each a file of its own. */
-const COVERS = { one: "delve", two: "pelagic", three: "last-train" } as const;
-const FILES = Object.fromEntries(Object.entries(COVERS).map(([name, id]) => [name, join(SHELL, "../../games", id, "cover.webp")]));
+const COVERS = readdirSync(GAMES).map((id) => join(GAMES, id, "cover.webp")).filter(existsSync);
+const FILES = Object.fromEntries(["one", "two", "three"].map((name, n) => [name, COVERS[n]!]));
 
 /** The page as a build writes it, and its two scripts: the game's, and the story's. */
 let page_ = "", game = "", story = "";

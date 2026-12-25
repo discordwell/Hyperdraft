@@ -25,13 +25,21 @@ const VARIANTS: readonly StoryAs[] = [false, true].flatMap((still) => TEXTS.map(
 const SHAPES = [0.3, 2] as const;
 /** A place as wide as this, px, so that a height in whole px (ui/Frame.tsx) says its shape finely. */
 const PLACE_W = 100_000;
+/**
+ * How wide a picture's place comes out at the least, px, which its drawings are written for. Regression (seen 2026-12-25): a
+ * game carries its picture on past its edge to the next whole px of its place, and written for the wide one that was a
+ * thousandth of a px: a thin line ran across the picture until the script came.
+ */
+const REAL_W: Readonly<Record<Form, number>> = { desk: 900, phone: 300 };
 /** How far a drawing between two of its shapes may lie off what is read there, in its own px, and how near two shapes are at the nearest. */
 const OFF = 0.05, NEAR = 0.002;
 /**
  * How far a page's numbers may lie off: nothing is to be seen of the change to the script's page. What a title's may (node/early.ts)
  * is too far for one that others are counted from, as the length by which a whole page is drawn larger.
  */
-const EXACT = { px: 0.005, share: 0.00002, digits: 7 };
+const EXACT = { px: 0.0005, share: 0.000002, digits: 8 };
+/** How many digits they have behind the point: as many as a browser takes. */
+const FINE = 6;
 /** How wide a picture's small copy is, px: it stands there only where the picture does not come within five seconds. */
 const COPY_W = 96;
 /**
@@ -99,8 +107,8 @@ export function readPage(html: string, pictureAt: (url: string) => number, bitAt
   return { text, waits: [...waits], drawings, bits };
 }
 
-/** A drawing at every shape its place may have, as few as say it. `draws`: its markup for a place so high for its width. */
-export function shapesOf(draws: (shape: number) => string): StoryDrawing {
+/** A drawing at every shape its place may have, as few as say it. `draws`: its markup for a place so high for its width; `written`: that for one of the size it comes out at, which steps by whole px. */
+export function shapesOf(draws: (shape: number) => string, written = draws): StoryDrawing {
   const at = new Map<number, string>();
   const drawn = (shape: number) => at.get(shape) ?? (at.set(shape, draws(shape)), at.get(shape)!);
   const said = (svg: string) => ({ as: svg.replace(NUMBER, "\0"), numbers: (svg.match(NUMBER) ?? []).map(Number) });
@@ -116,7 +124,8 @@ export function shapesOf(draws: (shape: number) => string): StoryDrawing {
   };
   between(...SHAPES);
   const shapes = [...at.keys()].sort((a, b) => a - b), rows: Row[] = [];
-  const page = pageOf(shapes.map((s) => at.get(s)!), placeIn(rows, (row) => row.join()));
+  // In its own px, of which a page's hold three and more.
+  const page = pageOf(shapes.map(written), placeIn(rows, (row) => row.join()), 2);
   return { shapes, page, rows: toldOf(rows, { w: shapes, h: [1] }) };
 }
 
@@ -146,9 +155,10 @@ function formOf(form: Form, fills: Fills, draws: readonly StoryDrawn[], bleeds: 
     const marks = first.drawings.map((svg, i) => {
       const bare = (s: string) => s.replace(/^<svg[^>]*>/, (root) => root.replace(/\s(?:width|height)="[^"]*"/g, ""));
       if (bare(read(boxes[0]!, { w: place.w / 2, h: place.h / 2 }).drawings[i]!) !== bare(svg)) throw new Error("a drawing of it follows more than the shape of its place");
-      return DRAWS + drawingAt(shapesOf((shape) => bare(read(boxes[0]!, { w: PLACE_W, h: PLACE_W * shape }).drawings[i]!)));
+      const [draws, written] = [PLACE_W, REAL_W[form]].map((w) => (shape: number) => bare(read(boxes[0]!, { w, h: w * shape }).drawings[i]!)) as [(shape: number) => string, (shape: number) => string];
+      return DRAWS + drawingAt(shapesOf(draws, written));
     });
-    const page = pageOf(reads.map(({ text }) => text.replace(/\ue001(\d+)\ue002/g, (_, k: string) => drawingMark(marks[Number(k) - DRAWS] ?? Number(k)))), rowAt);
+    const page = pageOf(reads.map(({ text }) => text.replace(/\ue001(\d+)\ue002/g, (_, k: string) => drawingMark(marks[Number(k) - DRAWS] ?? Number(k)))), rowAt, FINE);
     if (page.text.slice(boxes.length).some((t, k) => t !== page.text[k < tries.length ? boxes.length - 1 : others[(k - tries.length) >> 1]!])) throw new Error("it is laid out another way where the window reaches past it");
     return pageAt({ ...page, text: page.text.slice(0, boxes.length), waits: first.waits });
   };

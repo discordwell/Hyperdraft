@@ -175,7 +175,8 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       }
     for (const image of page.querySelectorAll<HTMLImageElement>('img[src^="drawing:"]')) {
       const place = image.closest<HTMLElement>(`[${PLACE}]`) ?? image, d = data.drawings[Number(image.getAttribute("src")!.slice("drawing:".length))]!;
-      image.src = svgUrl(drawingFor(d, place.clientHeight / place.clientWidth).replace(/yard-held:(\d+)/g, (_, p: string) => here.get(Number(p)) ?? data.pictures[Number(p)]!.still));
+      // With its size, as the script's has it (ui/Frame.tsx `usePlace`): without, a hairline across a picture lay a px lower (2026-12-25).
+      image.src = svgUrl(drawingFor(d, place.clientHeight / place.clientWidth).replace("<svg", `<svg width="${place.clientWidth}" height="${place.clientHeight}"`).replace(/yard-held:(\d+)/g, (_, p: string) => here.get(Number(p)) ?? data.pictures[Number(p)]!.still));
     }
   };
 

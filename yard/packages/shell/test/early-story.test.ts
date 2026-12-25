@@ -12,7 +12,7 @@ import { shellGameIds } from "../node/load.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import type { StoryData } from "../src/app/early-story.ts";
 import { asName, drawingFor, storyMarkup } from "../src/app/early-story.ts";
-import { rounded, startScript } from "../src/app/early.ts";
+import { giveOver, rounded, startScript } from "../src/app/early.ts";
 import type { DesignBox, GameClient, GameShape } from "../src/game.ts";
 import { boxOf, withBleed } from "../src/layout/screens.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -66,7 +66,12 @@ describe("a game's opening story", () => {
     }
     // Regression (seen as it was made, 2026-12-25): one game gives its pictures small copies of its own, and its pages were
     // drawn as if the picture had yet to come: words on a bare ground until the script was there.
-    for (const { texts } of Object.values(story.data.forms).flatMap((f) => f.pages)) for (const text of texts) expect(text).not.toContain("data-art-coming=");
+    const pages = Object.values(story.data.forms).flatMap((f) => f.pages.flatMap((p) => p.texts)).concat(story.data.bits).join("\n");
+    expect(pages).not.toContain("data-art-coming=");
+    // And one had its times put on the page's root by a hook, which nothing runs before the script: what was to slide in lay still.
+    const all = [pages, other.lookOf(client).css, story.data.sheets].join("\n"), given = new Set([...all.matchAll(/(--[\w-]+)\s*(?:\\?["'])?\s*:/g)].map(([, name]) => name!));
+    expect([...pages.matchAll(/var\((--[\w-]+)\s*\)/g)].map(([, name]) => name!).filter((name) => !given.has(name)), "what its pages count by and nothing sets").toEqual([]);
+    expect([...pages.matchAll(/animation(?:-name)?:\s*([\w-]+)/g)].map(([, name]) => name!).filter((name) => !["none", "running", "paused"].includes(name) && !new RegExp(`@keyframes ${name}\\b`).test(all)), "moves of its pages that nothing brings").toEqual([]);
   });
 });
 
@@ -139,10 +144,10 @@ describe("what a page of it shows", () => {
   it("has a drawing made for its place at every shape that may have, from as few as say it", () => {
     const draws = (shape: number) => `<svg viewBox="0 0 1000 ${1000 * shape}"><path d="M${Math.max(300, 700 * shape)} ${200 / shape}"/></svg>`;
     const d = shapesOf(draws);
-    expect(d.shapes.length).toBeLessThan(80);
+    expect(d.shapes.length).toBeLessThan(200);
     for (const shape of [0.31, 0.4401, 0.52, 0.777, 1.2, 1.9]) {
       const [a, b] = [drawingFor(d, shape), draws(shape)].map((s) => s.match(NUMBER)!.map((n) => rounded(Number(n)))) as [number[], number[]];
-      expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), String(shape)).toBeLessThan(0.6);
+      expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), String(shape)).toBeLessThan(0.1);
     }
   });
 });
@@ -154,6 +159,32 @@ it("a sheet's drawing keeps what its parts name of one another", () => {
   const put = sheetFor({ id: "own", css, at: "head" }, () => null);
   expect(put).toContain("url(%23w)");
   expect(put).toContain(".b{background:none}");
+});
+
+// Regression (filmed on the owner's line, 2026-12-25): a story drawn in code was taken over before what draws its pages had
+// come, and the next one he pressed for was four seconds of words under an empty dark window.
+describe("the script", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The story read on the page before the script, whose drawings are on their way: whether the script has taken it over. */
+  function reads(left: { readonly goes: boolean } | null) {
+    let [came, goes] = [() => {}, () => {}];
+    const over = new Promise<void>((on) => (goes = () => ((left = { goes: true }), on())));
+    let part: Promise<void> | null = new Promise<void>((on) => (came = () => ((part = null), on())));
+    vi.stubGlobal("yardEarly", { over: { page: { isConnected: true }, off: () => {} }, released: () => null, story: { over, stands: () => ({ left: () => left, turning: () => null }) } });
+    const taken: string[] = [];
+    void giveOver({} as HTMLElement, () => void taken.push("taken"), () => true, () => {}, () => {}, () => part);
+    const now = async () => (await new Promise((on) => setTimeout(on, 0)), taken.length);
+    return { now, came: () => (came(), now()), goes: () => (goes(), now()) };
+  }
+
+  it("takes a story over once it can draw its pages, or he leaves it", async () => {
+    const reader = reads({ goes: false });
+    expect([await reader.now(), await reader.came()]).toEqual([0, 1]);
+    const leaves = reads({ goes: false });
+    expect([await leaves.now(), await leaves.goes()]).toEqual([0, 1]);
+    expect(await reads(null).now()).toBe(1);
+  });
 });
 
 // Regressions, all measured on the owner's line as this was made (2026-12-25): with every file asked for at once the story's
@@ -169,11 +200,11 @@ describe("the script's files, on a slow line with a story to read", () => {
     const asked: string[] = [];
     const links = kb.map((k, n) => ({ src: `${n}.js`, href: "script", relList: { supports: () => true }, getAttribute: () => String(k), hasAttribute: () => false, remove: () => {}, onload: () => {}, onerror: () => {} }));
     const files = { src: "all files", querySelector: (what: string) => (what.includes("importmap") ? null : links[0]), querySelectorAll: () => links };
-    let [here, goes, over] = [() => {}, () => {}, false];
+    let [here, goes, over, lands] = [() => {}, () => {}, false, false];
     const gone = new Promise<void>((on) => (goes = () => ((over = true), on())));
     let coming: Promise<void> | null = null;
     const fetches = () => void (coming = new Promise<void>((on) => (here = () => ((coming = null), on()))));
-    const story = { ask: () => (asked.push("story"), fetches()), coming: () => (over ? null : coming === null ? null : Promise.race([coming, gone])), over: gone, isOver: () => over, stands: () => null };
+    const story = { ask: () => (asked.push("story"), fetches()), coming: (soon: boolean) => (over || coming === null || (soon && lands) ? null : Promise.race([coming, gone])), over: gone, isOver: () => over, stands: () => null };
     vi.stubGlobal("yardEarly", { story, pictures: { ask: () => void asked.push("the title's pictures"), kb: () => o.title, settled: () => Promise.resolve() } });
     vi.stubGlobal("yardBuild", undefined);
     vi.stubGlobal("fetch", () => Promise.resolve());
@@ -182,7 +213,7 @@ describe("the script's files, on a slow line with a story to read", () => {
     vi.stubGlobal("document", { fonts: [], baseURI: "https://a.example/", hidden: false, readyState: "interactive", querySelector: () => ({ content: files }), createElement: () => ({}), head: { append: (f: { src: string }) => void asked.push(f.src) } });
     startScript({ hasAttribute: () => true } as unknown as HTMLElement);
     const now = async (does: () => void = () => {}) => (does(), await vi.advanceTimersByTimeAsync(0), asked.splice(0));
-    return { now, here: () => now(() => here()), next: () => now(fetches), goes: () => now(() => goes()), file: (n: number) => now(() => links[n]!.onload()) };
+    return { now, here: () => now(() => here()), next: () => now(fetches), /** An answer's way before all of it is here. */ lands: () => now(() => void (lands = true)), goes: () => now(() => goes()), file: (n: number) => now(() => links[n]!.onload()) };
   }
 
   it("wait for what he sees next of it, and are few at a time, two or more", async () => {
@@ -196,6 +227,19 @@ describe("the script's files, on a slow line with a story to read", () => {
     await at.next();
     expect(await at.file(2)).toEqual([]);
     expect(await at.here()).toEqual(["4.js"]);
+  });
+
+  // Seen on that line: the last script under way landed 0.6 s before the picture did, nothing was asked for until then, and the line stood empty for a whole way there and back.
+  it("are asked for again as his picture's last bytes come, once as good as nothing else is under way", async () => {
+    const at = await line([4, 60, 160, 200, 130, 60], { slow: true, title: 150 });
+    await at.here();
+    await at.next();
+    await at.file(0);
+    await at.file(1);
+    await at.lands();
+    // 160 KB are under way: the line has enough.
+    expect(await at.now()).toEqual([]);
+    expect(await at.file(2)).toEqual(["3.js"]);
   });
 
   it("are all asked for at once as he goes on to the run or to the tutorial, whatever of the story is on its way", async () => {

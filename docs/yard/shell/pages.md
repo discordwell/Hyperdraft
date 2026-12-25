@@ -441,7 +441,10 @@ the story over on the page he is on, and nothing on it moves.
   So `Intro.draw` counts from `box`, never from the window, the run or a measured word.
 - It is drawn at the sizes most windows give and read between them. What a page lays out in steps (a whole number of px, a size
   tried until its words fit) may then lie some px elsewhere than on the script's page. There the page before the script stays on
-  the glass until he goes on, so he sees nothing jump.
+  the glass until he goes on, so he sees nothing jump. It stays too where a game's own page does something as it comes up (its
+  figures act): what he has read once does not begin again.
+- No hook runs in Node. What one puts on the page's root, as a game's own times, is not there before the script: a story's page
+  carries what it counts by itself. A picture that acts is drawn there whole, as it ends (`typeof document === "undefined"`).
 - It is told to nobody who has begun a run, has a save, or has chosen another speed or livelier moves.
 - `YARD_GAME=<id> node_modules/.bin/playwright test -c gfx/playwright.config.ts input/story` (in `packages/shell`, on a finished
   build) compares each page before and after the script comes, to the pixel, by mouse and by finger in both engines.

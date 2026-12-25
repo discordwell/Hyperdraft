@@ -663,6 +663,20 @@ describe("what the page he goes to cannot be drawn without", () => {
     // No page has given way to another: the story draws how its own screens change.
     expect([screen(), t.store.waits, t.begun.length]).toEqual([1, false, 1]);
   });
+
+  // Regression (filmed on the owner's line, 2026-12-25): it was four seconds of words under an empty dark window.
+  it("is, of a story drawn in code, what draws it", async () => {
+    const draws = owed(), part = later(() => draws.promise, []);
+    const t = turning({ art: { ...tiny.art, picture: () => null, part }, words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", screens: [{ picture: "road", lines: ["He walks."] }, { picture: "gate", lines: ["He knocks."] }] } } } as Partial<GameClient<TinyShape>>);
+    t.store.newRun("regular", { seed: 1 });
+    await t.picture();
+    await t.gone();
+    t.store.introOn();
+    expect([t.store.page.getSnapshot().shell.introAt, t.store.waits]).toEqual([0, true]);
+    draws.keep();
+    await settled();
+    expect([t.store.page.getSnapshot().shell.introAt, t.store.waits]).toEqual([1, false]);
+  });
 });
 
 // Regression (the owner's line, 2026-12-24): a story left before the fight's stage was here gave way to a page that said the

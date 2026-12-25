@@ -14,7 +14,11 @@ const SKIP = '[data-control="intro-skip"]';
 /** The page before the script on the glass: not one that fades over it, nor one made ready out of sight. */
 const EARLY = "[data-early]:not([inert] *)";
 
-/** Somebody new on the title, every script of the game but the story's own held back, and what lets them come. Skips a game whose story waits for the script. */
+/**
+ * Somebody new on the title, every script of the game but the story's own held back, and what lets them come: then the
+ * script's page is on the glass or, where a game's own does something as it stands there (its figures act), whole under the
+ * one that stood before it. Skips a game whose story waits for the script.
+ */
 async function held(page: Page): Promise<() => Promise<void>> {
   let come = (): void => {};
   const gate = new Promise<void>((on) => (come = on));
@@ -28,26 +32,37 @@ async function held(page: Page): Promise<() => Promise<void>> {
   if ((await page.locator(REGULAR).count()) === 0) await page.locator('[data-control="new-run"]').click();
   return async () => {
     come();
-    await page.waitForFunction(() => document.querySelector("[data-early]") === null && document.querySelector('[data-region="app"]') !== null, null, { timeout: 40_000 });
+    await page.waitForFunction(() => document.querySelector('[data-region="app"]') !== null, null, { timeout: 40_000 });
+    await page.waitForFunction(() => document.querySelector("[data-early]") === null, null, { timeout: 8000 }).catch(() => {});
   };
 }
 
 /** The story's screen on the glass, from 1, or null, and whether the page before the script still stands. */
 const screen = (page: Page) => page.evaluate((early) => ((el) => (el === null ? null : Number(el.dataset["introScreen"])))(document.querySelector<HTMLElement>(`${document.querySelector("[data-early]") === null ? "" : `${early} `}[data-intro-screen]`)), EARLY);
 
-/** The page with every move that ends at its end, and each that goes on for good at its beginning, as one the script begins only then is as it comes: two pages alike are then alike to the pixel. One that is over is left alone, for a browser draws the letters of a thing it holds in a move a little softer. */
-const holdMoves = (page: Page) =>
-  page.evaluate(async () => {
+/**
+ * The page with every move that ends at its end, and each that goes on for good at its beginning: two pages alike are then
+ * alike to the pixel. One that is over is left alone, for a browser draws the letters of a thing it holds in a move a little
+ * softer. Gives the names of those that go on for good. `had`: those of the page before, and one the script alone begins
+ * (somebody chews from then on) is taken away.
+ */
+const holdMoves = (page: Page, had: readonly string[] | null = null): Promise<readonly string[]> =>
+  page.evaluate(async (before) => {
+    const names: string[] = [];
     for (const a of document.getAnimations()) {
       if (a.playState !== "running") continue;
+      const name = (a as CSSAnimation).animationName ?? "";
       if (a.effect!.getComputedTiming().endTime !== Infinity) a.finish();
+      else if (before !== null && !before.includes(name)) a.cancel();
       else {
+        names.push(name);
         a.pause();
         a.currentTime = 0;
       }
     }
     await new Promise((on) => requestAnimationFrame(() => requestAnimationFrame(on)));
-  });
+    return names;
+  }, had);
 
 /** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next; a line that moves by one has hundreds. */
 const ROUNDED = 40;
@@ -83,9 +98,11 @@ export function tells(press: Press): void {
 
   const by = async (page: Page, what: string, times: 1 | 2 = 1): Promise<void> => {
     const at = page.locator(`${EARLY} ${what}`).last();
-    await at.waitFor();
-    const box = (await at.boundingBox())!;
-    await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, times);
+    let box: Awaited<ReturnType<typeof at.boundingBox>> = null;
+    // The page it is on may just be giving way to the next.
+    await expect.poll(async () => (box = await at.boundingBox())).not.toBeNull();
+    const { x, y, width, height } = box!;
+    await press(page, { x: x + width / 2, y: y + height / 2 }, times);
   };
 
   for (const on of [1, 2, 3, 4])
@@ -104,16 +121,20 @@ export function tells(press: Press): void {
       await page.mouse.move(3, 3);
       await page.waitForTimeout(700);
       const was = await page.evaluate(() => document.activeElement?.getAttribute("data-control"));
-      await holdMoves(page);
-      const before = await page.screenshot();
+      const moves = await holdMoves(page);
+      const before = await page.screenshot({ timeout: 40_000 });
       await come();
       await page.waitForTimeout(300);
       expect([await screen(page), await page.evaluate(() => document.activeElement?.getAttribute("data-control"))]).toEqual([on, was]);
-      await holdMoves(page);
-      const after = await page.screenshot();
+      await holdMoves(page, moves);
+      const after = await page.screenshot({ timeout: 40_000 });
       const said = await differs(page, before, after);
       if (said !== "nothing") for (const [name, png] of [["before", before], ["after", after]] as const) await writeFile(info.outputPath(`${name}.png`), png);
       expect(said).toBe("nothing");
+      // His next press goes on from there, on the script's page.
+      const go = page.locator(CONTINUE).last(), box = (await go.boundingBox())!;
+      await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await expect.poll(() => page.evaluate((intro) => [document.querySelector("[data-early]") === null, Number(document.querySelector<HTMLElement>(intro)?.dataset["introScreen"] ?? 0)], "[data-intro-screen]")).toEqual([true, on === of ? 0 : on + 1]);
     });
 
   test("two quick presses on Regular open the story's first page and go no further, and SKIP is kept until the run is there", async ({ page }) => {

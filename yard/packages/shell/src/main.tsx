@@ -19,6 +19,7 @@ import { fetchBehind, holdUntil } from "./app/later.ts";
 import { tellOfManifest } from "./app/home-screen.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
+import { filesOf } from "./art/resolve.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
@@ -27,7 +28,7 @@ import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
-import { KEY, clientRefusal, storageKey } from "./game.ts";
+import { KEY, clientRefusal, introScreens, storageKey } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
@@ -344,7 +345,12 @@ const toldSoFar = (story: StoryLeft): void => {
   store.openIntro(story.at);
   told = story;
 };
-const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver, toldSoFar));
+/** What the story's pictures are drawn with, where one of them is drawn in code and that part of the script is not here. */
+const storyDrawings = (): Promise<unknown> | null => {
+  const { art, words } = game, { part } = art;
+  return part === undefined || part.now().it !== null || part.now().lost || !introScreens(words.intro!).some(({ picture }) => picture !== null && filesOf(art, picture).length === 0) ? null : part.want();
+};
+const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver, toldSoFar, storyDrawings));
 // While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
 const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
 // Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
