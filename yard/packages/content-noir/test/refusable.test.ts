@@ -66,7 +66,7 @@ describe("whatever has a price can be left", () => {
 
   it("no case hands over a relic with a price, or leaves a dead card in the deck, unasked", () => {
     const { cards, ...rest } = content;
-    // Named outright, or drawn from the pool of commons (`PayWay` relic) or of every ordinary rarity (`grant` relic).
+    // Named outright, or drawn from the pool of commons (`PayWay` relic, `grant` relic "common") or of every ordinary rarity ("normal").
     for (const g of gives(rest, "namedRelic")) expect(priced(content.relics[g["relic"] as RelicDef["id"]]!), String(g["relic"])).toBe(false);
     expect(relics.filter((r) => r.rarity === "common" && r.place === undefined && priced(r)).map((r) => r.id)).toEqual([]);
     expect(gives(rest, "relic").filter((g) => g["tier"] === "normal")).toEqual([]);
