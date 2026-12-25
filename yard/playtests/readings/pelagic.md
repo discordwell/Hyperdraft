@@ -7,3 +7,4 @@
 - **The hunts that used to ask nothing ask now.** Something in the Mud, Frozen Squid, Don't Wake It and Shell and Legs take the strongest 15 to 20 health.
 - **What to change first:** nothing. If one more hunt should ask something, They Can Smell It is the place: in 16 of 22 meetings the strongest paid 5 health or less.
 - How: whole runs on Hard, forty by each of the three players on the same starts. The players see only what a player sees.
+- The build 318bcad93, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.
