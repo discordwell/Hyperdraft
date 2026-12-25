@@ -167,3 +167,4 @@ that went red; where more than one did, the one that names the fault.
 | 25 | With the Chained Collars, hits cut to nothing on a foe that still stands strike another | `mechanics/things.ts` | cards: with the Chained Collars nothing goes on |
 | 25 | "It makes no move this turn" at the Lord at the Claw, and the claw falls | `mechanics/beasts/king.ts` | foes: a lord on its knees that is marked to make no move |
 | 25 | A shell that comes down goes past an old shell in front, once Loy is in hers | `content/foes/act3.ts` | loy: an old shell in front takes all of a shell that comes down |
+| 25 | The box on Loy's next shell says Regular's numbers on Hard, and the sign for next turn leaves out Forty-legs' legs and the Might of a long fight | `mechanics/beasts.ts` | client, ahead: the shell he goes into next says every rule |

@@ -582,7 +582,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // With a card over it, or one that needs no aim held, it shows what it would then come with; one that answers her cards, with the card she points at.
     const play = about ?? asks[0], after = left ?? (told || then !== null || play === undefined || !(e.traits ?? []).some((t) => BY_CARDS.has(t.id)) ? null : (o as Tried).after?.(play as ActionKey) ?? null);
     const foe = after?.enemies.find((x) => x.uid === e.uid && x.enemy === e.enemy), would = after === null || foe === undefined ? null : enemyPlate(foe, null, after.intentsHidden, [], after, phone).intent;
-    return { gains: left === null || foe === undefined ? [] : more(statusChips(e.statuses), statusChips(foe.statuses)), turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
+    return { gains: left === null || foe === undefined ? [] : more(statusChips(e.statuses), statusChips(foe.statuses)), turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(then ?? now.enc) };
   };
   /** The shell he runs for where it stands behind him, as far as the picture goes. */
   const shellAway = (shell: string, f: Placed): Rect => {
@@ -644,7 +644,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (
           <div key={e.uid}>
-            {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(runs.shell)!} rect={shellAway(runs.shell, f)} />}
+            {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(enc)!} rect={shellAway(runs.shell, f)} />}
             <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
             <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
