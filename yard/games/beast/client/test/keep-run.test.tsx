@@ -4,7 +4,7 @@
 // is the next run's alone; and where the browser has no room, its place is the file's.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -53,6 +53,8 @@ const ENDS = [
   ["a won run on Hard", "won", () => endedRun(client, hard(state("won")), "won", { difficulty: "hard" })],
 ] as const;
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("keep this run", () => {
   it("the two won endings are two", () => {
     const [away, shut] = [state("won"), shutIn(state("won"))].map((s) => endingPagesOf(engine.observe(s)).map((p) => p.picture));
@@ -89,6 +91,8 @@ describe("keep this run", () => {
   // His mark opens it from the title as well, which a phone's title had no room for beside a saved run's button (2026-12-25).
   for (const [w, h] of SIZES)
     it(`a run kept is opened from the title too, with another one begun or none, ${w} by ${h}`, async () => {
+      // The line on the title lets its next frame go as the page goes.
+      vi.stubGlobal("cancelAnimationFrame", () => undefined);
       const store = endedRun(client, state("lost"), "lost"), b = boxFor({ w, h }, h < 500 ? "phone" : "desk", true);
       if (!b.ok) throw new Error("no box");
       store.shelf.keep(store.endedRun()!.lines);
