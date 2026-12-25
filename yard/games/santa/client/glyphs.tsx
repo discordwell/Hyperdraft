@@ -63,6 +63,15 @@ const DRAWN: GlyphSet = {
   open: { svg: line("M4 21V4h9v17M13 4l7 3v14h-7M10 12.500v1M2 21h20"), title: "Open" },
   steps: { svg: line("M3 20h5v-5h5v-5h5V5h4"), title: "Steps" },
   lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
+  above: { svg: line("M6 18a4.200 4.200 0 0 1 0-8.400 6 6 0 0 1 11.500-1A4.700 4.700 0 0 1 18 18ZM12 15v-4.500M10 12.300l2-2 2 2"), title: "Up in the cloud" },
+  flap: { svg: line("M4 10h16v11H4ZM12 10v11M4 15.500h16M12 1.500v5.500M9.500 4.700L12 7.200l2.500-2.500"), title: "In the flap" },
+  says: { svg: line("M3.500 4h17v11.500H11l-5 5v-5H3.500ZM8 9.700h8"), title: "Somebody says something" },
+  barred: { svg: line("M6 3h12v18H6ZM6 21L18 3"), title: "A card you cannot play" },
+  ant: { svg: fill("M12 2.500a2.500 2.500 0 1 0 .01 0ZM12 8a2.200 2.200 0 1 0 .01 0ZM12 12.800a4 4 0 1 0 .01 0Z") + line("M9.500 9.500L4 6.500M14.500 9.500L20 6.500M9 13l-5 2.500M15 13l5 2.500"), title: "Ants" },
+  copies: { svg: line("M8 3h11v13H8ZM5 8v13h11M11 7.500h5M11 11h5"), title: "Copies" },
+  root: { svg: line("M12 2.500v8.500M12 11c0 4-5 4-7 9.500M12 11c0 4 5 4 7 9.500M12 11v10.500"), title: "The root" },
+  remembers: { svg: line("M6 3h12v18H6ZM12 7.500v4.500l2.500 2"), title: "Remembers a card" },
+  behind: { svg: line("M3 7h18v5.500H3ZM7 12.500V21M17 12.500V21M7 12.500L11 7M13 12.500L17 7"), title: "Nobody gets there" },
   // One that becomes two.
   splits: { svg: line("M12 21v-8L5 6M12 13l7-7M5 11V5h6M19 11V5h-6"), title: "How many it becomes" },
   // At most so many, where `steps` is exactly so many.
@@ -90,8 +99,8 @@ const STEPS: GlyphSet = Object.fromEntries([1, 2, 3].map((i) => [`steps${i}`, { 
 export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around",
-  due: "time", copies: "act", warming: "time", printing: "act", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "letters", sleeve: "wants", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "letters", lane: "lane", waiting: "time", line: "around", vote: "eats", outsoon: "time", knocks: "knocks" };
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "above", string: "eats", ants: "ant", root: "root", behind: "behind", clear: "open",
+  due: "time", copies: "copies", warming: "time", printing: "copies", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "says", sleeve: "barred", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "flap", lane: "atmost", waiting: "time", line: "lane", vote: "eats", outsoon: "time", knocks: "knocks", remembers: "remembers" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
 /** What a foe of the second or the third act does beside its blows, by its word (content/green.ts and red.ts `WORDS`). */

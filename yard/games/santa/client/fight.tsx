@@ -60,6 +60,9 @@ const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.left), y 
 /** Why a card does not go: it uses more than is left, and more comes only with a reset. */
 const tooDear = (cost: number | null, left: number): string | undefined => (cost !== null && left < cost ? `It uses ${cost}, and you have ${left <= 0 ? "nothing" : left} left until the reset.` : undefined);
 
+/** Core's or the rule's reason as a sentence. */
+const sentence = (why: string | null | undefined): string | undefined => (why == null ? undefined : `${why[0]!.toUpperCase()}${why.slice(1).replace(/\.$/, "")}.`);
+
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
  * its plays. The mark shows the engine's cost for the card as it stands; the generated sweep holds it to what a play
@@ -200,7 +203,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const cards = held.hand.map((h): HandCard => {
     if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: inHandFace(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
+    if (choice === null) return { uid: h.uid, face: inHandFace(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? sentence(h.why)), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: inHandFace(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
@@ -220,13 +223,15 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
   useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
+  // One press sends one card up; the dog is fed until it has enough.
+  useEffect(() => setAsked((a) => (a === "up" ? null : a)), [held.hand.length]);
   const last = lastIn(o);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
-  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: does?.nothing === "falls" ? null : intentOf(does, false), says: does?.nothing === "falls" ? "Beaten before it comes to that." : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}.` }; });
-  // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there.
-  const away = (o as Tried).away ?? [], gives0 = !phone && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
+  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null, also = t.also[uid]; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: does?.nothing === "falls" ? null : intentOf(does, false, also), says: does?.nothing === "falls" ? "Beaten before it comes to that." : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.` }; });
+  // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
+  const away = (o as Tried).away ?? [], over = !phone && cards.length > 6, gives0 = !phone && !over && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
@@ -248,7 +253,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts), only = enc.intentsHidden || e.enemy === "fork" || cramped(f);
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
@@ -261,6 +266,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "lights" && rule?.lamps !== undefined && <LampsOn strings={enemies} lamps={rule.lamps} f={f} />}
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
+            {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.42, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Shut till next turn</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
@@ -284,8 +290,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
+      <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /limit|reset|dry turn|exposed|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
       <Hint id="dry" full={told?.full} now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
-      <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
+      <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : over ? { left: l.window.x + 16, top: l.hand.y, width: BESIDE.from - 6, height: l.hand.h - 2 * l.pile - 30 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
         <div className="col" style={{ position: "absolute", left: phone ? 8 : 16, bottom: phone ? 0 : 6, gap: phone ? 8 : 12 }}>

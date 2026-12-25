@@ -1,7 +1,7 @@
 // What a card says is what happens, for the words only this game's cards have (content/deeds.ts). A promise of the game, 25 December 2026.
 
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "../../../packages/core/src/index.ts";
+import type { Action, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
@@ -121,6 +121,15 @@ describe("a foe", () => {
     expect(lost(s, END)).toBeLessThan(lost(plain, END));
     expect(lost(s, END, END)).toBe(lost(plain, END, END));
     expect(() => play(after(s, END), "reschedule")).toThrow("no reschedule");
+  });
+
+  // Two readers, 25 December 2026: a boss that was put off showed its next move alone, and then did both.
+  it("that is put off shows both, before and in the turn it does them", () => {
+    const s = play(into("puddle", fill(5, "reschedule")), "reschedule"), next = after(s, END);
+    const blows = (i: IntentView | null | undefined): number => (i?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
+    const shown = (a: GameState, turn: number): number => { const t = ahead(game, a)[turn]!; return [...t.foes.values(), ...t.also.values()].reduce((n, i) => n + blows(i), 0); };
+    const lost = next.run.hp - after(next, END).run.hp;
+    expect([shown(s, 0), shown(s, 1), shown(next, 0)]).toEqual([0, lost, lost]);
   });
 
   // A reader, 25 December 2026: the second shoot of a Scope Creep paid nothing for a closed ticket, and nothing said so.
