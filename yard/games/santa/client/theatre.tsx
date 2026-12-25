@@ -2,9 +2,10 @@
 // and the dark and the lamp's light over it (room.tsx). A thing that is several foes at once (stand.ts `WHOLES`: a goose with two heads) is stood
 // here as one more figure, and what happens to a part of it happens to it.
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Beat, FigureId, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
+import { Opening } from "./opening.tsx";
 import { useNight } from "./told.ts";
 import { Dark, RoomBehind } from "./room.tsx";
 import { wholeAt } from "./stand.ts";
@@ -54,13 +55,20 @@ function Room(props: StageProps) {
       subscribe: (fn) => replay.subscribe((d: StageCue) => fn({ ...d, beats: beatsOf(d.beats, of.current), ...(d.blows === undefined ? {} : { blows: Object.fromEntries(Object.entries(d.blows).map(([who, bs]) => [to(who), bs.map((b) => ({ ...b, who: to(b.who) }))])) }) })),
     };
   }, [replay]);
+  const [opens, setOpens] = useState<{ readonly seq: number; readonly ms: number } | null>(null);
+  useEffect(() => replay.subscribe((d) => { if (!d.snap && d.dur > 0 && d.beats.some((b) => b.beat === "own" && b.move === "opens")) setOpens({ seq: d.seq, ms: d.dur }); }), [replay]);
+  useEffect(() => {
+    if (opens === null) return;
+    const over = setTimeout(() => setOpens(null), opens.ms * 1.5);
+    return () => clearTimeout(over);
+  }, [opens]);
   const drawn = useMemo(() => ({ ...table, renderer: undefined as never }), [table]);
   const { rect } = scene, u = tall / 340, apron = Math.min(rect.h, feet + APRON * Math.max(0.6, u));
   return (
     <>
       <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}><RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} /></div>
       <StandardStage {...props} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={{ x: (hero?.feet.x ?? 340) + LAMP.x * tall, y: feet - LAMP.y * tall }} left={night.left} of={10} out={LAMP.r * tall} /></div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={{ x: (hero?.feet.x ?? 340) + LAMP.x * tall, y: feet - LAMP.y * tall }} left={night.left} of={10} out={LAMP.r * tall} />{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} />}</div>
     </>
   );
 }

@@ -33,7 +33,7 @@ import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { wholeIn } from "./light.tsx";
-import { setNight } from "./told.ts";
+import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
@@ -191,9 +191,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
   const sack = countOf(o, "sack") ?? 0, open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
+  // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
+  const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
+  useEffect(() => setHad(null), [sack]);
   useEffect(() => setFeeds(false), [enc.turn]);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
-  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper }));
+  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
+  useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -229,8 +233,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           </div>
         );
       })}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={sack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
-      {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
+      {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} />
       </div>

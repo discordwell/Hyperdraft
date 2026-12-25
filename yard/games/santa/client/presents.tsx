@@ -8,6 +8,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { HAND, LIMIT } from "../content/limit.ts";
+import { say } from "./audio.ts";
 import { LimitStrip } from "./light.tsx";
 
 const c = (name: string): string => `var(--game-${name})`;
@@ -54,12 +55,13 @@ export function Sack(props: { readonly n: number; readonly open: ActionKey | nul
 }
 
 /** A present taken up: large, with its button to press, and what that does beside it. */
-export function TakenUp(props: { readonly open: ActionKey; readonly n: number; readonly at: Point; readonly phone: boolean; readonly onBack: () => void }) {
-  const me = useRef<HTMLDivElement>(null), back = useRef(props.onBack), w = props.phone ? 140 : 210;
+export function TakenUp(props: { readonly open: ActionKey; readonly n: number; readonly at: Point & { readonly w: number }; readonly phone: boolean; readonly onOpen: () => void; readonly onBack: () => void }) {
+  const me = useRef<HTMLDivElement>(null), back = useRef(props.onBack), { w } = props.at;
   back.current = props.onBack;
-  useEscape(props.onBack);
+  const away = (): void => { say({ sound: "parcel.back" }); back.current(); };
+  useEscape(away);
   useEffect(() => {
-    const off = (e: PointerEvent) => { if (!(e.target instanceof Node && me.current?.contains(e.target))) back.current(); };
+    const off = (e: PointerEvent) => { if (!(e.target instanceof Node && me.current?.contains(e.target))) away(); };
     addEventListener("pointerdown", off, true);
     return () => removeEventListener("pointerdown", off, true);
   }, []);
@@ -68,7 +70,7 @@ export function TakenUp(props: { readonly open: ActionKey; readonly n: number; r
     <div ref={me} data-region="present-up" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", display: "grid", justifyItems: "start", alignItems: "start", gap: 14, ...(props.phone ? { gridAutoFlow: "column" } : {}) }}>
       <div className="santa-up" style={{ position: "relative", flex: "none", filter: "drop-shadow(5px 6px 0 var(--ink))" }}>
         <Parcel w={w} bare />
-        <ActionButton actionKey={props.open} control="open-present" onPressed={props.onBack} style={{ position: "absolute", left: w * 0.29, top: -w * 0.03, width: w * 0.44, height: w * 0.25, minHeight: 0, padding: 0, borderRadius: "50%", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1, boxShadow: `0 ${w * 0.045}px 0 ${c("red-dark")}, 0 ${w * 0.045}px 0 2.5px ${c("ink")}, 0 ${w * 0.07}px 0 7px ${c("grey")}, 0 ${w * 0.07}px 0 10px ${c("ink")}` }}>OPEN</ActionButton>
+        <ActionButton actionKey={props.open} control="open-present" onPressed={props.onOpen} style={{ position: "absolute", left: w * 0.29, top: -w * 0.03, width: w * 0.44, height: w * 0.25, minHeight: 0, padding: 0, borderRadius: "50%", background: c("red"), color: c("snow"), fontSize: props.phone ? 19 : 26, lineHeight: 1, boxShadow: `0 ${w * 0.045}px 0 ${c("red-dark")}, 0 ${w * 0.045}px 0 2.5px ${c("ink")}, 0 ${w * 0.07}px 0 7px ${c("grey")}, 0 ${w * 0.07}px 0 10px ${c("ink")}` }}>OPEN</ActionButton>
       </div>
       <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
         <div style={line}><LimitStrip left={LIMIT} h={16} /><span>Your limit is whole: <b className="display" style={{ fontSize: "1.35em" }}>{LIMIT}</b></span></div>
