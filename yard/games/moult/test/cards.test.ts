@@ -73,9 +73,8 @@ it("a card that says how much Shell it gives gives that much, and one that would
       const { text, playable, why } = read[i]!, says = Number(gain.exec(text)?.[1] ?? 0) * (text.includes("Happens twice.") ? 2 : 1);
       if (!playable) { if (says > 0 && worn === 0 && (why ?? "") === "") wrong.push(`${id} with ${named(w)} is refused: ${text}`); continue; }
       const out = go(s, id);
-      // One that sets off a moult or a blow does something else as well, and so does one that asks for a card first. Known, 25: Don't Let It
-      // Set gives no Shell, and Borrowed Door+ beside it says 14.
-      if (enc(out).pending !== null || (id === "takedoor+" && w.lasting?.[0]?.startsWith("set") === true) || her(out).moults > her(s).moults || foe(out, "still").hp < foe(s, "still").hp) continue;
+      // One that sets off a moult or a blow does something else as well, and so does one that asks for a card first.
+      if (enc(out).pending !== null || her(out).moults > her(s).moults || foe(out, "still").hp < foe(s, "still").hp) continue;
       if (gives(s, id) !== says || (says === 0 && /^Gain \d+ Shell\.$/.test(text))) wrong.push(`${id} with ${named(w)} in ${worn} Shell gave ${gives(s, id)}: ${text}`);
     }
   }
