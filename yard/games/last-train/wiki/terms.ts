@@ -175,11 +175,22 @@ export const terms: GameTerms = {
         `Coupling costs the same as playing, but never less than ${t.layFloor} unless the card says so: a card that costs 0 to play costs ${t.layFloor} to couple. With ${fit("flying_switch")} the first card you couple each turn is free.`,
         "It activates once as you end your turn, before the foes act, then once in each pass. A card that another card couples in your turn activates there and then.",
         `With ${fit("swing_coupling")} you can also couple a card on a carriage that has one. The old card is back in your hand at once.`,
-        "A line that waits for something, such as one with a whenever in it, works all the time it is coupled and needs no activation. Only a foe standing on the carriage stops it, or Drag, for what happens in the pass it sits out.",
+        "A line that waits for something, such as one with a whenever in it, works all the time it is coupled and needs no activation. Only a foe standing on the carriage stops it, or Drag, for what happens in the pass it sits out. The cards you draw as your turn starts come before the pass, so a carriage that Drag holds still counts them.",
         `A line that changes a rule, such as ${card("dead_ringers")}' or ${card("cowpower")}'s, works for as long as it is coupled. Neither Drag nor a foe on its carriage stops it.`,
         "It rides until the fight ends or its carriage is destroyed. Then you can draw its card again, unless the hook holds it.",
       ],
       rules: ["train.lay", "train.whistle", "train.coupled", "train.run"],
+    }),
+    row({
+      id: T.firstCoupled,
+      name: "the first cards you couple",
+      kind: "term",
+      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight"],
+      short: "Cards you couple in the same turn count from front to back. One that starts the fight coupled counts too, and so does one that is already upgraded. A card you couple is still plain as you end that turn, and works as if upgraded from then on.",
+      page: [
+        `A card that starts the fight coupled, such as the one in a ${fit("first_class_berth")}, comes before any you couple yourself. It doesn't activate as it couples, so it works as if upgraded from its first pass.`,
+      ],
+      rules: ["train.lay"],
     }),
     // ---- the carriages at work --------------------------------------------------------------------------------------
     row({
@@ -378,7 +389,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Cinders?"],
       // 2026-12-23: the second sentence is the owner's own.
-      short: `A dead card: it can't be played. If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone.`,
+      short: `A dead card: it can't be played. If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone. The Cinders you have are those in your hand and those in your ash pan.`,
       page: [
         `A Highball drops one into your ash pan for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your ash pan or your hand.`,
         "Those in your ash pan come back when you shuffle. One you draw then is one of the cards of that draw.",
@@ -389,6 +400,18 @@ export const terms: GameTerms = {
         "All of them are gone when the fight ends.",
       ],
       rules: ["ash.throw", "ash.burn", "ash.gone"],
+    }),
+    row({
+      id: T.throwCinder,
+      name: "play Cinders",
+      kind: "term",
+      forms: ["play Cinders"],
+      short: "Drop a Cinder onto a foe to throw it, out of your hand or straight out of your ash pan. It costs no energy.",
+      page: [
+        "A Cinder you throw is gone for the rest of the fight, and it doesn't burn you. It counts as a card you played.",
+        `${card("slingshot")} lets you do it for the turn you play it in, or for as long as it is coupled. ${fit("asbestos_gloves")} let you do it all the time.`,
+      ],
+      rules: ["ash.throw"],
     }),
     row({
       id: T.ashPan,
@@ -881,7 +904,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
       short: `A stop where you heal ${REST} of your full health, or upgrade a card. You choose one of the two.`,
-      page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", "There is always one just before an act's boss."],
+      page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", `There is always one just before an act's boss. When the act ends you heal once more: ${mended(eco.bossHealMissing.regular)}, or ${eco.bossHealMissing.hard / 100}% of it on Hard.`],
       rules: [],
     }),
     row({
@@ -889,8 +912,8 @@ export const terms: GameTerms = {
       name: "Shop",
       kind: "term",
       forms: ["[Ss]hop"],
-      short: `Sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings, and takes a card out of your deck for good, for a price.`,
-      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one a visit.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. One fitting is always a common one for ${eco.fence.cheapRelic}.`],
+      short: `Sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings, and takes one card a visit out of your deck for good, for a price.`,
+      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. One fitting is always a common one for ${eco.fence.cheapRelic}.`],
       rules: [],
     }),
     row({
@@ -972,7 +995,7 @@ export const terms: GameTerms = {
       name: "fight",
       kind: "term",
       forms: ["(?<=[Aa]fter (?:a|each) )fight", "(?<=[Aa] plain )fight"],
-      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health, get ${pays("normal")} money and pick a card.`,
+      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), get ${pays("normal")} money and pick a card.`,
       page: ["The map shows where a fight's foes will be before you choose it: ahead, alongside or aboard.", ...runLines("After a fight")],
       rules: ["train.end"],
     }),
@@ -981,12 +1004,11 @@ export const terms: GameTerms = {
       name: "boss",
       kind: "term",
       forms: ["[Bb]oss(?:es)?"],
-      short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
+      short: `The foe at the end of an act. Beat it, and the train rolls on to the next act. On the way you heal ${mended(eco.bossHealMissing.regular)}, or ${eco.bossHealMissing.hard / 100}% of it on Hard.`,
       page: [
         `${either(bossNames(1))} waits at the end of Act 1, and ${inside(either(bossNames(2)))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
         ...ONE_WAITS,
         `A boss pays ${pays("boss")} money and offers you rare cards only. The last one pays nothing.`,
-        `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
       ],
       rules: [],
     }),
@@ -998,7 +1020,7 @@ export const terms: GameTerms = {
       short: "Yours lasts the whole run, and the run ends when it reaches 0. A foe falls when its own does.",
       page: [
         `You start a run with ${eco.maxHp}. A new fight doesn't fill it up.`,
-        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at a station, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after a fight (${eco.healAfterCase.hard} on Hard) and ${REST} of your full health at a station. Between two acts you heal ${mended(eco.bossHealMissing.regular)} (${eco.bossHealMissing.hard / 100}% of it on Hard).`,
         `Block takes a hit first. If the hit lands on a carriage, the carriage takes up to ${t.hold} of what is left, and you take the rest.`,
         `Each Cinder you still hold as your turn ends costs you ${ash.burn}.`,
       ],

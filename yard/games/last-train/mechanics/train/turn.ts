@@ -32,7 +32,7 @@ import { blockToHeat } from "./hits.ts";
 import { holding, holdsNow } from "./holds.ts";
 import { isBack } from "./lays.ts";
 import { closeUp, emptyPlaces } from "./places.ts";
-import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
+import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain } from "./run.ts";
 
 const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
 
@@ -214,13 +214,13 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   if (!s.berthsDone) {
     for (const b of berths) if (port.hand().some((c) => c.uid === b.card) && s.cars[at(b.flatcar)] === undefined) {
       couple(ctx, b);
-      settleIn(ctx, b.card, 0, startChain());
+      settleIn(ctx, b.card, 0, newChain("start"));
     }
     s.berthsDone = true;
   }
   for (const b of back) comeBack(ctx, b);
   hearFirstHand(ctx, drew ?? { n: drawn.length, cinders: drawn.filter((c) => c.cinder).length });
-  happens(ctx, "turnStart", {}, startChain());
+  happens(ctx, "turnStart", {}, newChain("start"));
   if (noPass) port.emit("still", 0);
   for (let left = noPass ? 0 : passesNow(ctx, passes); left > 0 && !port.over(); left--) runTrain(ctx, "run");
   settleFoes(ctx);
@@ -235,5 +235,5 @@ function comeBack(ctx: TrainCtx, lay: Lay): void {
   const flatcar = empty.includes(lay.flatcar) ? lay.flatcar : empty[0];
   if (flatcar === undefined) return ctx.port.toDiscard(lay.card);
   stand(ctx, { card: lay.card, flatcar });
-  settleIn(ctx, lay.card, 0, startChain());
+  settleIn(ctx, lay.card, 0, newChain("start"));
 }
