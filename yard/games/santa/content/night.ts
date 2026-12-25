@@ -60,7 +60,7 @@ export type Fight = {
   readonly banner?: number;
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
-  readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | undefined;
+  readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
   /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
   readonly last?: Last;
   readonly back?: readonly string[];

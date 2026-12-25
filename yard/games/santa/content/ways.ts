@@ -173,7 +173,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   legacy: {
     turn: (es, fresh) => {
       const drawers = here(es, "legacy");
-      set(es, { front: drawers[0]?.uid });
+      set(es, { front: drawers[0]?.uid ?? null });
       if (!fresh) return;
       const cords = shuffled(es.run.seed, `santa/cords/${es.enc.key}/${now(es).resets}` as never, strung(drawers.length));
       set(es, { cords: Object.fromEntries(drawers.map((d, i) => [d.uid, cords[i]!])) });
