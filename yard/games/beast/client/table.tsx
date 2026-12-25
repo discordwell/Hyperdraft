@@ -37,6 +37,7 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { FETCH } from "../mechanics/cage/foes/corgi.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { allOut, COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { HARDER } from "../mechanics/cage/foes/director.ts";
 import { GROWS as GROWS_BACK } from "../mechanics/cage/foes/scp_682.ts";
 import { EACH_LOUD, breathIn } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
@@ -58,8 +59,8 @@ import type { Feet, RoomNow } from "./one-hand.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts";
 import { BURNING, PIZZA_BOX, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten, firesFor } from "./skin/fire-now.ts";
-import { bodyKind } from "./skin/foe-bodies.ts";
-import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { bodyKind, isPenned } from "./skin/foe-bodies.ts";
+import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced, teethOn } from "./skin/foe-acts.ts";
 import { AT_ROOF, CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -1270,7 +1271,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         case "squonk":
           return dueOf(x) !== null ? "puddle" : !x.inCage ? null : bursting ? "shoves" : bodyKind("squonk") === "small" ? "penned" : null;
         case "scp_096":
-          return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
+          return x.inCage ? (bursting ? "shoves" : "huddles") : x.foe?.spent === true ? "seen" : "sobs";
         // The card held or being played is one it has seen before, so it scares it only half (mechanics/cage/foes/scp_2006.ts).
         case "scp_2006": {
           const card = m.aim ?? m.told?.plays;
@@ -1309,10 +1310,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
         case "gate_chains":
         case "gate_fire": {
           const next = standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent;
-          return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
+          return x.inCage ? (bursting ? "shoves" : "penned") : next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
         }
         default:
-          return !x.inCage ? null : bursting ? "shoves" : bodyKind(keyOf(enemy)) === "small" ? "penned" : null;
+          return !x.inCage ? null : bursting ? "shoves" : isPenned(bodyKind(keyOf(enemy))) ? "penned" : null;
       }
     };
     // What it wears of its rule beside how it stands, as a number or a thing on it (2026-12-24): your cards in the net, how loud
@@ -1396,6 +1397,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       // It is no taller than he is on a phone (`comesNearer`), so his shoulders are further up it and further to its left.
       return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
+    // How much harder O5's hits are by now: her lever is down by it.
+    const harderBy = (uid: number): number => Number(standing(m).find((e) => (e.uid as unknown as number) === uid)?.statuses[COUNTED] ?? 0);
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
     const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : neared(now(uid), m.told)) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
@@ -1446,7 +1449,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         if (hers) figures.push({ id: RUTH_FIGURE, art: stanced(RUTH_ART, m.told?.ruth === "stands" ? "talks" : closing(m) !== null ? "over_key" : null), faces: "left", feet: local(s.feet), height: s.height, weight: "small", kind: "bystander", dark: false });
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.stand === "loose" && holdsPrize(m, t.uid) ? (["prized"] as const) : []), ...(t.back === true ? (["back_rank"] as const) : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...(keyOf(enemy) === "director" ? teethOn(harderBy(t.uid), HARDER) : []), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.stand === "loose" && holdsPrize(m, t.uid) ? (["prized"] as const) : []), ...(t.back === true ? (["back_rank"] as const) : []));
         const was = dark.get(t.uid);
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // Whoever comes from the far end of the room stands behind him and behind the cage.

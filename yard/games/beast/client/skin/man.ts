@@ -293,6 +293,8 @@ export type Man = {
   readonly hands: readonly [Piece, Piece];
   /** How far each hand is shut, 0 as it was made or painted, 1 a loose fist: for one out of a painting that has fingers to shut (body/worn.ts). Whoever builds him sets it as he stands. */
   readonly fists: [number, number];
+  /** How far a bone of the file's turns that no hand moves (a jaw), by its name, 0 as it was painted. */
+  readonly turns: Record<string, number>;
   /** How large something that hangs on him is, by its bone's name (`hang-net`), where that is not as it was painted, and all that hangs on it. */
   readonly hung: Record<string, number>;
   /** Has him stand so. Call it once a frame. `runs`: how far he is turned the way he runs, -1 to the left of the picture, 1 to the right. */
@@ -392,7 +394,7 @@ export function man(kit: Kit, turn: number, bones: Bones = BONES): Man {
       hand.position.add(off.sub(to));
     }
   };
-  const him: Man = { stage, pelvis, chest, head, tool, thighs, shins, feet, arms, fores, hands, fists: [0, 0], hung: {}, stand, at: (of, point) => new THREE.Vector3(...point).applyMatrix4(mat[of]) };
+  const him: Man = { stage, pelvis, chest, head, tool, thighs, shins, feet, arms, fores, hands, fists: [0, 0], turns: {}, hung: {}, stand, at: (of, point) => new THREE.Vector3(...point).applyMatrix4(mat[of]) };
   kit.man(him);
   return him;
 }

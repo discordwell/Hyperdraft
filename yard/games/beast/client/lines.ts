@@ -1,5 +1,5 @@
 // The shapes the Beast's drawings are made of, as markup, with no ink of their own: what the page draws (ink.ts), and what
-// the wiki's build, which has no page, draws too (skin/after_you.ts, skin/shut_in.ts).
+// the wiki's build, which has no page, draws too (skin/shut_in.ts).
 
 import type { Size } from "../../../packages/shell/src/game.ts";
 

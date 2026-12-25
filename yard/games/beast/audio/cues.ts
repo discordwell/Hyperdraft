@@ -490,7 +490,7 @@ export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { re
  * stands on two feet growls (`thing.lunge`).
  */
 export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
-  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", person: "comes.person", trained: "comes.person",
+  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", trained: "comes.person",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

@@ -1,5 +1,5 @@
 // Whoever comes for him in a body out of a painting (skin/figures/foes/*.glb, made light by the shell's bin/lighten.ts): the
-// people of the Foundation and its task forces. Each stands on the trained man of man.ts, posed as ever and unseen, and the
+// people of the Foundation and its task forces, and those of the big SCPs that stand as a man does. Each stands on the trained man of man.ts, posed as ever and unseen, and the
 // file's bones go where that one's pieces are (worn.ts). Until his file is here his picture stands there (foe-still.ts).
 //
 // No loader of files in it, so whoever builds one can ask at no cost what is here by now (foe-files.ts fetches). A kind with
@@ -7,6 +7,7 @@
 
 import type * as THREE from "three";
 import type { Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
+import type { Stance } from "../foe-acts.ts";
 import type { Man } from "../man.ts";
 
 /** How a file stands on the man of man.ts. */
@@ -21,6 +22,10 @@ export type Fits = {
   readonly slides?: true;
   /** What he holds, by how far along it from the bone `weapon` and how broad it is there, both in his heights: none of these places goes under the floor. */
   readonly ends?: readonly (readonly [along: number, broad: number])[];
+  /** How much of the cool light along everybody's edge (worn.ts `skins`) is on it, 1 all of it: in many deep folds it drew a line along each. */
+  readonly edge?: number;
+  /** How it stands in the picture that is there until its body is (foe-still.ts), where no fight begins with it as it was built. */
+  readonly shown?: Stance;
 };
 
 /** Who has one, by his figure's kind (cast.ts `FIGURES`; names.ts `FIRST_NAMES` for the first few) and his file's name. */
@@ -34,9 +39,15 @@ export const FOES = {
   a2_security: { unit: 0.018012 },
   // Ruth, whom nobody fights (ruth.ts): smaller than a man, and she has a face and fingers of her own (body/ruth.ts).
   ruth: { unit: 0.0165 },
+  // The big ones (2026-12-24): each rests as its own builder says (big/), with measures of its own.
+  scp_096: { unit: 0.018, shown: "sobs" },
+  director: { unit: 0.018101, edge: 0.4 },
+  a2_scp_106: { unit: 0.018 },
+  a3_gate_one: { unit: 0.018 },
+  a3_scp_035: { unit: 0.018 },
 } as const satisfies Readonly<Record<string, Fits>>;
 export type FoeId = keyof typeof FOES;
-const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth", a3_enter: "ruth" };
+const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth", a3_enter: "ruth", villain: "a3_gate_one" };
 /** The file a kind of figure stands in, or null for one that has none. */
 export const foeOf = (kind: string): FoeId | null => KINDS[kind] ?? (Object.hasOwn(FOES, kind) ? (kind as FoeId) : null);
 

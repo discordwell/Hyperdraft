@@ -5,8 +5,10 @@
 import * as THREE from "three";
 import { light } from "../../../../../packages/shell/src/cinema/scene.tsx";
 import { makeCast } from "../cast.ts";
+import { stanced } from "../foe-acts.ts";
 import { Piece, type Kit } from "../kit.ts";
 import { man, type Man, type Pose } from "../man.ts";
+import { PORTER } from "../names.ts";
 import { HUGS, LOOSE } from "../staff.ts";
 import { POLED } from "../units1.ts";
 import { dressedAs } from "../prisoners.ts";
@@ -83,11 +85,11 @@ export async function fallenShot(role: string, wide: number, quality: number): P
   return url;
 }
 
-/** One of them as a WebP's address, `high` pixels high. */
-export async function foeShot(id: FoeId, who: number, high: number, quality: number): Promise<string> {
+/** One of them as a WebP's address, `high` pixels high; `asBuilt`: as it is built, for a book, and not as a fight begins with it (foes.ts `shown`). */
+export async function foeShot(id: FoeId, who: number, high: number, quality: number, asBuilt = false): Promise<string> {
   await foeHere(id);
   const { canvas, renderer, scene } = studio(Math.round((high * (FRAME.right - FRAME.left)) / (FRAME.high - FRAME.low)), high);
-  const { root, animate } = makeCast(dressedAs(`enemy/beast_${id}`, who));
+  const { shown }: Fits = FOES[id], { root, animate } = makeCast(stanced(dressedAs(id === "a3_gate_one" ? PORTER : `enemy/beast_${id}`, who), asBuilt ? null : shown ?? null));
   animate(0, 0, 0);
   root.scale.setScalar(STANDS);
   root.position.set(0, 0, 0);
