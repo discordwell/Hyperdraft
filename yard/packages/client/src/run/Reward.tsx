@@ -153,7 +153,7 @@ function useBeforeTabs(): RefObject<HTMLDivElement | null> {
   return receipt;
 }
 
-export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; /** The cards on offer are the optional step's. */ readonly beside?: boolean; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const { game } = useStore();
   const head = useReceiptHead(r.caseName);
@@ -180,7 +180,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
-      <PaidFacts r={r} act={props.act} />
+      <PaidFacts r={r} act={props.act} beside={props.beside === true} />
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (
@@ -268,7 +268,7 @@ const PAGE_ONE = { w: 220, h: 119 } as const;
 const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string; readonly picture?: string | undefined }): PieceLook => ({ kind: p.kind, name: p.name, picture: p.picture ?? `piece/${p.kind}` });
 
 /** What the case gave on the spot: his health, the money, the optional step's. On its receipt, and at the head of a page where he picks the work it paid besides (PaidWork.tsx). */
-export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo }) {
+export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo; readonly beside?: boolean }) {
   const { r } = props;
   const healing = fightHeal(useStore().game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
   return (
@@ -276,19 +276,24 @@ export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo 
     <div className="receipt-facts">
       {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
       {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
-      {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
+      {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
   );
 }
 
-/** The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. */
-function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[] }) {
+/**
+ * The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. `now`:
+ * the cards on offer are what it paid, and it stands lit, with its name. Regression (a newcomer on Hard, 2026-12-25): a
+ * second offer looked just like the first, and nothing said what it was for.
+ */
+function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[]; readonly now: boolean }) {
   const pays = props.parts.filter((p) => p.part !== "flag");
   const line = pays.map((p) => partLine(p, (k) => k)).filter((l): l is string => l !== null).join(" ");
   const marks = rewardMarks(pays);
   if (marks.length === 0) return null;
   return (
-    <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")}>
+    <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")} data-now={props.now ? "true" : undefined}>
+      {props.now && <b>{props.name}</b>}
       {marks.map((m, i) => (
         <Fact key={i} sym={m.sym} n={m.n} tip={{ page: "t:optional-step", title: `${props.name} · optional`, line }} />
       ))}
@@ -557,7 +562,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK, filed);
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
-  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} />;
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} beside={choice.choice === "card" && choice.beside === true} />;
   // How many of them you take: over them; on a phone, whose cards leave no room there, in the foot, and then where the
   // first one lay. The button on a card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
   const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;

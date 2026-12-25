@@ -615,7 +615,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     // Rule 43 (act1-tuned, 2026-12-07; the rule read "happens at once", break-multi measured otherwise): the flag is set
     // at once, but the card it gives waits for the case to close, after the case's own card (rule 96).
     if (r.state.screen.screen !== "encounter") throw new Error("the case should still be open");
-    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal" }]);
+    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal", beside: true }]);
   });
 });
 

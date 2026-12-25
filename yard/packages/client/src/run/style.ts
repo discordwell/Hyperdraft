@@ -226,6 +226,8 @@ ${WORDS_CSS}
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
+.receipt-optional[data-now] { background: var(--spot); border-style: solid; }
+.receipt-optional b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-lg); line-height: 1; text-transform: uppercase; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
 .receipt-head { display: block; flex: none; width: 112px; height: 112px; align-self: center; overflow: hidden; border: var(--stroke) solid var(--ink); background: var(--paper); }
 /* The stamp the fight brings down (ui/ClosedStamp.tsx), smaller. */
