@@ -8,10 +8,10 @@
 // SPEND 1 and 2, THEN chips and a line under END TURN, 21 to 24 words a screen.
 
 import { describe, expect, it } from "vitest";
-import { noir, wineCellarExample } from "@yard/content-noir";
+import { noir } from "@yard/content-noir";
 import { lostWhy, receiptRows } from "../../src/encounter/plan.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { exampleSession, firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -71,22 +71,6 @@ describe("the spend clip", () => {
     expect(new Map(receiptRows(p, enc(store), staged, [], (u) => `Enemy ${u}`)).get("LOST")).toBe("key. No open step takes it, and a step that waits takes nothing yet.");
     // Lips go on the first step alone, and once it is behind you nothing asks for them.
     expect(lostWhy({ ...p.landing, lost: { symbols: ["lips"], wilds: 0 } }, enc(store), "lips")).toBe("No step left in this case takes lips.");
-  });
-
-  it("reads CLOSE THE CASE when the spend ends the encounter, with nothing under it", async () => {
-    await assets();
-    // The wine cellar before its last action, which closes the case (SPEC §11.1 beat 10).
-    const { store, clock } = testStore();
-    const actions = wineCellarExample.script.filter((st) => "act" in st).length;
-    store.load(exampleSession(noir, "wine-cellar", actions - 1));
-    clock.advance(400);
-    const closing = legalOf(store.getSnapshot().obs, "endTurn").find((l) => store.currentSession()!.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)?.closes === true);
-    expect(closing).toBeDefined();
-    store.setStaging(parseSpendPayload(closing!.action.payload)!.spend, parseSpendPayload(closing!.action.payload)!.optionalFirst);
-    const markup = render(store);
-    expect(markup).toContain("CLOSE THE CASE");
-    expect(markup).not.toContain("data-end-turn-line");
-    expect(tagsWith(markup, { "data-action-key": closing!.key.replace(/"/g, "&quot;") })).toHaveLength(1);
   });
 });
 

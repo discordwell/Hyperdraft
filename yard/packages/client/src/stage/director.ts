@@ -3271,11 +3271,12 @@ export class Director {
       return;
     }
     const boss = r.role === "boss";
-    // Killed out of the row (its own blow's step out, its walk home): it falls where it stands, never sliding home as it
-    // drains.
+    // Killed out of the row (its own blow's step out, its walk home, or to where the row closes up): it falls where it
+    // stands, never sliding home as it drains.
     if (how === "killed" && !this.reduced) {
       r.lunge.set(t, r.lunge.at(t));
-      if (r.walk !== null && t >= r.walk.t0) r.walk = null;
+      r.slot.set(t, r.slot.at(t));
+      r.walk = null;
       r.homing = Number.NEGATIVE_INFINITY;
     }
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is

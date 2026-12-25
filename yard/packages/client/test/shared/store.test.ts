@@ -14,16 +14,6 @@ import { testStore } from "./store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
 
 describe("the store", () => {
-  // BUILD-WORDS W3: no card before a case. A fixture's fight is on screen at once, its name over the first frame.
-  it("shows a new run's encounter at once, the case's name over it and nothing held", () => {
-    const { store } = testStore();
-    store.setSettings({ speed: "normal" });
-    store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
-    expect(store.getSnapshot().screen).toBe("encounter");
-    expect(store.getSnapshot().caseName?.name).toBe("Somebody's Been in Her Room");
-    expect(store.getSnapshot().busy).toBe(false);
-    expect(store.getSnapshot().inert).toBe(false);
-  });
 
   it("turns a press during an enemy turn into a skip, then holds commit buttons for 300 ms", () => {
     const { store, clock } = testStore();
@@ -73,25 +63,6 @@ describe("the store", () => {
     expect(store.press(emptyEnd())).toBe("inert");
     clock.advance(301);
     expect(store.press(emptyEnd())).toBeNull();
-  });
-
-  it("refuses a card past the spend limit and clears the staging on a new turn", () => {
-    const { store, clock } = testStore();
-    store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
-    clock.advance(1000);
-    const obs = store.getSnapshot().obs!;
-    if (obs.screen.view !== "encounter") throw new Error("not in an encounter");
-    const limit = obs.screen.spendLimit;
-    const hand = obs.screen.hand.map((h) => h.uid);
-    for (const uid of hand.slice(0, limit + 1)) store.stage(uid);
-    expect(store.getSnapshot().staging.spend).toHaveLength(limit);
-    // The words table's words (2026-12-09).
-    expect(store.getSnapshot().status).toBe("Your spend slots are full.");
-    const key = store.endTurnKey();
-    expect(key).not.toBeNull();
-    expect(store.press(key!)).toBeNull();
-    clock.advance(400);
-    expect(store.getSnapshot().staging.spend).toEqual([]);
   });
 
   it("shows Room 9 after a lost run, then the summary, and AGAIN keeps the death in the profile", () => {

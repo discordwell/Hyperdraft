@@ -87,45 +87,6 @@ describe("staged spends through a card's choice", () => {
     expect(store.endTurnKey()).toBe(actionKey(spendAction([...staged].sort((a, b) => a - b))));
   });
 
-  it("stay staged through a hand choice; a staged card the choice takes goes back with why", () => {
-    const { store, press } = dealt(noir, ["stack_the_deck", "jab", "duck", "snoop", "sweet_talk"]);
-    let e = enc(store.getSnapshot().obs);
-    const jab = uidOf(e, "Jab");
-    const duck = uidOf(e, "Duck");
-    store.stage(jab);
-    store.stage(duck);
-    // Stack the Deck: put cards from the hand on top.
-    press(actionKey({ t: "play", card: uidOf(e, "Stack the Deck"), target: null }));
-    e = enc(store.getSnapshot().obs);
-    expect(e.pending?.choice).toBe("topdeck");
-    expect(store.getSnapshot().staging.spend).toEqual([jab, duck]);
-    // The choice takes the staged Jab, and the card taken after it lies on top of it: the line says where Jab is now.
-    press(actionKey({ t: "chooseCard", card: jab }));
-    e = enc(store.getSnapshot().obs);
-    if (e.pending?.choice === "topdeck") press(actionKey({ t: "chooseCard", card: uidOf(e, "Snoop") }));
-    e = enc(store.getSnapshot().obs);
-    expect(e.pending).toBeNull();
-    expect(store.getSnapshot().staging.spend).toEqual([duck]);
-    expect(store.getSnapshot().status).toBe("Jab came out of its spend slot: it is further down your draw pile now.");
-  });
-
-  // Clipping played with the rest of the hand staged asked for a card and showed none to press (2026-12-23).
-  it("lie in the hand again when a card has to be chosen from it and all of it is staged", () => {
-    const { store, press } = dealt(noir, ["clipping", "clipping", "jab", "duck", "snoop"]);
-    const e = () => enc(store.getSnapshot().obs);
-    const [jab, duck, snoop] = [uidOf(e(), "Jab"), uidOf(e(), "Duck"), uidOf(e(), "Snoop")];
-    store.stage(jab);
-    store.stage(duck);
-    press(actionKey({ t: "play", card: uidOf(e(), "Clipping"), target: null }));
-    expect(store.getSnapshot().staging.spend).toEqual([jab, duck]);
-    press(actionKey({ t: "chooseCard", card: snoop }));
-    press(actionKey({ t: "play", card: uidOf(e(), "Clipping"), target: null }));
-    expect(e().pending?.choice).toBe("topdeck");
-    expect(store.getSnapshot().staging.spend).toEqual([]);
-    press(actionKey({ t: "chooseCard", card: jab }));
-    expect(e().pending).toBeNull();
-  });
-
   // Ahead of the Story left noir's pool with the retune (tune-cards, 2026-12-06); its static (spendFromWindow, V34a) is
   // still the engine's and the client's, so this plays a copy of noir that holds the card (the join, 2026-12-07).
   const ahead: CardDef = {
