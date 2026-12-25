@@ -75,7 +75,7 @@ describe("a hunter's page", () => {
 });
 
 it("every page has the game's drawing in its frames (2026-12-22: \"every card, foe and keepsake there is an empty dark frame\"), and asks the web for nothing", async () => {
-  const { files } = buildWiki((await wikiFrom(readManifest("pelagic"), "a test")).game, { seeds: 1 });
+  const { files } = buildWiki((await wikiFrom(readManifest("pelagic"), "a test")).game, { fights: false });
   const shown = new Set<string>();
   for (const [path, html] of files) {
     if (!path.endsWith(".html")) continue;
