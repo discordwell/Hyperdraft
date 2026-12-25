@@ -1,0 +1,6 @@
+far: three heavy things run on machine 4, yours waits for a place
+✓ built in 48.86s
+up on 8702
+bye
+ready
+done
