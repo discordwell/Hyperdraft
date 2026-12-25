@@ -39,7 +39,7 @@ import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
 import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
-import { ASLEEP, laterOf, wholeIn } from "../content/signs.ts";
+import { ASLEEP, laterOf, wholeIn, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
@@ -211,7 +211,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // A card shows what it costs by itself, and what would pay for it now hangs from that as a mark: a hand of five 0s that all jumped to 1 after two
   // plays read as five free cards (12-25). The newest page's while it stands in the turn that is presented.
   const told: Told | undefined = ((n) => (n !== null && n.turn === (v?.turn ?? enc.turn) ? (m.obs as Tried).told : undefined))(encounterOf(m.obs)) ?? (o as Tried).told;
-  const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid]; return t === undefined ? faceOf(h) : { ...faceOf(h), cost: t.own, ...(t.by === null ? {} : { paid: t.by }) } satisfies ReturnType<typeof faceOf> & PaidFace; };
+  const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid]; return t === undefined ? faceOf(h) : { ...faceOf(h), cost: t.own, ...(t.by === null ? {} : { paid: t.by }), ...(h.uid === pointed && t.why.length > 0 ? { why: t.why.map(whySays) } : {}) } satisfies ReturnType<typeof faceOf> & PaidFace; };
   const cards = held.hand.map((h): HandCard => {
     if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];

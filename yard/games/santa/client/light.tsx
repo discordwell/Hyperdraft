@@ -53,7 +53,7 @@ export const Mark = ({ by, h, is = "on" }: { readonly by: Payer; readonly h: num
   <svg data-mark={is} width={h * 1.08} height={h} viewBox="-3 -2 30 28" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke={c(is === "off" ? "mid" : "ink")} strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", flex: "none", background: is === "off" ? "transparent" : c("ice"), outline: `2px ${is === "off" ? "dashed" : "solid"} ${c(is === "going" ? "snow" : is === "off" ? "mid" : "ink")}`, ...(is === "going" ? { transform: "translateY(-3px)" } : {}) }}><path d={SIGN[by]} /></svg>
 );
 /** A card's face as the hand gives it: with what would pay for it now (fight.tsx). */
-export type PaidFace = { readonly paid?: Payer };
+export type PaidFace = { readonly paid?: Payer; /** Why it costs what it does and until when, while it is pointed at. */ readonly why?: readonly string[] };
 
 /** A card's cost: the number and as many lights, dark where the card cannot be played (the shell marks the face; skin.tsx). `paid`: the mark that would go to it hangs under it. */
 export function Cost({ n, paid }: { readonly n: number | string | null; readonly paid?: Payer | undefined }) {
@@ -67,6 +67,11 @@ export function Cost({ n, paid }: { readonly n: number | string | null; readonly
     </span>
   );
 }
+
+/** Across the foot of the card pointed at: why it costs what it does, and until when. Two lines have room there; more go up over the card. */
+export const WhyCost = ({ why }: { readonly why: readonly string[] }) => (
+  <span data-region="why-cost" style={{ position: "absolute", left: 0, right: 0, bottom: 0, minHeight: "100%", boxSizing: "border-box", display: "grid", alignContent: "center", padding: "1px 6px 2px", background: c("shade"), borderTop: `2px solid ${c("ink")}`, color: c("ink"), fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 13, lineHeight: 1.05, letterSpacing: 0, textTransform: "none", textAlign: "center", whiteSpace: "normal" }}>{why.map((w) => <span key={w}>{w}</span>)}</span>
+);
 
 /** The clock: three strokes, the full turn at the top, the middle and the dry one. What is gone of it is dark; the hand only ever goes on. */
 export function Clock({ turn, left, size }: { readonly turn: number; readonly left: number; readonly size: number }) {
