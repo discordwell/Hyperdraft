@@ -284,7 +284,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   "knocked-loose": "That card is off your train. You will draw it again and can put it back.",
   uncouple: "Take a card off your train and back into your hand.",
   block: "A shield for this turn. It takes the hits meant for you and for your train, and what is left of it is gone when your next turn starts.",
-  energy: "What you spend to use cards. You get 3 every turn, and you can't save them.",
+  energy: "What you spend to use cards. You get 3 every turn. What is left over is gone, unless something says you keep it.",
   "extra-card": "Any card you draw after the first five of your turn.",
   upgraded: "The better version of a card, for the rest of the run. It has a plus.",
   exposed: "Every hit on this foe does half as much again.",
