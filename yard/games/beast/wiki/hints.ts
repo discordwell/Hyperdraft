@@ -106,7 +106,7 @@ export const hints: Hints = {
     beast_a2_white: "Once he breaks he waits for the first card of your next turn, and pushes with 14, or 15 on Hard. Put those bars up the turn before.",
     beast_a2_quiet: "It takes your noise. Use cards whose words frighten, not their Loud.",
     // Read off twenty decks played against it on Hard, each twice (2026-12-24): whoever was through by turn 5 lived, and of nine still in it on turn 8 seven were ended there.
-    beast_a2_scp_914: "Be quick. Each time its dial is on 1:1 it takes 8 Fright off itself, or lets out a Wrong Copy if you aimed at it. Bring your largest scares, and break it the first time round. On Fine and Very Fine aim a good card last, on Rough and Coarse a poor one.",
+    beast_a2_scp_914: "Be quick. On 1:1 it takes 8 Fright off itself, or lets out a Wrong Copy if you aimed at it, two at most in a fight. Bring your largest scares, and break it the first time round. On Fine and Very Fine aim a good card last, on Rough and Coarse a poor one.",
     beast_a2_copy: "It pushes 3 harder for each card you aim at anything else, from inside the cage too. Aim at it first, and give it a door of its own.",
     beast_a2_scp_049: "Play four cards in a row that fit his slip, quiet or Loud, and he makes no move. Read the slip before your first card.",
     beast_a2_patient: "It takes the card you aim at SCP-049, but your noise goes round it. In the cage only its extra push counts, so break it with no Fright to spare.",
@@ -129,7 +129,7 @@ export const hints: Hints = {
     beast_a3_scp_035: "It loses its next move each turn something runs in. Break one other thing a turn, not all of them at once.",
     beast_a3_scp_682: "40 Fright in one turn takes its bite away, but it grows 15 back. Go past it when the bite would hurt, or stay under it and break it in one large turn.",
     beast_a3_gate_one: "Block his whole hit, and his own door swings back on him for 65 Fright. Keep your Block for his hits, and your deck at 25 cards or fewer.",
-    beast_a3_gate_two: "He lets in what you walked past. Shut any of it in, and he takes 75 Fright, on top of the 65 for blocking his whole hit. Each card you have at work is a key, and he hits harder with each key he turns.",
+    beast_a3_gate_two: "He lets in what you walked past. Shut any of it in, and he takes 75 Fright, on top of the 65 for blocking his whole hit. A door stands open in his coat for each card you have at work, and he hits harder with each one he reaches through.",
     beast_a3_gate_chains: "His big hit comes every second turn. Block the whole of it, and his own door swings back on him for 65 Fright. If that breaks him, he is shut in, whatever SCP-2317 pushes. On the turn between he only throws a lock: put up bars then, and a little Block.",
     beast_a3_scp_2317: "It breaks as many bars as it pushes, and the rest stay up, so put up more than this turn asks for. It pushes 3 harder each turn: break the Doorman early, since the door that takes him has to hold them both.",
     beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",

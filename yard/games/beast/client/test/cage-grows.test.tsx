@@ -111,7 +111,7 @@ it("goes up to the head of a taller one while he is on his way in, and is at it 
   await act(async () => root.unmount());
 });
 
-// Regression (filmed, 2026-12-24): the door shut on O-5's guard, and the cage round him was half as tall in one frame, for with nobody in it any more it is laid out low.
+// Regression (filmed, 2026-12-24): the door shut on O5's guard, and the cage round him was half as tall in one frame, for with nobody in it any more it is laid out low.
 it("has a cell set out as tall as the cage stood when the door shut on whom it holds", async () => {
   const page = openDocument();
   const { createRoot } = await import("react-dom/client");

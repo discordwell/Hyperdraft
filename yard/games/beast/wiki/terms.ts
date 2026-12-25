@@ -596,7 +596,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_specimen": ["hazmat", "yellow suit", "beta-7"],
   "e:beast_a2_white": ["D 9341", "9341", "white room"],
   "e:beast_a2_patient": ["SCP 049 2", "049 2", "patient", "zombie"],
-  "e:beast_a2_director": ["o5"],
+  "e:beast_a2_director": ["O5", "O-5", "director", "site director", "redacted"],
   "e:beast_scp_173": ["SCP 173", "173", "statue"],
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],
@@ -628,11 +628,15 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a3_runner": ["SCP 2662", "2662", "tentacles"],
 };
 
+/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page (entries.ts
+ *  `without`), and nothing here sends a player to one. */
+export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? []).map((id) => `c:${id}`));
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
-  questions: QUESTIONS,
+  questions: Object.fromEntries(Object.entries(QUESTIONS).filter(([page]) => !GONE.has(page))),
   terms: [
     row({
       id: T.fright,
@@ -705,7 +709,8 @@ export const terms: GameTerms = {
       id: T.door,
       name: "door",
       kind: "term",
-      forms: ["doors?"],
+      // The cage's. The Doorman has doors of his own, before him and in his coat.
+      forms: ["(?<!\\b[Hh]is (?:own )?)[Dd]oors?(?! in [Hh]is [Cc]oat| stands? open| opens in)"],
       short: "It shuts as your turn ends, if the bars hold. What is behind it is out of the fight.",
       page: [
         "Everything in the cage goes into one cell, which takes every bar, and a new cage stands.",

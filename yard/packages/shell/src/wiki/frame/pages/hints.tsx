@@ -55,7 +55,7 @@ export function HintsPage(props: { readonly asked: string | null }) {
                       <span key={to}>
                         {i > 0 && ", "}
                         <To to={to} className="wk-k">
-                          {w.at.get(to)?.it.name}
+                          <Plain text={w.at.get(to)?.it.name ?? ""} />
                         </To>
                       </span>
                     ))}
@@ -98,7 +98,9 @@ function DeckTile(props: { readonly of: DeckEntry }) {
   return (
     <To to={`d:${of.id}`} className="wk-evt">
       <Pic pic={of.pic ?? (of.cards[0] === undefined ? null : `c:${of.cards[0].id}`)} w={form !== "desk" ? 180 : 260} h={form !== "desk" ? 100 : 146} fit="cover" />
-      <b>{of.name}</b>
+      <b>
+        <Plain text={of.name} />
+      </b>
       <p>
         <Plain text={of.line} />
       </p>

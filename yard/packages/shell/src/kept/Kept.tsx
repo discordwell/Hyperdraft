@@ -28,6 +28,7 @@ import { smallCard, tallOf } from "../ui/Offered.tsx";
 import { OPEN, RunMark } from "../ui/Past.tsx";
 import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
+import { struck } from "../ui/struck-out.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
 import { Coming } from "./Layer.tsx";
@@ -248,7 +249,7 @@ function Stop({ stop, story, map, phone, first }: { readonly first: boolean; rea
         {glyph !== null && game.glyphs[glyph] !== undefined && <Glyph name={glyph} size={22} />}
       </span>
       <div className="col" style={{ flex: "1 1 0", minWidth: 0, gap: phone ? 6 : 8 }}>
-        {name !== null && <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: "26px" }}>{name}</h3>}
+        {name !== null && <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: "26px" }}>{struck(name)}</h3>}
         {stop.parts.map((p, i) => (
           <Part key={i} part={p} story={story} phone={phone} />
         ))}
@@ -276,7 +277,7 @@ const signed = (n: number): string => (n === 0 ? "0" : n < 0 ? `\u2212${-n}` : `
 /** What was done at a stop; pointed at, what else could have been. */
 function Deed({ name, of }: { readonly name: string; readonly of: readonly string[] }) {
   const tip = useTip({ title: name, line: of.length === 0 ? "" : `You could also have chosen: ${of.join(", ")}.` });
-  return <span {...tip}>{name}</span>;
+  return <span {...tip}>{struck(name)}</span>;
 }
 
 /** What health or gold is called in this game, by the name of its sign: a ship's is her hull. */
@@ -318,7 +319,7 @@ function Foe({ foe, name, n, px }: { readonly foe: string | null; readonly name:
   const tip = useThing(foe === null ? null : `e:${foe}`, { title: name, line: n > 1 ? `${n} of them.` : "" });
   return (
     <span {...tip} role="img" aria-label={n > 1 ? `${n} ${name}` : name} style={{ display: "inline-flex", alignItems: "flex-end", gap: 2 }}>
-      {foe === null ? name : <FoePicture foe={foe} px={px} />}
+      {foe === null ? struck(name) : <FoePicture foe={foe} px={px} />}
       {n > 1 && <b>×{n}</b>}
     </span>
   );

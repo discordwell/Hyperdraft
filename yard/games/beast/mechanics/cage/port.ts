@@ -90,16 +90,16 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
 
 /**
  * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, with its count,
- * Cornered and Starstruck in it, and what it counts and the keys it turns (ring.ts) at each turn's start until then; `n`, as
- * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21
+ * Cornered and Starstruck in it, and what it counts and the doors it reaches through (ring.ts) at each turn's start until then; `n`, as
+ * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O5 wound up for 21
  * with a count of 4 on her, and hit for 25; the Doorman winds up too, who counts and looks into the bag.
  */
 export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);
   if (e === undefined) return n;
   const d = thingDataOf(es.game, e.enemy);
-  const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
-  const counts = (d?.counts ?? 0) * turns + keys;
+  const doors = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
+  const counts = (d?.counts ?? 0) * turns + doors;
   const comes = inTurnsToCome(es.enc.mech?.[CAGE] as unknown as CageState | undefined, () => comesTo(es, e, turns, counts));
   return comes || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }

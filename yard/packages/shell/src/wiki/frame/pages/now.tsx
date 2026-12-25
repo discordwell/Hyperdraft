@@ -186,7 +186,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
                 <div>
                   <To to={f.to} className="wk-nf-name" opens={hidden}>
                     <b>
-                      {hidden ? f.things[0]!.title : x.it.name}
+                      <Plain text={hidden ? f.things[0]!.title : x.it.name} />
                       {f.n > 1 && <i> ×{f.n}</i>}
                     </b>
                     {f.worn !== null && <span>{f.worn}</span>}

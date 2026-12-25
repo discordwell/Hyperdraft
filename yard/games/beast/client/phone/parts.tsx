@@ -15,6 +15,7 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
+import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { raisedOf } from "../raised.tsx";
 import { offeredFace } from "../in-deck.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
@@ -54,7 +55,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
         <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: asText(13), lineHeight: 1.3 }}>
-          <b className="display">{x.title}</b>
+          <b className="display">{struck(x.title)}</b>
           {x.line === "" ? null : <> <Words text={x.line} /></>}
         </li>
       ))}

@@ -29,6 +29,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
 import type { Held, TipProps, TipWords } from "./Tip.tsx";
+import { struck } from "./struck-out.tsx";
 import { ACTING, RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
 /** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`), or marked alone (`mark`). */
@@ -257,13 +258,13 @@ export function Words(props: { readonly text: string; readonly not?: string | un
   const terms = useTerms();
   // What something counts to now is one word to a line's end, as on a card (card/keywords.ts `STOPS_ON`).
   const text = props.text.replaceAll(" now)", "\u00a0now)");
-  if (terms === null) return text;
+  if (terms === null) return struck(text);
   const hits = findTerms(terms, props.text).filter((h) => h.term.id !== props.not);
-  if (hits.length === 0) return text;
+  if (hits.length === 0) return struck(text);
   const out: ReactNode[] = [];
   let at = 0;
   hits.forEach((h, i) => {
-    if (h.start > at) out.push(text.slice(at, h.start));
+    if (h.start > at) out.push(struck(text.slice(at, h.start)));
     const word = <TermWord key={h.start} text={text.slice(h.start, h.end)} term={h.term} way={props.way} />;
     // A button is a box of its own, and a line may break behind it: what is written on to the word stays on its line.
     // Regression (a stranger's look, 2026-12-24): a page's first sentence ended in a full stop alone on a line.
@@ -271,7 +272,7 @@ export function Words(props: { readonly text: string; readonly not?: string | un
     out.push(on === "" ? word : <span key={h.start} style={{ whiteSpace: "nowrap" }}>{word}{on}</span>);
     at = h.end + on.length;
   });
-  if (at < text.length) out.push(text.slice(at));
+  if (at < text.length) out.push(struck(text.slice(at)));
   return <>{out}</>;
 }
 

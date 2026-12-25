@@ -3,6 +3,7 @@ import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-te
 import { PLACES, ROOM_INKS, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
+import { greatDoor } from "./great-door.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
@@ -152,7 +153,9 @@ function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign
         }
         rect(edge + 29, lintel + 134, 338, 14, deep);
         rect(center - 69, lintel - 10, 138, 6, tint);
-        text(`0${bay * 2 + (side === 1 ? 2 : 1)}`, edge + 54, lintel - 21, 31, "#cdf4fa99");
+        const n = bay * 2 + (side === 1 ? 2 : 1);
+        // No door is number 05: that is read as somebody's name (content/her-name.ts).
+        text(`0${n < 5 ? n : n + 1}`, edge + 54, lintel - 21, 31, "#cdf4fa99");
       }
       const pillar = center + side * 211;
       rect(pillar - 29, roof - 30, 58, 516, "#060e1a");
@@ -198,7 +201,8 @@ function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign
     rect(-240, row, 480, 4, "#020b1866");
     rect(-240, row + 4, 480, 2, "#d4faff13");
   }
-  text(`0${PLACES.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  // How deep it lies: the cells two floors down, the offices one. An 02 was read as O5 in the wet floor (2026-12-25).
+  text(["−2", "−1", "0"][PLACES.indexOf(palette)] ?? "", 0, 31, 174, "#cef7ff40");
   rect(-8, -240, 16, 480, deep);
   rect(-2, -240, 4, 480, light);
   glow(0, 0, 80, 340, light + "64");
@@ -371,7 +375,7 @@ function placeAt(backdrop: string, title: boolean): World {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
   if (room !== null) {
-    // Regression (2026-12-23): O-5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
+    // Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
     const { root, animate } = makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
     return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
   }
@@ -445,12 +449,13 @@ function placeAt(backdrop: string, title: boolean): World {
   dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
   const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(air);
-  const name = nameHangs(root, palette);
+  const name = nameHangs(root, palette), door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
   return {
     root,
     animate(time, _mood, scenery) {
       clock.value = time;
       name(scenery);
+      door(time, scenery);
       // Each in its own time (2026-12-23): all six went in one beat.
       warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
       lives.animate(time);

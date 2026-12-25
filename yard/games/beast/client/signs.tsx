@@ -14,7 +14,7 @@ import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
-import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
+import { allOut, EVEN, EVEN_ALL_OUT, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
 import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
@@ -681,8 +681,8 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
   );
 }
 
-/** The thread on its needle (skin/elites1.ts `raspberry`). */
-const THREAD = "#E63353";
+/** The thread on its needle (skin/big/scp_1048.ts). */
+const THREAD = "#C92B33", TWIST = "#7E141C";
 
 /** SCP-1048 is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts), in the cage or out of it (2026-12-23): the thread each lets it out by. */
 export function Threads(props: { readonly things: readonly Signed[]; readonly stage: Rect; readonly u: number }) {
@@ -690,9 +690,10 @@ export function Threads(props: { readonly things: readonly Signed[]; readonly st
   const it = things.find((t) => t.x.worn !== true && t.x.foe?.ask === "scp_1048");
   const bears = things.filter((t) => !t.x.inCage && t.x.foe?.ask === "bear");
   if (it === undefined || bears.length === 0) return null;
-  const from = { x: it.box.x + it.box.w * 0.6, y: it.box.y + it.box.h * 0.5 };
+  // From the eye of its needle to the back of each of them, where theirs comes out.
+  const from = { x: it.box.x + it.box.w / 2 - 0.2 * it.box.h, y: it.box.y + it.box.h * 0.77 };
   const runs = bears.map((t) => {
-    const to = { x: t.box.x + t.box.w * 0.4, y: t.box.y + t.box.h * 0.6 };
+    const to = { x: t.box.x + t.box.w / 2 + 0.1 * t.box.h, y: t.box.y + t.box.h * 0.47 };
     return { uid: t.x.uid, to, d: `M${from.x} ${from.y}Q${(from.x + to.x) / 2} ${Math.max(from.y, to.y) + 34 * u} ${to.x} ${to.y}` };
   });
   return (
@@ -700,8 +701,9 @@ export function Threads(props: { readonly things: readonly Signed[]; readonly st
       <g fill="none" strokeLinecap="round">
         {runs.map((r) => (
           <g key={r.uid}>
-            <path d={r.d} stroke={INK} strokeWidth={6 * u} />
-            <path d={r.d} stroke={THREAD} strokeWidth={3 * u} strokeDasharray={`${11 * u} ${5 * u}`} />
+            <path d={r.d} stroke={INK} strokeWidth={5 * u} />
+            <path d={r.d} stroke={THREAD} strokeWidth={2.8 * u} />
+            <path d={r.d} stroke={TWIST} strokeWidth={2.8 * u} strokeLinecap="butt" strokeDasharray={`${1.6 * u} ${4.4 * u}`} />
             <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={INK} strokeWidth={7 * u} />
             <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={THREAD} strokeWidth={3.4 * u} />
           </g>
@@ -900,7 +902,7 @@ const MADE: Readonly<Record<MadeSign | "copy", { readonly tag: string; readonly 
 /** What a machine makes of the card in it, by what the turn's end does; null where it does nothing with it. */
 export const makes = (works: Works, dial: string | null, lost: boolean): MadeSign | "copy" | null => works.kind ?? (dial === EVEN && !lost ? "copy" : null);
 
-/** Where the doors of its two booths are in its figure's box (skin/elites2.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
+/** Where the doors of its two booths are in its figure's box (skin/big/scp_914.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
 const DOORS = { left: 0.142, right: 0.825, y: 0.7, w: 0.2, foot: 0.9 } as const;
 const COMES_OUT_MS = 1250;
 /** Its card made better has a black bar on, that goes as the card stands before the door: so long from its start (black-bar.tsx). */
@@ -928,13 +930,16 @@ export function Machine(props: { readonly t: Signed; readonly dial: string | nul
   const works = made !== undefined ? null : (held ?? now);
   const faint = works !== null && works.card !== now?.card;
   const card = works === null ? null : props.small(works.card, { w: wide });
-  const what = works === null ? null : makes(works, dial, (t.after?.move === undefined ? lostBy(t.x) : t.after.move.lost) !== null);
+  const lost = (t.after?.move === undefined ? lostBy(t.x) : t.after.move.lost) !== null;
+  // The third time round no Wrong Copy walks out, whatever is in it (as asked, 2026-12-25).
+  const none = dial === EVEN && allOut(t.x.foe ?? {});
+  const what = works === null ? null : makes(works, dial, lost || none);
   const preview = faint ? { "data-preview": "" } : {};
   const outTag = (kind: MadeSign | "copy", pale: boolean) => <Tag faint={pale} u={u}>{MADE[kind].tag}</Tag>;
   return (
     <>
       {dial !== null && (
-        <Said tip={{ title: `Its dial is on ${dial}`, line: `It works on the last card you aim at it this turn. ${settingSays(dial) ?? ""}` }} attrs={{ "data-dial": dial }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+        <Said tip={{ title: `Its dial is on ${dial}`, line: none ? EVEN_ALL_OUT : `It works on the last card you aim at it this turn. ${settingSays(dial) ?? ""}` }} attrs={{ "data-dial": dial }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint={false} u={u}>{dial.toUpperCase()}</Tag>
         </Said>
       )}
@@ -944,7 +949,7 @@ export function Machine(props: { readonly t: Signed; readonly dial: string | nul
         </Said>
       )}
       {works !== null && (
-        <Said tip={what === null ? { title: "It does nothing with it", line: "It has lost its move, so this card stays as it is." } : { title: `${card?.name ?? "Your card"}: ${MADE[what].tag.toLowerCase()}`, line: MADE[what].line }} attrs={{ "data-makes": what ?? "nothing", ...preview }} at={{ x: Math.min(right.x - 80 * u, stage.x + stage.w - 164 * u), y: t.box.y + t.box.h * DOORS.foot - 17 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+        <Said tip={what === null ? { title: "It does nothing with it", line: lost ? "It has lost its move, so this card stays as it is." : "Two Wrong Copies have come out in this fight, so this card stays as it is." } : { title: `${card?.name ?? "Your card"}: ${MADE[what].tag.toLowerCase()}`, line: MADE[what].line }} attrs={{ "data-makes": what ?? "nothing", ...preview }} at={{ x: Math.min(right.x - 80 * u, stage.x + stage.w - 164 * u), y: t.box.y + t.box.h * DOORS.foot - 17 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
           {what === null ? <Tag faint={faint} u={u}>NOTHING</Tag> : outTag(what, faint)}
         </Said>
       )}

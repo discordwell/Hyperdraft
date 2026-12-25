@@ -6,6 +6,7 @@
 // down, and everything that has an entry stays lit with its name; one points at a thing and its answer stands beside it".
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { struck } from "../../ui/struck-out.tsx";
 import type { LitThing, Part, Stands } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
 import { cls, useShut } from "./bits.tsx";
@@ -185,7 +186,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
             style={{ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, zIndex: over.get(i) }}
             onFocus={() => props.onPoint(i)}
           >
-            {tag !== null && <span className="wk-tag">{tag}</span>}
+            {tag !== null && <span className="wk-tag">{struck(tag)}</span>}
           </button>
         );
       })}

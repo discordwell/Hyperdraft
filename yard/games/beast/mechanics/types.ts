@@ -86,7 +86,7 @@ export type ThingData = {
    * runs in on his noise, never between his turns (promise 3). The Doorman Unlocked.
    */
   readonly allOne?: number;
-  /** 2026-12-22: it has a ring of keys, and each it turns makes its hits this much harder than the key before did (cage/ring.ts). The Doorman Unlocked. */
+  /** 2026-12-22: it has a corridor in its coat, and each open door of it that it reaches through makes its hits this much harder than the one before did (cage/ring.ts). The Doorman Unlocked. */
   readonly ring?: number;
   /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
   readonly bag?: number;
@@ -131,8 +131,8 @@ export type GateData = {
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
  * that begins at a turn's end shows from the turn after; the script's is the one before, since the turn that shuts the part
  * in is its T1), so the script's turn is the fight's turn less it. `hits`: his
- * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `ring`: the keys on the Doorman's
- * ring and how many of them he has turned (cage/ring.ts), kept as he comes back unlocked; absent with none. A fight saved
+ * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `ring`: the doors open in the Doorman's
+ * coat and how many of them he has reached through (cage/ring.ts), kept as he comes back unlocked; absent with none. A fight saved
  * before 2026-12-24 may hold a `behind` too, the spiders that waited a turn, which nothing reads any more.
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
@@ -155,7 +155,7 @@ export type GateState = { stage: GateStage; since: number; hits?: true; /** The 
  * `again` (2026-12-22): its calls bring one in every time they are made, and may never be: by SCP-914's rule he brings the
  * copy or he doesn't. None is counted among the fight's things until it is in.
  *
- * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
+ * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O5's guards bring
  * no net.
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
@@ -1003,7 +1003,7 @@ export type CageEvent =
   // The Hard tuning (2026-12-22): the Doorman's own doors: one swings back on him (`n` the Fright), and what he let in is
   // shut in, which frightens him (`n` the Fright).
   | "swung" | "allOne"
-  // 2026-12-22 (cage/ring.ts): a card put to work hangs a key on his ring (`n` the keys on it now), and unlocked he turns one
+  // 2026-12-22 (cage/ring.ts): a card put to work opens a door in his coat (`n` those open now), and unlocked he reaches through one
   // (`n` how much harder it makes his hits).
   | "keyHung" | "keyTurned"
   // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
@@ -1057,6 +1057,8 @@ export type FoeState = {
   with?: number;
   /** The last card he aimed at it this turn, by uid, for one whose rule works on that card (cage/foes/scp_914.ts). */
   card?: number;
+  /** How many Wrong Copies have come out of it in this fight (cage/foes/scp_914.ts). */
+  copies?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
   /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), he writes a full slip down, and it is gone too (scp_049.ts), or it was asked to wait, and waits (penguin.ts). */

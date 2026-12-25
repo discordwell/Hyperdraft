@@ -48,6 +48,7 @@ import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
 import { useTextFactor, useTextPx } from "./text-px.ts";
+import { struck } from "./struck-out.tsx";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -1944,7 +1945,7 @@ function Explanation(props: {
   };
   const title = (
     <div className="display" style={{ ...(slip === null ? { fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" } : {}), ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
-      {o.words.title}
+      {struck(o.words.title)}
     </div>
   );
   // A finger's way to the wiki stands in the head, beside the way out. Regression (the kit, 2026-12-22): at the

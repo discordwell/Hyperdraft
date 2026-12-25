@@ -13,7 +13,7 @@ import type { RecordLine } from "../session/record.ts";
 import type { KeptRun } from "../kept/shelf.ts";
 import { keptDrawer, keptRunOf, Shelf } from "../kept/shelf.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
-import { withRun, withoutRun } from "../session/past.ts";
+import { calledNow, withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
@@ -326,7 +326,7 @@ export class Store<G extends GameShape> {
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
     this.last = readLast(deps.storage, deps.game.ns);
-    this.pastNow = firstPast(deps.storage, deps.game.ns);
+    this.pastNow = calledNow(firstPast(deps.storage, deps.game.ns), deps.game.renamed);
     this.shelf = new Shelf(deps.game.ns, deps.storage);
     this.device = readDevice(deps.storage, deps.game.ns);
     this.pictures = readTold(deps.storage, deps.game.ns);
@@ -402,7 +402,7 @@ export class Store<G extends GameShape> {
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(run: Omit<PastRun, "at">): RunEnd {
-    const r = withRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, { ...run, at: new Date().toISOString() });
+    const r = withRun(calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed), { ...run, at: new Date().toISOString() });
     this.pastNow = r.past;
     writePast(this.deps.storage, this.game.ns, r.past);
     return r.end;
@@ -1251,7 +1251,7 @@ export class Store<G extends GameShape> {
     if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
     // A run lost and gone back into has not ended: it counts when it does.
     if (end !== undefined && s.runKept()?.end === undefined) {
-      this.pastNow = withoutRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, end);
+      this.pastNow = withoutRun(calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed), end);
       writePast(this.deps.storage, this.game.ns, this.pastNow);
     }
     then();
@@ -1852,13 +1852,19 @@ export class Store<G extends GameShape> {
     if (begins === undefined || this.coached !== null) return;
     const s = this.session;
     const run = s !== null && s.mode === "run" ? { session: s, local: this.local } : null;
-    this.hadTutorial();
-    this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run });
+    // Its foes come in and its cards are dealt, as in every fight (as asked, 2026-12-25); at motion off they stand there.
+    const opens = levelOf(this.settings.motion) === "off" ? undefined : steps[0]?.comes?.();
+    const clears = run !== null && this.pageNow() === "fight";
+    if (clears && opens !== undefined) this.fx.handDrops(CLEARS.offMs);
+    this.asOne(() => {
+      this.hadTutorial();
+      this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run }, { opens, clears });
+    });
   }
 
   /** The lesson at a step's beginning: a copy of it is played, so the step can begin again. */
-  private coachedOn(to: NonNullable<Store<G>["coached"]>): void {
-    this.begin(to.began.copy(), this.game.slice.init(), { coached: to });
+  private coachedOn(to: NonNullable<Store<G>["coached"]>, comes: { readonly opens?: Opening<G> | undefined; readonly clears?: boolean } = {}): void {
+    this.begin(to.began.copy(), this.game.slice.init(), { coached: to, ...comes });
   }
 
   /** The step is done: the next one, from where he stands if it `serves`, or from the position it `begins` on; after the last, out of it. */
@@ -2034,7 +2040,7 @@ export class Store<G extends GameShape> {
     if (opens !== undefined) {
       const from = seenIn(engine, opens.before);
       this.lastKind = "other";
-      this.replayer.play({ shown: engine.shown(opens.log, from, session.obs()), expected: session.view(), kind: "other", panels: [], before: from, ...(this.clearing ? { after: CLEARS.offMs + CLEARS.emptyMs } : {}) });
+      this.replayer.play({ shown: engine.shown(opens.log, from, session.obs()), expected: session.view(), kind: "other", panels: [], before: from, rate: opens.rate ?? 1, ...(this.clearing ? { after: CLEARS.offMs + CLEARS.emptyMs } : {}) });
     }
     this.emit();
     if (opens === undefined) this.noteFight();
@@ -2056,7 +2062,7 @@ export class Store<G extends GameShape> {
     this.show(null);
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
-    this.pastNow = storedPast(this.deps.storage, this.game.ns) ?? this.pastNow;
+    this.pastNow = calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed);
     this.clearUi();
     this.emit();
   }

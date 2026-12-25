@@ -5,11 +5,12 @@ import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { enterKey } from './enter_key.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { ruthAt, unfoldsAt } from './room-acts.ts';
+import { ruthAt } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
-import { ROOM_OPENS, UNFOLDS } from '../room-door.ts';
+import { ROOM_OPENS } from '../room-door.ts';
 import type { Stance } from './foe-acts.ts';
 
+// The room of SCP-3125: the tear in its wall, Ruth at her desk, its door, and her finger on Enter. It and what comes after it are big/scp_3125.ts and big/spider.ts.
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
 const bone = coat(0xfff6ea, .06, .65), lilac = coat(0xb799ff, .1, .42);
@@ -29,48 +30,11 @@ function span(part: Piece, a: THREE.Vector3, b: THREE.Vector3) {
   };
 }
 
-// Unlit porcelain. Roll the colour from milk white through violet and back to a sliver of acid light at grazing angles.
-function porcelain(gone = { value: 0 }, beat = { value: 0 }) {
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { gone, beat });
-    shader.vertexShader = 'varying vec3 facing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nfacing = normalMatrix * normal;');
-    // How much of it is `gone`, 0 to 1: the room shows through it in flecks, which change with `beat`.
-    shader.fragmentShader = 'varying vec3 facing;\nuniform float gone, beat;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      if (gone > 0. && fract(sin(dot(floor(gl_FragCoord.xy / 3.) + beat, vec2(12.9898,78.233))) * 43758.5453) < gone) discard;
-      vec3 n = normalize(facing);
-      float d = 1.0 - abs(n.z);
-      float rim = smoothstep(.035, .67, d);
-      outgoingLight *= mix(vec3(.97,1.,.88), vec3(.24,.045,.99), rim);
-      outgoingLight += diffuse * (smoothstep(.64,.89,d) * vec3(.61,.95,.68) + .25 * pow(max(0., dot(n,normalize(vec3(-.4,.5,1.)))),18.));
-      #include <opaque_fragment>`);
-  };
-  return material;
-}
-
 function shard(p: Piece, color: number, z: number, outline: [number, number][]) {
   const shape = new THREE.Shape(outline.map(([x,y]) => new THREE.Vector2(x,y)));
   p.shape(color, new THREE.ShapeGeometry(shape), 0, 0, z);
 }
 
-function digit(p: Piece, r: number, tip: boolean) {
-  const profile = tip
-    ? [[0,-4],[.68,-3],[.97,-1],[1,1],[.95,5],[.68,11],[.31,17],[0,20]]
-    : [[0,-5],[.66,-4],[.94,-2],[1.03,1],[1,4],[.79,10],[.74,14],[.84,18],[.83,20],[.72,22],[.52,23],[0,24]];
-  const boneShape = new THREE.LatheGeometry(profile.map(([w, y]) => new THREE.Vector2(r * w!, y)), 20);
-  const pos = boneShape.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i) / 20;
-    pos.setX(i, pos.getX(i) + (tip ? -2.75 : .65) * sin(PI * Math.max(0, Math.min(1, y))));
-  }
-  boneShape.computeVertexNormals();
-  p.shape(bone, boneShape, 0, 0, 0);
-}
-
-// “3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing”
-// and “scp 3125 has a '5' theme going so we should try to continue that!” (2026-12-21). Five knuckled fingers
-// walk round a five-sided wound, then clutch at the Beast together.
 /** How far open a figure is at `t`, 0 to 1: shut while it stands `shut`, then open over `ms`; open from the start where it never did. */
 const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number) => {
   let since: number | null = null, wasShut = false;
@@ -81,130 +45,6 @@ const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number)
     const k = Math.min(1, (t - since) * 1000 / ms);
     return k * k * (3 - 2 * k);
   };
-};
-
-/** Where on him each of its arms lands, right of his middle and up from his feet, in his heights, and how high it is bent over its way. */
-const SPOTS = [{ right: -.14, up: .7, over: .24 }, { right: .02, up: .48, over: .17 }, { right: -.18, up: .82, over: .26 }, { right: .04, up: .36, over: .2 }, { right: -.08, up: .58, over: .23 }] as const;
-/** An arm at full stretch, joint by joint: how far along its way, how far over it, and how far before it. */
-const LEG = { along: [0, .24, .52, .8, 1], over: [0, .8, 1, .62, 0], near: [0, .4, .8, 1, 1] } as const;
-
-const part: Build = ({ body, joint, move, turn, stands, mood }) => {
-  turn(.11);
-  // Not there at all while it is folded, then as far out as its move has it (room-acts.ts `unfolds`), and still so till it stands.
-  let out = 0;
-  const unfolds = (t: number) => {
-    if (mood.comes !== null) out = Math.min(1, mood.comes / UNFOLDS);
-    return unfoldsAt(mood.comes !== null || stands('folded', t) === 1 ? out : 1);
-  };
-  const rifts: Piece[] = [];
-  const skin = porcelain();
-  const echo = joint(body, 0, 0, -11);
-  for (let i = 0; i < 5; i++) {
-    const rift = joint(body, 0, 0, -5);
-    rifts.push(rift);
-    rift.rotation.z = i * fifth + PI;
-    shard(rift, violet, 0, [[-32,11],[0,37],[12,26],[16,32],[15,23],[32,11],[0,0]]);
-    shard(rift, lilac, .2, [[-30,10],[0,35],[4,28],[8,28],[30,10],[0,0]]);
-    shard(rift, voidInk, .4, [[-30,9],[-8,26],[-5,24],[1,34],[2,27],[6,28],[30,9],[0,0]]);
-    shard(rift, white, 1, [[2,32],[9,40],[6,33]]);
-    // A second bend continues the wrong way behind the rent, growing thicker as it recedes.
-    const outline = [[-8, 12], [-14, 46], [-6, 55], [20, 64], [44, 48], [50, 35], [41, 42],
-      [21, 52], [6, 42], [9, 14]];
-    const a = i * fifth + .26;
-    shard(echo, lilac, -i, outline.map(([x, y]) => [x! * cos(a) + y! * sin(a), y! * cos(a) - x! * sin(a)]));
-  }
-  const ghost = new THREE.MeshBasicMaterial({ color: 0xdab6ff, transparent: true, opacity: .14, depthWrite: false });
-  echo.finish(ghost);
-  const mouth = joint(body, 0, 0, 9);
-  pentagon(mouth, violet, 22, 0);
-  pentagon(mouth, voidInk, 20, 1);
-  for (let i = 0; i < 5; i++) {
-    const a = i * fifth;
-    mouth.tuft(bone, 14*sin(a), 14*cos(a), 6, 3.8, 11, PI-a+.16);
-  }
-  mouth.ball(0x951052, 0, 0, 2, 12, 12, 4);
-  mouth.ball(flare, 0, 0, 3, 9.7, 9.7, 4);
-  mouth.ring(0xffbb65, 0, 0, 6, 6.4, .73);
-  const gaze = joint(mouth, -1, 0, 6);
-  gaze.ball(voidInk, 0, 0, 0, 3.5, 8, 2);
-  gaze.ball(white, -1.8, 4, 2, 1.8);
-  gaze.ball(white, 1.2, 2, 2, .7);
-  // An arm out for him (foe-acts.ts `GRASPS`): bent over the cage as a leg is, its end on him, each on a spot of its own.
-  const arms: (() => void)[] = [], put = new THREE.Vector3(), tip = new THREE.Vector3(), base = new THREE.Vector3(), over = new THREE.Vector3(), from = new THREE.Matrix4();
-  for (let i = 0; i < 5; i++) {
-    const finger = joint(body);
-    const pts = Array.from({length: 5}, () => new THREE.Vector3());
-    const phalanges: Piece[] = [];
-    const fit = [8, 7.3, 6.1, 5.2].map((r, k) => {
-      const phalanx = joint(finger);
-      phalanges.push(phalanx);
-      digit(phalanx, r, k === 3);
-      if (k === 3) {
-        phalanx.ball(0xdbc4ff, -2.4, 6, 3.45, 3, 5.4, 1.54, .14);
-        phalanx.ball(white, -3, 5, 4.8, .8, 2.2, .48);
-      }
-      phalanx.finish(skin);
-      return span(phalanx, pts[k]!, pts[k+1]!);
-    });
-    move((time, attack, hit) => {
-      const there = unfolds(time).finger(i);
-      finger.visible = hit < .32 && there > 0;
-      finger.scale.setScalar(.2 + .8 * there);
-      const beat = time * 2.4 - fifth * i, lift = Math.max(0, cos(beat)) ** 8;
-      // The reach move sweeps from the spot. Close by contact even on the tallest rig's short lunge.
-      const grasp = Math.max(Math.min(1, attack / .57), 1 - there);
-      const curl = grasp ** 2.25, step = lift * (1 - grasp), reach = sin(grasp * PI);
-      const open = 1 - curl;
-      finger.rotation.z = -fifth * i + .15 * sin(i * 4) + .06 * sin(beat) + .24 * curl;
-      pts[0]!.set(0, 13, 1);
-      pts[1]!.set(-6 + 4 * sin(2 * i), 31 + 3 * reach, 7 + 11 * grasp);
-      pts[2]!.set(-6 + 5 * step, 39 + (13 + 4 * sin(i)) * open, 11 + 9 * step + 24 * grasp);
-      pts[3]!.set(12 - 9 * step, 26 + (33 + 5 * cos(i)) * open + 3 * reach, 18 + 32 * grasp);
-      pts[4]!.set(3 + (25 + 6 * cos(i)) * open - 10 * step, 5 + (36 + 11 * sin(i)) * open + 8 * step, 25 + 33 * grasp);
-      fit.forEach(f => f());
-    });
-    arms.push(() => {
-      const out = mood.grasps?.arms[i] ?? 0, wide = 1 + .7 * Math.max(0, out);
-      for (const phalanx of phalanges) phalanx.scale.x = phalanx.scale.z = wide;
-      if (mood.grasps === null || out === 0) return;
-      const { across, up, tall } = mood.grasps.to, spot = SPOTS[i]!, rig = body.parent!;
-      // From the room into its body, as that is turned just now, and from there into the arm.
-      tip.set(across + spot.right * tall, up + spot.up * tall - .5, .3).sub(rig.position).divideScalar(rig.scale.x);
-      body.updateMatrix();
-      tip.applyMatrix4(from.copy(body.matrix).invert());
-      finger.updateMatrix();
-      base.copy(pts[0]!).applyMatrix4(finger.matrix);
-      put.copy(pts[4]!).applyMatrix4(finger.matrix);
-      if (out > 0) tip.lerpVectors(put, tip, out); else tip.copy(put).addScaledVector(over.subVectors(put, tip).normalize(), -70 * out);
-      from.copy(finger.matrix).invert();
-      const long = tip.distanceTo(base), bent = Math.min(1, Math.abs(out) * 2.4);
-      over.set(-(tip.y - base.y), tip.x - base.x, 0).normalize();
-      if (over.y < 0) over.negate();
-      for (let k = 1; k < 5; k++) {
-        put.lerpVectors(base, tip, LEG.along[k]!).addScaledVector(over, LEG.over[k]! * spot.over * long);
-        put.z += LEG.near[k]! * 30;
-        pts[k]!.lerp(put.applyMatrix4(from), bent);
-      }
-      fit.forEach(f => f());
-    });
-  }
-  move((t,a,h) => {
-    const { core, echo: behind } = unfolds(t);
-    body.visible = h < .48 && core > 0;
-    mouth.visible = h < .32;
-    for (const rift of rifts) rift.scale.setScalar(Math.max(.01, core));
-    echo.scale.setScalar(Math.max(.01, behind));
-    gaze.position.x = -1.7 + 1.3 * Math.tanh(sin(t * 1.8) * 5) - .8 * a;
-    gaze.scale.x = 1 + .17 * sin(4*t) + .6 * a;
-    echo.rotation.z = .15 * sin(t) - .1;
-    ghost.opacity = .16 + .035 * sin(2*t) + .09*a;
-    body.scale.x = 1.08;
-    body.rotation.y -= a * .16;
-    body.rotation.z += .05 * sin(t * 1.4) + .25 * a;
-    mouth.rotation.z = .12 * sin(t);
-    mouth.scale.setScalar(Math.max(.01, core) * (1.09 + .09 * sin(a * PI) - .15 * a));
-    for (const reach of arms) reach();
-  });
 };
 
 // “It shows a portal; the tooltip says that 'something will rip through the fabric of reality next turn'”
@@ -293,100 +133,6 @@ const portal: Build = ({ body, joint, move, turn }) => {
     move(t => { strip.rotation.y = .16 + .38 * sin(t * 2 + i); });
   }
 
-};
-
-// “a spider entity appearing at the beginning of each turn” (2026-12-21). Five legs on a small humped body.
-// It drums one foot, then jumps with the front pair raised.
-const spider: Build = ({ body, joint, face, move, turn, wears, mood }) => {
-  turn(.13);
-  const gone = { value: 0 }, beat = { value: 0 };
-  const skin = porcelain(gone, beat);
-  const thorax = joint(body);
-  const abdomen = joint(thorax, 3, 3, -11);
-  abdomen.ball(bone, 0, 0, -3, 14, 15, 19, -.28);
-  abdomen.finish(skin);
-  for (let i = -2; i <= 2; i++) {
-    const a = .85 + i * .45;
-    abdomen.ball(violet, 11.4 * sin(a), 12.3 * cos(a), 7, 1.8, 2.6, 2.3, -a);
-  }
-  const head = joint(thorax, -2, -1, 7);
-  face(head);
-  head.ball(bone, 0, 0, 0, 14, 11, 11);
-  head.finish(skin);
-  const mask = joint(head, 0, 0, 10.8);
-  pentagon(mask, violet, 13, 0, PI);
-  pentagon(mask, voidInk, 11.8, 1, PI);
-  for (let i = -2; i <= 2; i++) {
-    const main = Math.abs(i) === 1;
-    const x = (main ? 3.82 : 3.05) * i, y = main ? -.75 : i ? 3.3 : 5.6;
-    const r = main ? 3.42 : 1.65;
-    mask.ball(0xa50a53, x, y, 2, r);
-    mask.ball(flare, x, y+.25, 2.5, r*.89);
-    if (main) mask.ball(voidInk, x-.9, y, 4.6, r*.54, r*.75, 1.2);
-    mask.ball(white, x - r*.4, y + r*.4, 2 + r, r*.25);
-  }
-  for (const s of [-1,1]) {
-    mask.tuft(bone, s*5, -7, 3, 2.15, 10, PI-s*.25);
-  }
-  for (let i = -2; i <= 2; i++) {
-    const side = Math.sign(i), front = Math.abs(i) === 1;
-    const hip = new THREE.Vector3(side ? 6 * side : -10, 1, front ? 9 : -9);
-    const knee = new THREE.Vector3(), toe = new THREE.Vector3();
-    const thigh = joint(thorax), shin = joint(thorax);
-    thigh.shape(bone, new THREE.CylinderGeometry(2.45, 3.6, 20, 14), 0, 10, 0);
-    thigh.finish(skin);
-    const blade = new THREE.LatheGeometry([[0,-1.5],[2.2,-1],[3.1,0],[3.35,2],[2.9,5],[2,10],[1.7,14],[1.4,17],[.6,19.5],[0,20]]
-      .map(([r,y]) => new THREE.Vector2(r!, y!)), 16);
-    const pos = blade.getAttribute('position');
-    for (let j = 0; j < pos.count; j++) {
-      pos.setX(j, pos.getX(j) - (side || 1) * 2.2 * sin(pos.getY(j) * PI / 20));
-    }
-    blade.computeVertexNormals();
-    shin.shape(bone, blade, 0, 0, 0);
-    shin.finish(skin);
-    shin.ball(violet, 0, .42, 2.5, 2, .94, 1);
-    const upper = span(thigh, hip, knee), lower = span(shin, knee, toe);
-    const off = new THREE.Vector3(side ? side*(front ? 20 : 34) : -6, front ? -13 : side ? 9 : 26, front ? 24 : -14);
-    move((time, attack) => {
-      const a = Math.min(1, attack / .68);
-      const leap = front ? a : 0, tap = i === -1 ? Math.max(0, sin(6 * time)) ** 4 : 0;
-      knee.set(side * (front ? 14 : 22) + leap * (side * 3 + 2) + (side ? 0 : 4), (front ? 12 : side ? 25 : 32) + tap*4, hip.z * 1.6);
-      toe.set(side * (front ? 17 : 30) + (side ? 0 : -3) + side*10*leap + 8*leap, -25 + tap*10 + (60 + side*2)*leap, hip.z*2.4 + 16*leap);
-      if (!front) {
-        knee.y -= 6 * a;
-        toe.x *= 1 - .32 * a;
-        toe.y += a * (i === 0 ? 4 : 11);
-      }
-      upper(); lower();
-      // Letting go: the shin comes off the knee and the thigh off the hip, each its own way.
-      if (mood.flees) {
-        thigh.position.addScaledVector(off, .5*mood.flees);
-        shin.position.addScaledVector(off, 1.15*mood.flees);
-        shin.rotation.z += (side || .6)*1.1*mood.flees;
-      }
-    });
-  }
-  move((t,a,h) => {
-    // On the script's last turn it is only half there, by fits (foe-acts.ts `thins`); as it goes, less and less of it (room-acts.ts `goesOut`).
-    const thin = wears('thins', t), fits = Math.max(0, sin(t*7.3)*sin(t*2.9)) ** 2;
-    gone.value = Math.min(1, Math.max(thin*(.4+.32*fits), mood.flees*1.04));
-    beat.value = Math.floor(t*14)%97;
-    mask.visible = mood.flees < .5 && !(thin > .5 && fits > .45);
-    mask.scale.setScalar(1-.9*mood.flees);
-    abdomen.position.set(3+9*mood.flees, 3+13*mood.flees, -11);
-    head.position.y = -1+7*mood.flees;
-    abdomen.scale.y = .95 + .045 * sin(4*t);
-    abdomen.rotation.z = .13 * cos(t * 5);
-    head.rotation.z = .16 * sin(t * 4) - a * .31;
-    thorax.position.y = a * 9;
-    thorax.rotation.z = a * .11;
-    thorax.rotation.y = -.06 * a;
-    thorax.scale.set(.97 - .1 * h - a * .08, 1 - .24 * h - .14*a, 1);
-    thorax.position.x = Math.sign(sin(h * 47)) * h * 8;
-    head.position.x = -2 - 5 * sin(h * 43) * h;
-    mask.rotation.z = .12 * a;
-    mask.position.x = 3 * Math.sign(sin(75 * h)) * h;
-  });
 };
 
 // A painted face keeps the same place and size in the headless cast.
@@ -920,6 +666,6 @@ const door: Build = ({ body, joint, move, turn, stands }) => {
 };
 
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal, a3_door: door,
+  a3_portal: portal, a3_terminal: terminal, a3_door: door,
   a3_enter: enterKey,
 };

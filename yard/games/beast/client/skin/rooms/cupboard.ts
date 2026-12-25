@@ -85,17 +85,20 @@ function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: num
     case 8: // A hat, on another hat.
       for (const [lift, ink] of [[0, a], [34, c]] as const) { b.form(ink, "M-36 -8C-38 -58 38 -58 36 -8Z", x, y - lift, 1); b.form("#1a1224b0", "M-37 -20H37V-8H-37Z", x, y - lift, 1); b.oval(x, y - 7 - lift, 62, 8, ink); }
       return;
-    default: // Keys to nothing, on their hooks.
-      for (let k = 0; k < 6; k++) {
-        const kx = x - 60 + (k % 3) * 60, ky = y - room + 26 + Math.floor(k / 3) * 62, ink = k % 2 === 0 ? "#e8c164" : "#b9c2d6";
+    default: // The box of chargers that fit nothing, their leads over its edge.
+      b.rect(x - 54, y - 66, 108, 66, "#1a1224");
+      b.rect(x - 50, y - 62, 100, 60, "#b5834a");
+      b.rect(x - 50, y - 62, 100, 8, "#7c5430");
+      b.rect(x - 9, y - 62, 18, 60, "#c99a60");
+      for (const [from, to, down, ink] of [[-34, -26, 34, "#e8e4d8"], [-4, 6, 20, "#58607a"], [28, 36, 40, "#e8e4d8"]] as const) {
         pen.strokeStyle = ink;
-        pen.lineWidth = 6;
+        pen.lineWidth = 4;
         pen.beginPath();
-        pen.arc(kx, ky, 11, 0, 7);
+        pen.moveTo(x + from, y - 58);
+        pen.bezierCurveTo(x + from - 4, y - 92, x + to, y - 92, x + to, y - 62 + down);
         pen.stroke();
-        b.stroke(ink, 6, [kx, ky + 12], [kx + 2, ky + 44]);
-        b.stroke(ink, 5, [kx + 2, ky + 42], [kx + 12, ky + 42]);
-        b.stroke(ink, 5, [kx + 2, ky + 33], [kx + 10, ky + 33]);
+        for (const at of [-4, 4]) b.stroke("#d6dbe6", 3, [x + to + at, y - 48 + down], [x + to + at, y - 38 + down]);
+        b.round(x + to - 9, y - 62 + down, 18, 16, 4, ink);
       }
   }
 }

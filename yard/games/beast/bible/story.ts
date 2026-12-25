@@ -45,6 +45,7 @@
 // his camera on it for everybody watching, and it cannot make all of them forget it at once.
 
 import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
+import { O5 } from "../content/her-name.ts";
 
 /** The Beast, to his camera: every way in and way out, and his own lines. */
 const host = (text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by: "player", text, ...more });
@@ -93,9 +94,9 @@ const find = (key: string, act: number, day: number, title: string, opening: Lin
 const cast: Bible["cast"] = [
   { id: "player", name: "the Beast", role: "detective", want: "everything in the Site in a cell, with its days chalked on the door", fear: "a door left open behind him", voice: ["Right. Everybody back in."] },
   // 2026-12-21, LN696, the owner: the Doorman is Act 3's boss, in the Porter's place, and the villain all night. LN709: he
-  // is our own figure, a tall, formal hotel doorman in livery, with keys and a door of his own. His keys stay `villain`.
+  // is our own figure, a tall, formal hotel doorman in livery, with a corridor inside his coat and a door of his own. His keys stay `villain`.
   { id: "villain", name: "the Doorman", role: "villain", want: "every door open, and everything out through it ahead of him", fear: "a room with no door", voice: ["After you."] },
-  { id: "keeper", name: "Ruth", role: "ally", want: "to get through the night, and to see O-5 answer for shutting her out", fear: "being shut in a cell, by anyone", voice: ["Morning. Same rules as always. No boxes, no locks, and no counting."] },
+  { id: "keeper", name: "Ruth", role: "ally", want: `to get through the night, and to see ${O5} answer for shutting her out`, fear: "being shut in a cell, by anyone", voice: ["Morning. Same rules as always. No boxes, no locks, and no counting."] },
   // 5.5: the biggest and oldest thing in the Site, and the one that carries the fear through every act (LN19).
   { id: "runner", name: "SCP-2662", role: "recurring", want: "to be as far from the Beast as the Site goes", fear: "the Beast, and a hundred days as his contestant", voice: ["Not him. Please, not him."] },
   // It is caged at Act 1's end, not gone: it asks after him through its door in Act 3.
@@ -104,8 +105,8 @@ const cast: Bible["cast"] = [
   // forget while you look at him, so what he fears is somebody who will not forget: a camera that is always on.
   { id: "boss-1", name: "the Grey Man", role: "boss", want: "to go where he likes, with nobody remembering he was there", fear: "somebody who looks at him and does not forget", voice: ["Don't mind me."] },
   // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5". She is still the site
-  // director, and every line a player reads names her O-5, in his spelling; her keys stay `boss-2`.
-  { id: "boss-2", name: "O-5", role: "boss", gone: "a2-close", want: "her two hundred staff out of the shelters and home, whatever walks out behind them", fear: "a cell of her own", voice: ["This is O-5."] },
+  // director, and every line a player reads names her as the owner wants her named (content/her-name.ts); her ids stay `boss-2`.
+  { id: "boss-2", name: O5, role: "boss", gone: "a2-close", want: "her two hundred staff out of the shelters and home, whatever walks out behind them", fear: "a cell of her own", voice: [`This is ${O5}.`] },
   // LN196: the last boss, the SCP Wiki's entry by qntm. The Site's book gives it a number and no name. It is the one
   // thing all night that comes for him, and the last to be afraid of him: of his camera (LN19, LN197).
   { id: "boss-3", name: "SCP-3125", role: "boss", want: "nobody left who knows what it is", fear: "everybody looking at it at once" },
@@ -138,12 +139,12 @@ const facts: Bible["facts"] = [
   { id: "boss-1.harm", says: "The Grey Man took the whole night shift: their lockers hang open, and nobody remembers them." },
   { id: "boss-1.hunts", says: "He goes after whoever remembers him, and Ruth has written him on her hand so that she will.", harm: { by: "boss-1", to: "keeper" } },
   { id: "rule.held", says: "The Site's own rule: anyone who has been near an anomaly is held for observation." },
-  { id: "boss-2.shut", says: "O-5 shut the shelters with Ruth outside.", harm: { by: "boss-2", to: "keeper" } },
-  { id: "boss-2.orders", says: "O-5 orders anyone who has been near the Beast held, and that means Ruth.", harm: { by: "boss-2", to: "keeper" } },
-  { id: "boss-2.tie", says: "O-5 will lift the shutters, and the Doorman will hold the gate for her staff.", tie: { from: "boss-2", to: "villain", how: "answers to" } },
-  { id: "boss-2.holds", says: "O-5 saw Ruth on his camera, puts her off her staff and orders her held, and the Beast shuts her in himself.", harm: { by: "boss-2", to: "keeper" } },
-  { id: "boss-2.key", says: "O-5 turns her key, and the way to the front gate is open." },
-  { id: "rule.turned", says: "The Beast lets Ruth out, and the rule holds O-5 by her own book." },
+  { id: "boss-2.shut", says: `${O5} shut the shelters with Ruth outside.`, harm: { by: "boss-2", to: "keeper" } },
+  { id: "boss-2.orders", says: `${O5} orders anyone who has been near the Beast held, and that means Ruth.`, harm: { by: "boss-2", to: "keeper" } },
+  { id: "boss-2.tie", says: `${O5} will lift the shutters, and the Doorman will hold the gate for her staff.`, tie: { from: "boss-2", to: "villain", how: "answers to" } },
+  { id: "boss-2.holds", says: `${O5} saw Ruth on his camera, puts her off her staff and orders her held, and the Beast shuts her in himself.`, harm: { by: "boss-2", to: "keeper" } },
+  { id: "boss-2.opens", says: `${O5} puts her hand on the panel, and the way to the front gate is open.` },
+  { id: "rule.turned", says: `The Beast lets Ruth out, and the rule holds ${O5} by her own book.` },
   // The last boss (LN196). Its page is the turn: the first thing nothing explains. The Doorman's open doors are the tie.
   { id: "boss-3.page", says: "One page of the Site's book has a number where its name should be, SCP-3125, and tells only of a room: nothing learned in that room is to leave it." },
   { id: "boss-3.tie", says: "The Doorman's open doors took the lock off that room, the one place it was safe to know about it, so whoever walks out of it now walks out remembering.", tie: { from: "boss-3", to: "villain", how: "serves" } },
@@ -292,7 +293,7 @@ const act1: Scene[] = [
   fight("a1-good-time", 1, 3, "Is Now a Good Time?", host("There's a penguin in here asking everybody whether it's a good time, and a doctor and a prisoner who won't tell it what for."), host("Everybody's shut in, and the penguin said thank you.")),
   fight("a1-chairs", 1, 3, "The Escort", host("Two doctors are being walked out of the block, and the guard walking them has a net."), host("Both doctors are shut in, and so's the guard who was looking after them."),
     { optional: { name: "Doctors first", pays: [{ kind: "gold" }] } }),
-  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
+  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of chargers that fit nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
   find("a1-lost", 1, 3, "Lost Property", host("There's a black statue lying on the lost property, something red that breathes, and a doctor, and they're all asleep. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
   fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and an officer with a red light is counting two prisoners through."), host("They're all shut in, he's still counting, and I've turned the taps off."),
@@ -354,7 +355,7 @@ const act2: Scene[] = [
   { key: "a2-first-rats", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Have We Met?", fight: true,
     opening: host("Two men with bottles on their backs have come to arrest me, and one of them's just asked me who I am."),
     close: host("They're both shut in, and I've introduced myself again.") },
-  // Row 6, the hall outside the shelters, one of three rooms a run (2026-12-23). The Site's rule takes Ruth, because O-5
+  // Row 6, the hall outside the shelters, one of three rooms a run (2026-12-23). The Site's rule takes Ruth, because O5
   // has watched her on his camera, and the cell is the Beast's own. She is held from here to the act's close, which shows:
   // her place behind him is empty, the Rest room's page has her in her cell, and `a2-close` opens it.
   ...onRow({
@@ -379,12 +380,12 @@ const act2: Scene[] = [
   ]),
   // Row 10, the last guard post, by the control room's door, one of three rooms a run (2026-12-23).
   ...onRow({
-    names: { people: ["boss-2", "runner", "villain"] }, states: ["boss-2.tie", "boss-2.key", "fear.runs"],
+    names: { people: ["boss-2", "runner", "villain"] }, states: ["boss-2.tie", "boss-2.opens", "fear.runs"],
     lines: [say("runner", "Don't let him near me.", { when: "from behind the control room's glass" })],
-    after: [host("She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the control room's glass" })],
+    after: [host("She's put her hand on the panel, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the control room's glass" })],
   }, [
   // Through the glass every monitor shows him. The guards put the biggest thing in the Site behind them, to keep it from him.
-  // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift. 2026-12-22: two of
+  // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O5 has one more at her lift. 2026-12-22: two of
   // them stand there, so "three deep" went.
   post("a2-late", 2, "The Control Room", host("Two of her men in black are outside the control room, and the big one from the bottom is hiding behind them."), host("They're both shut in, and there's nobody left on the door."),
     { meets: meet(["sentry", "player"]),
@@ -398,11 +399,10 @@ const act2: Scene[] = [
     { lines: [host("That one was mine.")] }),
   ]),
   {
-    // 2026-12-21, LN702: the site director's name is O-5, the room's title and every line here.
-    key: "a2-boss", act: 2, day: 12, slot: "boss", title: "O-5", fight: true,
+    key: "a2-boss", act: 2, day: 12, slot: "boss", title: O5, fight: true,
     // 2026-12-22: no guard is named here. Her first move calls him, and a prize can take that move.
-    opening: host("O-5's at the lift to the yard, with her coat on and her key in her hand."),
-    lines: [say("boss-2", "This is O-5."), say("boss-2", "Stand aside. My people are going home."), host("Congratulations, O-5. You've won a hundred days in a cell!")],
+    opening: host(`${O5}'s at the lift to the yard, with her coat on and her hand on the panel.`),
+    lines: [say("boss-2", `This is ${O5}.`), say("boss-2", "Stand aside. My people are going home."), host(`Congratulations, ${O5}. You've won a hundred days in a cell!`)],
     close: host("She's in a cell with her coat still on."),
   },
   {
@@ -419,15 +419,14 @@ const act2: Scene[] = [
   },
   {
     // 8: two pictures. The Beast holds a cell door open and Ruth steps out with the binder: it is the only door he ever
-    // opens, and no line says so. Then O-5 is behind bars, and Ruth has the book open before her.
+    // opens, and no line says so. Then O5 is behind bars, and Ruth has the book open before her.
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
     names: { objects: ["obj.book"] }, states: ["rule.held", "rule.turned"],
     lines: [
       say("keeper", "Thank you."),
       host("Don't tell anyone."),
-      // 2026-12-21, LN702: the site director's name is O-5.
-      say("boss-2", "You can't hold me. I'm O-5."),
-      say("keeper", "Anyone who has been near an anomaly is held for observation. It's your book, O-5."),
+      say("boss-2", `You can't hold me. I'm ${O5}.`),
+      say("keeper", `Anyone who has been near an anomaly is held for observation. It's your book, ${O5}.`),
     ],
   },
   {
@@ -673,7 +672,7 @@ export const story: Bible = {
   ],
   // 7.4: no kit. The hard rooms the run left behind are at the gate, so the run's own leavings are the last fight.
   collectible: null,
-  // The story's spans, in years before tonight: O-5's thirty, the tenant's eleven,
+  // The story's spans, in years before tonight: O5's thirty, the tenant's eleven,
   // Ruth's six. No line gives a year or an age.
   chronology: { now: 60, events: { "boss-2.came": 30, "tenant.in": 49, "keeper.came": 54 } },
   limits: { cutsceneWords: 48 },
