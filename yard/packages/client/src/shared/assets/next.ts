@@ -137,6 +137,9 @@ const cards = (ids: readonly string[]): string[] => [...new Set(ids)].map((c) =>
 /** The same at the size the hand draws them (small-copy.ts). */
 export const inHand = (ids: readonly string[]): string[] => cards(ids).map((k) => `small/${k}`);
 
+/** A card by its small copy, which stands under its painting until that has come (small-copy.ts); anything else as it is. */
+export const smallCard = (key: string): string => (key.startsWith("card/") ? `small/${key}` : key);
+
 /** What the office and the map stand on before their paintings, a megabyte each, are here: the small copies (small-copy.ts). */
 export const homeAt = (act: ActNo): { readonly office: readonly string[]; readonly map: readonly string[] } => ({
   office: [noirCity.office.picture, noirCity.acts[act].office.window, "office/prop/blotter", WAY_OUT].map((k) => `small/${k}`),
@@ -253,7 +256,7 @@ export function nextFrom(game: Game, here: Here): Next {
   const met = evening.map((k) => `small/${k}`);
   const stock = here.stock ?? [];
   /** A shelf stands whole: the small copies of its cards come first (small-copy.ts), and go before any fight's paintings. */
-  const shelf = stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k));
+  const shelf = stock.map(smallCard);
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
     const story = here.prologue === null ? [] : opening(shownPanels(here));
@@ -267,7 +270,7 @@ export function nextFrom(game: Game, here: Here): Next {
     const head = receiptHead(here.encounter.case.id);
     const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id), WAY_OUT];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
-    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close, ...met], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
+    if (here.offered.length > 0) return { now: [], near: [...here.offered.map(smallCard), ...met, ...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
     return { story, now: who, near: [...inHand(here.deck), ...light], soon: [...close, ...homeAt(here.act).office, ...homeAt(here.act).map], far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));

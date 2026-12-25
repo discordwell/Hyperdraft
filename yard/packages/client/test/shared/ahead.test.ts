@@ -10,7 +10,7 @@ import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
-import { filesOf, homeAt, nextFrom, receiptHead } from "../../src/shared/assets/next.ts";
+import { filesOf, homeAt, nextFrom, receiptHead, smallCard } from "../../src/shared/assets/next.ts";
 import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
 import { firstTurnState, saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -181,7 +181,8 @@ describe("what comes next", () => {
     const next = nextFrom(noir, { ...title, screen: "encounter", encounter: enc, offered });
     const head = receiptHead(shown.case);
     const frame = [...(head === null ? [] : [head]), shown.picture!.cracked, shown.picture!.passed, ...(shown.picture!.when ?? []).map((w) => w.then), "office/prop/tag"];
-    expect(next.near).toEqual([...offered, ...frame]);
+    // The cards by their small copies first, which the page is waited for with (app/fetch-ahead.ts `rewardPictures`).
+    expect(next.near).toEqual([...offered.map(smallCard), ...offered, ...frame]);
     // Won within seconds of the first load, it stood empty still: what is known of that page goes before the scene's later pictures.
     // Then what the page after that one stands on: the small copies of the office and the map.
     const { soon } = nextFrom(noir, { ...title, screen: "encounter", encounter: enc });

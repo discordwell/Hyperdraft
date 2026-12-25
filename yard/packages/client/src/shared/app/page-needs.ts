@@ -3,7 +3,7 @@
 
 import type { CaseId, Content } from "@yard/core";
 import { leadBringers } from "@yard/content-noir";
-import { face, filesOf, homeAt, inHand, sceneKeys, shopAt } from "../assets/next.ts";
+import { face, filesOf, homeAt, inHand, sceneKeys, shopAt, smallCard } from "../assets/next.ts";
 import { knowsAll } from "../assets/resolve.ts";
 import BLOCK from "../ui/his/block.webp";
 import LEAF from "../ui/his/leaf.webp";
@@ -50,7 +50,7 @@ export function needsOf(store: Store, s: Snapshot): Needs {
   /** A page between two fights: his pad and his deck lie on every one of them (ui/His.tsx). */
   const page = (keys: () => readonly string[]): Needs => ({ parts: [BETWEEN, ...tables()], files: () => [LEAF, BLOCK, ...filesOf(keys(), act)] });
   const deck = () => inHand(obs.run.deck.map((c) => c.card));
-  const stock = () => stockNext(store.currentSession()).map((k) => (k.startsWith("card/") ? `small/${k}` : k));
+  const stock = () => stockNext(store.currentSession()).map(smallCard);
   const { office, map } = homeAt(act), [room, host] = shopAt(act);
   /** The shop, and what goes for good there with the papers that burn (run/Fence.tsx). */
   const shop = () => [...small([room, host, "card/up_in_smoke"]), ...stock()];
