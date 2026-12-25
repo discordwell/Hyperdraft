@@ -689,6 +689,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
    */
   readonly turnAhead?: (es: EncSim, s: S) => void;
+  /**
+   * The number the module counts, as the forecast's copy leaves it once your next turn starts, or the case has closed: a page
+   * says beside the count what it comes to (Down Number Nine: how many ride up). Absent, or null: nothing is said.
+   */
+  readonly comesTo?: (es: EncSim, s: S) => number | null;
   /** Why this card, or this favor thrown as one, cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
@@ -1416,6 +1421,12 @@ export function runTurnStart(es: EncSim): void {
 /** The turn after, on a forecast's copy (`Mechanic.turnAhead`). */
 export function mechTurnAhead(es: EncSim): void {
   for (const m of modulesOf(es.game)) m.turnAhead?.(es, mechState(es, m));
+}
+
+/** What the defining module's count comes to, on a forecast's copy (`Mechanic.comesTo`). */
+export function mechComesTo(es: EncSim): number | null {
+  const m = es.game.rules.mechanics.defining;
+  return m.comesTo?.(es, mechState(es, m)) ?? null;
 }
 
 /**

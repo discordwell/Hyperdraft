@@ -43,6 +43,7 @@
 
 import type { CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { progressSteps } from "../query.ts";
+import { stepSize } from "../view.ts";
 import type { ActionDef, Mark, PatternDef } from "../content.ts";
 import type { GameEvent } from "../events.ts";
 import type { SummonOp } from "../ops.ts";
@@ -57,7 +58,7 @@ import { evalCondition } from "./interpreter.ts";
 import { hasStatic } from "./in-force.ts";
 import { activeTriggers } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
+import { mechComesTo, mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import { beginPlayerTurn, endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
@@ -169,7 +170,7 @@ export type TurnForecast = {
    * enemy turn ended. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
    */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
-  /** The health left to each foe who loses some before your next turn begins: by a step you fill, the room, what he has on him, or a blow of one of his own (Mrs. Abernathy's hatchet). */
+  /** The health left to each foe who loses some before your next turn begins, as he has lost the last of it: by a step you fill, the room, what he has on him, or a blow of one of his own (Mrs. Abernathy's hatchet). What mends him after that is told by who mends him. */
   readonly struck: Readonly<Record<EnemyUid, number>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
   readonly unknown: readonly PlanUnknown[];
@@ -218,6 +219,10 @@ export type TurnForecast = {
   readonly meter: number | null;
   /** How often what a step asks to be done (content `DeedGoal`) has been done by then: Dunphy's pots. Empty where none asks. */
   readonly deeds: readonly { readonly step: StepKey; readonly times: number }[];
+  /** The steps that ask another number of symbols by then than they do now, and that number: as your next turn starts, or as each filled. */
+  readonly asks: readonly { readonly step: StepKey; readonly size: number }[];
+  /** What the module's own count comes to (`Mechanic.comesTo`); null where it says none. */
+  readonly comesTo: number | null;
 };
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
@@ -308,6 +313,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
   let deeds: TurnForecast["deeds"] = [];
+  let asks: TurnForecast["asks"] = [];
+  let comesTo: number | null = null;
   const then: Record<EnemyUid, FoeThen> = {};
   const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
     for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
@@ -365,7 +372,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
-        if (e.e === "hp" && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
+        // Regression (somebody at Ma Mulcahy's Table on Hard, 2026-12-25): a relic's 3 to each of them was in no bar beforehand, for supper mended 8 after it.
+        if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
@@ -501,6 +509,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     lost = es.run.hp + spare - sim.run.hp;
     meter = sim.enc.progress.meter?.filled ?? null;
     deeds = progressSteps(sim.enc.progress).flatMap((s) => (s.deeds === undefined ? [] : [{ step: s.key, times: s.deeds.times }]));
+    const sizes = new Map(progressSteps(es.enc.progress).map((s) => [s.key, stepSize(s.def)]));
+    asks = progressSteps(sim.enc.progress).flatMap((s) => ((size) => (size === null || size === sizes.get(s.key) ? [] : [{ step: s.key, size }]))(stepSize(s.def)));
+    comesTo = mechComesTo(sim);
     // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
     // may be gone by then.
     const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
@@ -567,6 +578,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     bleedNext,
     meter,
     deeds,
+    asks,
+    comesTo,
   };
   return { told, fell };
 }

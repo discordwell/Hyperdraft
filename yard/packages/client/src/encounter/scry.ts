@@ -126,6 +126,9 @@ export function unchanged(a: Arrangement, p: ScryPending): boolean {
 /** The arrangement of each page's pending scry, as a tiny store React and the keys read. */
 export class Arranger {
   private a: Arrangement | null = null;
+  /** Where each card of the row stands while the place of one that went to the tray is still open. */
+  private stood: ReadonlyMap<CardUid, number> | null = null;
+  private changes = 0;
   /** The digit typed last and when, for a number past the 10th card (typedNumber). */
   typed: Typed | null = null;
   private readonly listeners = new Set<() => void>();
@@ -134,15 +137,36 @@ export class Arranger {
     return () => this.listeners.delete(fn);
   };
   /** A version React compares, so a change draws. */
-  version = (): Arrangement | null => this.a;
+  version = (): number => this.changes;
   /** The arrangement of this scry: the one in hand while it is this scry's, else as shown. */
   of(p: ScryPending): Arrangement {
     return this.a !== null && this.a.id === scryId(p) ? this.a : fresh(p);
   }
-  set(a: Arrangement): void {
+  /** `was`: the arrangement on the page before it. */
+  set(a: Arrangement, was: Arrangement | null = this.a): void {
     if (a === this.a) return;
+    const went = was !== null && was.id === a.id && a.kept.length < was.kept.length && a.kept.every((uid) => was.kept.includes(uid));
+    this.stood = went ? new Map(a.kept.map((uid) => [uid, this.placeOf(was, uid)])) : null;
     this.a = a;
+    this.drawn();
+  }
+  private drawn(): void {
+    this.changes++;
     for (const fn of this.listeners) fn();
+  }
+  /**
+   * The place of the row the kept card `uid` stands in: its number's, but where another has just gone to the tray they all
+   * stay where they were for a moment (`closes`). Regression (a first player by thumb, 2026-12-25): the row closed up
+   * after the first card thrown out, and the second drag took nothing.
+   */
+  placeOf(a: Arrangement, uid: CardUid): number {
+    return this.stood?.get(uid) ?? a.kept.indexOf(uid);
+  }
+  isOpen = (): boolean => this.stood !== null;
+  closes(): void {
+    if (this.stood === null) return;
+    this.stood = null;
+    this.drawn();
   }
   /** Esc: puts down the picked card; true when one was picked. */
   unpick(p: ScryPending | null): boolean {
