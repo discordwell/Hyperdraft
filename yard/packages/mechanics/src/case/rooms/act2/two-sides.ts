@@ -3,8 +3,8 @@
 // men double up on the other's, or do what the side says they do. A third side comes on by itself until a step stops it (the
 // scene's own move).
 
-import type { ActionId, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core";
-import { enemyByUid, lying, progressSteps, showMove } from "@yard/core";
+import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core";
+import { dealHit, enemyByUid, faceOf, isFavor, lying, playCost, progressSteps, showMove } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule, RuleSign } from "../rule.ts";
@@ -32,11 +32,28 @@ type Third = { readonly until: StepKey; readonly short: string; readonly sign: R
 const thirdOf = (es: EncSim): Third => (roomOf(es).rule as unknown as { readonly third: Third }).third;
 const comesOn = (es: EncSim): boolean => progressSteps(es.enc.progress).some((x) => x.key === thirdOf(es).until && !x.filled);
 
+/** What a card that costs nothing draws on Hard, as soon as it is done: a stone for so much. */
+const stoneOf = (es: EncSim): number | undefined => (roomOf(es).rule as unknown as { readonly stone?: number }).stone;
+const costsNothing = (es: EncSim, card: CardUid): boolean => {
+  const face = faceOf(es.game, es.run, card);
+  return face !== null && !isFavor(es.run, card) && playCost(es, card, face) === 0;
+};
+
 export const twoSidesRule: RoomRule = {
   id: "two_sides",
-  observe: (es) => (comesOn(es) ? { short: thirdOf(es).short, sign: thirdOf(es).sign } : null),
+  observe: (es) => {
+    const stone = stoneOf(es);
+    if (stone !== undefined) return { sign: { n: `−${stone}` } };
+    return comesOn(es) ? { short: thirdOf(es).short, sign: thirdOf(es).sign } : null;
+  },
   // They show their first moves before anybody asks the room (../../module.ts), so the first turn asks again.
-  hooks: { turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); } },
+  hooks: {
+    turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); },
+    cardDone: (es, _s, card) => {
+      const stone = stoneOf(es);
+      if (stone !== undefined && costsNothing(es, card)) dealHit(es, { src: "case" }, null, { unit: "player" }, stone, true);
+    },
+  },
   foes: {
     move: (es, _s, foe, picked) => swingOf(es, enemyByUid(es, foe)!) ?? picked,
     gone: (es) => {

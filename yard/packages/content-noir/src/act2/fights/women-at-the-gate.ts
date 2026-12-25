@@ -4,7 +4,8 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, advance, cycle, fleeAll, later, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
+import type { CaseRules } from "@yard/mechanics";
+import { action, advance, cycle, fleeAll, later, saysOnHard, setFlag, step, symbols, together, wave } from "../../dsl.ts";
 import { PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { RANG_MIDPOINT, WALT_HOME } from "../flags.ts";
@@ -22,6 +23,14 @@ const THROUGH = 2;
 /** What one man's name costs. */
 const NAME = 2;
 
+/** What the car hits you for on Hard, for each card you are still holding. */
+const A_HAND = 7;
+const RULE: CaseRules = { says: { line: `You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, short: `${NAME} names, and one stops pushing`, sign: { pic: "his_wife_is_there", n: NAME } } };
+const RULE_ON_HARD: CaseRules = {
+  says: { line: `You're in the line with the women. Until you stop the car, it hits you as each turn ends: ${A_HAND} for each card you still hold.`, more: `Every ${NAME} names, one of the men stops pushing. Junk you hold doesn't count.`, short: `${A_HAND} for each card you still hold`, sign: { pic: "his_wife_is_there" } },
+  rule: { id: "hands_full", each: A_HAND, until: STOP },
+};
+
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const pushes = action("pushes_the_car", "Pushes the Car", [advance(1)]);
 
@@ -36,7 +45,7 @@ const people: readonly EnemyDef[] = [
 export const womenAtTheGate: Fight = {
   kase: {
     id: WOMEN_AT_THE_GATE, name: "The Women at the Gate", act: 2, tier: "normal", street: false,
-    mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`, { pic: "his_wife_is_there", n: NAME }),
+    mech: saysOnHard(RULE, RULE_ON_HARD),
     place: { plate: "bg/case/the_women_at_the_gate", mirror: false, ways: [] },
     opening: null,
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],

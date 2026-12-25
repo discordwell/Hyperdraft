@@ -4,7 +4,8 @@
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { action, attack, cycle, damage, says, step, symbols, together, until, untilRuled, wave } from "../../dsl.ts";
+import type { CaseRules } from "@yard/mechanics";
+import { action, attack, cycle, damage, saysOnHard, step, symbols, together, until, untilRuled, wave } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 import { DUNNE } from "../people.ts";
 
@@ -42,6 +43,22 @@ const people: readonly EnemyDef[] = [
   { id: STRAKE, name: "Captain Strake", named: true, acts: [2], role: "bruiser", hp: 60, triggers: [], pattern: untilRuled(action("rides_you_down", "Rides You Down", [attack(13)], "club")) },
 ];
 
+/** What a card that costs nothing draws on Hard: nobody on a picket line works for nothing. */
+const STONE = 8;
+const SIDES = {
+  id: "two_sides", third: { until: STOP_IT, short: "The truck is coming", sign: { pic: "truck", n: `+${TRUCK}` } },
+  sides: [
+    { who: STRIKER, against: [SPECIAL, STRAKE], at: { ...movesOf(DEPUTIES, picketSign), [STRAKE]: picketSign[DEPUTIES.length]!.id }, alone: holdsTheLine.id },
+    { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id, spare: comes.id },
+  ],
+} as const;
+const THE_TRUCK = `Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`;
+const RULE: CaseRules = { says: { line: `A Special you hit comes for you. ${THE_TRUCK}`, short: "A Special you hit comes for you", sign: { pic: "fist" } }, rule: SIDES };
+const RULE_ON_HARD: CaseRules = {
+  says: { line: `Nobody works for nothing on this street: each card you play that costs nothing gets a stone thrown at you for ${STONE}.`, more: `A Special you hit comes for you. ${THE_TRUCK}`, short: "A card for nothing draws a stone", sign: { pic: "fist" } },
+  rule: { ...SIDES, stone: STONE },
+};
+
 const standing = (n: number) => [{ cond: "compare" as const, of: { count: "enemiesNamed" as const, enemy: STRIKER }, atLeast: n }];
 
 export const bothSides: Fight = {
@@ -49,15 +66,7 @@ export const bothSides: Fight = {
     id: BOTH_SIDES, name: "Both Sides of the Street", act: 2, tier: "normal", street: false,
     // It is always the day before the vote, so nobody has had longer to get ready.
     grows: { days: [2, 9], healthBps: [10000, 10000] },
-    mech: says(`A Special you hit comes for you. Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`, "A Special you hit comes for you", { pic: "fist" }, {
-      rule: {
-        id: "two_sides", third: { until: STOP_IT, short: "The truck is coming", sign: { pic: "truck", n: `+${TRUCK}` } },
-        sides: [
-          { who: STRIKER, against: [SPECIAL, STRAKE], at: { ...movesOf(DEPUTIES, picketSign), [STRAKE]: picketSign[DEPUTIES.length]!.id }, alone: holdsTheLine.id },
-          { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id, spare: comes.id },
-        ],
-      },
-    }),
+    mech: saysOnHard(RULE, RULE_ON_HARD),
     place: { plate: "bg/case/both_sides_of_the_street", mirror: false, ways: [] },
     opening: null,
     people: [{ who: DUNNE, at: 0.05 }],
