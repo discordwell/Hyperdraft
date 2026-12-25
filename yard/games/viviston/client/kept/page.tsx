@@ -39,7 +39,7 @@ import { storyOf } from "./story.ts";
 import { KEPT } from "./words.ts";
 
 type Size = { readonly w: number; readonly h: number };
-const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : `+${n}`);
+const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : n === 0 ? "0" : `+${n}`);
 const nameIn = (story: Story, id: string): string => story.names[id]?.name ?? id;
 /** Whether this build still has a picture for it. */
 const has = (all: object, id: string): boolean => Object.hasOwn(all, id);
@@ -159,18 +159,20 @@ function Laid({ story, part, phone }: { readonly story: Story; readonly part: Pa
   }
 }
 
+/** The fight she was lost in says so at its name: before the city two ships may lie one behind the other. */
+const Lost = ({ part }: { readonly part: PartTold | undefined }) => (part?.t === "fight" && part.end === "lost" ? <em className="kp-lost">{KEPT.lost}</em> : null);
 const nameOfStop = (story: Story, stop: StopTold): string => {
   const fight = stop.parts.find((p) => p.t === "fight"), signal = stop.parts.find((p) => p.t === "signal");
   return fight?.t === "fight" ? nameIn(story, fight.group) : stop.kind === "signal" && signal?.t === "signal" ? nameIn(story, signal.id) : stopName(stop.kind, stop.act);
 };
 function Stop({ story, stop, lead, phone, near, onNear }: { readonly story: Story; readonly stop: StopTold; readonly lead: string | null; readonly phone: boolean; readonly near: boolean; readonly onNear: (at: string | null) => void }) {
-  const name = nameOfStop(story, stop), { days: _, ...way } = stop.got, sail = useTip({ title: KEPT.day(stop.day), line: KEPT.sailed(stop.days, stop.lights) });
+  const name = nameOfStop(story, stop), first = stop.parts.find((p) => p.t === "fight"), { days: _, ...way } = stop.got, sail = useTip({ title: KEPT.day(stop.day), line: KEPT.sailed(stop.days, stop.lights) });
   return (
     <section className="kp-stop" data-kept-stop={stop.at} data-near={near || undefined} onPointerEnter={() => onNear(stop.at)} onPointerLeave={() => onNear(null)}>
       <span className="kp-mark"><Sign kind={stop.kind} lead={lead} size={phone ? 28 : 40} act={stop.act} /><span {...sail} className="kp-day"><Icon id="day" size={13} />{stop.day}</span></span>
       <div>
-        <h3>{name}{(way.blood ?? 0) !== 0 && <Num icon={way.blood! > 0 ? "gives" : "bleeds"} n={way.blood!} says={KEPT.onTheWay(way.blood!)} />}</h3>
-        {stop.parts.map((p, i) => <Fragment key={i}>{p.t === "signal" && nameIn(story, p.id) !== name && <h4>{nameIn(story, p.id)}</h4>}{p.t === "fight" ? <Fight story={story} fight={p} phone={phone} /> : <div className="kp-row" data-part={p.t}><Laid story={story} part={p} phone={phone} /><Gains got={p.got} story={story} /></div>}</Fragment>)}
+        <h3>{name}<Lost part={first} />{(way.blood ?? 0) !== 0 && <Num icon={way.blood! > 0 ? "gives" : "bleeds"} n={way.blood!} says={KEPT.onTheWay(way.blood!)} />}</h3>
+        {stop.parts.map((p, i) => <Fragment key={i}>{p.t === "signal" && nameIn(story, p.id) !== name && <h4>{nameIn(story, p.id)}</h4>}{p.t === "fight" && p !== first && <h4>{nameIn(story, p.group)}<Lost part={p} /></h4>}{p.t === "fight" ? <Fight story={story} fight={p} phone={phone} /> : <div className="kp-row" data-part={p.t}><Laid story={story} part={p} phone={phone} /><Gains got={p.got} story={story} /></div>}</Fragment>)}
       </div>
     </section>
   );

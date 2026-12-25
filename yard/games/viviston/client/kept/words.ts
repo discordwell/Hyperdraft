@@ -14,7 +14,7 @@ export const KEPT = {
   of: (name: string, took: boolean | undefined): string => (took === undefined ? name : took ? `${name}, taken` : `${name}, left`),
   was: (text: string): string => `Before: ${text}`,
   better: "Better", gone: "Gone", off: "Got off",
-  fate: { eat: "Eaten", strip: "Stripped" }, kept: "Kept",
+  fate: { eat: "Eaten", strip: "Stripped" }, kept: "Kept", lost: "Lost",
   done: { feed: "Ate a container", heal: "Lay still", seam: "Went on" },
   keeps: (who: string): string => `${who} kept it.`,
   surgery: "Make a part better",

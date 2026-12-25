@@ -50,14 +50,14 @@ function told(text: string): Story {
   // As it comes back out of the browser.
   return storyOf(stored(JSON.stringify(at.value!.story))!.own)!;
 }
+/** The first on Hard that was won, and the first that was lost to the ship behind the last one: which seeds those are changes with the cards. */
 const byEnd = new Map<boolean, ReturnType<typeof played>>();
-// The first there is of each: which seed is won and which is lost changes with the cards.
-for (let seed = 1; seed <= 20 && byEnd.size < 2; seed++) for (const difficulty of ["hard", "regular"] as const) if (byEnd.size < 2) { const r = played(difficulty, seed); if (!byEnd.has(r.won)) byEnd.set(r.won, r); }
+for (let seed = 1; seed <= 60 && byEnd.size < 2; seed++) { const r = played("hard", seed), { tally, second } = engine.observe(r.state); if (!byEnd.has(r.won) && (r.won || (second !== null && tally.lostTo === second))) byEnd.set(r.won, r); }
 
 const store = new Store<Shape>({ game, clock: new ManualClock(), storage: memoryStore(), strict: true, randomSeed: () => 7, replayer: fakeReplayer });
 const page = (story: unknown, won: boolean, phone = false): string => renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><OWN.Page story={story} won={won} room={phone ? { w: 820, h: 330 } : { w: 1640, h: 820 }} phone={phone} note={null} /></StoreContext.Provider>).replaceAll(/<style>.*?<\/style>/gs, "");
 const text = (html: string): string => html.replaceAll(/<[^>]*>/g, "\n").replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
-const said = (html: string): string[] => [...text(html).split("\n"), ...[...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]!)].map((x) => x.trim()).filter((x) => x !== "");
+const said = (html: string): string[] => [...text(html).split("\n"), ...[...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => text(m[1]!))].map((x) => x.trim()).filter((x) => x !== "");
 /** Words nobody wrote for a player. */
 const INNER = /undefined|\bnull\b|NaN|\[object|\b[a-z]+[A-Z]\w*|_/;
 const cardsIn = (p: PartTold): readonly CardKey[] => (p.t === "wrecks" ? p.wrecks.flatMap((w) => w.parts) : p.t === "parts" ? p.cards : p.t === "field" ? p.things.flatMap((x) => (x.card === null ? [] : [x.card])) : p.t === "dock" ? p.deals.flatMap((d) => (d.goods.is === "part" ? [d.goods.card] : [])) : []);
@@ -92,6 +92,14 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
     // Every drop she had is somewhere: what came and went at the stops and between them is what she has at the end.
     const between = story.stops.reduce((n, s) => n + (s.got.blood ?? 0) + s.parts.reduce((m, p) => m + (p.got.blood ?? 0) + (p.t === "fight" ? p.to - p.from : 0), 0), 0);
     expect(engine.observe(engine.newRun({ seed: 1, difficulty, variant: null }, engine.profiles.fresh)).blood + between).toBe(story.end.blood);
+  });
+
+  it("names both ships that lie before the city on Hard, and at which of them she was lost", () => {
+    const { last, second } = engine.observe(state), at = story.stops.at(-1)!.parts.flatMap((p) => (p.t === "fight" ? [[p.group, p.end]] : [])), names = [last, second].map((id) => story.names[id!]!.name);
+    expect(at).toEqual([[last, "won"], [second, won ? "won" : "lost"]]);
+    const html = page({ ...story, acts: story.acts.slice(-1) }, won), heads = [...html.matchAll(/<h[34]>(.*?)<\/h[34]>/g)].map((m) => text(m[1]!).trim());
+    expect(heads.slice(-2).map((h) => h.split("\n")[0])).toEqual(names);
+    expect(heads.map((h) => h.includes(KEPT.lost))).toEqual(heads.map((_, i) => !won && i === heads.length - 1));
   });
 
   it("ends with the deck, the people and the day she had, and says why she was lost", () => {
