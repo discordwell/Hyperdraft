@@ -9,7 +9,7 @@
 #
 #   domain       a domain of the table in tests/conftest.py (a game: mtg,
 #                hearthstone, pokemon, yugioh, cats, clankers, depths,
-#                finance, minecraft, scp; or deckbuilder, shared), which
+#                finance, minecraft, scp, kindling, draft; or shared), which
 #                runs exactly that domain's test files; or full (the
 #                default), which runs every file. Either way a test marked
 #                slow (over five minutes, pytest.ini) is deselected; the
@@ -86,8 +86,7 @@ is_shared() {
         src/server/main.py|src/server/session.py|src/server/models.py|src/server/modes/base.py|\
         src/server/services/game_registry.py|src/server/services/deck_storage.py|\
         src/server/routes/match.py|src/server/routes/deckbuilder.py|\
-        requirements-server.txt|pytest.ini|tests/conftest.py|tests/server/snapshot_recorder.py|\
-        tests/time_bounds.py|scripts/ci_quick.sh)
+        requirements-server.txt|pytest.ini|tests/conftest.py|scripts/ci_quick.sh)
             return 0
             ;;
     esac

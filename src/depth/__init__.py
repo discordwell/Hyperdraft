@@ -14,7 +14,7 @@ See `/Users/discordwell/.claude/plans/async-moseying-bear.md` for the design.
 
 from .ast_fingerprint import FeatureBag, extract_features_from_callable
 from .axis_scorer import AxisScores, CardScore, score_card, score_features
-from .engine_profiles import EngineProfile, get_profile, list_profiles
+from .engine_profiles import EngineProfile, get_profile
 
 __all__ = [
     "FeatureBag",
@@ -25,5 +25,4 @@ __all__ = [
     "score_features",
     "EngineProfile",
     "get_profile",
-    "list_profiles",
 ]

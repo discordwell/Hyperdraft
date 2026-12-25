@@ -8,7 +8,7 @@ from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX
                                          new_game)
 from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
-from tests.table.test_hearthstone import hold, lay, refused, stand, table
+from tests.table.nine_fires import hold, lay, refused, stand, table
 
 END = Move("end")
 
@@ -153,8 +153,16 @@ def test_playing_cards_as_the_wiki_tells_it():
         stand(game, me, "sky_dancer")
     assert refused(game, f"play:{more}") == "Your side is full"
     assert g.summon(me, "imp") == []
-    cheap = g.make("moon_spark", less=5)
-    assert g.cost(me, cheap) == 0
+    assert g.cost(me, g.make("moon_spark", less=5)) == 0
+
+    game, me, foe = table("Rogue", "Mage")  # Twin Knives could not be aimed at a hero (2026-12-22)
+    g, face = game.core, game.core.sides[foe].hero_id
+    rich(game, me)
+    stand(game, foe, "temple_guardian")
+    first, knives = hold(game, me, "red_cut", "twin_knives")
+    assert Move("play", knives, face) not in g.legal(), "nothing was played before it"
+    g.do(Move("play", first, face))
+    assert Move("play", knives, face) in g.legal()
 
 
 def test_fighting_as_the_wiki_tells_it():

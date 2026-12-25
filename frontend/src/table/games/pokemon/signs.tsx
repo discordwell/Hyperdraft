@@ -92,7 +92,7 @@ export const ConditionSign = ({ name }: { name: string }) => <svg viewBox="0 0 2
 
 /** What another card laid on it until a turn is over: square, where a Special Condition is round. The claws of an attack and the arrows of a retreat, barred; and one Energy more to pay. */
 const bar = <path d="M4 20 20 4" stroke="#ff6a5e" strokeWidth="3.4" strokeLinecap="round" />;
-export const MARK_SIGNS: Record<string, ReactNode> = {
+const MARK_SIGNS: Record<string, ReactNode> = {
   "Can't attack": <><path d="M7.5 3.5C9 9 8.5 15 5.5 20.5M13 3c1.5 6 1 12-2 18M18.5 3.5c1.5 5.5 1 11.5-2 17" {...line} />{bar}</>,
   "Can't retreat": <><path d="M20 8.5H5m4-4.5L4.5 8.5 9 13M4 16h15m-4-4.5 4.5 4.5-4.5 4.5" {...line} />{bar}</>,
   'Attacks and retreat cost 1 more': <><path d="M2 12h8M6 8v8" {...line} strokeWidth={3} /><path d="m13.5 8 4-3v14.5" {...line} strokeWidth={3} /></>,

@@ -5,7 +5,7 @@ import pytest
 
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
-from tests.table.test_kindling import moves, scene
+from tests.table.kindling_scene import moves, scene
 
 END = C.Move("end")
 

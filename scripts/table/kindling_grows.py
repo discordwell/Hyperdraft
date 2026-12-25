@@ -1,5 +1,5 @@
 """Positions of played Kindling matches in which somebody can grow, for the page test that whoever can grow is seen without a pointer
-(``frontend/src/table/games/kindling/grows.test.tsx``). One of each kind is kept: who of yours can grow, who of theirs, who was fed last this
+(``frontend/src/table/games/kindling/promises.test.tsx``). One of each kind is kept: who of yours can grow, who of theirs, who was fed last this
 turn, and how large the ones in front are.
 
     python scripts/table/kindling_grows.py    writes frontend/src/table/recorded/kindling-grows.json anew
