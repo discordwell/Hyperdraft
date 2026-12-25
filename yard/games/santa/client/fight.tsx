@@ -169,6 +169,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them.
+  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < 126 * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -225,12 +227,12 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts);
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts), only = enc.intentsHidden || cramped(f);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
