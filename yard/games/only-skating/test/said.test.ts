@@ -8,7 +8,7 @@ import { blowsOf, endTurnPlan, gameForRun, intentHidden, observe } from "../../.
 import { game } from "../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
-import { lineAmountNow } from "../mechanics/line/observe.ts";
+import { CAUGHT, lineAmountNow } from "../mechanics/line/observe.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { closesAnyway } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -647,5 +647,31 @@ describe("what is coming at her is what comes", () => {
     }
     expect(wrong).toEqual([]);
     expect([hidden > 0, hung > FIGHT_KEYS.length / 2]).toEqual([true, true]);
+  });
+});
+
+// Regression (2026-12-24, fights by chance): at the Blindfold Run LAND said "He said so: you lose 3 health." in a turn Bail Money had already
+// caught her in, and nothing went.
+describe("once Bail Money has caught her, nothing but what she pays herself hurts her until her next turn", () => {
+  const HURT = /you lose \d+ health|(?:hits?|bites) you (?:with .+ )?for \d+(?! next turn)|and no Block stops it/;
+  it("and where an end of the turn tells of a hurt, it says last that none of it is hers, at any place", () => {
+    const wrong: string[] = [], lines = [[[2, "spin"]], [[300, "hands"]], [[2, "grind"], [2, "hands"]], [[90, "spin"], [90, "grind"], [90, "hands"], [90, "flip"]]] as const;
+    let hurts = 0;
+    for (const f of FIGHT_KEYS)
+      for (const line of lines)
+        for (const when of [(s: GameState) => s, late]) {
+          const free = edit(game, when(tricksFor(unhurt(spotFight(f, { gold: 0 })), line)), (es) => { es.enc.player.block = 0; for (const e of es.enc.enemies) e.justIn = false; });
+          const caught = edit(game, free, (es) => void (lineIn(game, es.state).bailed = true));
+          const ends = (s: GameState): readonly (readonly [string, string])[] => { const v = viewOf(s); return [...v.lands.map((l) => [`land:${l.foe}`, l.words] as const), ["ride", v.ride.words]]; };
+          hurts += ends(free).filter(([, words]) => HURT.test(words)).length;
+          for (const [end, words] of ends(caught)) {
+            const lost = 999 - endTurn(game, caught, end).state.run.hp;
+            if (lost > 0 || (HURT.test(words) && !words.includes(CAUGHT))) wrong.push(`${f}, ${end}: loses ${lost}, ${words}`);
+            // The price of a landing at the place is its own, and stands on the button as a number: there is none.
+            if (end !== "ride" && viewOf(caught).lands.some((l) => `land:${l.foe}` === end && l.costs !== undefined)) wrong.push(`${f}, ${end} has a price`);
+          }
+        }
+    expect(wrong).toEqual([]);
+    expect(hurts).toBeGreaterThan(20);
   });
 });

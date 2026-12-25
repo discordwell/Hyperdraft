@@ -10,6 +10,7 @@
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12] [refits=1: every card in its upgrade] [decks=<out of runs> [acts=2,3]: against the captains those runs met, with the deck, parts and hull they had there]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs match  [fight=...] [he=ram,hangar] [she=plain] [far=1|2|3] [parts=] [deck=his: she has what he has] [seeds=8]     matches against a captain, both chairs played by ../players/captain.mjs: who wins, what it costs both
+//   node grid/shadow/count.mjs doors  decks=<out of runs> act=2 fight=fuse2,raid [who=looks,now] [seeds=40]     any fight, small or a captain, from the states real runs had in that act: deck, parts and the hull she came with. What it costs, how often it costs nothing, how many turns took six or more
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
 //   node grid/shadow/count.mjs hows   '[{"care":12},{"care":24}]' [fight=...] [seeds=8]     the same fights, each {} another way to look: what turn() takes. Short: one line each, against the first
 // Also: from=1 (first seed), cores=4, time=55 (seconds after which it begins no new fight and tells what it has: whole rounds only, so that everybody has played the same), add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
@@ -55,6 +56,7 @@ export function fight(s, who, how, tell = null) {
   const before = s.lights, went = {}, laid = {}, did = {}, lost = {}, acts = [], idle = new Map(), take = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }, play = player(who, how); let ms = 0, still = 0, longest = 0, most = 0, turns = 0, first = 0, broke = null
   const econ = [] // a match, turn by turn: [her orders spent, her ships that did something, her torpedoes and mines that ran or struck, and the same three of his]: what each side got done, and most of it without an order
   const wear = { off: [0, 0], bare: [null, null], stood: [0, 0], by: [{}, {}] } // by: for hers and his, by the plates it had: [turns, turns in which it lay toward the other, what small ships brought to the bow, to a long side, to the stern]; the plates gone from her bow and from his, the turn from which it had none, and in how many turns it was hit
+  const fell = [] // what each turn cost her
   const rams = [] // [turn, by whom, what it cost the other]
   const alone = [] // the last turns of a match, those that began with none of his ships out: [what each cost her, his orders in it]
   let beaten = false // he broke off after the twelfth turn with half his hull gone or more. white: so much hull he had over that half at the end
@@ -87,10 +89,10 @@ export function fight(s, who, how, tell = null) {
     if (stood.him) for (const [i, q] of [stood, stood.him].entries()) { const o = i ? stood : stood.him, [t2, o2] = M.rel(q, o.x, o.y), k = platesOf(q, 'bow'), at = (wear.by[i][k] ??= [0, 0, 0, 0, 0]); at[0]++; if (t2 > Math.abs(o2)) at[1]++; for (const [w, n] of struck[i]) at[w] += n }
     if (s.him) for (const [i, q] of [s, s.him].entries()) { const off = (q.worn ?? 0) + (s.over ? q.took?.plates ?? 0 : 0); if (off > wear.off[i]) wear.stood[i]++; wear.off[i] = off; if (wear.bare[i] === null && platesOf({ ...q, worn: off }, 'bow') === 0) wear.bare[i] = turns + 1 }
     if (s.him) { if (broke === null && s.him.lights < s.him.lightsMax) broke = turns; if (none) alone.push([stood.lights - Math.max(0, s.lights), stood.him.crew - stood.him.orders]); else alone.length = 0 }
-    if (turns === 1) first = before - s.lights; if (!met) empty.push(turns)
+    fell.push(stood.lights - Math.max(0, s.lights)); if (turns === 1) first = before - s.lights; if (!met) empty.push(turns)
   }
   const stands = s.over === 'won' || s.over === 'away'; if (s.him) went[s.over === 'away' ? 'away' : 'match'] = 1
-  return { won: stands, away: s.over === 'away', beaten, rams, white: s.him && s.him.lights - Math.floor(s.him.lightsMax / 2), empty, econ, wear: s.him && wear, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, broke, alone, state: s }
+  return { won: stands, away: s.over === 'away', beaten, fell, rams, white: s.him && s.him.lights - Math.floor(s.him.lightsMax / 2), empty, econ, wear: s.him && wear, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, broke, alone, state: s }
 }
 const slim = ({ state, ...r }) => r
 /** A captain with more in his hands: `parts` more, the best he lacks; his `refit` poorest cards refitted; his `swap` poorest taken out for the ships of `for`, in turn. */
@@ -205,6 +207,10 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     }), out = await go(jobs, 1)
     weigh(jobs.map((j, i) => ({ ...j, ...out[i] })), parts)
   } else if (what === 'weigh') { weigh(readFileSync(o.of, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), PARTIDS, o.by)
+  } else if (what === 'doors') {
+    const act = +(o.act ?? 2), stood = readFileSync(o.decks, 'utf8').trim().split('\n').flatMap((l) => JSON.parse(l).stops).filter((q) => q.act === act), ends = R.ROAD.acts[act - 1].end, near = (id) => { const l = stood.filter((q) => (q.kind === 'end') === ends.includes(id)); return l.length ? l : stood }
+    const whos = list(o.who), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => { const l = near(lineup), q = l[(seed * 7919) % l.length]; return whos.map((who) => ({ job: 'fight', who, how, lineup, seed, deck: q.deck, parts: q.parts, at: q.at, act: act - 1, of: 12, lights: q.had })) })), out = await go(jobs, whos.length * fights.length); console.log(`act ${act}, from ${stood.length} states of real runs`)
+    for (const id of fights) for (const who of whos) { const l = out.filter((_, i) => jobs[i].lineup === id && jobs[i].who === who), c = l.map(cost), m = mean(c), turns = l.flatMap((r) => r.fell); console.log(`${id.replace(/^(road|match)\./, '').padEnd(13)} ${who.padEnd(6)} ${String(l.length).padStart(3)} times, costs ${f1(m).padStart(4)} (${f1((1.96 * Math.sqrt(mean(c.map((x) => (x - m) ** 2)))) / Math.sqrt(l.length))}), nothing in ${String(pc(c.filter((x) => x <= 0).length, l.length)).padStart(3)}, lost ${String(pc(l.filter((r) => !r.won).length, l.length)).padStart(3)} of 100, ${f1(mean(l.map((r) => r.turns)))} turns, first turn ${f1(mean(l.map((r) => r.first)))}; turns of 6 or more ${turns.filter((x) => x >= 6).length}, of 8 or more ${turns.filter((x) => x >= 8).length}; won by ${ways(l)}`) }
   } else if (what === 'hulls') {
     const stood = readFileSync(o.decks, 'utf8').trim().split('\n').flatMap((l) => JSON.parse(l).stops).filter((q) => q.kind !== 'fight' && Array.isArray(q.deck)), by = list(o.hull ?? '-2,0,2'), jobs = []
     for (const [a, F] of R.ROAD.acts.entries()) for (const lineup of [...F.captains, ...F.end].filter((id) => !wants.length || wants.some((w) => id.endsWith(`.${w}`)))) { const end = F.end.includes(lineup), l = stood.filter((q) => q.act === a + 1 && (q.kind === 'end') === end), all = l.length ? l : stood.filter((q) => q.act === a + 1); for (const seed of seeds) { const q = all[(seed * 7919) % all.length]; if (q) for (const h of by) jobs.push({ job: 'hull', lineup, seed, deck: q.deck, parts: q.parts, at: q.at, act: a, hull: Math.max(1, HULL[lineup.split('.').at(-1)] + +h) }) } }

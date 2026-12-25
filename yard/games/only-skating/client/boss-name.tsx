@@ -48,16 +48,20 @@ function useRunOut(at: BossIn | null, pace: number, long: number): number | null
   return told ?? (runs && was !== null ? since(clock.now(), was) : null);
 }
 
-/** `his`: where he begins, across the page: it comes out from behind him and ends there; `size`: its letters. */
-export function BossName(props: { readonly comes: BossIn | null; readonly name: ReturnType<typeof bossName>; readonly his: number; readonly y: number; readonly size: number }) {
+/** The name as it is laid between `from` and `his`, where he begins: as large as asked for, unless the longest of its lines is too long for what lies there; and how wide it stands, the gap to him with it. */
+export function laidName(name: ReturnType<typeof bossName>, his: number, asked: number, from = 0): { readonly lines: readonly string[]; readonly size: number; readonly wide: number } {
+  const lines = inLines(name.name), long = Math.max(...lines.map((x) => x.length), (name.way?.length ?? 0) * WAY.size) * LETTER + BESIDE, size = Math.min(asked, ((his - from) * 0.94) / long);
+  return { lines, size, wide: long * size };
+}
+
+/** `his`: where he begins, across the page: it comes out from behind him and ends there; `from`: what it stands clear of on its other side; `size`: its letters. */
+export function BossName(props: { readonly comes: BossIn | null; readonly name: ReturnType<typeof bossName>; readonly his: number; readonly from?: number; readonly y: number; readonly size: number }) {
   const { settings } = useSnap().shell, still = levelOf(settings.motion) === "off";
   const { comes, stands, goes } = BOSS_COMES, there = props.comes?.there ?? 0;
   const t = useRunOut(props.comes, paceOf(settings), there + comes + stands + goes);
   if (t === null || (!still && t < there) || t >= there + comes + stands + goes) return null;
   const into = still ? 1 : clamp01((t - there) / comes), out = still ? 0 : clamp01((t - there - comes - stands) / goes);
-  const lines = inLines(props.name.name), long = Math.max(...lines.map((x) => x.length), (props.name.way?.length ?? 0) * WAY.size) * LETTER;
-  // As large as it was asked for, unless the longest of its lines is too long for what lies to the left of him.
-  const size = Math.min(props.size, (props.his * 0.94) / (long + BESIDE)), wide = (long + BESIDE) * size;
+  const { lines, size, wide } = laidName(props.name, props.his, props.size, props.from);
   // It is cut off where he begins, so it comes out from behind him, and goes back there.
   return (
     <div aria-hidden="true" data-boss-name="" className="display" style={{ position: "absolute", left: 0, width: props.his, top: props.y, overflow: "hidden", padding: `${INK}px 0`, transform: "translateY(-50%)", pointerEvents: "none", zIndex: "var(--z-live)" }}>

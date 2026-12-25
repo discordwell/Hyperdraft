@@ -207,14 +207,14 @@ export function pointerFor(s: DragState, to: Point): Point {
   return { x: to.x + at.x - s.x, y: s.aims !== true && at.y > y + h ? to.y : to.y + at.y - s.y };
 }
 
-/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over its own middle. */
-export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number };
+/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over its own middle, and `beside` puts it so far to the right of it. */
+export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number; readonly beside?: number };
 
 /** A held card as the page draws it: at the size it has there, about the middle that says what it is on, else as it was lifted. Pure. */
 export function drawnAt(s: DragState, size: HeldSize | null): DragState {
   if (size === null) return s;
   const mid = middleOf(heldAt(s)), top = size.above === undefined ? mid.y - size.h / 2 : mid.y - size.above - size.h;
-  return { ...s, grab: { x: s.x - mid.x + size.w / 2, y: s.y - top }, w: size.w, h: size.h };
+  return { ...s, grab: { x: s.x - mid.x - (size.beside ?? 0) + size.w / 2, y: s.y - top }, w: size.w, h: size.h };
 }
 
 /** A card in the air, which lies in no place. */

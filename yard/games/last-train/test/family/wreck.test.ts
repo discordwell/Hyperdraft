@@ -65,36 +65,36 @@ describe("the Cow Tipper tips the carriage it stands on", () => {
   });
 });
 
-describe("the Sawyers drop your back carriage into the canyon, unless you Highball", () => {
+describe("the Sawyers drop your back carriage into the canyon, if you Highball", () => {
   const foes = { sawyer: { data: { at: "ahead" }, cycle: [move("Saw", null, [word("cut")])] } } as const;
 
   it("the back one goes, one laid this turn behind it before it", () => {
-    const { game, s, hand } = against(foes, { hand: ["brace"], cars: ["brace", "brace"] });
-    expect(bracketed(game, s)).toEqual([2]);
-    expect(train(game, endsAsSaid(game, s).state).cars).toEqual([1]);
-    const laid = endsAsSaid(game, s, `${hand[0]!}@3`);
+    const { game, s, hand } = against(foes, { hand: ["brace"], cars: ["brace", "brace"], energy: 9 });
+    const gone = endsAsSaid(game, s, ":hb");
+    expect([gone.said.acts[0]!.takes, train(game, gone.state).cars]).toEqual([2, [1]]);
+    const laid = endsAsSaid(game, s, `${hand[0]!}@3:hb`);
     expect([laid.said.acts[0]!.takes, train(game, laid.state).cars]).toEqual([3, [1, 2]]);
-    expect(told(endTurn(s, "", game), "cut")).toEqual([["cut", 2, 0]]);
+    expect(told(endTurn(s, ":hb", game), "cut")).toEqual([["cut", 2, 0]]);
   });
 
-  it("a Highball carries the train over, whatever it throws off, and so does Wide open", () => {
-    for (const lever of [":hb", ":wo"]) {
-      const { game, s } = against(foes, { hand: [], cars: ["brace", "brace"], energy: 9 });
-      const { said, state } = endsAsSaid(game, s, lever);
-      expect([lever, said.acts[0]!.takes, train(game, state).cars.length]).toEqual([lever, null, 2]);
-    }
+  it("Wide open is a Highball too, and says so, and a train that ends its turn without one loses nothing", () => {
+    const { game, s } = against(foes, { hand: [], cars: ["brace", "brace"], energy: 9 });
+    expect(intent(game, s)).toMatch(/Highball.*Wide open/);
+    expect(endsAsSaid(game, s, ":wo").said.acts[0]!.takes).toBe(2);
+    const slow = endsAsSaid(game, s);
+    expect([bracketed(game, s), slow.said.acts[0]!.takes, train(game, slow.state).cars]).toEqual([[], null, [1, 2]]);
   });
 
-  it("one a card throws counts, and takes the bracket away as it is played", () => {
+  it("one a card throws counts, and brings the bracket as it is played", () => {
     const { game, s, hand } = against(foes, { hand: ["double_shift"], cars: ["brace", "brace"] }, { double_shift: { cost: 0, played: [{ do: "highball", clean: true }] } });
     const thrown = playsAsSaid(game, s, `play:${hand[0]!}`);
-    expect([bracketed(game, s), bracketed(game, thrown)]).toEqual([[2], []]);
-    expect(train(game, endsAsSaid(game, thrown).state).cars).toEqual([1, 2]);
+    expect([bracketed(game, s), bracketed(game, thrown)]).toEqual([[], [2]]);
+    expect(train(game, endsAsSaid(game, thrown).state).cars).toEqual([1]);
   });
 
   it("with no carriage it drops nothing", () => {
-    const { game, s } = against(foes, { hand: [] });
-    expect(endsAsSaid(game, s).said.acts[0]!.takes).toBeNull();
+    const { game, s } = against(foes, { hand: [], energy: 9 });
+    expect(endsAsSaid(game, s, ":hb").said.acts[0]!.takes).toBeNull();
   });
 });
 
@@ -155,11 +155,13 @@ describe("a foe's word that destroys a carriage, on one that isn't destroyed unt
   const cards: Cards = { steam_hammer: { coupled: [{ do: "while", what: "decoy" }, { do: "while", what: "holds", n: 30 }] }, brace: { coupled: [{ do: "block", n: 0 }] } };
 
   it.each(["pull", "kick", "tip", "cut"] as const)("%s: it takes 15 of it each time, says so, and is gone with the second", (ev) => {
-    const { game, s } = against({ taker: { data: { at: "aboard" }, cycle: [move("Take", null, [word(ev, 40)])] } }, { hand: [], cars: ["brace", "steam_hammer"] }, cards);
-    const first = endsAsSaid(game, aboard(game, s, { 2: 0 }));
+    const { game, s } = against({ taker: { data: { at: "aboard" }, cycle: [move("Take", null, [word(ev, 40)])] } }, { hand: [], cars: ["brace", "steam_hammer"], energy: 9 }, cards);
+    // The saw is for a train that Highballs; the others take it either way.
+    const lever = ev === "cut" ? ":hb" : "";
+    const first = endsAsSaid(game, aboard(game, s, { 2: 0 }), lever);
     expect([first.said.acts[0]!.takes, first.said.acts[0]!.wears, train(game, first.state).cars]).toEqual([null, { flatcar: 2, n: 15 }, [1, 2]]);
     expect((seen(game, first.state).mech!["train"] as unknown as { readonly flatcars: readonly { readonly chip: string }[] }).flatcars[1]!.chip).toContain("It has taken 15 damage.");
-    const second = endsAsSaid(game, first.state);
+    const second = endsAsSaid(game, edit(first.state, (es) => void (es.enc.player.energy = 9), game), lever);
     expect([second.said.acts[0]!.takes, train(game, second.state)]).toEqual([2, { cars: [1], boarders: ev === "kick" ? { 1: foesIn(game, s)[0]!.uid } : {} }]);
   });
 
@@ -186,8 +188,8 @@ describe("a carriage a foe's word takes, in company", () => {
   });
 
   it("another foe that stood on it stands on none", () => {
-    const { game, s } = against({ sawyer: { data: { at: "ahead" }, cycle: [move("Saw", null, [word("cut")])] }, rustler: { data: { at: "aboard" }, cycle: [move("Wait", null, [block(1)])] } }, { hand: [], cars: ["brace", "brace"] });
-    expect(train(game, endsAsSaid(game, aboard(game, s, { 2: 1 })).state)).toEqual({ cars: [1], boarders: {} });
+    const { game, s } = against({ sawyer: { data: { at: "ahead" }, cycle: [move("Saw", null, [word("cut")])] }, rustler: { data: { at: "aboard" }, cycle: [move("Wait", null, [block(1)])] } }, { hand: [], cars: ["brace", "brace"], energy: 9 });
+    expect(train(game, endsAsSaid(game, aboard(game, s, { 2: 1 }), ":hb").state)).toEqual({ cars: [1], boarders: {} });
   });
 
   it("what its loss sets off can win the fight in the foes' own turn", () => {

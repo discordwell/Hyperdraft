@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, LogEntry } from "@yard/core";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
-import { blowsIn } from "../../src/shared/timeline/blows.ts";
+import { blowsIn, neverCome } from "../../src/shared/timeline/blows.ts";
 import { eventTiming } from "../../src/shared/timeline/durations.ts";
 
 const foe = (uid: number) => ({ unit: "enemy", uid }) as const;
@@ -33,9 +33,42 @@ describe("what a blow comes to", () => {
     expect([a, b, c].map((e) => [at.get(e)!.nth, at.get(e)!.of])).toEqual([[0, 2], [1, 2], [0, 1]]);
   });
 
+  it("is yours whatever sets it off and whatever turn it falls in, a foe's in his act, and the room's own is nobody's", () => {
+    const spoke = { e: "triggered", by: { src: "relic", relic: "sap_gloves" } } as unknown as GameEvent;
+    const struck = (target: object, attack: boolean) => ({ ...hit(target), attack }) as GameEvent;
+    const [card, habit, dusk, dawn, owed, back, his, brawl, drain, keepsake] = [struck(foe(1), true), struck(foe(2), false), struck(foe(1), false), struck(foe(1), false), struck(foe(1), true), struck(foe(1), false), struck({ unit: "player" }, true), struck(foe(2), true), struck(foe(1), false), struck(foe(1), false)];
+    const at = blowsIn([
+      deed("play", card, spoke, habit),
+      deed("endTurn", spoke, dusk),
+      deed("enemyTurn", deed("enemyAct", his, spoke, back, brawl), deed("sceneAct", drain, spoke, keepsake)),
+      deed("turnStart", owed, spoke, dawn),
+    ]);
+    expect([card, habit, dusk, back, keepsake, owed, dawn].map((e) => at.get(e!)!.by)).toEqual(Array(7).fill("you"));
+    expect([his, brawl].map((e) => at.get(e!)!.by)).toEqual(["actor", "actor"]);
+    expect(at.get(drain!)!.by).toBeNull();
+    expect([card, owed, dawn].map((e) => at.get(e!)!.later === true)).toEqual([false, true, false]);
+  });
+
+  // The Mayor's Special, 2026-12-25: his crowd turns on him in your own turn, one after another, and Augie stays where he is.
+  it("is whoever's act it is where an act out of the row's turn says whose, attack or not, and never yours", () => {
+    const thrown = { ...hit(foe(1), 50), attack: false } as GameEvent;
+    const at = blowsIn([deed("endTurn", deed("caseStep", { ...deed("enemyAct", thrown), actor: 2 } as unknown as EventBlock))]);
+    expect(at.get(thrown)!.by).toBe("actor");
+  });
+
+  it("is the last thing told of a won fight's foes: nobody comes in after it only to go out again", () => {
+    const comes = (enemy: number) => ({ e: "arrived", enemy }) as unknown as GameEvent;
+    const [last, falls, wave, guest, his, theirs] = [hit(foe(1)), down(1), { e: "waveIn" } as unknown as GameEvent, comes(7), hp(foe(7), 4), hp(foe(2), 0)];
+    const early = comes(2);
+    const play = deed("play", early, last, hp(foe(1), 0), falls, wave, guest, his, theirs);
+    expect([...neverCome([play, deed("encounterEnd", over("victory"))])]).toEqual([wave, guest, his]);
+    expect([...neverCome([play, deed("encounterEnd", over("loss"))])]).toEqual([]);
+    expect([...neverCome([play])]).toEqual([]);
+  });
+
   it("lets a man fall under the next blow of the same deed, and holds for his fall after the last", () => {
     const ctx = (blow: Blow) => ({ prev: null, afterHit: false, within: ["play"] as const, blow });
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 0, of: 3 })).gap).toBe(60);
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 2, of: 3 })).gap).toBe(340);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 0, of: 3 })).gap).toBe(60);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 2, of: 3 })).gap).toBe(340);
   });
 });

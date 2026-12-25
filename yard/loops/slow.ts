@@ -225,7 +225,7 @@ async function visit(url: string, sum: string, film: string | null) {
             const all = [...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"], [data-hand-uid]')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().top > innerHeight / 2), b = all[k % all.length]?.getBoundingClientRect();
             return b === undefined ? null : { x: b.x + b.width / 2, y: Math.min(b.y + b.height / 2, innerHeight - 12) };
           }, tries);
-          const foe = (await middle('[data-enemy-hit], [data-enemy-uid]')) ?? { x: 1150, y: 380 };
+          const foe = (await middle('[data-enemy-hit], [data-enemy-uid]')) ?? (await ask(() => ({ x: innerWidth * 0.66, y: innerHeight * 0.4 })));
           if (card === null) break;
           // On a phone it is a finger that drags.
           const hold = async (what: "down" | "move" | "up", x: number, y: number) => {

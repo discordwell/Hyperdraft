@@ -266,7 +266,7 @@ const RULES: Readonly<Record<string, string>> = {
   captain_nye: "He turns the lamp. You can hit only the man it shines on, and that man can't swing.",
   cyril_voss: "He rings for more men, and he pulls plugs: symbols you used last turn don't count.",
   the_owls_doorman: "You have to knock, and only one knock is right. Every wrong one makes him hit harder.",
-  alden_rooke: "He asks questions and hits harder for each different symbol you answer with.",
+  alden_rooke: "He asks questions and hits for each different symbol you answer with.",
   roxy_dick: "It is dark in here. He sees you only once your draw pile is down to the number over his head.",
   roxy_torpedo: "It is dark in here. He sees you only once your draw pile is down to the number over his head.",
   family_doctor: "They all sit quietly until you hit one of them, or until turn 5.",

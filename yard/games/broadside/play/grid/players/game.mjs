@@ -31,8 +31,8 @@ function real(from, keys) { const s = C.clone(from), out = []; for (const k of k
 const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.face][0]
 /** The guns that go out by these keys, each sent to one foe and set off there. */
 function fires(s, keys) { const c = C.clone(s); if (!keys.every((k) => act(c, k))) return []; const n = c.ships.length - s.ships.length; return c.foes.flatMap((f) => { const d = C.clone(c), l = []; for (let i = 1; i <= n; i++) if (act(d, `send:new${i}:${C.fid(f)}`)) l.push(`send:new${i}:${C.fid(f)}`); return l.length ? [[...keys, ...l, ...(C.canFire(d) ? ['fire'] : [])]] : [] }) }
-/** What a Hauler that this key sends out takes along at once, each a list of keys. */
-export function takes(M, s, key) { const d = C.clone(s); return act(d, key) ? haulings(M, d, d.ships.at(-1), { torps: d.torps.filter((t) => !t.mine && t.kind === 'torpedo') }).map((q) => [key, `send:new:${q.key}`]) : [] }
+/** What a Hauler that this key sends out takes along at once, each a list of keys. While her bays are sealed it stays in its bay, and takes nothing. */
+export function takes(M, s, key) { const d = C.clone(s); return act(d, key) && d.ships.length > s.ships.length ? haulings(M, d, d.ships.at(-1), { torps: d.torps.filter((t) => !t.mine && t.kind === 'torpedo') }).map((q) => [key, `send:new:${q.key}`]) : [] }
 /** Every way card c of the hand can be played now, each a list of keys: a flight that leaves at once is sent on in the same breath. */
 function lays(s, c) {
   if (s.orders < C.costs(s, c)) return []

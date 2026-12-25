@@ -29,7 +29,7 @@ import { isLooking } from "../glance.ts";
 import type { LitThing } from "../lit-thing.ts";
 import { pilesIn, standsAt } from "../lit.ts";
 import { pagesNow, reachedNow, subscribePages } from "../pages.ts";
-import { stoodBack } from "../room.ts";
+import { railOf, stoodBack } from "../room.ts";
 import { Z, pageAway } from "../StepBack.tsx";
 import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
@@ -186,7 +186,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
       over: (who) => (obs === null ? null : (game.wiki?.meant?.(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
       piles: pilesIn(seen, game.words.drawers),
     }),
-    [things, size.w, size.h, form, fight, turn, obs],
+    [things, size.w, size.h, form, railOf(form), fight, turn, obs],
   );
   // The page was read before anybody knew what has an entry, and nothing on it has.
   useEffect(() => {

@@ -2,9 +2,9 @@
 // each rule does to a hit, a step or a symbol, played through the case that has it.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
+import type { EventBlock, GameState, LogEntry } from "@yard/core";
 import { actionId, cardUid, caseId, continueRetired, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step, wordsOf } from "@yard/core";
-import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { accepted, act, caseShape, edit, enc, end, flatEvents, noir, play, start } from "./verify/helpers.ts";
 import { noir as played } from "../src/index.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -354,21 +354,19 @@ describe("The Mayor's Special", () => {
   };
   /** What the turn's end that reads the book does to Hale before anybody acts: every hit he takes. */
   const read = (s: GameState) => act(noir, s, { t: "endTurn", payload: spendPayload([cardUid(uidOf(s, "snoop"))], false) });
-  const inOrder = (list: readonly LogEntry[]): GameEvent[] => list.flatMap((x) => ("block" in x ? inOrder(x.children) : [x]));
 
   it("turns everyone clapping on him as the book is read, one after another, 50 each on Hard, and all of them are off the train", () => {
     const s = crowded();
     expect(clapping(s)).toBe(3);
     const hale = man(s, "mayor_hale_special")!;
     const { state, events } = read(s);
-    const all = inOrder(events);
-    const blows = all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" && e.target.uid === hale.uid ? [e.amount] : []));
+    const blows = flatEvents(events).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" && e.target.uid === hale.uid ? [e.amount] : []));
     expect(blows).toEqual([50, 50, 50]);
     expect(hpOf(state, "mayor_hale_special")).toBe(hale.hp - 150);
     expect(clapping(state)).toBe(0);
     // Each is an act of his own: he hits, and he is gone before the next one turns.
     const acts = (list: readonly LogEntry[]): EventBlock[] => list.flatMap((x) => (!("block" in x) ? [] : x.block === "enemyAct" && x.actor !== undefined ? [x] : acts(x.children)));
-    expect(acts(events).map((b) => [b.actor, inOrder(b.children).filter((e) => e.e === "hit" || e.e === "defeated").map((e) => e.e)]))
+    expect(acts(events).map((b) => [b.actor, flatEvents([b]).filter((e) => e.e === "hit" || e.e === "defeated").map((e) => e.e)]))
       .toEqual(s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => CROWD.includes(e.enemy)).map((e) => [e.uid, ["hit", "defeated"]]) : []);
     expect(signNow(state)).toMatchObject({ short: "Nobody is clapping", sign: { off: true } });
   });
@@ -495,11 +493,40 @@ describe("Yes or No, Mr. Sloane", () => {
     expect(caseShape(pitch(s, "clipping"))[0]!.split("/")[0]).toBe("2");
   });
 
-  it("swings for every different symbol you pitched", () => {
-    const lost = (x: GameState): number => s.run.hp - x.run.hp;
-    const none = lost(end(noir, s));
-    expect(lost(pitch(s, "snoop"))).toBe(2 * none);
-    expect(lost(pitch(s, "snoop", "clipping"))).toBe(3 * none);
+  const lost = (from: GameState, x: GameState): number => from.run.hp - x.run.hp;
+  /** Whole, and without the deputies: what is lost is his alone. */
+  const alone = (x: GameState): GameState => edit(well(x), (y) => { enc(y).enemies = enc(y).enemies.filter((e) => e.enemy === "alden_rooke"); });
+  const MIXED = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? "snoop" : "clipping"));
+  const EACH = 6, ON_HARD = 10;
+
+  it("swings for every different symbol you pitched, and for nothing else", () => {
+    expect([lost(s, end(noir, s)), lost(s, pitch(s, "snoop")), lost(s, pitch(s, "snoop", "clipping"))]).toEqual([0, EACH, 2 * EACH]);
+  });
+
+  it("takes silence for an answer from turn 2 on, and forgets what you said the turn before", () => {
+    const t = alone(pitch(start(noir, { case: "yes_or_no", deck: MIXED }), "clipping"));
+    expect([lost(t, end(noir, t)), lost(t, pitch(t, "snoop")), lost(t, pitch(t, "snoop", "clipping"))]).toEqual([EACH, EACH, 2 * EACH]);
+  });
+
+  it("waits a turn on Regular and asks at once on Hard, where silence is free on the first turn only", () => {
+    const [easy, hard] = (["regular", "hard"] as const).map((difficulty) => start(played, { case: "yes_or_no", deck: MIXED, difficulty })) as [GameState, GameState];
+    expect(lost(easy, pitch(easy, "snoop"))).toBe(0);
+    expect([lost(hard, end(played, hard)), lost(hard, pitch(hard, "snoop"))]).toEqual([0, ON_HARD]);
+    const t = alone(end(played, hard));
+    expect(lost(t, end(played, t))).toBe(ON_HARD);
+  });
+
+  it("gets his question in on Hard as the last step fills, and not once he is down", () => {
+    const deck = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? "snoop" : "jab"));
+    /** The first question answered, and one symbol wanting on the second. */
+    const last = (difficulty: "regular" | "hard"): GameState => alone(edit(pitch(nearly(start(noir, { case: "yes_or_no", deck, difficulty }), 0), "snoop"), (x) => { const st = enc(x).progress.beats[1]!.steps[0]! as { placed: number; def: { goals: readonly unknown[] } }; const g = st.def.goals[0] as { count: number; hardCount?: number }; st.placed = (difficulty === "hard" ? g.hardCount ?? g.count : g.count) - 1; }));
+    for (const [difficulty, hits] of [["regular", []], ["hard", [ON_HARD]]] as const) {
+      const t = last(difficulty);
+      const r = act(noir, t, { t: "endTurn", payload: spendPayload([cardUid(uidOf(t, "jab"))], false) });
+      expect([caseShape(r.state), flatEvents(r.events).filter((e) => e.e === "hit").map((e) => e["amount"])], difficulty).toEqual([["ended"], hits]);
+    }
+    const t = weak(last("hard"), "alden_rooke");
+    expect(caseShape(play(noir, t, uidOf(t, "jab"), man(t, "alden_rooke")!.uid as number))).toEqual(["ended"]);
   });
 });
 

@@ -13,7 +13,7 @@ import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { holdPage } from "../app/held.ts";
 import type { Form, Size } from "../layout/screens.ts";
-import { stoodBack } from "./room.ts";
+import { railOf, stoodBack } from "./room.ts";
 
 /** How long the page is on its way back or forward, ms. */
 export const STEP_MS = 190;
@@ -39,7 +39,7 @@ export const awayOf = (stack: readonly (string | null)[] | null): Away => (stack
 
 /** Moves the page's own box `el` to where it stands, inert and held with the page's `clock` until it is home again. `motion`: whether it is seen going. */
 export function useStepBack(el: RefObject<HTMLElement | null>, how: Away, box: { readonly size: Size; readonly form: Form }, motion: boolean, clock: Parameters<typeof holdPage>[0]): void {
-  const { size, form } = box;
+  const { size, form } = box, rail = railOf(form);
   const letGo = useRef<(() => void) | null>(null);
   const home = useRef<ReturnType<typeof setTimeout> | null>(null);
   useLayoutEffect(() => {
@@ -72,7 +72,7 @@ export function useStepBack(el: RefObject<HTMLElement | null>, how: Away, box: {
     // The corners of the picture are as round as a card's, however small it is drawn.
     s.clipPath = `inset(0 round ${(how === "rail" ? 4 : 10) / to.k}px)`;
     s.zIndex = Z[how];
-  }, [how, size.w, size.h, form, motion, clock]);
+  }, [how, size.w, size.h, form, rail, motion, clock]);
   // The page may go with the wiki open (a test, a build that took its place): nothing is left held.
   useLayoutEffect(
     () => () => {
