@@ -259,7 +259,7 @@ const WHOLE = { least: 8, share: 0.6 } as const;
 const ALIKE = 4;
 const wordsAlike = (mask: string): string => mask.split(" ").slice(0, ALIKE).join(" ");
 
-export function reportOf(o: { readonly id: string; readonly title: string; readonly root: string; readonly build: string; readonly reads: readonly StateRead[]; readonly runs: number; readonly won: number; readonly missing: readonly string[]; readonly names: Names; readonly same: readonly (readonly [string, string])[]; readonly plant: readonly string[] }): Report {
+export function reportOf(o: { readonly id: string; readonly title: string; readonly root: string; readonly build: string; readonly reads: readonly StateRead[]; readonly runs: number; readonly won: number; readonly missing: readonly string[]; readonly names: Names; /** What the interface's wiki says of the things whose own page was read, by its title. */ readonly wiki: ReadonlyMap<string, string>; readonly same: readonly (readonly [string, string])[]; readonly plant: readonly string[] }): Report {
   const same = sameWords(o.same);
   const pairs = knownOf(o.id);
   const plain = inPlainWords(o.same);
@@ -267,6 +267,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   // Ending the turn is an act that the page foretells all the time, and the interface when it is asked.
   const ends = o.reads.map((r) => r.ends.flatMap((e) => e.lines.map((l): Unit => ({ ...unitOf(`(try) ${e.act}: ${l}`, "now", same), head: tokensOf(e.act) }))));
   const pages = o.reads.map((r) => pageLines(r, same));
+  const wiki = new Map([...o.wiki].map(([title, text]) => [title, text.split("\n").filter((l) => l.trim() !== "").map((l) => unitOf(l, "words", same))] as const));
   const weight = weigher([...new Map([...texts, ...pages].flat().map((u) => [u.line, tokensIn(u)])).values()]);
 
   // What opens a part of the page in one state is the same thing in another, where it is pressed in or lies under something.
@@ -327,7 +328,8 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
       else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a });
     };
-    for (const x of facts[i]!) ask(x, units, whole);
+    // A thing's own page is a press away, and at the interface its wiki is a question away.
+    for (const x of facts[i]!) x.kind === "book" && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, units, whole);
     if (r.page.kind === "fight") r.page.foretold.forEach((f, k) => {
       const tried = r.tried[k] ?? null;
       const foe = f.foe === null ? null : (/^.* on (.+)$/.exec(f.foe)?.[1] ?? f.foe);

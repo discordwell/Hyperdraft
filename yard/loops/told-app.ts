@@ -41,7 +41,7 @@ export function appHooks(): void {
     configurable: true,
     get: () => (hooks === undefined ? undefined : (document.body.setAttribute("data-page-kind", kind()), hooks)),
     set: (h: Hooks) => {
-      hooks = Object.assign(h, { revision: () => h.log().length, here: () => null, stage: () => null, pressable: () => h.idle(), gesture: () => null });
+      hooks = Object.assign(h, { revision: () => h.log().length, here: () => null, stage: () => null, pressable: () => h.idle(), gesture: (key: string) => (document.querySelector(`[data-action-key="${CSS.escape(key)}"]`) === null ? null : { kind: "click", at: `[data-action-key="${CSS.escape(key)}"]` }) });
     },
   });
 }

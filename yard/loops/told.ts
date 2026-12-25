@@ -108,6 +108,7 @@ for (const [i, s] of stands.entries()) {
   const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
   reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
+const wiki = (await text?.wiki(name(0), [...new Set(reads.flatMap((r) => r.page.wiki.map((x) => x.text.split("\n")[0]!)))])) ?? new Map<string, string>();
 const w = m.rules === "own" ? {} as Partial<ReturnType<typeof wordsOf>> : wordsOf(pack);
 /** The names of a kind of thing; a game with rules of its own has them in no one place. */
 const namesOf = (of: "cards" | "relics" | "enemies"): ReadonlySet<string> => new Set(m.rules === "own" ? [] : Object.values(pack.content[of]).map((x) => x.name.toLowerCase()));
@@ -121,6 +122,7 @@ const report = reportOf({
   won,
   missing,
   names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: namesOf("enemies"), hero: (w.hero ?? "").toLowerCase() },
+  wiki,
   same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", w.energy ?? "energy"]].map(([a, b]) => [a!, b!] as const),
   plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
 });

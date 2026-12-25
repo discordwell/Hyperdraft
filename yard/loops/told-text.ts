@@ -73,6 +73,16 @@ export class Interface {
     return Promise.all(acts.map(async (a) => ({ act: a.act, said: await this.try(name, a.by) })));
   }
 
+  /**
+   * What its wiki says of each of these, for what the page has behind a press on a thing; those it does not know are left
+   * out. Asked at one state for all of them, one after the other: the first answer in a run takes half a minute.
+   */
+  async wiki(name: string, titles: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const out = new Map<string, string>();
+    for (const t of titles) await run(this.tree, ["wiki", t, "--anyway", "--dir", join(this.at, name)], this.env).then((said) => out.set(t, said), () => undefined);
+    return out;
+  }
+
   private try(name: string, act: string): Promise<string> {
     return run(this.tree, ["try", act, "--dir", join(this.at, name)], this.env);
   }
