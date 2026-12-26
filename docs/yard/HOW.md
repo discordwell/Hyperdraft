@@ -138,6 +138,9 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   Where the way depends on what the stops give, one button lays it beside every stop at once, for whoever plans.
 - **A hand is the player's to order:** a card dragged along the row stays where it is put, through draws and turns. What lets one keep a card has a
   place beside the hand; the card is dragged there at any moment of the turn, and END TURN asks nothing more.
+- **A finished game can be drawn anew in another hand** (BRIEF 5.215): each finished picture goes in as the first reference, a picture of the wanted
+  hand as the last, and the order says that only the way it is drawn changes. Everything stays where it was, so nothing is laid out again; HOLD FAST took
+  160 orders and three hours. He decided it on one page with old and new under a line he could drag.
 - **Figures that come back stay the same** (BRIEF 5.206): the scene is built in simple 3D, the picture tool finishes it with the same style page and character sheets each time; letters and balloons are set by the game.
 
 ## 5. What lies underneath
@@ -172,7 +175,9 @@ own and is hard for another way of playing; no picture, sound, lesson or reward 
 runs. Its `own.md` is answered, and the rules are inside.
 - **A detailed order of his is checked off word by word in the game as a player sees it** before anybody says that it is done
   (BRIEF 5.203).
-- **A run can tell its own story** (BRIEF 5.206): what happened, what took long and what was undone is known; pages put together from drawn pieces show it, each word of them true of that run.
+- **A run can tell its own story** (BRIEF 5.206, 5.216), and its fights tell it: how close it came to the end, the turn where it changed, the find
+  that decided it days later, or that it was a walk. The worst moment gets the largest picture, one voice tells it, every number is true of that run.
+  Pages about what was chosen were remembered by nobody. HOLD FAST's `client/comic/saga/` does it out of drawn pieces.
 
 ## 7. What is shared
 
