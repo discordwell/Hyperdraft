@@ -475,7 +475,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Blanket", "ash_blanket"), ...spare(4), ...cinders(1), ...spare(9, 5)], bolted("ash_pan")),
-        script: [end("{Blanket}@1"), end(), now(ashEvents("burned:1/Ash1"), cindersAre(0), lyingAre(0), hp(HP - Math.max(0, CLUB[0] - BLANKET_CAR) - Math.max(0, CLUB[1] - BLANKET_CAR - BLANKET)))],
+        script: [end("{Blanket}@1"), end(), now(ashEvents(), cindersAre(0), lyingAre(0), hp(HP - Math.max(0, CLUB[0] - BLANKET_CAR) - Math.max(0, CLUB[1] - BLANKET_CAR - BLANKET)))],
       },
     ],
   },

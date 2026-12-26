@@ -85,6 +85,7 @@ const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: 
   cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
   cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
   burned: () => "A Cinder burns.",
+  rid: () => "The Cinder is gone.",
   // What they cost is the ash's to say, next.
   // The ash says what they do (ash/index.ts `burned`). Told here too, it read "You still held 1 Cinder as your turn ended. The Cinder you held burns you."
   held: () => "",

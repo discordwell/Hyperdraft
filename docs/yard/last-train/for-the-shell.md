@@ -79,8 +79,8 @@ h. `Beat under`: a cue over so soon after it began that what it shows runs on, w
    not start, as Space and Escape do.
 i. `looks.passes`: one left behind goes past others nearer the eye; one who leaps home comes in one arc, over or behind whoever
    stands in the way.
-j. core: a mechanic's `acts.play` may say which of its acts are plays (`is`, `menu`), so that a search weighs them with the cards (a Cinder thrown
-   out of the ash pan); `hooks.shuffling` is told before the discard pile is shuffled in (what it holds goes into the draw pile).
+j. core: a mechanic's `acts.play` may say which of its acts are plays (`is`, `menu`), so that a search weighs them with the cards (a lay
+   that gives a card back to play).
 
 k. The attacker's crouch and lean begin with his attack (director.ts `springs`), and a `light` hit does not flash.
 l. The rules on a page of the game's own (`Views.rules`) and the trunk's early index (`wiki.index`) stand together: Layer.tsx

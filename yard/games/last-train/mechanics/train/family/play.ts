@@ -64,7 +64,9 @@ export function thrownFrom(ctx: TrainCtx, card: number): { readonly card: number
 export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   if (ctx.port.card(card).cinder) {
     const n = cinderHit(ctx);
-    return n === 0 ? [] : [{ do: "hit", n }];
+    if (n > 0) return [{ do: "hit", n }];
+    ctx.port.emit("rid", 0, { card });
+    return [];
   }
   const c = dataOfCard(ctx, card);
   return c === null ? [] : c.data.played[c.tier];

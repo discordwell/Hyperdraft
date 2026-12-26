@@ -14,8 +14,8 @@ import { inTheAir } from "./pile-air.ts";
 import { FIG, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
-/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the discard pile; one is taken out of it, to `who`, or where it burns for no blow, over the pile; all of them go into the furnace `who`. */
-export const COAL = { falls: "cinder", out: "cinder:out", fed: "cinder:fed" } as const;
+/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the discard pile; one is taken out of it, to `who`, or where it burns for no blow, over the pile; all of them go into the furnace `who`; one she plays that hits nobody goes over the side. */
+export const COAL = { falls: "cinder", out: "cinder:out", fed: "cinder:fed", rid: "cinder:rid" } as const;
 const SIGN = "sign:";
 /** The same for a fitting that strikes the foe `who`: its sign flies out of the bar at him. */
 export const thrownSign = (key: string): string => `${SIGN}${key}`;
@@ -28,9 +28,9 @@ export const inTheOpen = (glyph: string): boolean => isThrownSign(glyph) || (Obj
 /**
  * Ms at Normal. How long one lump `falls`, how long after it the next goes, how long after the first the last one goes at
  * most (many go closer together), and how long the pile `gives` under each; how long one is on its way `out` to what burns
- * it; and one that is `fed` to a furnace.
+ * it; one that is `fed` to a furnace; and one she is `rid` of.
  */
-export const COAL_MS = { falls: 520, each: 85, all: 425, gives: 130, out: 220, fed: 340, fedEach: 55, fedAll: 440 } as const;
+export const COAL_MS = { falls: 520, each: 85, all: 425, gives: 130, out: 220, fed: 340, fedEach: 55, fedAll: 440, rid: 620 } as const;
 /** How long a sign of coal is drawn at the most. */
 export const COAL_STANDS = COAL_MS.falls + COAL_MS.all + COAL_MS.gives;
 
@@ -169,6 +169,18 @@ function Out({ who, age }: Pick<StampDrawn, "who" | "age">) {
   );
 }
 
+/** One goes over the side: out of the cab onto the ground, where the train leaves it behind. */
+function Rid({ age }: Pick<StampDrawn, "age">) {
+  const e = boxOf(`[data-over="${FIG.engine}"]`), k = scaleOf(), u = age / COAL_MS.rid;
+  if (u >= 1 || e === null) return null;
+  const from = { x: e.x + DOOR.x * e.w, y: e.y + 0.55 * e.h }, to = { x: from.x + 330 * k, y: e.y + e.h + 150 * k };
+  return (
+    <Over name="rid">
+      <Flying {...lumpAt(from, to, 45 * k, u)} size={SIZE * k * Math.min(1, 0.6 + u * 2)} turn={420 * u} />
+    </Over>
+  );
+}
+
 /** How wide a fitting's sign is as it gets to him, px in a window 934 high. */
 const SIGN_SIZE = 52;
 
@@ -196,5 +208,5 @@ function Sign({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
 /** What is in the air (`inTheOpen`), as old as it is. */
 export function InTheOpen(props: Pick<StampDrawn, "who" | "glyph" | "delta" | "age">) {
   if (isThrownSign(props.glyph)) return <Sign {...props} />;
-  return props.glyph === COAL.falls ? <Falls {...props} /> : props.glyph === COAL.fed ? <Fed {...props} /> : <Out {...props} />;
+  return props.glyph === COAL.falls ? <Falls {...props} /> : props.glyph === COAL.rid ? <Rid {...props} /> : props.glyph === COAL.fed ? <Fed {...props} /> : <Out {...props} />;
 }

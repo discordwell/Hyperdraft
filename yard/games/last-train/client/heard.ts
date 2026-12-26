@@ -361,7 +361,7 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
 /** How much quieter what is said every turn is from the second time on, dB. */
 const SAID_AGAIN = -6;
 /** What is laid on a figure, by its glyph; anything else is harm. */
-const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [STRENGTH]: "mark.strong" };
+const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.rid]: "ash.cinder", [STRENGTH]: "mark.strong" };
 
 /**
  * Beside each sound's three takes: the same voice and the same blow come round the same only after fifteen (a hand's sounds

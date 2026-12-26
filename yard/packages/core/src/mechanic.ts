@@ -639,12 +639,6 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * the L62 comparison.
      */
     readonly shuffled?: (es: EncSim, s: S) => void;
-    /**
-     * The discard pile is about to be shuffled into the draw pile, by a draw, a scry or a module: a card this puts in the
-     * discard pile goes in with it (last-train's ash pan). An empty discard pile is never shuffled, and this is not called
-     * for it. Defining then risk, the risk module's under the L62 comparison.
-     */
-    readonly shuffling?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
     /**
@@ -1579,14 +1573,6 @@ export function runShuffled(es: EncSim): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.shuffled;
     if (hook !== undefined) ask(es, m, "shuffled", hook);
-  }
-}
-
-/** Just before the discard pile becomes the draw pile (`hooks.shuffling`): each module's, defining then risk, the risk module's under the L62 comparison. */
-export function runShuffling(es: EncSim): void {
-  for (const m of modulesOf(es.game)) {
-    const hook = m.hooks.shuffling;
-    if (hook !== undefined) ask(es, m, "shuffling", hook);
   }
 }
 

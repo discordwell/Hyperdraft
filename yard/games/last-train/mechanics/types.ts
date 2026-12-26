@@ -644,7 +644,7 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  * - `cows` (card, flatcar; n the cows that climbed aboard). `cab` (n): cows went to the cab, no car standing.
  * - `wide` (n the cars set alight): the lever is at Wide open, told before the fires and the pass.
  * - `burned` (card; n 1): a Cinder burned, whatever burned it. `held` (n): the Cinders the turn's end burned in the hand,
- *   after their `burned`s; the ash bills them.
+ *   after their `burned`s; the ash bills them. `rid` (card): one played that hits nobody is thrown out.
  * - `later` (n the cards) and `laterEnergy` (n the energy): what the train gave as the turn ended, there next turn; each
  *   told once a turn's end, its whole. What a car gives in the foes' turn is told as it is given.
  * - `aim` (foe): the sight moved. Quiet, as `firing` is.

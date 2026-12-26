@@ -103,7 +103,8 @@ function ashNarrate(view: Json): readonly string[] {
 }
 
 const TELLS: Readonly<Record<AshEvent, (n: number) => string>> = {
-  dropped: (n) => `${cinders(n)} ${n === 1 ? "goes" : "go"} into your discard pile.`,
+  // The chassis says each card that comes, and where it goes.
+  dropped: () => "",
   out: () => "",
   gone: (n) => `The ${cinders(n)} in your discard pile ${n === 1 ? "is" : "are"} gone.`,
   // The chassis says the health on the next line.
@@ -147,9 +148,11 @@ export const ash: Mechanic<AshState> = {
       for (const ev of end.heard) {
         if (ev.by !== TRAIN) continue;
         if (ev.ev === "burned") last = ev.about?.card;
-        if (ev.ev !== "held" || ev.n <= 0) continue;
+        const burn = burnOf(es);
+        // Nothing burns her for 0: what is told of a burn is told of the health it costs.
+        if (ev.ev !== "held" || ev.n <= 0 || burn === 0) continue;
         emitAsh(es, "burned", ev.n, last);
-        loseHp(es, { unit: "player" }, ev.n * burnOf(es), last === undefined ? undefined : { src: "card", card: last, attack: false });
+        loseHp(es, { unit: "player" }, ev.n * burn, last === undefined ? undefined : { src: "card", card: last, attack: false });
         if (es.enc.outcome !== null) return;
       }
     },

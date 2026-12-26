@@ -286,7 +286,7 @@ export function endsAsSaid(game: Game, s: GameState, payload = ""): { readonly s
   return { said, state: keeps(game, said, s, payload) };
 }
 
-/** Plays a card (`play:12`, `play:12:e3`), or a Cinder of the ash pan (`mech:train:cinder:3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
+/** Plays a card (`play:12`, `play:12:e3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
 export function playsAsSaid(game: Game, s: GameState, key: string): GameState {
   const said = playAhead(game, s, key, "");
   const l = legalAction(game, s, key);

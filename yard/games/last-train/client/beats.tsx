@@ -978,6 +978,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return [{ beat: "status", who: FIG.engine, glyph: "heat", delta: e.n, ms: COUNTS_MS }];
     case "burned":
       return burnedBeats(e, parent, at);
+    // One that hits nobody goes over the side, and nothing waits for it.
+    case "rid":
+      return at.level === "off" ? [heard("ash.cinder")] : [{ beat: "status", who: FIG.engine, glyph: COAL.rid, delta: 1, ms: DROPPED_WAITS_MS }];
     case "board":
       // His blow lands as he goes; with none, his boots do.
       return beside(e, parent).after.some(ofBlow) ? [{ beat: "hold", ms: 0 }] : [boarding(BOARDS.leaps, at), BOOTS(BOARDS.leaps, at)];

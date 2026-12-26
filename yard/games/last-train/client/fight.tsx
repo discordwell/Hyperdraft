@@ -1503,7 +1503,7 @@ export function Fight(props: Props) {
           </span>
           {/* What is kept for next turn stands under the draw pile, so that neither count ever moves. Regression (a stranger's fight,
               2026-12-24): beside it, it pushed the discard pile's number under a hand of six. */}
-          <span className="row" style={{ position: "relative", gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
+          <span className="row" style={{ position: "relative", marginTop: PILES_UNDER, gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
             <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             {next !== null && <span style={{ position: "absolute", left: 0, top: "calc(100% - 11px * var(--text-more, 0))", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} drawn={next.drawn} /></span>}
             <DiscardPile n={held.discard} holds={discarded} />
@@ -1624,6 +1624,8 @@ function RackLip(props: { readonly left: number; readonly right: number }) {
   return <div data-rack-lip="" aria-hidden="true" style={{ ...props, position: "absolute", bottom: 0, height: RACK.lip, boxSizing: "border-box", borderTop: "2.5px solid var(--line)", boxShadow: "0 -2.5px 0 var(--game-ink-plum-deep)", background: "radial-gradient(circle at 50% 50%, var(--line) 0 2.3px, var(--game-ink-plum-deep) 2.8px 4.2px, transparent 4.6px) 58px 0 / 166px 100% repeat-x var(--game-ink-slate)", pointerEvents: "none" }} />;
 }
 
+/** How far the piles hang under the gauge at the desk, px: clear of its dial, and of the coal that falls into them. */
+const PILES_UNDER = 30;
 /** What lies in the discard pile, each kind once with how many there are of it, the Cinders first: many cards ask how many those are. */
 function pileSays(cards: readonly { readonly card: string; readonly name: string }[]): string {
   const by = new Map<string, number>();

@@ -127,7 +127,7 @@ const COALS: Record<string, Build> = (() => {
 })();
 
 export const SETS: Readonly<Record<string, BuildSet>> = {
-  coals: { fights: ["a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], hp: 72, builds: COALS },
+  coals: { fights: ["a2_gang", "a2_town", "a3_coyotes", "a3_drovers"], hp: 72, builds: COALS },
   // Each engine as Act 2 ends, in two of its rooms and at the Town.
   engines: { fights: ["a2_repo", "a2_committee", "a2_town"], hp: 72, builds: ENGINES },
   // Which two end a boss by turn 3: `--cap 3 --top 20`.
