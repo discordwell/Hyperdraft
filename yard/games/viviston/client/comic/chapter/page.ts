@@ -93,7 +93,7 @@ export function placed(box: Box, says: readonly { readonly who: string; readonly
   return [];
 }
 
-const filled = (text: string, slots: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? "")).replace(/\b(the|The|a|A) The /g, "$1 ").replace(/\s+/g, " ");
+const filled = (text: string, slots: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? "")).replace(/\b(the|The|a|A|an|An) The /g, "$1 ").replace(/\b(?:the|a|an) (An?) /gi, "$1 ").replace(/\s+/g, " ");
 const SMALL = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"] as const;
 /** A small number that begins what is said is a word. */
 const spoken = (s: string): string => s.replace(/^(\d+)\b/, (n) => SMALL[Number(n)] ?? n);
