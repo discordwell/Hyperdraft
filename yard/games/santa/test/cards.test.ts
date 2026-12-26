@@ -34,8 +34,8 @@ describe("whoever is sent", () => {
   });
 
   // The owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again".
-  // Regression (players, 2026-12-26): it went on climbing at the 15th, the 21st and the 28th, and a wave of 29 took 660 from Krampus in turn 2.
-  it.each([[8, 1 + 1 + 2 + 2 + 2 + 3 + 3 + 3, 3], [16, 1 + 1 + 2 + 2 + 2 + 3 * 4 + 4 * 7, 4]])("%i subagents that come back in one turn climb at the 1st, the 3rd, the 6th and the 10th and no further: what Sync Up deals, and what Onboarding teaches", (sent, deals, steps) => {
+  // And: "Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!"
+  it.each([[8, 1 + 1 + 2 + 2 + 2 + 3 + 3 + 3, 3], [15, 1 + 1 + 2 * 3 + 3 * 4 + 4 * 5 + 5, 5], [30, 2 + 2 * 3 + 3 * 4 + 4 * 5 + 5 * 6 + 6 * 7 + 7 * 3, 7]])("%i subagents that come back in one turn climb at the 1st, the 3rd, the 6th, the 10th and so on without an end: what Sync Up deals, and what Onboarding teaches", (sent, deals, steps) => {
     let s = into("clock", ["sync", "allhands", "standup", "onboard", "fix"]);
     enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900;
     s = play(play(s, "sync"), "onboard"); enc(s).player.energy = sent;
@@ -414,6 +414,17 @@ describe("a card of the second half", () => {
     expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
   });
 
+
+  // The owner, 2026-12-26: "the upgrade should be "adds cached. used up" … this makes a great combo with the caching forever card".
+  it("Memoize+ makes a card Cached for the fight, and Warm Cache keeps it at 0, whichever of the two is played first", () => {
+    const start = (): GameState => { const s = into("krampus_list", ["memoize", "warm", "refactor", "fix", "fix"]), dear = s.run.deck as Record<number, { card: string; tier: number }>; for (const c of Object.values(dear)) if (c.card === "memoize") c.tier = 1; return s; };
+    const cost = (s: GameState): number => left(s) - left(play(s, "refactor")), full = cost(start());
+    const pile = (s: GameState, zone: "unseen" | "exhausted", card: string): boolean => enc(s).piles[zone].some((u) => s.run.deck[u]!.card === card);
+    const alone = choose(play(start(), "memoize"), "refactor"), used = play(alone, "refactor");
+    expect([full > 0, cost(alone), pile(alone, "exhausted", "memoize"), pile(used, "unseen", "refactor")]).toEqual([true, 0, true, true]);
+    expect(cost(after(alone, END, END, END))).toBe(full);
+    for (const both of [play(alone, "warm"), choose(play(play(start(), "warm"), "memoize"), "refactor")]) expect(cost(after(both, END, END, END, END))).toBe(0);
+  });
 
   // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
   it("puts back what was opened, and nothing more", () => {
