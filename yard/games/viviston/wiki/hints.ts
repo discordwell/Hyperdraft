@@ -74,7 +74,7 @@ const HELPS: Readonly<Record<string, string>> = {
 
 export const hints: Hints = {
   play: [
-    "You are a whale that carries containers to Viviston, a city under siege. Ships bar the way, and you fight them with your hands.",
+    "You are a living freighter on the way to Viviston, a city under siege. Ships bar the way, and you fight them with your hands.",
     "Your cards are those hands. Each turn your free arms get new ones from the deck, and each acts once: it grabs, throws, hits or moves to something else.",
     "Hands on a ship squeeze hull off it as the turn ends. When their grip reaches its pull it's caught, and doesn't strike unless its text says it does.",
     "When a ship is about to strike, the page shows which bay it will hit. Hold a container in front of that bay, and it stops {crate}.",

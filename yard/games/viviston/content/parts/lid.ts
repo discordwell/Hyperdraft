@@ -1,4 +1,4 @@
-// What a Heavy Lid keeps back: asked by the lid itself, and by whoever has to know which blows come (False Rib).
+// What a Heavy Lid keeps back: asked by the lid itself, and by whoever has to know which blows come (Swing Gate).
 
 import type { Act, C, Card, Hand, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";

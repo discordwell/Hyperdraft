@@ -16,7 +16,7 @@ export type FoundId = Common | Uncommon | Rare | Placed;
 /**
  * Parts that rest: no wreck, port, graveyard or signal offers them at present, because the test players left them lying (players/captain.ts).
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
- * (Asked for so, 2026-12-23.) Training Fibre is her own: False Rib came for it, and three others with a grip of 1 end as one large number, too (2026-12-24).
+ * (Asked for so, 2026-12-23.) Training Fibre is her own: Swing Gate came for it, and three others with a grip of 1 end as one large number, too (2026-12-24).
  */
 export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong", "hatStand"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);

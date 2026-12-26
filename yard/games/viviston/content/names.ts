@@ -41,7 +41,7 @@ const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
   deserter: "A Deserter", riggingSchool: "A Grafting School", honestSmuggler: "A Smuggler", understudy: "A Rigger out of Work", manKey: "A Customs Guard", lateShift: "A Yard's Night Shift",
   someonesUncle: "An Old Salvager", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Crew Paid Off", nightPorter: "A Dock Loader", bankrupt: "A Bankrupt Captain", secondMate: "A Stranded Pilot",
   orphanage: "A Passage Agent", prisonBarge: "A Prison Transport", lodgingHouse: "A Lodging House", familyTooMany: "An Overfull Ship", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
-  boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "A Field Surgeon", tattooist: "A Skin Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Surgery Student",
+  boneSetter: "The Shipwright", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "A Field Surgeon", tattooist: "A Hide Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Surgery Student",
   bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "Volunteer Donors", tiredRegiment: "A Regiment on Leave", soupKitchen: "A Feeding Clinic", generousWhale: "Another Ship Like You",
 };
 

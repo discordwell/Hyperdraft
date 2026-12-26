@@ -48,6 +48,7 @@ function fights({ act, seed, state }: Kept, group: string, who: Fighter): Row {
   let s = press({ ...s0, chart: { ...s0.chart, stops: s0.chart.stops.filter((x) => s0.been.includes(x.id) || `go:${x.id}` === key0).map((x, _i, two) => ({ ...x, lanes: x.lanes.filter((l) => two.some((y) => y.id === l.to)), ...(`go:${x.id}` === key0 ? { kind: rank, group } : {}) })) } }, key0), turns = 0;
   const { blood: from, containers: had, lights: lit } = s;
   while (s.place.at === "fight" && s.asks.length === 0 && turns < TURNS) { const key = strikes(s.place.fight); if (key === "end") turns++; s = press(s, `f:${key}`); }
+  if (turns === 0) console.error("no fight:", group, seed, s.place.at, JSON.stringify(s.asks[0] ?? null).slice(0, 200));
   const won = run.ended(s) !== "lost" && turns < TURNS, ask = s.asks[0];
   return { group, act, rank, seed, from, won, turns, cost: won ? from - s.blood : from, crates: won ? had - s.containers : had, lights: lit - s.lights, wrecks: ask?.ask === "wrecks" ? ask.wrecks.length : 0 };
 }
