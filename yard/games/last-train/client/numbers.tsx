@@ -101,7 +101,7 @@ function standsAt(said: { readonly of: NumberOf; readonly n: number; readonly hi
 }
 
 /** What no number covers: what a foe means to do, a plate and what hangs under it, a card, the sight, and what is being said. */
-const KEEPS = '[data-intent-of], [data-plate-of], [data-status-row], [data-card-uid], [data-sight], [data-peek], [data-region="captions"] > *, [data-region="band"]';
+const KEEPS = '[data-intent-of], [data-plate-of], [data-status-row], [data-card-uid], [data-sight], [data-sight-here], [data-peek], [data-region="captions"] > *, [data-region="band"]';
 const seen = (what: string): readonly Rect[] => [...document.querySelectorAll(what)].flatMap((el) => placeIn(el) ?? []).filter((r) => r.w > 0 && r.h > 0);
 
 function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {

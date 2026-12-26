@@ -7,9 +7,10 @@ import { ahead } from "./ahead.ts";
 import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
 import { lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
-import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
+import { HAND, TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
 import { ASLEEP, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
-import { fullOf, has, leftOver } from "./things.ts";
+import { presentGives } from "./krampus.ts";
+import { cardsMore, fullOf, has, leftOver, savedFrom } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
 /** A foe's sign as the text takes it (views.ts `Mark`): one with the id of a trait stands for it. */
@@ -26,6 +27,12 @@ function lastLines(last: LastSeen, name: (card: number) => string): string[] {
   ];
 }
 
+/** What a present opened now comes to: the tokens one has then, and the new cards. */
+export function opened(es: EncSim): { readonly gives: number; readonly cards: number } {
+  const most = presentGives(es), saved = savedFrom(es, "present");
+  return { gives: saved > 0 ? most + saved : Math.max(most, es.enc.player.energy), cards: HAND + cardsMore(es, true) };
+}
+
 function lines(es: EncSim): string[] {
   const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
@@ -36,7 +43,7 @@ function lines(es: EncSim): string[] {
     // Two of a card that cost the same for the same reason are told once.
     ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),
     ...stands(deeds).map(said),
-    said(presentsIn(sack)),
+    said(presentsIn(sack, opened(es))),
     ...(deeds.stake > 0 ? [said(atStake(deeds.stake))] : []),
     ...(deeds.halves > 0 ? [said(halvesOut(deeds.halves))] : []),
     ...outOf(away(es.game, es.state)).map((a) => said(homeOf(a))),

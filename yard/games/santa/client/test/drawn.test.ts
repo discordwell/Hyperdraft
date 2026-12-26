@@ -48,10 +48,10 @@ it("a card shows how many tokens it costs, also one that somebody gave back or t
 });
 
 it("nobody is drawn as hitting for 0: one that is gone before its turn has the sign of that", () => {
-  /** The first sign over each foe, from left to right: "hit 4", "gone". */
+  /** The first sign over each foe, from left to right: "hit 3", "gone". */
   const signs = (page: string) => parts(page, 'data-region="forecast"').map((f) => /data-chip-glyph="(\w+)"(?: data-chip-n="(\d+)")?/.exec(f)!).map(([, glyph, n]) => (n === undefined ? glyph : `${glyph} ${n}`));
   const s = into("training");
-  expect(signs(drawn(s))).toEqual(["hit 4", "hit 4", "gone", "hit 9"]);
+  expect(signs(drawn(s))).toEqual(["hit 3", "hit 3", "gone", "hit 8"]);
   expect(enc(after(s, END)).enemies.map((e) => e.enemy)).toEqual(["meeting", "meeting", "update"]);
   // Every room for three turns, as each begins and once nothing more can be played in it: the big window asks for its pictures again whether one was missed or not.
   for (const room of Object.keys(game.content.cases)) {

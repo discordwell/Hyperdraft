@@ -189,6 +189,8 @@ It is advice and holds nothing back.
 **Every page is looked at for how it lies:** `pnpm yard playable --game X` says of each page its run comes to, and of each the
 client scripts for its checks, at 1728x934, 1280x720 and 844x390, which words lie over words, what lies over a word or a button, and
 what runs off the page, each with a picture. It is advice. No game keeps a test that reckons this with boxes.
+It says so only of what its run comes to: so each game has a door where everything is there at its most (every relic, a card more to
+choose from, the longest row of statuses), and that page is looked at too. A fourth card hung beside the screen (2026-12-25).
 
 **The first minute is measured on the owner's line,** 350 ms there and back and 130 KB a second: `pnpm yard slow --game X` says the
 seconds until the title can be pressed and from the press to the first whole page, and what they waited for. The goal is three and

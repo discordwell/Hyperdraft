@@ -77,7 +77,8 @@ export const homeOf = (out: Out): Sign => ({ title: `${out.name}${out.n > 1 ? `,
 
 // ---- the presents --------------------------------------------------------------------------------------------------------
 
-export const presentsIn = (n: number): Sign => ({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your tokens go back to 10, and you discard your hand and draw 5 new cards." });
+/** `opened`: what one gives as things stand: fewer tokens in the last fight, more cards with some artifacts. */
+export const presentsIn = (n: number, opened: { readonly gives: number; readonly cards: number }): Sign => ({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : `Open one: you have ${tokens(opened.gives)}, and you discard your hand and draw ${opened.cards} new cards.` });
 /** The one at the bottom that cannot be opened. */
 export const NAMED: Sign = { title: "Not this one", line: "It has a name on it." };
 /** The sack between two fights. */
