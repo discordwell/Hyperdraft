@@ -203,6 +203,8 @@ const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 /** What the fire hits for before it has burned a card. */
 const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
+/** The Celebrant's one move: a sprinkle for every chain that is off (mechanics/cage/foes/celebrant.ts). */
+const SPRINKLE = move("Holy Water", "water", 1);
 const STAB_DOWN = move("Put Its Foot Down", "club", 14);
 const ROLL_OVER = move("Arms Everywhere", "reach", 5, 3);
 
@@ -392,7 +394,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Whom he lets in there (2026-12-26, BRIEF 5.69): one of the people who hold the rite at SCP-2317's door, as its page has them, in the
   // helmet that hides who they are. What he hits with is in mechanics/cage/foes/celebrant.ts. One card runs him in, so shutting the Doorman
   // in stays the point.
-  celebrant: { name: "The Celebrant", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Holy Water", "water", 1)] },
+  celebrant: { name: "Celebrant", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [SPRINKLE], rules: [{ name: SPRINKLE.name, says: `Each sprinkle hits you for ${SPRINKLE.hit}.` }] },
   // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
   // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
   gate_fire: {
@@ -400,12 +402,12 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     opener: [lets(windsFor("Light the Fire", FIRE), 0), FIRE],
     moves: [lets(windsFor("Stoke the Fire", FIRE), 1), FIRE],
     traits: [HUNDRED_DAYS_ON.gate_fire],
-    rules: [SWINGS_BACK, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [{ name: FIRE.name, says: `It hits for ${FIRE.hit}, plus the number of each card he has burned.` }, SWINGS_BACK, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // And there (2026-12-26, BRIEF 5.69): SCP-457 splits in two when it has burned enough, as its page has it, and the smaller one walks out of the furnace.
   scp_457: {
     name: "Piece of SCP-457", role: "regular", nerve: 14, push: 3, cls: "euclid", moves: [move("Catch Fire", "flame", 5)],
-    traits: [{ name: "Split in Two", says: "SCP-457 does that when it has burned enough. The other one is still in the furnace." }],
+    traits: [{ name: "Split Off", says: "SCP-457 splits in two when it has burned enough. The other one is still in the furnace." }],
   },
   // SCP-3125 in its first fight (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {

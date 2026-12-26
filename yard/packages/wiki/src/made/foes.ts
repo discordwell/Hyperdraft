@@ -93,8 +93,9 @@ function healthShown(from: FoesFrom, def: EnemyDef): { readonly regular: string;
   return own === null ? foeHealth(from.game, def) : { regular: own, hard: null };
 }
 
-/** What a foe no fight sends does turn by turn, on its own. */
-function aloneRow({ game, read }: FoesFrom, def: EnemyDef): FoeEntry["alone"] {
+/** What a foe no fight sends does turn by turn, on its own; no turn of one whose book says that none is known beforehand (entries-own.ts `turns`). */
+function aloneRow({ game, own, read }: FoesFrom, def: EnemyDef): FoeEntry["alone"] {
+  if (own.foes?.[def.id]?.turns === false) return { regular: { turns: [] } };
   const at = aloneIn(game, def.id, firstMet(def));
   const row = rowsOf(at.game, at.caseId, read).find((r) => r.foe === def.id);
   return row === undefined ? undefined : { regular: row.regular, ...(row.hard === undefined ? {} : { hard: row.hard }) };

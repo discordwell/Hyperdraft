@@ -661,8 +661,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   // Whom the Doorman lets in where he comes with SCP-2317, and with the fire (2026-12-26, BRIEF 5.69).
   beast_a3_celebrant: actThing({
-    name: "The Celebrant", act: 3, height: 1, noun: "man",
-    kind: "The Celebrant, who leads the rite at SCP-2317's door",
+    name: "Celebrant", act: 3, height: 1, noun: "man",
+    kind: "a Celebrant, one of those who hold the rite at SCP-2317's door",
     look: "A man in a long plain vestment of undyed cloth over a grey suit, with no sign on it of any kind. A heavy round sealed helmet hides his whole head: one narrow dark pane to see out of, and a round grille where his voice comes out. In his right hand is a short staff with a pierced silver ball at its end, in his left a small silver pail.",
     idle: `stands upright and still with the staff before his chest, and dips its ball into the pail; ${LEFT}`,
     contact: `flings the wet ball out at arm's length and drops fly off it, ${LEFT}`,

@@ -4,7 +4,7 @@
 //
 // A line says how it plays, the plain fact.
 
-import type { GameState, Op } from "../../../packages/core/src/index.ts";
+import type { EnemyId, GameState, Op } from "../../../packages/core/src/index.ts";
 import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
@@ -13,8 +13,9 @@ import { TROPHIES } from "../content/pool/skeleton.ts";
 import { trophyId } from "../content/keys.ts";
 import { UNMET } from "../content/undealt.ts";
 import { firstOf } from "../content/units.ts";
+import { caseDataOf, risenIn } from "../mechanics/cage/data.ts";
 import { PODS_SAY } from "../mechanics/cage/foes/scp_173.ts";
-import type { CageState } from "../mechanics/types.ts";
+import type { CageState, GateWay } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { HOW } from "./hints.ts";
@@ -215,8 +216,21 @@ function unhidden(s: GameState): GameState {
 /** The rooms one hand long, by their fights' ids, each the id of its event too. */
 const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id]));
 
-/** What hits by the cards that are played, so that no turn of it is known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone). */
-const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
+/**
+ * Of whom no table of turns is made: what hits by the cards that are played or by the chains that are off, so that no turn of it is
+ * known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone), and what makes no move at all.
+ */
+const NO_TURNS: readonly string[] = ["beast_a3_gate_fire", "beast_a3_celebrant", "beast_a3_scp_2317"];
+
+/** What the Doorman comes back with in each of the ways he fights (content/act3/ways.ts): his second form has one name and a page for each. */
+const BRINGS: Readonly<Record<GateWay, string>> = { queue: "with everything you walked past", chains: "with SCP-2317", fire: "with SCP-457" };
+/** Who is met in no fight but his, once he is out again. */
+const WITH_HIM: readonly string[] = ["beast_a3_scp_2317", "beast_a3_celebrant", "beast_a3_scp_457"];
+/** A line of a fight, where the Doorman's second form is named: with a link to the page of the one who stands there. */
+const toHisPage = (fight: string, line: string): string => {
+  const risen = risenIn(game, fight);
+  return risen === undefined ? line : line.replaceAll(game.content.enemies[risen as EnemyId]!.name, `[e:${risen}]`);
+};
 
 /** Every kind that somebody meets (content/undealt.ts). */
 const MET = Object.values(game.content.enemies).filter((e) => !UNMET.includes(e.id));
@@ -261,10 +275,12 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
-  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
-  beside: Object.fromEntries(
-    MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`]),
-  ),
+  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages. And the Doorman's second form, on three.
+  beside: {
+    ...Object.fromEntries(MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`])),
+    ...Object.fromEntries(Object.values(game.content.cases).flatMap((c) => ((gate) => (gate?.fight === "doorman" ? [[`e:${gate.risen}`, BRINGS[gate.comes]]] : []))(caseDataOf(game, c.id).gate))),
+    ...Object.fromEntries(WITH_HIM.map((id) => [`e:${id}`, "with the Doorman"])),
+  },
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
@@ -289,7 +305,7 @@ export const entries: OwnEntries = {
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
-  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines))),
+  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines.map((line) => toHisPage(id, line))))),
   // Nobody falls here: who waits for an empty room comes in as the last one there is shut in.
   when: (fight, foe) => {
     const come = Object.values(game.content.cases).find((c) => c.id === fight)!.waves.flatMap((w) => (w.turn === null ? w.enemies.filter((s) => s.enemy === foe) : [])).length;
