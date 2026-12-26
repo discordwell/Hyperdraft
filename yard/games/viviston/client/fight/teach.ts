@@ -20,7 +20,9 @@ export function learnt(what: string): void {
   seen.add(what); keep();
 }
 /** What stands there now: whoever goes away in the middle of it has seen it too, and is never told again (asked for so, 2026-12-23). Until it has passed it stays where it is. */
-export function saw(what: string): void { if (seen.has(what) || stood.has(what)) return; stood.add(what); keep(); }
+export function saw(what: string): void { if (what === TAKES_A_SHIP || seen.has(what) || stood.has(what)) return; stood.add(what); keep(); }
+/** No hand of hers has ever held a ship on this device: until one does the hands are what calls, and her containers lie quiet. Four of five who saw their first fight took the containers for their cards, and the fifth tried them first (2026-12-26). */
+export const firstHand = (): boolean => !hushed && !["hand", "half", "caught"].some(known);
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
@@ -36,11 +38,13 @@ let hears: Hears | null = null;
 export const onCarry = (f: Hears | null): void => { hears = f; };
 export const carries: Hears = (would) => hears?.(would);
 
+/** The first line there is. It is learnt by doing it and by nothing else. */
+export const TAKES_A_SHIP = "hand";
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
 const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "wreck covers", "front", /* a hand can stow it in the turn after it took it, and that is shown then (asked for so, 2026-12-23) */ "wreck"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
-export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
+export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.what === TAKES_A_SHIP || said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** The line that stands, with the numbers of this moment: a blow made smaller was still told at its first size beside a rib that said the new one. */
 export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.what === said.what && now.at === said.at ? { ...said, text: now.text } : said);
 /** Where a line stands that is about the end of the turn: beside its button. */
@@ -57,12 +61,15 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
   // A weapon that has been through the end of a turn has shown what its word does: from then on its card says the word alone.
   if (f.turn > 2) for (const a of f.arms) { const word = rules.word(a); if (word !== null && (a.on !== null || a.grip > 0)) learnt(metAs(word)); }
+  if (f.foes.some((x) => held(x.id))) learnt("hand");
   if (f.foes.some((x) => held(x.id) && rules.caught(f, x))) learnt("half");
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) learnt("cover");
   if (rules.ends(f).events.some((e) => e.t === "block" && f.things.some((x) => x.id === e.id && x.kind === "wreck"))) learnt("wreck covers");
   if (dragging !== null || hushed) return null;
+  // Before all else, and alone: what it is one plays with (2026-12-26). It stands there until the first hand is on a ship.
+  if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to hold it." }; }
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
