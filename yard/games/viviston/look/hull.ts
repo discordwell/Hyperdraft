@@ -38,7 +38,7 @@ export const QUIET: Stands = { open: 0, buckled: 0, burst: 0 }, /** What is left
 /** How far each half of a bow opens, in radians. */
 const WIDE = 0.17;
 /** The plates that burst out were painted on a hull so thick, and there their middle is in their picture. */
-const TORN = { thick: 158, x: 240, y: 159, wide: 0.74, high: 0.88 } as const;
+const TORN = { thick: 158, x: 240, y: 159, w: 480, h: 310, wide: 0.74, high: 0.88 } as const;
 /** How small a ship has to be for its stern, so far from its middle, to end before the next ship. One that points straight down has all the room there is, and past that its stern is on the other side. */
 export const fitsIn = (free: number, astern: number, turn: number): number => { const long = astern * Math.cos(turn); return long <= 0 ? 1 : clamp((free - 6) / long, 0.7, 1); };
 /** How many times as long as at rest a comb has to be to lie over all the bays it slaps, from its root, a little before the first of them, to a little beyond the last, so many dots from there. */
@@ -251,7 +251,7 @@ export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
     if (s.forks === true) { g.beginPath(); g.rect(x - 1, y - 0.6 * s.thick, 2 * s.w, 1.2 * s.thick); if (side < 0) g.rect(-s.w, -s.w, 4 * s.w, 4 * s.w); g.clip('evenodd'); } whole(g, art, s, how); g.restore();
   }
   if (burst > 0.02 && s.glass !== undefined) splits(g, art, s, burst);
-  else if (burst > 0.02 && /* no plates stand out of stone */ s.stiff !== true) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
+  else if (burst > 0.02 && /* no plates stand out of stone */ s.stiff !== true) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1, /* a painted hull is thick for its length: its plates are never squeezed, and at most so long */ even = Math.min(0.62 * k, (0.44 * s.w) / TORN.w); g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, /* where its back gapes the widest */ inked ? y - 0.24 * s.thick : y); g.scale(inked ? even : TORN.wide * Math.min(1.2, k), inked ? even : TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y, TORN.w, TORN.h); g.restore(); }
 }
 
 /** Where the splinters stand out of what is built of spars: which one, how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are on a ship of 1240. */
@@ -264,21 +264,23 @@ function splits(g: G, art: Art, { mid: [x, y], thick, w, bare }: Ship, burst: nu
 /** The sheet of what a hull tears into (torn.webp): the open end of a piece that points to the bow and of one that points to the stern, frames and all, each with the place where it goes on as a hull and how thick it is there; and three plates. */
 const ENDS = { bow: { box: [0, 0, 169, 172], at: [46, 87], thick: 150 }, stern: { box: [173, 0, 167, 164], at: [128, 82], thick: 150 } } as const;
 const PLATES = [[0, 176, 277, 128], [281, 176, 294, 125], [0, 308, 285, 130]] as const;
+/** One place of that sheet, in dots of a sheet 579 wide; the ink dress has it finer. */
+const offSheet = (g: G, art: Art, [x, y, w, h]: readonly [number, number, number, number], tx: number, ty: number, tw: number, th: number): void => { const im = art('torn'), f = im.width / 579; g.drawImage(im, x * f, y * f, w * f, h * f, tx, ty, tw, th); };
 
 /** How high its engines are, all of them together. */
 export const amid = (s: Ship): number => s.fires.reduce((n, [, y]) => n + y, 0) / Math.max(1, s.fires.length);
 /** One half of it, torn off, where it lay in the whole. */
 export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'stern', how: Stands = LEFT, /** Its engine has come off. */ bare = false): void {
   const { painted } = torn, cut = typeof painted === 'object' ? painted[side] : undefined; if (cut !== undefined) { if (inked) lays(g, art(cut[0]), cut[1], cut[2]); else g.drawImage(art(cut[0]), cut[1], cut[2]); return; }
-  const { box: [x, y, w, h], at, thick } = ENDS[side], far = 4 * s.w, ragged = side === 'bow' ? 1 : -1; g.save(); g.beginPath();
+  const { box: [, , w, h], at, thick } = ENDS[side], far = 4 * s.w, ragged = side === 'bow' ? 1 : -1; g.save(); g.beginPath();
   // Its edge goes to and fro, and further out where the open end lies over it.
   const under = (at: number): number => torn.hulls.reduce((n, [middle, one]) => Math.max(n, s.glass === undefined && Math.abs(at - middle) < 0.36 * one ? 0.36 * one : 0), 0);
   g.moveTo(torn.x - ragged * far, -far); g.lineTo(torn.x, -far); if (painted === undefined) for (let i = 0; i <= 40; i++) { const at = s.mid[1] * (i / 20); g.lineTo(torn.x + ragged * (under(at) + (i % 2 === 0 ? 0 : 0.05 * s.thick)), at); } g.lineTo(torn.x, far); g.lineTo(torn.x - ragged * far, far); if (bare && side === 'stern' && s.joint !== undefined) { const [at, high] = s.joint, y = amid(s); for (const [a, b] of [[torn.x + far, y + high], [at, y + high], [at, y - high], [torn.x + far, y - high]] as const) g.lineTo(a, b); } g.closePath(); g.clip(); if (typeof painted === 'string') g.drawImage(art(painted), 0, 0); else whole(g, art, s, how); g.restore();
   if (s.glass !== undefined) { for (const [n, [middle, one, lies]] of torn.hulls.entries()) { g.save(); g.translate(torn.x, middle); tornEnd(g, art(SHEET), side, one, lies === undefined ? null : { n, lies }); g.restore(); } return; }
-  for (const [middle, one] of torn.hulls) { const k = one / thick, kx = Math.min(k * 1.15, 1.5); g.drawImage(art('torn'), x, y, w, h, torn.x - at[0] * kx, middle - at[1] * k, w * kx, h * k); }
+  for (const [middle, one] of torn.hulls) { const k = one / thick, kx = Math.min(k * 1.15, 1.5); offSheet(g, art, ENDS[side].box, torn.x - at[0] * kx, middle - at[1] * k, w * kx, h * k); }
 }
 /** One of the plates that fly off, its middle at 0,0. */
-export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): void { if (s.glass !== undefined) return splinter(g, art(SHEET), n, long); const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
+export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): void { if (s.glass !== undefined) return splinter(g, art(SHEET), n, long); const at = PLATES[n % PLATES.length]!, k = long / at[2]; offSheet(g, art, at, -long / 2, (-at[3] * k) / 2, long, at[3] * k); }
 /** Where the middle of what is left of it lies in the whole, and how long that is. */
 export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + s.left.size[0] / 2, s.left.bowAt[1] + s.left.size[1] / 2], w: s.left.size[0] }; const both = s.left.painted, cut = typeof both === 'object' ? both.bow : undefined; if (cut !== undefined) return { mid: [cut[1] + cut[3] / 2, cut[2] + cut[4] / 2], w: Math.max(cut[3], cut[4]) }; const from = Math.min(0, s.bow[0]); const to = s.left.x + (s.glass === undefined ? 0 : 0.45 * Math.max(0, ...s.left.hulls.map(([, one]) => one))); return { mid: [(from + to) / 2, s.mid[1]], w: (to - from) * 1.12 }; };
 /** What is left of it is higher than it is long, as a slab of stone is where it stands. */

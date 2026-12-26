@@ -218,7 +218,7 @@ export type Fx =
   | { readonly k: "ring"; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly from: number; readonly life: number };
 
 /** Of this colour are the pieces that break off a ship. */
-const PLATE = "#66727f", STONE = "#a7a297";
+const PLATE = "#66727f", STONE = "#a7a297", /** Which of the pieces that fly about is an engine (look/index.ts). */ ENGINE = 6;
 /** A blow that was shown before the turn ended: whose, at which rib, and where its way and its number were. */
 type Warned = { readonly id: string; readonly by: string; readonly rib: number; readonly from: Spot; readonly to: Spot; readonly at: Spot; readonly flies: boolean; readonly n: number; readonly weapon: Weapon; readonly as: Struck; readonly px?: number; /** One of many small ones. */ readonly rains?: boolean };
 /** What the ways of many blows are drawn in, by the place of their ship. */
@@ -4523,11 +4523,13 @@ export class Stage {
       else if (e.k === "chips") {
         // Pieces of plate: each turns over at its own pace and goes on at its own speed, for nothing holds it back; only the light on it goes.
         const to = Math.atan2(e.way.y, e.way.x);
-        t.fillStyle = e.color; t.strokeStyle = "rgba(214,226,238,.5)"; t.lineWidth = Math.max(0.7, z);
-        for (let i = 0; i < e.n; i++) {
-          const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 437.585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 125.431) % 1, way = e.line === undefined ? to + (u - 0.5) * 3.4 : Math.atan2(e.line.y, e.line.x) + (i % 2) * Math.PI + (u - 0.5) * 0.9, far = (30 + 210 * w * w) * (0.25 * (1 - (1 - q) ** 5) + 0.75 * q) * z, s = e.size * (0.35 + 0.65 * ((u * 7.7) % 1)) * z, turns = Math.cos(u * 9 + q * (4 + 9 * w));
+        t.fillStyle = e.color; t.strokeStyle = inked ? "rgba(38,33,44,.9)" : "rgba(214,226,238,.5)"; t.lineWidth = Math.max(0.7, z);
+        // In a drawing each of them has its own line round it: there are fewer, and they are larger.
+        const many = inked ? Math.ceil(0.4 * e.n) : e.n, large = inked ? 1.5 : 1;
+        for (let i = 0; i < many; i++) {
+          const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 437.585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 125.431) % 1, way = e.line === undefined ? to + (u - 0.5) * 3.4 : Math.atan2(e.line.y, e.line.x) + (i % 2) * Math.PI + (u - 0.5) * 0.9, far = (30 + 210 * w * w) * (0.25 * (1 - (1 - q) ** 5) + 0.75 * q) * z, s = large * e.size * (0.35 + 0.65 * ((u * 7.7) % 1)) * z, turns = Math.cos(u * 9 + q * (4 + 9 * w));
           t.save(); t.globalAlpha = faint * Math.min(1, (1 - q) * 2.4); t.translate(e.x + (e.line?.x ?? 0) * (2 * w - 1) + Math.cos(way) * far, e.y + (e.line?.y ?? 0) * (2 * w - 1) + Math.sin(way) * far); t.rotate(e.line === undefined ? w * 6.3 + q * (u - 0.5) * 9 : way + (w - 0.5) * 0.7 + q * (u - 0.5) * 6); t.scale(1, 0.25 + 0.75 * Math.abs(turns));
-          if (e.color === PLATE && !this.phone && this.o.her.shard?.(t, Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), (e.size > 11 && e.n <= 12 ? /* in her grip it only sheds slivers */ 3.4 : 7.5) * s, e.of) === true) { t.restore(); continue; }
+          if (e.color === PLATE && (inked || !this.phone) && this.o.her.shard?.(t, inked && Math.floor(w * 97) % 8 === ENGINE && i > 0 ? /* one engine, not three */ i % 4 : Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), (e.size > 11 && e.n <= 12 ? /* in her grip it only sheds slivers */ 3.4 : 7.5) * s, e.of) === true) { t.restore(); continue; }
           t.beginPath(); t.moveTo(-s, -s * 0.5); t.lineTo(s * 0.5, -s * (0.3 + 0.5 * w)); t.lineTo(s, s * 0.35); t.lineTo(-s * 0.4 * u, s * 0.6); t.closePath(); t.fill(); t.stroke(); t.restore();
         }
       } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }

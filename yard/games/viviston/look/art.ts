@@ -9,7 +9,7 @@ export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== unde
 const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length)]));
 /** The name of the picture at this address. */
 export const nameOf = (src: string): string | null => NAMED.get(src) ?? null;
-/** In the ink dress NAME.ink.webp, if there is one, stands for NAME.webp wherever that is asked for: it has the same size and the same places. */
+/** In the ink dress NAME.ink.webp, if there is one, stands for NAME.webp wherever that is asked for: it has the same places, and may be finer. */
 export const url = (name: string): string => { const at = (inked ? ART[`./art/${name}.ink.webp`] : undefined) ?? ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
 export type { Painting };
 /** It as soon as it can be shown: on a page that went up before it was here its small copy, into which it is painted then (`softly.ts`). */
