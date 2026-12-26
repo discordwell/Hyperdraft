@@ -30,8 +30,8 @@ function eases(c: C, f: SeenFoe): void {
 
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 17, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, per: 2, weighs: 20 }, meek: true,
-  text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took. The more of the city is lit, the harder Appeal pulls: one more for every {per:word} lights.",
+  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 22, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, weighs: 20 }, meek: true,
+  text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took.",
   hard: { n: { turns: 2, harder: 20, armour: 80 } },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
@@ -42,8 +42,6 @@ export const appeal = foe({
     guards: (c, f, _n, other) => again(other) && !c.caught(f),
     // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
     hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
-    // With all her Swarmers on it, it was held from the first turn to the last without a hand, and whoever came early with a thin ship won far more often than all others (counted 2026-12-26).
-    pull: (c, _f, n, p) => p + Math.floor(Math.max(0, c.s.lights) / n.per),
     weight: (_c, _f, n) => n.weighs,
     look: eases,
     // Half of what one of them took is hers again, the next one is called at once if nobody else stands there, and with the last of them it breaks.
@@ -55,5 +53,5 @@ export const appeal = foe({
       if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
     },
     turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
-  } satisfies FoeHooks<{ ships: number; turns: number; harder: number; armour: number; per: number; weighs: number }>,
+  } satisfies FoeHooks<{ ships: number; turns: number; harder: number; armour: number; weighs: number }>,
 });

@@ -233,7 +233,7 @@ export const BOSSES_TOLD = {
   // seen: only a few shutters are ever open, the next ones along open after them, and he goes round a hand.
   everythingInItsPlace: {
     looks: "A wall, forty kilometres long, and the warships beside it are specks. Of its ninety shutters hardly any are open.",
-    does: "The open shutters strike. Then the next ones open, more of them every third turn and the more of the city is lit, but never one that a hand or Swarmers hold shut. One that breaks is made up for by another.",
+    does: "The open shutters strike. Then the next ones open, more of them every third turn, but never one that a hand or Swarmers hold shut. One that breaks is made up for by another.",
     half: "It goes on as before.",
     asks: "It has only so many rams. Which one do you hold?",
   },

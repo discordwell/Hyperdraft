@@ -637,7 +637,7 @@ export type FoeOf<N> = {
   readonly counted?: true;
   /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
   readonly lets?: true;
-  /** For how many ships it counts where loose ones put out the city's lights (`PUTS_OUT`). Left out: 1. */
+  /** For how many ships it counts where loose ones put out the city's lights (`putsOutAt`). Left out: 1. */
   readonly shades?: number | ((f: SeenFoe) => number);
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;

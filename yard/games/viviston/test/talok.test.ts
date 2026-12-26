@@ -54,11 +54,11 @@ it("ready for guarding: his blows go to bays where nothing stands, wherever she 
   const t = at({ habit: HELD, on: { a0: "c0" } }), rib = shots(t).find((r) => allowed(t, `put:c0:${r}`))!; expect(shots(press(t, `put:c0:${rib}`))).toContain(rib);
 });
 
-it("he can be broken while the others stand, says one thing once at half his hull, and calls Raiders, more of them the more of the city is lit", () => {
+it("he can be broken while the others stand, says one thing once at half his hull, and calls a Raider every third turn, whatever is lit", () => {
   const s = at({ habit: KEPT, crates: 0 }), low = { ...s, foes: s.foes.map((f) => (f.kind === "talok" ? { ...f, hull: Math.floor(f.max / 2) + 1 } : f)) };
   expect(his(s).max).toBe(fullHull(HE, 1));
   const said = end(press(low, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")); expect([his(low).memo["said"], his(said).memo["said"]]).toEqual([undefined, 1]);
   expect(his(end(said)).memo["said"]).toBe(1);
   const comes = (lights: number): number => { const x = at({ lights, hits: 0 }), n = HE.n as { first: number }; return end(x, n.first).foes.filter((f) => f.kind === "picket").length; };
-  expect([comes(1), comes(12)]).toEqual([1, 2]);
+  expect([-12, 1, 12, 34].map(comes)).toEqual([1, 1, 1, 1]);
 });
