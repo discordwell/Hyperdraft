@@ -25,15 +25,17 @@
 // the best three of 29 sets won 42 of 48 where they were found, and 60 of 79 on new starts, the player without them 63 (2026-12-25).
 //
 // A set is judged by how far its runs came (plans.ts `cameTo`): a few starts tell too little by wins alone. Rows stay in DIR,
-// one file for every four starts of a set, so the same command goes on where it was stopped.
+// one file for every four starts of a set, so the same command goes on where it was stopped. A file is known by the cards, the
+// player and the build it was played with as well as by the set's name, so another search may write into the same DIR.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { CardId, Game } from "@yard/core";
-import { keptBuild } from "../../../harness/run/build-cache.ts";
+import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import type { Faces } from "../src/faces.ts";
@@ -42,6 +44,7 @@ import { readRows } from "../src/kit-row.ts";
 import { layKit } from "../src/kit.ts";
 import type { Plan, Plans, Proven } from "../src/plans.ts";
 import { PLANS_DIR, alike, cameTo, forcing } from "../src/plans.ts";
+import { strongestOf } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -71,11 +74,11 @@ mkdirSync(out, { recursive: true });
 
 // ---- the game, as the build has it -----------------------------------------------------------------------------------
 
-const build = ((): { readonly yard: string; readonly kit: string } => {
-  if (v.tree === true) return { yard: YARD, kit: join(YARD, "packages/sim/src") };
+const build = ((): { readonly commit: string; readonly yard: string; readonly kit: string } => {
+  if (v.tree === true) return { commit: treeBuild(REPO), yard: YARD, kit: join(YARD, "packages/sim/src") };
   const kept = keptBuild({ repo: REPO, commit: v.commit!, yard: YARD });
   if ("why" in kept) throw new Error(kept.why);
-  return { yard: kept.yard, kit: layKit(kept.yard) };
+  return { ...kept, kit: layKit(kept.yard) };
 })();
 const { pack } = JSON.parse(readFileSync(join(build.yard, "games", id, "game.json"), "utf8")) as { readonly pack: { readonly module: string; readonly export: string } };
 const game = ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, Game>)[pack.export]!;
@@ -145,7 +148,7 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
     const mine = Object.keys(set.cards).sort((a, b) => by.get(a)! - by.get(b)!), gone = mine[turn % 2]!, comes = best.filter((c) => !(c in set.cards))[Math.floor(turn / 2)];
     if (comes === undefined) break;
     const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, often(comes)] : [c, m])));
-    const its = asSet(`${set.name.split("~")[0]}~${gone}-${comes}`, `change of ${set.name}`, cards, { ...set, better: [...set.better.filter((c) => c !== gone), comes] });
+    const its = asSet(`${set.name}~${gone}-${comes}`, `change of ${set.name}`, cards, { ...set, better: [...set.better.filter((c) => c !== gone), comes] });
     if (![...ranked.map((r) => r.set), ...made].some((s) => same(s, its))) made.push(its);
   }
   return made;
@@ -179,7 +182,13 @@ function longer(ranked: readonly Judged[], runs: number): Set_[] {
 
 type Judged = { readonly set: Set_; readonly runs: number; readonly won: number; readonly acts: number; readonly deck: number; readonly seconds: number };
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
-const fileOf = (set: Set_, at: number): string => join(out, `${set.name}.${at}.jsonl`);
+/** The player of a set's runs, as play-build takes it. */
+const flagsOf = (set: Set_): string[] => ["--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
+  ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : ["--draft", set.others ?? "own", "--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")])];
+/** What the bare "strongest" stands for hangs on what players/strongest.json says of the game. */
+const table = /^strongest\b/.test(player.trim()) ? strongestOf(YARD, id) : null;
+const playedBy = (set: Set_): string => createHash("sha256").update(JSON.stringify([build.commit, flagsOf(set), table])).digest("hex").slice(0, 8);
+const fileOf = (set: Set_, at: number): string => join(out, `${set.name}.${playedBy(set)}.${at}.jsonl`);
 const its = (set: Set_, runs: number): KitRow[] => Array.from({ length: Math.ceil(runs / EACH) }, (_, i) => fileOf(set, from + i * EACH)).flatMap((f) => (existsSync(f) ? readRows(readFileSync(f, "utf8")) : [])).slice(0, runs);
 
 function judged(set: Set_, runs: number): Judged {
@@ -193,8 +202,7 @@ atEnd(() => { for (const c of playing) c.kill(); });
 
 /** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
 function playOne(set: Set_, at: number, n: number): Promise<void> {
-  const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
-    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : ["--draft", set.others ?? "own", "--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
+  const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), ...flagsOf(set), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
   return new Promise((done) => {
     const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
     playing.add(child);
@@ -212,6 +220,8 @@ async function play(sets: readonly Set_[], runs: number): Promise<Judged[]> {
   // Every set's first starts before any set's later ones, so that a look at the files while it runs compares like with like.
   const jobs = Array.from({ length: Math.ceil(runs / EACH) }, (_, i) => sets.map((set) => ({ set, at: from + i * EACH, n: Math.min(EACH, runs - i * EACH) }))).flat()
     .filter(({ set, at, n }) => !existsSync(fileOf(set, at)) || readRows(readFileSync(fileOf(set, at), "utf8")).length < n);
+  const here = readdirSync(out), other = jobs.filter(({ set, at }) => here.some((f) => f.startsWith(`${set.name}.`) && f.endsWith(`.${at}.jsonl`) && f !== basename(fileOf(set, at))));
+  if (other.length > 0) console.log(`${other.length} files of these sets' starts in ${out} are of other cards, another player or another build: they are left, and the starts are played anew`);
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, async () => { for (let j = jobs.shift(); j !== undefined; j = jobs.shift()) await playOne(j.set, j.at, j.n); }));
   return sets.map((set) => judged(set, runs)).sort((a, b) => b.acts - a.acts || b.won - a.won);
 }
@@ -244,7 +254,7 @@ const best: Judged[] = [];
 // Trials take twice the seconds, so a set goes by them only where it won more by them than without.
 const cheaper = (r: Judged): Judged => last.find((x) => alike(x.set, r.set) === 1 && x.set.others !== "trials" && x.set.out.join() === r.set.out.join() && x.won >= r.won) ?? r;
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(cheaper(r));
-const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, ...(set.relics === undefined ? {} : { relics: set.relics }), out: set.out, better: set.better, ...(set.others === undefined ? {} : { others: set.others }), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, ...(set.relics === undefined ? {} : { relics: set.relics }), out: set.out, better: set.better, ...(set.others === undefined ? {} : { others: set.others }), build: build.commit, player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);

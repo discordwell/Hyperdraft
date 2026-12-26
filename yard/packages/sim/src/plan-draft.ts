@@ -21,30 +21,25 @@ import type { Proven } from "./plans.ts";
 import { forcing, onBuild } from "./plans.ts";
 import { Turned, turnsOf } from "./turned.ts";
 
-/** So many offers of an act are rolled, once, to see how often each card comes. */
-const ROLLS = 1500;
+/** So many offers of an act are rolled, each time the plans are weighed, to see how often each card comes: one that is in every twenty-fifth is told to within 0.007 on the mean. */
+const ROLLS = 500;
 const ODDS = mixString("plan-draft/odds");
 /** What a plan won counts beside so many runs that won as often as all the plans together: forty runs say little of a plan alone. */
 const DOUBT = 20;
 
-/** How often a card is offered in one offer of an act. */
-type Odds = ReadonlyMap<string, number>;
-const oddsOf = new WeakMap<Game, Map<number, Odds>>();
-
-function odds(game: Game, run: RunState, act: number): Odds {
-  const by = oddsOf.get(game) ?? new Map<number, Odds>();
-  oddsOf.set(game, by);
-  let its = by.get(act);
-  if (its === undefined) {
-    const n = new Map<string, number>();
-    const rolled = structuredClone(run);
-    for (let i = 0; i < ROLLS; i++) {
-      const offer = rollCardOffer(game, { ...rolled, act: act as RunState["act"], seed: seed(mix(ODDS, act, i)) }, `sim/plan-draft/${i}` as Parameters<typeof rollCardOffer>[2], "normal");
-      for (const c of new Set(offer.map((o) => o.card))) n.set(c, (n.get(c) ?? 0) + 1 / ROLLS);
-    }
-    by.set(act, (its = n));
+/**
+ * How often each card is in one offer of an act, for the run as it stands: a relic may make offers larger, and what it holds
+ * another card likelier. The offers follow each other as a run's do, for each common card shown makes a rare likelier in the next.
+ */
+function odds(game: Game, run: RunState, act: number): ReadonlyMap<string, number> {
+  const n = new Map<string, number>();
+  let rolled: RunState = { ...structuredClone(run), act: act as RunState["act"] };
+  for (let i = 0; i < ROLLS; i++) {
+    rolled = { ...rolled, seed: seed(mix(ODDS, act, i)) };
+    const offer = rollCardOffer(game, rolled, `sim/plan-draft/${i}` as Parameters<typeof rollCardOffer>[2], "normal");
+    for (const c of new Set(offer.map((o) => o.card))) n.set(c, (n.get(c) ?? 0) + 1 / ROLLS);
   }
-  return its;
+  return n;
 }
 
 /** By card: how many times the offers still ahead of a run will hold it, on the mean. One offer a fight, but for the run's last. */

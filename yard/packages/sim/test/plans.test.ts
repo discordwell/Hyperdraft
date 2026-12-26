@@ -2,14 +2,15 @@
 // `--draft plans`).
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { CardId, Game, GameState } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import { testDir } from "../../tmp/src/test.ts";
 import { type Bot, publicModel } from "../src/index.ts";
-import { PlanDraftBot } from "../src/plan-draft.ts";
+import { readRows } from "../src/kit-row.ts";
+import { PlanDraftBot, stillToCome } from "../src/plan-draft.ts";
 import { type Proven, readPlans } from "../src/plans.ts";
 import { game as scaffold } from "../../../games/stub-map/content/index.ts";
 import { ownLock } from "./own-lock.ts";
@@ -63,6 +64,18 @@ it("takes the relics a plan wants, and as many of a card it wants three of as co
   expect(answers(offered(holding(A, A, A), E, A), [many])).toBe(`takeCard:${A}`);
 });
 
+// 2026-12-26: the odds of the first run a process weighed stood for every run after it, and each offer was rolled as a run's first, where a rare hardly comes.
+it("tells what the offers ahead will bring by the run as it stands, whichever run was weighed before it", () => {
+  const drops = { id: "scaffold_drops", name: "Drops", rarity: "common", passives: { triggers: [], statics: [{ mod: "economy", field: "offerSize", delta: 1 }] } };
+  const rare = { ...look, id: E, rarity: "rare" };
+  const game = { ...stubMap, content: { ...stubMap.content, relics: { [drops.id]: drops }, cards: { ...stubMap.content.cards, [E]: rare }, economy: { ...stubMap.content.economy, offerOdds: { ...stubMap.content.economy.offerOdds, normal: { common: 9700, uncommon: 0, rare: 300 } }, rarePity: { start: -500, perCommon: 100 } } } } as unknown as Game;
+  const all = (run: GameState["run"]): number => [...stillToCome(game, run).values()].reduce((a, b) => a + b, 0);
+  const before = all(begun.run), with4 = all({ ...begun.run, relics: [drops.id] } as unknown as GameState["run"]);
+  expect(with4 / before).toBeCloseTo((game.content.economy.offerSize + 1) / game.content.economy.offerSize, 1);
+  expect(all(begun.run)).toBe(before);
+  expect(stillToCome(game, begun.run).get(E)).toBeGreaterThan(0);
+});
+
 it("plays on by what is left of a plan on a build that has lost a card of it", () => {
   const { [A]: _, ...cards } = stubMap.content.cards, less = { ...stubMap, content: { ...stubMap.content, cards } } as Game;
   expect(answers(offered(begun, E, B), [plan("three", { [A]: 1, [B]: 1, [C]: 1 }, 10, [A, B])], { game: less })).toBe(`takeCard:${B}`);
@@ -84,4 +97,23 @@ it("finds plans by playing, writes them down, and --draft plans goes by them", (
   expect(row.went.length).toBeGreaterThan(0);
   const its = new Set(plans.flatMap((p) => Object.keys(p.cards)));
   expect(row.cards.filter((c) => c.from !== "other" && c.took !== null && !its.has(c.took.replace(/\++$/, "")))).toEqual([]);
+}, 120_000);
+
+// 2026-12-26: a file of rows was taken for a set's by its name and first start alone, whoever had played it with whatever cards.
+it("plays a set's own cards by the player asked for, in a folder another search wrote sets of that name into", () => {
+  const dir = testDir("yard-plans-"), YARD = join(import.meta.dirname, "../../.."), rows = join(dir, "rows");
+  const find = (player: string, cards: Readonly<Record<string, number>>): void => {
+    writeFileSync(join(dir, "sets.json"), JSON.stringify([{ name: "one", cards }]));
+    const found = spawnSync(process.execPath, ["packages/sim/bin/find-plans.ts", "--game", "stub-map", "--tree", "--player", player, "--sets", join(dir, "sets.json"), "--made", "0", "--change", "0", "--runs", "1", "--at-once", "1", "--out", rows], { cwd: YARD, encoding: "utf8" });
+    expect([found.status, found.stderr]).toEqual([0, ""]);
+  };
+  const played = (): readonly string[] => readdirSync(rows).filter((f) => f.endsWith(".jsonl")).flatMap((f) => readRows(readFileSync(join(rows, f), "utf8")).map((r) => `${r.player.slice(0, 12)} ${/take card:(\w+)/.exec(r.player)![1]!}`)).sort();
+  find("--bot random", { scaffold_look: 2 });
+  find("--bot random", { scaffold_heavy: 2 });
+  find("--bot greedy", { scaffold_look: 2 });
+  const all = ["--bot greedy scaffold_look", "--bot random scaffold_heavy", "--bot random scaffold_look"];
+  expect(played()).toEqual(all);
+  // The same search again goes on where it was: there is nothing left to play.
+  find("--bot random", { scaffold_look: 2 });
+  expect(played()).toEqual(all);
 }, 120_000);
