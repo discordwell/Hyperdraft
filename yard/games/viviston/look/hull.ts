@@ -18,7 +18,7 @@ export type Stands = {
   /** Its teeth run: how many have gone by, and how fast they are gone, 0 to 1. */ readonly runs?: { readonly teeth: number; readonly fast: number };
   /** How far its drum has turned, in dots along its cable. */ readonly wound?: number;
   /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
-  /** How far its round blade has turned, in radians. */ readonly spins?: number;
+  /** How far its round blade has turned, or its folded one is open, in radians; and how much longer that is drawn. */ readonly spins?: number; readonly longer?: number;
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
   /** How far its bough hangs down, 0 to 1. */ readonly sags?: number;
@@ -73,11 +73,11 @@ function sagging(g: G, im: Painting, s: Pick<Ship, 'sags'> & { readonly sags: No
   for (let n = 0; n < N; n++) { const a = (from * n) / N, b = (from * (n + 1)) / N, top = by * sagAt(s, a), slant = (by * sagAt(s, b) - top) / (b - a); g.save(); g.transform(1, slant, 0, 1, 0, top - slant * a); g.drawImage(im, a, 0, b - a + 1.5, high, a, 0, b - a + 1.5, high); g.restore(); }
 }
 
-function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1, spins = 0 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1, spins = 0, longer = 1 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => { if (inked) lays(g, art(name), x, y); else g.drawImage(art(name), x, y); };
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it; and in a hollow of stone it lies before that (asked for so, 2026-12-24).
-  const on = made.t === 'tool' && load?.at == null; if (!on && made.t !== 'stone') loaded(load?.at ?? hangs?.at ?? mid);
+  const on = made.t === 'tool' && load?.at == null; if (!on && made.t !== 'stone' && made.t !== 'mouth') loaded(load?.at ?? hangs?.at ?? mid);
   switch (made.t) {
     case 'whole': {
       const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
@@ -98,6 +98,8 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       g.restore(); return;
     }
     case 'wheel': { const [x, y] = made.at; g.save(); g.translate(x, y); g.rotate(spins); g.translate(-x, -y); part(made.blade); g.restore(); part(made.rest); return; }
+    case 'knife': { const [x, y] = made.hinge, way = Math.atan2(made.tip[1] - y, made.tip[0] - x); g.save(); g.translate(x, y); g.rotate(way + spins); g.scale(longer, 1); g.rotate(-way); g.translate(-x, -y); part(made.blade, ...made.lies); g.restore(); part(made.rest); return; }
+    case 'mouth': { const [x, y] = made.hinge; part(made.rest); loaded(load?.at ?? hangs?.at ?? mid); part(made.near); g.save(); g.translate(x, y); g.rotate(-made.shuts * open); g.translate(-x, -y); part(made.jaw, ...made.lies); g.restore(); return; }
     case 'tool': {
       const { eye, bite, strands } = made, turn = out?.turn ?? 0, big = made.grows === true ? 1 + 0.24 * (grown ?? 0) : 1, from = ([x, y]: P): P => turnedBy([(x - eye[0]) * big, (y - eye[1]) * big], turn), [bx, by] = from(bite), at: P = out ? [out.at[0] - bx, out.at[1] - by] : made.rest;
       if (made.line !== null) for (const [[fx, fy], eyelet] of strands) {

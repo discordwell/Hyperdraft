@@ -93,7 +93,7 @@ import type { Over } from "./arrival.ts";
 import { Arrival } from "./arrival.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
-import { berth, HAS_WALL, headSize, Niches, type Page, walled, wallFoot } from "./niches.ts";
+import { berth, HAS_WALL, headSize, type Niches, nichesOf, type Page, walled, wallFoot } from "./niches.ts";
 import { type Beam, comesFrom, footOf, GATE, gated, gatesOf, type Walls, gateSize, HAS_GATES, laidOn, numberOn, numberOnPiece, offStone, ON_BLOCK, seatIn } from "./gates.ts";
 import { Blocks, HANGS, left as until, type Room, slabIn } from "./blocks.ts";
 import { quick } from "../move/pace.ts";
@@ -759,7 +759,7 @@ export class Stage {
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
   private bulk(f: Foe): number { if (f.kind === HAS_GATES || (f.kind === GATE && this.view !== null && gated(this.view))) return gateSize(f, this.page.k); if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ BULK.phone : 66) : this.o.her.rests === true ? BULK.page : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(/* three of them hang side by side before the wall, each before its own opening */ this.view !== null && walled(this.view) ? 1.08 : 1.6, this.o.rules.bulk(this.view !== null && filed(this.view) ? RANK : f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
-  private wall: Niches | null = null;
+  private wall: Pick<Niches, "draw"> | null = null;
   /** Absolute: a wall, the shutters in it, and what light falls out of them in this picture (`gates.ts`). */
   private gates: Walls | null = null; private readonly beams: Beam[] = [];
   /** It is that wall, or a shutter that has its place in it: one that hangs before a bay, or is on its way there, has none. */
@@ -2988,7 +2988,7 @@ export class Stage {
     if (this.legible < 1) for (const c of this.sheetsOf(g, t)) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.light(t, this.w, this.h, this.now);
     if (this.before_ !== null) { this.before_.taken(); if (!this.before_.draw(g, t, this.passed)) this.before_ = null; }
-    if (walled(v)) this.wall ??= new Niches();
+    if (walled(v)) this.wall ??= nichesOf();
     if (this.wall !== null) { const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, !walled(v), this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); }
     if (gated(v)) this.gates ??= gatesOf();
     if (this.gates !== null) {

@@ -1,6 +1,6 @@
 // The enemy fleet in the ink dress, ship by ship as it is painted (asked for so by the owner, 2026-12-26). One row a kind, by its id in the rules, in the form of ships.ts, which asks here
 // first. The models they are painted from, and the scripts that cut the paintings into these pictures and say their numbers, lie in comic3d/fleet.
-import { CUTS, HOOKS, LETS_GO, POSTS, RAMS, STAYS, SWINGS } from './moves.ts';
+import { CUTS, GOES_OFF, HAMMERS, HOOKS, LETS_GO, POSTS, RAMS, STAYS, SWALLOWS, SWINGS, UNFOLDS } from './moves.ts';
 import type { Cut, Ship } from './ships.ts';
 
 /** Both halves as they were torn, cut out of the painting. */
@@ -21,7 +21,17 @@ export const INK: Readonly<Record<string, Ship>> = {
   wrecker: { made: { t: 'tool', hull: 'scavenger-ink', tool: 'scavenger-ink-lump', line: 'links-ink', strands: [[[372, 112], [291, 26]]], rest: [293, 251], eye: [291, 26], bite: [127, 409], grows: true, page: 'scavenger-ink-page' }, way: SWINGS, w: 1200, high: 695, mid: [620, 340], bow: [129, 634], fires: [[1070, 361, 116], [1140, 404, 120]], thick: 330, long: { far: 4.2, held: 5 }, left: torn('scavenger-ink', 860, [357, 6, 528, 548], [833, 107, 361, 421]) },
   // Boarder: a pipe with a crown of teeth round its open end.
   limpet: { made: { t: 'whole', rest: 'boarder-ink', strikes: null }, way: CUTS, w: 1200, high: 675, mid: [600, 340], bow: [90, 520], fires: [[905, 201, 170], [1086, 247, 180]], thick: 560, long: { far: 2.9, held: 3.6 }, left: torn('boarder-ink', 560, [6, 27, 580, 642], [533, 6, 661, 585]) },
+  // Fuse: an old tanker, swollen, every seam open, and nobody aboard.
+  fireship: { made: { t: 'whole', rest: 'fuse-ink', strikes: null }, way: GOES_OFF, w: 1200, high: 566, mid: [560, 290], bow: [8, 330], fires: [[1150, 180, 104]], thick: 420, tanks: [[260, 320], [420, 330], [590, 320], [760, 300], [930, 270]], long: { far: 3.6, held: 4.6 }, left: torn('fuse-ink', 600, [6, 13, 620, 547], [573, 6, 621, 517]) },
+  // Infernal Course, Talok's: long, lean and low, its blade folded under it like the fore-arm of a mantis.
+  talok: { made: { t: 'knife', rest: 'infernal-ink', blade: 'infernal-ink-blade', lies: [75, 134], hinge: [145, 274], tip: [1187, 235], page: 'infernal-ink-page' }, way: UNFOLDS, turn: -0.14, w: 1400, high: 335, mid: [700, 150], bow: [24, 320], fires: [[1330, 41, 62], [1366, 55, 66], [1345, 100, 64]], thick: 170, left: torn('infernal-ink', 760, [6, 42, 779, 287], [738, 6, 656, 162]), long: { far: 6.4, held: 6.6 } },
+  // Maul, Vokh's: a block of armour cut out of the bow of a beaten ship, and engines.
+  ram: { made: { t: 'whole', rest: 'maul-ink', strikes: null }, way: HAMMERS, w: 1200, high: 741, mid: [600, 330], bow: [300, 720], fires: [[1160, 170, 104], [1152, 250, 108]], thick: 420, long: { far: 3.5, held: 4.2 }, left: torn('maul-ink', 660, [6, 6, 679, 729], [638, 119, 556, 322]) },
+  // Looter, Chy'ss's: its mouth is its hold.
+  lighter: { made: { t: 'mouth', rest: 'looter-ink', near: 'looter-ink-near', jaw: 'looter-ink-jaw', lies: [41, 2], hinge: [859, 353], shuts: 0.36, page: 'looter-ink-page' }, way: SWALLOWS, hangs: { at: [500, 405], size: 0.86, along: 1 }, w: 1200, high: 624, mid: [600, 320], bow: [60, 330], fires: [[1085, 258, 88], [1152, 297, 92], [1105, 400, 90]], thick: 300, long: { far: 3.8, held: 4.6 }, left: torn('looter-ink', 640, [6, 295, 660, 323], [613, 196, 581, 394]) },
   // Absolute: the wall is drawn by the board (client/ink/gates.ts); here is all of it for a page, and one of its lids by itself.
   everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-ink-page', strikes: null }, far: 'absolute-ink-page', way: { ...POSTS, ends: 4.3 }, stiff: true, turn: 0, w: 1200, mid: [600, 116], bow: [600, 170], fires: [], thick: 200, left: 'absolute-ink-lid', long: { far: 3.9, held: 3.9 } },
   station: { made: { t: 'whole', rest: 'absolute-ink-lid', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 336, high: 441, mid: [168, 220], bow: [168, 380], fires: [], thick: 280, left: 'absolute-ink-lid', long: { far: 1.75, held: 1.75 } },
+  // Appeal: the house is drawn by the board (client/ink/niches.ts); here is its head with the shut door, and all of it for a page.
+  appeal: { made: { t: 'whole', rest: 'appeal-ink-head', strikes: null, page: 'appeal-ink-page' }, way: { ...STAYS, ends: 5 }, stiff: true, turn: 0, w: 600, mid: [300, 330], bow: [300, 500], fires: [], thick: 300, left: 'appeal-ink-head', long: { far: 300 / 144, held: 300 / 144 } },
 };

@@ -91,6 +91,11 @@ def looter_b(gape=.42):
     h = tube('hull', [(-13, 0, -2), (-20, 0, -2), (-26, 0, -1.6)], [7.4, 7.0, 5.6], dark(), 8, smooth=False)
     for y, z in ((-4.6, 3), (4.6, 3), (0, -6)): bell((-23, y, z), 4.0, 13)
     patch([h], 18, (3.2, 6), 6, where=lambda p, n: abs(n.x) < .6); patch(named('side'), 8, (3.4, 6), 9, where=lambda p, n: abs(n.y) > .8 and p.x < 24 and p.z < -5, turn=.3)
+def looter_near():
+    """the wall of its hold that is nearer to us, by itself: what lies in there lies behind it"""
+    looter_b()
+    for o in bpy.context.scene.collection.objects:
+        if o.type == 'MESH': o['part'] = 'near' if o.name.startswith('side') and sum(v.co.y for v in o.data.vertices)/len(o.data.vertices) > 0 else 'rest'
 def looter_c():
     """a stag beetle: two long jaws left and right, and the tub slung between them"""
     m = iron(); box('floor', (-2, 0, -5), (32, 14, 1.2), dark())
@@ -196,7 +201,7 @@ def wall_wing(open_=()): absolute(Wall.folded, -1.4, 300, 1, 47, open_, (), corn
 def wall_wing_open(): wall_wing((2,))
 def absolute_c(): absolute(Wall.folded, -300, 300, -46, 47, corners=(-1.5, 1.5))
 def absolute_d(): absolute(Wall.away, -2.6, 300, -2, 90)
-ALL = {f.__name__: f for f in (infernal_a, infernal_open, infernal_b, infernal_c, maul_a, maul_b, maul_c, looter_a, looter_b, looter_c, appeal_a, appeal_b, appeal_c, appeal_left, appeal_right, absolute_a, absolute_b, absolute_c, absolute_d, wall_middle, wall_middle_open, wall_wing, wall_wing_open)}
+ALL = {f.__name__: f for f in (infernal_a, infernal_open, infernal_b, infernal_c, maul_a, maul_b, maul_c, looter_a, looter_b, looter_near, looter_c, appeal_a, appeal_b, appeal_c, appeal_left, appeal_right, absolute_a, absolute_b, absolute_c, absolute_d, wall_middle, wall_middle_open, wall_wing, wall_wing_open)}
 if __name__ == '__main__':
     out, *names = sys.argv[sys.argv.index('--')+1:]
     for n in names or ALL:
@@ -206,7 +211,7 @@ if __name__ == '__main__':
         elif n.startswith('wall_wing'): camera((3.06, -200, .82), (3.06, 0, .82), 50, ortho=3.52); s.resolution_x, s.resolution_y = 1672, 941
         elif n in ('absolute_b', 'absolute_c'): camera((0, -200, 1.35), (0, 0, 1.35), 50, ortho=9.6)
         elif n == 'absolute_d': camera((-6, -200, 1.35), (-6, 0, 1.35), 50, ortho=12.6)
-        elif n in ('appeal_left', 'appeal_right'): x = 40 if n == 'appeal_left' else 800; camera((x, -2000, -165), (x, 0, -165), 50, ortho=760); s.resolution_x, s.resolution_y = 1672, 941
+        elif n in ('appeal_left', 'appeal_right'): x = 60 if n == 'appeal_left' else 780; camera((x, -2000, -165), (x, 0, -165), 50, ortho=800); s.resolution_x, s.resolution_y = 1672, 941
         elif k == 'appeal': view(yaw=-180-14, tip=0, up=8, far=1.6, h=620)
         elif k == 'infernal': view(yaw=22, tip=-6, up=9, h=620)
         else: view()
