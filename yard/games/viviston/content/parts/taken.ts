@@ -701,13 +701,12 @@ export const convoyLine = part({
   text: "The ship it holds takes half the grip to catch, and no other ship takes more than that.",
   job: "keep the small one, and take the large ones with a hand each",
   on: {
-    pull: (c, a, _n, p, f) => {
-      if (p >= NEVER || a.on === null) return p;
-      if (f.id === a.on) return Math.ceil(p / 2);
-      if (towed.has(a.on)) return p;
+    pull: (_c, a, _n, p, f) => (p < NEVER && f.id === a.on ? Math.ceil(p / 2) : p),
+    pullMost: (c, a, _n, f) => {
+      if (a.on === null || f.id === a.on || towed.has(a.on)) return NEVER;
       const outer = !towed.has(f.id);
       towed.add(f.id);
-      try { return Math.min(p, limit(c, a) ?? p); } finally { if (outer) towed.delete(f.id); }
+      try { return limit(c, a) ?? NEVER; } finally { if (outer) towed.delete(f.id); }
     },
   },
   own: {

@@ -133,7 +133,7 @@ export const thankYouForWaiting = foe({
   does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: queue(),
   // Holding it is no answer to what she does too often (asked for so, 2026-12-24).
-  hard: { pieces: 2, hull: 109, pull: 18, n: { hit: 8.8 }, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
+  hard: { pieces: 2, hull: 123, pull: 20, n: { hit: 9.9 }, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
 });
 
 const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
@@ -141,7 +141,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 export const leastSaid = foe({
   act: 2, hull: 103, pull: 20, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 5, wide: 3, bays: 2, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
-  hard: { hull: 95, pull: 18, n: { hit: 5.3, graze: 4 } },
+  hard: { hull: 107, pull: 20, n: { hit: 6, graze: 4.5 } },
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {

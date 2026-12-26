@@ -427,6 +427,7 @@ export class Fight implements C {
     let p = f.pull;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pull !== undefined) p = d.on.pull(this, a, d.n, p, f);
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
+    if (p < NEVER) for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pullMost !== undefined) p = Math.min(p, d.on.pullMost(this, a, d.n, f));
     const k = this.kind(f);
     if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));

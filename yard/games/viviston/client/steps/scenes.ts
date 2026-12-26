@@ -288,17 +288,17 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   },
   dinnerGong: {
     as: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 7, blow: { by: "g", ns: [4], at: "box" } }, steps: [
-      { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
-      { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
+      { says: "Another hand holds", acts: ["grab:b:f"] },
+      { says: "A container is hit", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
       { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
     ] },
     own: { cast: { b: "palm", g: [24, 9], box: 7, w: 9, blow: { by: "g", ns: [4], at: "box" } }, steps: [
-      { says: "Hold a container", acts: ["grab:b:w", "grab:me:box"], arrow: null },
-      { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
+      { says: "Another hand holds", acts: ["grab:b:w"] },
+      { says: "A container is hit", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
       { says: "The wound closes", acts: [], arrow: ["b", "w"], hits: ["w"], since: "block" },
     ] },
     metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 9, blow: { by: "g", ns: [4, 4], at: "box" } }, steps: [
-      { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
+      { says: "Two blows will come", acts: ["grab:b:f"], arrow: null },
       { says: "Only the first comes", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
       { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
     ] },
@@ -414,13 +414,13 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
   },
   bilgePump: {
-    as: { cast: { box: 7, w: 9, blood: 4 }, steps: [
-      { says: "It holds anything", acts: ["grab:me:w"] },
-      { says: "Your blood runs out", acts: ["end"], during: true },
-      { says: "A container instead", acts: [] },
+    as: { cast: { f: [40, 9], blood: 20, deck: true }, steps: [
+      { says: "Under half your blood", acts: ["grab:me:f"] },
+      { says: "One hand more comes", acts: ["end"], hands: "more" },
+      { says: "And again next turn", acts: ["end"], hands: "more" },
     ] },
     metal: { cast: { f: [24, 9], box: 7, w: 9, blood: 4 }, steps: [
-      { says: "It holds anything", acts: ["grab:me:w"] },
+      { says: "It is out", acts: ["grab:me:w"] },
       { says: "Blood out: one thrown", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
       { says: "You live", acts: [] },
     ] },

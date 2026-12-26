@@ -127,12 +127,12 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
   },
   convoyLine: {
-    as: "Their pull is that of the held ship at any moment, whatever makes it smaller or larger. If that ship breaks or this hand lets go, each has its own pull again at once. A pull that no grip reaches stays as it is, and on a ship with such a pull the line does nothing.",
+    as: "Half its pull, rounded up. No other ship has more than that at any moment, whatever makes it smaller or larger. If that ship breaks or this hand lets go, each has its own pull again at once. A pull that no grip reaches stays as it is, and on a ship with such a pull the line does nothing.",
     own: "As the first turn on which it holds ends, and each turn after that. A ship that comes later has it from the end of its first turn.",
-    metal: "As the turn ends, each by what its own pull is above that of the held ship. What Standing Limit took for good is added.",
+    metal: "As the turn ends: the ship it holds by the half it has lost, each other one by what its own pull is above that. What Standing Limit took for good is added.",
   },
   burningGlass: {
-    as: "It has to have held that ship as a turn ended. The ship doesn't have to be caught. The call is this hand's act for the turn, and it holds on. The three lights are out for the rest of the run. With no light left there is nothing to call.",
+    as: "In the turn it grabs the ship, or in a later one. The ship doesn't have to be caught. In a later turn the call is this hand's act. It holds on. The three lights are out for the rest of the run. With no light left there is nothing to call.",
     own: "The lights that burned when the run began and do not burn now.",
     metal: "If no ship stands further right, only its own is hurt.",
   },
@@ -258,7 +258,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once, on the turn it took hold.",
   },
   dinnerGong: {
-    as: "Any blow or missile, whoever it came from, not a throw. One squeeze for each blow. Hands on containers, wrecks, missiles and wounds do nothing. A blow at a wound it holds does not set it off.",
+    as: "Any blow or missile, whoever it came from, on a ship, container, wreck or missile there, whoever holds it. One squeeze for each blow. This hand can be empty. Hands on containers, wrecks, missiles and wounds do nothing. A blow at a bay with nothing in front of it does not set it off.",
     own: "The wound that this very blow made can be closed by it.",
     metal: "What else it wanted to do this turn does not happen.",
   },
@@ -284,13 +284,13 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number. Once a turn, however many hands are on it.",
   },
   bilgePump: {
-    as: "You are left with 1 blood, and a container from your fullest bay is gone. If your cubicles are empty, one in a hand goes. If there is none at all, you are lost. Each time your blood runs out it costs one.",
+    as: "It looks at your blood as a turn begins. The new hand comes from your deck, beside all the others. If your blood runs out, you are left with 1, and a container from your fullest bay is gone. If your cubicles are empty, one in a hand goes. If there is none at all, you are lost. Each time your blood runs out it costs one.",
     own: "What is left of it, if it was in a hand and has been struck.",
     metal: "As a throw, with its number. If the last ship breaks by it, you have won.",
   },
   // One place of their own.
   paperweight: {
-    as: "Drawn, it lies in your hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand you draw next turn, that much larger. It grows for every ship on its way, whoever threw it. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
+    as: "Drawn, it lies in your hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand you draw next turn, that much larger. The hand that threw it can act again, unless the blade stays in it. It grows for every ship on its way, whoever threw it. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
