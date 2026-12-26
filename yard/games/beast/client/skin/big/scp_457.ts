@@ -434,7 +434,12 @@ export function splitOff(kit: Kit, heat: Heat): Man457 {
       m.lit *= mix(vec3(1., .41, .18), vec3(1.), fire.x);
       if (kind == ${CHAR} || kind == ${SHOE}) {
         m.lit *= vec3(1.45, 1.02, .76) + vec3(2.9, 1.4, 0.) * low;
-        m.lit += vec3(.071,.008,.001) * pow(1. - facing_, 2.) * fire.z;
+        float edge = pow(1. - facing_, 2.);
+        m.lit += vec3(.18,.027,.004) * (.09 + edge) * fire.z;
+        if (kind == ${SHOE} && p.y < 15.) {
+          float toe = smoothstep(0., .8, seen.y);
+          m.lit += vec3(.15,.031,.006) * fire.z * (toe + .62 * edge);
+        }
         m.rim = -.1;
       } else {
         m.c *= mix(vec3(1.), vec3(.12, .094, .082), low);
