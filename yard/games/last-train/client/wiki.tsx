@@ -23,6 +23,7 @@ import type { CompiledTerm } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
+import { SIGHTED } from "../mechanics/train/aim.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { withCount } from "./train-said.tsx";
@@ -184,7 +185,7 @@ const TITLED: Readonly<Record<string, string>> = {
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",
   "Rides on carriage": "t:berth",
-  "Your carriages hit this one first": "t:aim",
+  [SIGHTED]: "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
   // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and their own pages for the Queen's and the Devil's.
