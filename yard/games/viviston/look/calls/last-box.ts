@@ -3,6 +3,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung, type Lay, placed, shines } from './call.ts';
 
 /** In dots of both pictures: how large one is, their middle, and where the container is that stands open there: left, top, wide, high. */
@@ -20,9 +21,9 @@ function opens({ picture, answer, at, glows }: { readonly picture: string; reado
           const dark = mix(0.16, 1, soft(0, 420, t)), more = 1 + 0.14 * near(answer) + 0.14 * soft(0, 300, done);
           hung(g, where, hangs, k, BOX.mid as P, () => {
             // Shut first; then its side comes down, and what is in it is seen from above on.
-            shines(g, dark * 0.8 * more); if (open < 1) g.drawImage(art('box-1'), l, u, w, h);
+            shines(g, (inked ? 1 : dark * 0.8) * more); if (open < 1) g.drawImage(art('box-1'), l, u, w, h);
             if (open > 0) { g.save(); g.beginPath(); g.rect(-60, -60, 2000, 60 + mix(u, 1400, open)); g.clip(); shines(g, dark * more); g.drawImage(art(picture), 0, 0); g.restore(); }
-            if (glows === null || open === 0) return; const [x, y] = glows, wide = 520, much = open * (0.3 + 0.05 * Math.sin(now * 1.3) + 0.2 * near(answer)), glow = g.createRadialGradient(x, y, 0, x, y, wide); g.filter = 'none'; g.globalCompositeOperation = 'lighter'; glow.addColorStop(0, `rgba(255,130,130,${much.toFixed(3)})`); glow.addColorStop(1, 'rgba(255,90,110,0)'); g.fillStyle = glow; g.beginPath(); g.arc(x, y, wide, 0, 7); g.fill();
+            if (inked || glows === null || open === 0) return; const [x, y] = glows, wide = 520, much = open * (0.3 + 0.05 * Math.sin(now * 1.3) + 0.2 * near(answer)), glow = g.createRadialGradient(x, y, 0, x, y, wide); g.filter = 'none'; g.globalCompositeOperation = 'lighter'; glow.addColorStop(0, `rgba(255,130,130,${much.toFixed(3)})`); glow.addColorStop(1, 'rgba(255,90,110,0)'); g.fillStyle = glow; g.beginPath(); g.arc(x, y, wide, 0, 7); g.fill();
           });
         },
       };

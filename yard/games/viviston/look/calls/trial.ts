@@ -3,6 +3,7 @@ import type { Spot } from '../../client/fight/arms-types.ts';
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Art, bowed, type Call, type Deed, type Doing, type G, type Lay, placed } from './call.ts';
 
 type Hole = readonly [left: number, top: number, wide: number, high: number];
@@ -17,7 +18,7 @@ function leaves(g: G, [x, y, w, h]: Hole, shut: number, leaf: (side: 0 | 1, left
 }
 const cellShut = (g: G, art: Art, cell: Hole, shut: number, inside?: () => void): void => { const half = LEAVES.w / 2, [, y, w, h] = cell; leaves(g, cell, shut, (side, left) => g.drawImage(art(LEAVES.picture), side * half, 0, half, LEAVES.h, left, y, w / 2 + 0.5, h), inside); };
 /** How far the leaves are shut over what the Court gives: the light in there is seen between them. */
-const GAP = 0.92;
+const GAP = 0.92, LIT = inked ? '#f3d488' : '#ffe9bd';
 
 /** `hand`: where hers is as the page opens, and whether it is let out then. `into` and `knocks`: the answer that shuts it in there, and the one that goes to the door, or opens the cells once it is out. `most`: how far its cell is shut before she answers. */
 function court({ out = false, into = null, knocks = null, most = 0 }: { readonly out?: boolean; readonly into?: string | null; readonly knocks?: string | null; readonly most?: number }): Call {
@@ -39,18 +40,18 @@ function court({ out = false, into = null, knocks = null, most = 0 }: { readonly
         g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = tone; g.beginPath(); g.moveTo(top.x, top.y); g.lineTo(top.x + w * 0.24 * k, top.y); g.lineTo(foot.x + w * k, foot.y); g.lineTo(foot.x, foot.y); g.fill(); g.restore();
       };
       /** In the wall's own dots, as bright as it is. */
-      const inWall = (g: G, dark: number, what: () => void): void => { const from = on(0, 0); g.save(); g.translate(from.x, from.y); g.scale(k, k); g.filter = `brightness(${dark.toFixed(2)})`; what(); g.restore(); };
+      const inWall = (g: G, dark: number, what: () => void): void => { const from = on(0, 0); g.save(); g.translate(from.x, from.y); g.scale(k, k); g.filter = `brightness(${(inked ? 1 : dark).toFixed(2)})`; what(); g.restore(); };
       return {
         hands, deeds,
         behind(g, art, near) {
           inWall(g, mix(0.12, 0.9, soft(0, AT.there, t)) * (1 + 0.18 * Math.max(...Object.keys(deeds).map(near))), () => {
             g.drawImage(art(WALL.picture), 0, 0, WALL.w, WALL.h); if (most > 0) for (const other of [WALL.cells[0], WALL.cells[2]]) cellShut(g, art, other, 1);
             // Three cells, and light in each: the leaves have gone to over it, and open when she comes for one.
-            if (free === 1) for (const one of WALL.cells) cellShut(g, art, one, GAP * soft(1160, 1500, t) * (1 - open), () => { g.globalAlpha *= soft(1160, 1400, t); g.fillStyle = '#ffe9bd'; const [x, y, w, h] = one; g.fillRect(x, y, w, h); });
-            if (open > 0 && !out) leaves(g, WALL.door, 1 - open, (side, left) => g.drawImage(art(WALL.picture), dx + (side * dw) / 2, dy, dw / 2, dh, left, dy, dw / 2, dh), () => { g.fillStyle = '#ffe9bd'; g.fillRect(dx, dy, dw, dh); });
+            if (free === 1) for (const one of WALL.cells) cellShut(g, art, one, GAP * soft(1160, 1500, t) * (1 - open), () => { g.globalAlpha *= soft(1160, 1400, t); g.fillStyle = LIT; const [x, y, w, h] = one; g.fillRect(x, y, w, h); });
+            if (open > 0 && !out) leaves(g, WALL.door, 1 - open, (side, left) => g.drawImage(art(WALL.picture), dx + (side * dw) / 2, dy, dw / 2, dh, left, dy, dw / 2, dh), () => { g.fillStyle = LIT; g.fillRect(dx, dy, dw, dh); });
           });
           // The light falls on whom they speak of.
-          if (free < 1) shaft(g, cell, 0.5 * q * (1 - free));
+          if (free < 1 && !inked) shaft(g, cell, 0.5 * q * (1 - free));
         },
         // The leaves of its cell go to in front of it.
         draw(g, art) { if (shut > 0) inWall(g, 0.95, () => cellShut(g, art, cell, shut)); },

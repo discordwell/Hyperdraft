@@ -33,5 +33,7 @@ export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries(fives.map((ids, i) => [`own-${i}`, () => grown(ids)])),
   // Quiet water, a dock and a field, late in the run, with parts that she has fed for long.
   ...Object.fromEntries((["quiet", "port", "graveyard"] as const).map((kind) => [`road-${kind}`, (): RunState => { const run = at(3, (x) => ({ ...x, kind, group: null })); return { ...run, day: 40, lights: 0, blood: 40, deck: run.deck.map((c, i) => (c.way === null ? c : { ...c, fed: 4 * (i + 1) })) }; }])),
-  ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); return { ...run, shown: { ...run.shown, signals: Object.keys(SIGNALS).filter((x) => x !== id) } }; }])),
+  ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); if (s.back === undefined) return { ...run, shown: { ...run.shown, signals: Object.keys(SIGNALS).filter((x) => x !== id) } };
+    // Whoever only comes back stands at a stop of the kind they would take.
+    const kind = s.back.at[0], back = at(2, (x) => ({ ...x, kind, group: fights.find(([, g]) => g.act === 2 && g.rank === kind)?.[0] ?? null })), stop = back.chart.stops.at(-1)!; return { ...back, returns: [...back.returns, { id, act: back.act, stop: stop.id }] }; }])),
 };

@@ -5,6 +5,7 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { TONES } from '../flank.ts';
 import { inSkin } from '../hide.ts';
+import { inked } from '../dress.ts';
 import { type Call, dyed, type G, hung, placed, shines } from './call.ts';
 
 /** In dots of the hand, that is seen the other way round: its size, the tip of its finger, from where on its arm goes on down as far as the page does; and how large it is. */
@@ -12,12 +13,13 @@ const HAND = { w: 480, h: 523, tip: [162, 121], goes: 440, k: 0.92 } as const;
 /** In dots of his picture: where his gloves meet, and how large he is. */
 const HE = { gloves: [134, 24], k: 0.274 } as const;
 /** In dots of his ship: its size, where it is broken, and for each half how far it has drifted from there and how it lies. */
-const SHIP = { w: 1185, h: 242, broken: 610, k: 0.42, halves: [{ from: 0, to: 640, x: -46, y: -14, turn: 0.2 }, { from: 580, to: 1185, x: 62, y: 34, turn: -0.3 }] } as const;
+const SHIP = { w: 1185, h: inked ? 470 : 242, broken: 610, k: inked ? 0.38 : 0.42, halves: [{ from: 0, to: 640, x: -46, y: -14, turn: 0.2 }, { from: 580, to: 1185, x: 62, y: 34, turn: -0.3 }] } as const;
 const LONG = 1180, made = new WeakMap<object, HTMLCanvasElement>();
 /** That hand in her own skin, and its arm drawn out downwards, darker the farther it is from the hand, as they all are. */
 function whole(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
   const had = made.get(im); if (had !== undefined) return had;
-  const c = Object.assign(document.createElement('canvas'), { width: HAND.w, height: LONG }), g = c.getContext('2d') as G, skin = inSkin(im, TONES.pale); g.drawImage(skin, 0, HAND.goes, HAND.w, 8, 0, HAND.goes, HAND.w, LONG - HAND.goes); g.clearRect(0, 0, HAND.w, HAND.goes); g.drawImage(skin, 0, 0, HAND.w, HAND.goes, 0, 0, HAND.w, HAND.goes);
+  const c = Object.assign(document.createElement('canvas'), { width: HAND.w, height: LONG }), g = c.getContext('2d') as G, skin = inked ? im : inSkin(im, TONES.pale); g.drawImage(skin, 0, HAND.goes, HAND.w, 8, 0, HAND.goes, HAND.w, LONG - HAND.goes); g.clearRect(0, 0, HAND.w, HAND.goes); g.drawImage(skin, 0, 0, HAND.w, HAND.goes, 0, 0, HAND.w, HAND.goes);
+  if (inked) { if ('naturalWidth' in im) made.set(im, c); return c; }
   const shade = g.createLinearGradient(0, 330, 0, 900); shade.addColorStop(0, 'rgba(94,38,84,0)'); shade.addColorStop(1, 'rgba(94,38,84,.86)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = shade; g.fillRect(0, 0, HAND.w, LONG); if ('naturalWidth' in im) made.set(im, c); return c;
 }
 export const afloat: Call = {
@@ -35,8 +37,8 @@ export const afloat: Call = {
         box: { takes: 'box', to: { x: mid.x - 142 * unit, y: mid.y + 144 * unit }, turn: -0.06, wide: 130 * unit, ms: 600, rests: 420 },
       },
       behind(g, art, near) {
-        const seen = soft(0, 700, t), fire = seen * (0.5 + 0.2 * Math.sin(now * 5.3) * Math.sin(now * 1.9) + 0.4 * near('keep') + 0.4 * found), ship = art('corvette-broken'), im = dyed(ship, 'brightness(.5)'), more = Math.max(0.4 * near('keep'), 0.34 * found);
-        g.globalAlpha = seen; const glow = g.createRadialGradient(wreck.x, wreck.y, 0, wreck.x, wreck.y, 130 * unit); glow.addColorStop(0, `rgba(255,170,84,${clamp(0.75 * fire).toFixed(3)})`); glow.addColorStop(0.3, `rgba(226,96,48,${clamp(0.34 * fire).toFixed(3)})`); glow.addColorStop(1, 'rgba(120,30,40,0)'); g.fillStyle = glow; g.fillRect(wreck.x - 130 * unit, wreck.y - 130 * unit, 260 * unit, 260 * unit);
+        const seen = soft(0, 700, t), fire = seen * (0.5 + 0.2 * Math.sin(now * 5.3) * Math.sin(now * 1.9) + 0.4 * near('keep') + 0.4 * found), ship = art('corvette-broken'), im = inked ? ship : dyed(ship, 'brightness(.5)'), more = Math.max(0.4 * near('keep'), 0.34 * found);
+        g.globalAlpha = seen; if (!inked) { const glow = g.createRadialGradient(wreck.x, wreck.y, 0, wreck.x, wreck.y, 130 * unit); glow.addColorStop(0, `rgba(255,170,84,${clamp(0.75 * fire).toFixed(3)})`); glow.addColorStop(0.3, `rgba(226,96,48,${clamp(0.34 * fire).toFixed(3)})`); glow.addColorStop(1, 'rgba(120,30,40,0)'); g.fillStyle = glow; g.fillRect(wreck.x - 130 * unit, wreck.y - 130 * unit, 260 * unit, 260 * unit); }
         SHIP.halves.forEach(({ from, to, x, y, turn: lie }, i) => hung(g, { x: wreck.x + x * unit, y: wreck.y + y * unit }, lie + 0.02 * Math.sin(now * 0.23 + 2 * i), w, [SHIP.broken, SHIP.h / 2], () => { g.drawImage(im, from, 0, to - from, SHIP.h, from, 0, to - from, SHIP.h); if (more > 0.01) { g.globalAlpha = more; g.drawImage(ship, from, 0, to - from, SHIP.h, from, 0, to - from, SHIP.h); g.globalAlpha = seen; } }));
         // Small pieces of it have not gone far.
         g.fillStyle = '#6d675c'; for (let i = 0; i < 9; i++) { const a = i * 2.4 + now * 0.03, r = (70 + 17 * i) * unit; hung(g, { x: wreck.x + Math.cos(a) * r * 1.5, y: wreck.y + Math.sin(a) * r * 0.5 }, a * 3 + now * 0.2, unit * (0.7 + 0.12 * (i % 4)), [0, 0], () => { g.beginPath(); g.moveTo(-7, -2); g.lineTo(5, -4); g.lineTo(8, 2); g.lineTo(-4, 4); g.closePath(); g.fill(); }); }

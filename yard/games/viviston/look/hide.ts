@@ -1,7 +1,7 @@
 // The colour of her: a painted arm keeps its own shade and takes the colours of her body, dark hide where it leaves her and pale skin at the hand. The two tones are in the table of her body (`flank.ts`) and nowhere else (asked for so, 2026-12-23).
 import type { Painting } from './softly.ts';
 export type Colour = readonly [number, number, number];
-export type Tones = { readonly dark: Colour; readonly pale: Colour };
+export type Tones = { readonly dark: Colour; readonly pale: Colour; /** What an arm in ink is at its wrist, where that is not hers. */ readonly wrist?: Colour };
 
 /** What is the usual colour of a painted arm, in the light. */
 export function usualOf(dots: Uint8ClampedArray): Colour {

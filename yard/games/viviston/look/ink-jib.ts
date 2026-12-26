@@ -20,7 +20,7 @@ export function inkJib(g: CanvasRenderingContext2D, d: number, { line, bend, fro
   /* the side of it that is away from the light */ const dark = (i: number): 1 | -1 => (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y < 0 ? 1 : -1);
   const bright = clamp(light) * (1 - 0.2 * spent), css = (c: readonly number[], alpha = 1): string => { const grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgba(${c.map((v) => Math.round(255 * clamp(mix(0.9, mix(v, grey, 0.4 * spent), bright < 1 ? 0.4 + 0.6 * bright : 1)))).join()},${alpha})`; };
   // Slate of her hull where it leaves her, and of her painted hands where it comes to one.
-  const goes = (k: number): CanvasGradient => { const a = line[leaves]!, b = line[n]!, c = g.createLinearGradient(a.x, a.y, b.x, b.y); c.addColorStop(0, css(tones.pale.map((v) => v * 1.06 * k))); c.addColorStop(1, css(HAND.map((v) => v * k))); return c; };
+  const goes = (k: number): CanvasGradient => { const a = line[leaves]!, b = line[n]!, c = g.createLinearGradient(a.x, a.y, b.x, b.y); c.addColorStop(0, css(tones.pale.map((v) => v * 1.06 * k))); c.addColorStop(1, css((tones.wrist ?? HAND).map((v) => v * k))); return c; };
   const base = goes(1), shade = goes(0.82), rim = Math.max(1.1, 1.7 * unit), trace = (k: number, a: number, b: number): void => { const s = a <= b ? 1 : -1; for (let i = a; s > 0 ? i <= b : i >= b; i += s) { const p = side(i, k); g.lineTo(p.x, p.y); } };
   g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.lineJoin = 'round'; g.lineCap = 'round';
   // The sinew: from a heel behind its joint down to the post. It keeps the forearm up.
