@@ -1543,10 +1543,10 @@ export const placesKey = (session: number, room: string, turn: number): string =
 /** The first place of a hand of one card (`turnOver`): with the one beside it, the middle two of four. */
 const ONE_AT = 1;
 
-/** The hand the turn's is being dealt to: the newest observation's, while it is on the turn shown; else none. */
+/** The hand the turn's is being dealt to: the newest observation's, while it is on the turn shown, or the fight still opens (its turn 0); else none. */
 export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number): readonly HandCard[] {
   const e = encounterOf(newest as BeastObs | null);
-  return e !== null && e.turn === turn ? e.hand : [];
+  return e !== null && (e.turn === turn || turn === 0) ? e.hand : [];
 }
 
 /** Each hand card's slot (mechanics/cage/row.ts `slotsOf`), kept through the turn; a new turn lays the hand out afresh. */
@@ -1554,10 +1554,10 @@ export const keepPlaces = (prev: Places | null, turn: string, hand: readonly num
 
 /**
  * Who stands where in the row: the hand in the order of its places, closed up where a card was played. As the turn's hand
- * is laid away (`from`, the row it goes from) none moves into the place of one that went, null.
+ * is laid away (`from`, the row it goes from, which has them all) none moves into the place of one that went, null.
  */
 export function inRow(kept: Places, hand: readonly number[], from: readonly number[] | null): readonly (number | null)[] {
-  if (from !== null && hand.every((uid) => from.includes(uid))) return from.map((uid) => (hand.includes(uid) ? uid : null));
+  if (from !== null) return from.map((uid) => (hand.includes(uid) ? uid : null));
   return [...hand].sort((x, y) => kept.at.get(x)! - kept.at.get(y)!);
 }
 
@@ -2286,8 +2286,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // each card lands. Regression (gfx:input tip-open at 1024 by 768, round 1, 2026-12-12).
   const dealtHand = dealtTo(m.obs, v?.turn ?? enc.turn);
   const slotCount = Math.max(one ? 2 * ONE_AT + 2 : 1, held.hand.length, dealtHand.length), textLarger = useTextFactor();
-  const laidAway = !one && sameTurn && encounterOf(m.obs)?.turn !== (v?.turn ?? enc.turn);
   const inRowNow = own.tray === null ? uids : uids.filter((uid) => uid !== own.tray);
+  // A card that comes before its turn does (The Eye Pods' two) has no place in a row that is laid away, and is given one.
+  const laidAway = !one && sameTurn && encounterOf(m.obs)?.turn !== (v?.turn ?? enc.turn) && inRowNow.every((uid) => row.now.uids.includes(uid));
   const inSlot: readonly (HandCard | undefined)[] = [...(own.on ? [own.tray] : []), ...(one ? Array.from({ length: slotCount }, (_, i) => uids.find((uid) => kept.at.get(uid) === i)) : inRow(kept, inRowNow, laidAway ? row.now.uids : null))].map((uid) => held.hand.find((h) => h.uid === uid));
   handKeys.current = (e) => {
     if (m.shell.intro || listAsked(m.obs) !== null) return false;
