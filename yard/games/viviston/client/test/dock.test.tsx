@@ -14,7 +14,7 @@ const held = Object.keys(CARDS).flatMap((id) => { const shape = shapeOf(id); ret
 // With an Offering Hand among them a phone's list had no places at all, and the page broke (2026-12-24).
 it.each([["phone", 844, 390, 40], ["desk", 1440, 900, 54]] as const)("every hand has a place, however wide its picture is: %s", (form, w, h, bar) => {
   const says = Object.keys(CARDS).map((id) => { const hand = partIn(id)?.hand; return { ...faceOf({ id, way: "own" }), broad: hand === undefined ? 0.8 : hand.w / (hand.heel ?? hand.wrist.y - 135) }; });
-  expect(Math.max(...says.map((c) => c.broad))).toBeGreaterThan(3);
+  /* in ink no picture is as broad as that one was, and one that comes may be */ says.push({ ...says[0]!, name: "one as broad as an Offering Hand was", broad: 3.2 });
   for (const one of says) expect(listed({ form, size: { w, h } }, [{ cells: [one] }], bar).cells, one.name).toHaveLength(1);
 });
 
