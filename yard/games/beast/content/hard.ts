@@ -61,13 +61,14 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
 
 /**
  * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
- * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
- * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
- * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's was 3. At 8
- * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
- * while only small cards have burned, and a strong deck shuts him in after one hit or two.
+ * first form has the room's in all three (`HARD_BLOW`). 2026-12-26: it was 6 in both ways while he had 140 nerve and brought
+ * nobody who could be shut in. With half again as much nerve and somebody of his own (BRIEF 5.69) the strongest test player
+ * lost 9 more health at the chains and twice as many fights. So these came down, the lock with them (15 on Hard till then,
+ * mechanics/cage/foes/scp_2317.ts) and what the fire hits for before it has burned a card (10 till then, `FIRE`). The same
+ * decks at the same gate then lost 3 more health at the chains and 3 less at the fire for the strongest, 4 more at both for
+ * one who plays it for the first time: 12 fights of 76, as before. At 2 and 0 a first player lost no less.
  */
-const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 4, fire: 3 };
 /** The same for the front gate's own data. */
 export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 

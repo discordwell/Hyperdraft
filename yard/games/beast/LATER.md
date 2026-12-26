@@ -35,6 +35,8 @@ looked at in the running page.
 - On a slow line (130 KB a second) the first whole page takes 9 seconds. The title and the first
   fight need only a part of the one large script.
 - A card whose words take six lines shows no picture on a screen of 1440 by 900.
+- The card the man in the furnace holds up, at 1024 by 768: a name of three lines (Look Behind You)
+  has its last line under the sign of the card's noise.
 - I'll Pay You to Get In shows his fist from behind, as a lump of fur.
 - Of SCP-3125's five arms the second and the fourth have not been seen on film since they reach
   further in.

@@ -77,7 +77,7 @@ import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { opensShot } from "./last-opens.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -847,8 +847,8 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const signed = signsLaid(i.oneHand, middles, to + GAP / 2 - column - by, false);
     const back = ground - signed.deep;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box. The Doorman
-    // beside his furnace has the whole row (shares.ts `behindThem`).
-    const holds = (uid: number, k: number): number => (behindThem(furnace, size(uid)) ? rowW - column - by : shares[k]!);
+    // Unlocked has the whole row (shares.ts `behindThem`), and where that ends sooner he stands further left and is no smaller.
+    const holds = (uid: number, k: number): number => (behindThem(row, furnace, size(uid)) ? rowW - column : shares[k]!);
     const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
     return { widths, starts, shares, middles, signed, back, talls };
   };
@@ -882,10 +882,10 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const x = middles[k]!.x;
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const at = ranks?.get(uid);
-    const own = at === undefined ? stand(thingFigure(uid), x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, Math.min(0, size(uid).air ?? 0), ground - at.lift);
-    const s: Stand = !behindThem(furnace, size(uid)) ? own : { ...own, intent: { x: furnace!.x + furnace!.w / 2, y: furnace!.y + 4 } };
-    homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
+    const at = ranks?.get(uid), behind = behindThem(row, furnace, size(uid));
+    const own = at === undefined ? stand(thingFigure(uid), behind ? standsBehind(x, size(uid).reach * talls[k]!, from, furnace) : x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, Math.min(0, size(uid).air ?? 0), ground - at.lift);
+    const s: Stand = !atFurnace(furnace, size(uid)) ? own : { ...own, intent: { x: furnace!.x + furnace!.w / 2, y: furnace!.y + 4 } };
+    homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(s.intent.x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, limit, size(uid).reach) : null;
@@ -895,7 +895,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     }
     const stood: Stand = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true || behindThem(furnace, size(uid)) ? { back: true as const } : {}) });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true || behind ? { back: true as const } : {}) });
   });
   backFirst(things);
   // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side

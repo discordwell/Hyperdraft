@@ -123,11 +123,16 @@ const GAP_AT = 0.385;
 
 /** The Doorman's furnace (furnace.tsx): as tall as the Beast, and so wide for its height. */
 const FURNACE_WIDE = 0.78;
+/** Whether it is the Doorman beside his furnace, whose sign that carries. */
+export const atFurnace = (furnace: Rect | null, size: FigureSize): boolean => furnace !== null && size.place === "alone";
 /**
- * Whether it is the Doorman beside his furnace, whose sign that carries. He is drawn as large with somebody before him as alone
- * (2026-12-26): whoever walks out of the furnace stands in front, and his arms go behind them and behind its open door.
+ * Whether it is the Doorman Unlocked with somebody in his `row`, or beside his furnace. He is drawn as large as alone, and whoever
+ * he lets in stands before him (2026-12-26). Regression (looked at that day): held to his plate's share of the row, he
+ * was the smallest of three at 1024 by 768, half as tall as the two he had called.
  */
-export const behindThem = (furnace: Rect | null, size: FigureSize): boolean => furnace !== null && size.place === "alone";
+export const behindThem = (row: readonly number[], furnace: Rect | null, size: FigureSize): boolean => size.place === "alone" && (furnace !== null || row.length > 1);
+/** Where he stands then, `half` of him to each side: over his plate at `x`, but clear of the cage, whose room ends at `from`. His arms go behind the furnace's open door. */
+export const standsBehind = (x: number, half: number, from: number, furnace: Rect | null): number => (furnace !== null ? x : Math.max(x, from + half));
 
 export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
   const spots = new Map<number, Stand>();

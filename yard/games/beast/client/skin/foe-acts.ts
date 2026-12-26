@@ -726,7 +726,7 @@ const STANCES = {
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,
 
-  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`); and the Doorman beside his furnace, behind whoever walks out of it (`behindThem`).
+  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`); and the Doorman Unlocked with anybody he has let in, or beside his furnace (`behindThem`).
   back_rank: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;

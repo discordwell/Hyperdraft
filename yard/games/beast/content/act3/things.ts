@@ -201,8 +201,8 @@ const OUT_MOST = 3;
 const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
-/** What the fire hits for before it has burned a card. */
-const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
+/** What the fire hits for before it has burned a card. Why 8: hard.ts `RISEN_BLOW`. */
+const FIRE = move("Open the Furnace", "flame", 8, 1, swing(DOOR_SWINGS));
 /** The Celebrant's one move: a sprinkle for every chain that is off (mechanics/cage/foes/celebrant.ts). */
 const SPRINKLE = move("Holy Water", "water", 1);
 const STAB_DOWN = move("Put Its Foot Down", "club", 14);
@@ -377,7 +377,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 2026-12-26, BRIEF 5.69 in all three ways ("his second form becomes more shoggoth-like. has more health & is more dangerous and summons
   // enemies but once you lock him in a second time that's it"): he is the Doorman Unlocked here too, in name, body and nerve, and lets in
   // somebody of his own, twice in all. Until then he had 140 of nerve here and at the fire, after 190 in his first form, and brought nobody
-  // who could be shut in. What that made dearer came off his blows (`RISEN_BLOW`, `LOCK`), and not off his nerve or whom he brings.
+  // who could be shut in. What that made dearer came off his blows (`RISEN_BLOW`, `LOCK`, `FIRE`), and not off his nerve or whom he brings.
   gate_chains: {
     name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
     opener: [lets(throwsLock("The First Lock", PAST_PRESENT_FUTURE), 0), PAST_PRESENT_FUTURE],

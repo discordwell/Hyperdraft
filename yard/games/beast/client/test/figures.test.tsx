@@ -508,6 +508,16 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     expect(wrong).toEqual([]);
   }, 120_000);
 
+  // Regression (seen on stills, 2026-12-26): held to his plate's share of the row he was the smallest of three, at 1024 by 768 half as tall as the two he had called.
+  it("the Doorman Unlocked stands as tall with two he has let in as alone", () => {
+    const boxes = [boxAt("desk", { w: 1024, h: 768 }), ...TWO.map((x) => x.box)], his = Object.values(RISEN).map(keyOf);
+    const tall = (key: string, row: readonly string[]): readonly number[] => {
+      const m = modelOf(foeFight([key, ...row], ["duck"]).s), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith(key))!.uid as unknown as number);
+      return boxes.map((box) => Math.round(fightLayout(DRESS, m, box)!.stands.get(who)!.height));
+    };
+    expect(his.map((key) => tall(key, ["celebrant", "celebrant"]))).toEqual(his.map((key) => tall(key, [])));
+  });
+
   /**
    * How far left of his feet a blow ends, in his heights: over his belly, his chest or his face as he stands and as it throws
    * him off, and not past him. Measured on his body (skin/figures/beast.glb): his trunk goes from 0.3 left of his feet to 0.17
