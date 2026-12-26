@@ -2,6 +2,7 @@
 // Writes her.webp, her body with its doors open; work.webp, what is about her there besides, her containers and her hands at work with two of them; load.webp, her containers as they stand on the first page of a run,
 // where she is small; and her.json: where each lies in her painting, in its dots.
 // With `ink` it is she in the ink dress, and all of it goes into ink/ (`look/dress.ts`).
+// In ink the hand that sets a container down is wiped out of work.webp afterwards, all above the upper row of containers: its arm is on another layer, and a hand without one stood there for a moment.
 // CHROME names the browser. Needs no graphics card.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
