@@ -16,16 +16,16 @@ const ownBay = (c: C, f: SeenFoe, roll: (k: number) => number): number => {
  * small one does, and so does one container.
  * The last one that is loose struck for one for as long as one cared to stand there; so from turn 12 on each strikes for one more every turn (a fight has to press, asked for so by the lead, 2026-12-26).
  */
-const since = (turn: number, { late }: { readonly late: number }): number => Math.max(0, turn - late + 1);
+const since = (turn: number, { late, grows }: { readonly late: number; readonly grows: number }): number => grows * Math.max(0, turn - late + 1);
 export const muster = foe({
-  act: 1, blunt: true, hull: 7, pull: 5, wreck: 4, parts: CARRIES.muster, frees: "esperanza", n: { of: 12, by: 3, late: 12 },
+  act: 1, blunt: true, hull: 7, pull: 5, wreck: 4, parts: CARRIES.muster, frees: "esperanza", n: { of: 12, by: 3, late: 12, grows: 1 },
   // In plain words what happens in a turn (asked for so, 2026-12-23).
-  text: "{of:word} small ships instead of one big one. Every turn {by:word} more come, however many are left. Each hits for as many as are loose, and from turn {late} on for 1 more each turn.",
+  text: "{of:word} small ships instead of one big one. Every turn {by:word} more come, however many are left. Each hits for as many as are loose, and from turn {late} on for {grows} more each turn.",
   // One that is still to come cannot say how hard it will strike: that hangs on who is there by then.
   plan: (f, turn, roll, n, c): readonly Act[] => (c.s.foes.some((g) => g.id === f.id) ? [{ t: "shot", rib: ownBay(c, f, roll), n: loose(c) + since(turn, n), counts: true }] : []),
   on: {
-    look: (c, f, { late }) => {
-      const n = Math.max(0, loose(c) + since(c.s.turn, { late }) - f.weak);
+    look: (c, f, n0) => {
+      const n = Math.max(0, loose(c) + since(c.s.turn, n0) - f.weak);
       if (f.acts.some((a) => a.t === "shot" && a.n !== n)) c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n } : a)));
     },
   },
