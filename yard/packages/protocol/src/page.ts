@@ -162,7 +162,7 @@ export type OwnPage<R extends Pick<Run, "act" | "difficulty">, At extends { read
 export type OwnAct = Act & {
   /** It takes back the last thing done, and that is what it was. */
   readonly undoes?: string;
-  /** It does what another act of the list does, with another thing that is just like it: the text lists that one alone. */
+  /** It does what another act of the list does, with another thing that is just like it: the text lists that one alone, and whoever passes over this one loses no choice. */
   readonly alike?: true;
 };
 

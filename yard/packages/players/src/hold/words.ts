@@ -2,10 +2,13 @@
 // `actText`) says "Palm: take hold of Container" for forty of them, so here every hand, ship and thing has its id behind its name.
 
 import { cardName, inFight, pageOf } from "./game.ts";
-import type { CardInDeck, Fight, Hold, RunState, Seen } from "./game.ts";
+import type { CardInDeck, Fight, Hold, RunState, Seen, Thing } from "./game.ts";
 
-/** One thing that can be done: its key in the run, what it is called, what else is understood for it, and whether the screen lists it. */
-export type Offer = { readonly key: string; readonly words: string; readonly also: readonly string[]; readonly listed: boolean };
+/**
+ * One thing that can be done: its key in the run, what it is called, what else is understood for it, and whether the screen lists it.
+ * `other`: it is not listed, and comes to something that nothing on the list does.
+ */
+export type Offer = { readonly key: string; readonly words: string; readonly also: readonly string[]; readonly listed: boolean; readonly other?: true };
 
 /** What anything on the board is called, by its id. */
 export type Names = (id: string) => string;
@@ -18,6 +21,8 @@ export function namesIn(h: Hold, f: Fight): Names {
     return NUMBERED.has(id[0]!) ? `${name} ${id}` : name;
   };
 }
+/** The same for things that are not on the board now: what a ship has taken, what was thrown. */
+export const nameAmong = (h: Hold, things: readonly Thing[], id: string): string => `${h.words.nameOf(h.book.door.known, { things } as Fight, id)} ${id}`;
 /** All that somebody may call it by: the whole name, the name alone, the id alone. */
 function calledIn(h: Hold, f: Fight, names: Names): (id: string) => readonly string[] {
   return (id) => [names(id), ...(NUMBERED.has(id[0]!) ? [id, h.words.nameOf(h.book.door.known, f, id)] : id[0] === "r" ? [id, `bay ${Number(id[1]) + 1}`] : id[0] === "w" ? [id, `wound ${Number(id[1]) + 1}`, `wound at bay ${Number(id[1]) + 1}`] : [id])];
@@ -55,9 +60,12 @@ function fightOffers(h: Hold, s: RunState, f: Fight): Offer[] {
     const also = called(who).flatMap((w) => (target === "" ? [""] : called(target)).flatMap((t) => [...says, ...(stows ? ["WHO: into you", "Stow WHO"] : [])].map(fills(w, t))));
     return { key, words, also: [...more, ...also], listed: few.has(own) && (verb !== "stow" || stows) };
   });
+  /** What an act comes to, whichever of several like things it names: a cubicle is as good as another in its bay, and so is what stands there and is the same. */
+  const comesTo = ({ key }: Offer): string => { const [verb = "", who = "", to = "", from = ""] = key.slice(2).split(":"), x = f.things.find((t) => t.id === to && t.home !== null); return verb === "stow" ? `stow ${who} ${h.bayAt(Number(to))}` : x === undefined ? key : JSON.stringify([verb, who, from, x.home, x.kind, x.n, x.of, x.memo]); };
+  const told = new Set(offers.filter((o) => o.listed).map(comesTo)), all = offers.map((o): Offer => (o.listed || told.has(comesTo(o)) ? o : { ...o, other: true }));
   const undone = [...new Set((s.place.since?.acts ?? []).map((a) => a.split(":")[1] ?? "").filter((id) => f.arms.some((a) => a.id === id)))];
   const back = undone.map((id): Offer => ({ key: `f:back:${id}`, words: `Take back what ${names(id)} did`, also: called(id).flatMap((n) => [`take back what ${n} did`, `take back ${n}`]), listed: true })).filter((o) => h.run.step(s, o.key).ok);
-  return [...offers, ...back];
+  return [...all, ...back];
 }
 
 /** Cards of the deck that are the same in all: whichever goes, the same goes. */

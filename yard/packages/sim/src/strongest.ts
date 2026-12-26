@@ -58,7 +58,7 @@ export type Strongest = {
   readonly wins: Wins;
   /** Flags taken up: they go after the measuring player's own. */
   readonly flags?: string;
-  /** What is laid on `player`, all of it together: its last trial set the whole beside the same without one of these. */
+  /** What is laid on `player`, all of it together: its last trial set the whole beside the same without one or more of its things, and it won more. */
   readonly laid?: Pick<Laid, "habits" | "route" | "camp" | "turned" | "draft">;
   readonly tried?: readonly Tried[];
 };

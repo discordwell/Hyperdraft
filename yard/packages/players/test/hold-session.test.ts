@@ -32,16 +32,27 @@ function hold(command: string, run: string, ...args: string[]): { readonly ok: b
 const pilotOf = async (seed: number): Promise<(s: RunState) => string> => ((await import(new URL("players/run.ts", GAME).href)) as { pilot(p: undefined, id: string, seed: number): (s: RunState) => string }).pilot(undefined, "QUICK", seed);
 /** The page as data, each fight ahead with a cost that hangs on all that the page would reckon it from. */
 const pageOf = (h: Hold, s: RunState): HoldPage => holdPage(h, s, { all: true, cost: ({ meets }: SeenStop) => ({ blood: JSON.stringify(meets).length }) });
-/** Every third state of a run. */
-async function* someOf(h: Hold, seed: number): AsyncGenerator<RunState> {
+/** The states of a run, each with what is done there. `noise`: of a hundred acts so many are any that can be done, which leads to boards that good play does not come to. */
+async function* walk(h: Hold, seed: number, noise = 0): AsyncGenerator<{ readonly s: RunState; readonly key: string }> {
   const choose = await pilotOf(seed);
   let s = h.run.newRun({ seed, difficulty: "hard" });
   for (let i = 0; h.run.ended(s) === null; i++) {
-    if (i % 3 === 0) yield s;
-    const r = h.run.step(s, choose(s));
+    const any = h.run.legal(s).filter((a) => a.key !== "f:end"), key = (i * 7919) % 100 < noise && any.length > 0 ? any[(i * 104729) % any.length]!.key : choose(s), r = h.run.step(s, key);
+    yield { s, key };
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+}
+/** Every third state of a run. */
+async function* someOf(h: Hold, seed: number): AsyncGenerator<RunState> {
+  let i = 0;
+  for await (const { s } of walk(h, seed)) if (i++ % 3 === 0) yield s;
+}
+/** The state after an act. */
+function after(h: Hold, s: RunState, key: string): Extract<ReturnType<Hold["run"]["step"]>, { ok: true }> {
+  const r = h.run.step(s, key);
+  if (!r.ok) throw new Error(r.why);
+  return r;
 }
 
 describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of HOLD FAST", () => {
@@ -88,6 +99,68 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
     }
     expect([...new Set(wrong)]).toEqual([]);
     expect(n).toBeGreaterThan(20);
+  }, 120_000);
+
+  // Promise: what the page says of the end of a turn is what comes: the blood, each ship's hull, how many new hands, whether that wins and
+  // what is yours then; and a trade takes what it says (found 2026-12-26: the wreck of a ship that breaks then was not among it, spent
+  // hands were counted twice, what a ship had put off was left out, and in a fight the lights were those of the morning).
+  it("tells the end of a turn as it comes", async () => {
+    const h = await openHold(), wrong: string[] = [], met = { won: 0, trades: 0 };
+    for (const [seed, noise] of [[1, 5], [6, 5], [19, 5]] as const) for await (const { s, key } of walk(h, seed, noise)) {
+      const { at, run } = pageOf(h, s), is = (what: string, told: unknown, came: unknown): void => { if (JSON.stringify(told) !== JSON.stringify(came)) wrong.push(`${seed}, turn ${at.place === "fight" ? at.turn : "none"}: ${what}: told ${JSON.stringify(told)}, came ${JSON.stringify(came)}`); };
+      if (run.largerAt !== undefined && run.largerAt.lights >= run.lights) wrong.push(`${seed}: blows get larger with ${run.largerAt.lights} lights left, and there are ${run.lights}`);
+      for (const { act, price } of at.place === "map" ? at.offers ?? [] : []) {
+        met.trades++;
+        is("a trade", price, run.money! - pageOf(h, after(h, s, act!.replace(/:$/, "")).state).run.money!);
+      }
+      if (at.place !== "fight" || key !== "f:end") continue;
+      const { state, events } = after(h, s, key), then = pageOf(h, state), { endNow: end, wins } = at, inside = events.flatMap((e) => (e.e === "fight" ? [e["event"] as { readonly t: string }] : [])), won = inside.some((e) => e.t === "won");
+      is("the fight is won", wins !== undefined, won);
+      is("death", end.dies === true, inside.some((e) => e.t === "lost"));
+      if (won) met.won++;
+      if (won && then.at.place !== "fight" && then.at.place !== "over") is("what is yours", [...wins!.keeps].sort(), [...Array.from({ length: then.run.money! }, () => "Container"), ...("wrecks" in then.at ? then.at.wrecks ?? [] : []).map((w) => `Wreck of ${w.name}`)].sort());
+      if (won || end.dies === true || then.at.place !== "fight") continue;
+      const draws = inside.filter((e) => e.t === "draw").length, there = then.at.foes;
+      if (draws < end.draws!.least || draws > end.draws!.most) is("new hands", end.draws, draws);
+      is("blood", end.health, then.run.health);
+      is("hulls", (end.foes ?? []).map((x) => [x.id, x.hull]), (end.foes ?? []).map((x) => [x.id, there.find((y) => y.id === x.id)?.health.now]));
+    }
+    expect(wrong).toEqual([]);
+    expect(Math.min(met.won, met.trades)).toBeGreaterThan(0);
+  }, 120_000);
+
+  // Promise: --does says of an act that shows something hidden that it can't be taken back, and of none that it does nothing more when it
+  // catches a ship, lets one loose or changes what stands before a bay; and whoever passes over the acts that are `alike` loses no choice (found 2026-12-26: taking hold of the Ambush
+  // could not be taken back and nothing said so; containers of a bay that no listed act names were passed over).
+  it("says what an act changes, and which acts come to the same", async () => {
+    const h = await openHold(), wrong: string[] = [], met = { shows: 0, alike: 0 };
+    let n = 0;
+    /** The page after an act, without the numbers by which like things are told apart. */
+    const face = ({ at }: HoldPage): string => {
+      const bare = (x: unknown): string => JSON.stringify(x).replace(/\b[ck]\d+\b/g, "#");
+      return at.place !== "fight" ? bare(at) : bare([at.foes, at.hand, at.space?.map(bare).sort(), at.bays.map(({ free, inside, ...rest }) => [rest, free?.length, inside?.map((x) => x.n).sort()])]);
+    };
+    const stands = (s: RunState): string => ((f) => (f === null ? "" : ((ask) => JSON.stringify([f.foes.map((x) => [x.id, ask.caught(x.id)]), f.wounds.map((_, r) => ask.front(r))]))(h.book.door.ask(f))))(inFight(s));
+    for (const seed of [5, 13, 14]) for await (const { s } of walk(h, seed, 15)) {
+      if (inFight(s) === null || s.asks.length > 0 || n++ % 4 !== 0) continue;
+      const { acts } = await withDoes(h, s, holdPage(h, s)), faces = new Map<string, string>();
+      const faceOf = (id: string): string => { if (!faces.has(id)) faces.set(id, face(holdPage(h, after(h, s, id).state))); return faces.get(id)!; };
+      for (const { id, says, does = [], ends, alike } of acts) {
+        const [, verb, who] = id.split(":"), { state, reveals } = after(h, s, id);
+        if (reveals && ends === undefined && inFight(state) !== null && state.place.group === s.place.group) {
+          met.shows++;
+          if (!does.some((x) => x.includes("taken back"))) wrong.push(`${says}, which can't be taken back: ${does.join(" ")}`);
+        }
+        // Putting something before a bay and taking back what a hand did are those very changes.
+        if (ends === undefined && verb !== "put" && verb !== "back" && does.includes("Nothing more than it says.") && stands(state) !== stands(s)) wrong.push(`${says}: ${does.join(" ")}`);
+        if (alike !== true) continue;
+        met.alike++;
+        const listed = acts.filter((a) => a.alike !== true && a.id.startsWith(`f:${verb}:`)), near = (a: { readonly id: string }): boolean => a.id.startsWith(`f:${verb}:${who}:`);
+        if (![...listed.filter(near), ...listed.filter((a) => !near(a))].some((a) => faceOf(a.id) === faceOf(id))) wrong.push(`${says}: nothing on the list comes to the same`);
+      }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+    expect(Math.min(met.shows, met.alike)).toBeGreaterThan(0);
   }, 120_000);
 
   // Promise: an id in the data is one command, and is done as that act or refused, whatever was done before it in the same call (2026-12-25).
