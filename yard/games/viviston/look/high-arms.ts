@@ -5,7 +5,7 @@ import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { washed } from '../client/ink/marks.ts';
 import { inked, newBody } from './dress.ts';
-import { clamp, herBack, picture } from './art.ts';
+import { backOf, clamp, picture } from './art.ts';
 import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf, sharper } from './grips.ts';
 import { type Colour, inSkin } from './hide.ts';
@@ -88,6 +88,7 @@ export async function handWith(part: string | null, bare: 'hand-rest' | 'bare-op
 /** The open hand after a blast (asked for so, 2026-12-24): painted over it, so nothing of it moves as the one goes over into the other, with 60 dots more over it for the thumb. It comes when it is first wanted. */
 const BURNT = { wrist: [41, 313, 56], whole: [89, 317.5, 53.5], palm: [270, 320], wide: 187, hand: 150 } as const;
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
+  /** Of her that they grow from. */ const herBack = backOf(behind);
   await brings();
   /* behind herself */ const deep = behind.cloneNode() as HTMLCanvasElement; under().hold.append(deep);
   const names = Object.keys(HANDS) as (keyof typeof HANDS)[], painted = await Promise.all(names.map((n) => picture(fileOf(n)))), grips: Record<string, Grip> = { ...HANDS }, hands: Record<string, Painting> = {}, colours: Record<string, readonly Colour[]> = {};
