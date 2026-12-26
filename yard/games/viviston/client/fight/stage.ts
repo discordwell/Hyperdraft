@@ -1825,7 +1825,7 @@ export class Stage {
   private get atPull(): Spot { const { grab, mouse } = this, c = this.carried, q = grab?.palm; if (grab === null || q === undefined) return c; const w = 1 - Math.min(1, Math.hypot(mouse.x - grab.from.x, mouse.y - grab.from.y) / (150 * this.k)); return { x: c.x + q.x * w, y: c.y + q.y * w }; }
   /** Which hand takes the container that the pointer has out of its place: the one it is brought to, or else the nearest that is free (asked for so, 2026-12-23). */
   private whoTakes(id: string): Move | null {
-    const far = (m: Move): number => { const p = this.p(m.to as string); return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y); }, all = this.legalFor(id).toSorted((a, b) => far(a) - far(b)), [first] = all;
+    const far = (m: Move): number => { const p = this.p(m.to as string); return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y); }, /* a move that has no goal (letting go of it) goes to no hand: with one among them every picture of the board ended in an error (found by finger, 2026-12-26) */ all = this.legalFor(id).filter((m) => m.to !== null).toSorted((a, b) => far(a) - far(b)), [first] = all;
     return first !== undefined && far(first) < 48 * this.z ? first : (all.find((m) => m.verb === "grab") ?? null);
   }
   /** Brought back to where it was taken up: never mind, whatever lies there. A player only looked at what a throw would do, and the containers went to the hand beside them (2026-12-22; asked for so by the lead). */

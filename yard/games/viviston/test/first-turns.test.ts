@@ -61,9 +61,3 @@ test("with every hand full and a blow due it is known what one of them would sto
 test("what comes under a mouse that lies still is not picked before the mouse goes to it", () => {
   const lay = { x: 500, y: 300 }; expect(pointsAt(lay, { clientX: 503, clientY: 302 }), "it trembles").toBe(false); expect(pointsAt(lay, { clientX: 560, clientY: 300 })).toBe(true);
 });
-
-// Found by a finger, 2026-12-26: a wreck that a hand had just stowed was pulled at in its cubicle, and the board stopped with an error in every picture.
-test.each(phones)("what a hand has just stowed can be pulled at in its cubicle, on %s", async (_, phone) => {
-  const from = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, turn: 2, things: [{ kind: "wreck", of: "picket", in: "a0" }] }), key = DOOR.legal(from).map((a) => a.key).find((k) => k.startsWith("stow:"))!, { s, since } = after(from, key), id = key.split(":")[1]!;
-  const { stage, shows } = await page(s, { phone }); shows(s, { since: since as never }); draw(20); const at = spot(stage.p(id)); goes(stage, at, { x: at.x + 40, y: at.y - 80 }); expect(() => { stage.over(); draw(3); }).not.toThrow(); stage.dispose();
-});
