@@ -96,6 +96,32 @@ describe("anybody with a rule of his own", () => {
     expect([opens.size > 1, put.size > 1]).toEqual([true, true]);
   });
 
+  // A reader, 2026-12-26: SCP-4975 with a prize, still in the moves it makes once, had its order told without the one that comes next.
+  it("makes after a move it loses the ones the text says, in their order, from its first move and from its second", () => {
+    const wrong: string[] = [];
+    let told = 0;
+    for (const def of Object.values(game.content.enemies)) for (const from of [0, 1]) {
+      const still = (f: FoeFight, loses = false): FoeFight => ({ ...f, s: edit(f.s, (es) => {
+        es.run.hp = es.run.maxHp = 900;
+        const [e] = es.enc.enemies;
+        if (loses && e!.intent !== null) e!.intent = { ...e!.intent, hesitate: true };
+      }, game) });
+      const move = (f: FoeFight): string | undefined => (f.s.screen.screen !== "encounter" ? undefined : def.pattern.actions.find((a) => a.id === read(f.s, game).enc.enemies.find((e) => e.uid === f.things[0])?.intent?.action)?.name);
+      let f = foeFight([def.id]);
+      for (let k = 0; k < from; k++) f = press(still(f)).after;
+      if (move(f) === undefined) continue;
+      f = still(f, true);
+      const { screen } = observe(game, f.s), line = (screen.view === "encounter" ? (screen.mechLines ?? []) : []).find((l) => /After the \w+ (?:he|she|it) loses: /.test(l));
+      if (line === undefined) continue;
+      told++;
+      const then: (string | undefined)[] = [];
+      for (let g = f; then.length < 3; then.push(move(g))) g = press(still(g)).after;
+      if (!line.includes(`loses: ${then.join(", then ")}.`)) wrong.push(`${def.id}, from move ${from + 1}: ${line} It makes ${then.join(", ")}.`);
+    }
+    expect(wrong).toEqual([]);
+    expect(told).toBeGreaterThan(50);
+  });
+
   // Saves of before 2026-12-24 hold people whose places the wiki's numbers took, and those of before 12-22 nothing of anybody's rule.
   it("is played to the end of a fight saved with people no room has any more, with nothing told of their rules", () => {
     const gone = UNDEALT.map((id) => id as EnemyId).filter((id) => game.content.enemies[id]!.acts.includes(2));

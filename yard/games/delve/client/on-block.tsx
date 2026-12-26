@@ -12,7 +12,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { OnBlock } from "../mechanics/course/words.ts";
 import { levels } from "../mechanics/course/words.ts";
-import { STONE_LINE } from "./signs.tsx";
+import { STONE_LINE } from "../mechanics/course/foes/said.ts";
 import type { BlockLook, GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
 import type { Listed } from "./phone/hand.tsx";

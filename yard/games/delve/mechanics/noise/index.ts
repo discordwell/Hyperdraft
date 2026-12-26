@@ -21,6 +21,7 @@ import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, 
 import type { Down, NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { moveHit } from "../course/foes/hits.ts";
+import { foeListed } from "../course/names.ts";
 import { acts } from "../acts.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
@@ -559,7 +560,7 @@ export type NoiseView = {
  * that brought none nearer to falling, the foes that count, each with the health it has to lose to stop it, and whether
  * they are the fight's own beside others that came in.
  */
-export type DrawsView = { readonly turns: number; readonly rise: number; readonly still: number; readonly foes: readonly { readonly uid: number; readonly more: number }[]; readonly own: boolean };
+export type DrawsView = { readonly turns: number; readonly rise: number; readonly still: number; readonly foes: readonly { readonly uid: number; readonly name: string; readonly more: number }[]; readonly own: boolean };
 
 /** How many turns before its first Rise the dark's drawing in shows. */
 const DRAWS_SHOWN = 3;
@@ -569,13 +570,26 @@ function drawsView(es: EncSim, n: NoiseFight): DrawsView | null {
   const still = n.still ?? 0;
   const turns = Math.max(1, t.drawsInAfter - still);
   if (still === 0 || turns > DRAWS_SHOWN || es.enc.outcome !== null) return null;
-  const foes = mustFall(es, n).map((e) => ({ uid: e.uid as number, more: Math.min(e.hp, toLose(n, e)) }));
+  const foes = mustFall(es, n).map((e) => ({ uid: e.uid as number, name: foeListed(es.game, es.enc, e.uid)!, more: Math.min(e.hp, toLose(n, e)) }));
   return { turns, rise: drawnRise(t, still + turns), still, foes, own: foes.length < es.enc.enemies.length };
 }
 
 /** The dark drawing in, said: in the text game's lines, and on the page by each foe that counts. */
 export const drawsWords = (d: DrawsView): string =>
   `${d.own ? "None of the fight's own foes" : "No foe"} has fallen or lost a quarter of its health in ${d.still} turns. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one has.`;
+/** What stops it: so much health off one of them. */
+export const stopsWords = (off: readonly { readonly more: number; readonly who: string }[]): string => `Take ${off.map((x) => `${x.more} more health off ${x.who}`).join(" or ")}${off.length > 1 ? "," : ""} and it stops.`;
+
+/** What a foe her noise woke does once the fight's own are down (`bolderAlone`). */
+export const ALONE = { title: "Gains Rise once it stands alone", line: "Your noise woke it. The first turn it gains 1, then 2, then 3." } as const;
+
+/** Those standing whom her noise woke, who gain Rise once only they stand; none while she has thrown them a bone, for they leave then. */
+export function wokenHere(es: EncSim): readonly number[] {
+  const n = fightOf(es);
+  if (n === null || n.bone !== undefined) return [];
+  const woke = wokeHere(n);
+  return es.enc.enemies.flatMap((e) => (woke.has(e.uid) ? [e.uid as number] : []));
+}
 
 /** The boss he waits with and the health of his that brings him in, while the boss stands. */
 function lowView(es: EncSim, x: Told): { readonly low?: { readonly foe: number; readonly hp: number } } {
@@ -912,7 +926,7 @@ export const noise: Mechanic = {
     carried: (game, _r, fight, run) => {
       if (fight !== undefined || run === undefined) return null;
       const [next, boss] = [nextView(game, run), waitsView(game, run)];
-      const lines = [...(next.length === 0 ? [] : [`waiting in the next fight: ${next.map(weightText).join(", ")}`]), ...(boss === null ? [] : [`waiting with ${THE_BOSS}: ${weightText(boss)}`])];
+      const lines = [...(next.length === 0 ? [] : [`waiting in the next fight from its first turn: ${next.map(weightText).join(", ")}`]), ...(boss === null ? [] : [`waiting with ${THE_BOSS}: ${weightText(boss)}`])];
       return lines.length === 0 ? null : lines.join(", ");
     },
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
@@ -988,8 +1002,7 @@ export const noise: Mechanic = {
     const next = emptied(es, n) ? null : at(arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n)));
     const fresh = next === null || fromAct <= 0 ? null : at(arrivalLevel(es.game, es.run, n.level0 - fromAct + wakingMark(es, n)));
     const deaf = deafTo(es, t, n.digs ?? 0);
-    const woke = wokeHere(n);
-    const woken = n.bone === undefined ? es.enc.enemies.flatMap((e) => (woke.has(e.uid) ? [e.uid as number] : [])) : [];
+    const woken = wokenHere(es);
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
@@ -1029,7 +1042,7 @@ export const noise: Mechanic = {
     if (v.bone !== undefined) lines.push(TELLS.bone(v.bone.times));
     for (const a of v.told) lines.push(v.bone !== undefined ? `${cap(weightText(a))} has waited here. It comes in ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}.` : `${cap(weightText(a))} has waited here for you. It ${a.waited === "boss" ? "steps in front of the boss" : "comes in"} ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}${a.low === undefined ? "" : `, or as soon as the boss is down to ${a.low.hp} health`}.`);
     if (v.down !== undefined) lines.push(`Down the hole, to stand in your next fight: ${v.down.map(weightText).join(", ")}.`);
-    if (v.draws !== null && v.draws !== undefined) lines.push(drawsWords(v.draws));
+    if (v.draws !== null && v.draws !== undefined) lines.push(`${drawsWords(v.draws)} ${stopsWords(v.draws.foes.map((f) => ({ more: f.more, who: f.name })))}`);
     return lines;
   },
   // Minus each arrival on his way; once the fight is won, those that go on to the act's boss, who meet her there

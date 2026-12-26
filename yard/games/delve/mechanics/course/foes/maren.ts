@@ -1,8 +1,8 @@
 // The Mason (2026-12-22): before his blow, everything standing on the course moves one block right at once, and what
 // would leave it is thrown down.
 //
-// What answers his Break is her digging: it is less for each ore she has dug since the last one, and it shakes ore loose
-// for the next. 2026-12-22, from the players' decks of one kind on Hard: he ended Ore, Cracks, Cairns and Edges by the
+// What answers his Break is her digging: it is less for each ore she has dug or shaken loose since the last one, and it brings
+// ore down into the seam for the next. 2026-12-22, from the players' decks of one kind on Hard: he ended Ore, Cracks, Cairns and Edges by the
 // Breaks of his second and sixth turns, and nothing in those decks answered them. On ten of their boards of each at
 // his door he ended 15 of 40 as he was and 11 so: Ore 4 of 10 where it was 8, the other three 7 of 30 where they were 7.
 //
@@ -17,7 +17,7 @@ import { oreDugOf } from "../ops/dig.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 const BREAK = "Break";
-/** The ore his Break shakes into the seam. */
+/** The ore his Break brings down into the seam. */
 const LOOSENS = 4;
 /** What each ore she digs takes off his next Break. */
 export const ORE_OFF_BREAK = 3;
@@ -31,23 +31,23 @@ export const BREAKS_FOR = rulesBlow(25, 38);
 const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
 export const TREADS_FOR = rulesBlow(7, 8);
-/** The ore dug since his last Break, or since he came. */
+/** The ore dug and shaken loose since his last Break, or since he came. */
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 
 export const maren: Foe = {
-  says: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${n}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  says: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${n}, past walls. Any card laid on one breaks it. Each ore you dig or shake loose takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
   beside: { n: TREADS_FOR, flags: ["reach"] },
-  brief: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn all on your blocks moves one right; each ore dug takes ${ORE_OFF_BREAK} off his ${BREAK}. Cards on his steps break them, or he treads each for ${n}.`,
+  brief: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn everything standing moves one right; each ore dug or shaken loose takes ${ORE_OFF_BREAK} off his ${BREAK}. Lay cards on his steps, or he treads each for ${n}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. A wall that is down moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the blocks do not move, and a card that leaves its block after the Work is gone before he pushes.",
     `He lays his steps after each of these moves: ${[...LAYS].join(", ")}. They lie on the free blocks nearest you, and with none free he lays none. A card that digs breaks a step and activates. Any other card laid on one breaks it and does not activate.`,
     "He treads them before anything moves. Each is a blow of its own: your Guard meets it, your walls do not, and his Rise adds to it. Then the step is gone.",
     "When he loses his move, nothing moves, and his steps lie there until his next one.",
-    `All the ore you have dug since his last ${BREAK} counts, or since the fight began, from the seam or shaken loose. What his Rise adds stays.`,
-    `His ${BREAK} shakes ${LOOSENS} ore loose once it has landed, whatever took the blow, and a seam already dug out has ore again. You dig it as any other, and all you dig past what the seam first held is ore beyond the seam's own.`,
+    `All the ore you have dug or shaken loose since his last ${BREAK} counts, or since the fight began. What his Rise adds stays.`,
+    `His ${BREAK} brings ${LOOSENS} ore down into the seam once it has landed, whatever took the blow, and a seam already dug out has ore again. You dig it as any other, and all you dig past what the seam first held is ore beyond the seam's own.`,
   ],
-  has: (me) => ((me.n ?? 0) === 0 ? null : `You have dug ${me.n} ore since his last ${BREAK}, so the next is ${ORE_OFF_BREAK * me.n!} less.`),
+  has: (me) => ((me.n ?? 0) === 0 ? null : `You have dug or shaken loose ${me.n} ore since his last ${BREAK}, so the next is ${ORE_OFF_BREAK * me.n!} less.`),
   ends: (x) => void (x.me.n = dugSince(x)),
   spares: (x) => x.beside(),
   acts: (x) => {

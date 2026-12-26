@@ -192,7 +192,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => noiseWorth(PLAIN.boombox.loud),
   },
   clicker: {
-    text: () => `${plainSaid("clicker")} Cards that count things in the cage count ${N.clicker.heads} more.`,
+    text: () => `${plainSaid("clicker")} Cards that count everything in the cage count ${N.clicker.heads} more.`,
     // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
     worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },

@@ -18,14 +18,14 @@
 // tuning.ts, tiers.ts, standing.ts and the edges' family, whose top levels read nothing of this file, so a family may
 // import it without a cycle through the registry.
 
-import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardInstance, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, mechFoeBleeds, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
 import { acts } from "../acts.ts";
 import { setOn } from "./age.ts";
 import { trodden } from "./foes/steps.ts";
-import { fedCount, isWall } from "./ops/counts.ts";
+import { fedCount, isCairn, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
@@ -206,8 +206,9 @@ export function keptData(held: readonly string[], d: CourseCardData, card?: stri
   }
   // A3 r2 fixer (the referee's F8; L52): under Mossy Cairn a Cairn that stands digs as a Pick does, so one on the last
   // block, which leaves the face open, digs it at every Work. Before it the face was left open where no card could be
-  // laid, and the keepsake's words promised nothing a player could use.
-  if (out.kind === "stands" && out.feeds === "cairn" && out.digs === undefined && held.includes(keepsakeId("mossy"))) out = { ...out, digs: 1 };
+  // laid, and the keepsake's words promised nothing a player could use. A wall that Cairn Mortar has count as one is one
+  // here too (2026-12-26, BRIEF 5.180).
+  if (isCairn(out) && out.digs === undefined && held.includes(keepsakeId("mossy"))) out = { ...out, digs: 1 };
   if (card !== undefined && out.digs !== undefined) {
     const digs = atPoint("digs", { held, c: null, n: out.digs, card, data: out });
     if (digs !== out.digs) {
@@ -385,7 +386,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "reveal":
       return has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? 1 : x.n;
     case "face":
-      return has("mossy") && x.data?.feeds === "cairn" ? 0 : x.n;
+      return has("mossy") && x.data !== undefined && isCairn(x.data) ? 0 : x.n;
     case "foldFrom":
       return has("masonplumb") ? Math.min(x.n, KEEP.masonplumb.from) : x.n;
     case "temper": {
@@ -488,11 +489,15 @@ function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at
   emitMech(es, COURSE, "built", 1, () => `${nameOf(es, key)}: a ${what} stands ${at < 0 ? "beside the blocks" : `on block ${at + 1}`}.`, at < 0 ? { card: uid } : { card: uid, block: at });
 }
 
-/** Makes the card for `stand` and stands it, with no line of its own: a light out of the Lamp-thief's sack too (course/foes/thief.ts). */
-export function standMade(es: EncSim, c: CourseState, card: string, at: number): CardUid {
+/**
+ * Makes the card for `stand` and stands it, with no line of its own: a light out of the Lamp-thief's sack too (course/foes/thief.ts).
+ * `whose.foes`: what stands there is a foe's and no card of hers (a piece of the King's house, course/foes/kinghouse.ts).
+ */
+export function standMade(es: EncSim, c: CourseState, card: string, at: number, whose: Pick<CardInstance, "foes"> = {}): CardUid {
   const tier = starterTier(es.game);
   const uid = createCard(es.run, card as CardId, tier, "encounter", gainPlace(es.state));
-  es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
+  es.run.deck[uid] = { ...es.run.deck[uid]!, ...whose };
+  es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter", ...whose });
   toExhausted(es, uid);
   const own = courseOf(es.game, card);
   const wall = own === null ? undefined : keptData(es.run.relics, { kind: "stands", ops: [], ...own }, card).wall;

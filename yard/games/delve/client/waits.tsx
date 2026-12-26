@@ -12,7 +12,7 @@ import type { FigureId } from "../../../packages/shell/src/game.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { game } from "../content/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
-import { stepsInWords } from "../mechanics/noise/waits.ts";
+import { nextWords, waitWords } from "../mechanics/course/road.ts";
 import { figureAspect, look } from "./art.tsx";
 import { useFilms, usePace } from "./lively.ts";
 import { useSignPx } from "./sign-px.ts";
@@ -21,16 +21,6 @@ import { INK } from "./skin.tsx";
 import { foePage } from "./things.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 import { enamel } from "./enamel.ts";
-
-/** He who waits, in words: with whom, the turn he comes in, and how heavy. */
-export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} joins ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
-}
-
-/** He who waits in the next fight, in words. */
-export function nextWords(who: ArrivalView): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} in your next fight`, line: `It stands there from the first turn, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
-}
 
 /** How much harder each of his hits is than his own. */
 export const Rise = (props: { readonly n: number; readonly size: number }) => (
@@ -178,7 +168,7 @@ export function WaitMarks(props: { readonly who: AtNext["who"]; readonly h: numb
 /** He who waits, `h` tall, with his words in a tooltip. `comes`: where he is new, or heavier, he trots up to his place. `nth`: which he is of those who wait in the next fight. */
 export function WaitMark(props: { readonly at: AtBoss | { readonly who: ArrivalView }; readonly nth?: number; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
   const boss = "boss" in props.at;
-  const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
+  const words = "boss" in props.at ? waitWords(props.at.boss, props.at.who, noiseTuning(game)) : nextWords(props.at.who);
   const tip = useTip(words, { focusable: false, page: foePage(props.at.who.kind) });
   const { who } = props.at, where = "boss" in props.at ? props.at.boss : `next${props.nth ?? 0}`, now = `${who.name}:${who.hp}`, films = useFilms();
   const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
