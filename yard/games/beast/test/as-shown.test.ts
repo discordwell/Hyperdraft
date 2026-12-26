@@ -128,7 +128,7 @@ function walk(act: number, difficulty: "regular" | "hard"): Walked {
 }
 
 /** Whose rule is in the move they show and says no more (foes.test.ts). */
-const BY_THEIR_MOVE = ["gate_fire", "scp_035", "scp_682", "scp_939"];
+const BY_THEIR_MOVE = ["celebrant", "gate_fire", "scp_035", "scp_682", "scp_939"];
 
 describe("every room of the game is played as it was shown", () => {
   it.each(ROOMS)("Act %i on %s", (act, difficulty) => expect(walk(act, difficulty).apart).toEqual([]));

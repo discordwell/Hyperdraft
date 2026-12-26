@@ -60,11 +60,12 @@ export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): st
 
 /**
  * The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says
- * `again`. One met later in a room that holds nobody for it (SCP-035) calls nobody there.
+ * `again`. The Doorman's second form is one of them (2026-12-26). One met later in a room that holds nobody for it (SCP-035) calls nobody there.
  */
 function callsIn(game: Game, c: CaseDef): string[] {
   const { calls, again, queue } = caseDataOf(game, c.id);
-  const theirs = [...new Set(c.enemies.map((s) => s.enemy as string))].flatMap((id) =>
+  const risen = risenIn(game, c.id);
+  const theirs = [...new Set([...c.enemies.map((s) => s.enemy as string), ...(risen === undefined ? [] : [risen])])].flatMap((id) =>
     (enemyOf(game, id)?.pattern.actions ?? []).flatMap((a) => a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [{ id, move: a.name, nth: op.n }] : []))),
   );
   if (calls === undefined) return queue === true ? [] : [...new Set(theirs.map((x) => `${cap(thingSaid(game, x.id))} calls nobody in here.`))];
@@ -266,6 +267,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (harder !== null) lines.push(harder);
   const later = nervesSaid(game, enemyId);
   if (later !== null) lines.push(later);
+  // The Doorman's second form stands in no fight's rows: whom he lets in is said on his own page too.
+  lines.push(...Object.values(game.content.cases).flatMap((c) => (risenIn(game, c.id) === enemyId ? callsIn(game, c) : [])));
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   const about = aboutOf(enemyId), nick = nickOf(enemyId);
   // What it is stands first: nobody knows it by its number.
@@ -278,9 +281,11 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
  * comes with it). Null for one with neither, whose page opens with how hard it pushes.
  */
 export function firstRule(game: Game, enemyId: string): string | null {
-  const own = ruleOf(enemyId)[0] ?? pageRules(enemyId)[0];
   const says = enemyOf(game, enemyId)?.traits?.[0]?.says;
-  return own ?? (says === undefined ? null : cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`));
+  const trait = says === undefined ? null : cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`);
+  // His door swings back on the Doorman in every form: what tells his second forms apart is what each does beside it.
+  const risen = Object.values(game.content.cases).some((c) => risenIn(game, c.id) === enemyId);
+  return ruleOf(enemyId)[0] ?? (risen ? trait : null) ?? pageRules(enemyId)[0] ?? trait;
 }
 
 /**

@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import { act } from "./acted.ts";
 
 /** What the page's elements ask of it: what was given the focus last. */
@@ -166,7 +166,7 @@ export async function mounted(node: ReactNode, has: object = {}) {
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(body as unknown as HTMLElement);
-  stand.push(root);
+  if (stand.push({ root, body }) === 1) onTestFinished(takenDown);
   await act(async () => root.render(node));
   let under: Knot | null = null;
   const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
@@ -259,8 +259,17 @@ export async function mounted(node: ReactNode, has: object = {}) {
 }
 
 /** Every page a test has stood up: one left mounted would go on hearing its store once the test's window is gone. */
-const stand: ReturnType<typeof createRoot>[] = [];
-afterEach(async () => {
-  if (stand.length > 0) await act(async () => stand.splice(0).forEach((root) => root.unmount()));
+const stand: { readonly root: ReturnType<typeof createRoot>; readonly body: Knot }[] = [];
+/**
+ * Takes them all down, with what stands on them beside React's own (the probe of the window's insets) and the browser made up
+ * for them. A page asks for it as it is stood up: files that share a worker read this one once, and a hook set here was the first
+ * file's alone. Regression (2026-12-26): the second file's page stayed up, and a test of the third met it without its window.
+ */
+async function takenDown(): Promise<void> {
+  const all = stand.splice(0);
+  // React asks the window what is happening as it takes a page down, and the test may have put its own away.
+  if (!("window" in globalThis)) vi.stubGlobal("window", {});
+  await act(async () => all.forEach(({ root }) => root.unmount()));
+  for (const { body } of all) for (const k of [...body.childNodes]) body.removeChild(k);
   vi.unstubAllGlobals();
-});
+}

@@ -122,7 +122,8 @@ describe("the page with a card in the air", () => {
   it("shows on every thing of the pack, on a desk and on a phone, what then stands there, and no sign that does not come", () => {
     const wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
     for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of i % 4 === 0 ? FORMS : ["desk"] as const) {
-      const hand = form === "desk" ? (["surprise", (["duck", "put_up_bars", "duck", "hello"] as const)[i % 4]!] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
+      // SCP-1661 takes of the bars a card puts up, so he holds one that does.
+      const hand = form === "desk" ? (["surprise", d.id.endsWith("_scrap") ? "put_up_bars" : (["duck", "put_up_bars", "duck", "hello"] as const)[i % 4]!] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
       // Cards beside them: SCP-3125 takes one for each that is played, and Red Right Hand's net holds what is past four.
       const more = Array.from({ length: d.id === "beast_a2_security" ? 3 : 2 }, () => "duck" as const);
       const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], [...hand, ...more], { bars: 6 }), first = Number(f.things[0]);

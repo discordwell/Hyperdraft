@@ -271,7 +271,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const opens = (x: FightEntry): boolean => x.rows.some((r) => r.foe === f.id && r.when === undefined && (r.from ?? 1) === 1);
   const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights.find(opens) ?? fights[0] ?? null;
   const ways = fight === null ? [] : openings(fight), rows: readonly FightRow[] = ways[Math.min(way, ways.length - 1)] ?? (f.alone === undefined ? [] : [{ foe: f.id, ...f.alone }]);
-  // Some moves hang on what the player does, and no table says them.
+  // Some moves hang on what the player does, and no table says them. One with no fight either has nothing to say here.
   const turned = rows.some((r) => r.regular.turns.length > 0);
   const others = [...new Set(rows.map((r) => r.foe))].filter((id) => id !== f.id).flatMap((id) => entry(w, "e", id) ?? []);
   const twins = rows.filter((r) => r.foe === f.id).length;
@@ -328,47 +328,49 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         </p>
         {f.hint !== undefined && <Door text={f.hint} size={form !== "desk" ? 40 : 60} />}
       </div>
-      <section>
-        <div className="wk-trh">
-          <h2>{turned ? "Turn by turn" : "How the fight goes"}</h2>
-          {fights.length > 1 && (
-            <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
-              {fights.slice(0, 4).map((x) => (
-                <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
-                  <Plain text={x.name} />
-                </button>
-              ))}
-            </div>
+      {(turned || fight !== null) && (
+        <section>
+          <div className="wk-trh">
+            <h2>{turned ? "Turn by turn" : "How the fight goes"}</h2>
+            {fights.length > 1 && (
+              <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
+                {fights.slice(0, 4).map((x) => (
+                  <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
+                    <Plain text={x.name} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {ways.length > 1 && (
+              <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
+                <span className="wk-quiet">It opens in one of {ways.length} ways</span>
+                {ways.map((_, i) => (
+                  <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {turned && <HardSwitch />}
+          </div>
+          {told !== null && (
+            <p className="wk-big">
+              You meet it in{" "}
+              <To to={told.to} className="wk-k">
+                <Plain text={told.it.name} />
+              </To>
+              , and what you choose there says what comes of it.
+            </p>
           )}
-          {ways.length > 1 && (
-            <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
-              <span className="wk-quiet">It opens in one of {ways.length} ways</span>
-              {ways.map((_, i) => (
-                <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
-          {turned && <HardSwitch />}
-        </div>
-        {told !== null && (
-          <p className="wk-big">
-            You meet it in{" "}
-            <To to={told.to} className="wk-k">
-              <Plain text={told.it.name} />
-            </To>
-            , and what you choose there says what comes of it.
-          </p>
-        )}
-        <Track rows={rows} me={f.id} />
-        {(fight?.lines ?? []).map((l, i) => (
-          <p key={i} className="wk-quiet wk-fightline">
-            <Txt text={l} />
-          </p>
-        ))}
-        {lost != null && fight !== null && lost.fight === fight.id && <lost.Button />}
-      </section>
+          <Track rows={rows} me={f.id} />
+          {(fight?.lines ?? []).map((l, i) => (
+            <p key={i} className="wk-quiet wk-fightline">
+              <Txt text={l} />
+            </p>
+          ))}
+          {lost != null && fight !== null && lost.fight === fight.id && <lost.Button />}
+        </section>
+      )}
       <div className="wk-cols">
         <Exact lines={f.exact} later={f.later} of={`e:${f.id}`} more="There is more to this fight. Show me." />
         <div>

@@ -94,9 +94,9 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
-  // The Doorman with the chains and with the fire is the same man.
-  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_one/idle",
-  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_one/idle",
+  // The Doorman comes back in one shape, whomever he brings (2026-12-26, BRIEF 5.69).
+  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_two/idle",
+  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_two/idle",
 };
 
 /** The Grey Man, of whom no final is painted, on his own page as the game's story draws him (2026-12-22). */
@@ -152,8 +152,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Every card is free",
-        // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
-        // its own thing waits for one that fits).
+        // W1 r2, looker-rules F8: not every card in a hand can be played (one that picks its own thing waits for one that fits).
         text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
         rules: rules("cage.hand"),
       },

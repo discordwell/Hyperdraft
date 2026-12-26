@@ -508,6 +508,16 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     expect(wrong).toEqual([]);
   }, 120_000);
 
+  // Regression (seen on stills, 2026-12-26): held to his plate's share of the row he was the smallest of three, at 1024 by 768 half as tall as the two he had called.
+  it("the Doorman Unlocked stands as tall with two he has let in as alone", () => {
+    const boxes = [boxAt("desk", { w: 1024, h: 768 }), ...TWO.map((x) => x.box)], his = Object.values(RISEN).map(keyOf);
+    const tall = (key: string, row: readonly string[]): readonly number[] => {
+      const m = modelOf(foeFight([key, ...row], ["duck"]).s), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith(key))!.uid as unknown as number);
+      return boxes.map((box) => Math.round(fightLayout(DRESS, m, box)!.stands.get(who)!.height));
+    };
+    expect(his.map((key) => tall(key, ["celebrant", "celebrant"]))).toEqual(his.map((key) => tall(key, [])));
+  });
+
   /**
    * How far left of his feet a blow ends, in his heights: over his belly, his chest or his face as he stands and as it throws
    * him off, and not past him. Measured on his body (skin/figures/beast.glb): his trunk goes from 0.3 left of his feet to 0.17
@@ -542,7 +552,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
 
   /** Those who strike him in a move of their own, each by the pose it is, and how many blows are tried. */
   const STRIKE = [
-    ["scp_3125", GRASPS, 5], ["gate_one", SLAMS, 2], ["gate_chains", SLAMS, 2], ["gate_two", POURS, 2], ["scp_914", DRIVES, 2], ["director", COMMANDS, 2], ["director", COMMANDS_ALL, 1], ["scp_1048", STRUTS, 1], ["scp_682", LUNGES, 1], ["scp_939", LEAPS, 1],
+    ["scp_3125", GRASPS, 5], ["gate_one", SLAMS, 2], ["gate_chains", POURS, 2], ["gate_two", POURS, 2], ["scp_914", DRIVES, 2], ["director", COMMANDS, 2], ["director", COMMANDS_ALL, 1], ["scp_1048", STRUTS, 1], ["scp_682", LUNGES, 1], ["scp_939", LEAPS, 1],
   ] as const;
 
   // Regression (filmed, 2026-12-24 and 25): arms that folded up short of him, a machine of several tons and O5 herself that slid over the floor to him, a hug that hugged
@@ -717,7 +727,7 @@ describe.skipIf(WRITES)("the bodies out of files", () => {
     scp_096: { so: ["sobs", "seen", "huddles"], goes: [] },
     director: { so: ["orders", "braced_2", "switches", "tooth_6", "penned"], goes: [COMMANDS, COMMANDS_ALL, "winds", "harder"] },
     a2_scp_106: { so: ["in_wall", "braced_2", "braced_3", "penned"], goes: ["comesUp", "caught", "sinks", "winds"] },
-    a3_gate_one: { so: ["bows", "flaps", "winds", "reaches", "key_7", "penned"], goes: [SLAMS, SEAMS, "throws", "feeds"] },
+    a3_gate_one: { so: ["bows", "flaps", "winds", "key_7", "penned"], goes: [SLAMS, SEAMS] },
     a3_scp_035: { so: ["braced_2", "braced_3", "sheds", "fell", "penned"], goes: [] },
   };
 

@@ -22,7 +22,7 @@ const heatOf = (fire: Fire): number => fire.fed + (litIn(fire)?.n ?? 0);
 
 /** Each card of his hand it can burn, but the one he has just played. */
 const inHand = (x: FoeCtx, but: number | null = null): readonly Burns[] =>
-  x.port.hand().flatMap((c) => (c.junk === true || c.usedUp || c.uid === but ? [] : [{ card: c.uid, name: c.name ?? "", n: x.port.biggestOn(c.uid) }]));
+  x.port.hand().flatMap((c) => (c.usedUp || c.uid === but ? [] : [{ card: c.uid, name: c.name ?? "", n: x.port.biggestOn(c.uid) }]));
 
 export const gateFire: Foe = {
   says: () => "Each turn he burns the last card you played, and hits harder by the biggest number on it.",

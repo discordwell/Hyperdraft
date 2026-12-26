@@ -1370,7 +1370,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("eyes-laid", s, [composeTag("eyes")]);
   });
 
-  // Hard: the first hand that holds Dead Air, Hard's junk, which nothing plays, where the player first meets it.
+  // Hard: the first hand that holds Dead Air, Hard's junk, which does nothing, where the player first meets it.
   moment("the opening on Hard", () => {
     let s = pastScenes(newRunOf(RUN_SEED, "hard"));
     const junk = (x: S) => handOf(x).some((h) => h.card === game.content.hardJunk);

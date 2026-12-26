@@ -8,7 +8,7 @@
 // locks, what is slack of the chains, and its fingers round the posts. Where the page has no 3D the body is a dark
 // cut-out. The measures are the sketch's, in a desk's pixels from the middle of the rail.
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import type { Rect, StageFigure } from "../../../packages/shell/src/game.ts";
@@ -25,7 +25,7 @@ import { CRUMB, HIGH, SPRUNG, type Chains2317 } from "./skin/chains-now.ts";
 import { HUGE_HAND, HUGE_ONE } from "./skin/names.ts";
 import { PALETTE } from "./skin/palette.ts";
 import { trophies } from "./skin/site.tsx";
-import { SPRINGS } from "./unlocks.ts";
+import { CHAINED_COMES, SPRINGS } from "./unlocks.ts";
 
 export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; /** The lock the Doorman has thrown in this replay (`CageTold.threw`), by when its chain came off, and whether it is gone from the floor. */ readonly flies?: { readonly by: number; readonly lock: number; readonly gone: boolean }; readonly foe: { readonly chains: NonNullable<FoeState["chains"]> } };
 
@@ -44,10 +44,11 @@ export function pushWith(x: Chained, off: number, newest: Chained | null): numbe
   return off === chains.off + 1 && x.nextChain !== undefined ? x.nextChain.push : off * chains.each;
 }
 
-/** The same as the page shows it now: in a replay with the chains told off since the step began, and with all of them as it comes in. */
+/** The same as the page shows it now: in a replay with the chains told off since the step began, and with all of them as it comes in; null till the Doorman has changed and is on his way to his place. */
 export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<CageView, "things"> | null): Chained | null {
   const x = chainedIn(cage), { off, of, each } = x?.foe.chains ?? { off: 0, of: 0, each: 0 };
   if (x === null || (m.shown?.turn ?? null) === null) return x;
+  if (m.told?.gate === "open" || m.told?.gate === "changes") return null;
   const was = chainedIn(m.shown!.turn!.cage)?.foe.chains, stood = m.shown!.turn!.cage.things.some((t) => t.uid === x.uid), now = Math.min(of, (stood ? off : 0) + (m.told?.loosened ?? 0));
   // The door that shuts the Doorman in is the one it goes back behind.
   const goes = stood && m.told?.shut !== undefined, heaves = m.told?.heaves;
@@ -58,6 +59,9 @@ export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<
   const newest = chainedIn(cageOf(m.obs)), { nextChain, ...it } = x, next = now === off ? nextChain : newest?.foe.chains.off === now ? newest.nextChain : undefined;
   return { ...it, push: pushWith(x, now, newest), ...(next === undefined ? {} : { nextChain: next }), ...flies, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each, thrown } } };
 }
+
+/** Whether the Doorman is on his way out of his cell to his place, and it comes up after him (unlocks.ts `CHAINED_COMES`). */
+export const comesUp = (m: Pick<Model, "told">): boolean => m.told?.gate === "free";
 
 /** What it says when pointed at. Regression (a reader, 2026-12-26): next turn's push was a whole chain more, whatever a trophy takes off it. */
 export function chainedSays(x: Chained): TipWords {
@@ -89,13 +93,13 @@ export function chainedBox(cage: Rect, top: number, x: Chained, beside: boolean)
 }
 
 /** Its figures on the stage, whose own place on the page is `at`, and how they stand: it, and the hand it hits with, which has its feet under all the stage shows. */
-export function huge(x: Chained, cage: Rect, top: number, is: { readonly strains: boolean; readonly beside: boolean }, at: Rect): { readonly it: StageFigure; readonly hand: StageFigure; readonly chains: Chains2317 } {
+export function huge(x: Chained, cage: Rect, top: number, is: { readonly strains: boolean; readonly beside: boolean; readonly comes: boolean }, at: Rect): { readonly it: StageFigure; readonly hand: StageFigure; readonly chains: Chains2317 } {
   const { off, of } = x.foe.chains, { k, x: mid, y, rise } = stoodAt(cage, top, off, is.beside), under = at.y + at.h + 2 * CRUMB * k;
   const one = (id: string, art: string, foot: number, height: number): StageFigure => ({ id, art, faces: "left", feet: { x: mid - at.x, y: foot - at.y }, height: height * k, weight: "heavy", kind: "bystander", dark: false });
   return {
     it: one("huge", HUGE_ONE, cage.y + cage.h, HIGH),
     hand: one("huge:hand", HUGE_HAND, under, CRUMB),
-    chains: { off, of, rise, deep: cage.h / k, low: (under - y) / k, strains: is.strains, bows: is.beside && RISES[off]! > BOWED, heaves: x.heaves?.does ?? null, goes: x.goes === true },
+    chains: { off, of, rise, deep: cage.h / k, low: (under - y) / k, strains: is.strains, bows: is.beside && RISES[off]! > BOWED, heaves: x.heaves?.does ?? null, goes: x.goes === true, comes: is.comes },
   };
 }
 
@@ -113,17 +117,17 @@ const HEAD = smooth([[-126, 8], [-60, 1], [20, -1], [98, -7], [140, -6], [153, 1
 const POSTS = [0, 1, 2, 3, 4, 5, 6].map((i) => `M${(i - 3) * APART} 6l${i % 2 === 1 ? -3 : 3} -22`).join("");
 const [DARK, FAINT, PALE] = [PALETTE.ink, PALETTE.steelDark, PALETTE.paper];
 
-const RISE_CSS = `@keyframes beast-rises-in { from { transform: translateY(30px); } }
+const RISE_CSS = `@keyframes beast-rises-in { from { transform: translateY(var(--under)); } }
 @keyframes beast-chain-falls { 0% { opacity: 1; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(150px); } }`;
 /** How long it takes to come up, and further up with each chain that comes off. */
-export const RISE_MS = 620;
+const RISE_MS = 620;
 
 /**
  * Its body, under the cage's bars. `strains`: it leans on bars too few for it. `beside`: somebody else is in the cage, whom
- * the stage draws under this page, so in there it is dark round him and not over him.
+ * the stage draws under this page, so in there it is dark round him and not over him. `comes`: as it is first drawn, whether it comes up after the Doorman.
  */
-export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; readonly strains: boolean; readonly beside: boolean }) {
-  const { cage, top, x } = props, moves = useMoves();
+export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; readonly strains: boolean; readonly beside: boolean; readonly comes: boolean }) {
+  const { cage, top, x } = props, moves = useMoves(), pace = usePace(), [after] = useState(props.comes);
   const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off, props.beside), rise = x.goes === true ? -BODY : stands;
   const up = RISES.at(-1)! + TOPS + 20, down = cage.h / k - 6;
   const [over, round] = [useId(), useId()];
@@ -144,7 +148,7 @@ export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /
         </defs>
         <g clipPath={props.beside ? `url(#${over})` : undefined}>
           <g style={{ transform: `rotate(${props.strains ? -3.5 : 0}deg)`, ...goes }}>
-            <g style={{ transform: `translateY(${-rise}px)`, ...goes, ...(moves ? { animation: `beast-rises-in ${RISE_MS}ms` } : {}) }}>
+            <g style={{ transform: `translateY(${-rise}px)`, ...goes, ...(moves ? ({ "--under": after ? `${down + TOPS}px` : "30px", animation: `beast-rises-in ${RISE_MS}ms ${after ? pace * CHAINED_COMES.after : 0}ms backwards` } as CSSProperties) : {}) }}>
               <path d="M-104 185H104L114 260V640H-114V260Z" fill={DARK} />
               <path d={HEAD} fill={DARK} />
               <path d={`${POSTS}M100 0v-40h24v40`} fill={DARK} stroke={DARK} strokeWidth={5} strokeLinecap="round" />
@@ -256,9 +260,9 @@ function useFallen(off: number): number {
  * (door.tsx). With no 3D the chains over the rail are here too.
  *
  * `opens`: the door has just shut the Doorman in for good (table.tsx `sprungNow`; 2026-12-24, as asked: "the seven locks are
- * open for good"). The locks still shut spring open one after another, and their chains fall.
+ * open for good"). The locks still shut spring open one after another, and their chains fall. `comes`: it is on its way up, and they are seen once it is over the rail.
  */
-export function Chains(props: { readonly x: Chained; readonly opens: boolean; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
+export function Chains(props: { readonly x: Chained; readonly opens: boolean; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number; readonly comes: boolean }) {
   const { cage, top, x, theatre, bow, opens } = props, moves = useMoves(), pace = usePace();
   const { off: were, of, each, thrown = [] } = x.foe.chains, off = opens ? of : were, adds = x.nextChain?.adds ?? each;
   const { k, x: mid, y, rise } = stoodAt(cage, top, were, props.beside);
@@ -273,7 +277,7 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
   // The number under the next lock, as wide as its figures: at an end of the rail it goes no further out than the lock does.
   const sign = { w: px * 1.6, h: px * 1.2 }, signX = Math.max(-1, Math.min(1, spot(off) / (3 * APART))) * Math.max(0, (sign.w - LOCK_W * k) / 2);
   return (
-    <>
+    <div style={moves && props.comes ? { animation: `beast-lock-open 1ms ${pace * (CHAINED_COMES.after + CHAINED_COMES.locks)}ms both` } : undefined}>
       {!theatre && (
         <svg aria-hidden="true" width={2 * WIDE * k} height={(up + down) * k} viewBox={`${-WIDE} ${-up} ${2 * WIDE} ${up + down}`} style={{ position: "absolute", left: mid - WIDE * k, top: y - up * k, overflow: "visible", zIndex: 1, pointerEvents: "none" }}>
           <g fill="none">
@@ -314,7 +318,7 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
           +{adds}
         </span>
       )}
-    </>
+    </div>
   );
 }
 /** A lock jumps open as its chain comes off. */

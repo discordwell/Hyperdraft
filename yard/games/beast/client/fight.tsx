@@ -86,7 +86,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedIn, chainedNow, chainedSays, pushWith } from "./chained.tsx";
+import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedIn, chainedNow, chainedSays, comesUp, pushWith } from "./chained.tsx";
 import { ThrownLock } from "./thrown.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
@@ -839,18 +839,16 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
 }
 
 /**
- * Why a hand card cannot be played now, in a player's words: a junk card never can; else the reason the rules give, whichever
+ * Why a hand card cannot be played now, in a player's words: the reason the rules give, whichever
  * card it is. Only the engine's general words are put another way here: a card that is aimed has nothing loose to aim at.
  * Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card can't be played",
  * though it only lacked a loose thing that turn. Regression (2026-12-24, 2026-12-25): the page kept a list of the reasons it knew,
  * and each card whose reason was not on it (eight of them, Squeeze In and The Big Reveal among them) said only NOT_NOW.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
-  if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
-  // Its own words say the rest. Regression (a first fight by finger, 2026-12-23): Buffering picked on a phone read "Does
-  // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
-  if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
+  // One More Crisp's Buffering has come up.
+  if (h.type === "junk" && holdsOne(g)) return { never: true, line: sentence(why) };
   if (why === "" || THE_MOMENT.test(why)) return { never: false, line: NOT_NOW };
   if (/^it (needs a target|targets an enemy)/.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
   if (/^you have played \d+ cards? this turn/.test(why)) return { never: false, line: "You can't play another card this turn." };
@@ -868,15 +866,8 @@ const THE_MOMENT = /^(it is not your turn|finish the |take one of the cards you 
  */
 export const asksWhy = (dead: { readonly line: string }): boolean => dead.line === NOT_NOW;
 
-/**
- * The reason a refused play's Why opens the wiki on: the engine's own, unchanged (the ask endpoint picks its pages by it),
- * but for a card that is never played, whose engine reason is the pack's fragment "nothing plays it": its whole line.
- * Regression (beast-wiki verify r1, 2026-12-20): the Why of Creeped Out read "WHY NOT? nothing plays it".
- */
-export function whyReason(card: Pick<HandCard, "type" | "why">, g: Game = game): string {
-  const dead = deadLine(card, g);
-  return dead.never ? dead.line : (card.why ?? dead.line);
-}
+/** The reason a refused play's Why opens the wiki on: the engine's own, unchanged (the ask endpoint picks its pages by it). */
+export const whyReason = (card: Pick<HandCard, "why">): string => card.why ?? NOT_NOW;
 
 /**
  * How a hand card that cannot be played is faded: washed out and grey, and never see-through. Regression (round 1's
@@ -918,7 +909,7 @@ const playsBack = (o: Observation, foe: number): string => cageOf(o as BeastObs)
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card, props.g);
   // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why), where the line has none.
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), ...(asksWhy(dead) ? { more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } } : {}) });
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), ...(asksWhy(dead) ? { more: { label: "Why?", go: () => openWhy(whyReason(props.card), `Play ${props.name}`) } } : {}) });
   // With its hover open the words stand there already, and the press only has his No (seen on film, 2026-12-23: twice).
   const at = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -2561,10 +2552,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       {dealt && <StepsBack things={signed} back={outOfCells} cage={l.cage} stage={l.stage} u={1} />}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} preview={preview} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
-      {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={beside} />}
+      {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={beside} comes={comesUp(m)} />}
       {holds !== null && !shutting && <ChainedSpot x={holds} cage={l.cage} top={l.stage.y} beside={beside} />}
       <OpenCage stays={hides ? HE_HIDES : holds === null ? null : chainedSays(holds)} over={hides} onRolls={(what) => send({ kind: "local", msg: { t: "heard", what } })} wins={wonByThisStep(m)} his={hisCell(m)} rect={cageAt} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={bent} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} on={door === "there" ? null : stoodOn(cageAt, l.stage)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
-      {chained !== null && (opens || (holds !== null && !shutting && door === null)) && <Chains x={chained} opens={opens} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} beside={beside} bow={cageBow(bent, burst)} />}
+      {chained !== null && (opens || (holds !== null && !shutting && (door === null || comesUp(m)))) && <Chains x={chained} comes={comesUp(m)} opens={opens} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} beside={beside} bow={cageBow(bent, burst)} />}
       {theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
       {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(bent, burst)} theatre={theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
@@ -2707,7 +2698,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // SCP-1471's last step, and SCP-173 where the card can't be aimed at it: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
             const blow = card !== h.uid && staysFor(nowTurn?.cage ?? null, preview) ? null : blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             // While the card held would put away whoever minds; once it is in the cage nothing is minded, and no card has a mark (2026-12-25: a pale 0 stood on every card till the fight was over).
-            const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid && !deadLine(h).never;
+            const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
             const rot = rots.get(h.uid);
@@ -2720,7 +2711,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             ) : (
               <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read {...(isUp ? { among: [whole] } : { reads: handRead.current?.sizes ?? sizesAt(size.w, size.h, slotCount) })} selected={aim === h.uid} says={says} onPointerDown={down} />
             );
-            // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
+            // A card that cannot be played now (A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
             const dead = choice === null && !h.playable && plays.length === 0;
             const pale = !dead && choice === null && palesNow(h, takesThing(plays));

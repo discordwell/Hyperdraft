@@ -7,7 +7,7 @@ import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
 import { hintFaults } from "../src/hints.ts";
 import type { FoesFrom } from "../src/made/foes.ts";
-import { fightsOf } from "../src/made/foes.ts";
+import { fightsOf, foesOf } from "../src/made/foes.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "../src/made/mark.ts";
 import { movedPages, ruledPages } from "../src/made/moved.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
@@ -128,4 +128,8 @@ it("gives no turns to a fight that is told as an event, nor to a foe that is sai
   expect([fight.event, fight.rows.map((r) => r.foe), fight.rows.flatMap((r) => r.regular.turns)]).toEqual(["well", plain[0]!.rows.map((r) => r.foe), []]);
   const its = told({ foes: { [row.foe]: { turns: false } } })[0]!.rows.find((r) => r.foe === row.foe)!;
   expect([...its.regular.turns, ...(its.hard?.turns ?? [])]).toEqual([]);
+  // Regression (2026-12-26): the page of one that no fight sends told its turns all the same, and a hit that grows by the cards played as 16 where it begins at 10.
+  const alone = (own: FoesFrom["own"]) => foesOf({ ...from, own }, [], m).find((f) => f.id === row.foe)!.alone;
+  expect(alone({})!.regular.turns).not.toEqual([]);
+  expect(alone({ foes: { [row.foe]: { turns: false } } })).toEqual({ regular: { turns: [] } });
 });
