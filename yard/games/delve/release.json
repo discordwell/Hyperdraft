@@ -1,14 +1,14 @@
 {
- "commit": "92738123a396fba63345a92781db82548bcca5c6",
+ "commit": "23ddfd9f489326c1b1b6d50036ece206f2845281",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-25T22:18:56Z",
+ "moved": "2026-12-26T00:49:06Z",
  "news": {
-  "said": "Flag any stop, on a phone too",
-  "at": "2026-12-25T22:18:56Z"
+  "said": "Stones that may hide the mark are cracked, so you can see where to dig",
+  "at": "2026-12-26T00:49:06Z"
  }
 }
