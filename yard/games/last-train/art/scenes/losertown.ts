@@ -157,7 +157,7 @@ function door(stage: Stage, d: Door | null, x: number, y: number, n: number): vo
   const panel = stage.mesh(block(w, h, 0.05, 0.012), color, { gloss: 0.15 });
   panel.position.set(-w / 2, h / 2, 0);
   const knob = stage.mesh(new THREE.SphereGeometry(0.05, 14, 10), d === null ? "#77749c" : "#e9e4a0", { gloss: 1 });
-  knob.position.set(-w + 0.1, h * 0.47, 0.06);
+  knob.position.set(-w + 0.1, h * 0.55, 0.06);
   leaf.add(panel, knob);
   stage.scene.add(leaf);
 

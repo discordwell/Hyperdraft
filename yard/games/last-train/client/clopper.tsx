@@ -27,17 +27,17 @@ export function Drawn(props: { readonly cut: Cut; readonly style?: CSSProperties
   return <svg viewBox={props.cut.box} aria-hidden="true" {...props.attrs} strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", width: "100%", height: "100%", overflow: "visible", ...props.style }} dangerouslySetInnerHTML={html} />;
 }
 
-/** Her card's width over its height. */
-export const CARD_ASPECT = 428 / 270;
+/** Her card's width over its height: it stands upright. */
+export const CARD_ASPECT = 270 / 428;
 
-/** The whole card, `w` px wide, `balance` on it. */
+/** The whole card, `w` px wide, `balance` in its empty sky. */
 export function Clopper(props: { readonly w: number; readonly balance?: number; readonly style?: CSSProperties }) {
   const { w, balance } = props;
   return (
     <span data-clopper="" style={{ position: "relative", display: "block", width: w, height: w / CARD_ASPECT, ...props.style }}>
       <Drawn cut={CLOPPER} />
       {balance !== undefined && (
-        <span className="display" style={{ position: "absolute", right: "6.5%", top: "24%", lineHeight: 1, fontSize: w * 0.25, color: "var(--game-ink-white)", WebkitTextStroke: `${w * 0.03}px var(--game-ink-plum-deep)`, paintOrder: "stroke fill" }}>
+        <span className="display" style={{ position: "absolute", left: "9%", top: "6%", lineHeight: 1, fontSize: w * 0.36, color: "var(--game-ink-white)" }}>
           {balance}
         </span>
       )}
@@ -46,7 +46,7 @@ export function Clopper(props: { readonly w: number; readonly balance?: number; 
 }
 
 /** The small card before her money in a bar: how wide it is, for a phone's bar reckons its room by it (phone/fight.tsx). */
-export const PURSE_SIGN = { w: 32, h: 20 } as const;
+export const PURSE_SIGN = { w: 18, h: 29 } as const;
 
 /** What her money is for, on a page between fights. */
 export const SPENT_LINE = "Spent at the shop.";
@@ -58,7 +58,7 @@ export function Purse(props: { readonly money: number; readonly shows?: number; 
     <BarItem
       glyph="gold"
       sign={
-        <span style={{ position: "relative", display: "block", flex: "none", width: PURSE_SIGN.w, height: PURSE_SIGN.h }}>
+        <span style={{ position: "relative", display: "block", flex: "none", width: PURSE_SIGN.w, height: PURSE_SIGN.h, borderRadius: 3, boxShadow: "0 0 0 1px var(--game-ink-brim)" }}>
           <Drawn cut={CLOPPER_SIGN} />
           {/* What goes to it and from it is money and no sign, a banknote (going.ts `token`). */}
           <span data-token="" style={{ position: "absolute", inset: 0, visibility: "hidden" }}>

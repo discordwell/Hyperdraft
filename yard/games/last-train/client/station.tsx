@@ -2,11 +2,11 @@
 // with what every commuter knows on it: a shelter with the railway's name, a bench and a board of trains, and a reader
 // for her card on the lamp's post.
 // The two things to take here stand at its ends, the water tower and the engine shed, each its own control with its words
-// under it on the platform's side. The first of them she takes taps her card on the reader. One page for a desk and a
-// phone (near.ts `stationLay`).
+// under it on the platform's side. Her card is tapped on the reader as she comes in, and is there while she stays. One
+// page for a desk and a phone (near.ts `stationLay`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
@@ -22,9 +22,9 @@ import { game } from "../content/index.ts";
 import { fitting } from "../content/keys.ts";
 import { TrainSaid } from "./train-said.tsx";
 import { LOGO } from "./art.tsx";
-import { HERO, TrainBar } from "./chart.tsx";
+import { HERO, TrainBar, bible } from "./chart.tsx";
 import { CARD_ASPECT, Clopper, Drawn } from "./clopper.tsx";
-import { TAGGED_HEARD } from "./going.ts";
+import { TAGGED_HEARD, paceOf } from "./going.ts";
 import { useKeysGoOn } from "./keys.ts";
 import type { StationLay } from "./near.ts";
 import { ON_PLATFORM, stationLay } from "./near.ts";
@@ -41,6 +41,8 @@ import { fitPx } from "./text.ts";
 type Props = ViewProps<Shape>;
 
 const W = wordsOf(game);
+/** What the map calls the stop. */
+const STATION = bible("chart/key/water");
 
 /** The fitting that keeps her from healing at a station. */
 const NO_REST = fitting("company_time");
@@ -56,32 +58,39 @@ const DROP_AT = { x: 3, y: 280, w: 38, h: 40 } as const;
 const WET_AT = { x: -4, y: 460, w: 52, h: 16 } as const;
 const FALLS = { "--falls": `${((WET_AT.y + WET_AT.h / 2 - 314) / DROP_AT.h) * 100}%` } as CSSProperties;
 
-/** Whether her card has been on the reader since she came in: a station is paid once, however much she does at it. */
-let tagged = false;
+/**
+ * Her card on the reader, ms at Normal: it waits till the page is open, comes up, touches it at `touch` of its way, and
+ * leans there. Regression (a film, 2026-12-25): it was tapped as she took the first thing here, and the page was gone
+ * within a fifth of a second.
+ */
+const TAPS = { waits: 360, takes: 420, touch: 0.62 } as const;
+const LEANS = "5deg";
 
 export function Station(props: Props) {
   const m = props.model;
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
   useKeysGoOn(page);
-  const says = useTip({ title: "Station", line: "Heal here, or upgrade a card." }, { page: "t:water" });
+  const says = useTip({ title: STATION, line: "Heal here, or upgrade a card." }, { page: "t:water" });
   const fromShed = m.before?.inner.screen.view === "study";
+  const pace = paceOf(m.shell);
+  const card = useRef<HTMLSpanElement>(null);
+  // Back from the shed, or by an undo, her card is there still: a station is paid once.
+  const [tagged, tag] = useState(fromShed || m.back === true || pace === 0);
   useLayoutEffect(() => {
-    if (!fromShed && m.back !== true) tagged = false;
+    if (tagged || card.current === null) return;
+    const goes = [{ translate: "46% 78%", rotate: "22deg", opacity: 0 }, { opacity: 1, offset: 0.25 }, { translate: "-9% -5%", rotate: "-3deg", offset: TAPS.touch, easing: "ease-out" }, { translate: "0 0", rotate: LEANS }];
+    card.current.animate(goes, { delay: TAPS.waits * pace, duration: TAPS.takes * pace, easing: "cubic-bezier(.3, .7, .4, 1)", fill: "backwards" });
+    const touches = setTimeout(() => (tag(true), sayTouch("back", { kind: "control", id: TAGGED_HEARD })), (TAPS.waits + TAPS.takes * TAPS.touch) * pace);
+    return () => clearTimeout(touches);
   }, []);
   if (lt === null || !atStation(lt)) return <TrainBar model={m} />;
   const o = lt.inner;
   const L = stationLay(props.box);
-  const tags = (): void => {
-    if (tagged) return;
-    tagged = true;
-    sayTouch("back", { kind: "control", id: TAGGED_HEARD });
-    page.current?.querySelector("[data-reader]")?.setAttribute("data-reader", "lit");
-  };
-  // Her card is as wide as the reader and half as wide again.
+  // Her card is a little wider than the reader, and leaves its sign and its lamp in sight.
   const r = L.at.reader;
   const k = r.w / ON_PLATFORM.reader.w;
-  const w = READER_AT.w * k * 1.5;
+  const w = READER_AT.w * k * 1.16;
   return (
     <>
       <div ref={page} data-region="station" style={{ position: "absolute", inset: 0 }}>
@@ -91,18 +100,18 @@ export function Station(props: Props) {
           {moves(m) && <span data-burns="" aria-hidden="true" style={{ ...placed(lampLight(L)), background: `radial-gradient(closest-side, color-mix(in srgb, ${INK.lemon} 32%, transparent), transparent)`, pointerEvents: "none" }} />}
           <div data-aside="" style={placed(L.at.shelter)}>
             <Drawn cut={SHELTER} />
-            <div {...says} role="img" aria-label="Cowtrain station" style={within(NAME_AT, ON_PLATFORM.shelter)} />
+            <div {...says} role="img" aria-label={STATION} style={within(NAME_AT, ON_PLATFORM.shelter)} />
             <span style={{ ...within(LOGO_AT, ON_PLATFORM.shelter), pointerEvents: "none" }}>
               <Art artKey={LOGO.railway} w={Math.round((L.at.shelter.w * LOGO_AT.w) / ON_PLATFORM.shelter.w)} h={Math.round((L.at.shelter.h * LOGO_AT.h) / ON_PLATFORM.shelter.h)} fit="contain" alt="" />
             </span>
             <div role="img" aria-label="Trains: 6:15 late, 7:61 on time, 8:05 late" style={within(TRAINS_AT, ON_PLATFORM.shelter)} />
           </div>
-          <span data-reader="" aria-hidden="true" style={placed(r)}>
+          <span data-reader={tagged ? "lit" : ""} aria-hidden="true" style={placed(r)}>
             <Drawn cut={READER} />
           </span>
-          <Choice lt={lt} props={props} lay={L} onTake={tags} />
-          <span data-taps="" aria-hidden="true" style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w / 2) * k - w * 0.35, y: r.y + (READER_AT.y + 8) * k, w, h: w / CARD_ASPECT }), pointerEvents: "none" }}>
-            <Clopper w={w} />
+          <Choice lt={lt} props={props} lay={L} />
+          <span ref={card} data-taps="" aria-hidden="true" style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w * 0.66) * k, y: r.y + (READER_AT.y + READER_AT.h * 0.34) * k, w, h: w / CARD_ASPECT }), rotate: LEANS, transformOrigin: "0 0", zIndex: 3, pointerEvents: "none" }}>
+            <Clopper w={w} balance={o.run.gold} />
           </span>
         </div>
       </div>
@@ -183,7 +192,7 @@ function Platform(props: { readonly lay: StationLay; readonly box: DesignBox }) 
 }
 
 /** What the station gives, one or both: a drink and her cards worked on. */
-function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props: Props; readonly lay: StationLay; readonly onTake: () => void }) {
+function Choice({ lt, props, lay }: { readonly lt: LtObs; readonly props: Props; readonly lay: StationLay }) {
   const o = lt.inner;
   const key = (what: string) => props.model.legal.find((l) => l.action.t === "inner" && l.action.action.t === "offDuty" && l.action.action.what === what)?.key ?? null;
   const gives = (what: string): boolean => o.legal.some((l) => l.action.t === "offDuty" && l.action.what === what);
@@ -202,7 +211,6 @@ function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props
         what="rest"
         moves={moves(props.model)}
         actionKey={rest ? key("rest") : undefined}
-        onTake={onTake}
         tip={{ title: W.dayOffName.rest, line: `Heals ${HERO}.${one ? ONE : ""}` }}
       >
         {rest ? (
@@ -232,7 +240,6 @@ function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props
         what="study"
         moves={moves(props.model)}
         actionKey={study ? key("study") : undefined}
-        onTake={onTake}
         tip={{ title: W.dayOffName.study, line: `You pick the card.${one ? ONE : ""}` }}
       >
         {/* Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover. */}
@@ -247,7 +254,7 @@ const LONGEST_SHUT = 25;
 const ROW = { display: "inline-flex", alignItems: "center", gap: 5 } as const;
 
 /** One of the two: what stands there, and its words under it on the platform's side. `actionKey`: undefined, it is not to be had here; null, a step is still playing. */
-function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture: Rect; readonly phone: boolean; readonly cut: Cut; readonly what: "rest" | "study"; readonly moves: boolean; readonly actionKey: string | null | undefined; readonly onTake: () => void; readonly tip: { readonly title: string; readonly line: string }; readonly children: ReactNode }) {
+function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture: Rect; readonly phone: boolean; readonly cut: Cut; readonly what: "rest" | "study"; readonly moves: boolean; readonly actionKey: string | null | undefined; readonly tip: { readonly title: string; readonly line: string }; readonly children: ReactNode }) {
   const { way, picture, what } = props;
   const tip = useTip(props.tip);
   const can = props.actionKey !== undefined;
@@ -280,7 +287,7 @@ function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture
   );
   if (!can) return <span style={{ ...WARE, ...placed(way.r) }}>{inside}</span>;
   return (
-    <ActionButton actionKey={props.actionKey ?? null} tip={tip} moveOn={what} onPressed={props.onTake} attrs={{ "data-choice": what, "data-tip-clear": "", "data-ware": "way" }} style={{ ...WARE, ...placed(way.r) }}>
+    <ActionButton actionKey={props.actionKey ?? null} tip={tip} moveOn={what} attrs={{ "data-choice": what, "data-tip-clear": "", "data-ware": "way" }} style={{ ...WARE, ...placed(way.r) }}>
       {inside}
     </ActionButton>
   );

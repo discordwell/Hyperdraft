@@ -27,7 +27,7 @@ import { DRAWN_PX } from "./text.ts";
 import { TURNS } from "./turn.tsx";
 
 /** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
-type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
+type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[]; readonly larger?: number };
 /** The least a painting has stood on the glass when a press goes on from it, ms. */
 const STOOD = 400;
 /**
@@ -72,10 +72,11 @@ const PAGES: readonly Page[] = [
     // 2026-12-23, the owner's wording on the sign and the doors: keep it.
     shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him, 904 on her ear tag.",
     breaks: ["And so you were sent"],
-    // Under the walk before the upper doors, by his chin: clear of the signs, of the two who watch the parking and of who
-    // waits; of the sign that is out it leaves the most.
-    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 18, w: 206, lines: ["Now, what am I", "going to do"] }] },
-    phone: { keeps: [0.9, 0.45], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 9, w: 110, lines: ["Now, what am I", "going to do"] }] },
+    // Under the walk before the upper doors, by his chin: clear of every sign, of the two who watch the parking and of who
+    // waits. 2026-12-23, the owner: "a shot of the Devil asking what he's going to do with you": the question is as large
+    // as the names on the doors, for it was the smallest thing to read here.
+    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 18, w: 206, larger: 1.36, lines: ["Now, what am I", "going to do"] }] },
+    phone: { keeps: [0.9, 0.45], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.803, 0.538], side: "right", toward: "right", along: 9, w: 110, larger: 1.3, lines: ["Now, what am I", "going to do"] }] },
   },
   {
     shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
@@ -93,7 +94,7 @@ const EDGE = 12;
 /** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right, and one at its right to its left. */
 function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
-  const px = tx(Math.max(t.least, t.px * drawnAt(form, size)));
+  const px = tx(Math.max(t.least, t.px * drawnAt(form, size)) * (s.larger ?? 1));
   const k = px / t.px;
   const on = covers(size, p.keeps, past);
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
