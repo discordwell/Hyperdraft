@@ -166,8 +166,8 @@ export const CITY = {
   works: "Swarmers do it with the hands: each on a ship takes 1 hull, each on a wound closes 1 of it, and each on you gives 1 blood.",
   boards: "In the last battle, if lights are black, their Swarmers come down on you. Then the lights grow or go.",
   say: (relights: number): string => `In the last battle every ${count(EACH)} lights are one Swarmer for you, and with all ${WHOLE} lit you have won. Each container you bring to the city puts ${count(relights)} on.`,
-  grows: `As each turn of it ends more lights come on: ${steps(GROWTH, (i) => GROWTH[i]!.by)}. So it is with the black ones. From 1 lit to 1 black nothing changes, and nobody has Swarmers.`,
-  shades: `Each ship that is loose as the turn ends puts out ${count(PUTS_OUT)}. One that a hand or Swarmers catch puts out none. They can take all the light, but they never make one black.`,
+  grows: `As each turn of it ends more lights come on: ${steps(GROWTH, (i) => GROWTH[i]!.by)}. So it is with the black ones. From ${EACH - 1} lit to ${EACH - 1} black nothing changes, and nobody has Swarmers.`,
+  shades: `Each ship that is loose as the turn ends puts out lights: ${steps(PUTS_OUT, (i) => PUTS_OUT[i]!.by)}. One that a hand or Swarmers catch puts out none. They can take all the light, but they never make one black.`,
   ends: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen, and the run is lost.`,
 };
 export const FOLLOWS_SAY = {

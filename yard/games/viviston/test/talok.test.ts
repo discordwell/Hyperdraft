@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import type { State } from "../fight/types.ts";
 import { KINDS } from "../content/foes.ts";
 import { fullHull } from "../fight/types.ts";
+import { EACH } from "../rules/siege.ts";
 import { allowed, ask, board, type Board, end, night, press } from "./board.ts";
 
 const HE = KINDS["talok"]!, hits = HE.n["hit"] as number;
@@ -39,7 +40,7 @@ it("ready for holding: no hand's squeeze hurts any of his ships, though it catch
   const o = { habit: HELD, on: { a0: "f1", a1: "f1", a2: "f2" } }, s = at({ ...o, lights: 1 });
   expect([ask(s).caught(his(s)), ask(s).caught(s.foes[1]!)]).toEqual([false, true]);
   const none = night(s); expect([lost(s, none), none.foes[1]?.hull]).toEqual([0, 90]);
-  const sent = at({ ...o, lights: 12, battle: "f1" }); expect(lost(sent, night(sent))).toBe(6);
+  const sent = at({ ...o, lights: 6 * EACH, battle: "f1" }); expect(lost(sent, night(sent))).toBe(6);
   // Not ready for it, the same hands hurt.
   const other = at({ ...o, habit: KEPT }); expect(lost(other, night(other))).toBeGreaterThan(0);
 });
@@ -54,11 +55,11 @@ it("ready for guarding: his blows go to bays where nothing stands, wherever she 
   const t = at({ habit: HELD, on: { a0: "c0" } }), rib = shots(t).find((r) => allowed(t, `put:c0:${r}`))!; expect(shots(press(t, `put:c0:${rib}`))).toContain(rib);
 });
 
-it("he can be broken while the others stand, says one thing once at half his hull, and calls Raiders, more of them the more of the city is lit", () => {
+it("he can be broken while the others stand, says one thing once at half his hull, and calls a Raider every third turn, whatever is lit", () => {
   const s = at({ habit: KEPT, crates: 0 }), low = { ...s, foes: s.foes.map((f) => (f.kind === "talok" ? { ...f, hull: Math.floor(f.max / 2) + 1 } : f)) };
   expect(his(s).max).toBe(fullHull(HE, 1));
   const said = end(press(low, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")); expect([his(low).memo["said"], his(said).memo["said"]]).toEqual([undefined, 1]);
   expect(his(end(said)).memo["said"]).toBe(1);
   const comes = (lights: number): number => { const x = at({ lights, hits: 0 }), n = HE.n as { first: number }; return end(x, n.first).foes.filter((f) => f.kind === "picket").length; };
-  expect([comes(1), comes(12)]).toEqual([1, 2]);
+  expect([-12, 1, 12, 34].map(comes)).toEqual([1, 1, 1, 1]);
 });
