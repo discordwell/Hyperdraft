@@ -77,6 +77,8 @@ Hard, Delve! 906d2c3db, `strongest --bot t2 --ahead 4,4,600`, the same seeds for
 
 No game alone settles it; together it is 37 of 120 against 53 (7 only by the thin one, 23 only by the other, p 0.005). So no player leaves a card because a small deck is good in itself. (Give or take: one standard error.)
 
+**Putting out start cards at every chance shows no gain either, and does not make a much thinner deck.** Santa Claude 48f757843, the same forty starts, `--turned "always remove card:fix; always remove card:check"`: 29 of 40 won against 27 (4 only by it, 2 only by the player as it is, p 0.69, 95% interval -7 to 17). The player as it is puts out 2.3 start cards a run by itself, all of them Double-Checks; with the rule it was 3.0, nearly all Quick Fixes, and the deck ended 1.3 cards smaller. So this is as much a trade of attacks for block as a thinner deck. One run had no Quick Fix left and was cut off in a fight of 101 turns; it counts as not won.
+
 **What one card is worth is little, and the trials hardly see it.** Twenty rewards of Santa Claude at which `--draft trials` took a card were asked again: each card as one copy in the deck that very run had at the end of the act, 72 fights by a better pilot (beam 4, 40 nodes) against the hard fights and bosses to come.
 
 - A card is worth -0.01 of a health bar a fight over a pass on the mean; cards lie 0.05 apart. The best card of each reward was worth +0.03, what the trials took -0.01.
