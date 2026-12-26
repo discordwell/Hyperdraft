@@ -73,10 +73,12 @@ import { WallLine } from "./wall-line.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
-import { bossOf } from "./boss-says.ts";
+import { bossOf } from "../mechanics/cage/last-fight.ts";
 import { namesOf } from "./cage.tsx";
 import { sentencesOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
@@ -1199,16 +1201,8 @@ const TAKE_OUT_WORDS = {
   // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.
 } as const;
 
-/**
- * Why the last of a kept card stays (synthesis 2.2: every deck can always build a cage, calm it, and frighten what is in
- * the room), by the card's kind, with no person in it. Exact wording asked for, 2026-12-23: "Every deck needs bars for
- * the cage".
- */
-const KEPT_WHY: Readonly<Record<string, string>> = {
-  [kindId("put_up_bars")]: "Every deck needs bars for the cage.",
-  [kindId("duck")]: "Every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.",
-  [kindId("hello")]: "Every deck needs a way to frighten the whole room.",
-};
+/** Why the last of a kept card stays (mechanics/cage/kept-words.ts), by the card. */
+const WHY_KEPT: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(KEPT_WHY).map(([k, why]) => [kindId(k as KindKey), why]));
 
 /**
  * Why a card of his deck cannot go while others can (core run/fence.ts `removable`; LN169 (1), LN185 (2)): the last of a
@@ -1218,7 +1212,7 @@ const KEPT_WHY: Readonly<Record<string, string>> = {
 export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, anyOut: boolean, g: Game = game): string | null {
   if (k !== null || !anyOut) return null;
   const def = g.content.cards[card.card] as { readonly kept?: unknown; readonly type?: string } | undefined;
-  if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Every deck needs one.";
+  if (def?.kept !== undefined && def.kept !== false) return WHY_KEPT[card.card as string] ?? "Every deck needs one.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
   if (def?.type === "attack") return "It's the last card you can aim at a thing.";
   return "It stays in your deck for good.";

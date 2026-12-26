@@ -180,6 +180,8 @@ game's code, and a test of that line went red. The rules have a list of their ow
   Shown by `plan` "says nothing at the front gate of who waits there". Newer than that commit.
 - **R50** A room pointed at, by a mouse or a finger, lights the ways there and all it still leads to, and nothing else. A press on one ahead marks it with a pin, draws no box round it and goes nowhere. (BRIEF 5.178, 2026-12-25)
   Shown by `plan` "lights at a room he points at". Newer than that commit.
+- **R51** What a turn or a way is weighed by on the page is told in the text game too, in the same words: a thing's moves in order, who keeps it out of the cage, what the turn's end leaves, what the cage pays, what a way walks past, what the next card costs. (BRIEF 5.174, 2026-12-25)
+  Shown by `every-page` "that a turn or a way is weighed by". Newer than that commit.
 
 ## Promises
 

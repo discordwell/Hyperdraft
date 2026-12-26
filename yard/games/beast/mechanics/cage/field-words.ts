@@ -17,5 +17,20 @@ export function fieldSays(k: number, who: "he" | "it", block = 0): string {
   return `${which} discards a random card from your hand${block > 0 ? ` and gives you ${block} Block for it` : ""}, until ${who} is shut in.`;
 }
 
+/**
+ * What the next card he plays costs him under a field, or the card he holds (`held`): `n` cards of his hand, and whether as many are drawn in their
+ * place (`anew`). Asked for so (2026-12-24), in both states and with "The next card you play costs you a card from your hand."
+ */
+export function fieldCosts(n: number, anew: boolean, held: boolean): string {
+  const drawn = anew && n > 0 ? `, and you draw ${n === 1 ? "one" : n} in ${n === 1 ? "its" : "their"} place` : "";
+  return `${held ? "This card" : "The next card you play"} costs you ${n === 0 ? "no other card" : `${n === 1 ? "a card" : `${n} cards`} from your hand`}${drawn}.`;
+}
+
+/** What it costs him besides where it draws, `more` cards at the most past the `n` it costs as it is (field.ts `fieldOnDrawn`). */
+export const fieldDraws = (more: number, n: number): string => `If it draws, it costs you ${more === 1 ? "one" : `up to ${more}`}${n > 0 ? " more" : ""}.`;
+
+/** What the `n` cards it takes then are worth to him, in Block. */
+export const fieldGives = (n: number, block: number): string => `${n === 1 ? "The card it takes gives" : "The cards it takes give"} you ${block} Block.`;
+
 /** What the field does where it is the room's (SCP-3125's second fight): the cards it takes for each he plays, and the Block each is worth. */
 export const roomsFieldSays = (takes: number, block: number): string => `Each card you play discards ${takes === 1 ? "a random card" : `${takes} random cards`} from your hand and gives you ${block} Block for each.`;

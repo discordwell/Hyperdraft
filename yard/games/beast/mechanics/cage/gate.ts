@@ -37,7 +37,7 @@ import { beastMode } from "./beast-mode.ts";
 import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
-import { FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
+import { COMES_TO, FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
 import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
@@ -420,9 +420,9 @@ export const goesOn = {
       ? []
       : [
           // 2026-12-25, BRIEF 5.169, the owner's exact words: "Take the W"
-          { payload: LEAVE, name: "Take the W", price: "", gives: "The run is won.", forced: true, worth: 1 },
+          { payload: LEAVE, name: "Take the W", price: "", gives: `${COMES_TO.leave.won}. ${COMES_TO.leave.stays}.`, forced: true, worth: 1 },
           // 2026-12-25, BRIEF 5.169, the owner's words: "enter with Ruth"
-          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)}`, forced: true, worth: 0 },
+          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)} ${COMES_TO.enter.won}. ${COMES_TO.enter.lost}.`, forced: true, worth: 0 },
         ],
   /** Takes one, or null for a payload that is not one of them. Going on starts the fight the run was asked about (core `HubActs.starts`); the run is won once nothing asks any more. */
   apply: (sim: Sim, payload: string): boolean => {

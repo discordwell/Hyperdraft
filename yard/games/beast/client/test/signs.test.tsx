@@ -19,10 +19,13 @@ import { BAG, COUNTED, fightId, STARSTRUCK, trophyId } from "../../content/keys.
 import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { keyOf, saysOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
+import { movesLine } from "../../mechanics/cage/moves.ts";
 import { guestTitle } from "../../mechanics/cage/ops/crowd.ts";
 import { jitteryTitle } from "../../mechanics/cage/ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "../../mechanics/cage/ops/show.ts";
+import { payTip } from "../../mechanics/cage/pay-words.ts";
 import { CRISP } from "../../mechanics/cage/tuning.ts";
+import { whoOf } from "../../mechanics/cage/who.ts";
 import { MARKS, numberWord } from "../../mechanics/cage/words.ts";
 import { CAGE, type CageState, type Trophies, TROPHY_KEYS, type TrophyKey } from "../../mechanics/types.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
@@ -37,14 +40,14 @@ import { counted, engine } from "../engine.tsx";
 import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
-import { backIn, payTip } from "../pay.tsx";
+import { backIn } from "../pay.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, lostBy, thingFigure, VALUE } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
-import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, movesLine, sceneWith, traitsLine } from "../table.tsx";
+import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
-import { asWho, whoOf } from "../who.ts";
+import { asWho } from "../who.ts";
 import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
@@ -681,7 +684,7 @@ describe("he, she or it", () => {
       ...[{ fright: 14, inCage: true }, { fright: 9, inCage: true }, { fright: 17, panic: 3, inCage: true, push: 8 }, { push: 2 }].flatMap((p) => chips(loose, null, then(loose, p))),
       ...chips(caged, null, then(caged, { panic: 0, fright: 14, push: 5 }), true),
       ...signs.flatMap((i) => i?.chips.map((c) => c.tip) ?? []),
-      ...[null, ...d.pattern.actions.map((a) => a.id)].map((next) => movesLine(d.id, undefined, next) ?? ""),
+      ...[null, ...d.pattern.actions.map((a) => a.id)].map((next) => movesLine(game, d.id, next) ?? ""),
       traitsLine(d.id) ?? "",
     ];
   }

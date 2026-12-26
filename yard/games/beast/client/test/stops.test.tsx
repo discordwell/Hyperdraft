@@ -25,7 +25,7 @@ import { KIND_KEYS, kindId, type KindKey, STARTER } from "../../mechanics/cage/c
 import { edit } from "../../test/helpers/cage-fixture.ts";
 import { type FoeFight, foeFight, press as endsTurn, viewOf } from "../../test/helpers/foe-fight.ts";
 import { RUTH_HELD } from "../acts.ts";
-import { bossOf } from "../boss-says.ts";
+import { bossOf } from "../../mechanics/cage/last-fight.ts";
 import { engine } from "../engine.tsx";
 import { healedWords } from "../fight.tsx";
 import { inDeck } from "../in-deck.ts";

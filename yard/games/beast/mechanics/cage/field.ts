@@ -20,13 +20,14 @@
 // into the field is a choice and not only a price.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { addBlock, emitMech, rngKeys, rollFrom, toDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, emitMech, faceNow, rngKeys, rollFrom, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { beastMode } from "./beast-mode.ts";
 import { thingDataOf } from "./data.ts";
 import { fieldLine } from "./field-words.ts";
 import { roomsField } from "./gate.ts";
+import { DRAWING } from "./kind.ts";
 import { cardSaid } from "./named.ts";
 import { cagePort } from "./port.ts";
 
@@ -62,6 +63,18 @@ export function fieldAhead(es: EncSim): FieldAhead | null {
   if (on === null) return null;
   const next = (es.enc.turnState.played + 1) % on.every === 0 ? Math.min(on.takes, Math.max(0, es.enc.piles.hand.length - 1)) : 0;
   return { by: on.uid, takes: on.takes, next, anew: drawsAnew(es), block: on.block };
+}
+
+/**
+ * How many cards more than `FieldAhead.next` it takes where the next card he plays draws: it takes once that card is done, so out of what it
+ * drew as well. 0 where the hand holds enough beside the card, and where none in it draws. Regression (2026-12-26): New Plan alone in
+ * the hand was said to cost no other card, and the field took the one it drew.
+ */
+export function fieldOnDrawn(es: EncSim): number {
+  const on = fieldOn(es);
+  if (on === null || (es.enc.turnState.played + 1) % on.every !== 0) return 0;
+  const { hand } = es.enc.piles;
+  return hand.some((c) => faceNow(es, c.uid)?.effect.some((o) => o.op === "draw" || (o.op === "mech" && DRAWING.has(o.ev))) === true) ? Math.max(0, on.takes - (hand.length - 1)) : 0;
 }
 
 /**
