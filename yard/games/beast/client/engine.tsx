@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, actionKey, withHand, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -256,6 +256,28 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
     }
     then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
     known.set(on, then);
+  }
+  return then;
+}
+
+/** Each page with another card the first of his hand. */
+const laid = new WeakMap<BeastObs, Map<number, BeastObs>>();
+
+/**
+ * The page with this card laid the first of his hand, where the turn's end goes along it (Butler's Hand Bell; BRIEF 5.182,
+ * 2026-12-25): all it says is worked out on the fight as the hand lies then, and its ends name the card (`EndOffer.sends`).
+ */
+export function laidWith(o: BeastObs, first: number | null): BeastObs {
+  const state = seen.get(o);
+  if (first === null || state === undefined) return o;
+  const known = laid.get(o) ?? new Map<number, BeastObs>();
+  laid.set(o, known);
+  let then = known.get(first);
+  if (then === undefined) {
+    const hand = [first as unknown as CardUid], page = observed(withHand(state, hand)), { turn } = page;
+    then = turn === null ? page : { ...page, turn: { ...turn, ends: turn.ends.map((e) => ({ ...e, sends: actionKey({ t: "endTurn", payload: e.payload, hand }) as string as ActionKey })) } };
+    seen.set(then, seen.get(page)!);
+    known.set(first, then);
   }
   return then;
 }

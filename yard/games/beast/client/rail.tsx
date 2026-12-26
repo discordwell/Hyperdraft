@@ -16,9 +16,11 @@ import { PALETTE } from "./skin.tsx";
 
 /** On what hangs at rest: a card pointed at or picked stands straight, in front, and does not swing. */
 export const HANGS = "data-hangs";
+/** On the one that stands on Mr. Deeds' tray at rest (deeds.tsx): it hangs on nothing. */
+export const STANDS_ON = "data-stands-on-tray";
 
 /** How rare a card is waits until it is pointed at: white tags beside grey ones were read as cards that can be played and cards that cannot (a first look, 2026-12-23). */
-export const HUNG_CSS = `[${HANGS}] [data-rarity-mark] { visibility: hidden; }`;
+export const HUNG_CSS = `[${HANGS}] [data-rarity-mark], [${STANDS_ON}] [data-rarity-mark] { visibility: hidden; }`;
 
 /** The lowest rail of his cage across the picture, `h` high about the band's edge. */
 export function Rail(props: { readonly w: number; readonly h: number }) {
