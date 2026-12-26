@@ -1,14 +1,14 @@
 {
- "commit": "b1a69157d40e9139c5c325c7f01652098f13d539",
+ "commit": "3cab5ea72d882888ed611fc4abfb48ad07aed99c",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-26T01:39:09Z",
+ "moved": "2026-12-26T02:05:13Z",
  "news": {
-  "said": "UNDO on Regular goes back to the start of the fight. After a win on Hard the naughty list says what comes on top",
-  "at": "2026-12-26T01:29:44Z"
+  "said": "Each win on Hard opens the next step: Hard +1, Hard +2 and so on. The naughty list says what each adds, and you choose which one you play",
+  "at": "2026-12-26T02:05:13Z"
  }
 }
