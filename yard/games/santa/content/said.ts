@@ -35,9 +35,10 @@ const SAYS: Readonly<Record<string, string>> = {
   dnd: "Each time you drop to 0 tokens, gain {12|16} Block.",
   samefix: "Deal {4|5} damage. Then raise this card's damage by {4|6} until the next reset. Cached.",
   // (the owner, 2026-12-25: not free every time) The brake stays: once each turn.
-  memoize: "Choose a card in your hand. Until the next reset, it costs 0 the first time you play it each turn.",
+  // (the owner, 2026-12-26) The better one: "adds cached. used up".
+  memoize: "Choose a card in your hand. {Until the next reset, it costs 0 the first time you play it each turn.|It costs 0 until the next reset, and it is Cached for this fight.}",
   standup: "Gain 5 Block. Every subagent comes back now.{| Draw 1 card for each one.}",
-  sync: "When a subagent comes back, deal {3|5} damage to every foe. The 3rd, 6th and 10th in one turn each add {3|5}.",
+  sync: "When a subagent comes back, deal {3|5} damage to every foe. The 3rd, 6th, 10th, 15th and so on in one turn each add {3|5}.",
   borrow: "Gain {4|5} tokens. The next clock reset gives you 5 fewer.",
   build: "Count the turns left on the clock, this one too. At the next reset, this foe takes {15|20} damage for each.",
   context: "At each reset, you keep your hand and draw 5 more cards.{| After each reset, the first card you play costs 0.}",
@@ -64,7 +65,7 @@ const SAYS: Readonly<Record<string, string>> = {
   // What grows in a long fight, and the one big hit (the owner's list, 2026-12-25).
   overfit: "Deal {5|7} damage. Then raise this card's damage by {4|5} for the rest of the fight.",
   learn: "At each reset, your attacks deal {2|3} more damage for the rest of the fight.",
-  onboard: "When a subagent comes back, the ones you send later deal {2|3} more damage. In one turn, only the 1st, 3rd, 6th and 10th count.",
+  onboard: "When a subagent comes back, the ones you send later deal {2|3} more damage. In one turn, only the 1st, 3rd, 6th, 10th, 15th and so on count.",
   scale: "Your attacks deal 50% more damage. Each reset gives you 3 fewer tokens.",
   forcepush: "Your next hit this turn deals {double|triple} damage.",
   makedo: "Gain {4|7} Block, plus 1 for each missing token. The one you pay for it counts too.",

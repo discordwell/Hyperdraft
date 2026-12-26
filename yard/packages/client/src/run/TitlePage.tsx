@@ -25,7 +25,7 @@ import type { Past } from "../shared/session/past.ts";
 import { DIFFICULTY_NAME, streakWords } from "../shared/session/past.ts";
 import { shade } from "./front.ts";
 import type { Teller } from "../shared/session/called.ts";
-import { TUTORIAL_TIP, difficultyLine, pressOn } from "../../../shell/src/app/starts.ts";
+import { TUTORIAL_TIP, beside as whatItDoes, pressOn } from "../../../shell/src/app/starts.ts";
 import type { TitleRun } from "./starts.ts";
 import { litOf } from "./starts.ts";
 import { InARow } from "./Streak.tsx";
@@ -301,7 +301,7 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
   };
   const both = (
     <>
-      <MenuButton {...start("regular")} tip={tip("regular", difficultyLine({}, "regular"))}>
+      <MenuButton {...start("regular")} tip={tip("regular", whatItDoes({}, "regular"))}>
         REGULAR
       </MenuButton>
       <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>

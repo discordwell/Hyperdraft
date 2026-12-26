@@ -173,9 +173,9 @@ export type Engine<G extends GameShape> = {
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
    * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page: by a
-   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the last
-   * fight of an act won (`act`). A game that leaves it out has its runs counted with no table per fight, and the reader says
-   * so; UNDO goes back to its run's start.
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the
+   * start of a fight. A game that leaves it out has its runs counted with no table per fight, and the reader says so; UNDO
+   * then goes back to the last stop, or to its run's start.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**

@@ -6,7 +6,7 @@
 import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
 import type { Address, AnyEntry, Ask, Entries, EventEntry, Marked, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
-import { ENTRIES_V, coursesIn, linksOf, signsIn } from "./entries.ts";
+import { ENTRIES_V, UNDOES, coursesIn, linksOf, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import { standsIn } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
@@ -144,9 +144,9 @@ const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...
 const drawnIn = (text: Marked): Address[] => linksOf(text).filter((to) => /^[cer]:/.test(to));
 /** How to play as the game says it, or its hints' lines until it has steps. */
 function howOf({ own }: EntriesFrom, told: Told, m: Marker): Entries["how"] {
-  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))) };
-  const { line, turn, hard, run } = own.how;
-  return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), ...(run === undefined ? {} : { run: stepsBy(m, run) }) };
+  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))), run: [UNDOES] };
+  const { line, turn, hard, run, harder } = own.how;
+  return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), run: [...stepsBy(m, run ?? []), UNDOES], ...(harder === undefined ? {} : { harder: stepsBy(m, harder) }) };
 }
 
 /** `here`: who stands in the fight it tells of, so that a name of theirs is theirs. */
