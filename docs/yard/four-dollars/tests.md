@@ -134,7 +134,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 **UNDO** (C6)
 
 - **B37.** 24 Dec. UNDO passed over a card that had just been laid; was refused on Hard as long as Big Sal's lead hung on the map; had forgotten everything when the page was opened again, or a new build came. `client/shared/there-and-back`, `client/run/undo-page`, `client/shared/old-saves`.
-- **B38.** 25 Dec. UNDO from a case with an odd rule into one without blanked the page. `client/encounter/rule-slip` ("the way back from a case with an odd rule").
+- **B38.** 25 Dec. UNDO from a case with an odd rule into one without blanked the page. No test since 26 Dec.: UNDO does not go from one case into another any more (5.197).
 
 **A page over another, a page gone** (C8)
 
@@ -247,7 +247,7 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
 - `client/encounter/told-true`: CLOSE THE CASE says on the button what the last blows cost (B9); what the cage at Down Number Nine will ask, and who comes home.
 - `client/run/receipt-optional`: what steps paid on earlier turns is on the receipt (B18). `client/run/day-case`: the deck in the office holds no card a case has lent him. `wiki/plan-odds`: a rare that is left, and two relics kept apart, in the odds of a plan.
 - `client/shared/kept`: money that changed hands inside a fight, what callers were answered, who came in later (B18).
-- `client/encounter/rule-slip`: UNDO into a case with no odd rule (B38), and what the slip leaves out, said under the pointer.
+- `client/encounter/rule-slip`: what the slip leaves out, said under the pointer.
 - `client/stage/next-man`: whoever stands keeps his coat when the page is loaded again. `client/stage/film`: he turns to the man he strikes.
 - `client/encounter/serves` (B20), `wild-row` (B4), `drunk`, `phone-boxes`, `line-tail`, `client/shared/preview` (B12).
 - `noir/act1-fights`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.
