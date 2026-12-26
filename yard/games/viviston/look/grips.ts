@@ -3,14 +3,18 @@ import { type Painting, seen, sharpened } from './softly.ts';
 import type { Painted } from '../client/hold-hand.ts';
 import { has, picture, url } from './art.ts';
 import { type Forearm, forearmIn, ownIn as itsOwn } from './jib.ts';
-import { handOf, type Handed, inFight, partIn, partOf } from './parts.ts';
+import { INKED, inkedIn } from './ink-hands.ts';
+import { handOf, type Handed, inFight as inPlum, partIn, partOf } from './parts.ts';
 
 type At = readonly [number, number];
 /** In dots of the picture. `wrist` and `whole`: where its forearm comes in and where it is wholly there, with the middle and half the breadth of it; `heel`: the heel of the hand, on which its number stands; `tip`: the working end of the part.
  * `lean`: how far the part leans from the way of the hand, in radians; `long`: how long that is; `s`: how large a dot is, in halves of a palm: 2 for all that its hand is wide over its knuckles, so that every hand is of one size; `how` it works on a hull: its face lies flat against it, its point goes in, it goes round it, or it lies over it; `into`: how far in. */
-export type Held = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly heel: At; readonly tip: At; readonly lean: number; readonly long: number; readonly s: number; readonly how: 'flat' | 'point' | 'round' | 'over'; readonly into: number; /** How much steeper it hangs at rest, in radians: a broad part lay over the hand beside it. */ readonly hangs?: number; /** Its forearm is painted before something broad. */ readonly set?: boolean };
+export type Held = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly heel: At; readonly tip: At; readonly lean: number; readonly long: number; readonly s: number; readonly how: 'flat' | 'point' | 'round' | 'over'; readonly into: number; /** How much steeper it hangs at rest, in radians: a broad part lay over the hand beside it. */ readonly hangs?: number; /** Its forearm is painted before something broad. */ readonly set?: boolean; /** It is drawn in ink, and stays as it is: neither its colours nor its breadth are made to go with an arm. */ readonly ink?: boolean };
 /** These have a picture of their own for the fight (`grip-`): in the one from the dock there is a bar in the jaw, a second hand on the perch, and a wrist that turns back on itself; and what was far larger there than the hand that has it is here as large as that, as it is in its bay (asked for so, 2026-12-23). */
+/** Its picture in the fight, by the dress she has. */
+const inFight = (part: string): string | null => inkedIn(part) ?? inPlum(part);
 const OWN: Readonly<Record<string, Held>> = {
+  ...INKED,
   'hook': { wrist: [68.1, 117.6, 35.2], whole: [93.7, 113.3, 33], heel: [134.8, 113.3], tip: [397.4, 55.4], lean: 0.0, long: 260, s: 0.01260, how: 'round', into: 0 },
   'jaw': { wrist: [68.1, 122.7, 47.1], whole: [93.7, 118.7, 46.2], heel: [134.8, 118.7], tip: [437.9, 101.3], lean: 0.03, long: 225, s: 0.01366, how: 'point', into: 50 },
   'perch': { wrist: [68.1, 135.9, 55.2], whole: [93.7, 131.6, 53.8], heel: [134.8, 131.6], tip: [439.7, 158.8], lean: 0.0, long: 256, s: 0.01173, how: 'flat', into: 21 },
