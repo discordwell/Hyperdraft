@@ -880,7 +880,7 @@ export class Store<G extends GameShape> {
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
     if (this.leftWith?.some((l) => l.key === offeredAs(key)) === true && !this.staysOn(key)) {
-      if (this.lastCommitted?.key !== key) this.skip();
+      if (this.lastCommitted === null || offeredAs(this.lastCommitted.key) !== offeredAs(key)) this.skip();
       return "skipped";
     }
     // §6.10: during the player's own replay, a new action first jumps it to its end.

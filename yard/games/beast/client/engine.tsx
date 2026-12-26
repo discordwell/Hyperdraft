@@ -13,6 +13,7 @@ import type { Action, CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState,
 import { NEW_PROFILE, SCHEMA, actionKey, withHand, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
+import { offeredAs } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -392,8 +393,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
-  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
+  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads, whichever card he has laid first.
+  name: (obs, key) => spokenName(obs, offeredAs(key), (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),

@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
-import { introScreens, lessonOf } from "../game.ts";
+import { introScreens, lessonOf, offeredAs } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Fills, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf, withBleed } from "../layout/screens.ts";
@@ -824,7 +824,7 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        const last = store.lastStep()?.key ?? null, step = last === null ? null : offeredAs(last), came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
         const press: PressAt = { x: e.clientX, y: e.clientY, at: e.timeStamp };
         /** Nothing hears it, nor the click it ends in. */
         const ends = (): void => {

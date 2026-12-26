@@ -12,10 +12,8 @@ import { byPointer, useTip } from "./Tip.tsx";
 import { openWhy } from "../wiki/store.ts";
 
 export function ActionButton(props: {
-  /** The legal key this control sends, or null for a control with nothing legal to send now. */
+  /** The legal key this control sends, or null for a control with nothing legal to send now. It may say more than the one that is offered: the end of a turn that names the hand as the player has laid it (engine.ts `offeredAs`). */
   readonly actionKey: string | null;
-  /** The same action with more said, sent in its place: the end of a turn that names the hand as the player has laid it (core `endTurnKeyed`). */
-  readonly sends?: string | undefined;
   readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
   /** Shown under a disabled control. */
@@ -88,7 +86,7 @@ export function ActionButton(props: {
       onClick={(event) => {
         if (key === null || props.goods === true || (props.keyboardOnly && event.detail !== 0)) return;
         props.onPressed?.();
-        store.send({ kind: "act", key: (props.sends ?? key) as ActionKey });
+        store.send({ kind: "act", key: key as ActionKey });
       }}
     >
       {props.children}

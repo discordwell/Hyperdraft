@@ -1499,7 +1499,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands besi
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <FreeCards free={props.free} />
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
-        <ActionButton actionKey={props.disabled ? null : o.key} sends={o.sends} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
+        <ActionButton actionKey={props.disabled ? null : (o.sends ?? o.key)} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
           <EndFace size={props.disc} lit={props.lit} />
           <span {...(words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ ...LABEL, fontSize: px < LOUD_FS.lg && !larger ? px : `min(var(--fs-lg), ${wordsMost(words, px, props.w - 14)}px)`, ...(words === endWords(o) ? {} : IN_THE_AIR) }}>
             {words}
@@ -1534,7 +1534,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
-        <ActionButton actionKey={props.disabled ? null : o.key} sends={o.sends} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
+        <ActionButton actionKey={props.disabled ? null : (o.sends ?? o.key)} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
           <Glyph name="hold" size={icon} />
           <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: `min(var(--fs-md), ${wordsMost(HOLD_WORDS, LOUD_FS.md, props.w - 16)}px)`, flex: "none" }}>
             {HOLD_WORDS}

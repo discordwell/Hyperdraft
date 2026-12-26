@@ -7,6 +7,7 @@
 
 import type { RunLog, RunLogAction, RunSummary } from "@yard/protocol";
 import type { ActionKey, CardFace, Difficulty, Engine, GameClient, GameShape, KeptOwn, ObsOf, Profiles, StateOf } from "../game.ts";
+import { offeredAs } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { FightsKept } from "../lookback/kept.ts";
@@ -281,7 +282,7 @@ class Teller<G extends GameShape> {
     const spent = this.game.kept?.stop !== undefined && goes && !named && parts.length === 0;
     if (!gave(got) && !spent && this.game.kept?.answers?.(before, key) !== true) return;
     const { engine } = this.game;
-    const others = goes || named ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
+    const others = goes || named ? [] : engine.legal(before).filter((l) => l.key !== offeredAs(key)).map((l) => engine.name(before, l.key));
     const deed: DeedTold = { t: "deed", name: named ? "" : this.did(before, key), of: [...new Set(others)].slice(0, 6), got };
     parts.push(deed);
   }
