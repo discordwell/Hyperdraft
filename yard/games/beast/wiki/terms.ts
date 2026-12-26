@@ -573,8 +573,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_guard": ["the guard", "guard", "security guard", "pole"],
   "e:beast_hands": ["riot shield", "nine-tailed fox", "epsilon-11", "mobile task force", "task force", "mtf", "soldier", "soldiers"],
   "e:beast_rats": ["SCP 610", "610", "flesh"],
-  "e:beast_eyes": ["thousand eyes"],
-  "e:beast_monitor": ["monitor"],
   "e:beast_grey": ["gray man"],
   "e:beast_shoes": ["SCP 966", "966"],
   "e:beast_bear": ["bear"],

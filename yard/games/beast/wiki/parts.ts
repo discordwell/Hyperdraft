@@ -19,6 +19,7 @@ import type { OneHand, Rung, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { SCP_3125_FIGHTS } from "../content/act3/index.ts";
 import { canonOf } from "../content/canon.ts";
 import { sizesBy } from "../content/sizes.ts";
 import { nickOf, unitOf } from "../content/units.ts";
@@ -244,13 +245,6 @@ function sizesSaid(game: Game, id: string): readonly string[] {
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
 
-/** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
-function neverMet(game: Game, id: string): boolean {
-  const dealt = Object.values(game.content.map?.kinds ?? {}).flatMap(({ does }) => (does.does === "fight" ? (does.cases ?? []) : []));
-  const fights = fightsOf(game, id);
-  return fights.length > 0 && fights.every((c) => c.tier === "elite" && !dealt.includes(c.id));
-}
-
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
@@ -259,7 +253,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   lines.push(...sizesSaid(game, enemyId));
   // 2026-12-25, the owner: this is all that says so ("without shoving it in the player's face").
   const canon = canonOf(enemyId);
-  if (canon !== null) lines.push(canon.several ? "There are several of it." : "There is only one of it.");
+  const again = fightsOf(game, enemyId).some((c) => SCP_3125_FIGHTS.some((x) => x.id === c.id));
+  if (canon !== null) lines.push(canon.several ? "There are several of it." : again ? "There is only one of it." : "There is only one of it, so you meet it once in a run at most.");
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
@@ -271,7 +266,6 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (harder !== null) lines.push(harder);
   const later = nervesSaid(game, enemyId);
   if (later !== null) lines.push(later);
-  if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   const about = aboutOf(enemyId), nick = nickOf(enemyId);
   // What it is stands first: nobody knows it by its number.
