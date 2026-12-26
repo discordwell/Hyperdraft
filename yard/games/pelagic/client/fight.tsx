@@ -505,7 +505,8 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const cards: readonly OneCard[] = [
     ...cardsOf({ terms, row, viewOf, fall, t, dawns: (m.view?.encounter?.turn ?? 0) >= (encounterOf(m.obs)?.turn ?? Infinity) ? (mechOf(m.obs)?.fall ?? null) : null, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
-  ];
+    // No card of words lies over a card of the hand where there is any other place for it.
+  ].map((c) => ({ ...c, over: (inSight) => <>{c.over?.(inSight)}<span {...SPARED} style={{ position: "absolute", inset: 0 }} /></> }));
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
   // which go is seen at a glance, and a press puts one back.
   const outs = cards.map((c) => {
@@ -628,8 +629,6 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
       {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <style>{NARROW_PRICES}</style>}
-      {/* No card of words lies over a card of the hand where there is any other place for it. */}
-      {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -655,9 +654,9 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
         // before the words go under 14, and all of it where they need it.
         least={wordsAt(laid[0])}
         wordsFirst
-        {...(phone ? { ghost: PHONE_GHOST, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
+        {...(phone ? { ghost: PHONE_GHOST, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
       />
-      <Dealt hand={l.hand} spots={new Map(cards.flatMap((c, i) => (laid[i] === undefined ? [] : [[c.uid, laid[i]] as const])))} card={{ w: laid[0]?.w ?? z.card.w, h: laid[0]?.h ?? z.card.h }} backdrop={backdrop} pace={paceOf(m.shell.settings)} />
+      <Dealt hand={l.hand} cards={cards.map((c) => c.uid)} card={{ w: laid[0]?.w ?? z.card.w, h: laid[0]?.h ?? z.card.h }} backdrop={backdrop} pace={paceOf(m.shell.settings)} />
       {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} hand={l.hand} cards={row.flatMap((h) => { const v = viewOf(h.uid); return v === null ? [] : [{ uid: h.uid, clouds: v.clouds }]; })} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

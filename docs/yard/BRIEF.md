@@ -6322,3 +6322,93 @@ the private copy of his words and in no file of this repository.)
 
 - For the next 4 fights one takes any number of the cards that are offered.
 - **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+
+### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
+
+> "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
+
+- Every foe there starts with a third of its health, and the artifact is won as always.
+- **All games:** a gift that takes away what the fight pays is no gift.
+
+### 5.192 No event for what one already has (2026-12-25)
+
+> you shouldn't get the rubber duck event if you already have hte rubber duck.
+
+- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+  offered nowhere again.
+
+### 5.193 Santa Claude: the fourth card (2026-12-25)
+
+> oh and the "pick from four cards" straight up doesn't work; the fourth card is invisible to the right of the screen
+
+- **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
+  phone: cards offered, relics held, statuses, a shop's shelves.
+
+### 5.194 Santa Claude: how hard a Christmas game is (2026-12-26)
+
+> well he had two phases and they were both super tanky! Honestly it's Christmas Day people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk.
+
+> in the build I played, which maybe should have been refreshed, it feels like the Act 3 bosses and some enemies are super underwhelming (some, like the office with the copier, are fine). Krampus, especially dual-phase Krampus, is a huge difficulty spike vs. the rest of the lategame and I don't think that's fun--he shouldn't give you so many many presents or scale quite so hard. Like if you don't have some means of ramping your block and damage IDK how you're supposed to win.
+
+- Krampus has one phase. The third act and its bosses come up to him, evenly. A little broken is fine, a walk is not.
+- **All games:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
+  goes by the time people have for it: one that comes out for a holiday is won in a few tries.
+
+### 5.195 Santa Claude: how subagents climb (2026-12-26)
+
+> Like I see what you did with subagent scaling; maybe we can tone down that specific combo to triangular # of subagents landing in one turn (e.g. the first one scales you once, then after two more you scale again, then after 3 more you scale again)
+
+- What grows with each subagent that comes back in one turn grows at the 1st, 3rd, 6th and 10th.
+- **All games:** a combination that runs away gets its brake where the two meet, not on the cards around it.
+
+### 5.196 Three lines on the list, and no word on undo (2026-12-26)
+
+> Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
+
+- The naughty list is his three lines. (What a win on Hard adds to them: 5.198.)
+- **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
+
+### 5.197 How far UNDO goes on Regular (2026-12-26)
+
+> honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight." My main frustration was buying something and running out of money because I wasn't being thoughtful but the shop undos have largely been resolved.
+
+- **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
+  further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
+
+### 5.198 What each win on Hard adds is said openly (2026-12-26)
+
+> Okay, that's actually fine if each hard win is adding an additional rule, but it needs to be revealed to the player that they're doing ascension runs!
+
+- **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
+  adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
+
+> Well it can show on the naughty list I actually think that's a clever way of doing it!
+
+- In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
+  Hard +2 (or how many it is), and each line says itself what it does.
+
+### 5.199 Harder means a little of everything (2026-12-26)
+
+> the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better
+
+- The last line on the list is "8. KRAMPUS!!!": he hits a little harder, has a little more health and grows a little
+  faster.
+- **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
+  health alone.
+
+### 5.200 Santa Claude: no end to how subagents climb (2026-12-26)
+
+> okay very nice! Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!
+
+- The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
+- **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
+  ends it.
+
+### 5.201 Santa Claude: Memoize's better form (2026-12-26)
+
+> the "this card costs 0 until reset" card the upgrade should be "adds cached. used up" instead of making it persistent. We have a keyword and this makes a great combo with the caching forever card
+
+- Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
+  for the rest of the fight.
+- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+  about it, rather than take away its price.

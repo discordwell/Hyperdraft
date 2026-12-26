@@ -251,7 +251,7 @@ function rewardOf(v: RewardView, w: Words, deck: Deck, act: ActFor, shows: Shows
     // An elite's take is named by its case (teeth): "Big Sal's take: choose a card". A relic by the game's word for one
     // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
     choose:
-      c.choice === "card" ? `${c.take === null ? capitalize(pick) : `${c.take}: ${pick}`}${c.picks === undefined ? "" : ` (${c.picks} of them go in your deck)`}`
+      c.choice === "card" ? `${c.take === null ? capitalize(pick) : `${c.take}: ${pick}`}${c.picks === undefined ? "" : ` (${c.picks} of them go in your deck)`}${c.any === undefined ? "" : " (as many as you like, one after another, until you go on)"}`
       : c.choice === "thing" ? "Choose one"
       : c.options.length === 1 ? "Take it, or leave it" : c.choice === "prizeRelic" ? `Take ${article(relic)}, or leave them` : `Choose ${article(relic)}`,
     offers:

@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
 import { choose, standing } from "../../test/helpers/road-stops.ts";
 import type { LastPress } from "../come.ts";
-import { GONE, hurries, rowWith, strays } from "../come.ts";
+import { GONE, hurries, rowWith, seenFrom, strays } from "../come.ts";
 import { dragsTakeNothing } from "../going.ts";
 import { meantBefore } from "../keys.ts";
 import { Standing } from "../opening.tsx";
@@ -28,7 +28,6 @@ import type { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { Knot as Drawn, mounted } from "../../../../packages/shell/test/mounted.ts";
 import { aspectOf } from "../art.tsx";
 import { HELD_AT, fightKeys } from "../fight.tsx";
-import { handSpots } from "../layout.tsx";
 import { trainOf } from "../../players/record.ts";
 import { client } from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -46,6 +45,8 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(Drawn.prototype, "isConnected");
   vi.restoreAllMocks();
+  // A page that stood up says when it was seen, and the files after this one share the worker.
+  seenFrom(Number.NEGATIVE_INFINITY);
 });
 
 const FORMS = [{ form: "desk", size: { w: 1728, h: 934 }, by: "mouse" }, { form: "phone", size: { w: 844, h: 390 }, by: "touch" }] as const;
@@ -63,19 +64,24 @@ async function stands(store: Store<Shape>, { form, size, by }: Form) {
   const model = store.getSnapshot().model as unknown as Model, l = layoutOfModel(model, box, aspectOf)!, hand = presentedHand(model)?.hand ?? [];
   const at = (x: number, y: number, timeStamp: number) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp, detail: 1 });
   const all = (): Knot[] => page.pressable()[0]!.up((k) => k.nodeName === "BODY")!.all();
+  /** The middle of a card where it lies in the row: one let go over the row lies there from then on. */
+  const lies = (uid: number): number => {
+    const { left, width } = page.styleOf("data-hand-card", String(uid));
+    return Number.parseFloat(String(left)) + Number.parseFloat(String(width)) / 2;
+  };
   return {
     ...page, store, l, hand, all, at,
     /** The card is taken from the hand and brought here. */
     brings: async (uid: number, to: { readonly x: number; readonly y: number }): Promise<void> => {
-      const from = handSpots(hand.length, l.hand.w)[hand.findIndex((h) => Number(h.uid) === uid)]!, y = l.hand.y + l.hand.h / 2;
-      await page.press("data-hand-card", String(uid), at(from.x + from.w / 2, y, 1000));
+      const x = lies(uid), y = l.hand.y + l.hand.h / 2;
+      await page.press("data-hand-card", String(uid), at(x, y, 1000));
       // A finger takes it by a slide up: one along the row moves the row.
-      await page.tells("pointermove", at(from.x + from.w / 2, y - 90, 1050));
+      await page.tells("pointermove", at(x, y - 90, 1050));
       for (const i of [2, 1, 0]) await page.tells("pointermove", at(to.x - 40 * i, to.y + 60 * i, 1300 - 100 * i));
     },
     /** It is pressed where it lies, and let go there. */
     taps: async (uid: number): Promise<void> => {
-      const r = handSpots(hand.length, l.hand.w)[hand.findIndex((h) => Number(h.uid) === uid)]!, here = at(r.x + r.w / 2, r.y + r.h / 2, 1000);
+      const here = at(lies(uid), l.hand.y + l.hand.h / 2, 1000);
       await page.press("data-hand-card", String(uid), here);
       await page.tells("pointerup", { ...here, timeStamp: 1080 });
       await page.point("data-hand-card", String(uid), here);
@@ -238,6 +244,18 @@ describe("a press", () => {
       expect(page.store.lastStep()?.key, id).toBe(aims[0]?.attrs.get("data-action-key"));
       await page.away();
     }
+  });
+
+  // BRIEF 5.179: that the sight moves was said only where a foe was pointed at (2026-12-25).
+  it.each(FORMS)("on the empty sight of any foe it can be set on sets it there: $form", async (f) => {
+    const { store } = drawnAt("fight-three-places", f.size, f.form, f.by), page = await stands(store, f);
+    const empty = page.all().filter((k) => k.attrs.has("data-sight-here")), keys = store.getSnapshot().legal.map((l) => l.key).filter((k) => k.includes(":aim:"));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(empty.map((k) => k.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key")).sort()).toEqual(keys.sort());
+    const last = empty.at(-1)!, key = last.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key");
+    await page.pressOn(last, f.by);
+    expect(store.lastStep()?.key).toBe(key);
+    await page.away();
   });
 
   it("anywhere on a card offered to a finger takes that card", async () => {

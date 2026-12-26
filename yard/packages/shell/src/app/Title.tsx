@@ -10,6 +10,7 @@ import { PHONE } from "../theme/css.ts";
 import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
+import { HardRules, HardSteps } from "../ui/Harder.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
@@ -57,6 +58,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         <>
           <StartButton way={regular} />
           <StartButton way={hard} />
+          <HardSteps />
+          {!phone && <HardRules />}
         </>
       ) : props.newRunSays === false ? (
         <button type="button" {...newRun} />
@@ -97,6 +100,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
           <h1 style={{ fontSize: PHONE_TITLE, lineHeight: 1 }}>{words.title}</h1>
           {hook}
           {past}
+          {startsHere(store) && <HardRules most={2} />}
           {stale}
           {notice}
         </div>

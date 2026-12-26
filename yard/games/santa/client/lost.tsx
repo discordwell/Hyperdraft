@@ -10,13 +10,13 @@ import { Scene, over } from "./places.tsx";
 const AT = { desk: { x: 1130, y: 398, w: 74, dx: 100 }, phone: { x: 1192, y: 384, w: 60, dx: 82 } } as const, ACROSS = 3, HIGH = 84;
 
 export function LostScene({ size, phone, gave }: { readonly size: Size; readonly phone: boolean; readonly gave: readonly Developer[] }) {
-  const a = phone ? AT.phone : AT.desk, foot = (size.h - over(size).at(0, 0).top) / over(size).k, dy = Math.min(HIGH, (foot - a.y) / Math.max(1, Math.ceil(gave.length / ACROSS)));
+  const a = phone ? AT.phone : AT.desk, foot = (size.h - over(size).at(0, 0).top) / over(size).k, dy = Math.min(HIGH, (foot - a.y) / Math.max(1, Math.ceil(gave.length / ACROSS))), k = Math.min(1, dy / 80);
   return (
     <>
       <img src={PICTURES["lost"]!.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
       <Scene size={size}>
         {gave.map((d, i) => (
-          <g key={d.id} transform={`translate(${a.x + (i % ACROSS) * a.dx} ${a.y + Math.floor(i / ACROSS) * dy})`}>
+          <g key={d.id} transform={`translate(${a.x + (i % ACROSS) * a.dx} ${a.y + Math.floor(i / ACROSS) * dy}) scale(${k})`}>
             <path d={`M0 0H${a.w}V48H0Z`} fill="var(--glow)" stroke="var(--k)" strokeWidth="5" /><path d={`M2 46V20L${a.w * 0.7} 46Z`} fill="var(--glow-pale)" /><path d={`M${a.w / 2} 0V48M0 19H${a.w}`} stroke="var(--k)" strokeWidth="4" />
             <text x={a.w / 2} y={69} textAnchor="middle" fontSize="21" fontWeight="800" fill="var(--letters)" stroke="#dbe4f3" strokeWidth="5" paintOrder="stroke" style={{ fontFamily: "var(--font-body)" }}>{d.name}</text>
           </g>

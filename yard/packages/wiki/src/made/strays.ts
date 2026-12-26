@@ -26,6 +26,7 @@ export function straysOf({ game, own, draws }: Pick<EntriesFrom, "game" | "own" 
   const said: Readonly<Record<string, readonly string[]>> = {
     plain: words(Object.keys(own.plain ?? {})), called: words(Object.keys(own.called ?? {})), first: words(own.first ?? []), wordSigns: words(Object.keys(own.wordSigns ?? {})), wordGroups: words((own.wordGroups ?? []).flatMap((g) => g.words)),
     foes: Object.keys(own.foes ?? {}).map((id) => `e:${id}`), looks: Object.keys(own.looks ?? {}), asks: Object.keys(own.asks ?? {}), beside: Object.keys(own.beside ?? {}), once: Object.keys(own.once ?? {}), everyday: own.everyday ?? [],
+    cardsFrom: Object.keys(own.cardsFrom ?? {}).map((id) => `c:${id}`),
     shows: [...words(Object.keys(own.shows ?? {})), ...Object.values(own.shows ?? {})],
     questionsOn: Object.values(own.questionsOn ?? {}).flatMap((to) => to ?? []),
   };

@@ -31,7 +31,8 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Told, Tried } from "./engine.tsx";
-import { AwayBeside } from "./away.tsx";
+import { AwayBeside, wideOnPhone } from "./away.tsx";
+import { keptIn, rowBeside, sideOf } from "./keeps.tsx";
 import { CordOn, cordOf, DoorsOn, FloorOn, LampsOn, SquaresOn } from "./carried.tsx";
 import { askOf, platesOf, Plates, ringOf, TakeOne, waysOf } from "./choose.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
@@ -40,15 +41,15 @@ import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
 import { tokens } from "../content/deeds.ts";
-import { ASLEEP, PIN, laterOf, wholeIn, whySays } from "../content/signs.ts";
+import { ASLEEP, PIN, laterOf, wholeIn, wholeThen, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
-import { DROPPED, DROPS, barOf, inAll, lastSack } from "../content/last.ts";
+import { DROPPED, DROPS, barOf } from "../content/last.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
-import { LastClock, LastParts, useComing } from "./last.tsx";
+import { LastClock, LastParts, Tokens, useComing } from "./last.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
@@ -117,6 +118,8 @@ function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonl
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.says}</span>;
 }
 
+/** How wide the tokens and the clock are over the stage of a desk: what is in play stands left of them, in two rows where one has no room. */
+const LIGHTS_W = 616;
 /** Where whoever is away stands on a desk, between the piles and the hand, from the page's edge. */
 const BESIDE = { from: 100, w: 142 } as const;
 
@@ -170,9 +173,10 @@ export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<D
 export function Held(props: { readonly o: Observation }) {
   if (props.o.run.relics.length === 0) return null;
   return (
-    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+    // Where there are more than there is room for they move together, each over the one before it, and none goes under the buttons.
+    <span data-region="relics" className="row" style={{ alignItems: "center", flexWrap: "nowrap", flex: "0 1 auto", minWidth: 0, paddingRight: 24 }}>
       {props.o.run.relics.map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+        <span key={r.relic} style={{ flex: "0 1 28px", minWidth: 0, display: "flex" }}><ThingHeld thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} /></span>
       ))}
     </span>
   );
@@ -211,9 +215,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const asked0 = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null, list = asked0?.list, choice = list === undefined ? asked0 : null;
   // The dog takes a card out of the hand: asked for by its button, the hand answers it as it answers any pick.
   const mech = (payload: string): ActionKey | null => m.legal.find((x) => x.action.t === "mech" && x.action.payload === payload)?.key ?? null;
-  // So does the one that stays there with Fable in front.
-  const gives = { feed: held.hand.some((h) => mech(`feed:${h.uid}`) !== null), hold: held.hand.some((h) => mech(`hold:${h.uid}`) !== null), up: held.hand.some((h) => mech(`up:${h.uid}`) !== null) };
-  const [asked, setAsked] = useState<"feed" | "hold" | "up" | null>(null), asks = asked !== null && choice === null && gives[asked] ? asked : null, rule = (o as Tried).rule;
+  const gives = { feed: held.hand.some((h) => mech(`feed:${h.uid}`) !== null), up: held.hand.some((h) => mech(`up:${h.uid}`) !== null) };
+  const [asked, setAsked] = useState<"feed" | "up" | null>(null), asks = asked !== null && choice === null && gives[asked] ? asked : null, rule = (o as Tried).rule;
   useEscape(() => setAsked(null), asks !== null);
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const partsIn = (uid: number): number => rule?.deeds.parts[uid] ?? 0;
@@ -222,7 +225,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const told: Told | undefined = ((n) => (n !== null && n.turn === (v?.turn ?? enc.turn) ? (m.obs as Tried).told : undefined))(encounterOf(m.obs)) ?? (o as Tried).told;
   const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid], face = faceOf(h), why = h.uid !== pointed ? [] : [...(t?.why.map(whySays) ?? []), ...(face.pin === true ? [PIN] : [])]; return { ...face, ...(t === undefined ? {} : { cost: t.own, ...(t.by === null ? {} : { paid: t.by }) }), ...(why.length > 0 ? { why } : {}) } satisfies ReturnType<typeof faceOf> & PaidFace; };
   const cards = held.hand.map((h): HandCard => {
-    if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
+    if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     if (choice === null) return { uid: h.uid, face: inHandFace(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? sentence(h.why)), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
@@ -241,16 +244,17 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
-  const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
-  // Before the last house everything he gave away is in the sack again, and one press there opens one: whose is known.
-  const last = lastIn(o), kept = countOf(o, "sack") ?? 0, back = last === null ? null : lastSack(last, last.gave, kept), sack = back === null ? kept : inAll(back), from = back?.next ?? null;
-  const coming = useComing(last?.gave.length ?? 0, last !== null && enc.turn === 1 && last.back.length === 0 && moves(levelOf(m.shell.settings.motion)), dealt), missing = last === null ? 0 : last.gave.length - coming;
-  const open = choice === null ? mech(from === null ? "open" : `light:${from}`) : null;
+  const all = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
+  // (the owner, 2026-12-25) As the last fight opens everybody who got a present sends a token: they come in one after another, and the number runs up.
+  const last = lastIn(o), sack = countOf(o, "sack") ?? 0, sent = last?.gave.length ?? 0;
+  const coming = useComing(sent, last !== null && enc.turn === 1 && enc.energy >= ((o as Tried).told?.full ?? LIMIT) + sent && moves(levelOf(m.shell.settings.motion)), dealt), left = all === null ? null : Math.max(0, all - (sent - coming));
+  const open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
+  const dry = end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)));
   // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
-  const [had, setHad] = useState<number | null>(null), inSack = (had === sack ? sack - 1 : sack) - missing, seen = back === null ? null : { ...back, given: back.given.slice(0, Math.max(0, back.given.length - missing)) };
+  const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
-  useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
+  useEffect(() => setAsked(null), [enc.turn]);
   // One press sends one card up; the dog is fed until it has enough.
   useEffect(() => setAsked((a) => (a === "up" ? null : a)), [held.hand.length]);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
@@ -258,7 +262,11 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const thenOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid], also = t.also[uid], is = laterOf(i + 1, does, also); return { when: is.title, intent: intentOf(does ?? null, false, also), says: is.line }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
-  const away = (o as Tried).away ?? [], over = !phone && cards.length > 6, gives0 = !phone && !over && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
+  // With Fable the row gives up its right end for the card that stays, beside END TURN.
+  const fable = dealt && o.run.relics.some((r) => `${r.relic}` === "fable"), inRow = cards.length + (fable && keptIn(m) === null ? 1 : 0);
+  const away = (o as Tried).away ?? [], over = !phone && inRow > 6, gives0 = !phone && !over && away.length > 0 && inRow > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, whole = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
+  const keeps = fable ? rowBeside(whole, phone) : null, row = keeps?.row ?? whole;
+  const side = keeps === null ? undefined : sideOf(m, send, { place: keeps.place, lay: (n) => layHand(n, row.w, l.cards), phone });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
@@ -273,9 +281,10 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           </>
         }
         variant={null}
+        {...(phone ? { level: false } : {})}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
-      {last !== null && <LastParts lit={coming} o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16 + (phone ? wideOnPhone(away) : 0), top: l.stage.y + (phone && away.length > 0 ? 4 : last !== null && !phone ? 68 : 16), maxWidth: phone ? l.stage.w / 2 : l.limit.x - LIGHTS_W / 2 - l.stage.x - 24 }} />
+      {last !== null && <LastParts o={o} l={l} enemies={enemies} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
@@ -285,7 +294,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeThen(wholeIn(resetsIn), told?.back ?? LIMIT, told?.full ?? LIMIT, told?.over ?? "lost")} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={rise === 0 ? f : { ...f, plate: { ...f.plate, y: f.plate.y - rise } }} h={l.name} beside={up ? 0 : chips} />}
             {bar.behind > 0 && <BarsBehind n={bar.behind} of={f.plate} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={rise + (up ? l.name + 1 : 0)} />
@@ -299,7 +308,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.plate.x, top: f.plate.y, width: f.plate.w, height: 32, boxSizing: "border-box", display: "grid", placeItems: "center", padding: 0, fontWeight: 700, whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "none" }}>{phone ? "Shut" : "You can hit it again next turn"}</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={phone ? { width: f.width * 0.8, minHeight: 44, lineHeight: 1.05 } : { whiteSpace: "nowrap", minHeight: 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
-            {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
+            {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : ((n) => (n === 1 ? "GIVE IT 1 CARD" : `GIVE IT ${n} CARDS`))(e.traits?.find((t) => t.id === "wants")?.n ?? 1)}</UiButton></span>}
             {e.enemy === "cloud" && gives.up && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="up" selected={asks === "up"} onClick={() => setAsked(asks === "up" ? null : "up")} style={{ whiteSpace: "nowrap" }}>{asks === "up" ? "KEEP THEM" : "SEND A CARD UP"}</UiButton></span>}
             {heldWays.map((w) => {
               // Over the foe the card is on, what it does to everybody; else what it would do to each it can be put on.
@@ -314,16 +323,17 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         );
       })}
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack last={seen} n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack last={seen} stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
-      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
-      {up && open !== null && <TakenUp {...(last === null ? {} : { from })} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} opened={told?.sack} open={open} up={up} dry={dry} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
+      {coming < sent && dealt && <Tokens n={sent} from={{ x: l.window.x, y: hero.feet.y - (phone ? 96 : 300), w: enemies[0] === undefined ? l.window.w / 2 : placed(enemyId(enemies[0].uid)).left - l.window.x, h: phone ? 50 : 130 }} to={{ x: l.limit.x, y: l.limit.y + l.limit.h / 2 }} size={phone ? 13 : 22} />}
+      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
+      {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} over={(o as Tried).told?.over ?? "lost"} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} phone={phone} h={l.limit.h} clock={last === null ? undefined : <LastClock over={(o as Tried).told?.over ?? "lost"} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
-      <Hint id="out" full={told?.full} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
+      <Hint id="out" full={told?.back} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
       <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /token|reset|dry turn|cached|fault|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
-      <Hint id="dry" full={told?.full} now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
+      <Hint id="dry" full={told?.sack.gives} cards={told?.sack.cards} now={dry} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : over ? { left: l.window.x + 16, top: l.hand.y, width: BESIDE.from - 6, height: l.hand.h - 2 * l.pile - 30 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
@@ -332,7 +342,6 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           <Pile n={held.discard} spent title="Discard pile" line="Played and spent cards." zone="discard" h={l.pile} onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         <div className="col" style={{ position: "absolute", right: phone ? 8 : 18, bottom: phone ? 0 : 6, alignItems: "stretch", gap: phone ? 8 : 12, width: l.end }}>
-          {gives.hold && choice === null && <UiButton control="keep" selected={asks === "hold"} onClick={() => setAsked(asks === "hold" ? null : "hold")}>{((kept) => (asks === "hold" ? "NOT NOW" : kept === undefined ? "KEEP A CARD" : `STAYS: ${faceOf(kept).title}`))(held.hand.find((h) => h.uid === rule?.holds))}</UiButton>}
           <UndoButton />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: phone ? 58 : 68, fontSize: phone ? 22 : 30 }}>
@@ -364,8 +373,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={row}
         spots={layHand(cards.length, row.w, l.cards)}
+        side={side}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card. When it has enough, it does nothing this turn." : asks === "up" ? "Give it a card. You get it back after the dry turn, and then it costs 0." : asks === "hold" ? "Which card do you keep for next turn?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
+        ask={asks === "feed" ? "Give it a card. When it has enough, it does nothing this turn." : asks === "up" ? "Give it a card. You get it back after the dry turn, and then it costs 0." : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
         which="Which one?"
         heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
         ring={ringOf}

@@ -40,7 +40,7 @@ export function open(game: Game, s: Start): GameState {
   run.maxHp = s.maxHp;
   run.removals = s.removed ?? 0;
   if (s.worn !== undefined) run.worn = s.worn;
-  const night: Night = { met: s.met, sack: s.sack, gave: s.gave, desk: null, been: [...s.before, ...s.here], before: s.before, halves: true, ...(s.first === undefined ? {} : { first: uid(s.first) }), ...(s.bested === undefined ? {} : { bested: uid(s.bested) }), ...(s.moved === undefined ? {} : { moved: s.moved }) };
+  const night: Night = { met: s.met, sack: s.sack, gave: s.gave, desk: null, been: [...s.before, ...s.here], before: s.before, all34: true, ...(s.first === undefined ? {} : { first: uid(s.first) }), ...(s.bested === undefined ? {} : { bested: uid(s.bested) }), ...(s.moved === undefined ? {} : { moved: s.moved }) };
   run.mech = { ...run.mech, limit: night };
   const { boss } = s;
   const dealt = boss === undefined ? run : { ...run, deal: { last: [], ...run.deal, places: { ...run.deal?.places, [s.act]: { ...run.deal?.places[s.act], boss: caseId(boss) } } } };

@@ -21,6 +21,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 10. `C` **Every action has a place under a finger** and is read before it is made, in a fight and on the road.
 11. `C` **A run an earlier build saved opens and goes on,** in the middle of a fight too, and one it cannot open is refused whole.
 12. `C` **Every page draws:** each card, relic, foe and stop has its picture and its place in the wiki, and no page throws or is blank.
+68. `C` **The text tells what the page's signs say:** what a play leaves standing, the cards known to come next, what a win does to the lantern, what the lantern shows and its dark costs, what a rest heals. Whoever plays it as text judges its balance (5.174).
 
 ## Rulings of the owner
 
@@ -29,7 +30,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 15. `R` Who comes in after the first has fallen does not strike that turn, but for hard fights, which say so before (5.8).
 16. `R` Nothing a run keeps gets better by staying in a fight that is won (5.160).
 17. `R` No two runs in a row meet the same keepers and the same first fights.
-18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145).
+18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145, 5.196).
 19. `C` What is picked up marks every place that takes it, and no other (5.148). A card for a foe is an arrow (5.137).
 20. `C` The map comes over every page of a run and leaves it as it was (5.138).
 21. `C` The title starts a run in one press, Regular or Hard; the lesson comes to nobody unasked and can be played to its end (5.147).
@@ -70,6 +71,8 @@ Rules:
 64. `R` 12-24 A card could be aimed past the one who stands guard.
 65. `R` 12-23 Act 1 gives one rare thing and no second (a ruling).
 67. `R` 12-23 The Gloam, felled, still strikes; three guests were not told.
+69. `R` 12-25 The text named one target for all the blows after Look Over There, and the last hit Pip; said "your lantern is lit" of a win on the energy one had before its card was paid for; and "You draw Afterglow next" of a card The Whale takes first.
+70. `R` 12-25 From a cove the next fight's health was told as of today, and foes grow by the night; a shop told the next fight's Flame by the lantern alone.
 
 The page:
 
@@ -86,4 +89,5 @@ The page:
 53. `C` 12-22 Three foes that came in at once were heard as two; at Fast the sounds were played quicker.
 54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
+71. `C` 12-26 In a browser that gives no 3D picture a run opened on the chart stopped the page, and again at every "Go on".
 66. `C` 12-22 A Power in play was read out in the engine's words.

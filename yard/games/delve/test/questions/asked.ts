@@ -272,17 +272,19 @@ export const PROOFS: Proofs = {
   },
   "leave-a-fight": {
     says: "no",
-    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page a run on Regular that went into a fight stands on the map again after UNDO, with the same ways on",
+    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page UNDO on Regular goes back to where the fight began, and not to the map before it",
     play: async () => {
       const f = fight(["brace"], { ...LONG, foes: [{ hit: 1 }] });
       for (let i = 0; i < 5; i++, f.work()) expect([...new Set(legalActions(f.game, f.s).map((l) => l.action.t))]).toEqual(["endTurn"]);
       const map = onMap(1, (stops) => stops.find((x) => x.row === 2))!;
       endDay({ game: pack, state: map, log: createLog(false) });
-      const run = (await page()).at(map), before = run.obs(), ways = run.legal().map((l) => l.key);
-      press(run, ways.find((k) => k.startsWith("travel:") && take(map, k).screen.screen === "encounter")!);
-      expect(run.legal().some((l) => l.key === "work")).toBe(true);
+      const run = (await page()).at(map);
+      press(run, run.legal().find((l) => l.key.startsWith("travel:") && take(map, l.key).screen.screen === "encounter")!.key);
+      const began = run.obs();
+      press(run, "work");
+      expect(run.obs()).not.toEqual(began);
       while (run.undo());
-      expect([run.obs(), run.legal().map((l) => l.key)]).toEqual([before, ways]);
+      expect(run.obs()).toEqual(began);
     },
   },
   "get-keepsakes": {
