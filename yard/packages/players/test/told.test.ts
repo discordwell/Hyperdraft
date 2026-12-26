@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
-import { createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
+import { bossCase, createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { Fight } from "@yard/protocol";
 import { actionNames, aheadOf, narrate, parseCommand, tell } from "@yard/protocol";
@@ -216,6 +216,32 @@ describe("what is told of a turn of Last Train before it ends", () => {
     });
     expect(blows.length).toBeGreaterThan(0);
     for (const [struck, meant] of blows) expect(/\d+ damage/.exec(struck!)?.[0]).toBe(/\d+ damage/.exec(meant!)![0]);
+  });
+
+  // 2026-12-26: a foe's card on the page has a row of signs for the moves after this one, and the text named none of them.
+  it("has the moves a foe makes after this one as they stand once their turn has come", () => {
+    // What these hit for then hangs on what she leaves them: bottles, Cinders, the cards she keeps. And the Drovers hide it.
+    const open = ["a1_show", "a2_furnace", "a3_devil_moon", "a3_drovers"];
+    const other: string[] = [];
+    let told = 0;
+    const foesOf = (state: GameState) => ((at) => (at.place === "fight" ? at.foes : []))(seen(state).at);
+    for (const def of Object.values(lastTrain.content.cases).filter((c) => !open.includes(c.id))) {
+      const state = opens(lastTrain, def.id, def.act), later = foesOf(endTurn(lastTrain, state));
+      for (const f of foesOf(state)) {
+        const said = f.notes?.map((n) => /^After that, (.*?)(?:; then .*)?\.$/.exec(n)?.[1]).find((x) => x !== undefined), move = later.find((l) => l.id === f.id)?.move;
+        if (said === undefined || move?.is !== "meant") continue;
+        told++;
+        if (said.toLowerCase() !== move.says.toLowerCase()) other.push(`${def.id}, ${f.name}: told "${said}", came "${move.says}"`);
+      }
+    }
+    expect(other).toEqual([]);
+    expect(told).toBeGreaterThan(40);
+  });
+
+  it("has who waits at the end of the line, and how the foes of a stop ahead fight", () => {
+    const state = newRun(lastTrain, { seed: seed(9000001), difficulty: "hard" }), { text } = sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page });
+    expect(text).toContain(`${lastTrain.content.cases[bossCase(lastTrain, state.run)!]!.name} waits there.`);
+    expect(text).toMatch(/Foes (ahead|alongside|aboard): [a-z]/);
   });
 });
 
