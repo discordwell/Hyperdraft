@@ -25,8 +25,8 @@ const THREADS = { worker: new URL("./worker.ts", import.meta.url), what: "broads
 const HERE = [["health", "hull"], ["in plain fights", "in short fights"], ["in hard fights", "against captains"], ["against the boss", "at the end of the act"], ["in what comes after this act", "against who comes after this act"]] as const;
 const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
 
-/** A long fight against the last captains takes the quick player a second, and 64 deals of three lines took half a minute by themselves: so fewer deals, and fewer still where a fight takes ten turns. */
-const ASK = { deals: 12, more: 32, most: 600, few: 6, close: true };
+/** A long fight against the last captains takes the quick player a second, and 64 deals of three lines took half a minute by themselves: so few deals, and more of them only where somebody may die or two lines lie close. */
+const ASK = { deals: 8, more: 32, most: 600, few: 6, close: true };
 /**
  * Seconds after which no more of it is begun, so that a look is over within a minute however busy the machine is: one took 67 where another job held
  * the threads (2026-12-25). More deals for two lines that lie close are worth less of a wait than those that show how likely a death is.
@@ -52,7 +52,7 @@ export async function look(g: Ship, run: Run, typed: readonly string[], hurries 
   };
   const lines = typed.map(keysOf);
   let cut = false;
-  const looks = await withThreads<Order, Did, Outlook[]>(THREADS, (_, within) => {
+  const looks = await withThreads<Order, Did, Outlook[]>({ ...THREADS, urgent: true }, (_, within) => {
     const hands: Parameters<typeof findLinesBy>[2] = async (pieces, goes, { what, least }) => {
       const did = (await within(pieces.map((piece) => ({ run, piece, goes })), hurries ? begins + 1000 * UNTIL[what] : Infinity, least)) as readonly (LookDid | undefined)[];
       cut ||= what === "begin" && did.includes(undefined);

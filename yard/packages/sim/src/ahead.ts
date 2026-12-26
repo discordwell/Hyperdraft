@@ -221,13 +221,14 @@ const GLANCE = 5, GLANCED = 500;
 export function lookPiece<S>(door: FightDoor<S>, s: S, { line, on }: LookPiece, o: Goes): LookDid {
   if (on === "glance") return mean(Array.from({ length: GLANCE }, (_, i) => track({ ...door, ...door.swift!(s)! }, s, line, o.seed * 1000 + GLANCED + i, { ...o, by: "price" }).worth));
   if (on !== "turn") return track(door, s, line, on, o);
-  const all = whole(door, s, line, o.seed), keys: Key[] = [], { s: then } = begin(door, door.might(s, o.seed * 1000 + SAID), all, 1, (_, key) => keys.push(key));
+  // Where somebody `swift` puts them in order afterwards, his deal will do: on that one the foes do not think long about a turn that is not looked at.
+  const all = whole(door, s, line, o.seed), keys: Key[] = [], { s: then } = begin(door, (door.swift?.(s) ?? door).might(s, o.seed * 1000 + SAID), all, 1, (_, key) => keys.push(key));
   return { line: all, keys, id: door.alike(then), v: door.worth!(then) };
 }
 
 /**
  * What pieces are asked for: ways to begin, glances at them, the rounds between the best of these; and more deals because the first two are `close`,
- * or because somebody may die. `least`: so many of the first have to be done, or there is no answer.
+ * or because somebody may die or there have been too few (`danger`). `least`: so many of the first have to be done, or there is no answer.
  */
 export type LookFor = { readonly what: "begin" | "glance" | "round" | "close" | "danger"; readonly least: number };
 /** Asks for pieces and is given what came of them, in the same order; undefined for those there was no time for. */
@@ -264,7 +265,8 @@ function* played(tried: Tried[], deals: number, o: Goes, what: LookFor["what"] =
 function* told(tried: Tried[], o: Goes): Looking<Outlook[]> {
   const all = tried.flatMap((x) => x.its), long = mean(all.map((t) => t.turns.length)), more = Math.max(o.deals, Math.min(o.more, Math.floor(o.most / (tried.length * long))));
   const tell = (its: readonly Tried[]): Outlook[] => its.map((x) => outlook(x.line, x.its, its[0]!.its, o.turns));
-  if (all.some((t) => t.near)) return tell(yield* played(tried, more, o, "danger"));
+  const near = all.some((t) => t.near);
+  if (near || (tried[0]?.its.length ?? 0) < o.deals) return tell(yield* played(tried, near ? more : o.deals, o, "danger"));
   const [, second] = tell(tried);
   return o.close && second !== undefined && second.gain.mean < 0 && -second.gain.mean <= 2 * second.gain.sure ? tell(yield* played(tried, more, o, "close")) : tell(tried);
 }
@@ -313,7 +315,7 @@ function varied<T extends { readonly line: Line; readonly its?: readonly Track[]
 }
 
 function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
-  const deal = door.might(s, o.seed * 1000 + SAID), known = new Set<string>(), left: { readonly line: Line; v: number; readonly did: () => string }[] = [];
+  const deal = door.might(s, o.seed * 1000 + SAID), known = new Set<string>(), left: { readonly line: Line; v: number; readonly keys: number; readonly did: () => string }[] = [];
   const sure = new Set((o.sure ?? []).map((line) => line.join())), isSure = (x: { readonly line: Line }): number => Number(sure.has(x.line.join()));
   const starts: readonly Line[] = [...(o.sure ?? []), ...(door.turns?.(s, o.seed, o.few) ?? []), [], ...(door.likely ?? door.legal)(deal).map((key) => [key])];
   for (const begun of (yield { what: "begin", least: o.few, pieces: starts.map((line) => ({ line, on: "turn" })) }) as readonly (Begun | undefined)[]) {
@@ -326,9 +328,9 @@ function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
     };
     // Two of them may come to the same as the turn ends, and one is enough. So may two that do the same with one or the other of
     // two equal cards, whose numbers `alike` tells apart (a language model at Mothlight was shown one line three times, 2026-12-25).
-    if (known.has(id) || left.some((x) => x.v === v && x.did() === did())) continue;
+    if (known.has(id) || left.some((x) => x.v === v && x.keys === keys.length && x.did() === did())) continue;
     known.add(id);
-    left.push({ line, v, did });
+    left.push({ line, v, keys: keys.length, did });
   }
   // How it stands as the turn ends says little where ships are laid out for the blow of the next one: by that the best of thirty ways stood in the
   // twentieth place and further down (three recorded turns of Ponderous, 2026-12-25). So a door may have somebody `swift`.
