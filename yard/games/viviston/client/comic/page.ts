@@ -66,6 +66,8 @@ export type Picture = {
 export type Panel = {
   readonly id: string;
   readonly box: Box;
+  /** Its own corners, one after another from the upper left, where its edges are not level: `box` is the room they take, and what a small screen goes to. */
+  readonly corners?: readonly Point[];
   /** `bare`: no line round it, as for a picture that goes to the page's edge. */
   readonly line?: "ruled" | "bare";
   /** It lies on another panel, with a white edge of so much. */

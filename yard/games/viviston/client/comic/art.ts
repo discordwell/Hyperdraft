@@ -9,6 +9,7 @@ import { type Art, bodyOf, nameOf } from "./draw.ts";
 import type { Page } from "./page.ts";
 import { CITY, cityOf } from "./chapter/city.ts";
 import { madeOf, thing } from "./chapter/things.ts";
+import { filesOfShot, shotArt, shotOf } from "./saga/shot.ts";
 import { HER } from "./stand/kit.ts";
 import { STANDS, stand } from "./stand/pictures.ts";
 
@@ -24,7 +25,7 @@ function litIn(name: string): number | null { const m = /^(?:city|quarters):(-?\
 /** A drawing, with her own cut-out in it where it shows her. */
 const HERS = new RegExp(`href="${HER}([\\w-]+)"`, "g"), drawing = (name: string): Art | null => { const it = stand(name) ?? stand(plainly(name)); return it === null ? null : { ...it, svg: it.svg.replace(HERS, (_, x: string) => `href="${FILES[`./art/${x}.webp`] ?? ""}"`) }; };
 const inDrawing = (name: string): readonly string[] => [...(stand(name) ?? stand(plainly(name)))?.svg.matchAll(HERS) ?? []].flatMap((m) => FILES[`./art/${m[1]}.webp`] ?? []);
-const partsOf = (name: string): readonly string[] => { const own = fileOf(name); return litIn(name) !== null ? TOWN : own !== undefined ? [own] : name in STANDS || plainly(name) in STANDS ? inDrawing(name) : madeOf(name); };
+const partsOf = (name: string): readonly string[] => { const shot = shotOf(name); if (shot !== null) return filesOfShot(shot); const own = fileOf(name); return litIn(name) !== null ? TOWN : own !== undefined ? [own] : name in STANDS || plainly(name) in STANDS ? inDrawing(name) : madeOf(name); };
 
 /** Who is told of each that has come. */
 const told = new Set<() => void>();
@@ -64,6 +65,7 @@ export const isReady = (page: Page | undefined): boolean => namesOf(page).flatMa
 const isHere = (name: string): boolean => partsOf(name).every((url) => here.has(url));
 /** It as it is, all of it being here. */
 function painted(name: string): Art | null {
+  const shot = shotOf(name); if (shot !== null) return shotArt(shot, (src) => here.get(src) ?? null);
   const own = fileOf(name), size = own === undefined ? undefined : here.get(own), lights = litIn(name);
   if (lights !== null) return cityOf(lights, TOWN);
   return own !== undefined && size !== undefined ? { url: own, ...size } : (drawing(name) ?? thing(name, (src) => here.get(src) ?? null));
