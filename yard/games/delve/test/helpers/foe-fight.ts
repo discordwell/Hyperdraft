@@ -168,13 +168,14 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
   const { state, events } = work(f.s, payload, f.game);
   // What comes as her next turn starts is no part of this one, but for what strikes from behind them then: that is before
   // any Cracks that hurt them there.
-  const all = flat(events), turn = flat(events.filter((b) => b.block !== "turnStart")), hurtFrom = (from: number): number => all.findIndex((e, i) => i >= from && e.e === "hp" && e.cause === "bleeding");
-  // One whom a keepsake's Cracks fell there goes over onto the King before them, and the page shows that too.
-  const first = hurtFrom(turn.length), felled = first > 0 && all[first - 1]!.e === "triggered" && all[first + 1]?.e === "defeated";
-  const hurt = felled ? hurtFrom(first + 1) : first, till = all.slice(0, hurt < 0 ? all.length : hurt);
+  const all = flat(events), turn = flat(events.filter((b) => b.block !== "turnStart"));
+  const hurts = all.flatMap((e, i) => (i >= turn.length && e.e === "hp" && e.cause === "bleeding" ? [i] : [])), [first] = hurts;
+  // Each whom a keepsake's Cracks fell there goes over onto the King before them, and the page shows that too.
+  const fell = first !== undefined && all[first - 1]!.e === "triggered" ? hurts.findLast((i) => all[i + 1]?.e === "defeated") : undefined;
+  const till = all.slice(0, fell === undefined ? first : hurts.find((i) => i > fell));
   return {
     events,
-    signs: (felled ? till : turn).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
+    signs: (fell === undefined ? turn : till).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
     blows: blowsIn(turn, endsOf(events)),
     said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
     hits: till.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),

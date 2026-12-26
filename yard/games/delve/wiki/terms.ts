@@ -292,7 +292,6 @@ function fieldSays(d: CourseCardData): Says[] {
 
 /** Everything a card's course data says: its fields, its ops, what it does as it is built and on the seam's face. */
 function cardSays(def: CardDef): Says[] {
-  if (def.type === "junk") return [];
   const d = cardData(game, def.id);
   if (d === null) return [];
   return [...fieldSays(d), ...d.ops.map(opSays), ...(d.onBuild ?? []).map(opSays), ...(d.onFace ?? []).map(opSays)];

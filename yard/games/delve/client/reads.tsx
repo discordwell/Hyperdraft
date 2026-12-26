@@ -62,10 +62,11 @@ function opReads(op: CourseOp): readonly Reads[] {
   }
 }
 
-/** Whether a card is of a kind; a card with no course data is what cannot be laid. */
-function isA(kind: Kind, data: CourseCardData | null, inHand: boolean): boolean {
+/** Whether a card is of a kind. */
+function isA(kind: Kind, data: CourseCardData | null, inHand: boolean, junk: boolean): boolean {
   if (kind === "hand") return inHand;
-  if (data === null) return kind === "rubble";
+  if (kind === "rubble") return junk;
+  if (data === null) return false;
   if (kind === "wall") return isWall(data);
   if (kind === "thrown") return isOtherWall(data);
   if (kind === "cairn") return isCairn(data);
@@ -100,7 +101,7 @@ function cardsRead(o: DelveObs, uid: number): readonly number[] {
   const lit = [...reads, ...more].flatMap(({ kind, reach }) => {
     // In the hand a card with a kind and a reach lights the kind in the hand and on the row: any of them may come to lie there.
     const among = reach === undefined || (at === undefined && kind !== undefined) ? [...laid.keys(), ...hand] : within(reach);
-    return kind === undefined ? among : among.filter((x) => isA(kind, dataOf(x), !laid.has(x)));
+    return kind === undefined ? among : among.filter((x) => isA(kind, dataOf(x), !laid.has(x), game.content.cards[deck.get(x) as never]?.type === "junk"));
   });
   return [...new Set(lit)].filter((x) => x !== uid);
 }

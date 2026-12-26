@@ -724,7 +724,7 @@ export const PROOFS: Proofs = {
   },
   "rubble-stays": {
     says: "fact",
-    shows: "with a Rubble in the deck no fire at a Rest and no stall takes it, by crusher or by trade, where both take a Pick; it may not be laid; Clear the Rubble takes it out of the fight, and it is in the deck and the next fight's cards",
+    shows: "with a Rubble in the deck no fire at a Rest and no stall takes it, by crusher or by trade, where both take a Pick; laid, it takes a block, does nothing and is out of the fight (BRIEF 5.202, every cost the game puts on the player can be paid off by everybody); Clear the Rubble takes it out of the fight too; and it is in the deck and the next fight's cards",
     play: () => {
       const rest = atRest((s) => void addRubble(s));
       const rubble = (s: GameState): CardUid => Object.values(s.run.deck).find((c) => c.card === pack.content.hardJunk)!.uid;
@@ -739,7 +739,11 @@ export const PROOFS: Proofs = {
       r.win("hail@1").onward();
       const uid = rubble(r.s);
       const inHand = (): boolean => r.s.screen.screen === "encounter" && r.s.screen.enc.piles.hand.some((h) => h.uid === uid);
-      expect([inHand(), legalAction(r.game, r.s, `endTurn:${uid}@0`)]).toEqual([true, null]);
+      expect([inHand(), legalAction(r.game, r.s, `endTurn:${uid}@0`) !== null]).toEqual([true, true]);
+      const pays = fight(["pick"], { foes: [IDLE] }), it = createCard(pays.s.run, pack.content.hardJunk, 0, "run", "start");
+      pays.enc.piles.hand.push({ uid: it, paired: false });
+      pays.press(`${it}@0`);
+      expect([pays.hurt(), pays.enc.piles.exhausted.includes(it), pays.s.run.deck[it] !== undefined]).toEqual([0, true, true]);
       const strong = fight(["clear", "pick"], { foes: [IDLE] });
       const own = createCard(strong.s.run, pack.content.hardJunk, 0, "run", "start");
       strong.enc.piles.hand.push({ uid: own, paired: false });

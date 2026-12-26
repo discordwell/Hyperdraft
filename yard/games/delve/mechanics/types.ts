@@ -1105,8 +1105,8 @@ export type PoolPort = {
   readonly sendBack: (foe: FoeRef) => void;
   /** Wren mends `n` health (core `healPlayer`). */
   readonly mend: (n: number) => void;
-  /** Every junk card in the hand leaves the fight; returns how many. */
-  readonly exhaustJunk: () => number;
+  /** These junk cards of the hand leave the fight. */
+  readonly exhaustJunk: (left: readonly number[]) => void;
   /** The ore in the pack, all metals. */
   readonly ore: () => number;
   /** Spends `n` ore from the pack, the softest metal first; false and nothing spent with too little. */

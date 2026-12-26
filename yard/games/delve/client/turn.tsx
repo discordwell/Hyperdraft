@@ -544,9 +544,9 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   // A Work that ends the fight leaves no next turn to stay for.
   const stay = screen.enc.outcome === null ? handStays(now) : [];
   const hand = inner.screen.screen === "encounter" ? inner.screen.enc.piles.hand : [];
-  // One a foe takes waits in the exhausted pile too, and comes back.
-  const held = heldCards(now);
-  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && !held.includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
+  // One a foe takes waits in the exhausted pile too, and comes back; and one she lays goes by its own words.
+  const held = heldCards(now), laid = f.fires.flatMap((x) => (x.at === FROM_HAND ? [] : [x.uid]));
+  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && ![...held, ...laid].includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
   // What has a card that dug hit too (Elbow Grease, 2026-12-24): one entry for each card in the hand and the card it does it for.
   const works = new Map<string, LeftInHand["works"][number]>();
   for (const [k, x] of f.fires.entries()) {

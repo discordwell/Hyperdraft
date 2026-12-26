@@ -30,7 +30,7 @@ const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as 
  * glyphs at the tier it fires at under the keepsakes `held`, its width its only cost.
  */
 function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]): CardFace {
-  const printed = cardData(g, def.id);
+  const printed = def.type === "junk" ? null : cardData(g, def.id);
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));

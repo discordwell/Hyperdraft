@@ -529,7 +529,7 @@ export const ROW_OPS: Family<RowOp> = {
   // S45 Clear the Rubble (2026-12-22: it hits for the cards left first, words.ts `addedTo`).
   exhaustJunk: op<"exhaustJunk">(
     {},
-    (_op, x) => void x.port.exhaustJunk(),
+    (_op, x) => x.port.exhaustJunk(leftInHand(x).flatMap((h) => (h.junk ? [h.uid] : []))),
     () => "throw out the Rubble",
   ),
 
@@ -659,10 +659,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
     es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
     emitMech(es, COURSE, "healed", healed);
   },
-  exhaustJunk: () => {
-    const junk = es.enc.piles.hand.map((h) => h.uid).filter((u) => isJunk(es, u));
-    for (const u of junk) toExhausted(es, u);
-    return junk.length;
+  exhaustJunk: (left) => {
+    for (const uid of left) toExhausted(es, uid as CardUid);
   },
   ore: () => Object.values(courseRun(es).ore).reduce((a, n) => a + n, 0),
   spendOre: (n) => {

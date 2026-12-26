@@ -1895,11 +1895,10 @@ export function Fight(props: Props) {
               const was = m.aim;
               back();
               if (was === uid) return;
-              // A card no block takes now is picked up too, for its words: a phone has no hover. Beside them stands why,
-              // but for one that is never laid, whose own words say it.
+              // A card no block takes now is picked up too, for its words: a phone has no hover. Beside them stands why.
               send({ kind: "local", msg: { t: "aim", card: uid } });
               const p = turn === null ? null : pressCard(turn, null, uid);
-              if (p !== null && "why" in p && hand.find((h) => h.uid === uid)?.card.type !== "junk") say(p.why, 0);
+              if (p !== null && "why" in p) say(p.why, 0);
             }} />
           {/* A hand card held: its sheet over the stage. */}
           {read !== undefined && <PhoneSheet key={read.uid} room={phone.phone.sheet} uid={read.uid} tier={read.card.tier} faced={read.faced} raised={nextFace(read.card, read.uid, o.inner)} close={() => send({ kind: "local", msg: { t: "peek", card: null } })} />}

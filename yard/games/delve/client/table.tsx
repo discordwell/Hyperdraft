@@ -2318,7 +2318,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
   // Work fired it higher and hit.
   const held = o.run.relics.map((r) => r.relic as string);
-  const printed = cardData(played, c.card);
+  // Rubble has no level and no number: its face is its whole text.
+  const printed = c.type === "junk" ? null : cardData(played, c.card);
   const data = printed === null ? null : keptData(held, printed, c.card);
   const t = courseTuning(played);
   const def = played.content.cards[c.card];
@@ -2546,9 +2547,9 @@ export const laysAnywhere = (turn: CourseTurn | null, uid: number): boolean => t
 export const playsNow = (turn: CourseTurn | null, uid: number, data: CourseCardData | null): boolean => data?.unlaid === true || laysAnywhere(turn, uid);
 
 /**
- * Why a hand card can be laid on no block this turn, in the course's words ("Rubble is never laid"), or null when some
+ * Why a hand card can be laid on no block this turn, in the course's words ("block 5 is frozen"), or null when some
  * block takes it. A press on such a card says this and picks nothing up (T7 r2 fixer, 2026-12-09, looker-first-timer F7:
- * a Rubble picked up by a click lit every block, and only a press on a block said it is never laid).
+ * such a card picked up by a click lit every block, and only a press on a block said why it takes none).
  */
 export function laysNowhere(turn: CourseTurn | null, uid: number): string | null {
   const spots = turn?.spots[uid];

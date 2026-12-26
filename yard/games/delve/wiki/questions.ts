@@ -836,8 +836,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "rubble-stays",
       q: "How do I get rid of the Rubble?",
-      a: "You can't get it out of your deck: no stall takes it, and the fire at a Rest won't burn it. Clear the Rubble throws it out for the fight, and it is back in the next one.",
-      also: ["What is Rubble for?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
+      a: "Lay it: it takes a block, does nothing, and is gone until the next fight. Clear the Rubble throws out all of it in your hand at once. It never leaves your deck: no stall takes it, and the fire at a Rest won't burn it.",
+      also: ["What is Rubble for?", "Can I lay Rubble?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
     },
   ],
   "c:delve_temper": [

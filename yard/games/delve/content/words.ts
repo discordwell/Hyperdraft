@@ -9,7 +9,6 @@ import type { Words } from "../../../packages/core/src/index.ts";
 export const words: Partial<Words> = {
   hero: "Wren", fightPassed: "Fight won", eliteLead: "elite", takenAfterBlock: "taken by your walls",
   block: "Guard", incomingAfter: "after your Guard and walls",
-  junkRefused: "Rubble is never laid",
   // LN38 (harness HG): a foe that loses its next move is said so, as the course's own words say it, never "Hesitate".
   hesitates: "loses its next move",
   // LN40 (harness HH): the cards and the noise say "health" ("a Starving Wolf (20 health)"), so the screens do too.

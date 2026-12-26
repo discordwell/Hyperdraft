@@ -40,7 +40,7 @@ export const PREFIX = "delve_";
 /** No top: the hand's and a turn's plays' (caps 2 and 9). Core reads both as numbers; a safe integer is never reached. */
 const NO_TOP = Number.MAX_SAFE_INTEGER;
 
-/** Rule 135's junk, added to the starter on Hard. It has no course data, so the course never lays it. */
+/** Rule 135's junk, added to the starter on Hard. What the course has of it is `RUBBLE` (mechanics/course/data.ts). */
 const RUBBLE: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}rubble`), name: "Rubble", rarity: "special", leaves: "never" };
 
 const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(cardDefOf), RUBBLE];

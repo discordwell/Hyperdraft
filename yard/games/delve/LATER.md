@@ -52,7 +52,6 @@ Nothing here is wrong today. Each goes against a ruling for all games that is yo
 - **A turn that only puts up Guard.** The Digger's Stand Firm, the Stair Watch's Hold the Stair and Lower the Spear, the Hod-carrier's
   Shore Up, Close Ranks of the King's Miner and of the Hall Miner, the Toll-taker's Raise the Cudgel. Each has its foe's own rule
   beside it in the same turn. BRIEF 5.184: Block on a foe makes a fight longer and nothing else.
-- **Rubble** stays in the deck for good on Hard. BRIEF 5.202: what the game puts on the player can be paid off by everybody.
 
 ## The page
 

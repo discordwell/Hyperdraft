@@ -110,6 +110,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 50 | In three rooms the second foes come by turn three, though the first still stand. | 2026-12-22 | `hard` "in %s the second foes come by turn three" |
 | 51 | In Act 1 a card that only reads Cairns or Cracks is offered after one that brings them; from Act 2 on to every deck. | 2026-12-23 | `offers` "comes in Act 1, where it only reads" |
 | 52 | What lies on a block goes with it when the King takes it, and stays where it is when the Mason pushes the row. | 2026-12-24 | `foes` "52:" |
+| 53 | What the game puts on the player can be paid off by everybody: a Rubble is laid on a block like any card, does nothing there and is gone for that fight. | BRIEF 5.202 | `wiki-questions`, the proof `rubble-stays` |
 
 ## Promises
 

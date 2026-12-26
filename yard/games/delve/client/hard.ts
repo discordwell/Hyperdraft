@@ -18,6 +18,6 @@ export function hardLine(g: Pick<Game, "content">): string {
   const heals = acts.map(({ act }) => ({ act, ...fightHeal(g.content, act) }));
   const less = heals.flatMap(({ act, hard }, i) => (i === 0 ? [`${hard} health`] : hard === heals[i - 1]!.hard ? [] : [`${hard} in Act ${actWord(act)}`]));
   const healing = heals.some((h) => h.hard < h.regular) ? `A won fight gives back ${andList(less)}, not ${heals[0]!.regular}.` : "";
-  const junk = hardJunk === undefined ? "" : `Your deck starts with ${cards[hardJunk]!.name}, a card you can never lay.`;
+  const junk = hardJunk === undefined ? "" : `Your deck starts with ${cards[hardJunk]!.name}, a card that does nothing.`;
   return [foes, healing, junk].filter((s) => s !== "").join(" ");
 }
