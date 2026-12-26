@@ -3282,7 +3282,7 @@ export class Stage {
       else for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < lit, fresh = caught ? shuts : on && lit < Math.min(pull, grip) + 0.01 && i >= lit - 1.5 && lit < grip ? 1 : 0; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? (fresh > 0 ? "#fff6ea" : C.flesh) : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 + 6 * fresh : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
       t.restore();
     }
-    const built = f.kind === HANGS || f.kind === HAS_GATES ? /* those are walls, and their pieces blocks of them */ null : rules.pieces(this.view as Fight, f); if (built !== null) hullRing(round, p, r + 1.5 * z, z, built);
+    const built = f.kind === HANGS || f.kind === HAS_GATES ? /* those are walls, and their pieces blocks of them */ null : rules.pieces(this.view as Fight, f); if (built !== null) { round.save(); this.openRing(round, f, end); hullRing(round, p, r + 1.5 * z, z, built); round.restore(); }
     // Another ship guards it: its ring is shut, comes apart into its notches as that one is caught, and begins to as soon as the hand that is dragged would catch it (asked for so, 2026-12-24).
     const shut = rules.guarded(v, f), need = then === undefined || after === undefined || (pull === null && !shut) ? pull : (rules.pull(then, after) ?? pull), bar = this.bars(f.id, shut);
     barred(round, p, r + 15 * z, z, need ?? 1, shut && need !== null ? Math.max(0.3, bar) : bar, () => this.openRing(round, f, end)); if (round !== t) round.restore();

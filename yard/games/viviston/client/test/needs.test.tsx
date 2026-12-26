@@ -75,17 +75,17 @@ describe("a page whose pictures are on their way", () => {
     comes(all[0]!); await goes(1); expect(up).toBe(true);
     expect(needs("run", obs), "and is not held up again").toBeNull();
   });
-  // Regression (2026-12-26): on a slow line she stood still for five seconds before the first fight of a run.
-  it("comes from the chart as soon as a small copy of each is there", async () => {
-    await goes(180_000); (document as unknown as { querySelector: (of: string) => object | null }).querySelector = (of) => (of.includes("chart") ? {} : null); const obs = fights(["raider", "lurker"]); let up = false;
-    void needs("fight", obs)!.then(() => { up = true; });
-    await goes(100); expect(up).toBe(true);
-  });
   it("comes after five seconds with a small copy for each that is wanting, and none is left out", async () => {
     await goes(120_000); const obs = begun(6), all = pictures("run", obs), late = all.filter((_, i) => i % 3 === 0); let up = false;
     void needs("run", obs)!.then(() => { up = true; });
     for (const src of all) if (!late.includes(src)) comes(src);
     await goes(4900); expect(up).toBe(false); expect(late.map(seen)).toEqual(late.map(() => null));
     await goes(200); expect(up).toBe(true); expect(all.filter((src) => seen(src) === null)).toEqual([]);
+  });
+  // Regression (2026-12-26): on a slow line she stood still for five seconds before the first fight of a run.
+  it("comes from the chart as soon as a small copy of each is there", async () => {
+    const { theArms, theShips } = await import("../../look/late.ts"); await Promise.all([(await import("../behind.ts")).fightsCome(), theArms(), theShips()]); await goes(180_000); (document as unknown as { querySelector: (of: string) => object | null }).querySelector = (of) => (of.includes("chart") ? {} : null); const obs = fights(["raider", "lurker"]); let up = false;
+    void needs("fight", obs)!.then(() => { up = true; });
+    await goes(100); expect(up).toBe(true);
   });
 });
