@@ -25,6 +25,37 @@ describe("whoever is sent", () => {
     expect(away(game, after(s, END))).toEqual([]);
   });
 
+  // Regression (a check of what trying an act says, 26 December 2026): with Scale Up in play they landed for half as much again, and the card, its ways and
+  // the line of who is away said the plain number.
+  const POWERS = [["scale"], ["crunch"], ["scale", "crunch"], ["onboard"]], SENT = [["delegate", "1", 1, 1], ["delegate", "2", 1, 2], ["night", "", 2, 2], ["allhands", "", 2, 1], ["build", "", 1, 3]] as const;
+  it.each(SENT.flatMap((sent) => [0, 1].flatMap((ends) => POWERS.flatMap((powers) => [[], ["duck"]].map((relics) => [...sent, ends, powers, relics] as const)))))("is told with what it lands for: %s %s, %i in %i turns, %i turns into the limit, with %j and %j", (card, how, hits, turns, ends, powers, relics) => {
+    let s = into("clock", fill(5, card, ...powers), relics);
+    const pays = (n: number): void => void ((enc(s).player as { energy: number }).energy = n), number = (text: string): number => Number(text.match(/(\d+) damage/)![1]);
+    enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 9000;
+    for (const p of powers) { pays(9); s = play(s, p); }
+    if (powers.includes("onboard")) (fightOf(s)!.deeds as { taught: number }).taught = 2;
+    for (let i = 0; i < ends; i++) s = after(s, END);
+    pays(card === "allhands" ? hits : 9);
+    const uid = held(s, card)!, seen = observe(game, s);
+    const says = (seen.screen as unknown as { hand: readonly { uid: number; text: string }[] }).hand.find((c) => c.uid === uid)!.text;
+    const way = seen.playNames?.[seen.legal.find((l) => l.action.t === "play" && l.action.card === uid && (l.action.how ?? "") === how)!.key];
+    s = play(s, card, how === "" ? undefined : how);
+    const [told] = away(game, s), lands = number(told!.says);
+    let was = health(s);
+    for (let turn = 0; turn < told!.turns; turn++) { was = health(s); s = after(s, END); }
+    expect(was - health(s)).toBe(hits * lands);
+    expect(told!.turns).toBe(card === "build" ? turns - ends : turns);
+    expect(says).toMatch(new RegExp(how === "2" ? `(^|\\D)${lands} (damage|to every foe)` : `(^|\\D)${lands} damage`));
+    if (how !== "") expect(way).toContain(`${lands} damage`);
+  });
+
+  it.each([["squash", (s: GameState) => after(play(s, "squash"), END), /(\d+) more damage/], ["build", (s: GameState) => { (fightOf(s)!.deeds as unknown as { fixed: Record<string, number> }).fixed = { [held(s, "build")!]: 30 }; return play(s, "build"); }, /Deal (\d+) damage. The foe/]] as const)("so is what lands at the end of the turn, and what was built for a foe who is gone, with Scale Up in play: %s", (card, lands, number) => {
+    const s = play(into("clock", fill(5, card, "scale")), "scale"), was = health(s);
+    (enc(s).player as { energy: number }).energy = 5;
+    const done = lands(s), text = (observe(game, s).screen as unknown as { hand: readonly { uid: number; text: string }[] }).hand.find((c) => c.uid === held(s, card))!.text;
+    expect(was - health(done)).toBe(Number(text.match(number)![1]));
+  });
+
   it("is home at once at a stand-up, and not once more", () => {
     let s = play(into("legacy", fill(5, "delegate", "standup")), "delegate", "2");
     const was = health(s);
