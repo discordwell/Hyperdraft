@@ -18,21 +18,22 @@ const harder = (e: EnemyDef, by: number): Record<string, number> => Object.assig
     return typeof amount === "number" ? [more(at, amount, by)] : "per" in amount && "base" in amount ? [more(`${at}.base`, amount.base, by), more(`${at}.per`, amount.per, by)] : [];
   });
 }));
-/** Whoever is met in hacker houses only, a tenth stronger in health and in hits, and the health that such a house gives anybody else. */
+/** Whoever is met in hacker houses only, a quarter harder in every hit and a tenth in health, and the health that such a house gives anybody else. */
 function hardHouses(c: Content): Record<string, number> {
   const all = Object.values(c.cases), only = Object.values(c.enemies).filter((e) => { const met = all.filter((x) => x.enemies.some((y) => y.enemy === e.id)); return met.length > 0 && met.every((x) => x.tier === "elite"); });
-  return Object.assign({}, ...only.flatMap((e) => [more(`enemies.${e.id}.hp`, e.hp, 1.1), more(`enemies.${e.id}.hardBaseHp`, e.hardBaseHp, 1.1), harder(e, 1.1)]),
+  return Object.assign({}, ...only.flatMap((e) => [more(`enemies.${e.id}.hp`, e.hp, 1.1), more(`enemies.${e.id}.hardBaseHp`, e.hardBaseHp, 1.1), harder(e, 1.25)]),
     ...all.filter((x) => x.tier === "elite").flatMap((x) => x.enemies.map((e, i) => more(`cases.${x.id}.enemies.${i}.hardHp`, e.hardHp, 1.1))));
 }
-/** Krampus is a little more of everything: a tenth in health and in hits, and each clock reset adds 2 more to them. */
+/** Krampus is a little more of everything: a tenth in health, three twentieths in hits, and each clock reset adds 3 more to them. */
 const krampus = (c: Content): Record<string, TuningValue> => Object.assign({}, ...Object.values(c.enemies).filter((e) => e.id.startsWith("krampus_")).map((e) => {
   const [regular, hard] = (e.mech!["limit"] as unknown as { readonly harder: readonly [number, number] }).harder;
-  return { ...more(`enemies.${e.id}.hardBaseHp`, e.hardBaseHp, 1.1), ...harder(e, 1.1), [`enemies.${e.id}.mech.limit.harder`]: [regular, hard + 2] };
+  return { ...more(`enemies.${e.id}.hardBaseHp`, e.hardBaseHp, 1.1), ...harder(e, 1.15), [`enemies.${e.id}.mech.limit.harder`]: [regular, hard + 3] };
 }));
 
+// Counted with forty runs of the strongest player (2026-12-26): of the first form of these the first three cost it no win, the sun 7 and the last 2.
 export const LINES: NonEmpty<Line> = [
-  { name: "cookies", line: "4. The cookies.", says: "You get a quarter fewer from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
-  { name: "clocks", line: "5. The offices.", says: "A rest gives back a fifth of your health.", sets: () => ({ "economy.restHeal": 2000 }) },
+  { name: "cookies", line: "4. The cookies.", says: "You get half as many from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.5)]] : [[`economy.gold.${k}.min`, part(g.min, 0.5)], [`economy.gold.${k}.max`, part(g.max, 0.5)]]; })) },
+  { name: "clocks", line: "5. The offices.", says: "A rest gives back a tenth of your health.", sets: () => ({ "economy.restHeal": 1000 }) },
   { name: "things", line: "6. The things in the house.", says: "Enemies in hacker houses hit harder and have more health.", sets: hardHouses },
   { name: "sun", line: "7. The sun.", says: "It comes up earlier: you start with 60 health.", sets: () => ({ "economy.maxHp": 60 }) },
   // (the owner, 2026-12-26: "the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun
