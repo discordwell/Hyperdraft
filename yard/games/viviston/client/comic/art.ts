@@ -4,6 +4,7 @@
 import type { SmallSheet } from "../../../../packages/shell/src/art/small.ts";
 import { askFor, hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import SHEETS from "./small.ts?sheets";
+import { styleA } from "../../look/dress.ts";
 import { type Art, bodyOf, nameOf } from "./draw.ts";
 import type { Page } from "./page.ts";
 import { CITY, cityOf } from "./chapter/city.ts";
@@ -13,16 +14,16 @@ import { STANDS, stand } from "./stand/pictures.ts";
 
 const FILES = import.meta.glob<string>("./art/*.webp", { eager: true, query: "?url", import: "default" });
 /** A picture that is asked for by the hour (`-lit`, `-dim`, `-black`) is shown without it where there is only one of it. */
-const plainly = (name: string): string => name.replace(/-(?:lit|dim|black)$/, ""), fileOf = (name: string): string | undefined => FILES[`./art/${name}.webp`] ?? FILES[`./art/${plainly(name)}.webp`];
+const plainly = (name: string): string => name.replace(/-(?:lit|dim|black)$/, ""), fileOf = (name: string): string | undefined => /* the hand that is on trial (`look/dress.ts`) */ (styleA ? (FILES[`./art/${name}.a.webp`] ?? FILES[`./art/${plainly(name)}.a.webp`]) : undefined) ?? FILES[`./art/${name}.webp`] ?? FILES[`./art/${plainly(name)}.webp`];
 /** Pictures by their address, with their size, once they can be shown. */
 const here = new Map<string, { readonly w: number; readonly h: number }>(), coming = new Map<string, Promise<void>>();
 /** The city is put together out of three paintings on one canvas, once all of them are there: with as many quarters lit as its name asks for (`city:12`). */
-const TOWN = CITY.flatMap((x) => FILES[`./art/${x}.webp`] ?? []);
+const TOWN = CITY.flatMap((x) => fileOf(x) ?? []);
 function litIn(name: string): number | null { const m = /^(?:city|quarters):(-?\d+)$/.exec(name); return m === null || TOWN.length < CITY.length ? null : Number(m[1]); }
 /** The addresses of all that something is made of: a painting, or what the game sets in (`chapter/things.ts`). */
 /** A drawing, with her own cut-out in it where it shows her. */
-const HERS = new RegExp(`href="${HER}([\\w-]+)"`, "g"), drawing = (name: string): Art | null => { const it = stand(name) ?? stand(plainly(name)); return it === null ? null : { ...it, svg: it.svg.replace(HERS, (_, x: string) => `href="${FILES[`./art/${x}.webp`] ?? ""}"`) }; };
-const inDrawing = (name: string): readonly string[] => [...(stand(name) ?? stand(plainly(name)))?.svg.matchAll(HERS) ?? []].flatMap((m) => FILES[`./art/${m[1]}.webp`] ?? []);
+const HERS = new RegExp(`href="${HER}([\\w-]+)"`, "g"), drawing = (name: string): Art | null => { const it = stand(name) ?? stand(plainly(name)); return it === null ? null : { ...it, svg: it.svg.replace(HERS, (_, x: string) => `href="${fileOf(x) ?? ""}"`) }; };
+const inDrawing = (name: string): readonly string[] => [...(stand(name) ?? stand(plainly(name)))?.svg.matchAll(HERS) ?? []].flatMap((m) => fileOf(m[1]!) ?? []);
 const partsOf = (name: string): readonly string[] => { const own = fileOf(name); return litIn(name) !== null ? TOWN : own !== undefined ? [own] : name in STANDS || plainly(name) in STANDS ? inDrawing(name) : madeOf(name); };
 
 /** Who is told of each that has come. */

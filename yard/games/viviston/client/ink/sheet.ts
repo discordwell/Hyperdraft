@@ -5,17 +5,11 @@ import { inked } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
 import { INKED } from "./skin.ts";
 import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.ts";
-import sky1 from "./art/sky1.webp?url&no-inline";
-import sky2 from "./art/sky2.webp?url&no-inline";
-import sky3 from "./art/sky3.webp?url&no-inline";
-import soft1 from "./art/sky1-small.webp?inline";
-import soft2 from "./art/sky2-small.webp?inline";
-import soft3 from "./art/sky3-small.webp?inline";
+import { SKIES, softs } from "./skies.ts";
 
-/** The painted sky of each act. */
-export const SKIES = [sky1, sky2, sky3] as const;
+export { SKIES };
 /** Under it lies its own very small copy, soft: until it has come nobody sees plain paper there (reported 2026-12-26, of the title). */
-const SKY = [soft1, soft2, soft3].map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
+const SKY = softs.map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
 
 const { black, red, blue, paper } = INKS;
 export const IN = ':root[data-dress="ink"]';
@@ -111,7 +105,7 @@ ${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .
 /* A day is a light of the city. */ ${IN} .lk-days > i { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} [data-is="done"] .lk-days > i { background: ${paper}; }
 /* Broken ships far off are pale, and close by they are what they are; the dust is a wash. */
 ${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.6) brightness(1.5); } ${IN} .hf-field::before { display: none; }
-${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); }
+${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); } /* drawn flat, with its own clear tones (style-a/drift.py) */ ${IN}[data-hand="a"] .lk-dust.lk-dust { opacity: 1; filter: none; }
 ${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
 
 /* A card is a slip of paper with one ruled line, whoever its part comes from. */
