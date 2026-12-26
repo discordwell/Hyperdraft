@@ -44,13 +44,13 @@ it("Sentence comes apart in pieces, no more than one in a turn, and on Regular i
   expect([turns(true), turns(false)]).toEqual([KINDS["sentence"]!.hard!.pieces, 1]);
 });
 
-it("Absolute breaks a piece at a time, and on Regular as fast as it is squeezed", () => {
+it("Absolute breaks a piece at a time, on Regular as on Hard", () => {
   const turns = (hard: boolean): number => {
     let s = on({ foes: ["everythingInItsPlace", "station"] }, hard);
     for (let i = 1; i < 20; i++) { s = end({ ...s, blood: 500, arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) }); if (s.over !== null) return i; }
     throw new Error("it stands");
   };
-  expect(turns(true)).toBeGreaterThan(turns(false));
+  expect([turns(true), turns(false)]).toEqual([KINDS["everythingInItsPlace"]!.pieces, KINDS["everythingInItsPlace"]!.pieces]);
 });
 
 it("a shutter pulls harder with each turn that a hand holds it, and as at first after a turn without one", () => {
@@ -71,7 +71,7 @@ it("on Hard an open shutter strikes where it showed, even if it is broken, and t
   const held = { ...met, arms: met.arms.map((a) => ({ ...a, on: opens.id, grip: 99 })) }, struck = (events(held, "end") as readonly { t: string; rib?: number; n?: number; by?: string }[]).filter((e) => ["block", "batter", "wound"].includes(e.t) && e.by === "f1");
   expect(end(held).foes.some((f) => f.id === opens.id)).toBe(false);
   expect([struck.map((e) => e.rib), struck.reduce((n, e) => n + (e.n ?? 0), 0)]).toEqual([struck.map(() => blow.rib), blow.n]);
-  expect(end(held, 2).foes.filter((f) => f.kind === "station").length).toBe(KINDS["everythingInItsPlace"]!.hard!.n!["most"]);
+  expect(end(held, 2).foes.filter((f) => f.kind === "station").length).toBe(KINDS["everythingInItsPlace"]!.n["most"]);
 });
 
 // What is marked is what happens (asked for so, 2026-12-25).

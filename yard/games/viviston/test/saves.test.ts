@@ -38,7 +38,7 @@ const goesOn = (from: RunState): void => {
 };
 
 /** What it did not remember (2026-12-24): what each ship has cost her, and at which stops those stand who come back; whoever stands at one is promised no more. */
-const unknown = () => ({ cost: expect.any(Object), returns: expect.any(Array), promises: expect.any(Array) });
+const unknown = () => ({ cost: expect.any(Object), returns: expect.any(Array), promises: expect.any(Array), bosses: expect.any(Array) });
 /** The same with nobody burning her who does not any more (2026-12-23), and with what it did not remember. */
 const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; Object.assign(s, unknown()); for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); /* what is small takes only 1 off a Lyrebird now: it has the share it had left of the hull it has now */ for (const f of s.place.fight?.foes ?? []) if (f.kind === "bouncer") [f.hull, f.max] = [f.hull, f.max].map((n: number) => Math.ceil((n * KINDS["bouncer"]!.hull) / 51)); return s; };
 
@@ -46,8 +46,26 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
   expect(old.hash).not.toBe(engine.contentHash(null));
   const slot = opened(state);
   if (slot.kind !== "ok") throw new Error(slot.kind);
-  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(unburnt(state));
+  // The last battle begins again (below).
+  if (state.place.at !== ("lifeboat" as string) && !(state.act === 3 && state.place.at === "fight" && state.place.rank === "boss")) expect(slot.envelope.state).toEqual(unburnt(state));
   goesOn(slot.envelope.state);
+});
+
+// Until 2026-12-26 the city fired at the last ship, and on Hard another lay behind it. Whoever was in that fight stands before it once more, landed at the city, with the blood and the containers she came with.
+test("a run in the middle of the last fight of an older build has unloaded at the city, against the ship it was fighting, and that battle begins again", () => {
+  const { hash, saves } = kept("48cafe0af"), runs = Object.values(saves).filter((s) => s.place.at === "fight"); expect(runs).toHaveLength(3);
+  for (const was of runs) {
+    const slot = opened(was, hash); if (slot.kind !== "ok") throw new Error(slot.kind);
+    const s = slot.envelope.state, ship = was.place.at === "fight" ? was.place.group : "";
+    expect([s.place, s.bosses.at(-1), s.blood, s.lights]).toEqual([expect.objectContaining({ at: "arrival", cargo: was.containers, flagship: ship }), ship, was.blood, was.lights]);
+    const fights = run.step(s, "on"); expect(fights.ok && fights.state.place.at === "fight" && [fights.state.place.group, (fights.state.place.fight as { readonly turn: number }).turn]).toEqual([ship, 1]);
+    goesOn(s);
+  }
+});
+
+test("a run saved on the way keeps the last ship it was shown", () => {
+  const { hash, saves } = kept("48cafe0af"), was = saves["hard chart"]!, slot = opened(was, hash); if (slot.kind !== "ok") throw new Error(slot.kind);
+  expect(run.observe(slot.envelope.state).last).toBe((was as unknown as { readonly last: string }).last); goesOn(slot.envelope.state);
 });
 
 // Until 2026-12-23 a part went home from a dock for nothing.
@@ -86,7 +104,7 @@ test("a fight saved while its ships still burned her goes on: only the two that 
 });
 
 test("one that names what is no longer there is refused, whatever it is", () => {
-  const { "3 fight boss late": fight, "1 chart": chart } = old.saves as Readonly<Record<string, RunState>>;
+  const { "2 fight hard late": fight, "1 chart": chart } = old.saves as Readonly<Record<string, RunState>>;
   const broken: ((s: any) => void)[] = [(s) => { s.deck[0].id = "gone"; }, (s) => { s.people = [{ id: "gone", counts: {} }]; }, (s) => { s.arms[0] = "gone"; }, (s) => { s.chart.stops.find((x: any) => x.group !== null).group = "gone"; }];
   for (const harm of broken) { const s = structuredClone(chart); harm(s); expect(opened(s as RunState).kind).toBe("stale"); }
   for (const harm of [(s: any) => { s.place.fight.foes[0].kind = "gone"; }, (s: any) => { s.place.fight.deck[0].card = "gone"; }]) { const s = structuredClone(fight); harm(s); expect(opened(s as RunState).kind).toBe("stale"); }

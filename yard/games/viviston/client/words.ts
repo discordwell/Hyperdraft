@@ -264,7 +264,8 @@ export const BATTLE = {
   wound: "As many as it takes close that wound. The others spread over your other wounds, then over the ships. Each on you gives 1 blood.",
   her: "They spread over all your wounds, then give you the blood you lack, 1 each. The rest go to the ships.",
   you: "You",
-  theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} at a place nobody can know. Nothing in front of it stops them.` },
+  // These words (asked for so, 2026-12-26).
+  theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   none: "No Swarmers. With so few lights nothing grows.",
   lights: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen.`,
   grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,

@@ -12,7 +12,7 @@ const door = book.door as Door;
 
 test.each(["regular", "hard"] as const)("the same ships strike harder in a later act and have more hull, on %s", (difficulty: Difficulty) => {
   const of = (group: string, act: number) => {
-    const { foes } = door.start({ ...meetingOf(book, { ...begin(3, difficulty), act }, book.groups[group]!.rank, group), seed: 1 });
+    const { foes } = door.start({ ...meetingOf(book, { ...begin(3, difficulty), act, /* no Swarmers hold any of them */ lights: 1 }, book.groups[group]!.rank, group), seed: 1 });
     return { hull: foes.reduce((n, f) => n + f.hull, 0), blows: foes.reduce((n, f) => n + f.acts.reduce((m, a) => m + (a.t === "shot" ? (a.n ?? 0) : 0), 0), 0) };
   };
   const all = Object.keys(book.groups).map((g) => [of(g, 1), of(g, 2), of(g, 3)] as const), sum = (act: 0 | 1 | 2, what: "hull" | "blows"): number => all.reduce((n, x) => n + x[act][what], 0);
