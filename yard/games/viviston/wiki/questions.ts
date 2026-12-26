@@ -29,7 +29,7 @@ const word = (x: number): string => fill("{x:word}", { x }).toLowerCase();
 const nth = (x: number): string => fill("{x:nth}", { x }).toLowerCase();
 const times = (x: number): string => fill("{x:times}", { x }).toLowerCase();
 const up = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
-/** A name in the middle of a sentence: "the Harrow". */
+/** A name in the middle of a sentence: "the Muster". */
 const amid = (id: string): string => nameOf(id).replace(/^The /, "the ");
 const an = (name: string): string => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 const ship = (foe: string, key: string): number => Number(KINDS[foe]!.n[key]);
@@ -54,7 +54,7 @@ const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; readonly ha
 /** A caught ship that is free next turn, as the page writes it: the grip two hands of 6 will have on it then, and its pull. */
 export const NEXT = { grip: 10, pull: 12 } as const;
 /** A ship that strikes twice, and the lights at which its blows are told. */
-const DARKER = { foe: "greaser", lights: 20 } as const;
+const DARKER = { foe: "wrecker", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
 const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
@@ -83,7 +83,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is limp.", also: ["move switch swap change release full"] },
   ],
   "t:grip": [
-    { id: "grip-lasts", q: "Does a hand that got stronger in the fight stay stronger?", a: "Only for that fight. Every hand begins the next one with the grip on its card.", also: ["do I keep the extra grip", "is the grip from a fruit permanent", "does the bonus carry over to the next fight"] },
+    { id: "grip-lasts", q: "Does a hand that got stronger in the fight stay stronger?", a: "Only for that fight. Every hand begins the next one with the grip on its card.", also: ["do I keep the extra grip", "is the grip from The Haul permanent", "does the bonus carry over to the next fight"] },
   ],
 
   // ---- holding, catching, throwing ------------------------------------------------------------------------------------
@@ -148,7 +148,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "bleed-after-last", q: "Do my wounds still bleed on the turn the last ship breaks?", a: "Yes. As that turn ends every wound bleeds what your hands have left of it, and only then have you won. It can't kill you any more: 1 blood is left.", also: ["why did I lose blood after I won", "can I die on the turn I win", "what comes first, bleeding or winning", "draw tie die win"] },
   ],
   "t:scrape": [
-    { id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, if its line says \"caught or not\". It goes on until that ship breaks. Few ships burn you at all, and a fruit that is picked burns no more.", also: ["graze blood held or not"] },
+    { id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, if its line says \"caught or not\". It goes on until that ship breaks. Few ships burn you at all, and a load you take off its hooks burns no more.", also: ["graze blood held or not"] },
   ],
   "t:blood": [
     { id: "die-outside", q: "Can I die outside a fight?", a: "No. Whatever happens there, 1 blood is left.", also: ["event kill dark lights"] },
@@ -341,7 +341,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "triple-and-eider", q: `Does ${triple} get round the ${eider}'s limit?`, a: `Yes. The limit holds for each squeeze by itself, so every squeeze of ${triple} can take that much, and so can every one that ${command} sets off.`, also: [`is ${triple} one hit or many against the ${eider}`, "does the limit count for each squeeze or each hand", `does ${command} help against the ${eider}`] },
   ],
   "e:orchard": [
-    { id: "fruit-hand", q: "Can the hand that picked a fruit do anything else this turn?", a: "No, picking it is that hand's act. A container it picked can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does picking a fruit use up my hand", "can I throw the container I just picked", "does the hand stay after I pick a fruit"] },
+    { id: "fruit-hand", q: "Can the hand that took a load off its hooks do anything else this turn?", a: "No, taking it is that hand's act. A container it took can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does taking a load use up my hand", "can I throw the container I just took", "does the hand stay after I take the blood"] },
   ],
   "t:boss": [
     { id: "last-caught", q: "Can I catch the last ship?", a: `That depends on the ship: of the ${word(LAST.length)} that can lie there, one is caught like any other, and nothing catches the other ${word(LAST.length - 1)}.`, also: ["is it possible to hold the final boss", "does catching work in the last fight", "how do I stop the last boss from attacking"] },
@@ -411,7 +411,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:difficulty": [
     { id: "undo-on-regular", q: "How much further does Undo go on Regular?", a: "As far back as the last boss: over the ends of turns, whole fights, stops and even a lost run. On Hard it stops at the last time you saw something new.", also: ["what is different on Regular", "can I undo a whole fight", "can I undo when I died", "why can't I undo on Hard"] },
-    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
+    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `does its iron hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
     { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },

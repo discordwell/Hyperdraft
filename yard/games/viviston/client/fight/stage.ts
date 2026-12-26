@@ -3335,7 +3335,7 @@ export class Stage {
     const n = paneLeft(f.hull), i = panes(f.hull).findIndex((x) => x > 0), pane = this.hulls?.panes?.(f.id)[i]; if (this.busy || pane === undefined) return;
     /* beside the hands and arms that lie on it: a 12 and the 3 of a hand read as 123 (asked for so, 2026-12-24) */ const at = handsOn(this.view as Fight, f.id).some((a) => Math.abs(this.p(a.id).x - pane.x) < pane.wide) ? { ...pane, x: pane.x - 0.62 * pane.wide } : pane;
     const { rules } = this.o, v = this.view as Fight, /* as high as the pane has room for */ px = Math.max(this.phone ? 13 : 16, Math.min(1.7 * at.r, 30 * this.z)), /* its row went this turn, and no more of it does */ waits = rules.pieces(v, f)?.left === 0, glass = rules.glass(v, f); if (waits && this.phone) return; /* there what it strikes with stands in one line over it */
-    this.puts(t, f, [waits ? { n, dots: 1, color: TO_COME, says: `No more of it breaks this turn. Hit it for ${n} next turn, and this pane does.` } : { n, says: `Hit it for ${n}${n < PANE ? " more" : ""} this turn, and this pane breaks.`, ...(left <= f.hull - n ? { color: C.good } : {}) }], at, "center", px);
+    this.puts(t, f, [waits ? { n, dots: 1, color: TO_COME, says: `No more of it breaks this turn. Hit it for ${n} next turn, and this plate does.` } : { n, says: `Hit it for ${n}${n < PANE ? " more" : ""} this turn, and this plate breaks.`, ...(left <= f.hull - n ? { color: C.good } : {}) }], at, "center", px);
     if (glass !== null && !waits) this.puts(t, f, [{ ...glass, color: "#ffc9bd" }], { x: at.x, y: at.y + 1.35 * px }, "center", px);
   }
   /** Where the name of a great ship stood last, beside its ring. */

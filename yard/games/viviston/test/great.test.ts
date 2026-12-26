@@ -12,7 +12,7 @@ const ship = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 /** How many bays it is about to strike this turn. */
 const bays = (s: State, kind: string): number => ship(s, kind).acts.filter((a) => a.t === "shot" && (a.in ?? 0) === 0).length;
 
-it("the Winter Garden strikes some bays in the first turn of its tether, and every bay for as long as it stays out after that", () => {
+it("The Heron strikes some bays in the first turn of its tether, and every bay for as long as it stays out after that", () => {
   const met = on({ foes: ["properDistance", "cable"] }, true), hauled = end({ ...met, arms: met.arms.map((a) => ({ ...a, on: ship(met, "cable").id })) });
   expect(bays(met, "properDistance")).toBeLessThan(5);
   expect(bays(end(met), "properDistance")).toBe(5);
@@ -21,12 +21,12 @@ it("the Winter Garden strikes some bays in the first turn of its tether, and eve
   expect(bays(on({ foes: ["properDistance", "cable"] }, false), "properDistance")).toBeLessThan(5);
 });
 
-it("the Orchard strikes though it is caught, and on Regular it doesn't", () => {
+it("The Haul strikes though it is caught, and on Regular it doesn't", () => {
   const struck = (hard: boolean): boolean => events(end(on({ foes: ["orchard"], on: { a0: "f1", a1: "f1", a2: "f1" } }, hard)), "end").some((e) => { const x = e as { t: string; by?: string }; return x.t === "aim" && x.by === "f1"; });
   expect([struck(true), struck(false)]).toEqual([true, false]);
 });
 
-it("the Glasshouse loses no more than a row of panes in a turn, and on Regular as many as are hit", () => {
+it("The Shieldwall loses no more than a row of plates in a turn, and on Regular as many as are hit", () => {
   const left = (hard: boolean): number => {
     const s = on({ foes: ["glasshouse"], turn: 3, things: Array.from({ length: ROW + 1 }, (_, i) => ({ kind: "wreck" as const, of: "picket", n: PANE, in: `a${i}` })) }, hard);
     ship(s, "glasshouse").hull = PANES * PANE;

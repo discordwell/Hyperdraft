@@ -8,128 +8,133 @@ import type { BossId, HardId, ShipId } from "./ships.ts"
 type Told = { readonly looks: string; readonly does: string; readonly asks: string }
 
 export const SHIPS_TOLD = {
-  // The Approach: the Melk, in gangs.
+  // The Approach: the Melk, clan by clan.
   picket: {
-    looks: "A blunt split iron ram with four engines behind it. The ram opens the turn before it strikes.",
+    looks: "A fork: two thick prongs and four engines.",
     does: "Strikes every other turn.",
     asks: "The plain one. Is a hand free on the turn it matters?",
   },
-  greaser: {
-    looks: "Low, flat and round, and its whole rim is one saw. Its own shield runs round it like oil.",
-    does: "Slides out of our hands as the turn ends. Squeezing does half; a throw or a hit does all.",
-    asks: "What can't be held?",
+  grinder: {
+    looks: "One great saw wheel standing upright, with a small hull behind it.",
+    does: "Grinds at the same bay every turn, deeper each time. Caught, it stops, and starts again somewhere else.",
+    asks: "Do you stop it, or put something there and let it grind?",
   },
   bailiff: {
-    looks: "A small hull round one great winch drum, with an iron hook on the chain as large as itself.",
+    looks: "A fat drum with a hook out in front on a chain.",
     does: "Takes the container, wreck or missile we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it strikes.",
     asks: "What takes a thing out of your hand?",
   },
   tagalong: {
-    looks: "A small hull under one missile, and the missile is the longer.",
+    looks: "A club: one thick missile, and the little ship is only its handle.",
     does: "Out of reach until the other ship with the most hull is caught, and again if that one comes loose, unless a hand is holding the Lurker.",
     asks: "What hides behind another?",
   },
   bumboat: {
-    looks: "Two outriggers with a net of steel cable between them, and no weapon.",
+    looks: "A wide V one can see through.",
     does: "Keeps the containers, wrecks and missiles we throw at anybody else, until it's caught. It never strikes.",
     asks: "What isn't worth killing?",
   },
   wrecker: {
-    looks: "A crane with a magnet on it, and a ball of crushed wrecks on a chain.",
+    looks: "A short stubby wrecking crane with a ball on a chain, and the ball grows.",
     does: "Takes a loose wreck instead of striking. Each one makes its blow larger.",
     asks: "Which wreck do you want enough to hold now?",
   },
   limpet: {
-    looks: "A short blunt cylinder, open at one end, with a ring of cutters in the opening.",
+    looks: "A short pipe with teeth round its open end.",
     does: "Sticks to our strongest hand until other hands catch it.",
     asks: "Is one hand worth another?",
   },
   fireship: {
-    looks: "A stripped hull packed with fuel, and nobody aboard. The seams go from red to white.",
+    looks: "A fat ribbed barrel, its seams open.",
     does: "Goes off after three turns, caught or not, and harder each turn. Thrown at a ship, it goes off there. Hands on it tire faster.",
     asks: "How long do you hold a thing that hurts to hold?",
   },
 
-  // The Cordon: the Bitaxi, who strike and are gone, and one officer of the Court.
+  // The Cordon: the Melk in Bitaxi pay, and a few Bitaxi.
   boom: {
-    looks: "Two of them, with one long toothed line running between.",
+    looks: "Two stubby tugs and one long toothed line hanging between them.",
     does: "Mends at once, unless the other one is hurt in the same turn.",
     asks: "Can you be in two places?",
   },
   bosun: {
-    looks: "A low body of pale stone, and one great block that hangs over the hollow it fits.",
+    looks: "A round belly on two long legs, and one long tail.",
     does: "Doesn't strike. Unless it's caught, everybody else strikes twice.",
     asks: "Do you go for the one that isn't striking?",
   },
   cutter: {
-    looks: "One pair of long shears, open, with a flame behind it.",
+    looks: "An open pair of shears, all curve.",
     does: "Cuts the strongest hand that's holding: it lets go, and is no use next turn.",
     asks: "Which hand can you spare?",
   },
+  greaser: {
+    looks: "A thin new moon.",
+    does: "Slides out of our hands as the turn ends. Squeezing does half; a throw or a hit does all.",
+    asks: "What can't be held?",
+  },
   kettle: {
-    looks: "One long lance with its spars swept back, climbing.",
+    looks: "One long lance with its spars laid back.",
     does: "Until it's caught, its blow is twice as large every turn.",
     asks: "Can you catch what pulls harder than your first hands?",
   },
   loft: {
-    looks: "A long keel with rows of docks along it, and a small ship in each.",
-    does: "Lets out a Rook each turn until it's caught. Broken, it lets out three at once.",
+    looks: "A long keel with launch racks on both sides, half of them empty.",
+    does: "Lets out a Hound each turn until it's caught. Broken, it lets out three at once.",
     asks: "What gets worse if you hurry?",
   },
   bouncer: {
-    looks: "One great dished fan of radiator blades, dull red at the edge.",
+    looks: "A block, higher than long, plate on plate on plate.",
     does: "A small hurt hardly scratches it, caught or not.",
     asks: "What do we have that is large enough?",
   },
   tick: {
-    looks: "A hollow drill with a row of glass tanks behind it. They fill up red.",
+    looks: "A long thin beak on a round belly, and the belly fills.",
     does: "Mends by as much as our open wounds bleed, caught or not.",
     asks: "Will you spend hands on yourself to hurt it?",
   },
   pressBoat: {
-    looks: "A long boom with one open loop of cable at the end, the size of a wrist of ours.",
+    looks: "One long boom, bent once, with an open grab at its end: two flat jaws, never a loop, never fingers.",
     does: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
     asks: "What do you do about your own hand?",
   },
 
-  // The Shadow: the Court, between the city and its light, and whoever rides with it.
+  // The Siege: the Court, between the city and its light, and the Melk who stayed for the loot.
   monitor: {
-    looks: "One square slab on rails, and a bright mirror a long way behind it.",
+    looks: "One perfect square, thin as a sheet from the side.",
     does: "Shades the city: every third turn a light goes out, caught or not.",
     asks: "Whose trouble is it?",
   },
   oyster: {
-    looks: "A cube of pale stone in two halves, with light only between them, and no door.",
+    looks: "A cube, and when it opens, two halves with a gap as wide as a hand.",
     does: "Shut, it can't be hurt. It opens to strike, and stays open while there's a hand on it.",
     asks: "Do you wait for it, or leave a hand there?",
   },
   relief: {
-    looks: "A broad block of pale stone with a hollow cut right through it. The hollow is empty for as long as it waits.",
+    looks: "A block with an exact square hole through it. When another breaks, the hole fills.",
     does: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
     asks: "What order do you do them in?",
   },
   hospital: {
-    looks: "A small keel, all glass, green inside, with long hoses out to the others.",
+    looks: "A plain ring, with threads out of it to all the others.",
     does: "Mends the others every turn, unless it's caught. Our hands don't hurt it, and we needn't break it.",
     asks: "What would you hold and not hurt?",
   },
   blockship: {
-    looks: "A wall across our way, as thick as it is high.",
+    looks: "A flat wall with no front and no back.",
     does: "While it's there, no hand can grab another ship. It takes three hands at once to haul it away, or we can leave it.",
     asks: "Do you shift it or work round it?",
   },
   ram: {
-    looks: "A hammer head of scarred iron, seen from the front, getting larger.",
+    looks: "One hammer head, from the front.",
     does: "Strikes every third turn, very hard, unless it's caught on that very turn.",
     asks: "What are you saving, if not for this?",
   },
   duellist: {
-    looks: "A narrow keep of pale stone with a channel of light across it, and beside it the bar that fits the channel.",
+    looks: "A long level lance through a square plate.",
     does: "Lets one hand near it a turn, to take hold or to throw, caught or not. Once only Champions are left, they leave a turn later.",
     asks: "How much can one hand do?",
   },
   lighter: {
-    looks: "A long open hold with our containers in it, between the two jaws of a press.",
+    looks: "An open tub between two jaws, with your containers in it.",
     does: "Lifts a container off us every turn. Broken, it drops the lot.",
     asks: "Do you use them before it takes them?",
   },
@@ -138,47 +143,47 @@ export const SHIPS_TOLD = {
 /** Nine ships with a prisoner. */
 export const HARD_TOLD = {
   seenAndNotHeard: {
-    looks: "Every plate shut and the engines cold. The edges of heavy blades show in the slots between.",
+    looks: "A lump of shut plates, and the tips of blades in the cracks.",
     does: "We can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows larger. It strikes even when it's caught.",
     asks: "What is it worth to know?",
   },
   ifEveryoneDidThat: {
-    looks: "A square block with three doors side by side, and one of them open.",
+    looks: "One hull with three different tools on it, a sling, a press and a scoop, spread like the blades of a knife.",
     does: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
     asks: "What would you mind least having done to you?",
   },
   handsToYourself: {
-    looks: "Saws of every size, set all round the hull. There is no place on it that does not cut.",
+    looks: "A burr: saws of every size all round.",
     does: "Hands on it when the turn ends come away with a wound each, unless it's caught. Each time, the wounds are larger.",
     asks: "Can you fight without holding on?",
   },
   knowYourStation: {
-    looks: "Eight slabs of pale stone side by side, each over a hollow of its own, and before it four smaller ones, with four, three, two and one.",
+    looks: "Five of the same ship in a row, each a head taller than the last.",
     does: "Can't be hurt while a smaller one stands. Each time one of them breaks, it strikes harder.",
     asks: "Can you do small things first?",
   },
   thankYouForWaiting: {
-    looks: "A long wall with a row of square hammers in it. Each act of ours raises one.",
+    looks: "A comb: one long bar with a row of pegs, and some of them are up.",
     does: "Strikes once, and once more for each act of ours in a turn after the first two. Every two turns that's one fewer.",
     asks: "What gets worse if you hurry?",
   },
   leastSaid: {
-    looks: "Layer on layer of thin loose blades.",
+    looks: "A great soft fan, blurred at the edge: a thousand loose blades.",
     does: "No throw, no hit and no hand's grip hurts it by more than a little, and every turn that's less.",
     asks: "What have you got that's small?",
   },
   lightsOutAtNine: {
-    looks: "A great square weight on a long rod, swinging in a tall frame, very evenly.",
+    looks: "A half circle of rail, and one block running to and fro on it.",
     does: "Puts the two hands that have held on longest to sleep, for as many turns as they held.",
     asks: "When do you change hands?",
   },
   wipeYourFeet: {
-    looks: "A long low bed of pale stone with one groove of light in it, and a tall slab that stands upright over its left end.",
+    looks: "A straight line from one edge of the sky to the other, with a small block in the middle.",
     does: "Every second turn it passes over us: every hand lets go, and our containers go back. Each hand that did makes its next blow larger.",
     asks: "What can you finish in two turns?",
   },
   weDontDoThatHere: {
-    looks: "A gate house with one enormous square stamp hanging in the gate.",
+    looks: "Two pillars and a slab between them, up or down.",
     does: "Forbids one act each turn, in this order: throwing, taking hold of it, squeezing it.",
     asks: "What can you do when you can't do that?",
   },
@@ -187,39 +192,39 @@ export const HARD_TOLD = {
 /** One at the end of each act. `half` is what changes when it's half gone. */
 export const BOSSES_TOLD = {
   usualChannels: {
-    looks: "Two kilometres long, with a ram forged out of the bows of forty others.",
+    looks: "A long wedge with a jagged front edge, like a broken comb.",
     does: "Can't be caught before the third turn. Until it is, our first two acts each turn happen next turn, unless they're hits. Every second turn a Runner comes.",
     half: "It tears loose, and rams us the turn after.",
     asks: "What do you ask for first, when the first thing comes late?",
   },
   capstan: {
-    looks: "One winch drum, as large as she is, with a press before it.",
+    looks: "One enormous drum on its side, a chain out of it, and in front of it two jaws.",
     does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What our hands squeeze on the chain tears at it.",
     half: "",
     asks: "How long can you hold?",
   },
   // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
   muster: {
-    looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
+    looks: "A shoal: twelve darts, plate to plate, that come apart.",
     does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
     half: "All twelve have come.",
     asks: "How many can you finish at once?",
   },
   properDistance: {
-    looks: "Three keels, forests behind glass, and a hedge of lances in front of it.",
+    looks: "A tall bird standing far off: long legs, a clear round body full of trees, a long neck laid back, and the neck is a lance.",
     does: "Out of reach until its tether is hauled in, one length a turn for each hand on it. Every second turn a Lapwing comes.",
     half: "It backs off once, and there's another tether.",
     asks: "How many hands do you put on the tether, with holes in you?",
   },
   orchard: {
-    looks: "One long bough of white spars, and under it green bulbs of glass, each the size of a house.",
-    does: "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, and the ship gets stronger.",
-    half: "All its fruit is ripe at once.",
-    asks: "Which hand is free to pick, and what do you leave it?",
+    looks: "A mile of overhead rail with a row of cargo hooks under it, and a load on every hook: containers, tanks, engines, never anybody.",
+    does: "One more load comes up its line every turn. Take it off its hook with a free hand, and we get blood, grip or a container. Leave it, and the ship gets stronger.",
+    half: "Everything on its hooks is at the top at once.",
+    asks: "Which hand is free for its hooks, and what do you leave it?",
   },
   glasshouse: {
-    looks: "A dome of nine panes on one white keel, and behind the glass a garden, floor over floor.",
-    does: "Its nine panes break one by one, each when it's hit hard enough in one turn. One that only cracks is whole again next turn. It throws planters, one more each turn, and you can throw them back.",
+    looks: "A wall of nine different shields, three by three.",
+    does: "Its nine plates break one by one, each when it's hit hard enough in one turn. One that only bends is whole again next turn. It throws lumps of iron, one more each turn, and you can throw them back.",
     half: "It goes on as before.",
     asks: "How do you share out the hits of one turn?",
   },
@@ -233,7 +238,7 @@ export const BOSSES_TOLD = {
   },
   // Its hull makes its blow, and both are seen from the first turn on (asked for so, 2026-12-24).
   sentence: {
-    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over you and comes one step nearer each turn.",
+    looks: "A ceiling: twelve blocks, edge to edge, and they are lower every turn.",
     does: "It falls on you twice: on the fourth turn, and four turns after that, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
     half: "Half of its blocks are gone.",
     asks: "How far do you get before it falls, and how many hands do you keep back to guard?",

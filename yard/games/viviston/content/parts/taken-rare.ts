@@ -215,7 +215,7 @@ export const bilgePump = part({
 /** What it weighs when it is drawn: `iron`: what it has gained in this fight. */
 const weighs = (a: Hand | Card, n: { readonly x: number }): number => n.x + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
-  id: "paperweight", name: "Throwing Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
+  id: "paperweight", name: "Returning Blade", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
   // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
   text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back {more} larger for each ship it hits.",
   job: "the stone that comes home",
@@ -236,7 +236,7 @@ export const paperweight = part({
     },
   },
   own: { name: "Hung Outside", text: "While it is held, it takes no place." },
-  metal: { name: "Gathers Iron", text: "And larger by the wreck of each ship it breaks." },
+  metal: { name: "Gathers Edge", text: "And larger by the wreck of each ship it breaks." },
 });
 
 /** Her hands that hold a ship, whichever ship it is. */

@@ -3,9 +3,9 @@
 import type { People } from "./peoples.ts";
 
 const OFF: Readonly<Record<People, readonly string[]>> = {
-  melk: ["bagOfBolts", "bootScraper", "cargoVise", "coatHooks", "coldHands", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "jackInTheBox", "keelhaul", "paperweight", "pileUp", "sorryGun", "stillTicking", "wrongWayUp"],
-  bitaxi: ["bigLoudOne", "bilgePump", "burningGlass", "convoyLine", "dogLead", "halfABridge", "hatStand", "inTow", "politeCough", "readingLamp", "somebodysAnchor", "teaUrn", "tinOpener"],
-  court: ["captainsChair", "churchOrgan", "dinnerGong", "doorstop", "kettleLid", "letterbox", "longNose", "looseOne", "niceGun", "oneWithButtons", "sundayBest"],
+  melk: ["bagOfBolts", "bootScraper", "cargoVise", "coatHooks", "coldHands", "dogLead", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "halfABridge", "jackInTheBox", "keelhaul", "niceGun", "pileUp", "politeCough", "readingLamp", "somebodysAnchor", "stillTicking", "teaUrn", "wrongWayUp"],
+  bitaxi: ["bigLoudOne", "churchOrgan", "hatStand", "inTow", "longNose", "looseOne", "paperweight", "sorryGun", "tinOpener"],
+  court: ["bilgePump", "captainsChair", "convoyLine", "dinnerGong", "doorstop", "kettleLid", "letterbox", "oneWithButtons", "sundayBest"],
 };
 const NAMES: Readonly<Record<People, string>> = { melk: "Melk", bitaxi: "Bitaxi", court: "Court" };
 const BY: ReadonlyMap<string, People> = new Map((Object.keys(OFF) as People[]).flatMap((people) => OFF[people].map((id) => [id, people] as const)));

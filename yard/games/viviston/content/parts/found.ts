@@ -22,58 +22,62 @@ export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOr
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
- * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the dreadnought is not here.
- * The first three of a row differ: one hits, one holds or shields, one does something odd. Ships that come in one fight have different
- * rows. The Ship Hook stays off ships that nearly every run meets, and no part is on more than seven. (Asked for so, 2026-12-23.)
+ * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the three last ships are not here.
+ * A wreck carries the parts of its own people (client/whose.ts): Melk iron holds on and crushes, Bitaxi ceramic does not stay, the Court's white
+ * gives orders and takes back. Some Melk carry one stolen piece as well, the Catcher two. No part is on more than seven.
  */
 const ROWS = {
-  // The Lanes.
-  picket: ["sorryGun", "pileUp", "coldHands", "bootScraper", "goodBoots"],
-  greaser: ["bigLoudOne", "frontDoor", "goodBoots"],
-  bailiff: ["looseOne", "coatHooks", "coldHands", "keelhaul"],
-  tagalong: ["bigLoudOne", "doorstop", "inTow", "hatStand", "wrongWayUp"],
-  bumboat: ["longNose", "bagOfBolts", "convoyLine", "hatStand"],
-  wrecker: ["tinOpener", "coatHooks", "niceGun", "cargoVise"],
-  limpet: ["looseOne", "coldHands", "jackInTheBox"],
-  fireship: ["burningGlass", "doorstop", "teaUrn", "stillTicking"],
-  // The Ring.
-  boom: ["longNose", "dogLead", "inTow", "convoyLine", "hatStand", "halfABridge", "somebodysAnchor"],
-  bosun: ["sorryGun", "coatHooks", "captainsChair"],
-  cutter: ["tinOpener", "doorstop", "readingLamp"],
-  kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
-  loft: ["bigLoudOne", "letterbox", "convoyLine", "hatStand"],
-  bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
-  tick: ["stillTicking", "coatHooks", "bilgePump"],
-  pressBoat: ["looseOne", "pileUp", "readingLamp", "coldHands", "keelhaul"],
-  // The Roads.
-  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "longNose"],
-  oyster: ["tinOpener", "letterbox", "captainsChair"],
-  relief: ["niceGun", "doorstop", "captainsChair"],
-  hospital: ["bigLoudOne", "dogLead", "bilgePump", "readingLamp"],
-  blockship: ["bootScraper", "doorstop", "oneWithButtons"],
-  ram: ["bootScraper", "pileUp", "goodBoots", "doorstop"],
-  duellist: ["longNose", "coldHands", "goodBoots"],
-  lighter: ["tinOpener", "coatHooks", "jackInTheBox", "cargoVise", "keelhaul"],
-  // Ships with a name.
-  seenAndNotHeard: ["tinOpener", "letterbox", "teaUrn"],
-  ifEveryoneDidThat: ["looseOne", "sundayBest", "oneWithButtons"],
-  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul", "hatStand"],
-  knowYourStation: ["looseOne", "kettleLid", "oneWithButtons", "churchOrgan"],
-  thankYouForWaiting: ["sorryGun", "frontDoor", "oneWithButtons"],
-  leastSaid: ["politeCough", "kettleLid", "goodBoots"],
-  lightsOutAtNine: ["sorryGun", "coldHands", "teaUrn", "dinnerGong"],
-  wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
-  weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
-  usualChannels: ["niceGun", "frontDoor", "captainsChair"],
-  capstan: ["tinOpener", "frontDoor", "goodBoots", "keelhaul"],
-  muster: ["looseOne", "bagOfBolts", "captainsChair"],
-  properDistance: ["longNose", "dogLead", "bilgePump", "inTow"],
-  orchard: ["tinOpener", "dogLead", "teaUrn"],
-  glasshouse: ["burningGlass", "letterbox", "niceGun", "bootScraper"],
-  // Those that come only when they are called, and the line to The Winter Garden.
-  clerk: ["longNose", "letterbox", "jackInTheBox"],
-  porter: ["niceGun", "frontDoor", "pileUp", "hatStand"],
-  cable: ["looseOne", "doorstop", "teaUrn"],
+  // Melk of the Approach.
+  picket: ["bootScraper", "coldHands", "pileUp", "goodBoots"],
+  grinder: ["bootScraper", "frontDoor", "goodBoots"],
+  bailiff: ["keelhaul", "coatHooks", "coldHands", "looseOne"],
+  tagalong: ["niceGun", "bagOfBolts", "stillTicking", "bigLoudOne"],
+  bumboat: ["bagOfBolts", "readingLamp", "longNose", "tinOpener"],
+  wrecker: ["niceGun", "coatHooks", "cargoVise", "doorstop"],
+  limpet: ["keelhaul", "coldHands", "jackInTheBox"],
+  fireship: ["dogLead", "stillTicking", "burningGlass"],
+  // Melk in Bitaxi pay.
+  boom: ["keelhaul", "dogLead", "pileUp", "halfABridge", "somebodysAnchor"],
+  loft: ["jackInTheBox", "dogLead", "bagOfBolts"],
+  bouncer: ["bootScraper", "frontDoor", "readingLamp"],
+  tick: ["niceGun", "coatHooks", "teaUrn"],
+  pressBoat: ["goodBoots", "coldHands", "readingLamp"],
+  // Bitaxi.
+  greaser: ["sorryGun", "looseOne", "bigLoudOne", "hatStand"],
+  kettle: ["longNose", "inTow", "bigLoudOne"],
+  cutter: ["tinOpener", "looseOne", "sorryGun"],
+  bosun: ["looseOne", "longNose", "sorryGun"],
+  // The Court, and two kinds of Melk.
+  monitor: ["burningGlass", "kettleLid", "oneWithButtons"],
+  oyster: ["letterbox", "convoyLine", "captainsChair"],
+  hospital: ["bilgePump", "doorstop", "letterbox"],
+  blockship: ["doorstop", "convoyLine", "kettleLid"],
+  duellist: ["convoyLine", "letterbox", "oneWithButtons"],
+  relief: ["captainsChair", "doorstop", "oneWithButtons"],
+  ram: ["bootScraper", "readingLamp", "pileUp", "goodBoots"],
+  lighter: ["cargoVise", "keelhaul", "jackInTheBox", "tinOpener"],
+  // Ships with a prisoner.
+  seenAndNotHeard: ["niceGun", "frontDoor", "teaUrn", "letterbox"],
+  ifEveryoneDidThat: ["goodBoots", "dogLead", "pileUp", "sorryGun"],
+  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul"],
+  knowYourStation: ["politeCough", "coldHands", "goodBoots"],
+  thankYouForWaiting: ["sundayBest", "oneWithButtons", "doorstop"],
+  leastSaid: ["paperweight", "inTow", "tinOpener"],
+  lightsOutAtNine: ["convoyLine", "kettleLid", "bilgePump", "dinnerGong"],
+  wipeYourFeet: ["bilgePump", "letterbox", "convoyLine"],
+  weDontDoThatHere: ["kettleLid", "captainsChair", "oneWithButtons"],
+  sentence: ["doorstop", "captainsChair", "kettleLid"],
+  // At the end of an act.
+  usualChannels: ["niceGun", "frontDoor", "stillTicking", "captainsChair"],
+  capstan: ["keelhaul", "coldHands", "cargoVise", "goodBoots"],
+  muster: ["bootScraper", "bagOfBolts", "jackInTheBox", "oneWithButtons"],
+  properDistance: ["longNose", "inTow", "bigLoudOne", "sorryGun", "churchOrgan"],
+  orchard: ["cargoVise", "coatHooks", "teaUrn", "burningGlass"],
+  glasshouse: ["bootScraper", "frontDoor", "pileUp"],
+  // Those that come only when they are called, and the line to The Heron.
+  clerk: ["bootScraper", "frontDoor", "jackInTheBox"],
+  porter: ["looseOne", "tinOpener", "longNose"],
+  cable: ["sorryGun", "inTow", "bigLoudOne"],
 } as const satisfies Record<string, readonly FoundId[]>;
 export type Carrier = keyof typeof ROWS;
 /** What each wreck may carry: its row, without what rests. */
@@ -83,7 +87,7 @@ type Signals = typeof SIGNALS;
 type Named = { readonly [S in keyof Signals]?: { readonly [C in Signals[S]["choices"][number]["id"]]?: FoundId } };
 
 /**
- * Signals that give one part by name: by the signal, then the choice. The Paperweight always comes beside whatever else
+ * Signals that give one part by name: by the signal, then the choice. The Returning Blade always comes beside whatever else
  * that choice gives.
  */
 export const GIVEN = {
@@ -91,7 +95,7 @@ export const GIVEN = {
   asleep: { gun: "longNose" },
   ticking: { pull: "stillTicking" },
   tableLaid: { chair: "captainsChair" },
-  dinner: { silver: "goodSilver" },
+  dinner: { silver: "tinOpener" },
   blanketBack: { coat: "niceGun" },
   /** We give him something to say he has seized, and that is what this hand does. */
   usherAgain: { seize: "afterYou" },
@@ -108,10 +112,10 @@ export const GIVEN = {
  */
 export type Place = { readonly wreck?: Carrier; readonly port?: true; readonly signal?: "shown" | "given"; readonly graveyard?: number };
 export const PLACED = {
-  paperweight: { signal: "given" },
-  politeCough: { wreck: "leastSaid" },
-  sundayBest: { wreck: "ifEveryoneDidThat" },
-  goodSilver: { wreck: "handsToYourself", signal: "given" },
+  paperweight: { wreck: "leastSaid", signal: "given" },
+  politeCough: { wreck: "knowYourStation" },
+  sundayBest: { wreck: "thankYouForWaiting" },
+  goodSilver: { wreck: "handsToYourself" },
   fishSlice: { port: true },
   afterYou: { signal: "given" },
   wisdomTooth: { port: true, signal: "shown" },

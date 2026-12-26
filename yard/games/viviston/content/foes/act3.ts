@@ -1,4 +1,4 @@
-// The Shadow: the Still, between the city and its light. Who they are is in story/ships.ts.
+// The Siege: the Court, between the city and its light, and the Melk who stayed for the loot. Who they are is in story/ships.ts.
 
 import { type Act, type Did, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";

@@ -437,7 +437,7 @@ export const pileUp = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Casting Rod", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  id: "bigLoudOne", name: "Throwing Spar", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
   text: "Can throw what it grabs at once. It lands as the turn ends. Whatever else you throw this turn adds its number to it.",
   job: "one blow out of all that is thrown in a turn",
@@ -489,12 +489,12 @@ export const longNose = part({
 /** This shoots at the weakest foe, and stays. */
 const shoots = (c: C, a: Hand, x: number): void => { const f = c.weakest(); if (f) c.hurt(f, x, a); };
 export const niceGun = part({
-  id: "niceGun", name: "Wreck Lance", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { x: 2, less: 3 },
+  id: "niceGun", name: "Wreck Driver", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { x: 2, less: 3 },
   text: "Instead of a squeeze, a wreck it holds strikes the ship with the least hull for {x:times} its number each turn, and loses nothing by it.",
   job: "a wreck is a weapon until it is pay",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n * n.x); return 0; } },
   own: {
-    name: "Linked Lances", grip: 5, text: "So does a wreck in any other hand.",
+    name: "Linked Drivers", grip: 5, text: "So does a wreck in any other hand.",
     on: {
       after: (c, a, n) => {
         // Each wreck shoots once: those in a Nice Gun have, and of two Full Sets one does it.
@@ -636,7 +636,7 @@ const boils = (c: C, a: Hand, id: string, g: number): number | undefined => {
   return 0;
 };
 export const teaUrn = part({
-  id: "teaUrn", name: "Sap Press", family: "taken", rarity: "uncommon", looks: "furnace", grip: 3, places: 1, n: {},
+  id: "teaUrn", name: "Blood Press", family: "taken", rarity: "uncommon", looks: "furnace", grip: 3, places: 1, n: {},
   text: "When it squeezes a container, no hand tires that turn, and your worst wound closes by what it squeezes off.",
   job: "buys time with cargo",
   on: { work: (c, a, _n, id, g) => (c.thing(id)?.kind === "crate" ? boils(c, a, id, g) : undefined) },
@@ -722,7 +722,7 @@ const limit = (c: C, a: Hand): number | null => { const held = c.foe(a.on), p = 
 /** What a ship loses of its own pull by this hand, for good or for as long as it holds. */
 const slack = (c: C, a: Hand, f: SeenFoe): number => { const most = limit(c, a); return most === null || f.id === a.on || f.pull >= NEVER ? 0 : Number(f.memo["towed"] ?? 0) + Math.max(0, f.pull - most); };
 export const convoyLine = part({
-  id: "convoyLine", name: "Convoy Line", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
+  id: "convoyLine", name: "Speed Limit", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
   // Which ship one holds, and that the smallest is worth keeping: nothing asked for that (asked for so, 2026-12-24).
   text: "No ship has more pull than the ship it holds.",
   job: "keep the small one, and take the large ones with a hand each",
@@ -735,7 +735,7 @@ export const convoyLine = part({
     },
   },
   own: {
-    name: "Long Convoy", grip: 4, text: "Once it has held for a turn, every ship keeps that pull for this fight.",
+    name: "Standing Limit", grip: 4, text: "Once it has held for a turn, every ship keeps that pull for this fight.",
     on: {
       night: (c, a) => {
         const most = a.turns >= 1 ? limit(c, a) : null;
@@ -752,7 +752,7 @@ export const convoyLine = part({
 /** The city's lights that burn, or once it has grown so those that are dark. */
 const glare = (c: C, n: { readonly each: number; readonly dark: number; readonly all: number }): number => n.each * (n.dark > 0 ? c.s.lights : Math.max(0, n.all - c.s.lights));
 export const burningGlass = part({
-  id: "burningGlass", name: "Burning Glass", family: "taken", rarity: "uncommon", looks: "lamp", grip: 3, places: 1, n: { each: 1, dark: 3, all: NUMBERS.start.lights, next: 0 },
+  id: "burningGlass", name: "City Mirror", family: "taken", rarity: "uncommon", looks: "lamp", grip: 3, places: 1, n: { each: 1, dark: 3, all: NUMBERS.start.lights, next: 0 },
   // The run pays, and not this fight (asked for so, 2026-12-24).
   text: "Once a fight, it can hurt a ship it held last turn by {each} for each light of the city. {dark:word} then go out.",
   job: "the whole city turns on one ship, and is darker after",

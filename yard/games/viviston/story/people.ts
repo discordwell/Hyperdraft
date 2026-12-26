@@ -14,7 +14,7 @@ export type Person = {
 export const PEOPLE = {
   // Locked up in the nine hard ships.
   tam: { name: "Tam Ferrier", was: "charged dock engines with her arms", from: "hard" },
-  pim: { name: "Pim de Graaf", was: "threw cargo from hull to hull", from: "hard" },
+  pim: { name: "Jane Novak", was: "freighter captain, threw her cargo at pirates", from: "hard" },
   ulla: { name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard" },
   keepDry: { name: "Orrek", was: "carried containers, two at a time", from: "hard" },
   sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },

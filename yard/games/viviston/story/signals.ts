@@ -80,11 +80,11 @@ export const SIGNALS = {
   usher: {
     acts: [1],
     picture: "An old officer, alone, looking up at you.",
-    says: ["Low Fever, an officer of the Court, has a fever, and his own ship threw him out for it.", "He is adrift beside a broken Melk ship and wants to go back."],
+    says: ["Low Fever, an officer of the Court, has a fever, and his own ship threw him out for it.", "He is adrift beside a broken Bitaxi ship and wants to go back."],
     choices: [
       { id: "tow", label: "Tow him back to his ship", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
       { id: "tea", label: "Nurse him a day; ask what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "gun", label: "Leave him; cut the hammer off the wreck", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
+      { id: "gun", label: "Leave him; cut the blade off the wreck", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
     ],
   },
   knocking: {
@@ -157,10 +157,10 @@ export const SIGNALS = {
   dinner: {
     acts: [2],
     picture: "Your hand with a letter, and a ship with one small window lit.",
-    says: ["A Bitaxi captain writes that she would rather talk to you than fight."],
+    says: ["Poy Ty Ruy, who signed for the siege, would rather talk to you than fight."],
     choices: [
       { id: "pudding", label: "Talk a day about what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "silver", label: "Steal her blade; she warns the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }] },
+      { id: "silver", label: "Steal her escort's shears; they warn the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "tinOpener" }] },
       { id: "now", label: "Fight her for her cargo", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }] },
     ],
   },
@@ -216,7 +216,7 @@ export const SIGNALS = {
   eastSide: {
     acts: [3],
     picture: "A woman at a desk, talking. Behind her you are setting a container down.",
-    says: ["Mrs. Adeyemi, who runs the docks of Viviston, has a captured weapon for you.", "To haul it out she needs the crews of five of the city's mirrors."],
+    says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the crews of five mirrors."],
     choices: [
       { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
       { id: "send", label: "Let her keep it, and send food", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }] },

@@ -23,7 +23,7 @@ export const seenAndNotHeard = foe({
       c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
     },
   },
-  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Precedent, the Flayer, the Harrow and the Capstan.
+  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Mocker, the Flayer, The Forty and The Winch.
   hard: {
     plan: (_f, turn, _roll, n) => {
       const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });

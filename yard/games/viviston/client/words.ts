@@ -108,7 +108,7 @@ export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly 
 export const BERTH = "The berth", BERTH_LINE = "The last ship lies across it. The run ends there.";
 
 export const CHART = {
-  act: ["The Approach", "The Cordon", "The Shadow"],
+  act: ["The Approach", "The Cordon", "The Siege"],
   // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are; a lit window and its number stand there, and these words where it is pointed at (asked for so, 2026-12-23).
   city: (n: number): string => `Viviston, ${lights(n)}`,
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
