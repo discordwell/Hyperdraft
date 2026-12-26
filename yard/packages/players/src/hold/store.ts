@@ -16,8 +16,9 @@ import { keepAway, keptOf } from "../kept.ts";
 import { FILES, StoreError } from "../store.ts";
 import { GAME } from "./game.ts";
 import type { Hold, RunState, SeenStop } from "./game.ts";
-import { costLine } from "./screen.ts";
-import type { Cost } from "./screen.ts";
+import { reckon } from "./page-between.ts";
+import type { Reckon } from "./page-between.ts";
+import type { Cost } from "./page.ts";
 
 /** What `look` and `weigh` go by: what this run has met, or the wiki too; "none": the run is played without them. */
 export type Knows = "page" | "all" | "none";
@@ -88,11 +89,15 @@ export function record(dir: string, lines: readonly Line[], state: RunState): vo
 export const refuse = (dir: string, r: Refusal): void => appendFileSync(join(dir, FILES.rejects), `${JSON.stringify(r)}\n`);
 
 /** What fights cost, each reckoned once. */
-export function costsOf(h: Hold, dir: string): Cost {
-  const path = join(hidden(dir), COSTS), had: Record<string, string> = existsSync(path) ? read(path) : {};
+export function costsOf(h: Hold, dir: string): Reckon {
+  // A run begun before 26 December 2026 may have sentences there: those are reckoned again.
+  const path = join(hidden(dir), COSTS), had: Record<string, Cost | string> = existsSync(path) ? read(path) : {};
   return (stop: SeenStop) => {
-    const key = hashOf(stop.meets);
-    if (had[key] === undefined) { had[key] = costLine(h, stop); write(path, JSON.stringify(had)); }
-    return had[key];
+    const key = hashOf(stop.meets), was = had[key];
+    if (typeof was === "object") return was;
+    const cost = reckon(h, stop);
+    had[key] = cost;
+    write(path, JSON.stringify(had));
+    return cost;
   };
 }

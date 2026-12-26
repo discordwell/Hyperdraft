@@ -2,7 +2,6 @@
 // all at one measure, her own height standing, with their feet on one line.
 
 import { useState } from "react";
-import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
 import { game } from "../../content/index.ts";
 import { usePainting } from "../book/Painting.tsx";
 import { INK } from "../inks.ts";
@@ -65,10 +64,9 @@ export function beast(foe: string): Stands {
   return { of: "foe", url: penned(key, canvas), tall: tallOf(foe), wide: w / h, drawn: true };
 }
 
-/** She stands there, on a page of a phone held upright, over the words at its foot. */
+/** She stands on the page of a phone held upright, between its sentence and what it asks for (the shell's app/Upright.tsx). */
 export function Upright() {
-  const { w, h } = useViewport();
-  return <div className="m-upright"><Figures of={painted("her", "hero/idle")} room={{ w: w - 36, h: h - 300 }} /></div>;
+  return <div className="m-standing" style={{ inset: "0 18px" }}>{painted("her", "hero/idle").map((her) => <Figure key={her.of} of={her} tall={`min(var(--room-h), (var(--room-w) - 36px) / ${(her.tall * her.wide).toFixed(4)})`} alive={false} />)}</div>;
 }
 
 export type Room = { readonly w: number; readonly h: number };
@@ -94,8 +92,8 @@ function Chest({ url }: { readonly url: string }) {
   const [since] = useState(() => performance.now() - (breathes ||= performance.now()));
   return <img className="m-chest" src={url} decoding="sync" alt="" draggable={false} style={{ animationDelay: `${-since}ms` }} />;
 }
-/** One of them, `tall` px high. As wide as its picture will be while that is on its way; it breathes once it is here. */
-function Figure({ of: f, tall, alive }: { readonly of: Stands; readonly tall: number; readonly alive: boolean }) {
+/** One of them, `tall` high. As wide as its picture will be while that is on its way; it breathes once it is here. */
+function Figure({ of: f, tall, alive }: { readonly of: Stands; readonly tall: number | string; readonly alive: boolean }) {
   const here = usePainting(f.url, { fit: "fill" });
   return (
     <span className="m-figure" data-of={f.of} style={{ height: tall }}>
