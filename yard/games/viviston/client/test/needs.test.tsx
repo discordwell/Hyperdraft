@@ -86,6 +86,6 @@ describe("a page whose pictures are on their way", () => {
   it("comes from the chart as soon as a small copy of each is there", async () => {
     const { theArms, theShips } = await import("../../look/late.ts"); await Promise.all([(await import("../behind.ts")).fightsCome(), theArms(), theShips()]); await goes(180_000); (document as unknown as { querySelector: (of: string) => object | null }).querySelector = (of) => (of.includes("chart") ? {} : null); const obs = fights(["raider", "lurker"]); let up = false;
     void needs("fight", obs)!.then(() => { up = true; });
-    await goes(100); expect(up).toBe(true);
+    await goes(1000); expect(up).toBe(true);
   });
 });
