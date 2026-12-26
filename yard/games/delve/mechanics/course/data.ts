@@ -320,7 +320,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, r.data), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, heldData(es)), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -357,8 +357,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       const on = cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on;
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       if (on !== undefined) {
-        const it = on === "cairn" ? "no Cairn" : "nothing", there = s === undefined || shutBy(c, b) !== null ? null : cardData(es.game, s.card);
-        if (s !== undefined && on === "cairn" && there?.wall !== undefined && there.feeds === "cairn") return `${cardName(es, s.uid)} is a wall, and a wall keeps its block`;
+        const it = on === "cairn" ? "no Cairn" : "nothing";
         return fits.length === 0 ? `${it} stands on your row` : `${it} stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
       }
       const by = shutBy(c, b);

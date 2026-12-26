@@ -112,6 +112,3 @@ export function rowsOf(widths: readonly number[], w: number, gap: number): numbe
   }
   return rows;
 }
-
-/** A rule's first sentence, its closing quote with it. */
-export const firstSentence = (says: string): string => /^.*?[.!?]["”]?(?=\s|$)/.exec(says)?.[0] ?? says;
