@@ -86,8 +86,6 @@ export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
   readonly first?: CardUid | "choose"; readonly all?: true; readonly stamp?: 4; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
-  /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
-  readonly halves?: true;
   /** The first house was won when there were 34 developers (houses.ts `everybody`). */
   readonly all34?: true;
 };

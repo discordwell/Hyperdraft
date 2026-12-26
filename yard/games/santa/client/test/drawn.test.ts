@@ -4,6 +4,7 @@
 import { expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
+import { hitOf } from "../../content/foe.ts";
 import { END, after, enc, game, held, into, left } from "../../test/fight.ts";
 import { drawn } from "./page.tsx";
 
@@ -51,7 +52,8 @@ it("nobody is drawn as hitting for 0: one that is gone before its turn has the s
   /** The first sign over each foe, from left to right: "hit 3", "gone". */
   const signs = (page: string) => parts(page, 'data-region="forecast"').map((f) => /data-chip-glyph="(\w+)"(?: data-chip-n="(\d+)")?/.exec(f)!).map(([, glyph, n]) => (n === undefined ? glyph : `${glyph} ${n}`));
   const s = into("training");
-  expect(signs(drawn(s))).toEqual(["hit 3", "hit 3", "gone", "hit 8"]);
+  const talk = `hit ${hitOf({ game, run: s.run }, "meeting", "talk").base}`, roll = `hit ${hitOf({ game, run: s.run }, "update", "roll").base}`;
+  expect(signs(drawn(s))).toEqual([talk, talk, "gone", roll]);
   expect(enc(after(s, END)).enemies.map((e) => e.enemy)).toEqual(["meeting", "meeting", "update"]);
   // Every room for three turns, as each begins and once nothing more can be played in it: the big window asks for its pictures again whether one was missed or not.
   for (const room of Object.keys(game.content.cases)) {

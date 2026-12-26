@@ -31,6 +31,7 @@ import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { listArrows, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
@@ -637,7 +638,7 @@ export function PackStrip(props: { readonly line: string; readonly fixed: boolea
           },
         }}
         attrs={{ "data-tip-through": "", "data-pack-card": uids.join(" "), ...(props.lit ? { "data-lit": "lit" } : {}), ...(props.came ? { "data-came": "" } : {}), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
-        style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
+        style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: PAN_Y, opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
       >
         <Strip card={card} o={props.o} rarity dim={props.fixed} narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: 0, background: "none", clipPath: "none", gap: 2 }} /> : null} />
       </UiButton>
