@@ -94,7 +94,7 @@ def ambush_a(out=0.):
             c = r.choice(TONES); o = obj('scale', V, [(k*3+l, (k+1)*3+l, (k+1)*3+l+1, k*3+l+1) for k in range(4) for l in range(2)], mat('p'+c, c)); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = 1.5; s.offset = 1
     for i in range(5):                                                                        # its blades: wide, bent forward like claws
         x = -25+i*12.6; L = (17.5, 20.5, 25, 25, 19)[i]+16*out; q = .12+.25*out; P = lambda t, w: (x+q*L*t*t*1.4+w*(1-t**1.6), -4.4-L*t); left = [P(t/6, -2.9) for t in range(7)]; right = [P(t/6, 2.9) for t in range(6)][::-1]
-        y = deep(x)*.45; bev(slab('blade', left+right, y-.9, y+.9, steel()), .25, 1)
+        had = there(); y = deep(x)*.45; bev(slab('blade', left+right, y-.9, y+.9, steel()), .25, 1); part('b%d' % i, had)
 def ambush_open(): ambush_a(1.)
 # ---- the Mocker: Talok's scout
 def mocker_a():
@@ -143,12 +143,13 @@ def winch_a(gape=.3):
     revolve('hub', (0, 12.6, 0), [(5.4, 0), (6.0, 1.0), (4.2, 3.0), (2.0, 3.6)], steel(), (0, 1, 0), 20, False)
     for y in (-16, 16): bev(slab('cheek', [(-26, -9), (-8, -19), (6, -14), (27, -8), (27, 8), (6, 14), (-8, 19), (-26, 9)] if y < 0 else [(-26, -7), (-14, -9), (27, -8), (27, 8), (-14, 9), (-26, 7)], y-1.4, y+1.4, m), .3, 1)
     for s in (1, -1):
-        q = rot('Y', -s*gape); at = lambda x, z: (lambda v: (v.x+25, v.z+s*2))(q @ Vector((x-25, 0, z-s*2))); bev(slab('jaw', [at(*p) for p in [(23, s*2), (56, s*1.2), (62, s*5), (62, s*11), (54, s*14), (34, s*13), (23, s*9)]], -15, 15, m), .8, 1); slab('plate', [at(*p) for p in [(30, s*1.7), (61.6, s*.8), (62.4, s*4.4), (58, s*3.2), (30, s*3.4)]], -15.6, 15.6, steel())
+        had = there(); q = rot('Y', -s*gape); at = lambda x, z: (lambda v: (v.x+25, v.z+s*2))(q @ Vector((x-25, 0, z-s*2))); bev(slab('jaw', [at(*p) for p in [(23, s*2), (56, s*1.2), (62, s*5), (62, s*11), (54, s*14), (34, s*13), (23, s*9)]], -15, 15, m), .8, 1); slab('plate', [at(*p) for p in [(30, s*1.7), (61.6, s*.8), (62.4, s*4.4), (58, s*3.2), (30, s*3.4)]], -15.6, 15.6, steel())
         for x in (34, 45): c = at(x, s*7.4); box('band', (c[0], 0, c[1]), (2.6, 31.4, 13), dark(), q)
+        patch([o for o in named('jaw') if o.name not in had], 9, (5, 9), 7+s, where=lambda p, n: abs(n.y) > .8 or abs(n.z) > .8, thick=.7, turn=.3); part('up' if s > 0 else 'low', had)
     revolve('hinge', (25, -17, 0), [(6, 0), (6, 34)], dark(), (0, 1, 0), 24, False); had = there(); chain([(16, 0, 8), (30, 0, 2), (50, 0, 0), (78, 0, -5), (98, 0, -13)], 6.2); part('chain', had)
     for z in (6.4, -6.4):
         for y in (-7, 7): bell((-24, y, z), 6.4, 20)
-    patch(named('cheek'), 26, (6, 11), 6, where=lambda p, n: abs(n.y) > .8 and p.x < 22, thick=.8, turn=.3); patch(named('jaw'), 18, (5, 9), 7, where=lambda p, n: abs(n.y) > .8 or abs(n.z) > .8, thick=.7, turn=.3)
+    patch(named('cheek'), 26, (6, 11), 6, where=lambda p, n: abs(n.y) > .8 and p.x < 22, thick=.8, turn=.3)
 # ---- The Muster (Clan Vokshar)
 def dart(at=(0, 0, 0), k=1., n=0):
     """one of twelve: all iron and engine, a straight back and a slanting belly, flat on both sides so that it lies against its neighbours; hooks above and below hold it to them; each crew has its own blunt tool in front, and all of them the same sage band"""
@@ -168,7 +169,7 @@ def muster_b():
     """a shoal: the same twelve, loose, all of one mind"""
     muster_a(.55)
 def darts():
-    for n in range(3): dart((-n*46, 0, 0), 1, n)
+    for n in range(3): had = there(); dart((-n*62, 0, 0), 1, n); part('d%d' % n, had)
 ALL = {f.__name__: f for f in (forty_a, forty_b, winch_a, muster_a, muster_b, darts, lurker_a, lurker_b, catcher_a, scavenger_a, scavenger_b, boarder_a, fuse_a, ambush_a, ambush_open, mocker_a, flayer_a)}
 VIEW = {'forty_a': dict(yaw=34, tip=-8, up=8), 'forty_b': dict(yaw=38, tip=-4, up=6), 'winch_a': dict(yaw=24, tip=-6), 'muster_a': dict(yaw=20, tip=-6), 'muster_b': dict(yaw=20, tip=-6), 'darts': dict(yaw=20, tip=-8), 'boarder_a': dict(yaw=48, tip=-6), 'catcher_a': dict(yaw=20, tip=-4), 'ambush_a': dict(yaw=20, tip=-4), 'ambush_open': dict(yaw=20, tip=-4), 'flayer_a': dict(yaw=22, tip=-6), 'mocker_a': dict(yaw=24, tip=-6)}
 if __name__ == '__main__':
