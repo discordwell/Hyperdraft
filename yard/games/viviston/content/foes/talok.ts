@@ -15,14 +15,13 @@ const none = (): void => {};
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
-  act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 3, every: 3, first: 2, per: 10, twice: 2, pieces: 5 },
-  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes, and every {every:nth} turn a Raider comes, with one more for every {per:word} lights of the city. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
+  act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 3, every: 3, first: 2, twice: 2, pieces: 5 },
+  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. He strikes, caught or not. Every {every:nth} turn he calls a Raider, caught or not. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   hard: { n: { hit: 11 } },
-  plan: (_f, turn, roll, n, c) => {
+  plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
     const from = roll(5), blows = Array.from({ length: n.blows }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
-    // Whoever came early with a thin ship had her Swarmers do the holding, and won far more often than all others: so more of them come the more there is to loot (counted 2026-12-26).
-    return turn % n.every !== n.first % n.every ? blows : [...Array.from({ length: 1 + Math.floor(Math.max(0, c.s.lights) / n.per) }, (): Act => ({ t: "call", of: "picket", always: true })), ...blows];
+    return turn % n.every === n.first % n.every ? [{ t: "call", of: "picket", always: true }, ...blows] : blows;
   },
   // What he is ready for stands over his ship before she does anything, and beside it whether she has got past it.
   does: {
@@ -55,5 +54,5 @@ export const talok = foe({
     // At half his hull he says one thing, once.
     hurt: (c, f) => { if (f.memo["said"] === undefined && f.hull > 0 && f.hull * 2 <= f.max) c.memo(f, "said", c.s.turn); },
     night: (c, f) => { const { what } = mostOf(habitOf(c.s.did)); if (what !== "") c.memo(f, "ready", what); },
-  } satisfies FoeHooks<{ hit: number; blows: number; every: number; first: number; per: number; twice: number; pieces: number }>,
+  } satisfies FoeHooks<{ hit: number; blows: number; every: number; first: number; twice: number; pieces: number }>,
 });

@@ -5,7 +5,7 @@
 // that a copy of the state is one level deep.
 
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
-import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, PUTS_OUT, spread, swarmersAt } from "../rules/siege.ts";
+import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOutAt, spread, swarmersAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
 import type { Habit } from "../rules/fight-door.ts";
 import { habitOf } from "./habit.ts";
@@ -2385,7 +2385,7 @@ export class Fight implements C {
   shaded(): readonly { readonly id: string; readonly n: number }[] {
     const { s } = this, loose = this.ending ? this.loosened : s.battle === undefined ? NONE : s.foes.filter((f) => f.still <= 0 && !this.caught(f)).map((f) => f.id);
     if (s.lights <= 0) return NONE;
-    return s.foes.flatMap((f) => { const { shades = 1 } = this.kind(f), n = loose.includes(f.id) ? PUTS_OUT * (typeof shades === "number" ? shades : shades(f)) : 0; return n > 0 ? [{ id: f.id, n }] : []; });
+    return s.foes.flatMap((f) => { const { shades = 1 } = this.kind(f), n = loose.includes(f.id) ? putsOutAt(s.lights) * (typeof shades === "number" ? shades : shades(f)) : 0; return n > 0 ? [{ id: f.id, n }] : []; });
   }
   /** The turn is over, and the lights grow or go. false: the battle is over by it. */
   private cityTurns(): boolean {
