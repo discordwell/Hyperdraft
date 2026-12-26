@@ -179,7 +179,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     if (s.what === "button" && bare(s.text) && s.stands.tip !== null && cardOf(s.stands.tip, names) !== null) return;
     // What stands in something that explains itself is told in its box, with what it is; a number that the box has not is the page's own.
     const its = boxes.find((b) => b.title === s.stands.tip && (b.stands.figure === s.stands.figure || s.stands.figure === null));
-    const all = its === undefined ? "" : `${its.title} ${its.text}`;
+    const all = its === undefined ? (s.stands.tip ?? "") : `${its.title} ${its.text}`;
     const boxed = new Set(tokensOf(all).map((t) => t.t));
     if (its !== undefined && tokensOf(s.text).every((t) => boxed.has(t.t))) return;
     // What only opens a part of the page is called by that part's name.
@@ -610,7 +610,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       const own = titlesOf(x.g);
       const file = x.from.file !== null && (kind === "page" || kind === "thing") && kindsOf(x.g) < 3 && (byFile.get(x.from.file)?.size ?? 0) >= 4 ? x.from.file : null;
       const [key, title] =
-        x.g.row ? [`row|${kind}`, `Numbers beside signs, and no words: ${some(own.map(short), 3)}`]
+        x.g.row ? [`row|${kind}`, `Rows of signs with their numbers: ${some(own.map(short), 3)}`]
         : kind === "better" ? [kind, "The better form of a card"]
         : kind === "book" ? [kind, "What a foe's page adds"]
         : kind === "foretold" ? [wordsAlike(x.g.mask.replace(/\u00a7 ?/g, "")), some(own, 3)]

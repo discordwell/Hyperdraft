@@ -56,8 +56,8 @@ export const inPlainWords = (pairs: readonly (readonly [string, string])[]) => {
   return (text: string): string => rules.reduce((t, [own, plain]) => t.replace(own, (_, s: string) => (plain === "relic" ? `${plain}${s}` : plain)), text);
 };
 
-/** Where a sentence ends and another begins. "Your third carriage (no. 5), or the one nearest it" is one. */
-const NEXT = /(?<=[.!?][\u201d"\u2019)]?)(?<!\bno\.(?=\s\d))\s+(?=[\p{Lu}\d\u201c"])/u;
+/** Where a sentence ends and another begins. "Your third carriage (no. 5), or the one nearest it" is one, and so is "A foe falls. That wins the fight.": by itself the second passed as told by "Beat the 1 standing to win the fight." */
+const NEXT = /(?<=[.!?][\u201d"\u2019)]?)(?<!\bno\.(?=\s\d))\s+(?=[\p{Lu}\d\u201c"])(?!That\b)/u;
 
 /** The sentences of a text, a line at least one: a rule in brackets stays with what it is of. */
 export const sentencesOf = (text: string): readonly string[] =>
@@ -84,9 +84,10 @@ export function unitOf(line: string, section: Section, same?: ReadonlyMap<string
   // Which of several cards of one name it is, is no number of anything, nor is an act's place in the list.
   // A blow is a number after what a foe intends: that it is damage, every page says.
   const plain = line.trim().replace(/^\d+\. /, "").replace(/#\d+/g, "").replace(/\bintends [^;,(]*?\d+(?:x\d+)?(?! next| damage|x?\d)/, "$& damage");
-  const head = /^([^:.;()]{1,60}): /.exec(plain)?.[1] ?? "";
+  const head = /^([^:.;()]{1,60}): /.exec(plain)?.[1] ?? "", before = plain.split(": ")[0]!;
   const parts = plain.slice(head.length).split(NEXT).flatMap((x) => x.split(/;\s|\s?[()\[\]]\s?|,\s/u)).map((x) => tokensOf(x, same)).filter((x) => x.length > 0);
-  const card = section === "acts" ? undefined : CARD_LINE.exec(line)?.[1];
+  // "Dominic (Gravedigger): HP 18/24" is a foe's.
+  const card = section === "acts" || names.foes.some((f) => before.includes(f)) ? undefined : CARD_LINE.exec(line)?.[1];
   const thing = of ?? card ?? (section === "words" || names.things.has(head.toLowerCase()) ? head : "");
   const owner = new Set(tokensOf(thing, same).filter((t) => !t.n).map(idOf));
   const nobodys = /^\s/.test(line) && section === "now" && owner.size === 0 && !names.foes.some((f) => line.includes(f));
