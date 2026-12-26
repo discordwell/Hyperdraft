@@ -7,7 +7,7 @@ import bold from "./first/bold.woff2?inline";
 import plain from "./first/plain.woff2?inline";
 import { inked } from "../look/dress.ts";
 import { wanted } from "../look/wanted.ts";
-import { INKED, INK_FACES, INK_FAMILIES, INK_TOKENS } from "./ink/skin.ts";
+import { INKED, INK_NOW, INK_FACES, INK_FAMILIES, INK_TOKENS } from "./ink/skin.ts";
 import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
 import order600 from "./fonts/hard.woff2";
@@ -107,6 +107,7 @@ const skin: Skin = {
     faces: inked ? INK_FAMILIES : { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
     load(fonts) {
       // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
+      if (import.meta.env.SSR && inked) { for (const [family, url] of INK_NOW) fonts.add(new FontFace(family, `url("${url}")`, { weight: "100 900", ...ITS_OWN })); return loadFaces(fonts, INK_NOW.map(([family]) => `400 16px "${family}"`)); }
       if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
       for (const [family, weight, style, url] of import.meta.env.SSR ? TITLE : [...TITLE, ...LATER, ...BOOK]) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
       if (inked) { for (const [family, url] of INK_FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight: "100 900", ...ITS_OWN })); return loadFaces(fonts, INK_FACES.map(([family]) => `400 16px "${family}"`)); }

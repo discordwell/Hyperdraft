@@ -10,7 +10,7 @@ import sky2 from "./art/sky2.webp?url&no-inline";
 import sky3 from "./art/sky3.webp?url&no-inline";
 
 const { black, red, blue, paper } = INKS;
-const IN = ':root[data-dress="ink"]';
+export const IN = ':root[data-dress="ink"]';
 const SHEET = `
 /* The hand has one weight: what is to be bold has a finer pen gone over it. */
 ${IN} :is(b, strong, h1, h2, h3, button) { -webkit-text-stroke: .022em currentColor; } ${IN} :is(b, strong, h1, h2, h3, button) :is(small, p) { -webkit-text-stroke: 0; }

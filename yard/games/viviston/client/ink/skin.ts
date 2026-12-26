@@ -4,7 +4,9 @@
 import type { Skin } from "../../../../packages/shell/src/game.ts";
 import { INKS } from "./inks.ts";
 import caps from "./letters/caps.woff2";
+import capsNow from "./letters/caps.woff2?inline";
 import hand from "./letters/hand.woff2";
+import handNow from "./letters/hand.woff2?inline";
 
 const { black, red, blue, paper } = INKS, SOFT = "#514a57", PALE = "#fffaf0", EDGE = "#8f8590";
 export const INKED: Readonly<Record<string, string>> = {
@@ -15,6 +17,8 @@ export const INKED: Readonly<Record<string, string>> = {
 };
 /** The faces the dress is written in. All of a page waits for them, as for the others. */
 export const INK_FACES = [["Hold Fast Caps", caps], ["Hold Fast Hand", hand]] as const;
+/** The same written into the page by the build, for the title before its script (`first/first.tsx`). Only asked for there. */
+export const INK_NOW = [["Hold Fast Caps", capsNow], ["Hold Fast Hand", handNow]] as const;
 export const INK_FAMILIES = { display: '"Hold Fast Caps", "Hold Fast Hand", sans-serif', body: '"Hold Fast Hand", sans-serif', mono: "Menlo, Consolas, monospace" } as const;
 export const INK_TOKENS = {
   ink: black, paper, onPaper: black, ground: paper, line: black, shadow: "#00000000", focus: blue,
