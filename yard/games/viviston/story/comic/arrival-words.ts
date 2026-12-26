@@ -1,0 +1,31 @@
+// What is said on the two pages of the arrival, and in which form of it: by the containers she unloads and by the lights
+// after that. Nobody scolds her. With nothing aboard and a black city it is as good a page as with a full rack, only
+// quieter and funnier.
+
+export type Cargo = "lot" | "little" | "none";
+export const cargoOf = (n: number): Cargo => (n >= 6 ? "lot" : n >= 1 ? "little" : "none");
+/** The six bands of the lights, from 40 lit to 40 black (-40). */
+export type Band = "bright" | "lit" | "few" | "level" | "dark" | "black";
+export const bandOf = (lights: number): Band => (lights > 20 ? "bright" : lights >= 10 ? "lit" : lights >= 2 ? "few" : lights >= -1 ? "level" : lights >= -9 ? "dark" : "black");
+
+export const ARRIVED = {
+  asks: "What did you bring us?",
+  brings: { lot: "Dinner, for everybody.", little: "There was more when we left.", none: "Just us." },
+  lunch: "That'll do. Have you eaten?",
+  rage: "That's Jennifer. Give her a minute.",
+  stands: {
+    bright: "More than half the city's lit. Try and stop them coming out.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few quarters still have light. They're the stubborn ones.",
+    level: "No lights, and no Melk in the streets either. So it's between you and them.", dark: "There are Melk in the harbour. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
+  },
+  // That the empty containers stay aboard is the owner's (2026-12-26): "Jennifer says to keep the empty containers".
+  keep: {
+    bright: "Keep the empty containers. We'll fill them again when this is over.", lit: "Keep the empty containers. They still stop a ram.", few: "Keep the empty containers. You'll want something to throw.",
+    level: "Keep the empty containers. You'll want something to throw.", dark: "Keep the empty containers. You need them more than we do.", black: "Keep the empty containers. You need them more than we do.",
+  },
+  nothing: "Nothing left to hide behind? Use one of theirs.",
+  seen: "They've seen you.", good: "Good.",
+  absolute: "This is Absolute. We will break the ship first, and then the city.",
+  appeal: "This is Appeal. Some ships you know have complaints against you. They will be heard one at a time.",
+  talok: { with: "I told them to wait. You people always unload first.", without: "I told them you'd come. You people come even with nothing." },
+} as const;
+export const WHO_ARRIVES = { brock: "Brock Johnson", she: "The ship", jennifer: "Jennifer Holdstal", lookout: "The lookout", court: "From the ship above", talok: "Talok" } as const;

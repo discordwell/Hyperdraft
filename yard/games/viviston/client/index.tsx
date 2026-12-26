@@ -16,6 +16,9 @@ import { FourSigns, openedBy } from "./corner.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
+import { kept, mayAct, readKept, wrote } from "./comic/chapter/keep.ts";
+import { Album, introComes, tellsAct, toRead } from "./comic/open.tsx";
+import { READER, introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
 import { fresh, letGo, update } from "./local.ts";
@@ -65,7 +68,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void (introRead() ? Promise.resolve() : introComes()).then(fightsCome).then(() => quiet()).then(restComes).then(() => READER.want()).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -86,7 +89,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
@@ -130,11 +133,15 @@ export default defineGame<Shape>({
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const events = step.shown.filter((e): e is PageEvent => "e" in e), fights = step.key.startsWith(FIGHT), { page } = step.after;
+      const act = wrote({ key: step.key, before: step.before, after: step.after, events });
+      if (act !== null) tellsAct(act);
       if (!fights || !("at" in page && page.at === "fight")) done(step.key, step.before, fights || sailed !== undefined);
       return { ...local, behind: behindOf(events), pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
-    onSettle: (_obs, local) => (local.sails === null ? local : { ...local, sails: null }),
+    onSettle: (_obs, local) => (mayAct(), local.sails === null ? local : { ...local, sails: null }),
     cancel: letGo,
+    // The run's own ledger for its comic lies in its save, and goes on from there.
+    kept: { write: kept, read: (raw) => (readKept(raw), fresh) },
   },
   cues: {
     panels: () => [],
@@ -148,6 +155,7 @@ export default defineGame<Shape>({
     },
   },
   turn: turns,
+  reads: () => toRead(true),
   stood: stoodOf,
   // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
   runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),

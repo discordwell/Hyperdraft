@@ -1,0 +1,174 @@
+// The comic, read. On a desk the whole page stands there, large, and one press turns it. On a phone held across the eye
+// goes from panel to panel; held upright it shows the page, and a tap goes into a panel. SKIP is always there. A page
+// is fetched while the one before it is read, and nothing of it is seen before it is turned to.
+
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { INTRO } from "../../story/comic/intro.ts";
+import { type Open, closeAlbum } from "./album.ts";
+import { artOf, isReady, ready } from "./art.ts";
+import { ALBUM_CSS } from "./css.ts";
+import { FACE, drawn } from "./draw.ts";
+import { Lay, useLaid } from "./layout.tsx";
+import letters from "./letters.woff2";
+import { type Look, looks, readsWhole, scaleOf } from "./looks.ts";
+import { type Box, PAGE, type Page, type Panel, plain } from "./page.ts";
+
+const face = typeof document === "undefined" ? null : new FontFace(FACE, `url("${letters}")`);
+if (face !== null) document.fonts.add(face);
+/** The letters and the first page. */
+export const comes = (page: Page | undefined): Promise<unknown> => Promise.all([face?.load(), ready(page)]);
+if (typeof document !== "undefined" && document.getElementById("hf-album-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hf-album-css", textContent: ALBUM_CSS }));
+
+type Mode = "desk" | "across" | "tall";
+/** Where one is: the page, and the stop on it; null: all of the page. */
+type At = { readonly page: number; readonly stop: number | null };
+type Room = { readonly w: number; readonly h: number; readonly x: number; readonly y: number };
+
+const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next" } as const;
+const ALL: Box = [0, 0, PAGE.w, PAGE.h];
+
+const useWindow = (): { readonly w: number; readonly h: number } => {
+  const now = (): { w: number; h: number } => ({ w: innerWidth, h: innerHeight }), [size, set] = useState(now);
+  useEffect(() => { const on = (): void => set(now()); addEventListener("resize", on); return () => removeEventListener("resize", on); }, []);
+  return size;
+};
+
+/** How a page comes in, `k` as fast as the player has it. */
+function enter(el: HTMLElement, page: Page, back: boolean, k: number): void {
+  if (k === 0) return;
+  const go = (from: Keyframe, ms: number, easing = "cubic-bezier(.2, .7, .2, 1)"): void => void el.animate([from, {}], { duration: ms * k, easing, composite: "add" });
+  const shown = (ms: number): void => void el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * k, easing: "ease-out" });
+  const w = el.offsetWidth, h = el.offsetHeight, grown = (s: number): Keyframe => ({ transform: `translate(${(w * (1 - s)) / 2}px, ${(h * (1 - s)) / 2}px) scale(${s})` });
+  if (back) { go({ transform: `translateX(${-w * 0.05}px)` }, 220); shown(160); return; }
+  switch (page.comes) {
+    case "settles": go(grown(1.035), 700); shown(420); break;
+    case "nears": go(grown(0.95), 520); shown(220); break;
+    case "cuts": go(grown(1.025), 110, "ease-out"); break;
+    case "turns": go({ transform: `translateX(${w * 0.07}px)` }, 260); shown(180); break;
+    // One after the other, so that the eye goes along with them; the last keeps him waiting a little.
+    case "deals": el.querySelectorAll<SVGGElement>("g[data-panel]").forEach((g, i, all) => void g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 * k, delay: (100 * i + (i === all.length - 1 ? 260 : 0)) * k, easing: "ease-out", fill: "backwards" })); break;
+  }
+}
+
+const FAR: Box = [-3000, -3000, 7200, 7600];
+const Fill = ({ box: [x, y, w, h], more = 0, fill }: { readonly box: Box; readonly more?: number; readonly fill?: string }): ReactNode => <rect x={x - more} y={y - more} width={w + 2 * more} height={h + 2 * more} {...(fill === undefined ? {} : { fill })} />;
+/** Only what is looked at is lit. What was read before is still faintly there, and what was not read yet cannot be seen at all. */
+function Dark({ page, look }: { readonly page: Page; readonly look: Look }): ReactNode {
+  const lit = page.panels.filter((p) => look.on.includes(p.id)), last = Math.max(...lit.map((p) => page.panels.indexOf(p))), read = page.panels.slice(0, last).filter((p) => !lit.includes(p));
+  if (lit.some((p) => p.line === "bare")) return null;
+  const all = (of: readonly Panel[]): ReactNode => of.map((p) => <Fill key={p.id} box={p.box} more={p.line === "bare" ? 0 : (p.inset ?? 0) + 3} fill="#000" />);
+  return (
+    <svg className="hf-album-dark" viewBox={`0 0 ${PAGE.w} ${PAGE.h}`} aria-hidden="true">
+      {(["none", "faint"] as const).map((is) => <mask key={is} id={`hf-dark-${is}`} maskUnits="userSpaceOnUse" x={FAR[0]} y={FAR[1]} width={FAR[2]} height={FAR[3]}><Fill box={FAR} fill="#fff" />{all(lit)}{is === "none" && all(read)}</mask>)}
+      <g mask="url(#hf-dark-none)"><Fill box={FAR} /></g>
+      <g mask="url(#hf-dark-faint)" data-is="read"><Fill box={FAR} /></g>
+    </svg>
+  );
+}
+
+/** What the page shows and says, for whoever has it read out. */
+const Aloud = ({ page }: { readonly page: Page }): ReactNode => (
+  <ol className="hf-unseen">{page.panels.map((p) => <li key={p.id}>{p.sees}{(p.says ?? []).filter((b) => b.faint !== true).map((b, i) => <span key={i}>{b.who === "" ? ` ${plain(b.text)}` : ` ${b.who}: “${plain(b.text)}”`}</span>)}</li>)}</ol>
+);
+
+const Way = ({ to }: { readonly to: "back" | "next" }): ReactNode => <svg viewBox="0 0 30 44" aria-hidden="true"><path d={to === "back" ? "M22 5L7 22L22 39" : "M8 5L23 22L8 39"} /></svg>;
+
+export function Reader({ open, motion = 1 }: { readonly open: Open; readonly motion?: number }): ReactNode {
+  const { pages: given, why, on: goesOn } = open, laid = useLaid(given), pages = laid.pages;
+  const { w, h } = useWindow(), mode: Mode = readsWhole({ w: w - 150, h: h - 24 }) ? "desk" : w / h < 0.82 ? "tall" : "across";
+  const room: Room = mode === "desk" ? { x: 75, y: 12, w: w - 150, h: h - 24 } : mode === "across" ? { x: 6, y: 6, w: w - 12, h: h - 12 } : { x: 6, y: 52, w: w - 12, h: h - 116 };
+  const [at, setAt] = useState<At>({ page: Math.min(open.at ?? 0, given.length - 1), stop: null }), page = pages[at.page]!, came = useRef<"on" | "back">("on");
+  const stops = useMemo(() => (mode === "desk" ? [] : looks(page, room)), [page, mode, room.w, room.h]);
+  // A phone that is turned stays at the panel it was at, or shows the page.
+  const stop = mode === "desk" ? null : mode === "across" ? Math.min(at.stop ?? 0, stops.length - 1) : at.stop === null ? null : Math.min(at.stop, stops.length - 1);
+  const look = stop === null ? null : stops[stop]!, box = look?.box ?? ALL, s = scaleOf(box, room), x = room.x + (room.w - box[2] * s) / 2 - box[0] * s, y = room.y + (room.h - box[3] * s) / 2 - box[1] * s;
+
+  const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
+  const art = useMemo(() => drawn(page, { art: artOf }), [page]);
+
+  /** Goes there as soon as all of that page is here. */
+  const go = useCallback((to: At, how: "on" | "back"): void => {
+    const mine = ++waits.current, there = (): void => { if (waits.current === mine) { came.current = how; setAt(to); } };
+    if (isReady(given[to.page])) there(); else void ready(given[to.page]).then(there);
+  }, [given]);
+  const next = (): void => {
+    if (stop !== null && stop + 1 < stops.length) return setAt({ page: at.page, stop: stop + 1 });
+    if (at.page + 1 >= given.length) return closeAlbum();
+    go({ page: at.page + 1, stop: mode === "across" ? 0 : null }, "on");
+  };
+  const back = (): void => {
+    if (stop !== null && stop > 0) return setAt({ page: at.page, stop: stop - 1 });
+    if (mode === "tall" && stop !== null) return setAt({ page: at.page, stop: null });
+    if (at.page === 0) return;
+    go({ page: at.page - 1, stop: mode === "across" ? looks(pages[at.page - 1]!, room).length - 1 : null }, "back");
+  };
+
+  useEffect(() => { void ready(given[at.page + 1]); section.current?.focus({ preventScroll: true }); }, [at.page, given]);
+  useLayoutEffect(() => {
+    const it = el.current, from = was.current; was.current = { page: at.page, x, y, s, w };
+    if (it === null || motion === 0) return;
+    if (from === null || from.page !== at.page) return enter(it, page, came.current === "back", motion);
+    if (from.w !== w || (from.x === x && from.y === y && from.s === s)) return;
+    it.animate([{ transform: `translate(${from.x}px, ${from.y}px) scale(${from.s / s})` }, { transform: `translate(${x}px, ${y}px)` }], { duration: 380 * motion, easing: "cubic-bezier(.35, 0, .15, 1)" });
+  }, [at.page, x, y, s, w, motion]);
+
+  // The keys are the comic's as long as it lies there: nothing under it hears them.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keys.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === "Tab") return;
+    e.stopPropagation();
+    const pressed = e.target instanceof Element && e.target.closest(".hf-album button") !== null;
+    if (pressed && (e.key === "Enter" || e.key === " ")) return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); if (!e.repeat) next(); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); if (!e.repeat) back(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeAlbum(); }
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent): void => keys.current(e), root = document.getElementById("root"), had = document.activeElement;
+    addEventListener("keydown", on, true); root?.setAttribute("inert", "");
+    return () => { removeEventListener("keydown", on, true); root?.removeAttribute("inert"); if (had instanceof HTMLElement) had.focus({ preventScroll: true }); };
+  }, []);
+
+  const down = useRef<{ readonly x: number; readonly y: number } | null>(null), swept = useRef(false);
+  const lets = (e: PointerEvent): void => {
+    const from = down.current; down.current = null; swept.current = false;
+    if (from === null || laid.on) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    swept.current = true; if (dx > 0) back(); else next();
+  };
+  const press = (e: MouseEvent): void => {
+    if (laid.on || swept.current || (e.target instanceof Element && e.target.closest("button") !== null)) return;
+    if (mode === "tall" && stop === null) {
+      const px = (e.clientX - x) / s, py = (e.clientY - y) / s, hit = [...page.panels].sort((a, b) => Number(b.inset !== undefined) - Number(a.inset !== undefined)).find(({ box: [a, b, c, d] }) => px > a && px < a + c && py > b && py < b + d);
+      const to = hit === undefined ? -1 : stops.findIndex((l) => l.on.includes(hit.id));
+      // All of a picture that fills the page is seen already: going into it goes closer.
+      if (hit !== undefined && to >= 0) return setAt({ page: at.page, stop: hit.line === "bare" ? Math.min(to + 1, stops.length - 1) : to });
+    }
+    next();
+  };
+  const last = at.page + 1 === given.length && (stop === null || stop + 1 === stops.length), first = at.page === 0 && (stop === null || (stop === 0 && mode === "across"));
+  return createPortal(
+    <div className="hf-album" data-mode={mode} data-near={look !== null} data-page={page.id} data-stop={stop ?? ""} role="dialog" aria-modal="true" aria-label="Comic" onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={lets} onPointerCancel={() => { down.current = null; }} onClick={press} onContextMenu={(e) => e.preventDefault()}>
+      <section ref={section} tabIndex={-1} aria-label={`Page ${at.page + 1} of ${given.length}`}>
+        <Aloud page={page} />
+        <div ref={el} key={at.page} className="hf-album-page" style={{ width: PAGE.w * s, height: PAGE.h * s, transform: `translate(${x}px, ${y}px)` }}>
+          <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: art }} />
+          {look !== null && <Dark page={page} look={look} />}
+          {laid.on && <Lay page={page} laid={laid} />}
+        </div>
+      </section>
+      {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
+      {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
+      {last && <button type="button" className="hf-album-on" onClick={closeAlbum}>{goesOn}</button>}
+      {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
+      <button type="button" className="hf-album-off" onClick={closeAlbum}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
+      {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
+    </div>,
+    document.body,
+  );
+}
+export { INTRO };
+export { actEnds, pageFor } from "./chapter/told.ts";
