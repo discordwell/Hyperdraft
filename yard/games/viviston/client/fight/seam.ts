@@ -214,7 +214,7 @@ export interface Rules {
   /** The battle over the city as things lie, and what its lights are when this turn has ended (`out`: so many the loose ships put out); null: this is no such fight. */
   battle(f: Fight): Battle | null;
   /** Talok: what he is ready for, what he will be ready for next turn if she does no more than she has, and how many times as much hurts him now. */
-  readies(f: Fight): { readonly id: string; readonly now: keyof Habit; readonly next: keyof Habit | null; readonly times: number } | null;
+  readies(f: Fight): { readonly id: string; /** What it does this turn. */ readonly says: string; readonly now: keyof Habit; readonly next: keyof Habit | null; readonly times: number } | null;
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run, or "next" where another comes at once: no door opens for that one, and nothing is brought home. "lost": she is dead when this turn ends, as things lie. null: it goes on. */

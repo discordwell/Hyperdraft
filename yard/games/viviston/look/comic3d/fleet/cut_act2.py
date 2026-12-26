@@ -90,5 +90,13 @@ def loose():
     size = Image.open(f'{ART}/pieces-glass.webp').size; save(lay(size, [(q, (x+3, y+3, x+w-3, y+h-3), 'in') for (x, y, w, h), q in P], 1), 'pieces-glass.ink', ART)
 
 
+def iron():
+    """what the Shieldwall throws, in the place of the old one's planters (look/missile.ts): plates as thick as a house, still strapped together; and what that breaks into"""
+    im = largest(sheet('anvil')); block = keep(im, [(285, 40), (480, 5), (565, 28), (905, 105), (965, 190), (1106, 262), (1106, 336), (1050, 345), (1052, 640), (1106, 690), (1106, 775), (930, 825), (885, 872), (730, 948), (380, 805), (285, 690), (285, 598), (330, 580), (330, 300), (285, 272)]); q = block.rotate(68, expand=True, resample=Image.BICUBIC); q = lined(q.crop(box(q)), 3)
+    save(lay((324, 300), [(q, (3, 22, 321, 278), 'in')]), 'planter.ink', ART); c = lambda p, turn, of=im: piece(of, p, turn, 5)
+    front = c([(330, 180), (640, 250), (640, 860), (330, 700)], 68); slab = c([(700, 60), (900, 110), (880, 800), (745, 800)], 75); strap = c([(290, 190), (610, 280), (1106, 262), (1106, 336), (640, 370), (290, 270)], 30); wall = largest(sheet('shieldwall')); a, b = piece(wall, [(890, 120), (1180, 145), (1170, 360), (960, 375), (1000, 250)], 0, 5), piece(wall, [(585, 640), (740, 640), (800, 720), (740, 880), (600, 850)], 20, 5)
+    save(lay((834, 273), [(front, (2, 2, 236, 271), 'in'), (slab, (243, 2, 357, 152), 'in'), (strap, (364, 2, 473, 132), 'in'), (a, (480, 2, 638, 119), 'in'), (b, (645, 2, 832, 130), 'in')]), 'planter-broken.ink', ART)
+
+
 if __name__ == '__main__':
     for n in names: print(n); globals()[n]()

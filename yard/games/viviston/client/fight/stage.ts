@@ -51,6 +51,7 @@ import { blot, rays, ruled } from "../ink/marks.ts";
 import { INKS } from "../ink/inks.ts";
 import { penned } from "../ink/pen.ts";
 import { barred, hullRing, ringed } from "../ink/ring.ts";
+import { pieceMarks } from "./ring.ts";
 import { stroke } from "../ink/stroke.ts";
 import { broad, each, HIGH, icon, knowsFace, lay, type Stands, type Token, turns } from "./tokens.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -425,7 +426,7 @@ export class Stage {
   private jumped = 0;
   private shownAt: number | null = null;
   constructor(host: HTMLElement, o: Options) {
-    this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.falls === undefined && o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
+    this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.falls === undefined && o.settles?.(performance.now()) === true; this.arrives = leads() && this.fliesIn && !this.returned;
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.aura = new Aura(() => o.her.canvas());
@@ -448,6 +449,8 @@ export class Stage {
   private get young(): boolean { return this.arrives && this.now - (this.cameAt ??= this.now) < 1.4; }
   /** Her doors are shut and the ships of a fight that begins have been in their places. What is pressed before is held, and done then: blows fell on open doors out of an empty sky (asked for so, 2026-12-23). */
   private came = true;
+  /** Whether ships have a way in at all. At instant there is none: it was divided by the time it takes, their places were no numbers, and the fight stood still, in the lesson too (2026-12-26). */
+  private get fliesIn(): boolean { return !this.o.calm && quick() > 0; }
   get awaits(): boolean { return !this.came; }
   /** How much is seen of what is written about the ships: as a fight begins they fly in with none of it, and it comes all at once when they are there. Her hands and what she has are there from the start (asked for so by the lead, 2026-12-23). */
   private legible = 1;
@@ -592,7 +595,7 @@ export class Stage {
     if (was === null && s.see.rank === "boss" && !this.o.calm) { const big = [...s.see.foes].sort((a, b) => b.max - a.max)[0]; if (big !== undefined && !this.painted(big.kind)) this.past.ready(big.kind, big.id); }
     if (was === null && this.o.falls !== undefined) this.before_ = this.o.falls;
     if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
-    if (was === null && !this.returned) { this.arrives ||= !this.o.calm && /* at instant there is no way in: their places were no numbers, and the fight stood still (2026-12-26) */ quick() > 0 && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
+    if (was === null && !this.returned) { this.arrives ||= this.fliesIn && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
     /* the act that broke the last ship is still the last one played as the next ship comes */ if (s.played !== null && was !== null && s.played.n !== this.played) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { const lay = this.returned || this.o.calm || s.played !== null ? null : asItLay(s.see); this.unlifted = lay !== null; this.view = clone(lay ?? s.see); this.played = s.played?.n ?? -1; return; }
@@ -3299,7 +3302,7 @@ export class Stage {
     }
     if (f.kind === HANGS) { this.slab(t, f, end, falls); return void t.restore(); }
     const { is: hull, beyond } = this.stake(f), left = end === null ? hull : Math.max(0, (foeOf(end, f.id)?.hull ?? 0) - beyond), { x, y } = this.mark(f), k = this.small(f) * z;
-    if (hull > 0 || beyond === 0) write(t, hull, x + j.x, y, 43 * k, ...(this.onBlock(f) === null ? [] : [ON_BLOCK] as const)); /* beside it is stone, or on Absolute's block the number of a shutter: there it stands under it */ const under = this.narrow(f) || this.onBlock(f) !== null, /* and ends where that number does, not on the stone (asked for so, 2026-12-24) */ thenAt = under ? { x: x + 0.62 * this.after(f), y: y + 38 * k } : { x: x + this.after(f), y };
+    if (hull > 0 || beyond === 0) write(t, hull, x + j.x, y, 43 * k, ...(this.onBlock(f) === null ? [] : [ON_BLOCK] as const)); const its = rules.pieces(this.view as Fight, f); if (its !== null && f.kind !== "glasshouse") { const wide = (10.5 * its.many - 3.5) * k; if (this.onBlock(f) === null) pieceMarks(t, x + j.x - wide / 2, y + 28 * k, k, its); else pieceMarks(t, x + j.x + 0.62 * this.after(f) + 6 * k, y, k, its); } /* beside it is stone, or on Absolute's block the number of a shutter: there it stands under it */ const under = this.narrow(f) || this.onBlock(f) !== null, /* and ends where that number does, not on the stone (asked for so, 2026-12-24) */ thenAt = under ? { x: x + 0.62 * this.after(f), y: y + 38 * k } : { x: x + this.after(f), y };
     // What it loses is green in the hand and after it: it was the pale red of our own losses once it was held (asked for so, 2026-12-23).
     if (f.kind === "glasshouse" && !far) this.onPane(t, f, left);
     // The green cross is for what breaks: one that goes away unbroken has none (2026-12-22: it stood at a Bailiff that left with a container).

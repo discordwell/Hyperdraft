@@ -132,7 +132,7 @@ export const everythingInItsPlace = foe({
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The open shutters strike: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it.",
   hard: {
-    n: { shuts: 2, turns: 2 },
+    hull: 195, n: { lit: 3, shuts: 2, turns: 2 },
     // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
     text: "The open shutters strike, even if you break them: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
   },
@@ -178,7 +178,7 @@ export const station = foe({
   text: "Strikes when it's open. A hand or Swarmers on a shut one hold it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
   hard: {
-    n: { hit: 12, times: 2 },
+    n: { hit: 9, times: 2 },
     // These words (asked for so, 2026-12-24); that it strikes even if it is broken, 2026-12-25.
     text: "Strikes when it's open, even if you break it. A hand or Swarmers keep a shut one shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
     plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, counts: true, sure: true }],

@@ -70,7 +70,7 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
   snip: () => ({ says: "Cuts the strongest hand that's holding: it lets go, and is no use next turn." }),
   press: (f, foe) => ({ says: lineIn(f, foe) }),
   snuff: (f, foe, a) => ({ n: a.id === undefined ? 0 : 1, says: lineIn(f, foe) }),
-  shutsIn: (f, foe, a) => ({ n: a.id === undefined ? 0 : 1, says: lineIn(f, foe).split(/(?<=[.!?])\s+/).find((q) => q.includes("shuts in")) ?? "" }),
+  shutsIn: (f, foe, a) => { const n = foe.acts.filter((q) => q.t === "shutsIn" && q.id !== undefined).length; return { n: a.id === undefined ? 0 : 1, says: `${n === 0 ? "None of your hands is" : n === 1 ? "One of your hands is" : `${n} of your hands are`} shut in as this turn ends. ${lineIn(f, foe).split(/(?<=[.!?])\s+/).find((q) => q.includes("shuts in")) ?? ""}` }; },
   tidy: (_f, foe, _a, end) => ({ n: Number(foeOf(end.state, foe.id)?.memo?.["opened"] ?? 0), says: "Every hand lets go as the turn ends, and your containers go back. Each hand that does makes its next blow larger." }),
   queue(f, _foe, a) {
     const n = Math.max(0, (a.n ?? 0) - state(f).did.filter((d) => d.verb !== "drop").length);
@@ -510,7 +510,7 @@ export const rules: Rules = {
   },
   readies(f) {
     const foe = f.foes.find((q) => q.kind === "talok"), now = foe?.memo?.["ready"]; if (foe === undefined || now === undefined) return null;
-    const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
+    const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, says: actOf(f, foe, { t: String(now), always: true, sign: true }).replace(/^[^:]*: (.)/, (_, c: string) => c.toUpperCase()), now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
   },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },
