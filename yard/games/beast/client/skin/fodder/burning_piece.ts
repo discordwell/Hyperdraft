@@ -44,48 +44,52 @@ export const burningPiece: Build = kit => {
     const { cage, sleep, run, walk, phase, hurt, stroke } = move;
     const away = max(0, -mood.flees), free = (1 - cage) * (1 - sleep) * (1 - hurt) * (1 - run);
     const pitch = move.cast * free, ready = move.ready * free * (1 - pitch);
-    const flare = max(pitch, away), low = max(.76 * cage, hurt), live = (1 - .7 * low) * (1 - sleep);
+    const flare = max(pitch, away), low = max(.73 * cage, hurt), live = (1 - .76 * low) * (1 - sleep);
     const breath = sin(t * 1.7), drift = sin(t * .84), flicker = .08 * sin(t * 9.7) + .07 * sin(t * 13.3 + 2);
     heat.fire.value.set(.08 + .87 * flare + .16 * ready, 0, .13 + .87 * live, 0);
     heat.clock_.value = t % 600;
+    threads.color.setRGB(.78 + .17 * flare, .16 + .21 * flare, .022 + .12 * flare);
+    tongues.color.setRGB(1, .54 + .32 * flare, .26 + .41 * flare);
 
     // The hand behind his back comes free as he breaks into a run.
     const speed = max(run, walk * .7), swing = sin(phase) * speed, bend = .39 * run + .47 * hurt + .24 * pitch;
-    hips.position.set(.9 * drift - 8 * pitch + 4 * ready, mix(96 - 16 * hurt - 5 * pitch - 4 * ready - 5 * speed + 5 * speed * abs(cos(phase)), 14, sleep), 5 * pitch - 4 * hurt - 10 * sleep);
+    hips.position.set(.9 * drift - 8 * pitch + 4 * ready, mix(97.6 - 18 * hurt - 5 * pitch - 2 * ready - 6 * speed + 5 * speed * abs(cos(phase)), 15, sleep), 5 * pitch - 4 * hurt - 10 * sleep);
     hips.rotation.set(.1 * run - .11 * sleep, .18 * swing - .14 * ready + .18 * pitch, .035 * pitch);
     chest.rotation.set(bend + .012 * breath + .52 * sleep, -.06 - .32 * swing - .27 * ready + .48 * pitch, -.12 * hurt - .11 * ready + .23 * pitch + .016 * drift);
     neck.rotation.set(.17 * hurt + .23 * sleep - .24 * bend, .15 * ready - .26 * pitch, .05 * ready - .12 * pitch);
     head.rotation.set(.045 + .03 * sin(t * .92) + .24 * ready - .16 * pitch + .35 * sleep, -.34 + .09 * sin(t * .63) + .19 * run - .24 * pitch + .18 * ready, -.04 * drift - .1 * pitch);
-    lids.rotation.x = -.6 + .74 * max(0, sin(t * .71 + 1)) ** 240 + .36 * hurt + .69 * sleep;
+    lids.rotation.x = -.82 + .95 * max(0, sin(t * .71 + 1)) ** 240 + .45 * hurt + 1.15 * sleep;
     hips.updateMatrix(); chest.updateMatrix();
     matrix.multiplyMatrices(hips.matrix, chest.matrix);
     for (let n = 0; n < 2; n++) {
       const side = n ? 1 : -1, ahead = -side * swing, up = max(0, -side * cos(phase)) * speed;
       from.copy(sockets[n]!).applyMatrix4(hips.matrix);
-      to.set(side * (9.6 + 2 * who + 4 * ready + 4 * pitch - 3 * cage), 8 + 26 * up + 6 * max(0, -ahead), -side * (5 + 9 * pitch + 6 * ready) + 39 * ahead);
+      const toe = .91 * max(0, -ahead) + .28 * up;
+      to.set(side * (9.6 + 3 * who + 4 * ready + 4 * pitch - 2 * cage), 8 * cos(toe) + 11 * sin(toe) + 24 * up, -side * (6 + 9 * pitch + 6 * ready) + 39 * ahead);
       to.lerp(p.set(side * 14, 8, 38 - n * 6), sleep);
       strides[n]!.lay(from, to, 0, out.set(side * (.16 + .46 * sleep + .35 * hurt), .9 * sleep, .85));
-      legs[n]![2].rotation.x = .91 * max(0, -ahead) + .28 * up;
+      legs[n]![2].rotation.x = toe;
     }
     from.copy(shoulders[1]!).applyMatrix4(matrix);
     to.set(7, -19, -16).applyMatrix4(matrix);
-    to.lerp(p.copy(from).add(out.set(13, -39 + 18 * swing, 34 * swing + 6)), run);
+    to.lerp(p.copy(from).add(out.set(13, -34 + 17 * swing, 37 * swing + 9)), run);
     to.lerp(p.set(11, 41, 43), sleep);
     sleeves[1]!.lay(from, to, 1, out.set(1.2, -.4, -.83 + sleep));
     from.copy(shoulders[0]!).applyMatrix4(matrix);
-    to.set(-32 - 4 * who, 113 + 3 * breath + 3 * who, 33 + 2 * drift);
-    to.lerp(p.set(-41, 150 + 2 * breath, 15), ready);
+    to.set(-30 - 6 * who, 117 + 2 * breath - 6 * who, 32 + 2 * drift);
+    to.lerp(p.set(-38 - 7 * who, 151 + 2 * breath - 10 * who, 22), ready);
     to.lerp(p.set(-71, 130, 44), pitch);
     to.lerp(p.set(-21, 93, 39), hurt);
     to.lerp(p.set(-23, 93 + 2 * breath, 17), cage);
-    to.lerp(p.copy(from).add(out.set(-10, -36 - 14 * swing, 10 - 35 * swing)), run);
+    to.lerp(p.copy(from).add(out.set(-10, -34 - 17 * swing, 9 - 37 * swing)), run);
     to.lerp(p.set(-12, 42, 45), sleep);
     sleeves[0]!.lay(from, to, 1, out.set(-.55, -1.65, -.84));
     const palm = arms[0]![2];
-    palm.rotation.set(-1.12 - .62 * ready - .38 * pitch + .86 * run + .68 * cage + .62 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
+    palm.rotation.set(-1.35 - .39 * ready - .15 * pitch + .82 * cage + .85 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
+    palm.quaternion.slerp(arms[0]![1].quaternion, run);
 
     // The tips follow the draught after the roots. The tie falls back to his shirt in sleep.
-    hair.scale.set(1, .23 + (.52 + .5 * flare + flicker) * live, 1);
+    hair.scale.set(1, .18 + (.56 + .38 * flare + flicker) * live, 1);
     hair.rotation.set(-.96 * run - .7 * sleep, 0, .08 * sin(t * 3.8) - .38 * hurt);
     for (let n = 0; n < tails.length; n++) {
       const chain = tails[n]!;
@@ -94,9 +98,10 @@ export const burningPiece: Build = kit => {
         chain[k]!.rotation.set((k === 0 ? -1.12 * run - 1.67 * sleep - .39 * hurt : .05 * k * sin(lag * .8) * live), 0,
           (.05 + .04 * k) * sin(lag) * live - .12 * pitch + (k === 0 ? (n < 2 ? 1 : -1) * .13 - .31 * hurt : 0));
       }
-      chain[0]!.scale.set(.96, .32 + live * (.43 + .4 * flare), 1);
+      chain[0]!.scale.set(.96, .27 + live * (.6 + .24 * flare), 1);
     }
     for (let k = 0; k < tie.length; k++) tie[k]!.rotation.set((k === 0 ? 2.49 * sleep : 0) - .4 * run + .06 * sin(t * 3.9 - k), 0, (.08 + .07 * k) * sin(t * 3.3 - k * .9) * live);
+    tie[1]!.scale.y = .72 + .28 * flare + .11 * sleep;
     const yaw = -body.rotation.y;
     neck.updateMatrix(); head.updateMatrix();
     p.set(0, 18, -1).applyMatrix4(head.matrix).applyMatrix4(neck.matrix).applyMatrix4(matrix);
@@ -108,7 +113,7 @@ export const burningPiece: Build = kit => {
     forelock.position.z += 4;
     crown.rotation.set(0, yaw, sin(t * 3.5) * .08 + (away - run * .5) * 2.24 - .86 * hurt, 'YXZ');
     forelock.rotation.copy(crown.rotation);
-    crown.scale.set(.82 + .35 * flare, (.78 + .65 * flare + flicker) * live, 1);
+    crown.scale.set(.87 + .24 * flare, (.85 + .51 * flare + flicker + .18 * run) * live, 1);
     forelock.scale.copy(crown.scale);
     crown.visible = forelock.visible = live > .03;
 
@@ -117,14 +122,16 @@ export const burningPiece: Build = kit => {
       const mesh = streamers[n]!.mesh, points = mesh.geometry.getAttribute('position'), rows = points.count / 2 - 1;
       mesh.visible = live > .02;
       mesh.rotation.y = yaw;
-      p.set(n ? 12 : -12, 7, -15).applyMatrix4(hips.matrix);
+      p.set(n ? 10 : -11, 6, -9).applyMatrix4(hips.matrix);
       mesh.position.copy(p);
       for (let k = 0; k <= rows; k++) {
         const v = 1 - k / rows, wave = t * (2.8 + .33 * n) - v * 5.1 + 2 * n;
-        const x = (n ? 1 : -1) * (14 + 4 * flare) * sin(v * 1.84) + v * (5 * sin(wave) + 2.5 * sin(wave * 2.2)) + (80 * mood.flees + 25 * hurt) * v * v;
-        const y = (94 + 36 * flare + 7 * sin(t * 4 + n) - 37 * run) * v * (.25 + .75 * live);
-        const w = (9.5 + 5 * flare) * live;
-        points.setXYZ(k * 2, x - w, y, -4); points.setXYZ(k * 2 + 1, x + w, y, -4);
+        const out = (n ? 1 : -1) * (16 + 5 * flare) * sin(v * 2.21);
+        const x = out + v * (6 * sin(wave) + 2.7 * sin(wave * 2.2)) + (76 * mood.flees + 25 * hurt) * v * v;
+        const y = (87 + 32 * flare + 6 * sin(t * 4 + n) - 33 * run) * v * (.23 + .77 * live);
+        const w = (6 + 7 * sin(v * PI) + 4 * flare) * live;
+        const dx = w * (1 - .46 * v * run), dy = w * v * mood.flees;
+        points.setXYZ(k * 2, x - dx, y + dy, -5); points.setXYZ(k * 2 + 1, x + dx, y - dy, -5);
       }
       points.needsUpdate = true;
     }

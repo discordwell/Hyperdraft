@@ -261,7 +261,7 @@ function face(x: number, y: number): number {
   return nose - 2.5 * both(3.1, 173.6, 1.9, 1.35) + 1.1 * both(3.4, 176, 2.7, .95) + 1.0 * both(4.6, 170.6, 1.7, 1.5) - 1.5 * both(4.5, 166.8, 1.7, 2.2) + .7 * g(0, 165.6, 2.8, .7) + .8 * g(0, 163.9, 2.2, .6) - 1.0 * g(0, 164.75, 2.9, .28) - .5 * both(2.9, 164.6, .7, .7) + 1.1 * g(0, 161.9, 2.2, 1.1) - .4 * both(1.6, 167.6, .6, .6) - .5 * g(0, 180, 4, 1.4) * .4;
 }
 
-function man(it: Forge, b: Man457): void {
+function man(it: Forge, b: Man457, loose = false): void {
   const { hips, chest, neck, head, hair, arms, legs, tails, tie, lids } = b, J = JOINTS, throwOf = dice(1945);
   const spine = (y: number): Hold => (y < 100 ? [[hips, 1]] : y < 124 ? [[hips, 1 - step(100, 124, y)], [chest, step(100, 124, y)]] : y < 150 ? [[chest, 1]] : [[chest, 1 - step(150, 158, y)], [neck, step(150, 158, y)]]);
   const over = (kind: number, g: THREE.BufferGeometry, id = 0): void => it.soft(kind, 0xffffff, g, (_x, y) => spine(y), { id });
@@ -299,11 +299,17 @@ function man(it: Forge, b: Man457): void {
   // Its lapels: turned back from the button up to the shoulder, notched; and the collar round his neck.
   for (const s of [-1, 1]) {
     over(COAT, skin(6, 16, (u, v) => { const w = .42 + v * .43, o = opens(w), wide = .10 + .34 * sin(PI * min(1, v * .92 + .06)) * (v > .74 && v < .82 ? .72 : 1), a = s > 0 ? o + u * wide : -o - (1 - u) * wide, [x, y, z] = coat(a, w); return [x + sin(a) * 1.3, y, z + cos(a) * (1.7 + .9 * sin(PI * u))]; }, false), .9);
-    over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
+    // Clear of the arch, both welt pockets and the shirt are seen in profile.
+    over(COAT, loose ? box(4.8, 1.38, .82, .25).rotateY(s * .48).translate(s * 7.4, 113, 7.7)
+      : box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
   }
   over(COAT, skin(30, 5, (u, v) => { const a = mix(.75, TAU - .75, u), r = 7.4 + 1.5 * sin(v * PI) + 1.6 * v; return [sin(a) * r, 151.5 + 7.4 * v + 1.2 * -cos(a), -1.2 + cos(a) * r * .86]; }, false), .9);
   over(LINEN, skin(30, 4, (u, v) => { const a = mix(.16, TAU - .16, u), r = 5.5 + .25 * v; return [sin(a) * r, 154.6 + 5 * v, -.6 + cos(a) * r * .95]; }, false));
   over(LINEN, skin(12, 6, (u, v) => { const [x, y, z] = body((u - .5) * (.3 + 1.3 * v), .66 + v * .29); return [x * .95, y, z * .95]; }, false));
+  if (loose) over(LINEN, skin(16, 8, (u, v) => {
+    const x = (u - .5) * (12 + 6 * sin(v * PI));
+    return [x, 141 + 13 * v, 8.1 - 2.79 * v - .037 * x * x];
+  }, false));
   for (let k = 0; k < 4; k++) { const [x, y, z] = vest(0, .245 + k * .092); it.put(k < 1 ? hips : chest, BRASS, 0xffffff, set(new THREE.SphereGeometry(1, 10, 7).scale(1, 1, .6), [x + .2, y - (k < 1 ? hips : chest).position.y - (k < 1 ? 0 : hips.position.y), z + .5])); }
   { const [x, y, z] = coat(.21, .42); it.put(hips, BRASS, 0xffffff, set(new THREE.SphereGeometry(1.35, 12, 8).scale(1, 1, .6), [x, y - hips.position.y, z + .6])); }
 
@@ -313,7 +319,7 @@ function man(it: Forge, b: Man457): void {
   own(skin(80, 70, (u, v) => { const [x, y, z] = skull(u * TAU, v), c = cos(u * TAU); return [x * (y > 166 && y < 172 ? 1 + .03 * abs(sin(u * TAU)) : 1), y, z + (c > 0 ? face(x, y) * step(0, .45, c) : 0)]; }));
   for (const s of [-1, 1]) {
     own(skin(14, 10, (u, v) => { const a = u * TAU, r = (1 - v) * 1; return [s * (7.4 + 1.5 * sin(v * PI * .6) + .5 * r * cos(a)), 172.6 + 3.1 * r * sin(a) - .3 * r, -1.2 + 1.9 * r * cos(a) - .4 * v]; }));
-    it.put(head, EYE, 0xffffff, set(new THREE.SphereGeometry(1.45, 14, 10).scale(1.25, 1, .8), [s * 3.1, 173.4 - J.head.y, 6.55]));
+    it.put(head, EYE, 0xffffff, set(new THREE.SphereGeometry(1.45, 14, 10).scale(1.25, 1, .8), [s * 3.1, 173.4 - J.head.y, loose ? 6.75 : 6.55]));
     it.put(lids, SKIN, 0xffffff, set(new THREE.SphereGeometry(1.75, 16, 8, 0, TAU, 0, PI / 2).scale(1.3, 1, .9), [s * 3.1, 0, 0], .34, 0, -s * .10));
     it.put(head, SKIN, 0xffffff, set(new THREE.SphereGeometry(1.72, 16, 8, 0, TAU, PI / 2, PI / 2).scale(1.3, 1, .9), [s * 3.1, 173.4 - J.head.y, 6.4], .22));
     // A brow, level, and burnt black.
@@ -415,17 +421,29 @@ export function splitOff(kit: Kit, heat: Heat): Man457 {
   const it = new Forge(kit, 'scp_457 piece', .48, {
     ...FIRE, uniforms: heat,
     made: FIRE.made + `
-      m.lit *= mix(vec3(1., .48, .25), vec3(1.), fire.x);
-      if (kind != ${CHAR} && kind != ${SHOE}) {
-        m.c *= mix(vec3(.18, .12, .10), vec3(1.), smoothstep(.12, .82, fire.z));
-        m.lit *= smoothstep(.12, .32, fire.z);
+      float low = 1. - smoothstep(.13, .84, fire.z);
+      m.lit *= mix(vec3(1., .41, .18), vec3(1.), fire.x);
+      if (kind == ${CHAR} || kind == ${SHOE}) {
+        m.lit *= vec3(1.45, 1.02, .76) + vec3(2.9, 1.4, 0.) * low;
+        m.lit += vec3(.071,.008,.001) * pow(1. - facing_, 2.) * fire.z;
+        m.rim = -.1;
+      } else {
+        m.c *= mix(vec3(1.), vec3(.12, .094, .082), low);
+        m.lit *= smoothstep(.12, .36, fire.z);
+        if (kind == ${COAT} || kind == ${VEST}) {
+          float curl = lump(vec3(p.x * .13, p.y * .095 - clock_ * 1.4, p.z * .18));
+          m.lit *= mix(vec3(.48,.3,.18), vec3(1.47,1.18,.81), smoothstep(.13,.87,curl));
+          m.lit += vec3(.30,.033,.002) * fire.z * pow(1. - facing_, 1.6);
+        }
+        if (kind == ${EYE}) m.lit *= 1.65;
+        if (kind == ${HAIR}) m.c *= vec3(.67,.25,.11);
+        m.rim = min(m.rim, .03);
       }
-      m.rim = min(m.rim, .04);
     `,
   });
   const bones = skeleton(it, it.root);
   it.stands();
-  if (it.first) man(it, bones);
+  if (it.first) man(it, bones, true);
   it.material.side = THREE.DoubleSide;
   it.finish(52, [[-36, -.7, -16], [36, 209, 16]]);
   return bones;
