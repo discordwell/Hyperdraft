@@ -11,7 +11,7 @@ import { EVENTS } from "../../content/events.ts";
 import { KEPT } from "../../fight/cards.ts";
 import { GROUPS, KINDS } from "../../fight/foes.ts";
 import { entries } from "../../wiki/book.ts";
-import type { Shape } from "../engine.ts";
+import { type Shape, engine } from "../engine.ts";
 import client from "../index.tsx";
 import { Before } from "../pages.tsx";
 import { TitlePage } from "../title.tsx";
@@ -97,4 +97,18 @@ test("a finger that stays on a ware reads it, and has not bought it as it lifts"
   const wares = [...new Set(SAID.map((w) => w.title).filter((title) => title.startsWith("Buy ")))];
   expect(wares.length).toBeGreaterThan(0);
   expect(wares.filter((title) => !SAID.some((w) => w.title === title && (w.held ?? w.line) !== ""))).toEqual([]);
+});
+
+// With one of its name in the deck, Keep Playing+ was sold as 72 and came to 101 (a reader of its text, 12-26).
+test("a key that counts the deck says on offer what it comes to once it is taken", () => {
+  const says = (page: Page, s: Shape["state"]): readonly string[] => [...new Set(all(drawn(DESK, "desk", (p) => createElement(page, p), {}, s), /That is (\d+) now/g))];
+  for (const id of ["rock", "longway", "tune", "worn"]) {
+    const with1 = <S extends Shape["state"]>(s: S): S => ({ ...s, deck: [...s.deck, { uid: "c90", id, level: 1 }] }), key = { id, level: 1 };
+    const shop = with1({ ...RUN.shop(), place: { at: "shop", shelf: { cards: [{ ...key, price: 1, sale: false }], artifacts: [], odd: [], removal: 20 } } } as Shape["state"]);
+    const offer = with1({ ...RUN.offer(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [key], artifacts: null }] } as Shape["state"]);
+    const bought = engine.step(shop, engine.legal(engine.observe(shop)).find((a) => a.key === `buy:${id}`)!.key);
+    if (!bought.ok) throw new Error(bought.reason);
+    const then = says(views.drawers["deck"]! as Page, bought.state);
+    expect([id, then.length, says(Shop, shop), says(views.reward! as Page, offer)]).toEqual([id, 1, then, then]);
+  }
 });
