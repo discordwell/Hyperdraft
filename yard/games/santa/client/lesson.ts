@@ -64,7 +64,7 @@ export const coached: Coached<Shape> = {
     {
       id: "turn",
       begins: bakery,
-      says: (s) => (tokens(s.obs) === LIMIT ? "Cards cost tokens. Each light is one token. Play a card." : `It hits for ${hits(s.obs, 1)} next turn. Keep ${some(forBlock(hits(s.obs, 1)))} for Block. End your turn.`),
+      says: (s) => (tokens(s.obs) === LIMIT ? "Cards cost tokens. You have 10. Play a card." : `It hits for ${hits(s.obs, 0)} now and for ${hits(s.obs, 1)} next turn. Keep ${some(forBlock(hits(s.obs, 1)))} for Block. End your turn.`),
       at: (s) => (tokens(s.obs) === LIMIT ? '[data-card-zone="hand"]' : tokens(s.obs) > forBlock(hits(s.obs, 1)) ? NEXT : END),
       done: (s) => fight(s.obs)?.turn === 2 && tokens(s.obs) >= forBlock(hits(s.obs, 0)),
       missed: (s) => won(s) || (fight(s.obs)!.turn === 1 ? tokens(s.obs) < forBlock(hits(s.obs, 1)) : true),

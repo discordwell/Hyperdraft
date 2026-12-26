@@ -30,8 +30,7 @@ export default defineGame<Shape>({
   bleeds: true,
   words: {
     title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {}, terms,
-    // Under Regular stands the owner's clause of 24 December alone, which the shell writes ("Undo as far back as the last boss."): with a line of
-    // ours before it that would be two. Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`.
+    // Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`. Regular has none.
     starts: { hard: "He looks as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
   },
   // What her first page cannot do without besides the shell's own files: the button pressed on the title counts it (packages/shell, firstFiles).

@@ -10,6 +10,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A game leans into one thing. Pelagic is "built around 'you're going to take damage' and minimizing how much inevitable damage you take. And really leaning into that." (12-22)
 
 **Power and risk**
+- Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
+- Of a cost with a pile and a rule of its own: "too complicated and unnecessary"; it goes into your discard pile, one energy removes it, and parts turn it "into a boon but it requires more of an investment." (12-26)
 - "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that." (12-10)
 - "Use the extra overtuned as a base and then dial it slightly down because that's easier than dialing up." (12-08)
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
@@ -55,6 +57,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
 **How hard**
+- "Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better." (12-26)
+- Of a Christmas game: "people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk." (12-26) Of its last
+  boss after a weak act: "a huge difficulty spike vs. the rest of the lategame and I don't think that's fun".
 - "You should be tuning on hard." (12-06) Against "the most skilled version of yourself". (12-04)
 - A blind first run: "I kind of got my shit kicked in, which is as it should be." (12-10)
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).

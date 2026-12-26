@@ -8,7 +8,7 @@ import { apartIn, tellWeighed, WEIGHING, weighBy } from "../../../sim/src/weigh.
 import { inFight, pageOf } from "./game.ts";
 import type { Hold, Meeting, Rank, RunState } from "./game.ts";
 import type { Knows } from "./store.ts";
-import { groupName } from "./screen.ts";
+import { groupName } from "./things.ts";
 import { splitCommands } from "./play.ts";
 import { offersOn, read, whyNot } from "./words.ts";
 import { withThreads } from "../threads.ts";

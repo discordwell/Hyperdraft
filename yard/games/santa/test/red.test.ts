@@ -14,7 +14,7 @@ describe("on call", () => {
     let s = into("socket", checks);
     const cards = Math.max(...Object.values(fightOf(s)!.red!.dues!)), whole = s.run.hp;
     for (let i = 0; i < cards; i++) s = play(s, "check");
-    expect(whole - s.run.hp + 5 * cards - enc(s).player.block).toBe(16);
+    expect(whole - s.run.hp + 5 * cards - enc(s).player.block).toBe(14);
     expect(after(s, END).run.hp).toBe(s.run.hp);
   });
 
@@ -88,19 +88,17 @@ describe("the last house", () => {
     expect(left(play(put, "fix"))).toBe(left(put));
   });
 
-  it("one a turn gives a present back", () => {
-    let s = into("krampus_chain");
-    s = { ...s, run: { ...s.run, mech: { limit: { ...(s.run.mech!["limit"] as object), gave: ["bao", "meera"] } } } } as typeof s;
-    const calls = (): number => observe(game, s).legal.filter((l) => l.key.includes("light:")).length;
-    expect(calls()).toBe(2);
-    s = after(s, press("light:bao"));
-    expect(calls()).toBe(0);
-    s = after(s, END);
-    expect(calls()).toBe(1);
+  // (the owner, 2026-12-25: "If you get your presents back at the end it becomes *way* too powerful!")
+  it("everybody who got a present sends one token as the last fight opens, and the present stays given away", () => {
+    const alone = into("krampus_chain"), s = into("krampus_chain", undefined, [], "regular", ["bao", "meera"]);
+    expect([left(s) - left(alone), fightOf(s)!.sack]).toEqual([2, fightOf(alone)!.sack]);
+    expect(left(after(s, END, END, END))).toBe(left(after(alone, END, END, END)));
   });
 
+  /** A fight begun on 25 December 2026, when he had a bar for each of two things on Hard: it goes on as it was. */
+  const inTwo = (s: GameState): GameState => { const t = structuredClone(s); Object.assign(fightOf(t)!, { bars: { of: 2, then: ["chain"] } }); return t; };
   it("when a blow as the turn ends empties his first bar, the next one is told and comes", () => {
-    let s = into("krampus_list", ["squash", "fix", "fix", "fix", "fix"], [], "hard");
+    let s = inTwo(into("krampus_list", ["squash", "fix", "fix", "fix", "fix"], [], "hard"));
     const him = enc(s).enemies[0]!, bar = him.maxHp / 2;
     s = structuredClone(s);
     enc(s).enemies[0]!.hp = bar + 1;
@@ -108,5 +106,15 @@ describe("the last house", () => {
     expect(() => observe(game, s)).not.toThrow();
     const next = enc(after(s, END)).enemies[0]!;
     expect([next.enemy !== him.enemy, next.hp]).toEqual([true, bar]);
+  });
+
+  it("once his first bar is empty nothing hurts him, neither a card nor Faults, until your next turn", () => {
+    let s = inTwo(into("krampus_list", ["fix", "fix", "fix", "fix", "fix"], [], "hard"));
+    const bar = enc(s).enemies[0]!.maxHp / 2;
+    enc(s).enemies[0]!.hp = bar + 1;
+    (enc(s).enemies[0]!.statuses as Record<string, number>)["bleeding"] = 5;
+    s = after(play(play(s, "fix"), "fix"), END);
+    expect(enc(s).enemies[0]!.hp).toBe(bar);
+    expect(enc(play(s, "fix")).enemies[0]!.hp).toBeLessThan(bar);
   });
 });

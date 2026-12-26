@@ -101,6 +101,7 @@ export class DigStage {
           ...(b.kind === "gold" && v.h > v.w ? { rich: y / (v.h - 1) } : {}),
           ...(b.is === null || den ? {} : { is: b.is }),
           ...(b.kind === "mark" && b.open && v.arrow?.drew?.at === at ? { mark: v.arrow.drew.is } : {}),
+          ...(b.kind === "mark" && !b.open && v.arrow?.drew === null ? { mayMark: true } : {}),
           ...(s !== undefined ? { sleep: { who, eyes: s.awake ? 2 : s.stirs ? 1 : 0, out: s.awake ? (x === 0 ? 1 : -1) : 0, look } as const } : den ? { sleep: { who: "den", eyes: 2, out: 0, look } as const } : {}),
         };
       }),

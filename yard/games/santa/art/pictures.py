@@ -5,7 +5,7 @@ figure at one scale, so that the stage can lay one in the other's place. What a 
 Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks, places, end): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
 what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
-import json, re, sys
+import json, random, re, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -131,6 +131,30 @@ def bare_post(im):
     lay((199, 384, 279, 514), (201, 214)); lay((199, 384, 279, 430), (200, 338))
     return im
 
+def upright(im, left=320, more=460):
+    """The title's picture for a phone held upright: him and the roof he is on, and the night over him goes on, with stars that hang at its left."""
+    sky, (free, low) = (9, 44, 98), (860, 270)
+    out = Image.new("RGB", (im.width - left, im.height + more), sky); out.paste(im.crop((left, 0, im.width, im.height)), (0, more))
+    px, seen, stars = im.load(), set(), []
+    bright = lambda x, y: max(abs(a - b) for a, b in zip(px[x, y], sky)) > 40
+    for y in range(low):
+        for x in range(free):
+            if (x, y) in seen or not bright(x, y): continue
+            star, ask = [], [(x, y)]; seen.add((x, y))
+            while ask:
+                a, b = ask.pop(); star.append((a, b))
+                for n in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if n not in seen and 0 <= n[0] < free and 0 <= n[1] < low and bright(*n): seen.add(n); ask.append(n)
+            xs, ys = [a for a, _ in star], [b for _, b in star]
+            if len(star) > 5 and min(xs) > 0 and max(xs) < free - 1 and min(ys) > 0 and max(ys) < low - 1: stars.append((min(xs) - 2, min(ys) - 2, max(xs) + 3, max(ys) + 3))
+    # As thick as they hang there, none on another.
+    dice, put = random.Random(12), []
+    for _ in range(round(len(stars) * out.width * more / (free * low))):
+        box = dice.choice(stars); w, h = box[2] - box[0], box[3] - box[1]
+        x, y = next((x, y) for x, y in iter(lambda: (dice.randrange(4, out.width - w - 4), dice.randrange(4, more - h)), None) if all(abs(x - a) > 20 or abs(y - b) > 20 for a, b in put))
+        put.append((x, y)); out.paste(im.crop(box), (x, y))
+    return out
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows, feet, screens, done = {}, {}, {}, set()
@@ -189,6 +213,8 @@ def main():
     # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with every window still dark: skin, straw and paper stay as they are.
     if "lastroof" in rows and "lastroof" not in done: rows["lastroof"] = dark(rows["lastroof"], (0, 0.63, 1, 1))
     if "won" in rows and "won" not in done: rows["won.dark"] = dark(rows["won"], least=0.45)
+    if "cover.phone" not in done and "cover.phone" in rows or not (OUT / "cover.up.webp").exists() or "cover.up" in ONLY:
+        rows["cover.up"] = upright(rows.get("cover.phone") or Image.open(OUT / "cover.phone.webp").convert("RGB"))
     # His arm with the present, off the picture of the last desk, so that it can be set down there.
     if "hands.2" in rows and "hands.2" not in done:
         im = rows["hands.2"]; mask = Image.new("L", (im.width * 4, im.height * 4)); ImageDraw.Draw(mask).polygon([(x * 4, y * 4) for x, y in ARM], fill=255)
