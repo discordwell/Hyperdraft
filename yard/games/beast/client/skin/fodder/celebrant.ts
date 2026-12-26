@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Thrust } from '../big/bend.ts';
 import { Forge, V, dice, step } from '../big/forge.ts';
 import { drill, like, type Now } from '../drill.ts';
 import { swell } from '../foe-pose.ts';
@@ -45,6 +44,8 @@ const FLINGS: Pose = like(WAITS, {
   hips: [-7, 48.6, 7], pelvis: [.06, .16, .03], chest: [.24, .26, .13], head: [-.10, -.32, -.10], feet: [[-14, 15, 0, -.40, 0], [8, -10, 0, .30, .40]],
   tool: [-21, 13, 22, 1.42, -.38, .22], elbows: [[-.6, -.9, -.2], [1, -.2, -.6]], hands: [WAITS.hands[0], [15, -2, 5, .1, -.1, .98, 0, -1, -.1]],
 });
+/** The next one from the other side of him, so that no two in a row are alike. */
+const CROSSES: Pose = like(FLINGS, { hips: [-6, 48.6, 7], pelvis: [.06, .05, .03], chest: [.22, -.02, .10], head: [-.10, -.16, -.08], tool: [-11, 17, 25, 1.30, .12, -.20] });
 /** Both arms round the pail. */
 const HUGS: Pose = like(WAITS, {
   hips: [5, 48.6, -8], pelvis: [.05, -.10, 0], chest: [.26, -.10, .08], head: [.30, .06, .12], feet: [[-6, 9, 0, -.2, 0], [9, -12, 0, .3, .2]],
@@ -59,11 +60,48 @@ const SITS: Partial<Pose> = { hips: [0, 15, -8], feet: [[-6.5, -28.8, 5.7, 0, 2.
 
 /** Seconds from one dip to the next, and what happens in them: over the pail, in, out again, and back when it has done dripping. */
 const LAP = 8.2, DIP = { over: [.5, 1.15], down: [1.15, 1.5], up: [2.15, 2.55], back: [4.1, 4.8] } as const;
+
+/**
+ * Seconds from one sprinkle to the next as they land, at Normal: the page's own number (client/beats.tsx), said here a second time so
+ * that his arm is out as each of them lands. Change the two together.
+ */
+const APART = .17;
+/** How long before it lands the stage has the first of them set out (packages/shell/src/stage/weight.ts `ACT_LEAD`), in seconds. */
+const SETS_OUT = .105;
+/**
+ * When each sprinkle lands. He throws from his place, and there the stage tells a blow by next to nothing: about a tenth as the first is on
+ * its way, and .45 without a break from the moment the second lands till one more could have after the last (read off the page, 2026-12-26).
+ * So the first is known by its setting out, the second by its landing, and the rest are counted from there for as long as he is held in it.
+ */
+class Sprinkles {
+  /** How many have landed or are on their way, and seconds since the last of them landed, below 0 before it. */
+  many = 0;
+  since = 9;
+  private apart = APART; private off = 9; private kept = false;
+  at(blow: number, dt: number): void {
+    this.since += dt;
+    this.off = blow > .02 ? 0 : this.off + dt;
+    if (blow > .02 && this.many === 0) { this.many = 1; this.since = -SETS_OUT; this.kept = false; this.apart = APART; }
+    if (this.many === 0) return;
+    if (blow > .4 && !this.kept) { this.kept = true; if (this.since > .06) { this.apart = max(.1, min(.34, this.since)); this.many++; this.since = 0; } }
+    else if (blow > .4 && this.since >= this.apart) { this.since -= this.apart; this.many++; }
+    if (this.off > .25) this.many = 0;
+  }
+  /** How far his arm is out, 1 as one lands; it is drawn halfway back for the next. */
+  get out(): number {
+    if (this.many === 0) return 0;
+    const back = step(.055, .115, this.since), next = this.kept ? step(this.apart - .055, this.apart, this.since) : 0;
+    return max(step(-.075, .005, this.since) * (1 - back), next);
+  }
+  /** How far he is in it at all. */
+  get goes(): number { return this.many === 0 ? 0 : (this.many === 1 ? step(-SETS_OUT, -.05, this.since) : 1) * (1 - step(.30, .55, this.since)); }
+}
+
 const soft = (t: number, [from, to]: readonly [number, number]): number => step(from, to, t);
 
 // ---- the water he throws -----------------------------------------------------------------------------------------------------
 
-const DROPS = 72, WAY = 8;
+const DROPS = 90, WAY = 8;
 /** Drops in the room about him, each on its own way till it lands. */
 class Drops {
   readonly mesh: THREE.InstancedMesh;
@@ -104,8 +142,16 @@ class Drops {
   }
 }
 const X = V(1, 0, 0), Y = V(0, 1, 0);
-/** Where whoever he throws it at stands, from his own place as he throws. */
-const LANDS = -112;
+/** How many drops go at once. */
+const FAN = 20;
+/** How far before him the Beast stands, in his own measure: he throws from his place in the row, near or far. Where there is no Beast, an arm's length or two. */
+function toHim(body: THREE.Object3D): number {
+  let room = body; while (room.parent !== null) room = room.parent;
+  let him: THREE.Object3D | null = null; room.traverse(o => { if (him === null && (o.name === 'hero' || o.name.startsWith('hero/'))) him = o; });
+  if (him === null) return 112;
+  const { elements: b } = body.matrixWorld, { elements: a } = (him as THREE.Object3D).matrixWorld;
+  return max(70, min(420, (b[12]! - a[12]!) / (Math.hypot(b[4]!, b[5]!, b[6]!) || 1) - 34));
+}
 
 // ---- him ---------------------------------------------------------------------------------------------------------------------
 
@@ -140,8 +186,8 @@ export const celebrant: Build = kit => {
 
   const drops = new Drops(it.material), asShaped = new THREE.Matrix4().multiplyMatrices(him.pelvis.matrix, him.chest.matrix).invert(), chest = new THREE.Matrix4(), throws = dice(31 + who);
   body.add(drops.mesh);
-  const clock = new Clock(), pen = new Penned(), thrust = new Thrust(), sway = new THREE.Quaternion(), plain = new THREE.Quaternion(), air = V(), toe = V(), ball = V(), hold = V(), hugs = V(), bob = V(), fell = V(), up = V(), right = V(), ahead = V(), basis = new THREE.Matrix4();
-  let was = 0, dt = 0, t = 0, dips = 0, thrown = 0, winds = 0, caged = 0, sleeps = 0, idle = 0, drips = 0, slops = 0, sent = 0, hung_ = false;
+  const clock = new Clock(), pen = new Penned(), sprinkles = new Sprinkles(), sway = new THREE.Quaternion(), plain = new THREE.Quaternion(), air = V(), toe = V(), ball = V(), hold = V(), hugs = V(), bob = V(), fell = V(), up = V(), right = V(), ahead = V(), basis = new THREE.Matrix4();
+  let was = 0, dt = 0, t = 0, dips = 0, rests = 0, thrown = 0, caged = 0, sleeps = 0, idle = 0, drips = 0, slops = 0, sent = 0, thrown_ = 0, hung_ = false, lap = 0, away = 112;
 
   /** What he does of his own accord, over what his drill has him do. */
   const own = (p: Pose, { time, attack, hit, ready, down: penned, runs }: Now): Pose => {
@@ -149,14 +195,17 @@ export const celebrant: Build = kit => {
     sleeps = kit.stands('sleeps', time);
     caged = max(penned, pen.now(kit.stands('penned', time), mood.flees));
     const blow = max(0, attack) * (1 - min(1, 4 * max(0, -mood.flees)));
-    thrown = time === 0 ? blow : thrust.at(blow, dt);
-    winds = max(step(0, -.5, attack), step(.02, .3, blow) * (1 - thrown));
-    idle = (1 - ready) * (1 - sleeps) * (1 - caged) * (1 - max(thrown, winds)) * (1 - runs) * (1 - min(1, hit * 2)) * (1 - min(1, abs(mood.goes) * 2)) * Number(time > 0);
+    if (time > 0) sprinkles.at(blow, dt); else sprinkles.many = 0;
+    // One he brings to somebody is told whole.
+    const brought = step(.5, .95, blow);
+    thrown = time === 0 ? blow : max(sprinkles.goes, brought);
+    const draws = max(ready, step(0, -.5, attack));
+    idle = (1 - ready) * (1 - sleeps) * (1 - caged) * (1 - max(thrown, draws)) * (1 - runs) * (1 - kit.stands('shoves', time)) * (1 - min(1, hit * 2)) * (1 - min(1, abs(mood.goes) * 2)) * Number(time > 0);
     // Called away from the pail he first has the ball out of it, and then does what he is called to.
-    dips = time === 0 ? 0 : dips + (idle * Number(t % LAP < DIP.back[1]) - dips) * (1 - Math.exp(-dt * (idle > .9 ? 9 : 22)));
+    rests = idle > .8 ? rests + dt : dips < .05 ? who * 4.3 + .1 : rests; lap = rests % LAP;
+    dips = time === 0 ? 0 : dips + (Number(idle > .8) - dips) * (1 - Math.exp(-dt * 20));
     // Walking over for a blow his feet are the drill's.
     const walks = min(1, max(0, abs(mood.goes) - .3) / .9), over = (a: Pose, b: Pose, k: number): Pose => { const q = toward(a, b, k); return walks < .01 ? q : like(q, { hips: [q.hips[0], q.hips[1] + (a.hips[1] - q.hips[1]) * walks, q.hips[2]], feet: toward(q, a, walks).feet, knees: a.knees }); };
-    const lap = t % LAP;
     const over_ = soft(lap, DIP.over) * (1 - soft(lap, DIP.back)) * dips;
     if (over_ > .001) {
       p = toward(p, OVER, over_);
@@ -166,8 +215,10 @@ export const celebrant: Build = kit => {
       if (abs(shakes) > .001) p = like(p, { tool: [p.tool[0], p.tool[1] + .9 * shakes, p.tool[2], p.tool[3], p.tool[4], p.tool[5] + .07 * shakes] });
     }
     if (caged > penned) p = toward(p, shakesOut(time), caged);
-    p = over(p, DRAWS, max(ready, winds) * (1 - over_) ** 2);
-    return over(p, FLINGS, thrown);
+    p = over(p, DRAWS, draws * (1 - over_) ** 2);
+    if (thrown < .001) return p;
+    const flings = sprinkles.many % 2 === 0 ? CROSSES : FLINGS;
+    return over(p, time === 0 ? FLINGS : toward(flings, DRAWS, (1 - max(brought, sprinkles.out)) * (sprinkles.many === 1 && sprinkles.since < 0 ? 1 : .62)), thrown);
   };
   /** Behind bars he goes on with it, and leaves nobody out. */
   const shakesOut = (time: number): Pose => {
@@ -194,7 +245,7 @@ export const celebrant: Build = kit => {
     }
     up.copy(hold).sub(bob).normalize();
     if (hug > 0) { hugs.set(.6, 15, 14.6).applyMatrix4(chest); hold.lerp(hugs, hug); up.lerp(way.set(-.24 * sin(hit * 9), 1, .30).transformDirection(chest), hug).normalize(); }
-    if (sleeps > 0) { hold.lerp(hugs.set(.5, 33, 5.2), sleeps); up.lerp(way.set(.04, 1, .05), sleeps).normalize(); }
+    if (sleeps > 0) { hold.lerp(hugs.set(.5, 34, 5.6), sleeps); up.lerp(way.set(.04, 1, .05), sleeps).normalize(); }
     right.set(1, 0, 0).transformDirection(chest); right.y = 0; right.addScaledVector(up, -right.dot(up)).normalize(); ahead.crossVectors(right, up);
     pail.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, ahead)); pail.position.copy(hold);
 
@@ -216,14 +267,14 @@ export const celebrant: Build = kit => {
     if (still) { drops.none(); drips = slops = sent = 0; return; }
     // The ball, and then the pail, as they are in the room about him.
     ball.set(0, TIP, 0).applyQuaternion(him.tool.quaternion).add(him.tool.position).applyMatrix4(chest.multiplyMatrices(him.pelvis.matrix, him.chest.matrix)).applyQuaternion(sway);
-    const lap = t % LAP, wet = idle * (step(2.2, 2.4, lap) * (1 - step(4.0, 4.6, lap))) + ready * (1 - thrown) * .7;
+    const wet = idle * step(2.2, 2.4, lap) * (1 - step(4.0, 4.6, lap)) + ready * (1 - thrown) * .7;
     drips -= dt * wet * 3.4;
     if (drips < 0 && wet > .1) { drips += .8 + .5 * throws(); drops.goes(at.copy(ball).add(way.set(0, -3, 0)), 0, -20, 0, .95, 1); }
-    if (thrust.landed && thrust.gone < .02) sent = 0;
-    if (thrust.landed && thrust.gone > .035 && thrust.gone < .30) for (const all = min(18, Math.ceil((thrust.gone - .035) / .08 * 18)); sent < all; sent++) {
-      // All of it goes his way: a fan of it, the first highest.
-      const takes = .10 + .07 * throws(), high = 84 - 56 * (sent / 18) + 18 * (throws() - .5);
-      drops.goes(at.copy(ball).add(way.set(5 * (throws() - .5), 5 * (throws() - .5), 3)), (LANDS - ball.x) / takes, (high - ball.y) / takes + 310 * takes, 40 * (throws() - .5), .9 + 1.0 * throws(), .5, LANDS - 14 + 20 * throws());
+    // As one lands the water leaves the ball, all of it his way: a fan of it, the first highest. The first goes a little before, as it has the way to go.
+    if (sprinkles.many !== thrown_) { thrown_ = sprinkles.many; sent = 0; if (thrown_ === 1) away = toHim(body); }
+    if (thrown_ > 0) for (const all = min(FAN, Math.ceil((sprinkles.since + (thrown_ === 1 ? .045 : .005)) / .035 * FAN)); sent < all; sent++) {
+      const takes = (.075 + .05 * throws()) * (.5 + away / 220), high = 82 - 50 * (sent / FAN) + 20 * (throws() - .5), far = away - 16 * throws();
+      drops.goes(at.copy(ball).add(way.set(6 * (throws() - .5), 6 * (throws() - .5), 3)), (-far - ball.x) / takes, (high - ball.y) / takes + 310 * takes, 60 * (throws() - .5), 1.0 + 1.1 * throws(), .5, -far);
     }
     if (caged > .5 && mood.flees === 0) { const u = (time + who * 1.4) % 3.1; if (u > .85 && u < 1.9 && sin((u - .75) * 2 * PI * 2.4) > .7 && drips < .5) { drips = .9; for (let k = 0; k < 3; k++) drops.goes(ball, -190 * (.4 + throws()), 70 * throws(), 60 * throws(), .8 + .4 * throws(), .8); } drips -= dt * 4 * Number(drips > .5); }
     if (hit > .6 && slops === 0) {

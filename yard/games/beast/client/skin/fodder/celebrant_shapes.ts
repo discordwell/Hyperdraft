@@ -24,27 +24,31 @@ export const MADE: Recipe = {
   if (kind == ${WOOL}) {
     // Spun by hand: thick and thin threads both ways. w.x: how far out on a fold, 0 to 1; w.y: 1 on what is sewn double.
     float weft = lumps(p * vec3(.8, 6.5, .8), px * 6.5), warp = lumps(vec3(atan(p.x, p.z) * 70., p.y * .5, 1.), px * 6.), slub = weft * .6 + warp * .4, nap = lumps(p * vec3(.30, .10, .30) + 4., px * .3), out_ = w.z > 776. ? .7 : w.x;
-    m.c = vec3(.560, .535, .445) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
-    m.c *= mix(vec3(.27, .235, .205), vec3(1.), smoothstep(.05, .66, out_));
+    m.c = vec3(.660, .610, .450) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
+    m.c *= mix(mix(vec3(.17, .145, .125), vec3(.50, .46, .42), smoothstep(.12, .55, px)), vec3(1.), smoothstep(.02, .50, out_)) * (.90 + .16 * smoothstep(.55, 1., out_));
     // The dust of the floor along its hem.
     m.c = mix(m.c, vec3(.150, .125, .100), .50 * smoothstep(15., 4., p.y + 9. * (dirt - .5)) * step(w.y, .5));
     // The seam its hem is sewn with.
     float thread = w.y < .5 ? smoothstep(.20 + px * .5, .0, abs(p.y - 8.8)) * (1. - smoothstep(.3, .9, px)) : 0.;
     m.c *= 1. - .30 * thread;
     m.rough = .96; m.high = slub * .16 + nap * 1.7 - thread * .10; m.rim = .42;
-    if (!gl_FrontFacing) { m.c *= vec3(.15, .12, .10); m.rim = 0.; }
+    if (!gl_FrontFacing) { m.c *= vec3(.075, .055, .045); m.rim = -1.; }
   } else if (kind == ${SUIT}) {
     float weave = lumps(p * vec3(5., 5., 5.), px * 5.);
     m.c = vec3(.092, .098, .108) * (.70 + .6 * weave) * (.8 + .4 * dirt) * dyed; m.rough = .88; m.high = weave * .10 + lumps(p * vec3(.4, .16, .4), px * .4) * .9; m.rim = .55;
   } else if (kind == ${LINEN}) { m.c = vec3(.70, .70, .67) * (.92 + .12 * fine) * dyed; m.rough = .8; m.rim = .3; }
   else if (kind == ${TIE}) { float rib = sin((p.x + p.y) * 9.) * (1. - smoothstep(.1, .3, px)); m.c = vec3(.030, .032, .040) * (1. + .25 * rib); m.rough = .5; m.high = rib * .03; m.rim = .4; }
-  else if (kind == ${SHOE}) { m.c = vec3(.014, .013, .013) * (.8 + .5 * fine) * dyed; m.rough = .30 + .25 * fine; m.high = fine * .10; m.rim = .8; }
+  else if (kind == ${SHOE}) { m.c = vec3(.014, .013, .013) * (.8 + .5 * fine) * dyed; m.rough = .30 + .25 * fine; m.high = fine * .10; m.rim = .35; }
   else if (kind == ${HELM}) {
     // Spun steel that has been wiped down many times: rings of the lathe on it, dull where hands have been, dark where it is joined.
     float rings = lumps(vec3(1., (length(p.xz) + p.y * .4) * 5., 2.), px * 5.), worn = smoothstep(.38, .66, dirt * .6 + fine * .5), nicks = veins(p * .9 + 3., px * .9, .010) * smoothstep(.55, .75, lumps(p * .3 + 8., 0.));
     m.c = mix(vec3(.235, .245, .255), vec3(.36, .37, .375), worn) * dyed * mix(.45, 1., smoothstep(.25, .8, sunk.x)); m.c = mix(m.c, vec3(.60), nicks * .5);
     m.metal = .78; m.rough = .40 + .16 * (1. - worn) + .10 * rings; m.high = rings * .035 + fine * .06 - nicks * .10; m.rim = .9;
-  } else if (kind == ${PANE}) { m.c = vec3(.006, .009, .011); m.metal = 0.; m.rough = .07; m.rim = 1.2; m.lit = vec3(.05, .085, .10) * smoothstep(.55, 1., w.y) * (.5 + .5 * sin(w.x * 2.3 + .8)); }
+  } else if (kind == ${PANE}) {
+    // Dark behind it: no more of the room is seen in it than one long glint.
+    float glint = smoothstep(.55, .0, abs(w.x - 1.1 - w.y * .9)) + .6 * smoothstep(.22, .0, abs(w.x - 2.0 - w.y * .9));
+    m.c = vec3(.004, .006, .007); m.rough = .34; m.rim = -1.; m.lit = vec3(.012, .018, .021) + vec3(.050, .078, .088) * glint * smoothstep(.0, .3, w.y) + vec3(.03, .05, .055) * smoothstep(.80, 1., w.y);
+  }
   else if (kind == ${RUBBER}) { m.c = vec3(.020, .020, .021) * (.7 + .6 * fine); m.rough = .62; m.high = fine * .05; m.rim = .6; }
   else if (kind == ${GRILLE}) {
     // Round holes, row on row, and nothing to be seen in them.
@@ -65,7 +69,7 @@ export const MADE: Recipe = {
     if (!gl_FrontFacing) m.c *= .5;
   } else if (kind == ${WATER}) {
     float rings = sin(length(w.xz) * 4. - water_.y * 9.);
-    m.c = vec3(.050, .085, .100); m.rough = .06; m.metal = .35; m.high = rings * .05; m.rim = 1.2; m.lit = vec3(.10, .16, .19) * dyed.r;
+    m.c = vec3(.050, .085, .100); m.rough = .06; m.metal = .35; m.high = rings * .05; m.rim = 1.2; m.lit = vec3(.09, .15, .18) + vec3(.34, .46, .50) * step(1.1, dyed.r + dyed.g) * (.35 + .65 * smoothstep(-.6, .8, seen.y));
   } else {
     float blood = lumps(p * .5, px * .5); m.c = skin_ * (.84 + .24 * fine) * mix(vec3(1.), vec3(1.10, .86, .80), blood * .7) * mix(.6, 1., smoothstep(.2, .8, sunk.x)); m.rough = .58; m.high = fine * .10; m.rim = .55;
   }`,
@@ -76,7 +80,7 @@ export const MADE: Recipe = {
 /** How wide and how thick the robe is at a height, how far ahead its middle is there and how square it lies over his shoulders. */
 const CUT = [
   [4.6, 17.0, 14.0, .6, 2], [20, 15.0, 12.2, .4, 2], [35, 13.4, 10.7, .2, 2], [50, 12.2, 9.5, .1, 2], [60, 11.8, 8.9, 0, 2.1], [68, 12.2, 8.7, -.1, 2.2], [74, 12.9, 8.5, -.2, 2.3],
-  [78.4, 12.8, 7.8, -.5, 2.35], [81.2, 11.2, 7.0, -.8, 2.25], [83.4, 8.9, 6.5, -.8, 2.1], [85.2, 7.1, 6.3, -.6, 2], [86.6, 6.5, 6.2, -.4, 2],
+  [78.4, 13.6, 7.8, -.5, 2.35], [81.2, 12.6, 7.0, -.8, 2.25], [83.6, 9.8, 6.5, -.8, 2.1], [85.2, 7.1, 6.3, -.6, 2], [86.6, 6.5, 6.2, -.4, 2],
 ] as const;
 function cut(y: number): readonly [number, number, number, number] {
   let i = 0; while (i < CUT.length - 2 && y > CUT[i + 1]![0]) i++;
@@ -91,13 +95,15 @@ export function smooth(angle: number, y: number, out = 0): Point {
 }
 /** How far out it stands in its folds at a place, and that as a share: round pipes with a sharp valley between, that begin under his shoulders and are a hand deep at his feet. */
 function pipes(a: number, y: number): readonly [out: number, share: number] {
-  const t = max(0, (77 - y) / 72.4), deep = .25 + 3.3 * t ** 1.1, bends = 1.0 * sin(2 * a + 1.3) + .55 * sin(3 * a + .4 + y * .022) + .30 * sin(5 * a - y * .045);
-  const one = abs(sin(6.5 * a + bends + .5 * sin(a * .5))) ** .72, two = abs(sin(9 * a - bends * 1.4 + 2. + y * .012)) ** .8, broad = abs(sin(3.5 * a + bends * .7 + .9)) ** .7, share = one * mix(.45, .48, t) + two * mix(.40, .17, t) + broad * mix(.15, .35, t);
+  const t = max(0, (77 - y) / 72.4), deep = .25 + 4.1 * t ** 1.1, bends = 1.0 * sin(2 * a + 1.3) + .55 * sin(3 * a + .4 + y * .022) + .30 * sin(5 * a - y * .045);
+  const one = abs(sin(6.5 * a + bends + .5 * sin(a * .5))) ** .72, two = abs(sin(9 * a - bends * 1.4 + 2. + y * .012)) ** .8, broad = abs(sin(3.5 * a + bends * .7 + .9)) ** .7, share = one * mix(.45, .58, t) + two * mix(.40, .14, t) + broad * mix(.15, .28, t);
   return [deep * (share - .66), min(1, max(0, (share - .22) / .72))];
 }
 /** Half how wide it is open under his chin, at a height. */
 const open = (y: number): number => 4.9 * max(0, (y - 72.6) / 14);
 const AROUND = 168, ALONG = 46;
+/** How much lower its hem is on a fold than in the valley beside it. */
+const HANGS = 1.3;
 /** Up to where the cloth goes at an angle: his neck, or the edge of the opening under it. */
 function top(a: number): number {
   if (cos(a) <= .1) return 86.6;
@@ -113,15 +119,15 @@ export type Bones = { readonly him: Man; readonly on: (piece: Piece) => THREE.Bo
 export const PAIL = { rim: -6.6, water: -8.4, foot: -15.2, wide: 5.3 } as const;
 
 /** Along an arm, from his shoulder: how thick the sleeve is. */
-const SLEEVE: readonly (readonly [along: number, r: number])[] = [[-6, 4.2], [-2, 6.0], [2.5, 6.4], [8, 5.6], [14, 5.2], [18, 5.6], [22.5, 6.7], [26.6, 8.0]];
-export const MOUTH = 26.6;
+const SLEEVE: readonly (readonly [along: number, r: number])[] = [[-6, 3.2], [-2, 4.8], [2.5, 5.7], [8, 5.5], [14, 5.2], [18, 5.6], [21.6, 6.6], [25.4, 8.0]];
+export const MOUTH = 25.4;
 
 function cloth(it: Forge, { him, on, robe, bells }: Bones): void {
   const chest = on(him.chest), tops = Array.from({ length: AROUND + 1 }, (_, i) => top(i % AROUND / AROUND * TAU)), shares: number[] = [], heights: number[] = [];
   // ---- from its hem to his neck, all of a piece
   const body = skin(AROUND, ALONG, (u, v) => {
-    const a = u * TAU, to = tops[Math.round(u * AROUND)]!, y = mix(4.6, to, v ** .92), [out] = pipes(a, y);
-    return smooth(a, y, out);
+    const a = u * TAU, to = tops[Math.round(u * AROUND)]!, y = mix(4.6, to, v ** .92), [out, share] = pipes(a, y), [x, , z] = smooth(a, y, out);
+    return [x, y + (.62 - share) * HANGS * (1 - v) ** 6, z];
   });
   for (let j = 0; j <= ALONG; j++) for (let i = 0; i <= AROUND; i++) { const y = mix(4.6, tops[i]!, (j / ALONG) ** .92); shares.push(pipes(i / AROUND * TAU, y)[1]); heights.push(y); }
   const holds = (a: number, x: number, y: number): Hold => {
@@ -132,7 +138,7 @@ function cloth(it: Forge, { him, on, robe, bells }: Bones): void {
   };
   it.soft(WOOL, 0xffffff, body, (x, _y, _z, n) => holds(n % (AROUND + 1) / AROUND * TAU, x, heights[n]!), { at: n => [shares[n]!, 0] });
   // Its hem and the edge at his neck are as thick as the cloth is, turned in and sewn.
-  const hem = Array.from({ length: AROUND + 1 }, (_, i) => { const a = i / AROUND * TAU, [out] = pipes(a, 4.8); return { at: V(...smooth(a, 4.8, out - .25)), r: .48, on: holds(a, 0, 4.8) }; });
+  const hem = Array.from({ length: AROUND + 1 }, (_, i) => { const a = i / AROUND * TAU, [out, share] = pipes(a, 4.8); return { at: V(...smooth(a, 4.8, out - .25)).add(V(0, (.62 - share) * HANGS, 0)), r: .48, on: holds(a, 0, 4.8) }; });
   it.rope(WOOL, 0xffffff, hem, 6, 1, HEM);
   const neck = Array.from({ length: AROUND + 1 }, (_, i) => { const a = i / AROUND * TAU; return { at: V(...smooth(a, tops[i % AROUND]!, .1)), r: .62, on: [[chest, 1]] as Hold }; });
   it.rope(WOOL, 0xf4f0ea, neck, 7, 1, HEM);
@@ -144,7 +150,7 @@ function cloth(it: Forge, { him, on, robe, bells }: Bones): void {
     const ends = folds(7 + k * 4, .62, [.52, .13, 1.5], [.86, .16, .5], [.10, .10, .6]), rows = 40, across = 40, share: number[] = [];
     const place = (u: number, v: number): Point => {
       const at = mix(-6, MOUTH, v), c = u * TAU, f = ends(c, v, 0) + .55 * step(.45, 1, v) * (abs(sin(c * 3.5 + 1.2 * sin(c) + k)) ** .7 - .6), r = wide(at) + f;
-      return [a.x + way.x * at + (side.x * cos(c) + over.x * sin(c)) * r, a.y + way.y * at + (side.y * cos(c) + over.y * sin(c)) * r - (at < 1 ? (1 - at) * .12 : 0), a.z + way.z * at + (side.z * cos(c) + over.z * sin(c)) * r];
+      return [a.x + way.x * at + (side.x * cos(c) + over.x * sin(c)) * r, a.y + way.y * at + (side.y * cos(c) + over.y * sin(c)) * r - (at < 4 ? (4 - at) * .42 : 0), a.z + way.z * at + (side.z * cos(c) + over.z * sin(c)) * r];
     };
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= across; i++) share.push(min(1, max(0, .62 + .5 * (ends(i / across * TAU, j / rows, 0) + .55 * step(.45, 1, j / rows) * (abs(sin(i / across * TAU * 3.5 + 1.2 * sin(i / across * TAU) + k)) ** .7 - .6)))));
     const holds = (at: number): Hold => {
@@ -155,7 +161,7 @@ function cloth(it: Forge, { him, on, robe, bells }: Bones): void {
     it.rope(WOOL, 0xf4f0ea, Array.from({ length: across + 1 }, (_, i) => ({ at: V(...place(i / across, 1)), r: .5, on: [[bell, 1]] as Hold })), 6, 1, HEM);
     // The grey one under it, with its cuff, and the white one under that.
     it.put(on(fore), SUIT, 0xffffff, turned([[3.3, 1], [3.2, -7], [2.75, -12.4], [2.7, -12.75], [2.2, -12.8]], 20));
-    it.put(on(fore), LINEN, 0xffffff, turned([[2.35, -12], [2.42, -13.9], [2.3, -14.15], [1.9, -14.1]], 18));
+    it.put(on(fore), LINEN, 0xffffff, turned([[2.5, -12], [2.62, -14.2], [2.45, -14.5], [1.9, -14.4]], 18));
     for (const y of [-11.9, -10.8]) it.put(on(fore), RUBBER, 0xffffff, set(new THREE.SphereGeometry(.42, 8, 6), [s * 2.6, y, .9]));
   });
 }
@@ -227,7 +233,7 @@ function helmet(it: Forge, { him, on }: Bones): void {
   const back = -1.1, over = (a: number, out: number, z: number): Point => { const k = sqrt(1 - ((z - MID[2]) / BIG[2]) ** 2); return [MID[0] + sin(a) * (BIG[0] * k + out), MID[1] + cos(a) * (BIG[1] * k + out), z]; };
   for (const s of [-1, 1]) put(HELM, skin(10, 80, (u, v) => { const c = -u * TAU, x = cos(c), y = sin(c); return over(mix(-2.52, 2.52, v), .18 + .52 * sign(y) * abs(y) ** .5, back + s * .68 + .50 * sign(x) * abs(x) ** .5); }), 0xe6e8ea);
   put(RUBBER, skin(6, 80, (u, v) => { const c = -u * TAU; return over(mix(-2.5, 2.5, v), .1 + .3 * sin(c), back + .3 * cos(c)); }));
-  for (const s of [-1, 1]) for (const a of [.62, 1.30, 1.98]) {
+  for (const s of [-1, 1]) for (const a of [.98, 1.86]) {
     const turn = new THREE.Matrix4().makeBasis(V(0, 0, 1), V(cos(a * s), -sin(a * s), 0), V(sin(a * s), cos(a * s), 0)).setPosition(...over(a * s, .5, back));
     const clasp = (g: THREE.BufferGeometry, x: number, y: number, z: number, color = 0xffffff): void => put(HELM, set(g, [x, y, z]).applyMatrix4(turn), color);
     clasp(box(1.5, 2.5, .8, .2), 2.0, 0, -.25, 0xd0d2d4); clasp(box(1.3, 2.2, .8, .2), -1.9, 0, -.25, 0xd0d2d4);
@@ -266,7 +272,7 @@ function silver(it: Forge, { him, on, pail }: Bones): void {
   const { rim, foot, wide } = PAIL, low = 4.15, deep = foot + .7, side = (y: number): number => mix(low, wide, (y - foot) / (rim - foot)), put = (g: THREE.BufferGeometry, kind = SILVER, color = 0xffffff): void => it.put(pail, kind, color, g);
   put(turned([[wide - .35, rim], [wide - .15, rim + .32], [wide + .25, rim + .30], [wide + .42, rim - .05], [wide + .25, rim - .42], [side(rim - .5), rim - .5], [side(rim - 1.7), rim - 1.7], [side(rim - 1.9) + .16, rim - 1.95], [side(rim - 2.2), rim - 2.25], [side(foot + 1.3), foot + 1.3], [low - .15, foot + .7], [low + .35, foot + .25], [low + .35, foot], [0, foot + .15]], 40, .35));
   put(turned([[0, deep], [low - .5, deep], [side(foot + 1.5) - .4, foot + 1.5], [wide - .35, rim]], 36, .4), SILVER, 0x9a9a98);
-  it.put(pail, WATER, 0xffffff, turned([[0, PAIL.water], [side(PAIL.water) - .38, PAIL.water]], 32));
+  it.put(pail, WATER, 0x808080, turned([[0, PAIL.water], [side(PAIL.water) - .38, PAIL.water]], 32));
   // Its handle: a plain bow from ear to ear, a little thicker where one holds it.
   const bow = Array.from({ length: 33 }, (_, k) => { const a = k / 32 * PI; return V(-cos(a) * (wide + .1), rim - .2 + (0 - rim + .2) * sin(a) ** .82, 0); });
   it.rope(SILVER, 0xffffff, bow.map((p, k) => ({ at: p.applyMatrix4(pail.matrixWorld), r: .40 + .28 * step(.14, .04, abs(k / 32 - .5)), on: [[pail, 1]] as Hold })), 10, 2);

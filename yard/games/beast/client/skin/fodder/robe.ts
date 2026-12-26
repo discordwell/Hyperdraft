@@ -13,6 +13,8 @@ export const knot = (i: number, j: number): number => ((i % ROUND + ROUND) % ROU
 
 /** What lies under it, seven numbers each: from one end to the other, and how thick. */
 const WIDE = 8;
+/** How far out from him and how high each row lies as he sits. */
+const HEAP = [15, 13.8, 18.4, 9, 19.4, 4.6, 18.6, 1.9] as const;
 
 export class Robe {
   readonly bones: readonly THREE.Bone[];
@@ -58,8 +60,8 @@ export class Robe {
   grips(k: number, x: number, y: number, z: number, much: number): void { this.hand[k * 3] = x; this.hand[k * 3 + 1] = y; this.hand[k * 3 + 2] = z; this.held[k] = much; }
 
   /**
-   * `chest`: what the first row hangs from, as it is now and as it stood when it was shaped; `air`: how the air goes past him; `turn`: how his hips are turned; `sits`: his
-   * legs lie along the floor, and the cloth on them. While he is on his feet it goes round both legs at once, each chain on its own side of them: pushed out of
+   * `chest`: what the first row hangs from, as it is now and as it stood when it was shaped; `air`: how the air goes past him; `turn`: how his hips are turned; `sits`: he is
+   * down on his heels, and it lies in a heap round him. While he is on his feet it goes round both legs at once, each chain on its own side of them: pushed out of
    * a leg the nearest way, a knot that was overtaken by a knee stayed behind it (seen in a throw, 2026-12-26).
    */
   step(dt: number, chest: THREE.Matrix4, air: THREE.Vector3, turn: number, sits: boolean, still: boolean): void {
@@ -75,8 +77,8 @@ export class Robe {
       let sum = this.many; for (let k = 0; k < this.many * 7; k++) sum += this.under[k]! * (k + 1); for (let o = 0; o < 3; o++) sum += at[o]! * (o + 200);
       if (sum === this.sum) return;
       this.sum = sum;
-      // Let down round him from where it hangs, wide enough to clear his knees if he sits.
-      for (let i = 0; i < ROUND; i++) for (let j = 1; j < DOWN; j++) { const o = knot(i, j) * 3, p = knot(i, 0) * 3, out = sits ? 7 * j : 1; at[o] = at[p]! + rest[o]! - rest[p]! + this.ways[i * 2]! * out; at[o + 1] = max(2, at[p + 1]! + rest[o + 1]! - rest[p + 1]!); at[o + 2] = at[p + 2]! + rest[o + 2]! - rest[p + 2]! + this.ways[i * 2 + 1]! * out; }
+      // Let down round him from where it hangs.
+      for (let i = 0; i < ROUND; i++) for (let j = 1; j < DOWN; j++) { const o = knot(i, j) * 3, p = knot(i, 0) * 3, out = 1; at[o] = at[p]! + rest[o]! - rest[p]! + this.ways[i * 2]! * out; at[o + 1] = max(2, at[p + 1]! + rest[o + 1]! - rest[p + 1]!); at[o + 2] = at[p + 2]! + rest[o + 2]! - rest[p + 2]! + this.ways[i * 2 + 1]! * out; }
       was.set(at);
       for (let n = 0; n < 150; n++) this.once(1 / 60, air, .90);
     } else {
@@ -98,7 +100,7 @@ export class Robe {
     }
     for (let pass = 0; pass < 7; pass++) {
       for (const [a, b, long, pulls, pushes] of ties) {
-        const p = a * 3, q = b * 3, dx = at[q]! - at[p]!, dy = at[q + 1]! - at[p + 1]!, dz = at[q + 2]! - at[p + 2]!, d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, off = (d - long) / d * (d > long ? pulls : pushes);
+        const p = a * 3, q = b * 3, dx = at[q]! - at[p]!, dy = at[q + 1]! - at[p + 1]!, dz = at[q + 2]! - at[p + 2]!, d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, off = (d - long) / d * (d > long ? pulls : this.sits ? pushes * .1 : pushes);
         if (off === 0) continue;
         const fa = a % DOWN === 0 ? 0 : 1, fb = b % DOWN === 0 ? 0 : 1, all = fa + fb; if (all === 0) continue;
         const ka = off * fa / all, kb = off * fb / all;
@@ -118,13 +120,10 @@ export class Robe {
           }
           const short = most - at[o]! * dx - at[o + 2]! * dz;
           if (short > 0) { at[o] = at[o]! + dx * short; at[o + 2] = at[o + 2]! + dz * short; was[o] = was[o]! + dx * short * .5; was[o + 2] = was[o + 2]! + dz * short * .5; }
-        } else for (let n = 0; n < this.many; n++) {
-          const u = n * 7, ax = under[u]!, ay = under[u + 1]!, az = under[u + 2]!, wx = under[u + 3]! - ax, wy = under[u + 4]! - ay, wz = under[u + 5]! - az, px = at[o]! - ax, py = at[o + 1]! - ay, pz = at[o + 2]! - az;
-          const t = min(1, max(0, (px * wx + py * wy + pz * wz) / (wx * wx + wy * wy + wz * wz || 1))), dx = px - wx * t, dy = py - wy * t, dz = pz - wz * t, d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, r = under[u + 6]! + (thick[n]! - under[u + 6]!) * t;
-          if (d >= r) continue;
-          const out = (r - d) / d; at[o] = at[o]! + dx * out; at[o + 1] = at[o + 1]! + dy * out; at[o + 2] = at[o + 2]! + dz * out;
-          // It rubs on him.
-          was[o] = was[o]! + (at[o]! - was[o]!) * .06; was[o + 2] = was[o + 2]! + (at[o + 2]! - was[o + 2]!) * .06;
+        } else {
+          // What is too long for one who sits lies in rolls about him.
+          const i = Math.floor(k / DOWN), j = k % DOWN - 1, wide = HEAP[j * 2]! * (1 + .05 * sin(i * 2.4 + j * 1.7));
+          at[o] = at[o]! + (wide * ways[i * 2]! - at[o]!) * .3; at[o + 1] = at[o + 1]! + (HEAP[j * 2 + 1]! + .5 * sin(i * 1.9 + j) - at[o + 1]!) * .3; at[o + 2] = at[o + 2]! + (4 + wide * 1.08 * ways[i * 2 + 1]! - at[o + 2]!) * .3;
         }
         if (at[o + 1]! < 1.6) { at[o + 1] = 1.6; was[o] = was[o]! + (at[o]! - was[o]!) * .2; was[o + 2] = was[o + 2]! + (at[o + 2]! - was[o + 2]!) * .2; }
       }
