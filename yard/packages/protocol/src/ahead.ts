@@ -43,8 +43,8 @@ const heldBack = (s: GameState): readonly EnemyUid[] => (s.screen.screen === "en
 export type PageAt = (state: GameState, obs: Observation) => Page;
 const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
 
-/** The fight with everything that is hidden laid in one way, and the page before the act; and the page that the plainest end of the turn brings. */
-type Copy = { readonly state: GameState; readonly page: () => Page; readonly ended: () => Page | null };
+/** The fight with everything that is hidden laid in one way, and the page before the act; what is another on that page with no act done, only for the hidden being laid so; and the page that the plainest end of the turn brings. */
+type Copy = { readonly state: GameState; readonly page: () => Page; readonly laid: () => readonly string[]; readonly ended: () => Page | null };
 
 /** One way it could go: its lines, no card named that nobody has seen; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
 type Way = { readonly lines: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
@@ -78,13 +78,13 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       const { actions } = enemyDef(game.content, e.enemy).pattern;
       e.intent = { ...e.intent, action: actions[way % actions.length]!.id };
     }
-    let page: Page | undefined, ended: Page | null | undefined;
+    let page: Page | undefined, laid: readonly string[] | undefined, ended: Page | null | undefined;
     const pageOfIt = (s: GameState): Page => pageAt(s, observe(game, s));
     const end = (): Page | null => {
       const r = plainEnd === undefined ? undefined : stepOf(sample, plainEnd, () => {});
       return r?.ok === true ? pageOfIt(r.state) : null;
     };
-    const copy: Copy = { state: sample, page: () => (way > 0 ? onScreen() : (page ??= pageOfIt(sample))), ended: () => (ended === undefined ? (ended = end()) : ended) };
+    const copy: Copy = { state: sample, page: () => (way > 0 ? onScreen() : (page ??= pageOfIt(sample))), laid: () => (laid ??= way > 0 ? changesOf(onScreen(), pageOfIt(sample), { lines: [] }) : []), ended: () => (ended === undefined ? (ended = end()) : ended) };
     copies.set(way, copy);
     return copy;
   };
@@ -123,11 +123,17 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       if ("refused" in went) return went;
       all.push(way > 0 && went.over ? { ...went, changes: went.changes.filter((c) => all[0]!.changes.includes(c)) } : went);
     }
-    const told = all.map((w) => w.lines.length + w.changes.length);
     const lines = inCommon(all.map((w) => w.lines)), changes = all[0]!.changes.filter((c) => all.every((w) => w.changes.includes(c)));
-    const sure = [...lines, ...together(changes, all[0]!.after)], freed = all[0]!.freed, some = freed.length === 0 && told.some((n) => n > lines.length + changes.length);
+    // One of them does more than that. What is another there with no act done does not count: the page of Santa Claude names
+    // who sleeps in the house, and that comes from the seed, so every act seemed to turn on a card (2026-12-26). It takes a page more, so it is asked last.
+    const beyond = (w: Way, way: number): boolean => {
+      const own = w.changes.filter((c) => !changes.includes(c));
+      return own.length > 0 && !own.every((c) => copyOf(way).laid().includes(c));
+    };
+    const more = all.some((w) => w.lines.length > lines.length) || all.some(beyond);
+    const sure = [...lines, ...together(changes, all[0]!.after)], freed = all[0]!.freed, some = freed.length === 0 && more;
     return [
-      ...(sure.length > 0 || freed.length > 0 ? sure : [told.some((n) => n > 0) ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
+      ...(sure.length > 0 || freed.length > 0 ? sure : [more ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
       ...(freed.length === 0 ? [] : [`${andList(freed)} ${freed.length === 1 ? "makes its move" : "make their moves"} after all. You see which once you have done it.`]),
       ...(sure.length > 0 && some ? ["What else comes turns on cards you have not seen."] : []),
       // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
