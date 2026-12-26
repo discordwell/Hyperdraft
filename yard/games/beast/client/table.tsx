@@ -1270,6 +1270,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : !x.inCage ? null : bursting ? "shoves" : "penned";
         case "patient":
           return inTheCage(m, uid) ? "lies" : null;
+        // Unlike the other trained men he carries on his rite in the cage.
+        case "celebrant":
+          return x.inCage ? (bursting ? "shoves" : "penned") : null;
         case "scp_3199":
           return x.foe?.egg === true ? "egg" : inTheCage(m, uid) ? "peers" : null;
         // He may aim no card now: Dr. Gears has a hand up, and SCP-9404 stands behind somebody else.

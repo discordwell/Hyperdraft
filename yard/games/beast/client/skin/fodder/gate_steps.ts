@@ -36,9 +36,10 @@ export class Steps {
     this.phase = t === 0 ? kit.who * 2.1 : this.phase + dt * TAU * (this.run > 0 ? 3.1 + .25 * kit.who : -sign(this.pace) * min(3.4, abs(this.pace) / 1.4));
     this.hurt = t === 0 ? hit : mix(this.hurt, hit, min(1, dt * (hit > this.hurt ? 32 : 18)));
     // A throw has one short lunge, even when several hits follow.
-    if (t === 0 || attack <= 0) this.struck = false;
+    const throwAt = kit.mood.eyes > 1 || this.cage || this.run || this.sleep ? 0 : attack;
+    if (t === 0 || throwAt <= 0) this.struck = false;
     this.since = t === 0 ? 10 : this.since + elapsed;
-    if (t > 0 && attack > .006 && !this.struck && this.stroke > .45 && !this.cage && !this.run && !this.sleep) {
+    if (t > 0 && throwAt > .006 && !this.struck && this.stroke > .45) {
       this.since = 0;
       this.struck = true;
       this.count = hits;
@@ -47,7 +48,7 @@ export class Steps {
     const age = this.since - interval * next;
     this.stroke = age;
     const repeats = next < this.count - 1;
-    this.cast = max(step(.11, .84, attack), step(0, .07, age) * (1 - step(.13, repeats ? .25 : .36, age)));
+    this.cast = max(step(.11, .84, throwAt), step(0, .07, age) * (1 - step(.13, repeats ? .25 : .36, age)));
     if (repeats || next > 0) this.ready = max(this.ready, .67 * (repeats ? 1 : 1 - step(.09, .32, age)));
     const yaw = kit.body.rotation.y;
     kit.body.rotation.set(0, mix(yaw - this.walk * .34, -sign(flees) * 1.36, this.run), 0);
