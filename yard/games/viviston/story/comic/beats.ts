@@ -34,7 +34,7 @@ export const BEATS = {
   foeEasy: beat("fight", "The {foe} lies in two halves in her open palm.", [
     [["C", "Was that the {foe}?"]], [["T", "Is it supposed to do that?"]], [["F", "{many}, and nobody put their lunch down."]],
   ]),
-  noScratch: beat("fight", "Her large eye, wide open, follows wrecks that drift away.", [[["S", "Not a scratch."], ["C", "Don't say that."]], [["T", "That's it?"]]]),
+  noScratch: beat("fight", "The large eye in her round port follows wrecks that drift away.", [[["S", "Not a scratch."], ["C", "Don't say that."]], [["T", "That's it?"]]]),
   longFight: beat("fight", "The four officers are asleep at their table. Outside the window her hand still holds the {foe}.", [[["S", "Is somebody still holding the {foe}?"], ["C", "We thought you were."]], [["T", "What day is it?"]]]),
   close: beat("fight", "The four officers sit at their table, patched up, one arm in a sling. The lamp hangs crooked.", [[["F", "We've had worse."], ["T", "When?"], ["C", "Give us a minute."]], [["S", "How much blood is that?"], ["F", "Enough."]]]),
   theyMet: beat("fight", "The {foe} is stuck in the side of the {second}.", [[["C", "They've met."]], [["T", "That was two."], ["F", "One and a half."]]]),
