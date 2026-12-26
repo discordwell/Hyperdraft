@@ -1472,7 +1472,10 @@ export class Stage {
   private strikesAt(f: Foe, to: Spot, self = false, held = false): Aim { return { id: f.id, weapon: this.weapon(f), to, bow: this.bow(f), size: Math.max(0.8, Math.min(1.35, this.radius(f.id) / (92 * this.z))), fixed: held || HEAVY.has(f.kind), self, way: this.wayOf(f) ?? undefined }; }
   /** Where the number of a hand on a ship stands: on its own wrist, as that was drawn last (asked for so, 2026-12-23), or further down its arm, or in its palm. */
   private placesOf(a: Hand): readonly Spot[] {
-    const p = this.p(a.id), at = this.arms.heel?.(a.id) ?? p; return [at, ...[20, 34, 48, 62, 76, 90].map((q) => this.arms.along?.(a.id, q * this.z) ?? p), { x: (at.x + p.x) / 2, y: (at.y + p.y) / 2 }, p];
+    const p = this.p(a.id), at = this.arms.heel?.(a.id) ?? p;
+    // With a container or a wreck it stands on the hand itself, over her hull: the wrist of a large one is before an empty cubicle, and its 7 was read as that of the cubicle (2026-12-26).
+    if (thingOf(this.asSeen, handOf(this.asSeen, a.id)?.on ?? a.on) !== undefined) { const edge = [at.x, this.rib(2).x].flatMap((x) => herBack.at(x) ?? [])[0] ?? Infinity, low = edge - 0.45 * this.figure(this.palm(a.id)), on = [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.86, 1].map((q) => ({ x: at.x + q * (p.x - at.x), y: at.y + q * (p.y - at.y) })), first = on.find((q) => q.y <= low); /* always as many of them, for each is known by its number */ return first === undefined ? on : on.map((q) => (q.y <= low ? q : first)); }
+    return [at, ...[20, 34, 48, 62, 76, 90].map((q) => this.arms.along?.(a.id, q * this.z) ?? p), { x: (at.x + p.x) / 2, y: (at.y + p.y) / 2 }, p];
   }
   /** The arm of a hand, as it was drawn last, from its fingers down. */
   private armOf(a: Hand): readonly Spot[] { return [this.p(a.id), ...[0, 24, 48, 72, 96, 120, 150].flatMap((q) => this.arms.along?.(a.id, q * this.z) ?? [])]; }
