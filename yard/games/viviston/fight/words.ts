@@ -137,7 +137,7 @@ function full(k: Known, s: State, x: Act): boolean {
   return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
 }
 /** What a blow does that nothing stops. `soft`: the hand that makes a wound of a blunt one (`bruises`). */
-export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`);
+export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : /* "takes the blood at once and leaves no wound" was understood by nobody who had not seen a wound yet (2026-12-26) */ `What gets through ${blunt ? "costs you that much blood" : "opens a wound, and that bleeds"}.`);
 /** The name of the hand that makes a wound of a blunt blow just now; null: none does. */
 export const softBy = (k: Known, s: State): string | null => { const it = bruise(k, s, 0, 2, ""); return it === null ? null : k.book.name(it.hand.card); };
 /** An act of a foe in words. */
