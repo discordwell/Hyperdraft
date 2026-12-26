@@ -9,7 +9,7 @@ import { type Call, hung, type Lay, placed, shines } from './call.ts';
 /** In the dots of the picture: how large one is, its middle, and where it is torn; of each ship its middle, how long and how thick it is and which way it lies, for the pointer; and where a hand of hers has it, half as thick as it is there. */
 const TWO = inked ? ({ k: 0.56, mid: [620, 420], torn: [600, 548] } as const) : ({ k: 0.66, mid: [560, 366], torn: [424, 552] } as const);
 const SHIPS = inked
-  ? ({ slick: { mid: [640, 538], long: 880, thick: 300, turn: -8, hold: [900, 488], half: 100 }, boarder: { mid: [716, 330], long: 560, thick: 300, turn: -60, hold: [640, 410], half: 140 } } as const)
+  ? ({ slick: { mid: [640, 538], long: 880, thick: 300, turn: -8, hold: [385, 690], half: 34 }, boarder: { mid: [716, 330], long: 560, thick: 300, turn: -60, hold: [690, 540], half: 34 } } as const)
   : ({ slick: { mid: [558, 533], long: 1180, thick: 104, turn: -19.4, hold: [186, 604], half: 44 }, boarder: { mid: [546, 226], long: 600, thick: 226, turn: -52.8, hold: [360, 404], half: 70 } } as const);
 /** A number between 0 and 1 that is always the same for these. */
 const some = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
