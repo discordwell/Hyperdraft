@@ -1,6 +1,6 @@
 // The Doorman at the Chains throws a lock (2026-12-24, as asked): he holds out his glove to the one that has just sprung open,
 // it comes off the rail into it, as every lock does for him, and he throws it underhand; it lands on the Beast with the weight
-// of a lock, falls on the floor and is gone by the next turn. One path for all who show it: his arm (big/doorman.ts), his
+// of a lock, falls on the floor and is gone by the next turn. One path for all who show it: his arm (big/gate_two.ts), his
 // body (foe-acts.ts) and the lock itself, which is the page's over the stage (../thrown.tsx). He keeps his place. No three here.
 
 import { ease, swell, trip } from "./foe-pose.ts";
@@ -18,8 +18,8 @@ const UNIT = 0.92, MIDDLE = 0.53;
 export const fromHim = (p: Point, { feet, height }: Stood): Point => ({ x: (p.x - feet.x) / (height * UNIT), y: ((feet.y - p.y) / height - MIDDLE) / UNIT });
 const onPage = (p: Point, { feet, height }: Stood): Point => ({ x: feet.x + p.x * height * UNIT, y: feet.y - (MIDDLE + p.y * UNIT) * height });
 
-/** His free arm in his own units: its shoulder, and where its hand is as he stands. */
-const SHOULDER = { x: 0.18, y: 0.28 }, RESTS = { x: 0.265, y: -0.035 };
+/** The arm of his that holds nothing, in his own units: its shoulder, and where its hand is as he stands (big/gate_two.ts). */
+const SHOULDER = { x: -0.14, y: 0.16 }, RESTS = { x: -0.45, y: 0.03 };
 /** Where the hand is as he draws back and as he lets go: how far round from straight down, away from the Beast over 0, and how far out. */
 const BACK = { turn: 0.95, out: 0.31 }, LETS = { turn: -1.25, out: 0.33 }, AFTER = { turn: -1.95, out: 0.31 };
 const swung = (turn: number, out: number): Point => ({ x: SHOULDER.x + out * Math.sin(turn), y: SHOULDER.y - out * Math.cos(turn) });
@@ -28,7 +28,7 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** Where his body goes with it, in his own units: a little to the rail, back, and after the lock. */
 export const leansAt = (t: number): number => -0.12 * trip(t, 0, THROW.plucks, THROW.plucks + 40, THROW.back) - 0.1 * swell(t, THROW.back, THROW.lets, THROW.ms);
 
-/** Where his hand is `t` ms in, for a lock at `lock`, both from his middle in his own units, and how far it is out of its rest, 0 to 1; as far as the lock while that is on the rail, where his arm only points to it (big/doorman.ts). */
+/** Where his hand is `t` ms in, for a lock at `lock`, both from his middle in his own units, and how far it is out of its rest, 0 to 1. */
 export function handAt(t: number, lock: Point): Point & { readonly held: number } {
   if (t < THROW.plucks) {
     const k = ease(t, 0, THROW.plucks);

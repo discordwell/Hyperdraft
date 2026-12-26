@@ -82,7 +82,7 @@ export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_B
  */
 const HARD_NERVE = {
   2: { brass: 50, snake: 50, third_chair: 40, copy: 40, vents: 25, specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
-  3: { squid: 20, scrap: 20, corgi: 80, goat: 80, gator: 80, truck: 80, crab: 80, hands: 80, third_chair: 80, captain: 80, fence_walker: 80, extra_dog: 80, runner: 80, kennel_dog: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
+  3: { squid: 20, scrap: 20, corgi: 80, goat: 80, gator: 80, truck: 80, crab: 80, hands: 80, third_chair: 80, captain: 80, fence_walker: 80, extra_dog: 80, runner: 80, kennel_dog: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25, celebrant: 50, scp_457: 50 },
 } as const;
 
 /** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */

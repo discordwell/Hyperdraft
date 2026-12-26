@@ -20,6 +20,7 @@ import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateFire } from "./gate_fire.ts";
+import { celebrant } from "./celebrant.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
 import { gorilla } from "./gorilla.ts";
@@ -131,6 +132,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_096: scp096,
   scp_1048: scp1048,
   scp_2317: scp2317,
+  celebrant,
   scp_939: scp939,
   scp_2006: scp2006,
   scp_1471: scp1471,

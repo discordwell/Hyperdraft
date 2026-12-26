@@ -123,6 +123,11 @@ const GAP_AT = 0.385;
 
 /** The Doorman's furnace (furnace.tsx): as tall as the Beast, and so wide for its height. */
 const FURNACE_WIDE = 0.78;
+/**
+ * Whether it is the Doorman beside his furnace, whose sign that carries. He is drawn as large with somebody before him as alone
+ * (2026-12-26): whoever walks out of the furnace stands in front, and his arms go behind them and behind its open door.
+ */
+export const behindThem = (furnace: Rect | null, size: FigureSize): boolean => furnace !== null && size.place === "alone";
 
 export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
   const spots = new Map<number, Stand>();

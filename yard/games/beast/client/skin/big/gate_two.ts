@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
 import { coat, gloss } from '../kit.ts';
+import { chainsNow } from '../chains-now.ts';
 import { RING } from '../foe-acts.ts';
+import { THROW, handAt, leansAt } from '../lock-throw.ts';
 import { coated, lumps, painted, room } from '../fodder/coats.ts';
 import { type Cut, type Hangs, type V3, along, clamp, dice, eases, frameOn, lay, mix, shaped, step, ticks } from './flesh.ts';
 import { FINGERS, fingerAt, hand } from './five.ts';
@@ -225,6 +227,8 @@ export const unlocked: Build = kit => {
     hurt = still ? hit : eases(hurt, hit, dt, 60, 11);
     const so = (s: Parameters<typeof kit.stands>[0]): number => kit.stands(s, time), rings = so('rings'), flaps = so('flaps'), winds = so('winds'), reaches = max(so('reaches'), so('bows')), opens = so('opens'), shut = max(step(0, 1, down), so('sleeps')), sleeps = so('sleeps');
     const caged = max(kit.wears('penned', time), kit.wears('shoves', time)) * (1 - shut);
+    // With the chains his open hand takes the lock that has sprung open off the rail and throws it (../lock-throw.ts); with the fire it shows him in what that takes (foe-acts.ts `feeds`).
+    const lock = mood.throws === null ? undefined : chainsNow()?.throws, thrown = lock === undefined ? null : handAt(mood.throws! * THROW.ms, lock), feeds = mood.own;
     // How fast he glides, to the right: everything that hangs from him comes after.
     const speed = flees !== 0 ? -2.4 * flees : clamp(goes, -3, 3);
     slides = still ? 0 : eases(slides, speed, dt, 9, 6); drag = still ? 0 : eases(drag, slides, dt, 5);
@@ -235,14 +239,14 @@ export const unlocked: Build = kit => {
     oil.runs(ran, .82 + .20 * (still ? 0 : sin(t * .8)) + .5 * hurt + .35 * struck + .25 * winds);
     // The stage tips whoever stands ready so (foe-acts.ts `STANCES`), and a hill has its foot on the floor: he is set upright again, and leans over from
     // the floor up instead, back before his hardest blow, and to him in it.
-    const tips = -.17 * winds + .13 * so('reaches') + .06 * so('bows') + .05 * flaps - .05 * opens, leans = .20 * winds - .13 * reaches - .30 * struck + .10 * wound + .16 * hurt - .10 * drag + (still ? 0 : .012 * sin(t * .7));
+    const tips = -.17 * winds + .13 * so('reaches') + .06 * so('bows') + .05 * flaps - .05 * opens, leans = .20 * winds - .13 * reaches - .10 * feeds - .30 * struck + .10 * wound + .16 * hurt - .10 * drag + (still ? 0 : .012 * sin(t * .7));
     whole.matrix.makeRotationZ(-tips).multiply(SHEAR.set(broad, leans, 0, 2.4 * hurt - 2 * struck, 0, stands, 0, 0, 0, 0, broad, 0, 0, 0, 0, 1));
     whole.matrixWorldNeedsUpdate = true;
 
     head.scale.set(1 / broad, 1 / stands, 1 / broad);
     head.position.set(-3 * struck, 91.4 + (still ? 0 : .4 * sin(t * 1.3)) + 1.5 * winds / stands, 2.4 + 3 * struck);
     const looks = still ? 0 : .16 * sin(t * .43) + .06 * sin(t * 1.1);
-    head.quaternion.setFromEuler(EULER.set(.06 + .12 * reaches + .08 * shut - .10 * winds - .16 * hurt + (still ? 0 : .02 * sin(t * .9)), -.46 + looks - .10 * struck + .30 * shut, -.05 + .07 * reaches - .06 * opens, 'YXZ'));
+    head.quaternion.setFromEuler(EULER.set(.06 + .12 * reaches + .24 * feeds + .08 * shut - .10 * winds - .16 * hurt + (still ? 0 : .02 * sin(t * .9)), -.46 + looks - .10 * struck + .30 * shut, -.05 + .07 * reaches - .06 * opens, 'YXZ'));
 
     // His coat: it breathes, and comes after him.
     falls.forEach((b, n) => {
@@ -292,6 +296,11 @@ export const unlocked: Build = kit => {
       goes_([s * 31, 88 - 6 * row, 0], [s * (41 + 3 * row), 101 - 9 * row, -4], [s * .7, .8, -.3], [s * -.5, .3, .8], .8 * hurt * (1 - struck));
       goes_([s * (24 - row * 2), 52 - row * 5, 24], [s * (17 + 4 * row), 38 - 7 * row, 34], [s * -.3, -.9, .3], [s * -.6, .2, .7], shut);
       goes_([s * (24 - row), 74 - 9 * row, 20], [s * (22 - 5 * row), 80 - 15 * row, 34], [0, .8, .6], [s * -1, .1, .1], .85 * caged);
+      if (offers) goes_([-30, 58, 16], [-54, 48, 24], [-1, -.05, .2], [.05, .2, .97], feeds);
+      if (offers && thrown !== null) {
+        const rig = kit.body.parent!, at = p.set(thrown.x - leansAt(mood.throws! * THROW.ms) - rig.position.x, thrown.y - rig.position.y, .3).divideScalar(rig.scale.x).applyQuaternion(q.setFromEuler(EULER.set(TILT, 0, 0)).invert()).applyMatrix4(OUT_OF.copy(whole.matrix).invert()), x = at.x, y = at.y, z = at.z, long = Math.hypot(x - S.x, y - S.y, z - S.z), to: V3 = [(x - S.x) / long, (y - S.y) / long, (z - S.z) / long];
+        goes_([mix(S.x, x, .5), mix(S.y, y, .5) - 5, mix(S.z, z, .6) + 4], [x - 5 * to[0], y - 5 * to[1], z - 5 * to[2]], to, [.2, .3, .9], thrown.held);
+      }
       W.x -= 6 * drag * (.6 + .2 * row); E.x -= 3 * drag;
       arm.wrist.copy(W); A.normalize();
       // Rope from his shoulder to the wrist: out of him, over the elbow, into the hand.
@@ -299,7 +308,7 @@ export const unlocked: Build = kit => {
       lay(arm.its, W, p.copy(W).add(A), side.copy(B).multiplyScalar(s));
       arm.its.scale.setScalar(1);
       // A fist round its handle; the one that offers is open, and so is one that has none.
-      const held = RING.some((n_, k) => HOLDS[k] === n && kit.wears(`key_${n_}`, time) > .5), grips = offers ? max(rings, 0) : held || still ? 1 : max(.35, struck * .2);
+      const held = RING.some((n_, k) => HOLDS[k] === n && kit.wears(`key_${n_}`, time) > .5), grips = offers ? max(rings, thrown !== null && mood.throws! * THROW.ms < THROW.lets ? .8 : 0) : held || still ? 1 : max(.35, struck * .2);
       arm.fingers.forEach(([one, two], k) => { const thumb = k === 0, wave = still ? 0 : .10 * sin(t * 1.4 - k * .7 + n); const g = n === 5 && !offers ? .72 * grips : grips; one.rotation.x = mix(.05 + .10 * k * .3 + wave, thumb ? .55 : 1.32, g) - .5 * hurt * (1 - g); two.rotation.x = mix(.16 + wave, thumb ? .7 : 1.75, g); one.rotation.z = arm.side * FINGERS[k]!.turn * mix(.52, thumb ? .75 : .18, g); });
     });
 
@@ -312,10 +321,12 @@ export const unlocked: Build = kit => {
     }
     bell.visible = rings > .02;
     if (bell.visible) { const it = arms[OFFERS]!; bell.scale.setScalar(max(.01, rings) * 1.25); bell.position.copy(it.wrist).add(p.set(-1.6, 4.2, 2.2)); bell.rotation.set(0, 0, .5 * sin(time * 14) * rings); }
-    kit.body.rotation.set(.12, 0, 0);
+    kit.body.rotation.set(TILT, 0, 0);
   });
 };
-const EULER = new THREE.Euler(), SHEAR = new THREE.Matrix4(), q0 = new THREE.Vector3(), q1 = new THREE.Quaternion();
+/** How far all of him is turned up to whoever looks. */
+const TILT = .12;
+const EULER = new THREE.Euler(), SHEAR = new THREE.Matrix4(), OUT_OF = new THREE.Matrix4(), q0 = new THREE.Vector3(), q1 = new THREE.Quaternion();
 /** A place on an arm: out of the shoulder sideways, through the elbow, and into the hand the way it points. */
 function bend(s: THREE.Vector3, e: THREE.Vector3, w: THREE.Vector3, to: THREE.Vector3, t: number, out: THREE.Vector3): void {
   // Two quadratic bows that meet at the elbow, smooth there.

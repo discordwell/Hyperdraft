@@ -14,8 +14,8 @@ export const PORTER = "enemy/villain";
 /** SCP-2317 in the open cage (scp_2317.ts), and its hand as it hits, a figure of its own so that it is drawn over the bars. */
 export const HUGE_ONE = "enemy/beast_a3_scp_2317", HUGE_HAND = `${HUGE_ONE}_hand`;
 
-/** SCP-457 in the Doorman's furnace (scp_457.ts), arch and door with him. */
-export const BURNING = "enemy/beast_a3_scp_457";
+/** SCP-457 in the Doorman's furnace (scp_457.ts), arch and door with him, and what he stands on the stage as. The piece of him that walks out of it is a thing of the row. */
+export const BURNING = "enemy/beast_a3_furnace", IN_THE_FURNACE = "burning";
 
 /** The side door one more waits behind on Hard (../side-door.ts; side_door.ts builds it). */
 export const SIDE_DOOR = "enemy/beast_side_door";

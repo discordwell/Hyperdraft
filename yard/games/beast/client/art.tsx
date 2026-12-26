@@ -854,9 +854,10 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
  * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/big/o5.ts;
- * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
+ * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast;
+ * - the Doorman in his livery, and once he has let himself out what was under it, whichever way he fights then (BRIEF 5.69).
  */
-export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
+export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER, unlocked: `enemy/${RISEN.queue}` };
 
 /**
  * The figure a case's Scene that acts stands as, by its name. None acts now: A4 r3 (2026-12-21, LN696), the Doorman, in
@@ -865,7 +866,7 @@ export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, 
 export const SCENE_ART: Readonly<Record<string, string>> = {};
 
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain", [RISEN.chains]: "villain", [RISEN.fire]: "villain" };
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain", [RISEN.chains]: "unlocked", [RISEN.fire]: "unlocked" };
 
 /**
  * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the

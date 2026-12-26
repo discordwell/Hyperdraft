@@ -148,8 +148,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   sinks: { ms: 900, aim: "none", at: (t) => ({ own: trip(t, 0, L, 640, 880) }) },
   // SCP-2006 has not seen this card before: off the floor with both feet, down again, and a shake.
   learns: { ms: 680, aim: "none", at: (t) => ({ eyes: 1 + 0.5 * trip(t, 0, 60, 420, 680), up: leap(t, 0, 360, 0.13), tip: -0.06 * trip(t, 0, 120, 300, 620) + 0.05 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
-  // The Doorman bows his head to what the fire takes (gate_fire.ts).
-  feeds: { ms: 640, aim: "none", at: (t) => ({ tip: 0.09 * trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
+  // The Doorman bows his head to what the fire takes, one hand out to it (gate_fire.ts; big/gate_two.ts).
+  feeds: { ms: 640, aim: "none", at: (t) => ({ own: trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
   // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
   ticks: { ms: 460, aim: "none", at: (t) => ({ attack: 0.4 * trip(t, 0, L - 40, L + 40, 460), tip: 0.09 * trip(t, 0, L - 40, L + 40, 460) }) },
   blots: { ms: 640, aim: "none", at: (t) => ({ tall: 1 + 0.06 * trip(t, 0, 160, 420, 640), spin: 0.22 * sin((t / 640) * 6 * PI) * swell(t, 0, 240, 640) }) },
@@ -724,7 +724,7 @@ const STANCES = {
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,
 
-  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`).
+  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`); and the Doorman beside his furnace, behind whoever walks out of it (`behindThem`).
   back_rank: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
@@ -771,6 +771,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "The First Lock": "reaches",
   "One Lock More": "reaches",
   // With the fire: he fans it with his door, then leans back from it.
+  "Light the Fire": "flaps",
   "Stoke the Fire": "flaps",
   "Open the Furnace": "winds",
 };

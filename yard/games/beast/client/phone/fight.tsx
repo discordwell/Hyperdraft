@@ -37,7 +37,7 @@ import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { overItsEye, underRoof } from "../table.tsx";
 import { TRAY } from "../tray.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -259,14 +259,14 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // In a crowd the figures huddle as the cage's do, each over its neighbours by HUDDLE of its width at most (the outer
     // two held to their homes, clear of the cage and the corner).
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
-    const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
+    const whole = (behindThem(furnace, size(uid)) ? to - from + LINE_GAP : huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
     const at = ranks?.get(uid);
     const height = at?.height ?? Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
     const y = thingsGround - (at?.lift ?? 0);
     const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
-    if (furnace !== null) intents.set(uid, { x: furnace.x, y: furnace.y - INTENT_H - 2, w: furnace.w, h: INTENT_H });
+    if (behindThem(furnace, size(uid))) intents.set(uid, { x: furnace!.x, y: furnace!.y - INTENT_H - 2, w: furnace!.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), size(uid).right ?? 0)), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
@@ -278,7 +278,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // His signs are over him at the door too; in a crowd they are in his line, and stay there.
     if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true ? { back: true as const } : {}) });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true || behindThem(furnace, size(uid)) ? { back: true as const } : {}) });
   });
   backFirst(things);
 
@@ -373,7 +373,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     if ((spots.has(uid) && (script || i.stands.get(uid) !== "shut")) || (crowded && !spots.has(uid)) || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     // The Doorman's furnace is his: a tap on it reads him.
-    const x = furnace === null || spots.has(uid) ? line.x : Math.min(line.x, furnace.x);
+    const x = !behindThem(furnace, size(uid)) || spots.has(uid) ? line.x : Math.min(line.x, furnace!.x);
     return { id: thingFigure(uid), r: { x, y: top, w: line.x + line.w - x, h: line.y + line.h - top } };
   });
 

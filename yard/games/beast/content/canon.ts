@@ -66,8 +66,8 @@ const CANON: Readonly<Record<string, Canon>> = {
   beast_a3_scp_079: { several: false, says: "SCP-079 is an Exidy Sorcerer microcomputer built in 1978." },
   beast_a3_scp_035: { several: false, says: "SCP-035 appears to be a white porcelain comedy mask" },
   beast_a3_scp_682: { several: false, says: "SCP-682 is a large, vaguely reptile-like creature of unknown origin." },
-  // SCP-457, in the Doorman's furnace.
-  beast_a3_gate_fire: { several: true, says: "SCP-457 splits into two beings, and so on so forth." },
+  // The one in the Doorman's furnace is another.
+  beast_a3_scp_457: { several: true, says: "SCP-457 splits into two beings, and so on so forth." },
   beast_a3_scp_2317: { several: false, says: "Contained within SCP-2317-H is SCP-2317-K, hereafter referred to as" },
   // Read as far as its page shows before its code is entered.
   beast_a3_scp_3125: { several: false, says: "SCP-3125 is kept inside Cognitohazard Containment Unit 3125 on the first floor of Site 41." },

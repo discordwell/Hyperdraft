@@ -43,7 +43,9 @@
 //   turn, each worth more than the last (`ring`; mechanics/cage/ring.ts). Shut that one in and it is over for good
 //   (mechanics/cage/gate.ts).
 //   In another of the three ways he fights he comes back with SCP-2317 instead (2026-12-24, asked for so; ways.ts): the huge
-//   old thing on seven chains that the Foundation keeps behind a door of its own, and he takes them off one a turn.
+//   old thing on seven chains that the Foundation keeps behind a door of its own, and he takes them off one a turn. In the third a
+//   furnace stands open beside him with SCP-457 in it. In both he lets in somebody small as well (2026-12-26): the Celebrant, who
+//   holds the rite at SCP-2317's door, and a piece of SCP-457.
 // - SCP-3125 (LN697, LN699; two fights since 2026-12-25, as asked): behind the Doorman's fight, for one who goes on. What stands there is one
 //   limb of a giant thing: shut it in, and the second fight begins, in which more of them come. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -81,7 +83,7 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "terminal", "portal", "scrap",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "celebrant", "scp_457", "scp_3125", "spider", "terminal", "portal", "scrap",
   "squid", "corgi", "goat", "gator", "truck", "crab",
   "hands", "third_chair", "captain",
 ] as const;
@@ -93,7 +95,7 @@ export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREF
  * also says, if any, the Fright it mends on itself, if any, and with how many things out it still lets the first of the
  * gate's line in, if it lets one in.
  */
-type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number; /** A lock of SCP-2317's chains hits him for this first (mechanics/cage/foes/scp_2317.ts). */ readonly throws?: typeof LOCK };
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number; /** A lock of SCP-2317's chains hits him for this first (mechanics/cage/foes/scp_2317.ts). */ readonly throws?: typeof LOCK; /** Whom it lets in as well: this place on the case's own list (mechanics/cage/index.ts `call`), once a fight. */ readonly brings?: number };
 
 /** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
@@ -138,6 +140,8 @@ const CORRODE = move("Corrode", "reach", 7, 2);
 const windsFor = (name: string, next: Move): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(next) } });
 /** The same on the turns he takes a lock off for himself: he throws it, small, beside the wind-up. */
 const throwsLock = (name: string, next: Move): Move => ({ ...windsFor(name, next), throws: LOCK });
+/** The same turn, with somebody of his own let in beside it. */
+const lets = (m: Move, nth: number): Move => ({ ...m, brings: nth });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
 /** A move that hits nothing and mends n of its own nerve (core `mend` on itself: Fright gone). */
@@ -187,6 +191,10 @@ const KEY_STEP = 4;
 const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out needing half as much Fright as the time before, and hits half again as hard." };
 /** What his door does where a turn's Block holds (`swing`), as his wiki page says it: in the fight END TURN and he show it (2026-12-22). */
 const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that breaks him.` };
+/** What his second form is called, and the Fright it takes to run it in, in each of the three ways he fights: more than his first form's 190 (2026-12-26, BRIEF 5.69). */
+const UNLOCKED = "The Doorman Unlocked", UNLOCKED_NERVE = 210;
+/** Whose turn it is where he comes with the chains or with the fire (mechanics/cage/gate.ts `takeTurns`), as his wiki page says it. */
+const WAITS_FOR_HIM = { name: "One at a Time", says: "On a turn he hits, whoever he let in makes no move. On the turn between they do." };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -209,10 +217,10 @@ const HUNDRED = MARKS_KINDS.hundred_days.name;
  */
 const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Way Out", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
-  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. SCP-2317 goes back behind his door, and the fight is won.` },
+  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. SCP-2317 goes back behind his door, everyone else runs off, and the fight is won.` },
   // A reader, 2026-12-25: nothing said that he alone wins it (mechanics/cage/gate.ts `afterDoors`).
   gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. Everything else runs off, and the fight is won.` },
-  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. The furnace falls shut, and the fight is won.` },
+  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. The furnace falls shut, everyone else runs off, and the fight is won.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one of them whatever the bars, and leaves the bars up for the next.` },
 };
@@ -341,7 +349,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
   // 2026-12-22, later: his ring of keys, the doors in his coat now (`KEY_STEP`), in the place of his nerve in three parts.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("No Door Is Shut", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     // 2026-12-22 (a fresh player: his hover was about 24 lines): the three things to play by. What a sign says as it comes up is
@@ -363,30 +371,41 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
   // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So his great hit comes every second turn alone,
   // over his head for the turn between, on which he throws a lock (2026-12-24, as asked: a second hit that arrives, since 6 more on the
-  // great one cost the players next to nothing), and pushes less than half of what he does unlocked: the last door holds them both.
-  // Two thirds of the nerve he has unlocked (2026-12-24): so he ends the strongest test player in 4 of 20 recorded runs on Hard and
-  // takes 18 health from the rest. At 210 it was 10 of 20, but there it also put off shutting him in the first time and took hits for it.
+  // great one cost the players next to nothing), and pushes less than half of what he does here with the queue: the last door holds them both.
+  // 2026-12-26, BRIEF 5.69 in all three ways ("his second form becomes more shoggoth-like. has more health & is more dangerous and summons
+  // enemies but once you lock him in a second time that's it"): he is the Doorman Unlocked here too, in name, body and nerve, and lets in
+  // somebody of his own, twice in all. Until then he had 140 of nerve here and at the fire, after 190 in his first form, and brought nobody
+  // who could be shut in. What that made dearer came off his blows (`RISEN_BLOW`, `LOCK`), and not off his nerve or whom he brings.
   gate_chains: {
-    name: "The Doorman at the Chains", role: "boss", nerve: 140, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
-    opener: [throwsLock("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
-    moves: [throwsLock("One Lock More", EVERY_DOOR), EVERY_DOOR],
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
+    opener: [lets(throwsLock("The First Lock", PAST_PRESENT_FUTURE), 0), PAST_PRESENT_FUTURE],
+    moves: [lets(throwsLock("One Lock More", EVERY_DOOR), 1), EVERY_DOOR],
     traits: [
       // 2026-12-24, as asked: that he throws the lock is said here, and said so that it is true, which is every second turn.
       { name: "Seven Chains", says: "Each turn he takes another chain off SCP-2317, which then pushes harder. He throws every second lock at you." },
       HUNDRED_DAYS_ON.gate_chains,
     ],
-    rules: [SWINGS_BACK, { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` }, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [SWINGS_BACK, { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` }, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
   scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
+  // Whom he lets in there (2026-12-26, BRIEF 5.69): one of the people who hold the rite at SCP-2317's door, as its page has them, in the
+  // helmet that hides who they are. What he hits with is in mechanics/cage/foes/celebrant.ts. One card runs him in, so shutting the Doorman
+  // in stays the point.
+  celebrant: { name: "The Celebrant", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Holy Water", "water", 1)] },
   // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
   // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
-  // His nerve is the chains': at 210 the test player put off shutting him in the first time here too.
   gate_fire: {
-    name: "The Doorman and the Fire", role: "boss", nerve: 140, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
-    moves: [windsFor("Stoke the Fire", FIRE), FIRE],
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
+    opener: [lets(windsFor("Light the Fire", FIRE), 0), FIRE],
+    moves: [lets(windsFor("Stoke the Fire", FIRE), 1), FIRE],
     traits: [HUNDRED_DAYS_ON.gate_fire],
-    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [SWINGS_BACK, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
+  },
+  // And there (2026-12-26, BRIEF 5.69): SCP-457 splits in two when it has burned enough, as its page has it, and the smaller one walks out of the furnace.
+  scp_457: {
+    name: "Piece of SCP-457", role: "regular", nerve: 14, push: 3, cls: "euclid", moves: [move("Catch Fire", "flame", 5)],
+    traits: [{ name: "Split in Two", says: "SCP-457 does that when it has burned enough. The other one is still in the furnace." }],
   },
   // SCP-3125 in its first fight (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
@@ -446,8 +465,9 @@ function effectOf(m: Move, on: "regular" | "hard" = "regular"): Op[] {
   const lock: Op[] = m.throws === undefined ? [] : [{ op: "mech", id: CAGE, ev: "throws" satisfies CageEnemyEv, n: m.throws[on] } as Op];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
   const open: Op[] = m.lets === undefined ? [] : [{ op: "mech", id: CAGE, ev: "open" satisfies CageEnemyEv, n: m.lets } as Op];
+  const call: Op[] = m.brings === undefined ? [] : [{ op: "mech", id: CAGE, ev: "call" satisfies CageEnemyEv, n: m.brings } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
-  return [...hit, ...lock, ...word, ...open, ...mend];
+  return [...hit, ...lock, ...word, ...open, ...call, ...mend];
 }
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);

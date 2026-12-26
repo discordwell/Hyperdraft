@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { BIG_COAT } from '../body/leaf.ts';
-import { chainsNow } from '../chains-now.ts';
 import { RING, STEPS } from '../foe-acts.ts';
-import { THROW, handAt, leansAt } from '../lock-throw.ts';
 import { cloth, man, rod, toward, type Bones, type Hold, type Man, type Pose } from '../man.ts';
 import { KNOCKS_AT } from '../../unlocks.ts';
 
@@ -55,21 +53,9 @@ function steps(p: Pose, phase: number, k: number): Pose {
   return like(p, { hips: [0, p.hips[1] - (4.6 - 2.6 * abs(cos(phase))) * k, p.hips[2]], pelvis: [p.pelvis[0], p.pelvis[1] + .10 * sin(phase) * k, 0], feet: [leg(0), leg(1)] });
 }
 
-const UP = new THREE.Vector3(0, 1, 0), IN = new THREE.Matrix4(), OFF = new THREE.Matrix4(), TIP = new THREE.Matrix4();
-/** With the chains: he bends to the next lock on the rail, his free glove at it. */
-const LOCKS = like(STANDS, { hips: [-1.6, 53.4, .6], pelvis: [.16, -.20, .06], chest: [.18, -.24, .08], head: [.06, -.20, .05], hands: [[-37.4, 17, 6, -.96, .1, .2, .1, -1, .3], [-9.5, .5, 24.5, -.86, -.12, .50, -.10, -.95, -.1]], elbows: [[-.15, -1, -.25], [.9, -.9, .1]] });
+const IN = new THREE.Matrix4(), OFF = new THREE.Matrix4(), TIP = new THREE.Matrix4();
 /** Something under his livery pushes: his chest comes up, his chin goes back, both arms stand off him. */
 const BURSTS = like(STANDS, { hips: [0, 54.8, 1.5], pelvis: [-.08, 0, 0], chest: [-.24, .04, 0], head: [-.34, .06, .05], hands: [[-37.4, 19, 2, -.93, .32, .12, .1, -1, .2], [25.5, -7, 6, .75, -.62, .24, -.6, -.7, -.3]], elbows: [[-.15, -1, -.25], [.2, .2, -1]] });
-const CHEST = new THREE.Matrix4(), HIPS = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), W = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), SHOULDER = new THREE.Vector3(...TALL.shoulder);
-/** His free hand at a point of his own floor, reaching for it from his shoulder, however his chest is bent. */
-function reaches(p: Pose, to: THREE.Vector3, k: number): Pose {
-  HIPS.compose(V.set(...p.hips), Q.setFromEuler(E.set(...p.pelvis)), ONE).multiply(CHEST.compose(V.set(0, TALL.waist, 0), Q.setFromEuler(E.set(...p.chest)), ONE)).invert();
-  V.copy(to).applyMatrix4(HIPS);
-  W.copy(V).sub(SHOULDER).normalize();
-  const hand: Hold = [V.x, V.y, V.z, W.x, W.y, W.z, -.2, -.2, -1];
-  return like(p, { hands: [p.hands[0], p.hands[1].map((x, n) => x + (hand[n]! - x) * k) as unknown as Hold], elbows: [p.elbows[0], [.6, -.6, -.7]] });
-}
-
 export const doorman: Build = kit => {
   const him: Man = man(kit, .16, TALL), own = BIG_COAT(him);
   kit.face(him.head);
@@ -83,14 +69,14 @@ export const doorman: Build = kit => {
   // The edge of his coat is what lands.
   kit.reaches(-41);
   kit.move((time, attack, hit) => {
-    const { flees, down, goes, steps: walked, throws, own: swells } = kit.mood, dt = max(0, min(.1, time - last)), wears = (so: 'bows' | 'flaps' | 'winds' | 'reaches') => kit.wears(so, time), bows = wears('bows'), flaps = wears('flaps'), winds = wears('winds'), bends = wears('reaches');
+    const { flees, down, goes, steps: walked, own: swells } = kit.mood, dt = max(0, min(.1, time - last)), wears = (so: 'bows' | 'flaps' | 'winds') => kit.wears(so, time), bows = wears('bows'), flaps = wears('flaps'), winds = wears('winds');
     if (winds < .02) since = time; else if (last === 0) since = time - 2;
     last = time;
     const braced = kit.stands('braced', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - down), strikes = max(0, attack), draws = max(0, -attack), still = (1 - strikes) * (1 - down) * (1 - sleeps), breath = sin(time * 1.3);
     // He breathes, and now and then looks from you into his coat and back.
-    const looks = still * (1 - max(bows, flaps, winds, bends)) * max(0, sin(time * .47 - .6)) ** 8;
+    const looks = still * (1 - max(bows, flaps, winds)) * max(0, sin(time * .47 - .6)) ** 8;
     let p = like(STANDS, { hips: [0, 54.3 + .14 * breath, 0], chest: [.017 * breath, 0, 0], head: [-.010 * breath + .05 * looks, -.34 * looks, .04 * looks], hands: [[-36.8 - .25 * breath, 14.3 + .35 * breath, 7.5 + .6 * sin(time * .8), -.955, .18, .23, .1, -1, .35], HANGS] });
-    p = toward(p, OFFERS, bows * (1 - strikes * .4)); p = toward(p, AJAR, max(flaps, braced, min(1, 2.5 * draws)) * (1 - strikes)); p = toward(p, LOCKS, bends * (1 - max(strikes, min(1, 2.5 * draws)))); p = toward(p, WIDE, winds * (1 - strikes));
+    p = toward(p, OFFERS, bows * (1 - strikes * .4)); p = toward(p, AJAR, max(flaps, braced, min(1, 2.5 * draws)) * (1 - strikes)); p = toward(p, WIDE, winds * (1 - strikes));
     if (strikes > 0) p = toward(p, winds > .4 ? SHUT : bows > .4 ? like(OFFERS, { pelvis: [.31, .03, 0], chest: [.24, .08, 0], hands: [[-38.4, 18, 4, -.97, .1, .2, .1, -1, .3], [-10.4, 4.6, 19.5, -.95, .04, .3, -.12, .97, -.1]] }) : SWINGS, min(1.08, strikes));
     p = toward(p, STRUCK, hit);
     // He walks his door over to you, turned to you and shut behind it, and backs home (foe-acts.ts `SLAMS`).
@@ -111,22 +97,15 @@ export const doorman: Build = kit => {
       p = toward(p, KNOCKS(time, up * up * (3 - 2 * up), at), down);
     } else shutIn = 0;
     if (swells > .001) p = toward(p, like(BURSTS, { chest: [BURSTS.chest[0] + .03 * sin(time * 47), BURSTS.chest[1], .03 * sin(time * 39)] }), swells);
-    // His free hand takes the lock that has sprung open off the rail and throws it (lock-throw.ts).
-    const lock = throws === null ? undefined : chainsNow()?.throws;
-    if (throws !== null && lock !== undefined) {
-      const hand = handAt(throws * THROW.ms, lock), rig = kit.body.parent!;
-      p = toward(p, LOCKS, .55 * hand.held);
-      p = reaches(p, V.set(hand.x - leansAt(throws * THROW.ms) - rig.position.x, hand.y - rig.position.y, .13).divideScalar(rig.scale.x).applyAxisAngle(UP, -kit.body.rotation.y).clone(), hand.held);
-    }
-    him.fists[1] = max(down, flees !== 0 ? .35 : 0, throws === null ? 0 : .7); him.fists[0] = 0;
+    him.fists[1] = max(down, flees !== 0 ? .35 : 0); him.fists[0] = 0;
     him.stand(p, [null, null], flees !== 0 ? .30 : -.62 * over);
-    // The stage tips, lifts and moves whoever stands ready so (foe-acts.ts `bows`, `flaps`, `winds`, `reaches`). He bows and draws himself up on his own feet: he is set back on them.
-    const ready = kit.stands('bows', time), swings = kit.stands('flaps', time), drawn = kit.stands('winds', time), bent = kit.stands('reaches', time), tips = .06 * ready + .05 * swings - .17 * drawn + .13 * bent;
+    // The stage tips, lifts and moves whoever stands ready so (foe-acts.ts `bows`, `flaps`, `winds`). He bows and draws himself up on his own feet: he is set back on them.
+    const ready = kit.stands('bows', time), swings = kit.stands('flaps', time), drawn = kit.stands('winds', time), tips = .06 * ready + .05 * swings - .17 * drawn;
     him.stage.position.set(0, 0, 0);
     if (tips !== 0) {
       const { body } = kit, rig = body.parent!, { stage } = him;
       rig.updateMatrix(); body.updateMatrix(); stage.updateMatrix();
-      stage.matrix.premultiply(IN.multiplyMatrices(rig.matrix, body.matrix)).premultiply(OFF.makeTranslation(-.09 * drawn + .05 * bent, .02 * ready - .045 * drawn, 0)).premultiply(TIP.makeRotationZ(-tips)).premultiply(IN.invert());
+      stage.matrix.premultiply(IN.multiplyMatrices(rig.matrix, body.matrix)).premultiply(OFF.makeTranslation(-.09 * drawn, .02 * ready - .045 * drawn, 0)).premultiply(TIP.makeRotationZ(-tips)).premultiply(IN.invert());
       stage.matrix.decompose(stage.position, stage.quaternion, stage.scale);
     }
     // What of him no pose moves: the cap that jumps, how far out his coat swings, its lights, and its doors: one stands open for each card you have at work (mechanics/cage/ring.ts), and all of them as he bursts.

@@ -55,7 +55,7 @@ import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts
 import { FRY_COMES } from "../audio/fry.ts";
 import { SCPS_COMES } from "../audio/scps.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
-import { FIRST_NAMES } from "./skin/names.ts";
+import { FIRST_NAMES, IN_THE_FURNACE } from "./skin/names.ts";
 import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, LUNGES, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -173,12 +173,14 @@ function placeOf(cue: EventCue): { readonly list: readonly BeastEvent[]; readonl
 
 /**
  * The Doorman Unlocked's own little door, open on his front (skin/big/gate_two.ts): everything that comes in while he stands
- * there comes in through it (the coordinator, 2026-12-22: "let each step out through it, blink, and take its place").
+ * there comes in through it (the coordinator, 2026-12-22: "let each step out through it, blink, and take its place"). A piece of
+ * SCP-457 climbs out of his furnace, where the rest of it stays (2026-12-26).
  */
-const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
-function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
-  const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
-  return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
+const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 }, FURNACE_MOUTH = { ahead: 0, up: 0.04, fits: 0.5 };
+function outOfHisDoor(e: Of<"arrived">, at: At): { readonly out?: WayOut } {
+  if (e.def === actThreeThingId("scp_457")) return { out: { of: IN_THE_FURNACE, ...FURNACE_MOUTH } };
+  const him = enemiesIn(at.before).find((x) => isRisen(x.enemy as string));
+  return him === undefined || him.uid === e.enemy ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
 }
 
 /**
@@ -1381,7 +1383,7 @@ function pullsSwitch(uid: number, at: At): boolean {
 }
 
 /** Who strikes him in a move of its own whatever its move is, there and home (2026-12-24; skin/foe-acts.ts). */
-const OWN_BLOWS: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.scp3125]: GRASPS, [actOneThingId("scp_1048")]: STRUTS, [BOSSES_LATER.enemies.director]: COMMANDS, [BOSSES_LATER.enemies.doorman]: SLAMS, [RISEN.chains]: SLAMS, [BOSSES_LATER.enemies.unlocked]: POURS, [actTwoThingId("scp_914")]: DRIVES };
+const OWN_BLOWS: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.scp3125]: GRASPS, [actOneThingId("scp_1048")]: STRUTS, [BOSSES_LATER.enemies.director]: COMMANDS, [BOSSES_LATER.enemies.doorman]: SLAMS, [RISEN.chains]: POURS, [RISEN.queue]: POURS, [actTwoThingId("scp_914")]: DRIVES };
 /** The move a thing strikes him in, or null for a blow the stage walks it over with. */
 const ownBlow = (uid: number, at: At): string | null => (at.level === "off" ? null : hunts(uid, at) ? LEAPS : bares(uid, at) ? BARES : weeps(uid, at) ? WEEPS : standing(uid, at)?.def?.id === actThreeThingId("scp_682") ? LUNGES : pullsSwitch(uid, at) ? COMMANDS_ALL : (OWN_BLOWS[(standing(uid, at)?.def?.id ?? "") as string] ?? null));
 
@@ -1607,8 +1609,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (back !== null) return stepsBack(back, cue, at);
       if (sitsThere(e, at)) return [];
       if (isRisen(e.def as string) && at.level !== "off") {
-        // He is another only where he comes back unlocked; with the fire he is who he was.
-        const first = e.def === BOSSES_LATER.enemies.unlocked ? firstForm(at) : null;
+        const first = firstForm(at);
         return [{ beat: "sound", sound: "line.door", after: SWINGS + 60 }, ...(first === null ? [] : [{ beat: "pose", who: thingFigure(first), pose: SEAMS, as: "hit", ms: SWELLS + 300, after: SPEAKS - SWELLS } as const]), hold(SPEAKS, at)];
       }
       // The first swells and has its beak open as the next one stands in it (skin/fodder/gull.ts).
@@ -1626,7 +1627,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
         const [late, there] = out === undefined ? [{}, {}] : [{ after: DOORWAY.out }, { after: DOORWAY.out + FROM_THE_DOOR }];
         return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...(out === undefined ? {} : { out }) }, { beat: "sound", ...first, ...late }, { beat: "sound", ...stands, ...there, instead: true }];
       }
-      const way = outOfHisDoor(e.enemy as number, at);
+      const way = outOfHisDoor(e, at);
       return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...way }, ...entersBeats(e, cue, at, way.out !== undefined)];
     }
     case "defeated": {
