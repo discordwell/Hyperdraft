@@ -164,7 +164,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; /** The containers that were thrown at a ship, each as it was before that, and at which: if the last ship breaks in this turn, they come back to her (asked for so, 2026-12-24). */ flew?: readonly { readonly was: Thing; readonly at: string; /** The hands that threw it. */ readonly by: readonly string[] }[]; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull, but not on Hard (`hullHere`). `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** What it did when it was met last, how much harder its first blow in each turn is than it was, and what it has on its hull besides (`comesIn`). */ readonly turns?: number; readonly harder?: number; readonly armour?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
 
 export type State = {
   readonly group: string;
@@ -521,8 +521,6 @@ export type FoeHooks<N = Numbers> = {
    * happens that goes by the breaking of a ship: it would be a mine, and a reason to stay in a fight that is won (asked for so, 2026-12-24).
    */
   rises?(c: C, f: SeenFoe, n: N): number;
-  /** Another one breaks: because of this ship it is back with the how manieth turn from now, as after `rises`. One that comes back for the blood it took is let out again, and has `heard` 1 in its memory from then on. */
-  raises?(c: C, f: SeenFoe, n: N, other: SeenFoe): number;
   /** It broke. */
   broke?(c: C, f: SeenFoe, n: N, what: Broken): void;
   /** Another foe, or a thing, broke. */
@@ -632,7 +630,7 @@ export type FoeOf<N> = {
   readonly counted?: true;
   /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
   readonly lets?: true;
-  /** For how many ships it counts where loose ones put out the city's lights (`putsOutAt`). Left out: 1. */
+  /** For how many ships it counts where loose ones put out the city's lights (`PUTS_OUT`). Left out: 1. */
   readonly shades?: number | ((f: SeenFoe) => number);
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
@@ -662,7 +660,7 @@ export const repays = (blood: number): number => Math.ceil(blood / 2);
 /** The hull a ship begins with where every hull is multiplied by `share`. */
 export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
 /** The hull it begins with in this fight. One that comes back for the blood it took has all of that on top, but on Hard none of it: whoever had bled most in a run met the longest last fight (asked for so, 2026-12-25). */
-export const hullHere = (k: Pick<FoeKind, "hull" | "tally">, s: Pick<State, "hard" | "hulls">, blood: unknown): number => fullHull(k, s.hulls ?? 1) + (s.hard === true ? 0 : Number(blood ?? 0));
+export const hullHere = (k: Pick<FoeKind, "hull" | "tally">, s: Pick<State, "hard" | "hulls">, back: Memo | Coming = {}): number => fullHull(k, s.hulls ?? 1) + (s.hard === true ? 0 : Number(back["blood"] ?? 0)) + Number(back["armour"] ?? 0);
 /** A ship as it is on Hard. Its words can say `{pieces}`. */
 export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...k, ...k.hard, n: { ...k.n, ...k.hard.n, ...(k.hard.pieces === undefined ? {} : { pieces: k.hard.pieces }) } });
 /** The hull it has left once each of its pieces is gone, the first to go first; the last is 0. */
@@ -777,8 +775,8 @@ export interface C {
   leave(f: SeenFoe): void;
   /** This hand puts it into the bay it stands before: it is gone, with no wreck, and what it had taken drifts. */
   swallow(a: Hand, f: SeenFoe): void;
-  /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
-  comesIn(slot: number, turns: number, harder?: number): void;
+  /** Whoever is still to come, by its slot, is there with the how manieth turn from now. `more`: so much harder strikes the first blow of each of its turns, and so much more hull it has. */
+  comesIn(slot: number, turns: number, more?: { readonly harder: number; readonly armour: number }): void;
   /** The one that was to be back at this place (`rises`) stays broken after all: only now does it leave its wreck, and has broken. */
   staysBroken(slot: number): void;
   /** It takes this thing, out of a hand too, or off her back. */

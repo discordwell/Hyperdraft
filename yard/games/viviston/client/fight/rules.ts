@@ -55,14 +55,7 @@ const lineIn = (f: Fight, foe: Pick<Foe, "kind" | "memo">): string => { const k 
 /** What stands at the two that are no ships of their own, and was written there: what a hand does on the Cable, and which shutter opens next. The open one is seen (asked for so, 2026-12-24). */
 const PARTS_OF: Readonly<Record<string, (foe: Foe) => readonly Sign[]>> = {
   cable: () => [{ icon: "hauls", n: KINDS["cable"]?.n["haul"] as number, says: line("cable") }],
-  station: (foe) => (foe.acts.some((a) => a.t === "load") ? [{ icon: "block", dots: 1, says: "Opens next turn and strikes, unless a hand holds it shut." }] : []),
-};
-const raised = new WeakMap<Fight, Map<string, boolean>>();
-/** Whether another ship would let it out once more if it broke now: while Appeal is loose, on Hard (asked for so, 2026-12-25). It is asked in every frame. */
-const heardAgain = (f: Fight, foe: Foe): boolean => {
-  if (foe.memo?.["blood"] === undefined) return false;
-  let all = raised.get(f); if (all === undefined) raised.set(f, (all = new Map()));
-  let is = all.get(foe.id); if (is === undefined) all.set(foe.id, (is = new Engine(door.known, state(f)).raised(foe as never) > 0)); return is;
+  station: (foe) => (foe.acts.some((a) => a.t === "load") ? [{ icon: "block", dots: 1, says: "Opens next turn and strikes, unless a hand or Swarmers hold it shut." }] : []),
 };
 /** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). No other ship keeps `gone`. */
 const spared = (f: Fight, foe: Foe): readonly Sign[] => (foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
@@ -375,14 +368,11 @@ export const rules: Rules = {
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }
     // What it took is hers again once it is broken for good.
-    if (heardAgain(f, foe)) icons.push({ icon: "back", says: "If it breaks while Appeal is loose, it comes back once more. Catch Appeal first." });
-    else icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
+    icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
   returns(f, id) {
     const it = (f.comes ?? []).find((q) => q.again === id);
-    // It waits its turn, and has no number of turns of its own.
-    if (it?.sent === true) return { icon: "comes", of: it.kind, apart: true, says: "It breaks, and Appeal lets it out once more." };
     return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
   },
   gets: getsIn,

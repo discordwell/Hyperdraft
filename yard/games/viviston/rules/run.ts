@@ -444,6 +444,7 @@ class Work {
     const cost: Record<string, number> = { ...s.cost };
     for (const [kind, n] of Object.entries(result.cost)) cost[kind] = (cost[kind] ?? 0) + n;
     s.cost = cost;
+    s.lasted = { ...s.lasted, ...Object.fromEntries(Object.keys(result.cost).map((kind) => [kind, result.turns])) };
     // Nothing earned counts once it is over, but the lights that went out are out.
     const dark = result.earned.filter((u) => u.v === "lights");
     if (over === "lost") {

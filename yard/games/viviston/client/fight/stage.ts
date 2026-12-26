@@ -2783,7 +2783,7 @@ export class Stage {
     if (id === "city") return { x: this.w, y: this.bar + (this.phone ? 6 : 12), r: 0 };
     if (id === "her") { const p = this.rib(2); return { x: p.x, y: p.y + (this.phone ? 46 : 104 * this.z), r: 40 * this.z }; }
     if (isWound(id)) return (v.wounds[Number(id[1])]?.n ?? 0) > 0 ? { ...this.rib(Number(id[1])), r: 42 * this.z } : null;
-    return foeOf(v, id) === undefined || this.felled.has(id) ? null : { ...this.p(id), r: this.radius(id) };
+    return (lateSlot(id) === null ? foeOf(v, id) === undefined || this.felled.has(id) : !(v.comes ?? []).some((x) => x.slot === lateSlot(id))) ? null : { ...this.p(id), r: this.radius(id) };
   }
   /** Whether this place is on her. */
   isOnHer(at: Spot): boolean { const ribs = Array.from({ length: RIBS }, (_, r) => this.rib(r)), xs = ribs.map((p) => p.x), top = Math.min(...ribs.map((p) => p.y)); return at.y > top - 50 * this.z && at.x > Math.min(...xs) - 160 * this.z && at.x < Math.max(...xs) + 160 * this.z; }

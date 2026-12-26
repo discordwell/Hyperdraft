@@ -67,17 +67,12 @@ export const foesIn = (book: Book, s: Pick<RunState, "difficulty">, group: strin
 /** Whether such a ship stands in it on any difficulty. */
 export const standsIn = (group: Group, foe: string): boolean => group.foes.includes(foe) || group.hard?.foes.includes(foe) === true;
 
-/** No more of them have a place beside the ship that lets them out. */
-const BACK_MOST = 5;
-/** Who comes back to a group: the ships that have cost her the most blood in this run, the worst last. On Hard every one with a name that she has broken comes, in that order, and those before them only where they are fewer than it needs (asked for so, 2026-12-24). */
+/** Who comes back to a group: the ships that have cost her the most blood in this run, the worst last (asked for so, 2026-12-23). Those with a name that she broke are among them by what they cost, on Hard as on Regular (2026-12-26). */
 export function comesBack(book: Book, s: RunState, { back = [] }: Group): readonly ComesBack[] {
-  const cost = new Map<string, number>();
-  for (const [kind, n] of Object.entries(s.cost ?? {})) { const as = book.foes[kind]?.back; if (as !== undefined && n > 0) cost.set(as, (cost.get(as) ?? 0) + n); }
-  const broken = s.story.flatMap((l) => { const g = s.difficulty === "hard" && l.what === "won" && l.rank === "hard" ? book.groups[l.id] : undefined; return g === undefined ? [] : groupOn(g, s.difficulty).foes; }).filter((kind) => book.foes[kind]?.back !== undefined);
-  const named = [...new Set(broken)].slice(-BACK_MOST), few = Math.max(0, back.length - named.length);
-  const most = [...cost].filter(([kind]) => !named.includes(kind)).sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, few).map(([kind]) => kind);
-  const others = back.filter((kind) => !cost.has(kind) && !named.includes(kind)).slice(0, few - most.length);
-  return [...others, ...most.reverse(), ...named].map((kind) => ({ kind, blood: cost.get(kind) ?? 0 }));
+  const cost = new Map<string, number>(), lasted = new Map<string, number>();
+  for (const [kind, n] of Object.entries(s.cost ?? {})) { const as = book.foes[kind]?.back; if (as === undefined) continue; if (n > 0) cost.set(as, (cost.get(as) ?? 0) + n); const turns = s.lasted?.[kind]; if (turns !== undefined) lasted.set(as, Math.max(turns, lasted.get(as) ?? 0)); }
+  const most = [...cost].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, back.length).map(([kind]) => kind), others = back.filter((kind) => !cost.has(kind)).slice(0, back.length - most.length);
+  return [...others, ...most.reverse()].map((kind) => ({ kind, blood: cost.get(kind) ?? 0, ...(lasted.has(kind) ? { turns: lasted.get(kind) as number } : {}) }));
 }
 export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
 /** The ships she has beaten in this run, by their kind, each once. */

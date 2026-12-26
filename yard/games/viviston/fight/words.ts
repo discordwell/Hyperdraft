@@ -179,7 +179,7 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 
 /** A ship that is still to come as it will be, and what it plans for its first turn where the dice show `n`. */
 function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; readonly acts: (n: number) => Act[] } {
-  const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x.blood)), since: turn };
+  const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x)), since: turn };
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
 /** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */
