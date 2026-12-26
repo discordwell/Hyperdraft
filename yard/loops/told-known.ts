@@ -300,7 +300,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^([^:]+): (\d+) hits of (\d+)\.$/, by: /intends (?:the )?([^:]+): (\d+) damage (?:twice|\d times)/, why: "the same" },
       { says: /^Double or Nothing: /, by: /intends Double or Nothing: bets (\d+)\. .*; (?:deal|have) less, and she hits you for \1/, why: "her bet; what she bets next is a sentence of its own" },
       { says: /^(?:Your train can't reach .+ while .+ stands? in the way|In the way)\.?$/, by: /stands in the way: your carriages hit it before any other foe/, why: "the foe's own note" },
-      { says: /^(?:Your carriages hit this one first|Unless you set it, it goes to the foe with the least health\.)$/, by: /^ *sight: /, why: "the word sight" },
+      { says: /^Unless you set it, it goes to the foe with the least health\.$/, by: /^ *sight: /, why: "the word sight" },
       { says: /^The carriage takes up to (\d+) of it, and you take the rest\.$/, by: /\b(\d+) taken by your carriage/, why: "what trying to end the turn says" },
       { says: /^(?:It|He|She) falls before (?:it|he|she) can act\.$/, by: /\bfalls: nothing is left of it/, why: "the same" },
       { says: /^Health \d+ of \d+, and (?<n>\d+) after this turn\.$/, by: /(?<=^ *By the time you next act: .*)\b(?:has|have) (?<n>\d+)/, why: "under each end of the turn, what everybody has left" },
