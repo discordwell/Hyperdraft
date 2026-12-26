@@ -92,7 +92,7 @@ type Beside = (key: string) => Omit<Offer, "act"> | undefined;
 type Made = Omit<Choice, "offers"> & { readonly beside: Beside; readonly shut?: readonly Offer[] };
 
 export function atChart(obs: Seen, { feed }: Extract<Page, { kind: "chart" }>, keys: readonly string[], idOf: (key: string) => string): AtChart {
-  return { place: "map", ...(feed === null || !keys.includes("feed") ? {} : { offers: [{ act: idOf("feed"), blood: feed.n, price: feed.containers, days: feed.days, then: thenOf(obs, feed.after) }] }) };
+  return { place: "map", ...(feed === null || !keys.includes("feed") ? {} : { offers: [{ act: idOf("feed"), blood: feed.n, /* the game says how many are left then */ price: obs.containers - feed.containers, days: feed.days, then: thenOf(obs, feed.after) }] }) };
 }
 
 /** `keys`: what can be done there. */
