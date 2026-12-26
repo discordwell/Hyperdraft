@@ -1,6 +1,6 @@
 // Written by hands.py out of the painted hands: how far each reaches, and where across it its working end is.
 export const AT = {
-  'afterYou': { end: 369, at: 233 },
+  'afterYou': { end: 369, at: 232 },
   'badBlood': { end: 492, at: 270 },
   'blade': { end: 454, at: 278 },
   'boa': { end: 465, at: 208 },
@@ -14,7 +14,7 @@ export const AT = {
   'everybodyPull': { end: 481, at: 288 },
   'falseRib': { end: 496, at: 217 },
   'fatLip': { end: 473, at: 292 },
-  'finger': { end: 394, at: 252 },
+  'finger': { end: 403, at: 248 },
   'fist': { end: 246, at: 288 },
   'flail': { end: 499, at: 120 },
   'flay': { end: 478, at: 156 },
