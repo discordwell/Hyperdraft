@@ -12,14 +12,13 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import type { Maker } from "../content/parts/peoples.ts";
-import type { Door } from "../fight/door.ts";
 import { broughtUp } from "../rules/older.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
 import { pilot } from "./run.ts";
 import { columns } from "./table.ts";
-import { tryOut } from "./try.ts";
+import { setShips, tryOut } from "./try.ts";
 
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 type Kept = { readonly act: number; readonly seed: number; readonly state: RunState };
@@ -58,14 +57,7 @@ if (!isMainThread) {
   const { trial, sets, difficulty, taste, only, who, file, lights } = workerData as { lights: string; only: string; trial: string; sets: string; difficulty: Difficulty; taste: "looks" | "known"; who: Fighter; file: string };
   tryOut(trial);
   // What `--try` cannot reach, for the engine reads it once.
-  // As the ships are on the difficulty that is counted: some have a hull and numbers of their own on Hard, which --try does not reach.
-  for (const [path, n] of Object.entries(JSON.parse(sets) as Record<string, number>)) {
-    const [id = "", ...way] = path.split("."), { known } = book.door as unknown as Door, kinds = difficulty === "hard" ? known.hard : known.foes, last = way.pop() ?? "";
-    const it = way.reduce<unknown>((x, k) => (x as Record<string, unknown> | undefined)?.[k], kinds.get(id)) as Record<string, number> | undefined;
-    if (it?.[last] === undefined) throw new Error(`--set: there is no ${path}`);
-    console.error(`${path} ${it[last]} -> ${n}`);
-    it[last] = n;
-  }
+  setShips(sets, difficulty);
   const kept = file === "" ? [] : read(file, lights);
   parentPort!.on("message", (job: Job | null) => { if (job === null) process.exit(0); parentPort!.postMessage(job.t === "gather" ? gather(job.seed, difficulty, taste, only) : fights(kept[job.kept]!, job.group, who)); });
 } else if (import.meta.main) {
