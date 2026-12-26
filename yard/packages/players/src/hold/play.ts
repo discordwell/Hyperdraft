@@ -3,10 +3,10 @@
 import { inFight } from "./game.ts";
 import type { Hold, RunState } from "./game.ts";
 import { happened } from "./happened.ts";
-import { groupName } from "./screen.ts";
+import { groupName } from "./things.ts";
 import { hashOf, replayed, standing, UNDO, undoable } from "./store.ts";
 import type { Line, Loaded, Meta } from "./store.ts";
-import { offersOn, read, whyNot } from "./words.ts";
+import { idOf, offersOn, read, whyNot } from "./words.ts";
 
 export type Played = {
   readonly lines: readonly Line[]; readonly state: RunState;
@@ -31,7 +31,7 @@ export function play(h: Hold, from: Loaded, commands: readonly string[]): Played
   const lines: Line[] = [], next = (): number => from.lines.length + lines.length + 1;
   let state = from.state;
   for (let i = 0; i < commands.length; ) {
-    if (commands[i]!.toLowerCase() === UNDO) {
+    if ([UNDO, idOf(UNDO)].includes(commands[i]!.toLowerCase())) {
       const all = [...from.lines, ...lines], last = undoable(all), command = commands[i++]!;
       if (last === null) return { lines, state, stop: { refused: true, command, why: all.length === 0 ? "nothing has been done yet" : "what was done last showed something that was hidden, or ended a turn, a fight or the run" }, left: commands.slice(i) };
       state = replayed(h, from.meta, standing(all).slice(0, -1));
