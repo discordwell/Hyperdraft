@@ -1,12 +1,12 @@
 // Every fight before the last stop of an act, opened directly, for whoever changes or paints one: `?trial&start=road-<group>` stands one press before it,
 // as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met, `road-quiet`, `road-port` and `road-graveyard` before such a stop on day 40. `iron-<group>`, `pale-<group>` and `white-<group>`
-// are the same with a deck of her first hands and the weapons of one people, `mixed-<group>` with some of each and Claire aboard: so one sees what their words do. `own-0`, `own-1` and on: the hands she grows herself, five at a time, before the first of the fights. The made-up run of its act is that of client/boss-runs.json.
+// are the same with a deck of her first hands and the weapons of one people, `city-<group>` those that were stolen from Viviston, `mixed-<group>` with some of each and Claire aboard: so one sees what their words do. `own-0`, `own-1` and on: the hands she grows herself, five at a time, before the first of the fights. The made-up run of its act is that of client/boss-runs.json.
 
 import { book } from "../content/game.ts";
 import { GROUPS } from "../content/groups.ts";
 import { rests } from "../content/parts/found.ts";
 import { PARTS } from "../content/cards.ts";
-import { type Maker, MADE } from "../content/parts/peoples.ts";
+import { CITYS, type Maker, MADE } from "../content/parts/peoples.ts";
 import { SIGNALS } from "../content/signals.ts";
 import { broughtUp } from "../rules/older.ts";
 import type { RunState, Stop } from "../rules/types.ts";
@@ -17,12 +17,12 @@ const at = (act: number, as: (stop: Stop) => Stop): RunState => {
   const s = broughtUp(book, structuredClone(BEFORE[String(act)]) as RunState);
   return { ...s, blood: s.bloodMax, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "boss" ? as(x) : x)) } };
 };
-/** Her first hands, and eight weapons of these peoples. */
-const armed = (s: RunState, who: readonly Maker[]): RunState => {
-  const row = who.map((x) => MADE[x].filter((id) => !rests(id))), eight = Array.from({ length: 8 }, (_, i) => { const own = row[i % row.length]!; return own[Math.floor(i / row.length) % own.length]!; });
+/** Her first hands, and eight weapons of these peoples, or of the city. */
+const armed = (s: RunState, who: readonly (Maker | "city")[]): RunState => {
+  const row = who.map((x) => (x === "city" ? CITYS : MADE[x]).filter((id) => !rests(id))), eight = Array.from({ length: 8 }, (_, i) => { const own = row[i % row.length]!; return own[Math.floor(i / row.length) % own.length]!; });
   return { ...s, ...(who.length > 1 ? { people: [...s.people.filter((p) => p.id !== "claire"), { id: "claire", counts: {} }] } : {}), racks: Math.max(s.racks, s.containers + eight.length), deck: [...s.deck.filter((c) => c.from === "start"), ...eight.map((id, i) => ({ uid: `w${i}`, id, level: 0 as const, way: null, from: "taken" as const }))] };
 };
-const ARMED: Readonly<Record<string, readonly Maker[]>> = { iron: ["melk"], pale: ["bitaxi"], white: ["court"], mixed: ["melk", "bitaxi", "court"] };
+const ARMED: Readonly<Record<string, readonly (Maker | "city")[]>> = { city: ["city"], iron: ["melk"], pale: ["bitaxi"], white: ["court"], mixed: ["melk", "bitaxi", "court"] };
 const fights = Object.entries(GROUPS).filter(([, g]) => g.rank !== "boss" && g.act > 0);
 /** The hands she grows herself, five for each start, so that whoever paints one sees it in her row and on a ship. */
 const own = Object.values(PARTS).filter((p) => p.family === "grown" || p.family === "start").map((p) => p.id).filter((id) => id !== "palm" && !rests(id)), fives = Array.from({ length: Math.ceil(own.length / 5) }, (_, i) => own.slice(5 * i, 5 * i + 5));
