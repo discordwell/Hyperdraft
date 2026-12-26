@@ -60,7 +60,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
   justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
-  oneThing: () => [{ of: "heap", keep: [[0.24, 0.16, 0.5, 0.7]], wants: 1 }],
+  oneThing: () => [{ of: "heap", keep: [[0.4, 0.06, 0.2, 0.34]], spare: [[0.24, 0.4, 0.52, 0.46]], wants: 1 }],
   ateIt: (s) => [{ of: "head-shut", lays: [{ put: `any:${s["idA"]}`, at: [0.56, 0.68], w: 0.34, turn: -24 }], mouths: { C: [0.4, 0.64] }, keep: [[0.2, 0.3, 0.6, 0.5]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
