@@ -45,7 +45,9 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   whatever is done before it; a number out of the printed list does not.
 - **What `acts` leaves out:** where a fight has too many ways to list, `more` names their kinds ("play", "act", "end",
   "answer"). They are typed like those listed: several cards in one Work of Delve!, an ink of Pelagic's with other
-  cards, an answer to a look at the pile in another order. What can't be done is refused with why. Between fights,
+  cards, an answer to a look at the pile in another order. What can't be done is refused with why. Where the turn's end
+  goes along the hand (a card that stays, tools that act), the cards named after an end lie first: "end turn, Duck first",
+  "end turn, Duck + Nip first"; `words` says so once, with cards of that hand. Between fights,
   `at.settings` has what can be set as often as one likes; `act` takes those by their ids too.
 - **An id names the button** and not what it comes to: what turns a thing on and off again can have one id for both
   (a card kept or let go of in Santa Claude), and `says` tells which it is now. So do not send an act twice when its

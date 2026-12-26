@@ -51,6 +51,24 @@ const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => (
 
 const foesOf = (state: GameState) => ((v) => (v.view === "encounter" ? v.enemies : []))(observe(moult, state).screen);
 
+// BRIEF 5.182 (2026-12-26): the player lays the hand, and Butler's Hand Bell keeps its first card.
+describe("the hand in one's own order, told as text", () => {
+  const book = pageWords(beast, "Everybody Back In", { terms: beastTerms }), told = (state: GameState, shown = NOTHING_SHOWN) => sessionScreen(beast, state, 0, shown, { page: book });
+  it("says once how a card is laid first, in a command that keeps that card", () => {
+    const state = opens(beast, "beast_drains", 1, ["beast_sticky_note"]), first = told(state), said = /"([^"]+ first)" lays that card first/.exec(first.text)?.[1];
+    if (said === undefined) throw new Error("no line on the order of the hand");
+    const parsed = parseCommand(said, actionNames(observe(beast, state)), observe(beast, state), beast);
+    if (!parsed.ok || parsed.legal.action.t !== "endTurn") throw new Error(`${said} is not an end of the turn`);
+    const went = step(beast, state, parsed.legal.action), kept = parsed.legal.action.hand?.[0];
+    if (!went.ok || went.state.screen.screen !== "encounter") throw new Error("the fight did not go on");
+    expect(went.state.screen.enc.piles.hand[0]?.uid).toBe(kept);
+    expect(told(state, first.shown).text).not.toContain("lays that card first");
+  });
+  it("says nothing of it where nothing goes by the order", () => {
+    expect(told(opens(beast, "beast_drains", 1)).text).not.toContain("lays that card first");
+  });
+});
+
 // 2026-12-25: three of three lost Moult to Loy and had read none of this before it happened: what he does in the next
 // shell, how far off his great blow is, and that every foe gains Might once a fight drags on.
 describe("the last fight of Moult", () => {

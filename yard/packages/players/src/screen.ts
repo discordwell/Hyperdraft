@@ -6,10 +6,10 @@
 // that it does not need.
 
 import * as core from "@yard/core";
-import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
-import type { Game, GameState, Observation, ThingsNow, TurnLeaves } from "@yard/core";
+import { actionKey, createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
+import type { CardUid, Game, GameState, Observation, ThingsNow, TurnLeaves } from "@yard/core";
 import type { Page, PageAt, PageOptions, Unlisted } from "@yard/protocol";
-import { actionNames, aheadIn, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
+import { actionNames, aheadIn, aheadText, idOf, leavesOf, leavesTold, nameActions, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, namesIn, owesId, saidOf, thingsGiven, wordsIn } from "./words.ts";
@@ -161,6 +161,20 @@ function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[]
   return [...(plays?.read === undefined ? [] : ["play" as const]), ...(acts?.read === undefined ? [] : ["act" as const]), ...(endTurn?.read === undefined || endTurn.search.grow === undefined ? [] : ["end" as const])];
 }
 
+/**
+ * That the hand can be laid another way as the turn ends, where the end goes along it (core mechanic.ts `readsHand`: which
+ * card stays, which tools act first), with such ends of this very hand as they are typed. Null where nothing goes by it.
+ */
+function ownOrder(game: Game, state: GameState, { screen: s, legal }: Observation): string | null {
+  const { readsHand } = game.rules.mechanics.defining.endTurn ?? {};
+  if (readsHand === undefined || s.view !== "encounter" || s.pending !== null || s.hand.length < 2) return null;
+  const es = simOf(game, state), end = legal.flatMap(({ action: a }) => (a.t === "endTurn" && readsHand(es, a.payload) ? [a] : []))[0];
+  if (end === undefined) return null;
+  const last = s.hand.slice(-2).reverse().map((h) => h.uid as CardUid);
+  const [one, both] = nameActions(game, state, [last.slice(0, 1), last].map((hand) => ((action) => ({ key: actionKey(action), action }))({ ...end, hand }))).map((n) => n.name);
+  return `You can lay your hand in another order as the turn ends: "${one}" lays that card first, and "${both}" lays both.`;
+}
+
 /** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
 function doesOf(game: Game, state: GameState, obs: Observation, book: PageWords | null): ReadonlyMap<string, readonly string[]> {
   if (obs.screen.view !== "encounter") return new Map();
@@ -203,7 +217,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
   const beside = besideOf(game, state, obs, book), here = (beside.things ?? []).flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
   const held = book === null || all ? [] : [...holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })), ...here].filter((x) => !was.includes(x.id));
-  const stops = thereOf(game, state, obs, all, was);
+  const stops = thereOf(game, state, obs, all, was), order = book === null || was.includes("hand-order") ? null : ownOrder(game, state, obs);
   const made = pageOf(obs, {
     line,
     all,
@@ -224,7 +238,8 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     ...(named.length === 0 ? {} : { named }),
   };
   const none = { words: [], ids: [] }, comes = book === null ? none : comesUp(book, game, state, was);
-  const up = { words: [...held.map((x) => x.word), ...comes.words], ids: [...held.map((x) => x.id), ...comes.ids] };
+  const laid = order === null ? [] : [{ id: "hand-order", word: { says: order } }];
+  const up = { words: [...[...held, ...laid].map((x) => x.word), ...comes.words], ids: [...[...held, ...laid].map((x) => x.id), ...comes.ids] };
   // Without the heading: its "line" is the log's, and Only Skating has a word Line.
   const read = tell(bare).split("\n").slice(1), names = book === null ? none : namesIn(game, state, read.join("\n"), [...was, ...tells.ids]);
   const own = book === null ? none : wordsIn(book, [...(o.above ?? []), ...read, ...[...up.words, ...names.words].map(saidOf)].join("\n"), was, o.all);
