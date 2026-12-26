@@ -3,12 +3,14 @@
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { caseId, createLog, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { nightOf } from "../content/limit.ts";
 
 export { game };
 
 /** A fight as he comes in, with health enough to stand there for as long as one likes. */
-export function into(room: string, deck?: readonly string[], relics: readonly string[] = [], difficulty: "regular" | "hard" = "regular"): GameState {
+export function into(room: string, deck?: readonly string[], relics: readonly string[] = [], difficulty: "regular" | "hard" = "regular", gave: readonly string[] = []): GameState {
   const state = newRun(game, { seed: seed(7), difficulty, hp: 4000, relics: relics.map(relicId), ...(deck === undefined ? {} : { deck: deck.map((card) => ({ card, upgraded: false })) }) } as never);
+  Object.assign(nightOf(state.run)!, { gave });
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(room), soured: false, street: null });
   return state;
 }

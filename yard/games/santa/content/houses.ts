@@ -3,7 +3,7 @@
 import type { MapState, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, aheadOf, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
-import { LAST_ACT, nightOf } from "./night.ts";
+import { LAST_ACT, metBefore, nightOf } from "./night.ts";
 import type { Place } from "./stops.ts";
 
 /** The kinds of stop somebody sleeps behind, and what the map says stands there: a fight, a hard one, the act's last. */
@@ -11,14 +11,18 @@ export const HOUSE: ReadonlyMap<string, Place> = new Map([["fight", "house"], ["
 
 type Stop = MapState["stops"][number];
 
+/** Those a run knows: one that had its first house behind it on 25 December 2026, 23:30 UTC, goes on with the first 24, for its map names who lives in each house. */
+const LATER = ["darnell", "dolores", "camille", "madison", "klaus", "priya", "wei", "yuki", "hank", "luca"];
+const everybody = (run: RunState): readonly Developer[] => { const night = nightOf(run); return night?.all34 === true || (run.act === 1 && night?.bested === undefined) ? DEVELOPERS : DEVELOPERS.filter((d) => !LATER.includes(d.id)); };
+
 /** Who sleeps in the last house of each act, chosen as the night begins: with everybody on the way, Acts 2 and 3 had met them all by then and nobody was left for it. */
-const atTheEnd = (run: RunState): readonly Developer[] => shuffled(run.seed, "santa/last" as never, DEVELOPERS).slice(0, LAST_ACT - 1);
+const atTheEnd = (run: RunState): readonly Developer[] => shuffled(run.seed, "santa/last" as never, everybody(run)).slice(0, LAST_ACT - 1);
 
 const count = (of: readonly number[], n: number): number => of.filter((x) => x === n).length;
 
 /**
  * Which of `n` people sleeps in each house. There are more houses than people: the same one may live in several that no road joins, and is still
- * met once. A road has eight houses at the most and a night three acts, so 24 people are enough for every house there is. Those one has to
+ * met once. A road has eight houses at the most and a night three acts, so the 34 people are enough for every house there is. Those one has to
  * choose between are different people too, wherever there are enough of them.
  */
 function handOut(map: MapState, houses: readonly Stop[], n: number): readonly number[] {
@@ -57,10 +61,10 @@ export function livesHere(run: RunState): ReadonlyMap<string, Developer> {
   const map = run.map, home = new Map<string, Developer>();
   // In the last house nobody is asleep who could be given one: what stands there is Krampus.
   if (map === undefined || !map.stops.some((s) => s.kind === "fight")) return home;
-  const before = nightOf(run)?.before ?? [], of = JSON.stringify([run.seed, run.act, before, map.stops.map((s) => [s.id, s.kind, s.to])]);
+  const before = metBefore(run), of = JSON.stringify([run.seed, run.act, before, map.stops.map((s) => [s.id, s.kind, s.to])]);
   if (kept?.of === of) return kept.home;
   const held = atTheEnd(run), last = map.stops.find((s) => s.kind === LAST_STOP), waits = held[run.act - 1];
-  const people = shuffled(run.seed, `santa/houses/${run.act}` as never, DEVELOPERS.filter((d) => !before.includes(d.id))).filter((d) => !held.includes(d));
+  const people = shuffled(run.seed, `santa/houses/${run.act}` as never, everybody(run).filter((d) => !before.includes(d.id))).filter((d) => !held.includes(d));
   if (last !== undefined && waits !== undefined) home.set(last.id, waits);
   const houses = map.stops.filter((s) => HOUSE.has(s.kind) && !home.has(s.id)).sort((a, b) => a.row - b.row), who = handOut(map, houses, people.length);
   for (const [i, house] of houses.entries()) { const d = people[who[i]!]; if (d !== undefined) home.set(house.id, d); }

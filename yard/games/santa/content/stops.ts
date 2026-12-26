@@ -12,20 +12,21 @@ export type StopFacts = {
   /** The kind's word, the stop's own name where it has one, and what the chassis says it pays and does. */
   readonly word: string; readonly name: string | undefined; readonly pays: string; readonly line: string;
   readonly been: "taken" | "passed" | undefined;
-  /** Who sleeps there, whether they got a present, and whether Krampus was in there after you. */
-  readonly who: Developer | null; readonly lit: boolean; readonly krampus: boolean;
+  /** Who sleeps there, whether they got a present (null while you stand at the desk and are asked), and whether Krampus was in there after you. */
+  readonly who: Developer | null; readonly lit: boolean | null; readonly krampus: boolean;
   /** Where the one way on from it leads, if there is only one. */
   readonly only: string | null;
 };
 
 // (the owner, 2026-12-25: "the elite ones can be 2-story 'hacker houses' and the normal fights one story houses") How high a house is says how hard its fight is.
-const FIGHT: Readonly<Partial<Record<Place, string>>> = { house: "One floor: a fight", hard: "Two floors: a hard fight", boss: "The act's last fight" };
+export const FIGHT: Readonly<Partial<Record<Place, string>>> = { house: "One floor: a fight", hard: "Two floors: a hard fight", boss: "The act's last fight" };
 
 /** What one is told of a stop: what it is and what it pays; of a house also who sleeps there, what they did, what they give for a present. */
 export function stopTold(s: StopFacts): { readonly title: string; readonly line: string } {
   const { who, place } = s, home = HOMES.includes(place), nobody = home && place !== "boss" && who === null ? "Nobody is here." : "";
   if (s.been === "passed") return { title: who?.name ?? s.name ?? s.word, line: who === null ? nobody || "You went another way." : "You went another way. Nobody came by here." };
-  if (s.been === "taken" && who !== null) return { title: who.name, line: `${who.did} ${s.lit ? "Got a reset." : !s.krampus ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
+  // Regression (a reader of the text, 2026-12-25): "You left nothing here." stood there while he was asked for a present.
+  if (s.been === "taken" && who !== null && s.lit !== null) return { title: who.name, line: `${who.did} ${s.lit ? "Got a present." : !s.krampus ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
   // What an act's last house has in its drawer is one more reindeer.
   const pays = (place === "boss" ? s.pays.replace("an artifact", "a reindeer") : s.pays).replace(/^heal (\d+) at most/, "$1 health back at most").replace(/make (\d+ cards?) better/, "improve $1");
   const what = pays === "" ? "" : home ? `${FIGHT[place]} for ${pays}.` : `${pays[0]!.toUpperCase()}${pays.slice(1).replace(/\.$/, "")}.`;
@@ -43,7 +44,7 @@ export function krampusTold({ brings, left, gave }: { readonly brings: Brings; r
     chain: "his chain. Each link takes 1 token from the next clock reset. It has 1 at the start, and he adds more every turn.",
   };
   const his = brings.map((b, i) => `${i === 0 ? "To the last fight he brings" : i === 1 ? "When his first bar of health is empty, he takes up" : "And after that,"} ${does[b]}`);
-  return ["He goes into every house you have been in.", ...his, gave === 0 ? "" : gave === 1 ? "The present you gave away is back in your sack there." : `The ${gave} presents you gave away are back in your sack there.`].filter((x) => x !== "").join(" ");
+  return ["He goes into every house you have been in.", ...his, gave === 0 ? "" : gave === 1 ? "The one you gave a present sends you 1 token there." : `The ${gave} you gave a present send you 1 token each there.`].filter((x) => x !== "").join(" ");
 }
 
 /** The sack as it is on the map. */
@@ -51,3 +52,8 @@ export const sackTold = (n: number): { readonly title: string; readonly line: st
 
 /** The two doors of an office: some health back, or a card made better. (the owner, 2026-12-25: "you can take some time back (heal) or catch up on your backlog (upgrade)") */
 export const OFFICE = { rest: "Take some time back", study: "Catch up on your backlog" } as const;
+/** What is behind each: `heals` health, `all` that is gone, and how many cards you make better. */
+export const officeSays = ({ heals, all, improves }: { readonly heals: number; readonly all: boolean; readonly improves: number }): Readonly<Record<keyof typeof OFFICE, string>> => ({
+  rest: heals > 0 ? `You get ${heals} health back.${all ? " That is all you have lost." : ""}` : "You have lost no health.",
+  study: improves === 1 ? "Improve a card." : `Improve ${improves} cards.`,
+});

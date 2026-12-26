@@ -52,7 +52,10 @@ export const CORDS: Readonly<Record<Cord, { readonly n: number; readonly says: (
 /** Never without one that does him no harm. */
 const strung = (n: number): readonly Cord[] => (n > 3 ? ["nothing", "next", "you", "limit"] : ["nothing", "you", "limit"].slice(0, n) as Cord[]);
 
-const wants = (es: EncSim, dog: EnemyState): number => Math.max(0, Math.min(3, now(es).resets + 1) - (keptOf(es, dog.uid).fed ?? 0));
+/** How often it has had enough in this fight. One saved before 26 December 2026 wanted by the clock, and goes on from there. */
+const feedings = (es: EncSim): number => now(es).feedings ?? Math.min(2, now(es).resets);
+/** 1 card the first time, and 1 more each time it has had enough. */
+const wants = (es: EncSim, dog: EnemyState): number => { const { held, fed = 0 } = keptOf(es, dog.uid); return held === true ? 0 : Math.max(0, feedings(es) + 1 - fed); };
 
 /** The head of the goose that lost more this turn does nothing; both alike, or neither, and both do what they show. */
 function headHit(es: EncSim): void {
@@ -127,7 +130,7 @@ const WAYS: Readonly<Record<string, Way>> = {
           const dog = here(es, "watchdog").find((d) => wants(es, d) > 0)!;
           takeCard(es, Number(payload.slice(5)) as CardUid, dog.uid);
           keep(es, dog.uid, { fed: (keptOf(es, dog.uid).fed ?? 0) + 1 });
-          if (wants(es, dog) === 0) holdBack(es, dog.uid, true);
+          if (wants(es, dog) === 0) { holdBack(es, dog.uid, true); set(es, { feedings: feedings(es) + 1 }); }
         },
       },
     },
@@ -231,6 +234,8 @@ const click = (payload: string): Click | undefined => { const verb = payload.spl
 export const clicks = { of: click, menu: (es: EncSim): readonly string[] => inPlay(es).flatMap((w) => Object.values(w.click ?? {}).flatMap((c) => c.menu(es))) };
 
 const MORE: Readonly<Record<string, Word>> = { ...green.WORDS, ...red.WORDS };
+/** Those of them that set something the rule keeps, which no event of the move shows; and the card he takes is gone out of the hand before he moves. */
+const KEPT_WORDS: readonly string[] = ["links", "reads", "owes", "lamps", "couples", "skips"];
 /** The words of a foe's move that only this game has. */
 export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
   apply: (es, _, ev, n, by) => {
@@ -252,6 +257,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       }
     }
   },
+  unlogged: (es, _, ev) => KEPT_WORDS.includes(ev) || (ev === "takes" && es.enc.piles.hand.length > 0),
   // How many links it is this time the round says, not the move.
   now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : ev === "around" ? (es.enc.enemies.length > 1 ? n : 0) : (MORE[ev]?.now?.(es, n, by) ?? n)),
   text: (ev, n) => {

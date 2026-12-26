@@ -17,6 +17,7 @@ import { PageRules, RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { useStore } from "./context.tsx";
 
 /** A screen's picture's shape where its screen gives none: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
@@ -243,7 +244,7 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
           <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
         </div>
         {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}
-        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y }}>
           <div className="col" style={{ gap: LINE_GAP, margin: "auto 0" }}>
             {screen.lines.map(introLine).map((l, i, said) => (
               <div key={i} className="col" style={{ gap: 2 }}>

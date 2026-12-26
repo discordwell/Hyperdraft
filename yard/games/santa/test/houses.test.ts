@@ -24,7 +24,7 @@ it("somebody sleeps in every house of the night, and he meets nobody twice on an
     let met: readonly string[] = [];
     for (const act of [1, 2, 3] as const) {
       const state = newRun(game, { seed: seed(n), difficulty: "regular" }), { run } = state;
-      Object.assign(run, { act, map: undefined, mech: { ...run.mech, limit: { ...(run.mech!["limit"] as object), before: met } } });
+      Object.assign(run, { act, map: undefined, mech: { ...run.mech, limit: { ...(run.mech!["limit"] as object), before: met, all34: true } } });
       const map = ensureMap({ game, state, log: createLog(false) }), lives = livesHere({ ...run, map }), houses = map.stops.filter((s) => HOUSES.includes(s.kind));
       expect(houses.filter((s) => !lives.has(s.id))).toEqual([]);
       for (const s of houses) for (const t of aheadOf(map, s.id)) expect(lives.get(t)?.id).not.toBe(lives.get(s.id)!.id);
