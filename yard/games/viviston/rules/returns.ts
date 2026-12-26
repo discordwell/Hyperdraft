@@ -22,8 +22,16 @@ function freeFor(s: RunState, { at }: Back): readonly string[] {
   return at.map((kind) => free.filter((x) => x.kind === kind)).find((of) => of.length > 0)?.map((x) => x.id) ?? [];
 }
 
+/** Whoever comes for somebody who is not aboard, does not come. */
+export function noLonger(book: Book, s: RunState): void {
+  const wants = ({ id }: { readonly id: string }): boolean => { const who = book.signals[id]?.needs; return who === undefined || book.people[who] === undefined || s.people.some((p) => p.id === who); };
+  if (!s.promises.every(wants)) s.promises = s.promises.filter(wants);
+  if (!s.returns.every(wants)) s.returns = s.returns.filter(wants);
+}
+
 /** Everybody who was promised in an act before takes their stop on this chart. Whoever finds none comes in the next act. */
 export function comeBack(book: Book, s: RunState): void {
+  noLonger(book, s);
   s.promises.filter((p) => p.act < s.act).forEach((p, i) => {
     const free = freeFor(s, backOf(book, p.id));
     if (free.length === 0) return;

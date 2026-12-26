@@ -21,10 +21,11 @@ import type { Act, CardInDeck, CardOffer, Difficulty, RunEvent, RunState } from 
 import type { Local, Msg } from "./local.ts";
 import { signalWords } from "./say.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
+import { ROAD_STARTS } from "./road-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
+import { ABOARD, ARM, ARRIVAL, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -181,7 +182,7 @@ function said(obs: Observation, a: Act): string {
     case "done": return GRAVES.done;
     case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return SEAM.on;
+    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
@@ -229,7 +230,8 @@ function told(e: PageEvent): string | null {
     case "blood": return SAID.blood(e.n);
     case "containers": return SAID.containers(e.n);
     case "behind": return SAID.behind(e.n);
-    case "days": return SAID.days(e.n);
+    // Lights that come on or go without a day are seen in the city.
+    case "days": return e.n === 0 ? null : SAID.days(e.n);
     case "relit": return SAID.relit(e.n);
     case "part": return SAID[e.what](cardName(e));
     case "person": return SAID[e.what](nameOf(e.id));
@@ -261,7 +263,7 @@ export const engine: Engine<Shape> = {
   variants: [{ name: USUAL, title: "The usual start", isDefault: true }, ...Object.entries(book.starts).map(([name, { title }]) => ({ name, title, isDefault: false }))],
   variantOf: (s) => s.start ?? null,
   // A made-up run, one press before a fight with three corvettes, for the trial of the new look (asked for so, 2026-12-23).
-  starts: { look: () => look as unknown as RunState, ...BOSS_STARTS },
+  starts: { look: () => broughtUp(book, look as unknown as RunState), ...BOSS_STARTS, ...ROAD_STARTS },
   newRun: ({ seed, difficulty, variant }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant }),
   observe: (s) => run.observe(s),
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
@@ -282,7 +284,7 @@ export const engine: Engine<Shape> = {
   fold(p, e) {
     if (e.e === "now") return e.purse;
     // The days of a journey go by while she sails.
-    if (e.e === "days") return { ...p, day: p.day + e.n, lights: Math.max(0, p.lights - e.lights) };
+    if (e.e === "days") return { ...p, day: p.day + e.n, lights: p.lights - e.lights };
     return p;
   },
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} is not ${JSON.stringify(b)}`),

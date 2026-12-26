@@ -26,7 +26,7 @@ describe("the Auditor", () => {
 
 });
 
-describe("the row of the Rank", () => {
+describe("the Old Khan and his sons", () => {
   const row = { hand: ["palm", "palm", "palm"], foes: [{ kind: "turretA", hull: 1 }, { kind: "turretB", hull: 9 }] } as const;
   /** The first of them is broken by a hand that squeezes it, and the next one is in a hand as well. */
   const after = (s: State): readonly number[] => { const t = step(K, press(press(s, "grab:a0:f1"), "grab:a1:f2"), "end").state; return t.foes.map((f) => f.hull); };

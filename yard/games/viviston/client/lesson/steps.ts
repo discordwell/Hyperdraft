@@ -19,7 +19,7 @@ const BLOW = 6;
 function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): State {
   const f = new Fight(door.known, lay({
     seed: 1, group: "", act: 1, rank: "fight", foes: [], deck: hands.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: start.arms }, () => "plain"),
-    blood: start.blood, max: start.blood, containers: start.containers, lights: start.lights, city: 0, hits: 1, begins: [], carry: {},
+    blood: start.blood, max: start.blood, containers: start.containers, lights: start.lights, hits: 1, begins: [], carry: {},
   }));
   f.s.turn = turn;
   for (const c of [...f.s.deck]) f.fetch(c);

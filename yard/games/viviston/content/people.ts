@@ -403,6 +403,14 @@ export const PEOPLE = {
       },
     }),
   },
+  // A guest who came as cargo: they all want her back without a scratch, the Court for herself and the Melk for the reward (decided 2026-12-26).
+  claire: {
+    tier: "signal", looks: "spine",
+    fight: rule({
+      n: { rib: 1, turns: 3 }, text: "Claire stands in the second bay from your head. For {turns:word} turns no blow lands there.",
+      on: { blanks: (c, _a, n, rib) => rib === n.rib && c.s.turn <= n.turns },
+    }),
+  },
   wilf: {
     tier: "signal", looks: "lamp", great: true,
     fight: rule({

@@ -5,8 +5,8 @@ import type { Spot } from "./arms-types.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { C, font, write } from "./ink.ts";
 
-/** `px`: how large its words are; `lights`: how many still burn; `guns`: so much they fire with her each turn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
-export function city(t: CanvasRenderingContext2D, at: Spot, z: number, px: number, lights: number, guns: number, soon: number | null, puts: PutsCity | null, cheer = 0): void {
+/** `px`: how large its words are; `lights`: how many still burn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
+export function city(t: CanvasRenderingContext2D, at: Spot, z: number, px: number, lights: number, soon: number | null, puts: PutsCity | null, cheer = 0): void {
   const w = 176 * z, h = 96 * z;
   if (cheer > 0) { const c = t.createRadialGradient(at.x, at.y, h * 0.2, at.x, at.y, w * 1.1); c.addColorStop(0, `rgba(255,206,120,${0.6 * cheer})`); c.addColorStop(1, "rgba(255,180,80,0)"); t.fillStyle = c; t.beginPath(); t.arc(at.x, at.y, w * 1.1, 0, 7); t.fill(); }
   puts?.(t, at, w, lights, soon === 0 ? 1 : 0);
@@ -15,7 +15,6 @@ export function city(t: CanvasRenderingContext2D, at: Spot, z: number, px: numbe
   // What goes out was not said (asked for so by the lead, 2026-12-23).
   const lines = soon === null ? [] : ["A light of the city", soon > 0 ? "goes out next turn" : "goes out this turn"], row = (i: number): number => h / 2 + 15 * z + 1.2 * px * i;
   lines.forEach((q, i) => { write(t, q, aside(t, q, px, z), row(i), px, C.lamp); });
-  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, row(lines.length), px, C.chalk);
   t.restore();
 }
 /** Half of a line under the window may be wider than there is room at the edge: it moves in by the rest. */

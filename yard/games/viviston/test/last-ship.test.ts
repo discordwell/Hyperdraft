@@ -1,4 +1,4 @@
-// Who lies before the city is known from the first day of a run, and is the one she meets there; on Hard another one lies behind it.
+// Who lies at the end of each act is known from the first day of a run, and is the one she meets there.
 
 import { expect, test } from "vitest";
 import { book } from "../content/index.ts";
@@ -10,36 +10,11 @@ const endOf = (s: RunState): string | null => s.chart.stops.find((x) => x.kind =
 /** The same run as the last act begins. */
 const atLast = (s: RunState): RunState => press({ ...s, act: book.numbers.acts - 1, asks: [], place: { at: "seam" } }, "on");
 
-test("who lies before the city is known on the first day, stays the same on every day, and is met at the end of the last act", () => {
+test("who lies before the city is known on the first day, stays the same on every day, and is met at the end of the last act; so it is with the acts before", () => {
   for (const seed of [1, 2]) {
-    const s = begin(seed), { last } = quick.observe(s);
-    expect(LAST).toContain(last);
-    wander(seed, (now) => { expect(quick.observe(now).last).toBe(last); if (now.act === book.numbers.acts) expect(endOf(now)).toBe(last); }, s);
+    const s = begin(seed), { last, bosses } = quick.observe(s);
+    expect(LAST).toContain(last); expect(bosses).toHaveLength(book.numbers.acts);
+    wander(seed, (now) => { expect(quick.observe(now).last).toBe(last); expect(endOf(now)).toBe(bosses[now.act - 1]); }, s);
     expect(endOf(atLast(s))).toBe(last);
-  }
-});
-
-/** The run as the fight with the last ship stands. */
-const before = (s: RunState): RunState => {
-  const there = atLast(s), { stops } = there.chart, end = stops.find((x) => x.kind === "boss")!, next = stops.find((x) => x.lanes.some((l) => l.to === end.id))!;
-  return press({ ...there, at: next.id, been: [...there.been, next.id] }, `go:${end.id}`);
-};
-const fights = (s: RunState): string | null => (s.place.at === "fight" ? s.place.group : null);
-
-test("on Hard another of the last ships lies behind the first, and comes as soon as that one is broken, with nothing mended between the two", () => {
-  for (const seed of [1, 2, 3]) {
-    const s = begin(seed), { last, second } = quick.observe(s);
-    expect(LAST.filter((id) => id !== last)).toContain(second);
-    const first = before({ ...s, blood: 41, containers: 2 }); expect(fights(first)).toBe(last); expect(first.blood).toBeLessThan(first.bloodMax);
-    const then = press(first, "f:graze");
-    expect([fights(then), then.asks, quick.ended(then)]).toEqual([second, [], null]);
-    // What the first left her is what she meets the other with.
-    const left = [first.blood - 10, first.containers - 1]; expect([then.blood, then.containers]).toEqual(left);
-    const setupOf = (x: RunState) => (x.place as unknown as { fight: { setup: { blood: number; containers: number; group: string; follows?: true } } }).fight.setup, setup = setupOf(then); expect([setup.group, setup.blood, setup.containers]).toEqual([second, ...left]);
-    // Both are on the way she came, the one she is at last (found 2026-12-25: whoever was lost at the second was shown lost at the first).
-    expect(quick.observe(press(then, "f:lose")).road.slice(-2)).toEqual([last, second].map((group) => ({ act: 3, kind: "boss", group })));
-    // The first is told that another comes, and the other that none does.
-    expect([setupOf(first).follows, setup.follows]).toEqual([true, undefined]);
-    expect(quick.ended(press(then, "f:hold"))).toBe("won"); expect(quick.ended(press(then, "f:lose"))).toBe("lost");
   }
 });

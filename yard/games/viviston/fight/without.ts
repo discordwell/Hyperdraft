@@ -11,10 +11,10 @@ export function named(k: Known, s: State, key: string): string {
   const f = verb === "throw" || verb === "stow" ? new Fight(k, s) : null, by = verb === "throw" ? f?.thrower(what) : f?.stower(what);
   return by === undefined ? key : `${key}:${by.id}`;
 }
-/** Whose act it is: a hand's, or a person's (`q...`); null: nobody's, for a thing is only put elsewhere, or a hand sits elsewhere. */
+/** Whose act it is: a hand's, or a person's (`q...`); null: nobody's, for a thing is only put elsewhere, a hand sits elsewhere, or Swarmers are sent. */
 export function doerOf(key: string): string | null {
   const [verb, who = "", , by] = key.split(":");
-  return verb === "put" || verb === "sit" ? null : verb === "throw" || verb === "stow" ? (by ?? null) : who;
+  return verb === "put" || verb === "sit" || verb === "swarm" ? null : verb === "throw" || verb === "stow" ? (by ?? null) : who;
 }
 
 /** All that has a name of its own, and what it is. */

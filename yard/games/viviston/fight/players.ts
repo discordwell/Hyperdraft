@@ -6,6 +6,7 @@
 // would, on a new deal of what is hidden. PLAIN is a beginner with a dozen random ideas.
 
 import type { Known } from "./engine.ts";
+import { WHOLE, growsAt, swarmersAt } from "../rules/siege.ts";
 import { can, copy, Fight, guess, heldBy, holds, kindIn, RULES, step } from "./engine.ts";
 import type { Arm, Foe, Hooks, State } from "./types.ts";
 
@@ -51,12 +52,25 @@ export const WORTH = {
   cover: 1.09,
   /** What the next turn can begin with, as a share of what it would bring now. */
   next: 0.8,
+  /** The last battle: what a turn of it is worth, in what still stands; so many times longer than by growth alone the lights take to come on; and what the fall of the city costs. */
+  pace: 37, shaded: 1.7, falls: 300,
   /** A turn let go by, with nothing done though a hand was free, and no foe the worse for it: the board after it looks as good as before, turn after turn. */
   idle: 6,
 } as const;
 
 /** What else somebody plays for, in points of blood: a count of what staying in a won fight is worth sets it (players/stay.ts). */
 export const GOAL: { of: ((s: State) => number) | null } = { of: null };
+
+/** Turns until so many lights are all of them, or so many black ones, by growth alone; no end where nothing grows. */
+const TURNS = Array.from({ length: WHOLE + 1 }, (_, n) => { let at = n, turns = 0; while (at < WHOLE && growsAt(at) > 0) { turns += Math.min(1, (WHOLE - at) / growsAt(at)); at += growsAt(at); } return at < WHOLE ? Number.POSITIVE_INFINITY : turns; });
+/** What still stands costs her, where the city's lights can end the battle first, or the black does. */
+function besieged(lights: number, stands: number, w: { readonly [K in keyof typeof WORTH]: number }): number {
+  const by = Math.max(0, stands) / w.pace, till = (TURNS[Math.abs(lights)] as number) * (lights > 0 ? w.shaded : 1), never = till === Number.POSITIVE_INFINITY;
+  // As long as it is not over it is not won: with 38 lit she healed herself and drew hands for ten turns, for hardly anything stood against her (2026-12-26).
+  const over = (turns: number): number => (w.falls * turns) / (turns + 2);
+  if (lights > 0 && !never) { const share = till / Math.max(0.01, till + by); return stands * share + over(by * share); }
+  return over(by) + stands * (1 + (2.2 * -swarmersAt(lights)) / w.pace) + (never || lights > 0 ? 0 : (by / Math.max(0.01, by + till)) ** 3 * w.falls);
+}
 
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
 export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH]: number } = WORTH): number {
@@ -88,12 +102,13 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const late = 1 + w.hurry * Math.max(0, s.turn + 1 - RULES.dark);
   const [hull, haul] = [w.hull * late, w.haul * late];
   /** A foe that is still to come. */
+  let stands = 0;
   const owed = (id: string, blood?: number): number => { const kind = kindIn(k, s, id, blood); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
-  for (const x of s.comes ?? []) v -= owed(x.kind, x.blood);
+  for (const x of s.comes ?? []) stands += owed(x.kind, x.blood);
   for (const x of s.foes) {
     const kind = f.kind(x);
-    for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);
-    if (kind.bars && !f.caught(x)) v -= Math.min(w.lengths, x.hull) * haul * kind.bars;
+    for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) stands += owed(id);
+    if (kind.bars && !f.caught(x)) stands += Math.min(w.lengths, x.hull) * haul * kind.bars;
     if (kind.meek) continue;
     let g = 0;
     let more = 0;
@@ -105,12 +120,12 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     const pull = f.pullOf(x);
     // One that strikes though it is caught is no quieter for it.
     const fast = x.acts.some((act) => act.always === true && act.t === "shot") ? 0 : f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
-    v -= w.foe + x.hull * hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
+    stands += w.foe + x.hull * hull + 3 * x.has.length - Math.min(more * w.grip, x.hull * 0.6) * hull;
+    v -= x.most * w.shot * (1 - fast);
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
     for (const act of x.acts) if (fast < 1 && act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0 && f.drawnTo(x) === null) v -= act.n * w.blind;
-    v += Math.min(more * w.grip, x.hull * 0.6) * hull;
   }
-  return v;
+  return v - (s.battle === undefined ? stands : besieged(s.lights, stands, w));
 }
 
 // ---------------------------------------------------------------------------
@@ -308,8 +323,8 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   out.push(...seatings(k, s).map((move) => [...move]));
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
   /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
-  const lay = (x: Foe, first?: Arm): { readonly gang: string[]; readonly need: number } => {
-    let need = f.pullOf(x) - f.gripOn(x.id);
+  const lay = (x: Foe, first?: Arm, on = f): { readonly gang: string[]; readonly need: number } => {
+    let need = on.pullOf(x) - on.gripOn(x.id);
     const gang: string[] = [];
     for (const { a, g } of free.map((a) => ({ a, g: f.power(a, x.id) })).sort((p, q) => Number(q.a === first) - Number(p.a === first) || q.g - p.g)) {
       if (need <= 0) break;
@@ -328,6 +343,15 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   // Somebody aboard has any ship thrown, caught or not: the weakest hand will do.
   const least = crewHas(k, s, "flies", "again") ? free.reduce<Arm | undefined>((p, q) => (p !== undefined && f.power(p) <= f.power(q) ? p : q), undefined) : undefined;
   if (least) for (const x of s.foes) if (f.can(`grab:${least.id}:${x.id}`)) for (const g of s.foes) if (g !== x) out.push([`grab:${least.id}:${x.id}`, `throw:${x.id}:${g.id}`]);
+  // Swarmers and hands together on one ship.
+  if (s.battle !== undefined && free.length > 0) for (const x of s.foes) {
+    const send = `swarm:${x.id}`;
+    if (!f.can(send)) continue;
+    const g = new Fight(k, step(k, s, send, true).state), it = g.foe(x.id) as Foe;
+    if (g.caught(it)) continue;
+    const { gang, need } = lay(it, undefined, g);
+    if (need <= 0 && gang.length > 0) out.push([send, ...gang]);
+  }
   if (free.length > 1) for (const x of s.foes) {
     if (f.caught(x)) continue;
     const { gang, need } = lay(x);
@@ -385,7 +409,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
 }
 const begin = (k: Known, s: State): Turn => ({ keys: [], s, v: dusk(k, s), shows: false });
 
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1, strike: 3, throw: 4, put: 2, stow: 2, drop: 0.5, use: 2, sit: 0.3 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1, strike: 3, throw: 4, put: 2, stow: 2, drop: 0.5, use: 2, sit: 0.3, swarm: 1.5 };
 /** A few acts at random, the kind first and then which. */
 function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   let { s, shows } = from;

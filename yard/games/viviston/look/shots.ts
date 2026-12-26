@@ -9,7 +9,7 @@ export const SHOTS = {
   sunny: { file: 'who-sunny', size: [933, 1400], over: 'below left right', round: [0.55, 0.87, 0.42], clear: [0.05, 0.55, 0.75, 0.6] },
   abernathys: { file: 'who-abernathys', size: [1536, 1024], over: 'left', round: [0.79, 0.345, 0.16], clear: [0.02, 0.17, 0.97, 0.3] },
   agnieszka: { file: 'who-agnieszka', size: [933, 1400], over: 'left right', round: [0.545, 0.31, 0.56], clear: [0.05, 0.03, 0.92, 1.05], whole: 'object' },
-  obuya: { file: 'who-obuya', size: [933, 1400], over: 'left', round: [0.263, 0.735, 0.24], clear: [0, 0.62, 0.72, 0.75] },
+  obuya: { file: 'who-obuya', size: [933, 1400], over: 'left', round: [0.277, 0.728, 0.24], clear: [0, 0.62, 0.72, 0.75] },
   keepDry: { file: 'who-keepDry', size: [1254, 1254], over: 'none', round: [0.41, 0.205, 0.4], clear: [0.02, 0, 0.78, 0.9] },
   luis: { file: 'who-luis', size: [1536, 1024], over: 'above right', round: [0.36, 0.265, 0.5], clear: [0, 0, 0.7, 0.53] },
   wilf: { file: 'who-wilf', size: [933, 1400], over: 'none', round: [0.32, 0.175, 0.34], clear: [0.15, 0.02, 0.66, 1.36], whole: 'object' },
@@ -27,5 +27,6 @@ export const SHOTS = {
   lunt: { file: 'who-lunt', size: [1254, 1254], over: 'below', round: [0.49, 0.3, 0.6], clear: [0.13, 0.03, 0.74, 0.65] },
   teacher: { file: 'who-teacher', size: [1217, 1293], over: 'none', round: [0.452, 0.178, 0.27], clear: [0, 0, 1, 1.06], whole: 'scene' },
   feverLast: { file: 'usher-last', size: [1536, 1024], over: 'none', round: [0.697, 0.32, 0.1], clear: [0, 0, 1, 0.66], whole: 'scene' },
-  pim: { file: 'who-pim', size: [1536, 1024], over: 'none', round: [0.27, 0.2, 0.32], clear: [0.02, 0.1, 0.72, 0.56] },
+  pim: { file: 'who-pim', size: [933, 1400], over: 'above left', round: [0.426, 0.64, 0.4], clear: [0.05, 0.3, 0.94, 0.85] },
+  claire: { file: 'who-claire', size: [933, 1400], over: 'none', round: [0.674, 0.13, 0.26], clear: [0.12, 0, 0.86, 1.45] },
 } as const satisfies Readonly<Record<string, Shot>>;

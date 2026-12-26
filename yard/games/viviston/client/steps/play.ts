@@ -76,7 +76,7 @@ const poise = (s: State, ids: Readonly<Ids>, blow: Blow | null): State => {
 };
 const laid = (deck: readonly Me[], containers: number, more: Partial<State> = {}): State => ({ ...lay({
   seed: 1, group: "", act: 1, rank: "fight", foes: [], deck: deck.map((c, i) => ({ uid: `u${i}`, id: c.card, way: c.way })), people: [], places: ["plain", "plain", "plain", "plain", "plain"],
-  blood: 70, max: 70, containers, lights: 40, city: 0, hits: 1, begins: [], carry: {},
+  blood: 70, max: 70, containers, lights: 40, hits: 1, begins: [], carry: {},
 }), ...more });
 /** What comes next is hidden from her, so these come for it, and only where the card brings new hands. */
 const drawn = (cast: Cast): Card[] => (cast.deck === true ? laid(Array.from({ length: 30 }, () => part("palm")), 0).deck.map((c, i) => ({ ...c, id: `a${900 + i}` })) : []);
@@ -130,7 +130,7 @@ function* moments(s: State, me: string, cast: Cast): Generator<Board> {
       foes: t.foes.filter((x, i) => there.has(x.id) || i === 0 && cast.f === undefined && cast.g === undefined).map((x): Foe => ({ ...x, tame: false, kept: 0, turns: 0, lost: 0, bleeds: 0, rib: null })),
       things: t.things.filter((x) => there.has(x.id) || cast.all === true && crates.includes(x)).map((x): Thing => ({ ...x, home: x.home ?? 0, rib: null, left: null, stands: false, held: 0 })),
       wounds: t.wounds.map((w, i) => (ids.w === `w${i}` ? w : { n: 0, was: 0, by: null })), people: t.people.filter((p) => there.has(`q${p.id}`)),
-      deck: drawn(cast), gone: cast.lies === true && it !== undefined ? [it] : [], later: [], dice: 1, city: 0, over: null, ...(cast.blood === undefined ? { blood: t.max } : {}),
+      deck: drawn(cast), gone: cast.lies === true && it !== undefined ? [it] : [], later: [], dice: 1, over: null, ...(cast.blood === undefined ? { blood: t.max } : {}),
     });
     const blow = cast.blow === undefined ? null : { by: ids[cast.blow.by] as string, ns: cast.blow.ns.map(() => n), at: cast.blow.at ?? null, blunt: cast.blow.blunt === true };
     yield { s: poise(t, ids, blow), ids, blow };

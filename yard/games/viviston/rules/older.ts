@@ -1,19 +1,31 @@
 // A run that an older build saved, in the shape this one keeps: what stood there stands there, and nobody is lost.
 
 import type { Book } from "./book.ts";
-import { stopOf } from "./chart.ts";
+import { bossesOf, stopOf } from "./chart.ts";
+import { isCity } from "./reckon.ts";
 import { comeBack } from "./returns.ts";
 import { somebody } from "./stock.ts";
 import type { Ask, Asker, Rank, RunState, Unasked } from "./types.ts";
 
 /** Raised with every change of what a state is made of, so that a run saved before it comes through `broughtUp`. */
-export const SHAPE = 6;
+export const SHAPE = 7;
 
 /** Until 2026-12-22 people in a lifeboat asked one at a time, and whoever else came was aboard without being asked for. */
 type OldPlace = { readonly at: "lifeboat"; readonly who: string; /** How many were still to ask after this one, and those of them she had been told of. */ readonly behind: number; readonly known: readonly string[] }
   | /** Until 2026-12-23 the end did not say what wounds she died with. */ { readonly at: "end"; readonly won: boolean; readonly wounds?: undefined };
 type OldAsk = { readonly ask: "aboard"; readonly who: string; readonly from: Unasked } | /** Until 2026-12-23 somebody bought in a port was asked about once more, and nothing was paid yet. */ { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Asker; readonly deal: number };
-type Older = Omit<RunState, "place" | "asks" | "returns"> & { place: RunState["place"] | OldPlace; asks: (Ask | OldAsk)[]; returns?: RunState["returns"] };
+type Older = Omit<RunState, "place" | "asks" | "returns" | "bosses"> & { place: RunState["place"] | OldPlace; asks: (Ask | OldAsk)[]; returns?: RunState["returns"]; bosses?: RunState["bosses"]; /** Until 2026-12-26 only the last act's was known, and on Hard another lay behind it. */ last?: string; second?: string };
+
+/** Until 2026-12-26 the city fired in the last fight, and she had not landed there. That fight begins again: she has unloaded, and has the blood and the containers she came with. */
+function landed(book: Book, s: RunState): void {
+  const { place } = s;
+  if (place.at !== "fight" || !isCity(book, s, { kind: place.rank })) return;
+  const was = place.fight as { readonly battle?: unknown; readonly begins?: RunState["begins"] } | null;
+  if (was !== null && was.battle !== undefined) return;
+  s.begins = [...(was?.begins ?? []), ...s.begins];
+  s.landed = s.containers;
+  s.place = { at: "arrival", cargo: s.containers, lights: { before: Math.max(0, s.lights - s.containers * book.numbers.relights), after: s.lights }, flagship: place.group };
+}
 
 /** Until 2026-12-24 nobody wrote down which ship cost her how much. Whoever she has beaten did cost her something, and a hard one more: about so much blood for each ship, by the rank of its fight. */
 const COST: Readonly<Record<Rank, number>> = { fight: 8, hard: 24, boss: 24 };
@@ -42,6 +54,13 @@ export function broughtUp(book: Book, saved: RunState): RunState {
     s.promises = s.promises.map(({ id, act }) => ({ id, act }));
     s.returns = [];
     if (s.place.at !== "seam" && s.place.at !== "end" && stopOf(s.chart, s.at).kind !== "boss") comeBack(book, s as RunState);
+  }
+  if (s.bosses === undefined) {
+    const { last, second: _, ...rest } = s, lies = s.place.at === "fight" && s.place.rank === "boss" ? s.place.group : s.chart.stops.find((x) => x.kind === "boss")?.group;
+    const met = (act: number): string | null | undefined => (act === s.act ? lies : act === book.numbers.acts ? last : s.road?.find((r) => r.act === act && r.kind === "boss")?.group);
+    const now = { ...rest, bosses: bossesOf(s.dice.seed, book).map((id, i) => met(i + 1) ?? id) } as RunState;
+    landed(book, now);
+    return now;
   }
   return s as RunState;
 }

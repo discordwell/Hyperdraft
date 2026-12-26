@@ -7,7 +7,7 @@ import { end, events, K } from "./board.ts";
 
 const meet = (foes: readonly string[], turn: number, hull = 1, ready?: true): State => start(K, {
   seed: 5, group: "", act: 1, rank: "fight", foes, arrives: [{ foe: foes.length - 1, turn, ...(ready && { ready }) }], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: ["plain", "plain", "plain", "plain", "plain"],
-  blood: 70, max: 70, containers: 3, lights: 40, city: 0, hits: 1, hulls: hull, begins: [], carry: {},
+  blood: 70, max: 70, containers: 3, lights: 40, hits: 1, hulls: hull, begins: [], carry: {},
 });
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind);
 

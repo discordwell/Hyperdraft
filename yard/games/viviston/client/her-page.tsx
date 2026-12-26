@@ -98,24 +98,8 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
   );
 }
 
-/** The last ship, before its fight: its painting, and how the lights that still burn strike it (asked for so, 2026-12-23). */
-function LastMeeting(props: Props) {
-  const { model: { obs }, send } = props;
-  // Its music comes with it, in the fight: on this page there is only the one tone it is met by, and that ends with the page (asked for so, 2026-12-23).
-  useEffect(() => { sound.still(0); sound.absolute(); return () => sound.hush(); }, []);
-  if (obs === null) return null;
-  const last = obs.chart.stops.find((s) => s.kind === "boss"), ship = last?.group ?? null;
-  return (
-    <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "met" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
-      <h1>{ship === null ? BERTH : groupName(ship, obs.difficulty)}</h1>
-      <p>{obs.lights > 0 ? (last?.back === undefined ? SEAM.fires : SEAM.among) : SEAM.dark}</p>
-    </StoryPage>
-  );
-}
-
 /** A scene over the page, or a part that is looked at. */
 export function Over(props: Props) {
   const { local } = props.model;
-  if (local.meeting) return <LastMeeting {...props} />;
   return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
 }

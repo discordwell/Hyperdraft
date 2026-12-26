@@ -5,12 +5,13 @@ import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
 import { canCome } from "./returns.ts";
+import { WHOLE, fallen } from "./siege.ts";
 import { lastTaken } from "./run-verbs.ts";
 import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Signal, Stop, StopKind, Thing, Use } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
-  act: s.act, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark,
+  act: s.act, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights,
   knowable: KNOWN.filter((what) => (what === "weak" ? !s.begins.includes(what) && ahead(s, "boss").length > 0 : !s.awaits.includes(what) && (s.act < book.numbers.acts || untold(s, what).length > 0))),
   comes: (id) => canCome(book, s, id), deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
 });
@@ -43,19 +44,17 @@ export const grafted = (s: RunState): number => joinedParts(s).length;
 /** Racks with nothing in them. */
 export const freeRacks = (s: RunState): number => s.racks - grafted(s) - s.containers;
 
-/** What `n` days do to her: lights go out first, and once none is left every day costs blood, though never the last of it. */
-export function daysCost(book: Book, s: RunState, n: number): { lights: number; blood: number } {
-  const lights = Math.min(s.lights, n);
-  return { lights, blood: Math.min(s.blood - 1, (n - lights) * book.numbers.dark) };
-}
+/** The city's lights `n` days from now: one goes out each day, and when none is left one more turns black. All of them black, it has fallen (`fallen`). */
+export const lightsIn = (s: Pick<RunState, "lights">, n: number): number => Math.max(-WHOLE, s.lights - n);
 
 /** The lights brought by the hands that are back from where they were by that day. What is one of several nobody knows, and it is left out. */
 export const broughtBy = (s: RunState, day: number): number =>
   (s.out ?? []).flatMap((o) => (o.back <= day && o.gives.length === 1 ? (o.gives[0] ?? []) : [])).reduce((sum, u) => (u.v === "lights" ? sum + Number(u["n"]) : sum), 0);
 
-/** The lights that come on again as she reaches a stop with so many left: at the very last one, for the containers aboard. */
-export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
-  stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
+/** Whether a stop is the last of the run: the city. */
+export const isCity = (book: Book, s: Pick<RunState, "act">, stop: Pick<Stop, "kind">): boolean => stop.kind === "boss" && s.act === book.numbers.acts;
+/** The lights that come on as she reaches a stop with so many left: at the city, for the containers she unloads. */
+export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number => (isCity(book, s, stop) ? Math.max(0, Math.min(s.containers * book.numbers.relights, WHOLE - lights)) : 0);
 
 /** A group as it stands on that difficulty (`Group.hard`). */
 export function groupOn(group: Group, difficulty: Difficulty): Group {
@@ -86,15 +85,13 @@ const beatenIn = (book: Book, s: RunState): readonly string[] => [...new Set(s.s
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** The parts she has with her by a day: those in her deck, and those that are back by then. */
 export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
-/** Who comes at once as this one breaks: on Hard, behind the last ship (asked for so, 2026-12-24). */
-export const behindIt = (book: Book, s: Pick<RunState, "act" | "second">, rank: Rank, group: string): string | null => (rank !== "boss" || s.act !== book.numbers.acts || s.second === undefined || s.second === group ? null : s.second);
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood, the lights and the day by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number } = s): Meeting {
   const stands = groupOn(book.groups[group] as Group, s.difficulty);
   return {
     act: s.act, rank, group, foes: stands.foes, ...arrivesIn(stands), ...backIn(book, s, stands),
-    deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), difficulty: s.difficulty, ...(behindIt(book, s, rank, group) === null ? {} : { follows: true }), beaten: beatenIn(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, ...(isCity(book, s, { kind: rank }) ? { battle: true as const } : {}),
+    rules: rulesOf(book, s), difficulty: s.difficulty, beaten: beatenIn(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 
@@ -108,15 +105,13 @@ export const healOf = (book: Book, s: RunState): number => healBy(book, rulesOf(
 export function fedBy(book: Book, s: RunState): number {
   const { blood, containers, days, upTo } = book.numbers.feed;
   if (s.containers < containers) return 0;
-  const cost = daysCost(book, s, days).blood;
-  const n = Math.min(blood, Math.floor(s.bloodMax * upTo) - s.blood + cost);
-  return n > cost ? n : 0;
+  return fallen(s.lights - days) ? 0 : Math.max(0, Math.min(blood, Math.floor(s.bloodMax * upTo) - s.blood));
 }
 
 /** What a choice may cost if it goes wrong: what stands on the page it risks. */
 const risked = (book: Book, c: Choice): readonly Use[] => c.price.flatMap((u) => (u.v !== "risk" ? [] : (book.signals[String(u["to"])]?.choices ?? []).flatMap((x) => (x.must === true ? x.price : []))));
 /** Whether an event asks for something that she has. */
-export const comesTo = (book: Book, s: RunState, { needs }: Signal): boolean => needs === undefined || (needs === "person" ? s.people.length > 0 : lastTaken(s.deck, book.tongue) !== undefined);
+export const comesTo = (book: Book, s: RunState, { needs, day = 0 }: Signal): boolean => s.day >= day && (needs === undefined || (needs === "taken" ? lastTaken(s.deck, book.tongue) !== undefined : needs === "person" ? s.people.length > 0 : s.people.some((p) => p.id === needs)));
 
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
@@ -139,7 +134,7 @@ export const homeFor = (book: Book, s: RunState, gone = s.tally.home): number =>
 /** The parts that can grow further now. In quiet water, with somebody aboard who knows how, those too that have grown one way. */
 export function furtherable(book: Book, s: RunState): readonly CardInDeck[] {
   const more = otherWay(book, s);
-  const again = s.place.at === "quiet" && more > 0 && Math.max(0, s.place.done + 1 + more - s.lights) * book.numbers.dark < s.blood;
+  const again = s.place.at === "quiet" && more > 0 && !fallen(s.lights - s.place.done - 1 - more);
   return s.deck.filter((c) => book.tongue.more(c.id) && (c.level === 0 || (again && !c.both)));
 }
 /** Those that may be picked where she is asked which one grows further. */

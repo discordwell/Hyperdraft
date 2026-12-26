@@ -1,7 +1,7 @@
 // What the board knows of the fight's rules. The board tries things on what it was shown and draws what would come of it;
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
-import type { Seating } from "../../fight/door.ts";
+import type { Asked, Seating } from "../../fight/door.ts";
 import type { Did, Pieces } from "../../fight/types.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Since } from "../../rules/fight-door.ts";
@@ -16,7 +16,7 @@ export type Foe = { readonly id: string; readonly kind: string; hull: number; re
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; /** The ship it hangs on. */ readonly by?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean; /** The cubicle that it stands in, or stood in until a hand had it. */ rack?: number; /** What it was made one of: "crate" for each container, a kind for each wreck. */ readonly bag?: readonly string[] };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** Some ships are otherwise there. */ readonly hard?: true; /** Another ship comes as this one breaks: only her containers are hers then, and nothing turns gold yet (asked for so, 2026-12-24). */ readonly follows?: true; /** Her cubicles that hold cargo: first where each of her containers stood as it began. Left out: a fight from an older build. */ readonly cubicles?: readonly number[]; readonly turn: number; /** What her hands did this turn. */ readonly did?: readonly Did[]; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; /** Who comes later, in how many turns, and which place among the ships is kept for it (asked for so, 2026-12-23). */ comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number; /** What it took from us, and gives back once it is broken. */ readonly blood?: number; /** Another ship sends it, and says when. */ readonly sent?: true; /** It broke, and is back whole: the id it had. */ readonly again?: string }[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** Some ships are otherwise there. */ readonly hard?: true; /** Another ship comes as this one breaks: only her containers are hers then, and nothing turns gold yet (asked for so, 2026-12-24). */ readonly follows?: true; /** Her cubicles that hold cargo: first where each of her containers stood as it began. Left out: a fight from an older build. */ readonly cubicles?: readonly number[]; readonly turn: number; /** What her hands did this turn. */ readonly did?: readonly Did[]; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; /** Who comes later, in how many turns, and which place among the ships is kept for it (asked for so, 2026-12-23). */ comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number; /** What it took from us, and gives back once it is broken. */ readonly blood?: number; /** Another ship sends it, and says when. */ readonly sent?: true; /** It broke, and is back whole: the id it had. */ readonly again?: string }[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** The battle over the city. */ readonly battle?: { readonly aim: string }; /** Lights of Viviston that still burn; less than 0: so many are black. */ lights?: number };
 /** Nobody has done anything in it yet. A hand may have begun with something in it. */
 export const untouched = (f: Pick<Fight, "turn" | "arms" | "did">): boolean => f.turn === 1 && f.arms.every((a) => !a.acted) && (f.did ?? []).length === 0;
 /** It begins with a boss that is still to come (`entry.ts`). */
@@ -81,7 +81,9 @@ export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.o
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
-export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
+export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly size?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
+
+export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; readonly out: number } };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -157,6 +159,8 @@ export interface Rules {
   ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
+  /** Somebody aboard who stands in a bay where no blow lands, and for how many turns yet: Claire. */
+  keepsOff(f: Fight): { readonly who: string; readonly rib: number; readonly turns: number; readonly says: string } | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
   /** What comes down when the pane of the Glasshouse that is hit next breaks; null: nothing (asked for so, 2026-12-24). */
@@ -176,6 +180,8 @@ export interface Rules {
   changes(f: Fight, hand: Hand): boolean;
   /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
   forHand(hand: Hand): boolean;
+  /** Whether this hand, put on that one, lets it act again: a weapon of the Court. */
+  orders(f: Fight, hand: Hand, to: Hand): boolean;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */
@@ -203,6 +209,8 @@ export interface Rules {
   racks?(f: Fight): ReadonlyMap<string, number>;
   /** The cubicles in which nothing stands, without those of what is only out of them, while there are others (asked for so, 2026-12-24). */
   free?(f: Fight): readonly number[];
+  /** The battle over the city as things lie, and what its lights are when this turn has ended (`out`: so many the loose ships put out); null: this is no such fight. */
+  battle(f: Fight): Battle | null;
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run, or "next" where another comes at once: no door opens for that one, and nothing is brought home. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
@@ -220,6 +228,7 @@ export function moveOf(key: string): Move | null {
   const [verb = "", a = "", b = ""] = key.split(":");
   switch (verb) {
     case "end": return null;
+    case "swarm": return { key, verb, who: "swarm", to: a };
     case "drop": return { key, verb, who: a, to: null };
     // What another hand holds is brought to the hand that takes it over.
     case "pass": return { key, verb, who: b, to: a };

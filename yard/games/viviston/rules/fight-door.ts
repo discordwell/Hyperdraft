@@ -25,10 +25,10 @@ export type FightSetup = {
   readonly containers: number;
   /** The cubicles that hold cargo, by their number: first where each of her containers stands, then the empty ones (`cargoIn`). Left out: all twenty. */
   readonly cubicles?: readonly number[];
-  /** Quarters of the city still lit, in every fight. Every shot of every foe hits `harderAt(lights)` harder (rules/siege.ts): the fight adds it, the run does not. */
+  /** Quarters of the city still lit, less than 0 where so many are black, in every fight. Every shot of every foe hits `harderAt(lights)` harder (rules/siege.ts): the fight adds it, the run does not. */
   readonly lights: number;
-  /** Quarters that fire with her each turn: all that are lit in the last fight, 0 in every other. */
-  readonly city: number;
+  /** The battle over the city: the last fight, and no other. */
+  readonly battle?: true;
   /** The numbers as her people, her arms and the difficulty bend them. */
   readonly rules: Rules;
   /** The ships she has beaten in this run, by their kind, each once. */

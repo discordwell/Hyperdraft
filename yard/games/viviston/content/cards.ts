@@ -5,13 +5,14 @@ import type { Part } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
 import type { Card, Face, Way } from "../rules/types.ts";
 import * as WRITTEN from "./parts/index.ts";
+import { traitOf } from "./parts/peoples.ts";
 
 const byId = (a: Part, b: Part): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const isPart = (x: unknown): x is Part => typeof x === "object" && x !== null && "grip" in x && "rarity" in x;
 
 /** The parts as the fight takes them, by id, in the order of their ids: a bundler does not keep the order of `import *`, and
  *  the run deals from this order, so without it the same seed is another run in the browser than in the tests. */
-export const PARTS: Readonly<Record<string, Part>> = Object.fromEntries(Object.values(WRITTEN).filter(isPart).sort(byId).map((p) => [p.id, p]));
+export const PARTS: Readonly<Record<string, Part>> = Object.fromEntries(Object.values(WRITTEN).filter(isPart).sort(byId).map((p) => { const trait = traitOf(p.id); return [p.id, trait === undefined ? p : { ...p, trait }]; }));
 
 /** A part as it is, or as one of its ways makes it, or both. */
 function faceOf(p: Part, way: Way | "both" | null): Face {

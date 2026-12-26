@@ -143,6 +143,8 @@ export type Foe = {
   most: number;
   /** What it will do the turn after this one, before the siege; null when nobody can see that. */
   next: readonly Act[] | null;
+  /** What the dice will say as it plans its next turn, of a ship that tells what that will be (`tells`). */
+  dice?: readonly number[];
   /** We know where it is thin: "" until the first hand is on it, then that hand's id, which counts double there. null: nobody knows, or that hand has let go. */
   thin: string | null;
   /** `thrown`: the next throw at it hurts it so many times over. */
@@ -185,10 +187,10 @@ export type State = {
   /** Kinds of place, one for each hand she can have. */
   readonly places: readonly string[];
   people: readonly { readonly id: string; readonly counts: Readonly<Record<string, number>> }[];
-  /** Quarters of the city still lit. */
+  /** Quarters of the city still lit; less than 0: so many are black. */
   lights: number;
-  /** Quarters that fire with her each turn: 0 in every fight but the last. */
-  city: number;
+  /** The battle over the city, in the last fight and in no other (rules/siege.ts; asked for so by the owner, 2026-12-26). `aim`: where her Swarmers are sent, a ship, `w0` to `w4` or `her`. */
+  battle?: { readonly aim: string };
   /** Quarters this fight has put out. */
   dark: number;
   /** Hands more, or fewer, at the next draw, and by whom. */
@@ -589,7 +591,12 @@ export type PartOf<N> = {
   readonly about?: readonly string[];
   readonly seat?: Seat<N>;
   readonly on?: Hooks<N>;
+  /** The word that all weapons of its people have, before its own (content/parts/peoples.ts). */
+  readonly trait?: Trait;
 };
+/** A rule that many parts share, by one word on the card. `text`: what the word means, in one sentence. */
+export type Trait = { readonly name: string; readonly text: string; readonly on: Hooks<Record<never, never>> };
+export const trait = (t: Trait): Trait => t;
 export type Part = PartOf<any>;
 /** Give a part its types: `export const palm = part({ ... })`. */
 export const part = <const K extends string, N extends Record<string, number>>(p: PartOf<N> & { readonly id: K }): PartOf<N> & { readonly id: K } => p;
@@ -632,12 +639,16 @@ export type FoeOf<N> = {
   readonly counted?: true;
   /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
   readonly lets?: true;
+  /** For how many ships it counts where loose ones put out the city's lights (`putsOutAt`). Left out: 1. */
+  readonly shades?: number | ((f: SeenFoe) => number);
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
   readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
+  /** It shows what it will do next turn as well: every ship of the Court does (decided 2026-12-26). It comes so, unless she changes what it goes by. */
+  readonly tells?: true;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
   /** Nobody gets hold of it: what hands have of it is this other ship, by its kind. Where we know the ship at the way out to be thin, it is there (asked for so, 2026-12-24). */
@@ -697,6 +708,8 @@ export interface C {
   power(a: Hand): number;
   /** All the grip on this. */
   gripOn(id: string): number;
+  /** How many of her Swarmers are on this, in the last battle. */
+  swarmOn(id: string): number;
   pullOf(f: SeenFoe): number;
   /** `without`: hands that are taken not to hold it. */
   caught(f: SeenFoe, without?: readonly string[]): boolean;
@@ -897,7 +910,7 @@ export interface C {
   // --- verbs: the fight, the run ---
   /** Every shot comes to this rib, while no hand's `aimed` says otherwise. */
   lure(rib: number | null): void;
-  /** Quarters of the city go out; `by`: the ship that puts them out. */
+  /** Quarters of the city go out, as far as any are lit; `by`: the ship that puts them out. */
   darken(n: number, by?: string): void;
   /** What somebody counts, and keeps from fight to fight. Answers the new number. */
   tally(person: string, key: string, by: number): number;

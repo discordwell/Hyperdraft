@@ -7,7 +7,7 @@ Hear it all: open `bench.html` (`node bench/build.mjs` makes it again). See it a
 There is nothing out there to carry a sound. So everything one hears came one of three ways, and a new sound has to choose:
 
 - **Through her body**: her heart, her hands, a hit in the bone, whatever a hand of hers is laid on. `body()` in kit.ts is the door, and `index.ts` puts every sound through it: the middle is carried, the top is lost, and bone answers at once.
-- **Over the radio**: Viviston, Mrs. Adeyemi, a light that goes out. `radio()` in kit.ts, a narrow door inside the other; `Band.radio()` for a bed.
+- **Over the radio**: Viviston, a light that goes out. `radio()` in kit.ts, a narrow door inside the other; `Band.radio()` for a bed.
 - **Hummed**, by the four hundred people she is.
 
 No sea, no ship's bell, no organ, no explosion with air in it, no roar.
