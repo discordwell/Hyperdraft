@@ -6596,3 +6596,9 @@ the private copy of his words and in no file of this repository.)
 
 - His guess was one for every two lights ("you'll want to find the right balance"). Counted on Hard for the strong player, thin / in between / late: with two 90 / 79 / 63 of 100, with three 80 / 78 / 71. So it is one for every three, for both sides, and he has been told.
 - The last ships do not get stronger with the city's lights: what a player wins by going forward is never turned against him.
+
+### 5.214 HOLD FAST: the clear line, tried on (2026-12-26)
+
+- "Viviston--what is the art style? Can I try seeing it in Style A (of the original 3)?" A is the first of the three hands he had chosen from in the morning: one thin, even black line round everything, flat colour, no hatching.
+- On the first three pictures redrawn in it: "it's getting there! I like how this is more stylized". Nothing is decided. He gets a fight in it to play beside today's before anything else is redrawn.
+- For all games: a look is judged in the game itself, on the same picture in both hands, and a finished picture can be redrawn in another hand to the dot when it is given as the first reference.
