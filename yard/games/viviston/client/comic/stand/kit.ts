@@ -100,10 +100,11 @@ export const melkAbove = (seed: number, shade = "#8f86b3"): string => {
 // The four at the table.
 
 export type Human = { readonly skin: string; readonly hair: string; readonly cut: "short" | "knot" | "bald" | "bob"; readonly wide: number; readonly bands: number; readonly beard?: true; readonly cape?: true; readonly moustache?: true };
+/** Captain, first officer, second mate, third mate. */
 export const CREW: readonly Human[] = [
-  { skin: "#8a5a40", hair: "#efe9dc", cut: "short", wide: 1.08, bands: 4, beard: true, cape: true },
-  { skin: "#eccfb6", hair: "#8f949c", cut: "knot", wide: 0.88, bands: 3 },
-  { skin: "#c08d62", hair: "#2b2528", cut: "bald", wide: 1.14, bands: 2, moustache: true },
+  { skin: "#c08d62", hair: "#2b2528", cut: "bald", wide: 1.14, bands: 4, moustache: true, cape: true },
+  { skin: "#8a5a40", hair: "#efe9dc", cut: "short", wide: 1.06, bands: 3, beard: true },
+  { skin: "#eccfb6", hair: "#8f949c", cut: "knot", wide: 0.88, bands: 2 },
   { skin: "#e6bf97", hair: "#25222b", cut: "bob", wide: 0.86, bands: 1 },
 ];
 /** A head from the front; `say`: its mouth is open on one round sound. About 110 high round its middle. */

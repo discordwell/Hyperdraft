@@ -16,6 +16,8 @@ import { FourSigns, openedBy } from "./corner.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
+import { Album, COMIC_WORDS, introComes, readsIntro } from "./comic/open.tsx";
+import { introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
 import { fresh, letGo, update } from "./local.ts";
@@ -65,7 +67,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void (introRead() ? Promise.resolve() : introComes()).then(fightsCome).then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -81,7 +83,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
@@ -143,6 +145,7 @@ export default defineGame<Shape>({
     },
   },
   turn: turns,
+  reads: () => [{ ...COMIC_WORDS.intro, go: readsIntro }],
   stood: stoodOf,
   // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
   runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),

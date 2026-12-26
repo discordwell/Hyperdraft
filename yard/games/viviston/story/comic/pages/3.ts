@@ -11,7 +11,7 @@ export const PAGE_3: Page = {
     { id: "3.2", box: [48, 566, 543, 400], picture: { of: "3.2" }, sees: "The Melk leader, his arms folded, in no hurry at all.", says: [
       { who: WHO.talok, text: SAID["3.2"], at: [225, 661], to: [[410, 792]], wide: 330 },
     ] },
-    { id: "3.3", box: [609, 566, 543, 400], picture: { of: "3.3" }, sees: "The captain, an old man with a white beard, close. He is not angry; he is making sure.", says: [
+    { id: "3.3", box: [609, 566, 543, 400], picture: { of: "3.3" }, sees: "The captain, a round, bald man with a moustache, close. He is not angry; he is making sure.", says: [
       { who: WHO.captain, text: SAID["3.3"], at: [820, 628], to: [[882, 800]], wide: 440 },
     ] },
     { id: "3.4", box: [48, 984, 400, 568], picture: { of: "3.4" }, sees: "The Melk leader opens one hand. He has pushed an open box of metal bars across the table.", says: [

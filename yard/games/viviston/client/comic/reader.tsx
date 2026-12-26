@@ -2,9 +2,10 @@
 // goes from panel to panel; held upright it shows the page, and a tap goes into a panel. SKIP is always there. A page
 // is fetched while the one before it is read, and nothing of it is seen before it is turned to.
 
-import type { KeyboardEvent as Pressed, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { INTRO } from "../../story/comic/intro.ts";
 import { type Open, closeAlbum } from "./album.ts";
 import { artOf, isReady, ready } from "./art.ts";
 import { ALBUM_CSS } from "./css.ts";
@@ -158,7 +159,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
           {laid.on && <Lay page={page} laid={laid} />}
         </div>
       </section>
-      {(mode === "desk" || !first) && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} disabled={first} onClick={back}><Way to="back" /></button>}
+      {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
       {last && <button type="button" className="hf-album-on" onClick={closeAlbum}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
@@ -168,4 +169,4 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
     document.body,
   );
 }
-export type { Pressed };
+export { INTRO };
