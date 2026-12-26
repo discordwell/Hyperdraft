@@ -308,7 +308,10 @@ function numbered(own: Fight["own"]): readonly string[] {
   const starts = Object.values(own ?? {}).flatMap((ls) => ls.flatMap((l) => /^\s*(\p{Lu}[^\d,.:;(]* \d+)(?=[,:] )/u.exec(l)?.[1] ?? [])), of = (n: string): string => n.replace(/ \d+$/, "");
   return starts.filter((n) => starts.some((x) => x !== n && of(x) === of(n)));
 }
-function namesAside<T>(xs: T, pages: readonly Page[]): T {
+/** What of a page is compared: not the list of what can be done, which is as long as the hand has ways to be answered. */
+type Compared = Pick<Page, "calls" | "run" | "at">;
+const compared = ({ calls, run, at }: Page): Compared => ({ calls, run, at });
+function namesAside<T>(xs: T, pages: readonly Pick<Page, "at">[]): T {
   const names = new Set(pages.flatMap((p) => (p.at.place === "fight" ? [...p.at.foes.map((e) => e.name).filter((n) => /\d/.test(n)), ...numbered(p.at.own)] : [])));
   const all = [...names].sort((a, b) => b.length - a.length).map((n) => `${JSON.stringify(n).slice(1, -1).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?!\\d)`);
   return JSON.parse(JSON.stringify(xs).replace(new RegExp(["#\\d+", ...all].join("|"), "g"), wide)) as T;
@@ -327,7 +330,7 @@ export function together(says: readonly string[], page: Page): readonly string[]
 
 /** Everything that is otherwise on the page after an act, the most weighty first. */
 export function changesOf(before: Page, after: Page, heard: Told): readonly string[] {
-  const [was, is, told] = namesAside([before, after, heard] as const, [before, after]);
+  const [was, is, told] = namesAside([compared(before), compared(after), heard] as const, [before, after]);
   const out: Change[] = [];
   // What a won fight brings the narration has, and the page after it is another place.
   if (is.at.place !== was.at.place) return [];
