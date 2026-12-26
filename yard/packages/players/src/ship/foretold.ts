@@ -34,7 +34,7 @@ function facts(g: Ship, t: Turn, here: Seen): Map<string, readonly [is: string, 
   for (const b of q.blows) if (b.to === "him" && typeof b.part === "number" && b.lost === true) { const id = v.him?.bays[b.part]?.id; if (id != null) out.set(`his ${b.part}`, [`his ${cardName(g, id)} at ${bayName(g, b.part)} is lost`, `his ${cardName(g, id)} at ${bayName(g, b.part)} is not lost`]); }
   for (const m of q.small) if (m.of !== null) out.set(`small ${names(m.id)}`, [`${m.took ?? m.n} of ${m.of} on ${names(m.id)}`, `nothing on ${names(m.id)}`]); else if (m.n > 0) out.set(`small ${names(m.id)}`, [`${names(m.id)} loses ${m.n}`, `${names(m.id)} loses nothing`]);
   for (const x of q.gone) if (x.id !== "me" && x.id !== "him") { const by = g.lostBy(F, x.id, g.words); out.set(`gone ${names(x.id)}`, [`${names(x.id)} is ${x.mine ? "lost" : "broken"}${by === null || !x.mine ? "" : ` (${by})`}`, `${names(x.id)} is not ${x.mine ? "lost" : "broken"}`]); }
-  for (const x of q.doomed) if (x.bay === null) out.set(`doomed ${names(x.id)}`, [`${names(x.id)} is crushed next turn`, `${names(x.id)} is not crushed next turn`]);
+  for (const x of q.doomed) if (x.bay === null) { const who = `${x.mine ? "her" : v.him === null ? "their" : "his"} ${names(x.id)}`; out.set(`doomed ${who}`, [`${who} is crushed next turn`, `${who} is not crushed next turn`]); }
   for (const id of ["me", "him"] as const) { const it = turn?.after[id]; if (it != null && turn!.over === null) out.set(`lies ${id}`, [`${id === "me" ? "she" : "he"} comes to lie at ${place(here, it.at)}, heading ${heading(here, it.face)}`, ""]); }
   return out;
 }
@@ -98,7 +98,8 @@ export function comesOf(g: Ship, base: Turn, fired: () => Turn, o: Choice, marke
   if (g.fight.over(state) !== null) return { comes: ["the fight is over at once"] };
   const is = turnOf(g, state, false), v = base.v, out: string[] = [];
   let spot: Cell | null = null;
-  const lies = (id: string): Cell | null => { const now = is.v.ships.find((q) => q.id === id) ?? is.v.small.find((q) => q.id === id), then = is.q.pale.find((p) => p.id === id); return then !== undefined && !then.dead ? then.at : now === undefined ? null : "cell" in now ? now.cell : now.at; };
+  /** Null for one that is gone by the end of the turn, spent and home too. */
+  const lies = (id: string): Cell | null => { const { ships, small } = is.F.turns[0]!.after; return ships.find((q) => q.id === id)?.cell ?? small.find((q) => q.id === id)?.at ?? null; };
   /** Most guns do nothing without Fire: what it would do with it is what one lays it or loads it for. */
   const gun = (i: number): string[] => {
     const bay = is.v.me.bays[i]!, asIs = v.me.fires === true || byItself(g, bay) || shotAt(is, i).length > 0, can = !asIs && canFire(g, state), next = reached(g, is, bay);
@@ -113,7 +114,9 @@ export function comesOf(g: Ship, base: Turn, fired: () => Turn, o: Choice, marke
     const born = events.find((e) => e.t === "new")?.["piece"]?.id as string | undefined, then = is.q.pale.find((p) => p.from?.of === "me" && p.from.bay === Number(to));
     if (born !== undefined) spot = lies(born); else if (then !== undefined) spot = then.at;
     out.push(born !== undefined ? `goes out at once, as ${is.names(born)}` : then !== undefined ? "goes out when the turn ends" : bay?.holds === "out" || bay?.holds === "mine" ? "stays in this turn: its way is blocked, or no more ships can be out" : bay?.holds === "ball" ? "hangs there until she swings" : "");
-    out.push(...changes(g, base, is), ...draws);
+    const other = changes(g, base, is);
+    if (born !== undefined && spot === null && !other.some((x) => x.startsWith(`${is.names(born)} is `))) out.push("is gone when the turn ends");
+    out.push(...other, ...draws);
   } else if (verb === "send") {
     const it = is.v.ships.find((q) => q.id === who), why = marked.get(o.key);
     if (it === undefined) out.push("in the hand at once");

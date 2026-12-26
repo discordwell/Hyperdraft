@@ -93,11 +93,21 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
   }, 180_000);
 
   // Promise: an id in the data is one command, and is done as that act or refused, whatever was done before it in the same call. What gives a thing back at a
-  // foundry has another id than what buys it, so an order that is sent twice does not undo itself (2026-12-26).
+  // foundry has another id than what buys it, so an order that is sent twice does not undo itself, and a ship that comes to the number of one that was taken
+  // back has other ids than that one had (2026-12-26).
   it("does an act that is sent by its id as that act or not at all", async () => {
     const g = await openShip(), wrong: string[] = [], plain = (words: string | undefined): string | undefined => words?.replace(/ \(\d+\)/g, "");
-    let n = 0, bought = 0;
+    let n = 0, bought = 0, sent = 0;
     for await (const s of someOf(g, 9)) {
+      if (sent === 0 && s.place === "fight") {
+        // Both leave at once, and whichever is laid first has the first number.
+        const hand = [{ uid: "1.0", id: "fighters2" }, { uid: "1.1", id: "fighters" }], one = play(g, begun({ ...s, fight: { ...s.fight, hand } }), ["card:1.0:3"], 1).kept;
+        for (const { id, says } of shipPage(g, one).acts.filter((a) => a.id.startsWith("send:"))) {
+          const { lines, stop } = play(g, one, ["undo:", "card:1.1:3", id], 1), did = lines[2]?.words;
+          sent++;
+          if (lines.length < 2 || (did === undefined ? stop?.refused !== true : plain(did) !== plain(says))) wrong.push(`${id} is ${says}, and after an Undo: ${did ?? stop?.why}`);
+        }
+      }
       const acts = shipPage(g, begun(s)).acts, by = (i: number) => acts[(i * 7919) % acts.length]!, buys = acts.filter((a) => a.id.startsWith("buy:"));
       for (const [one, two] of [...Array.from({ length: 6 }, () => [by(n++), by(n++)] as const), ...buys.map((a) => [a, a] as const)]) {
         const { lines: [first, second], stop } = play(g, begun(s), splitCommands(`${one.id}; ${two.id}`), 1);
@@ -109,7 +119,33 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
     }
     expect(wrong).toEqual([]);
     expect(bought).toBeGreaterThan(3);
+    expect(sent).toBeGreaterThan(0);
   }, 120_000);
+
+  // Promise: of every small foe a fight's page says whom it hits as the turn ends, or that it hits nobody, and one that is said to strike next turn is not said to do
+  // nothing then. And the map of a fight has the ways that the map of the stop before it had: every foe did "none", and only the ordered stop was left (2026-12-26).
+  it("says in a fight what each small foe does this turn, and where she can go from there", async () => {
+    const g = await openShip(), wrong: string[] = [];
+    let ways = new Map<string, readonly string[]>(), soon = new Set<string>(), hits = 0, came = 0, maps = 0;
+    for await (const s of someOf(g, 9)) {
+      const { at, map, run } = shipPage(g, begun(s), { all: true }), where = `act ${s.act + 1}, stop ${s.at}`;
+      if (at.place !== "fight") { ways = new Map(map!.stops.map((x) => [x.id, x.to ?? []])); soon = new Set(); continue; }
+      maps++;
+      // The captain at the end of an act lies behind the last stop.
+      const from = run.day > run.stops ? [] : ways.get(map!.on ?? "nowhere") ?? ["not on the map"];
+      if (String([...map!.next].sort()) !== String([...from].sort())) wrong.push(`${where}: at ${map!.on} the map leads to ${map!.next}`);
+      const events = g.fight.step(g.fight.veiled(s.fight!), "end").events, small = at.foes.filter((x) => x.is === "small");
+      for (const x of small) {
+        const told = x.move.is === "meant" && x.move.hits !== undefined, does = events.some((e) => e.t === "hit" && e["by"] === x.id);
+        if (told !== does) wrong.push(`${where}, turn ${at.turn}: ${x.name} ${does ? "hits" : "hits nobody"}, and its move is ${JSON.stringify(x.move)}`);
+        if (does) hits++;
+        if (soon.has(x.id)) { came++; if (x.move.is === "none") wrong.push(`${where}, turn ${at.turn}: ${x.name} was to strike now`); }
+      }
+      soon = new Set(small.filter((x) => x.next?.in === 1).map((x) => x.id));
+    }
+    expect(wrong).toEqual([]);
+    expect(Math.min(hits, came, maps)).toBeGreaterThan(0);
+  }, 180_000);
 
   // As with the games on our core (cli.test.ts): with the seed anybody can begin the same run beside it and see what comes (2026-12-25).
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {

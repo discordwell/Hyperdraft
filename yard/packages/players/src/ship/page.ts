@@ -29,7 +29,7 @@ export type ShipAct = OwnAct & {
    * Those of `unlisted` and `alike` have it with `--does` alone. Then `does` has what an order brings at once, where that is anything.
    */
   readonly comes?: readonly string[];
-  /** Where a ship that is laid lies once the turn is over. */
+  /** Where a ship that is laid lies once the turn is over; absent for one that is gone by then. */
   readonly lies?: Spot;
   /** A free space of which the page says nothing by itself, and so the text does not list it, and says that such can be named. It is a choice of its own, unlike one that is `alike`. */
   readonly unlisted?: true;
@@ -160,14 +160,25 @@ export type Small = It & {
   /** So much in one turn breaks it, and so much reaches it this turn as things stand. */
   readonly size: number;
   readonly reached: number;
+  /** So much more breaks it, where hits of before count still. */
+  readonly left?: number;
+  /** `opens`: a closed one is open in the turn in which it strikes, and so much breaks it then. */
   readonly shell?: "closed" | "open";
+  readonly opens?: number;
   readonly rules?: readonly Thing[];
-  /** What it does this turn. */
-  readonly move: { readonly is: "none" } | { readonly is: "meant"; readonly says: string };
+  /** What it does this turn, as things stand. "idle": it would, and nothing comes of it. */
+  readonly move: { readonly is: "none" } | { readonly is: "idle"; readonly says: string; readonly why: string } | { readonly is: "meant"; readonly says: string; readonly hits?: readonly Strike[] };
+  /** When it does it, where that is not this turn. */
+  readonly next?: { readonly says: string; readonly in: number };
+  /** It can't move: for so many `turns`, or from the turn after. */
+  readonly held?: { readonly in: number; readonly turns?: number };
   /** What becomes of it when this turn ends; with neither it stays. */
   readonly ends?: string;
   readonly then?: readonly Spot[];
 };
+
+/** Whom a small one hits, as `Blow` has it, and with how much: `endNow.blows` has what comes of it. `breaks`: that is the end of it. `stopped`: by whom. */
+export type Strike = { readonly who: string; readonly part?: string; readonly damage?: number; readonly breaks?: true; readonly stopped?: string };
 
 export type Out = It & {
   readonly at: Spot;
@@ -201,6 +212,8 @@ export type Loose = It & {
   readonly way?: Way;
   /** How many hits it takes to stop it, where that is not one. */
   readonly hits?: number;
+  /** How often a torpedo can still turn; absent: it goes straight on. */
+  readonly turns?: number;
   /** It is gone when the turn ends. */
   readonly lost?: true;
   readonly rules?: readonly Thing[];
@@ -269,14 +282,16 @@ export type Blow = {
 /** The turn after this one. `damage`: the most that it can take from her hull, `least` what is on its way already. */
 export type After = {
   readonly damage: number;
+  /** `damage` is the most that the game has found of what he can do. It tries many of his orders and not all, so now and then he takes more. */
+  readonly searched?: true;
   readonly least?: number;
   /** That is all she has left. */
   readonly dies?: true;
   readonly at?: readonly { readonly part: string; readonly damage: number; readonly least?: number; readonly by?: readonly string[] }[];
   /** The most, by the way he swings. */
   readonly turns?: readonly { readonly to: "port" | "starboard"; readonly damage: number }[];
-  /** What is lost with it as things stand: ships that are crushed, and what lies at a bay of hers. */
-  readonly lost?: readonly ({ readonly name: string } | { readonly bay: string })[];
+  /** What is lost with it as things stand: ships that are crushed, hers and others, and what lies at a bay of hers. A name without a number is of one that has yet to go out. */
+  readonly lost?: readonly ({ readonly name: string; readonly hers?: true } | { readonly bay: string })[];
   /** What the turn after that takes, as things stand. */
   readonly then?: readonly { readonly part: string; readonly damage: number }[];
 };
@@ -287,7 +302,7 @@ export type After = {
 /** The map of an act: rows of stops, of which she comes to one after the other. */
 export type Chart = {
   readonly rows: number;
-  /** The stop she is at; absent before the first. */
+  /** The stop she is at, in a fight too; absent before the first, and at the end of the act. */
   readonly on?: string;
   /** The stops she can come to next, and those she has ordered: the next one, and the one after it. */
   readonly next: readonly string[];
@@ -355,8 +370,10 @@ export type AtStop = {
   readonly chosen?: readonly string[];
   /** New parts, and where each hangs; without a bay all six are full, and one comes off for it. */
   readonly hangs?: readonly { readonly name: string; readonly bay?: string; readonly says?: string }[];
-  /** What must still be chosen before she can go. */
-  readonly asks?: string;
+  /** All that must still be chosen before she can go, as things stand: an answer can ask something more. */
+  readonly asks?: readonly string[];
+  /** Why she can't go now: then "sail:" is not among the acts. */
+  readonly stays?: string;
   readonly offers: readonly Offer[];
 };
 

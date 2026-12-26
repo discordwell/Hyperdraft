@@ -33,13 +33,18 @@ function stopIs({ far, says, fight: f, captain: c, signal, wreck: w }: Stop): st
   return says ?? "";
 }
 
-export function chart(m: Chart): string[] {
+function chart(m: Chart): string[] {
   const row = (x: Stop): string => {
     const sign = m.course?.next === x.id ? " [NEXT]" : m.course?.then === x.id ? " [THEN]" : "", is = stopIs(x);
     return `${x.id}${sign} ${x.kind === "captain" ? "Captain " : ""}${x.name}${is === "" ? "" : `: ${is}`}${x.to === undefined ? " -> the end of the act" : ` -> ${x.to.join(", ")}`}`;
   };
   return [...m.stops.map(row), `End of the act: ${m.end.name}: ${captain(m.end.captain)}`, ...(m.behind === undefined ? [] : [`Behind him lies ${m.behind.act}. The last captain of the run is ${m.behind.last}.`])];
 }
+
+/** The map with what holds in every fight on it and who fights there. `lies`: where she is, for a screen that has not said it. */
+export const mapped = (m: Chart, lies = ""): string[] => [
+  `THE MAP. ${lies}A stop is its row and its lane; -> says which it leads to.${m.ground === undefined ? "" : ` In every fight here: ${m.ground}`}`, ...chart(m), ...(m.foes === undefined ? [] : ["", "WHO FIGHTS THERE", ...m.foes.map((x) => `${x.name}: ${x.says}`)]),
+];
 
 // ---------------------------------------------------------------------------
 // A stop
@@ -72,7 +77,7 @@ function here(at: AtStop, hull: number, acts: readonly ShipAct[]): string[] {
   if (at.strike !== undefined && !acts.some((a) => /^(back:)?strike:/.test(a.id))) out.push(`To strike a card off costs ${at.strike} steel.`);
   if (at.chosen !== undefined) out.push(`Chosen: ${at.chosen.join(", ")}.`);
   for (const x of of(at.hangs)) out.push(x.bay === undefined ? `All six bays are full: one part of hers comes off for ${x.name}. Which bay?` : `${x.name} hangs at ${x.bay}: ${x.says}`);
-  if (at.asks !== undefined) out.push(dot(`Still to be chosen: ${at.asks}`));
+  if (at.asks !== undefined) out.push(dot(`Still to be chosen: ${at.asks.join("; ")}`));
   return out;
 }
 
@@ -83,11 +88,10 @@ export function tellStop({ run: r, map }: ShipPage, at: AtStop, acts: readonly S
   const told = here(at, r.health.now, acts), cards = new Set(deck.cards.filter((c) => c.says !== undefined).map((c) => `${cardLine(c)}${c.better === undefined ? "" : ` Refitted: ${cardLine(c.better)}`}`));
   if (told.length > 0) out.push("", "HERE", ...told);
   if (cards.size > 0) out.push("", "HER CARDS", ...cards);
-  out.push("", `THE MAP. A stop is its row and its lane; -> says which it leads to.${m.ground === undefined ? "" : ` In every fight here: ${m.ground}`}`, ...chart(m));
-  if (m.foes !== undefined) out.push("", "WHO FIGHTS THERE", ...m.foes.map((x) => `${x.name}: ${x.says}`));
+  out.push("", ...mapped(m));
   const offers = new Map(at.offers.map((o) => [o.act, o]));
   out.push("", LIST, ...joined(acts.map((a) => ({ act: a, says: a.undoes !== undefined ? `takes back ${a.undoes}` : offers.has(a.id) ? beside(offers.get(a.id)!) : "" }))));
-  if (!acts.some((a) => a.id === "sail:")) out.push(`She can't go yet: ${at.asks === undefined ? "she can't pay for that" : "something is still to be chosen"}.`);
+  if (at.stays !== undefined) out.push(`She can't go yet: ${at.stays}.`);
   return out;
 }
 

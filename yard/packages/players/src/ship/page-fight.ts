@@ -5,9 +5,9 @@ import type { Thing } from "../../../protocol/src/page.ts";
 import { byItself, canFire, comesOf, shotAt, turnOf, wayOf, WAYS, withFire } from "./foretold.ts";
 import type { Turn } from "./foretold.ts";
 import { cardName } from "./game.ts";
-import type { Bay as GameBay, Cell, Fight, Great, Mark, Run, Seen, Ship, Side } from "./game.ts";
+import type { Bay as GameBay, Cell, Fight, Foe, Great, Mark, Run, Seen, Ship, Side } from "./game.ts";
 import { cardOf, hisPart } from "./page-between.ts";
-import type { After, Bay, Blow, Captain, EndNow, HandCard, Held, Her, Lies, Loose, Out, ShipAct, ShipCard, ShipFight, Small, Spot } from "./page.ts";
+import type { After, Bay, Blow, Captain, EndNow, HandCard, Held, Her, Lies, Loose, Out, ShipAct, ShipCard, ShipFight, Small, Spot, Strike } from "./page.ts";
 import { dot, list, when } from "./say.ts";
 import { bayName, heading, partOfHer, spotOf } from "./words.ts";
 import type { Choice } from "./words.ts";
@@ -74,13 +74,39 @@ function captainOf(r: Reckoned, s: Run, all: boolean): Captain | null {
 /** What is said of a kind that has no card, for whoever is of it. */
 const rulesOf = (g: Ship, kind: string): readonly Thing[] | undefined => (g.words.cards[kind] !== undefined || g.words.kinds[kind] === undefined ? undefined : [{ name: g.words.kinds[kind]!.name, says: g.words.kinds[kind]!.text }]);
 
+/** Those small foes of whom a torpedo, a mine or a Flight comes this turn. The game says of none whose it is, and it comes out beside whoever sends it. */
+function sendersOf({ g, t: { v, F } }: Reckoned): ReadonlySet<string> {
+  const could = v.foes.flatMap((x) => { const acts = g.words.kinds[x.kind]?.acts; return acts === undefined || !x.aims ? [] : [{ id: x.id, acts: acts.toLowerCase(), at: x.at }]; }), who = new Set<string>();
+  // What a captain lays or sends is a card of his.
+  for (const e of F.turns[0]!.events) if (e.t === "new" && e["piece"].mine !== true && e["piece"].card === undefined) {
+    const { kind, at } = e["piece"] as { kind: string; at: Cell }, far = (c: Cell): number => Math.hypot(c[0] - at[0], c[1] - at[1]);
+    const its = could.filter((x) => x.acts.endsWith(` ${kind}`) && !who.has(x.id)).sort((a, b) => far(a.at) - far(b.at))[0];
+    if (its !== undefined) who.add(its.id);
+  }
+  return who;
+}
+/** What a small foe does this turn, read from the turn as it was played ahead: `see` tells of its aim alone, and not of what comes of it. */
+function moveOf({ g, t: { v, q, F, names } }: Reckoned, x: Foe, senders: ReadonlySet<string>): Small["move"] {
+  const { acts } = g.words.kinds[x.kind] ?? {}, says = acts ?? "fires", { events } = F.turns[0]!, shoots = events.some((e) => e.t === "shot" && e["id"] === x.id);
+  // A Close Gun, or any under Hold Fire, goes off at whoever is about to strike.
+  const parried = events.some((e) => e.t === "gun" && e["id"] === "me" && String(e["cells"]) === String(x.at));
+  const hits = q.blows.filter((b) => b.id === x.id).map((b): Strike => {
+    const great = b.to === "me" ? "her" : b.to === "him" ? "him" : null, stopped = b.stops?.why === "guard" ? names(b.stops.who) : undefined;
+    return great !== null ? only<Strike>({ who: great, part: b.part === "" ? undefined : partOfHer(g, b.part), damage: b.n, stopped }) : only<Strike>({ who: names(b.to), damage: b.kills ? undefined : b.n, breaks: b.kills ? true : undefined, stopped });
+  });
+  if (hits.length > 0 || senders.has(x.id)) return { is: "meant", says, ...(hits.length === 0 ? {} : { hits }) };
+  if (!shoots && !x.aims && !v.falls.some((c) => c.by === x.id && c.in === 1)) return { is: "none" };
+  return { is: "idle", says, why: shoots ? "nobody lies before it" : x.rests !== undefined ? "it waits this turn" : x.ends !== null ? "it is gone before that" : acts !== undefined ? "there is no room for it to come out" : parried ? "a gun of hers stops it" : "nothing comes of it" };
+}
+
 const LEAVES: Readonly<Record<string, string>> = { destroyed: "broken", crushed: "crushed", taken: "taken", left: "leaves" };
-function smallOf({ g, t: { v, q, names } }: Reckoned): readonly Small[] {
+function smallOf(r: Reckoned): readonly Small[] {
+  const { g, t: { v, q, names } } = r, senders = sendersOf(r);
   return v.foes.map((x) => {
     const then = q.pale.find((p) => p.id === x.id);
     return only<Small>({
-      is: "small", id: x.id, name: names(x.id), heading: heading(v, x.face), cells: spots(v, x.cells), size: x.size, reached: x.reached, shell: x.shell === undefined ? undefined : x.shell === "shut" ? "closed" : "open", rules: rulesOf(g, x.kind),
-      move: x.does === undefined || x.does === "" ? { is: "none" } : { is: "meant", says: x.does }, ends: x.ends === null ? undefined : (LEAVES[x.ends] ?? x.ends), then: x.ends !== null || then === undefined ? undefined : spots(v, then.cells ?? [then.at]),
+      is: "small", id: x.id, name: names(x.id), heading: heading(v, x.face), cells: spots(v, x.cells), size: x.size, reached: x.reached, left: x.open ?? undefined, shell: x.shell === undefined ? undefined : x.shell === "shut" ? "closed" : "open", opens: x.shell === "shut" ? x.size / 2 : undefined, rules: rulesOf(g, x.kind),
+      move: moveOf(r, x, senders), next: x.fires > 1 && !x.aims ? { says: g.words.kinds[x.kind]?.acts ?? "fires", in: x.fires - 1 } : undefined, held: x.held > 0 ? { in: 0, turns: x.held } : x.hook === true ? { in: 1 } : undefined, ends: x.ends === null ? undefined : (LEAVES[x.ends] ?? x.ends), then: x.ends !== null || then === undefined ? undefined : spots(v, then.cells ?? [then.at]),
     });
   });
 }
@@ -96,10 +122,10 @@ function outOf({ g, t: { v, q, names } }: Reckoned, mine: boolean): readonly Out
     });
   }));
 }
-function looseOf({ g, t: { v, q, names } }: Reckoned): readonly Loose[] | undefined {
+function looseOf({ g, t: { f, v, q, names } }: Reckoned): readonly Loose[] | undefined {
   return some(v.small.filter((x) => x.ship !== true && !v.ships.some((y) => y.id === x.id)).map((p) => {
     const lost = q.gone.some((x) => x.id === p.id) && (p.run ?? []).every((r) => r.meets === null), runs = p.kind !== "mine";
-    return only<Loose>({ id: p.id, name: names(p.id), hers: p.mine ? true : undefined, at: spotOf(v, p.at), heading: lost || runs ? heading(v, p.face) : undefined, way: runs && !lost ? wayOf(v, names, p) : undefined, hits: p.hull > 1 && runs ? p.hull : undefined, lost: lost ? true : undefined, rules: p.card === undefined ? rulesOf(g, p.kind) : undefined });
+    return only<Loose>({ id: p.id, name: names(p.id), hers: p.mine ? true : undefined, at: spotOf(v, p.at), heading: lost || runs ? heading(v, p.face) : undefined, way: runs && !lost ? wayOf(v, names, p) : undefined, hits: p.hull > 1 && runs ? p.hull : undefined, turns: p.kind === "torpedo" ? f.torps?.find((x) => `s${x.id}` === p.id)?.turns || undefined : undefined, lost: lost ? true : undefined, rules: p.card === undefined ? rulesOf(g, p.kind) : undefined });
   }));
 }
 
@@ -119,12 +145,12 @@ function endNow({ g, t: { f, v, q, F, names } }: Reckoned): EndNow {
     leaves: some(q.leaves.map(names)),
   });
 }
-function afterOf({ g, t: { f, q, names } }: Reckoned): After {
+function afterOf({ g, t: { f, v, q, names } }: Reckoned): After {
   // Whoever he could still lay is not on the board, and has an id that nobody knows.
   const laid = g.fight.loomed(f)?.laid?.cards ?? [], who = (id: string): string => (/^[sf]\d+$/.test(id) && names(id) === id ? (laid.length === 0 ? "a card he may hold" : `${list(laid.map((c) => cardName(g, c)))} if he holds it`) : names(id)), least = (n: number): number | undefined => (n > 0 ? n : undefined);
   return only<After>({
-    damage: q.top.to, least: least(q.top.from), dies: q.top.lost ? true : undefined, at: some(q.next.map((x) => only<NonNullable<After["at"]>[number]>({ part: partOfHer(g, x.part), damage: x.to, least: least(x.from), by: some([...new Set(x.by.map(who))]) }))),
-    turns: some(q.swings.map((x) => ({ to: swing(x.by), damage: x.n }))), lost: some(q.doomed.map((x) => (x.bay === null ? { name: names(x.id) } : { bay: bayName(g, x.bay) }))), then: some(q.after.map((x) => ({ part: partOfHer(g, x.part), damage: x.n }))),
+    damage: q.top.to, searched: v.him === null ? undefined : true, least: least(q.top.from), dies: q.top.lost ? true : undefined, at: some(q.next.map((x) => only<NonNullable<After["at"]>[number]>({ part: partOfHer(g, x.part), damage: x.to, least: least(x.from), by: some([...new Set(x.by.map(who))]) }))),
+    turns: some(q.swings.map((x) => ({ to: swing(x.by), damage: x.n }))), lost: some(q.doomed.map((x) => (x.bay === null ? { name: names(x.id), ...(x.mine ? { hers: true as const } : {}) } : { bay: bayName(g, x.bay) }))), then: some(q.after.map((x) => ({ part: partOfHer(g, x.part), damage: x.n }))),
   });
 }
 

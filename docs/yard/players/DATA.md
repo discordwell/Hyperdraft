@@ -79,6 +79,8 @@ belongs to its page: `home:c1` is another act at another stop, and a call stops 
 End turn and the next bring stand in `at`, named in [`yard/packages/players/src/ship/page.ts`](../../../yard/packages/players/src/ship/page.ts).
 An order's `comes` is what the turn comes to otherwise with it; those `unlisted` or `alike` have it with `--does` alone, which
 takes 5 to 8 seconds in the middle of a fight and took 24 at most (607 acts). Every id is one command: what gives a thing back at
-a foundry has its own, `back:buy:x`.
+a foundry has its own, `back:buy:x`, and a ship's has its kind behind its number, `send:s2.fighters:f1`, for after an Undo
+another ship can be s2. With a captain there, `after.damage` is the most that the game's own search has found (`searched`),
+and now and then he takes more.
 
 Put It Down has a session of its own and no `--json` yet.

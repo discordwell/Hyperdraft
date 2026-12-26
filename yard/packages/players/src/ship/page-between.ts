@@ -4,7 +4,7 @@
 import { only, some } from "../../../protocol/src/only.ts";
 import type { Thing } from "../../../protocol/src/page.ts";
 import { cardName, partName } from "./game.ts";
-import type { Run, RunSeen, Ship, Stop as GameStop } from "./game.ts";
+import type { Ask, Run, RunSeen, Ship, Stop as GameStop } from "./game.ts";
 import type { AheadCaptain, AtStop, Chart, Offer, ShipCard, Stop } from "./page.ts";
 import { count } from "./say.ts";
 import { bayName, stopId, stopName } from "./words.ts";
@@ -73,9 +73,11 @@ function stopIs(g: Ship, s: Run, q: GameStop, row: number, far: boolean): Pick<S
   }
 }
 
-/** `here`: she stands at a stop, and the map is what she chooses on. `all`: every stop in full, however far. */
-export function chartOf(g: Ship, s: Run, r: RunSeen, here: boolean, all: boolean): Chart {
-  const rows = g.run.rows(s), stops: Stop[] = [], first = r.course.nexts.length > 0 ? r.course.nexts : r.course.next === null ? [] : [r.course.next];
+/** The lanes she can come to from where she is. In a fight the game itself names the ordered one alone (`see().course`), and she can still be turned off to the others. */
+const openTo = (g: Ship, s: Run): readonly number[] => (s.at >= g.run.rows(s) ? [] : s.at < 1 ? s.chart.rows[0]!.map((_, l) => l) : g.on(s.chart, s.at - 1, s.way.at(-1) ?? 0));
+/** `all`: every stop in full, however far. */
+export function chartOf(g: Ship, s: Run, r: RunSeen, all: boolean): Chart {
+  const rows = g.run.rows(s), stops: Stop[] = [], first = openTo(g, s);
   let lanes = new Set(first);
   for (let row = s.at + 1; row <= rows; row++) {
     const then = new Set<number>();
@@ -89,11 +91,11 @@ export function chartOf(g: Ship, s: Run, r: RunSeen, here: boolean, all: boolean
     lanes = then;
   }
   const last = g.table.ACTS.length - 1, id = s.chart.end, far = !all && s.at + 2 <= rows, { next, after } = r.course;
-  const near = here ? (all ? s.chart.rows.slice(s.at) : s.chart.rows.slice(s.at, s.at + 2)) : [], kinds = [...new Set(near.flat().flatMap((q) => (q.kind === "fight" ? (g.fight.FOES_OF[q.id!] ?? []).map((x) => x[1]) : [])))];
+  const near = all ? s.chart.rows.slice(s.at) : s.chart.rows.slice(s.at, s.at + 2), kinds = [...new Set(near.flat().flatMap((q) => (q.kind === "fight" ? (g.fight.FOES_OF[q.id!] ?? []).map((x) => x[1]) : [])))];
   return only<Chart>({
-    rows, on: here && s.at >= 1 ? stopId(s.at, s.way.at(-1) ?? 0) : undefined, next: s.at < rows ? [...first].sort().map((l) => stopId(s.at + 1, l)) : [],
+    rows, on: s.at >= 1 && s.at <= rows ? stopId(s.at, s.way.at(-1) ?? 0) : undefined, next: s.at < rows ? [...first].sort().map((l) => stopId(s.at + 1, l)) : [],
     course: next === null && after === null ? undefined : only<NonNullable<Chart["course"]>>({ next: next === null ? undefined : stopId(s.at + 1, next), then: after === null ? undefined : stopId(s.at + 2, after) }),
-    ground: here ? g.words.ground[s.act] : undefined, stops,
+    ground: g.words.ground[s.act], stops,
     end: { name: g.run.captain(id, s.left, s.lost).name, ...(far ? { far: true as const } : {}), captain: captainAhead(g, s, { kind: "end", id }, far) },
     behind: s.act < last ? { act: g.table.ACTS[s.act + 1]!.name, last: g.run.captain(g.run.holds(s, last), s.left, s.lost).name } : undefined,
     foes: some(kinds.map((k) => ({ name: g.called(k, g.words), says: g.words.kinds[k]?.text ?? "" }))),
@@ -114,7 +116,8 @@ function offerOf(g: Ship, s: Run, r: RunSeen, o: Choice): Offer {
       const choice = g.table.SIGNALS[h.signal!]!.choices[arg]!, what = choice[2] as { readonly card?: unknown; readonly part?: unknown }, id = what.card !== undefined ? h.card : what.part !== undefined ? h.part : null;
       return { act, ...g.table.told(choice, g.fight.ROAD.trades, (x) => cardName(g, x)), ...(id == null ? {} : itIs(g, id)) };
     }
-    case "refit": return { act, makes: cardOf(g, g.run.refitted(arg)) };
+    // At cover it takes an hour; a signal that refits a card has none.
+    case "refit": return only<Offer>({ act, hours: r.watches === undefined ? undefined : 1, makes: cardOf(g, g.run.refitted(arg)) });
     case "strip": return { act, hours: 1, mends: QUIET.strip.hull, says: "the card is out of her deck" };
     case "clear": return { act, hours: 1, says: "one Jammed card is out of her deck" };
     case "mend": return { act, hours: 1, mends: QUIET.mend.hull };
@@ -133,9 +136,18 @@ function offerOf(g: Ship, s: Run, r: RunSeen, o: Choice): Offer {
   }
 }
 const ASKS: Readonly<Record<string, string>> = { card: "Take a card, or none", pick: "Choose one", refit: "Which card is made better?", strike: "Which card goes out of her deck?", place: "the bay of the new part" };
+/** All that is asked as things stand. The game names the first of it (`see().asks`, play/run/road.mjs), and the order here is its own. */
+function asked(g: Ship, s: Run, r: RunSeen): readonly Ask[] {
+  const h = s.here!, w = s.want, gives = w.pick === undefined ? {} : (g.table.SIGNALS[h.signal!]!.choices[w.pick]![2] as { readonly refit?: unknown; readonly strike?: unknown });
+  const open: readonly (Ask | false)[] = [
+    (h.offer?.length ?? 0) > 0 && w.card === undefined && "card", h.one != null && w.one === undefined && "one", r.stop.kind === "signal" && w.pick === undefined && "pick",
+    Boolean(gives.refit) && w.refit === undefined && "refit", Boolean(gives.strike) && w.strike === undefined && "strike", r.seats?.open != null && "place", !r.course.set && "course",
+  ];
+  return [...new Set([...(r.asks === null ? [] : [r.asks]), ...open.filter((x): x is Ask => x !== false)])];
+}
 
 export function atStop(g: Ship, s: Run, r: RunSeen, offers: readonly Choice[]): AtStop {
-  const h = s.here!, w = s.want as Run["want"] & { readonly refit?: string }, name = (id: string): string => nameOf(g, id), there = s.at >= 1, { then } = r;
+  const h = s.here!, w = s.want, name = (id: string): string => nameOf(g, id), there = s.at >= 1, { then } = r;
   const prev = s.log.at(-1), whose = prev?.id === undefined ? undefined : g.run.lineup(prev.id)?.name, { won } = h, more = (n: number | undefined): number | undefined => ((n ?? 0) > 0 ? n : undefined);
   // What she has not the steel for stands in no line of the list, and the page shows it with its price all the same.
   const dear = [...(h.stock ?? []), ...(h.goods ?? [])].filter((x) => !offers.some((o) => o.key === `buy:${x.id}`)).map((x): Offer => ({ cannot: "she has not the steel for it", name: name(x.id), price: x.price, ...itIs(g, x.id) }));
@@ -145,9 +157,9 @@ export function atStop(g: Ship, s: Run, r: RunSeen, offers: readonly Choice[]): 
     ...(w.pick === undefined ? [] : [`"${g.table.SIGNALS[h.signal!]!.choices[w.pick]![0]}"`]), ...(w.refit === undefined ? [] : [`refit ${name(w.refit)}`]), ...(w.strike === undefined ? [] : [`strike off ${name(w.strike)}`]),
     ...(w.buys ?? []).map((id) => `buy ${name(id)}`), ...(w.builds ?? []).map((i) => `build ${name(s.wrecked[i]!)}`), ...(w.plates ? [`mend ${w.plates} hull`] : []),
   ];
-  const one = h.one, asks = r.asks === null ? undefined
-    : r.asks === "one" ? (one!.parts.length > 1 ? "one part, or none" : one!.parts.length === 1 && one!.crew > 0 ? "his part, or his crew, or neither" : one!.parts.length === 1 ? "his part, or none" : "his crew, or none")
-    : r.asks === "course" ? (r.course.next === null ? "the next stop" : `the stop after ${stopId(s.at + 1, r.course.next)}`) : ASKS[r.asks]!;
+  const one = h.one, saysOf = (ask: Ask): string => (ask === "one" ? (one!.parts.length > 1 ? "one part, or none" : one!.parts.length === 1 && one!.crew > 0 ? "his part, or his crew, or neither" : one!.parts.length === 1 ? "his part, or none" : "his crew, or none")
+    : ask === "course" ? (r.course.next === null ? "the next stop" : `the stop after ${stopId(s.at + 1, r.course.next)}`) : ASKS[ask]!);
+  const asks = some(asked(g, s, r).map(saysOf)), stays = offers.some((o) => o.key === "sail") ? undefined : w.further === true ? "she looks further into the wreck first" : asks !== undefined ? "something is still to be chosen" : "she can't pay for that";
   return only<AtStop>({
     place: h.stock !== undefined ? "shop" : h.offer !== undefined || one !== undefined || won !== undefined ? "reward" : "stop",
     id: there ? stopId(s.at, s.way.at(-1) ?? 0) : undefined, name: there ? stopName(g, s, r.stop) : undefined,
@@ -160,6 +172,6 @@ export function atStop(g: Ship, s: Run, r: RunSeen, offers: readonly Choice[]): 
     hours: r.watches === undefined ? undefined : { now: r.watches.left, most: r.watches.of, ...(does.length === 0 ? {} : { done: does }) },
     roof: (r.watches !== undefined || h.stock !== undefined) && r.roof !== undefined && r.roof < s.of ? r.roof : undefined, strike: h.stock === undefined ? undefined : h.strike, chosen: some(chosen),
     hangs: some((r.seats?.come ?? []).map((id, i) => { const b = r.seats!.places[i]; return b == null ? { name: partName(g, id) } : { name: partName(g, id), bay: bayName(g, b), says: g.words.hung(id, b).text }; })),
-    asks, offers: [...offers.filter((o) => o.listed && o.key !== "undo").map((o) => offerOf(g, s, r, o)).filter((o) => Object.keys(o).length > 1), ...dear],
+    asks, stays, offers: [...offers.filter((o) => o.listed && o.key !== "undo").map((o) => offerOf(g, s, r, o)).filter((o) => Object.keys(o).length > 1), ...dear],
   });
 }

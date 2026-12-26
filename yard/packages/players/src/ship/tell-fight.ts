@@ -1,7 +1,7 @@
 // A fight in words, out of a page and nothing else (tell.ts).
 
 import type { Thing } from "../../../protocol/src/page.ts";
-import type { After, Bay, Blow, Captain, Her, Lies, Loose, Out, ShipAct, ShipFight, ShipPage, Small, Spot } from "./page.ts";
+import type { After, Bay, Blow, Captain, Her, Lies, Loose, Out, ShipAct, ShipFight, ShipPage, Small, Spot, Strike } from "./page.ts";
 import { big, count, counted, list, liesThen, placeIs, small, spacesAre, wayIs, when } from "./say.ts";
 import { cardLine, joined, LIST, names, of, parts, top } from "./tell-between.ts";
 
@@ -94,8 +94,15 @@ const shipOut = (x: Out): string => {
   ];
   return `${x.name}: at ${placeIs(x.at)}; ${says.filter((s) => s !== "").join(", ")}`;
 };
-const foe = (x: Small): string => `${x.name}: at ${spacesAre(x.cells)}, heading ${x.heading}; size ${x.size}, ${x.reached === 0 ? "nothing reaches it" : `${x.reached} reach it`} this turn${x.shell === undefined ? "" : `, ${x.shell}`}${x.move.is === "none" ? "" : `; ${x.move.says}`}; ${x.ends !== undefined ? `${x.ends} when the turn ends` : x.then === undefined ? "stays there" : `then at ${spacesAre(x.then)}`}`;
-const runs = (x: Loose): string => `${x.hers === true ? "Hers" : "Theirs"}: ${x.name}: at ${placeIs(x.at)}${x.heading === undefined ? "" : `, heading ${x.heading}`}; ${x.lost === true ? "lost when the turn ends" : x.way === undefined ? "lies there" : `${wayIs(x.way)}${x.hits === undefined ? "" : `; it takes ${x.hits} hits to stop it`}`}`;
+const strike = (h: Strike): string => `at ${h.who === "her" || h.who === "him" ? `${h.who === "her" ? "her" : "his"} ${h.part ?? "ship"}` : h.who}${h.damage === undefined ? "" : ` for ${h.damage}`}${h.breaks === true ? " (it breaks)" : ""}${h.stopped === undefined ? "" : ` (${h.stopped} stops it)`}`;
+/** What it does this turn, when it does so otherwise, and what holds it. */
+function does({ move: m, next: n, held: h }: Small): string {
+  const now = m.is === "none" ? "" : m.is === "idle" ? `; it ${m.says} this turn, but ${m.why}` : `; it ${m.says} this turn${m.hits === undefined ? "" : ` ${list(m.hits.map(strike))}`}`;
+  return `${now}${n === undefined ? "" : `; it ${n.says} ${when(n.in)}`}${h === undefined ? "" : h.turns === undefined ? "; held from the next turn" : `; held for ${count(h.turns, "turn")}`}`;
+}
+const shell = ({ shell: is, opens }: Small): string => (is === undefined ? "" : is === "open" ? ", open, for it strikes this turn" : `, closed: in the turn in which it strikes it is open, and ${opens} break it`);
+const foe = (x: Small): string => `${x.name}: at ${spacesAre(x.cells)}, heading ${x.heading}; size ${x.size}, ${x.reached === 0 ? "nothing reaches it" : `${x.reached} reach it`} this turn${x.left === undefined ? "" : `, and ${x.left} more break it, for hits of before count still`}${shell(x)}${does(x)}; ${x.ends !== undefined ? `${x.ends} when the turn ends` : x.then === undefined ? "stays there" : `then at ${spacesAre(x.then)}`}`;
+const runs = (x: Loose): string => `${x.hers === true ? "Hers" : "Theirs"}: ${x.name}: at ${placeIs(x.at)}${x.heading === undefined ? "" : `, heading ${x.heading}`}; ${x.lost === true ? "lost when the turn ends" : x.way === undefined ? "lies there" : `${wayIs(x.way)}${x.hits === undefined ? "" : `; it takes ${x.hits} hits to stop it`}${x.turns === undefined ? "" : `; it can still turn ${x.turns === 1 ? "once" : x.turns === 2 ? "twice" : `${x.turns} times`}`}`}`;
 
 // ---------------------------------------------------------------------------
 // What comes of the turn
@@ -112,16 +119,16 @@ function ifNow({ run: r }: ShipPage, { you, endNow: e, after }: ShipFight, him: 
   out.push(`Her hull ${r.health.now} to ${e.health.now}.${him === undefined || e.foes === undefined ? "" : ` His hull ${him.health.now} to ${e.foes[0]!.hull}.`}${e.over === undefined && you.then !== undefined ? ` ${liesThen("She", you, you.then)}.` : ""}`, ...of(e.blows).map(blow));
   for (const x of of(e.gone)) out.push(`${x.hers === true ? "Lost" : "Broken"}: ${x.name}${x.by === undefined ? "" : ` (${x.by})`}.`);
   for (const x of of(e.leaves)) out.push(`${x} leaves.`);
-  for (const x of of(after?.lost)) out.push("bay" in x ? `Lost the turn after, as things stand: what lies at her ${x.bay}.` : `Crushed the turn after, as things stand: ${x.name}.`);
+  for (const x of of(after?.lost)) out.push("bay" in x ? `Lost the turn after, as things stand: what lies at her ${x.bay}.` : `Crushed the turn after, as things stand: ${x.hers === true ? "her" : him === undefined ? "their" : "his"} ${x.name}.`);
   if (e.blows === undefined && e.gone === undefined) out.push("Nothing is hit.");
   if (after !== undefined) out.push(...next(after));
   if (e.saves !== undefined) out.push(e.saves ? "There is an order that still saves her." : "No single order saves her any more.");
   return out;
 }
-function next({ damage, least = 0, dies, at, turns, then }: After): string[] {
-  const span = (from: number, to: number): string => (from >= to ? `${to}` : `${from} to ${to}`);
+function next({ damage, searched, least = 0, dies, at, turns, then }: After): string[] {
+  const found = searched === true ? ", as far as the game finds" : "", span = (from: number, to: number): string => (from >= to ? `${to}` : `${from} to ${to}`);
   return [
-    damage === 0 ? "Next turn can take nothing from her hull." : `Next turn takes ${least >= damage ? damage : least > 0 ? `${least}, on its way already, up to ${damage}` : `up to ${damage}`} from her hull${dies === true ? ", ALL THAT SHE HAS LEFT" : ""}: ${of(at).map((x) => `${x.part} ${span(x.least ?? 0, x.damage)}${x.by === undefined ? "" : ` (${list(x.by)})`}`).join("; ")}.`,
+    damage === 0 ? `Next turn can take nothing from her hull${found}.` : `Next turn takes ${least >= damage ? damage : least > 0 ? `${least}, on its way already, up to ${damage}` : `up to ${damage}`} from her hull${dies === true ? ", ALL THAT SHE HAS LEFT" : ""}${found}: ${of(at).map((x) => `${x.part} ${span(x.least ?? 0, x.damage)}${x.by === undefined ? "" : ` (${list(x.by)})`}`).join("; ")}.`,
     ...(turns === undefined ? [] : [`By the way he turns then: ${turns.map((x) => `to ${x.to} up to ${x.damage}`).join(", ")}.`]),
     ...of(then).map((x) => `In 2 turns, as things stand: ${x.damage} hull at ${x.part}.`),
   ];

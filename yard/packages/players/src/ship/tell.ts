@@ -2,7 +2,7 @@
 
 import type { ShipPage } from "./page.ts";
 import { big, counted, list } from "./say.ts";
-import { chart, names, of, tellStop } from "./tell-between.ts";
+import { mapped, names, of, tellStop } from "./tell-between.ts";
 import { tellFight } from "./tell-fight.ts";
 
 /** The rules: those of a name stand under it. */
@@ -17,6 +17,6 @@ export function tell(page: ShipPage): string {
   const { at, line, hint, map } = page, all = page.form === "all", listed = page.acts.filter((a) => a.alike !== true && a.unlisted !== true);
   // The first page of a run has the rules before it.
   const first = !all && page.words !== undefined ? [...rules(page), `(${hint})`, ""] : [];
-  const its = at.place === "over" ? over(page, at) : at.place === "fight" ? [...tellFight(page, at, listed), ...(map === undefined ? [] : ["", "THE MAP", ...chart(map)])] : tellStop(page, at, listed);
+  const its = at.place === "over" ? over(page, at) : at.place === "fight" ? [...tellFight(page, at, listed), ...(map === undefined ? [] : ["", ...mapped(map, map.on === undefined ? "" : `She is at ${map.on}. `)])] : tellStop(page, at, listed);
   return [...first, ...(line === undefined ? [] : [`After line ${line} of the log.`]), ...(all ? [...rules(page), ""] : []), ...its].map((l) => (/^[a-z]/.test(l) ? big(l) : l)).join("\n");
 }

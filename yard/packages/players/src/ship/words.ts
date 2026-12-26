@@ -77,14 +77,23 @@ function sendSaid(g: Ship, target: readonly string[], v: Seen, names: Names, k: 
   return { head: more === "pull" ? "pulls " : "to ", tail: names(to), also: [`${more === "pull" ? "pulls" : "to"} ${to}`] };
 }
 
+/** What has its number by the order in which it came: a ship, a torpedo, and a card that a ship became again. */
+const COMES = String.raw`(?:s\d+|\d+\.[hs]\d+)`, NUMBERED = new RegExp(`^${COMES}$`), KNOWN = new RegExp(`^(${COMES})\\.(\\w+)$`);
+/** What such a number is now, as the game calls it. */
+const kindsIn = (v: Seen): ReadonlyMap<string, string> => new Map([...v.small.map((q) => [q.id, q.card ?? q.kind] as const), ...v.ships.map((q) => [q.id, q.card] as const), ...v.hand.map((c) => [c.uid, c.id] as const)]);
+/** After an Undo the same number can be another ship. So in an id its kind stands behind it, "send:s2.fighters:f1", and what was meant for the one is refused for the other. */
+const idWith = (kinds: ReadonlyMap<string, string>, key: string): string => idOf(key.split(":").map((x) => (NUMBERED.test(x) && kinds.has(x) ? `${x}.${kinds.get(x)}` : x)).join(":"));
+/** The key in such an id. */
+const keyIn = (id: string): string => id.split(":").map((x) => KNOWN.exec(x)?.[1] ?? x).join(":");
+
 /** The orders that a card of the hand or a ship that is out is given: it is the second part of their keys. */
 const ACTORS: ReadonlySet<string> = new Set(["card", "send", "twice", "load"]);
 /** All orders of this turn. Every space that a ship can be sent to is understood, and only those are listed that the page marks when the ship is picked. */
 function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
-  const names = namesIn(g, v), marked = new Set(g.fight.worth(f).map((w) => w.key)), first = new Map<string, string>();
+  const names = namesIn(g, v), kinds = kindsIn(v), marked = new Set(g.fight.worth(f).map((w) => w.key)), first = new Map<string, string>();
   for (const c of v.hand) if (!first.has(c.id)) first.set(c.id, c.uid);
   const nth = (uid: string, id: string): number => v.hand.filter((c) => c.id === id).findIndex((c) => c.uid === uid) + 1;
-  const make = (key: string, said: Said, listed = true): Choice => ({ key, id: idOf(key), words: `${said.head}${said.tail}`, also: [], ...said, listed, ...(ACTORS.has(key.split(":")[0]!) && !/^load:\d$/.test(key) ? { who: key.split(":")[1]! } : {}) });
+  const make = (key: string, said: Said, listed = true): Choice => ({ key, id: idWith(kinds, key), words: `${said.head}${said.tail}`, also: [], ...said, listed, ...(ACTORS.has(key.split(":")[0]!) && !/^load:\d$/.test(key) ? { who: key.split(":")[1]! } : {}) });
   const all = g.fight.legal(f).map((k): Choice => {
     const [verb = "", who = "", ...target] = k.key.split(":");
     if (verb === "end") return make(k.key, { head: "End turn", tail: "", also: ["end the turn", "end"] });
@@ -201,7 +210,7 @@ function isAt(v: Seen, said: string, to: NonNullable<Key["to"]>): boolean {
 const ORDERS: ReadonlySet<string> = new Set([...ACTORS, "end", "fire", "ring", "tugs", "wheel"]);
 /** Why the act of this id can't be done now. An id of a fight has the reason that its words would get. */
 function whyNot(g: Ship, kept: Kept, offers: readonly Choice[], id: string): string {
-  const s = kept.run, f = inFight(s), [verb = "", who = "", ...target] = id.split(":"), not = "that can't be done now", can = (x: string): boolean => offers.some((o) => o.id === x);
+  const s = kept.run, f = inFight(s), [verb = "", who = "", ...target] = keyIn(id).split(":"), not = "that can't be done now", can = (x: string): boolean => offers.some((o) => o.id === x);
   if (ORDERS.has(verb) && f === null) return "that is an order of a fight, and there is none now";
   if (f === null) {
     if (can(`back:${id}`)) return `that is chosen already: "back:${id}" takes it back`;
@@ -221,6 +230,8 @@ function whyNot(g: Ship, kept: Kept, offers: readonly Choice[], id: string): str
   if (verb === "card" && !v.hand.some((c) => c.uid === who)) return `there is no card ${who} in her hand now`;
   if ((verb === "send" || verb === "twice") && !v.ships.some((q) => q.mine && q.id === who)) return `there is no ship ${who} of hers out now`;
   if (!ORDERS.has(verb)) return "that is no order of a fight, and she is in one now";
+  const kinds = kindsIn(v), other = id.split(":").map((x) => ({ is: x, no: KNOWN.exec(x)?.[1] ?? x })).find(({ is, no }) => NUMBERED.test(no) && kinds.has(no) && is !== `${no}.${kinds.get(no)}`);
+  if (other !== undefined) { const kind = kinds.get(other.no)!; return `${other.no} is ${g.words.cards[kind]?.name ?? g.called(kind, g.words)} now, and an id has it as "${other.no}.${kind}"`; }
   const r = readOn(g, kept, offers, words(), false);
   return r.ok ? not : r.why;
 }

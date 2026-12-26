@@ -60,7 +60,7 @@ export function shipPage(g: Ship, kept: Kept, o: PageOptions = {}): ShipPage {
   const page = only<ShipPage>({
     version: PAGE_VERSION, form: all ? "all" : "new", line: o.line,
     calls: { health: "hull", foeHealth: "hull", energy: "orders", money: "steel", relics: "parts", fight: "fight", better: "refitted", discard: "used", gone: "out for this fight" },
-    run: runOf(g, s, v, all), at, acts, map: r === null || (v !== null && !all) ? undefined : chartOf(g, s, r, v === null, all),
+    run: runOf(g, s, v, all), at, acts, map: r === null || (v !== null && !all) ? undefined : chartOf(g, s, r, all),
     named: now === null ? undefined : some(now.named.map((card) => ({ card }))),
     hint: first ? "show --all prints these again, with every card, part and stop in full." : undefined,
     words: all || first ? rulesOf(g, s.hard) : undefined,
