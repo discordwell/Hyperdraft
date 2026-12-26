@@ -39,7 +39,7 @@ export type Began = { readonly act: number; readonly day: number; readonly light
 /** A choice that was taken back, and what was done at the same place instead. */
 export type Back = { readonly day: number; readonly was: Choice; readonly now: Choice };
 /** A page of this run as it was put together (`page.ts` makes it again from this): the beats, which words each has, and what is set in. */
-export type Told = { readonly act: number; readonly day: number; readonly beats: readonly Beaten[]; /** Which way the page is laid out. */ readonly form: number; /** The boss the next act ends with, and what the panel of it names; null: nobody knew. */ readonly waits: { readonly id: string; readonly slots: Readonly<Record<string, string>> } | null; /** The city's lights then. */ readonly lights: number };
+export type Told = { readonly act: number; readonly day: number; readonly beats: readonly Beaten[]; /** Which way the page is laid out. */ readonly form: number; /** The boss the next act ends with, and what the panel of it names; null: nobody knew. */ readonly waits: { readonly id: string; readonly slots: Readonly<Record<string, string>> } | null; /** The city's lights then. */ readonly lights: number; /** The last boss of this run, where it was known. */ readonly last?: string | null };
 export type Beaten = { readonly id: string; /** Which of its words. */ readonly form: number; readonly slots: Readonly<Record<string, string | number>> };
 
 export type Ledger = {
@@ -138,7 +138,7 @@ export function noted(had: Ledger, taken: Taken, ms?: number): Ledger {
 }
 
 /** The act is told: what comes next is written from here on. */
-export const turned = (l: Ledger, told: Told, now: Observation): Ledger => ({ ...l, began: begins(now, true), from: print(now), steps: [], back: [], told: [...l.told.filter((t) => t.act < told.act), told] });
+export const turned = (l: Ledger, told: Told | null, now: Observation): Ledger => ({ ...l, began: begins(now, true), from: print(now), steps: [], back: [], told: told === null ? l.told : [...l.told.filter((t) => t.act < told.act), told] });
 
 /** A ledger out of a save, or an empty one where that is none. */
 export const read = (raw: unknown): Ledger => (typeof raw === "object" && raw !== null && (raw as Partial<Ledger>).v === 1 && Array.isArray((raw as Ledger).steps) ? (raw as Ledger) : EMPTY);

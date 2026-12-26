@@ -4,7 +4,7 @@
 import { type Balloon, type Box, type Lay, PAGE, type Page, type Panel, type Picture, type Point, type Sound } from "./page.ts";
 import { LETTER, LINE, type Line, SINK, type Set, filled, set } from "./letter.ts";
 
-export const INK = "#1f1b26", PAPER = "#f5efe1", WHITE = "#fffdf6", TOLD = "#f6e6b8";
+export const INK = "#15120f", PAPER = "#f5efe1", WHITE = "#fffdf6", TOLD = "#f6e6b8";
 /** The face the balloons are lettered in (letters.woff2), as the page's sheet and a saved picture name it. */
 export const FACE = "Hold Fast Album";
 
@@ -48,7 +48,7 @@ export function lay(balloon: Balloon): Laid {
   const { kind = "say", text, wide } = balloon, size = LETTER * (balloon.size ?? 1);
   if (kind === "tell") { const words = filled(text, (wide ?? 420) / size); return { balloon, size, words, a: (words.w * size) / 2 + size * 0.5, b: (words.h * size) / 2 + size * 0.36 }; }
   const words = set(text, { most: wide === undefined ? undefined : wide / size, shape: kind === "calm" ? 1.7 : 2.1 });
-  const air = kind === "calm" ? 0.82 : kind === "shout" ? 0.6 : 0.42, [px, py] = [air * size * 1.25, air * size];
+  const air = kind === "calm" ? 0.56 : kind === "shout" ? 0.6 : 0.42, [px, py] = [air * size * 1.25, air * size];
   let a = (words.w * size) / 2 + px, b = (words.h * size) / 2 + py;
   // Every end of every line lies inside.
   const out = (): boolean => words.lines.some((l, i) => { const y = Math.max(Math.abs(i - words.lines.length / 2), Math.abs(i + 1 - words.lines.length / 2)) * LINE * size - size * 0.12; return ((l.w * size) / 2 + size * 0.3) ** FULL / a ** FULL + y ** FULL / b ** FULL > 1; });
@@ -107,7 +107,7 @@ function words({ balloon: { at: [x, y], kind }, size, words: { lines }, a }: Lai
 function printed({ text, at: [x, y], wide = 300, size = 1, turn = 0 }: Balloon): string {
   const s = LETTER * size, most = Math.floor(wide / (s * 0.62)), lines: string[] = [];
   for (const w of text.split(" ")) { const on = lines.at(-1); if (on !== undefined && on.length + 1 + w.length <= most) lines[lines.length - 1] = `${on} ${w}`; else lines.push(w); }
-  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${turn})" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="${n(s)}" fill="#3a3640">${lines.map((l, i) => `<text x="${n(-wide / 2)}" y="${n((i - (lines.length - 1) / 2) * s * 1.35 + s * 0.35)}" textLength="${n(l.length * s * 0.62)}">${escaped(l)}</text>`).join("")}</g>`;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${turn})" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="${n(s)}" fill="#2b2724">${lines.map((l, i) => `<text x="${n(-wide / 2)}" y="${n((i - (lines.length - 1) / 2) * s * 1.35 + s * 0.35)}" textLength="${n(l.length * s * 0.62)}">${escaped(l)}</text>`).join("")}</g>`;
 }
 
 /** The balloons of a panel; those that are joined are one shape. */
@@ -169,4 +169,6 @@ export function inside(page: Page, how: Drawn): string {
   const uid = how.uid ?? `c${page.id.replace(/\W/g, "_")}`, on = [...page.panels].sort((a, b) => Number(a.inset !== undefined) - Number(b.inset !== undefined));
   return `<rect width="${PAGE.w}" height="${PAGE.h}" fill="${PAPER}"/>${on.map((p) => panel(p, uid, how)).join("")}`;
 }
-export const drawn = (page: Page, how: Drawn): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.w} ${PAGE.h}" font-family="'${FACE}'" fill="${INK}" aria-hidden="true">${inside(page, how)}</svg>`;
+/** A painting of the game's in flat colours with an ink line round it, until it is painted in the comic's hand. */
+const INKED = `<defs><filter id="hf-inked" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceGraphic" result="light"><feFuncR type="gamma" amplitude="1.06" exponent=".74" offset=".02"/><feFuncG type="gamma" amplitude="1.06" exponent=".74" offset=".02"/><feFuncB type="gamma" amplitude="1.04" exponent=".74" offset=".03"/></feComponentTransfer><feGaussianBlur in="light" stdDeviation="1.2" result="calm"/><feComponentTransfer in="calm" result="flat"><feFuncR type="discrete" tableValues=".12 .3 .46 .6 .72 .84 .94"/><feFuncG type="discrete" tableValues=".11 .28 .43 .56 .68 .8 .91"/><feFuncB type="discrete" tableValues=".16 .32 .45 .56 .66 .76 .86"/></feComponentTransfer><feComposite in="flat" in2="SourceAlpha" operator="in" result="filled"/><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="fat"/><feFlood flood-color="${INK}"/><feComposite in2="fat" operator="in" result="line"/><feMerge><feMergeNode in="line"/><feMergeNode in="filled"/></feMerge></filter></defs>`;
+export const drawn = (page: Page, how: Drawn): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.w} ${PAGE.h}" font-family="'${FACE}'" fill="${INK}" aria-hidden="true">${INKED}${inside(page, how)}</svg>`;

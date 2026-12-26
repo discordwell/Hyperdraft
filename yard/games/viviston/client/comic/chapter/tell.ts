@@ -6,10 +6,11 @@ import { BEATS, type Beat, type BeatId } from "../../../story/comic/beats.ts";
 import type { Facts } from "./facts.ts";
 import type { Beaten, Told } from "./ledger.ts";
 import { type Slots, WHEN } from "./when.ts";
+import SHARE from "./share.json" with { type: "json" };
 
-/** In so many of a hundred runs each was true at an act's end (players/comics.ts counts them). */
-export const SHARE: Partial<Readonly<Record<BeatId, number>>> = {};
-const share = (id: BeatId): number => SHARE[id] ?? 12;
+/** In so many of a hundred runs each was true at the end of act 1 and of act 2 (`players/comics.ts --share` counts them and writes this). */
+/** The rarer the sooner; but of two that are about as common now the one is told and now the other, by the run's own number. */
+const share = (id: BeatId, act: number, run: number): number => { let h = run >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return ((SHARE as Partial<Record<string, readonly number[]>>)[id]?.[act - 1] ?? 5) * (0.55 + 0.9 * (((h ^ (h >>> 15)) >>> 0) / 4294967296)); };
 /** The more there is to tell, the more is told: from so many true ones on, one panel more. */
 const PANELS = { least: 3, most: 4, rich: 7 } as const;
 
@@ -17,7 +18,7 @@ export type True = { readonly id: BeatId; readonly beat: Beat; readonly slots: S
 /** All that is true of the act, but for the boss, the rarest first. */
 export function truths(f: Facts): readonly True[] {
   const all = (Object.keys(BEATS) as BeatId[]).flatMap((id): True[] => { const beat: Beat = BEATS[id]; if (beat.group === "boss" || (beat.after !== undefined && beat.after !== f.act)) return []; const slots = WHEN[id](f); return slots === null ? [] : [{ id, beat, slots }]; });
-  return all.sort((a, b) => Number(b.beat.own === true) - Number(a.beat.own === true) || share(a.id) - share(b.id));
+  return all.sort((a, b) => Number(b.beat.own === true) - Number(a.beat.own === true) || share(a.id, f.act, f.end.city + f.act) - share(b.id, f.act, f.end.city + f.act));
 }
 
 /** The words that have rested longest on this device; `used` counts each form that was ever shown (`id/form`). */

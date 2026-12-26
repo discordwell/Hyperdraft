@@ -13,7 +13,10 @@ export const PAGE_7: Page = {
       { who: WHO.salvor, text: SAID["7.2"], at: [171, 612], to: [[284, 724]], wide: 250 },
     ] },
     { id: "7.3", box: [526, 536, 626, 420], picture: { of: "7.3" }, sees: "From the floor: the leader and the small one bend over us and look at something." },
-    { id: "7.4", box: [48, 974, 640, 578], picture: { of: "7.4" }, sees: "The captain's head from behind, its top cut off level like the lid of a pumpkin. It is hollow and clean. Inside is one chip, with cables to the eyes and down into the neck, and a thin antenna." },
+    { id: "7.4", box: [48, 974, 640, 578], picture: { of: "7.4" }, sees: "The captain's head, his eyes shut, its top cut off level like the lid of a pumpkin. It is hollow and clean. Inside is one chip, with cables to the eyes and down into the neck, and a thin antenna.", says: [
+      // What stands on the chip is read in the next panel; here it is only as large as it would be.
+      { who: WHO.chip, text: SAID["7.5"], kind: "print", at: [313, 1153], wide: 60, size: 0.19, turn: -3, faint: true },
+    ] },
     { id: "7.5", box: [706, 974, 446, 578], picture: { of: "7.5" }, sees: "The chip, close. A label is printed on it; the lines after the first are under a smear of blood and cannot be read.", says: [
       { who: WHO.chip, text: SAID["7.5"], kind: "print", at: [942, 1232], wide: 262, size: 0.82, turn: -3.2 },
     ] },

@@ -70,7 +70,7 @@ function Dark({ page, look }: { readonly page: Page; readonly look: Look }): Rea
 
 /** What the page shows and says, for whoever has it read out. */
 const Aloud = ({ page }: { readonly page: Page }): ReactNode => (
-  <ol className="hf-unseen">{page.panels.map((p) => <li key={p.id}>{p.sees}{(p.says ?? []).map((b, i) => <span key={i}>{b.who === "" ? ` ${plain(b.text)}` : ` ${b.who}: “${plain(b.text)}”`}</span>)}</li>)}</ol>
+  <ol className="hf-unseen">{page.panels.map((p) => <li key={p.id}>{p.sees}{(p.says ?? []).filter((b) => b.faint !== true).map((b, i) => <span key={i}>{b.who === "" ? ` ${plain(b.text)}` : ` ${b.who}: “${plain(b.text)}”`}</span>)}</li>)}</ol>
 );
 
 const Way = ({ to }: { readonly to: "back" | "next" }): ReactNode => <svg viewBox="0 0 30 44" aria-hidden="true"><path d={to === "back" ? "M22 5L7 22L22 39" : "M8 5L23 22L8 39"} /></svg>;
@@ -171,3 +171,4 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   );
 }
 export { INTRO };
+export { actEnds, pageFor } from "./chapter/told.ts";

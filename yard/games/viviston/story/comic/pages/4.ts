@@ -27,7 +27,7 @@ export const PAGE_4: Page = {
       { who: WHO.talok, text: SAID["4.6"][1], at: [898, 852], joins: true },
     ] },
     { id: "4.7", box: [48, 1062, 1104, 490], picture: { of: "4.7" }, sees: "The four humans from the front, against plain yellow, their mouths open on the same sound.", says: [
-      { who: WHO.all, text: SAID["4.7"], kind: "calm", size: 2.5, at: [600, 1178], to: [[250, 1326], [488, 1286], [716, 1300], [952, 1326]], bend: 0 },
+      { who: WHO.all, text: SAID["4.7"], kind: "calm", size: 2.1, at: [607, 1142], to: [[272, 1250], [528, 1246], [688, 1246], [884, 1246]], bend: 0 },
     ] },
   ],
 };

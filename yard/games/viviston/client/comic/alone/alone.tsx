@@ -22,7 +22,7 @@ function Alone() {
   return (
     <main>
       <h1>The intro</h1>
-      <p>Eight pages. The pictures are stand-ins, drawn by hand in code, until the real ones are painted; the words and their balloons are the real ones.</p>
+      <p>Eight pages. Where a picture is not painted yet, a plain drawing stands in its place. The words and their balloons are the real ones.</p>
       <button type="button" className="go" onClick={() => read()}>Read it</button>
       {here && <div className="all">{INTRO.map((p, i) => <button type="button" key={p.id} aria-label={`Page ${i + 1}`} onClick={() => read(i)} dangerouslySetInnerHTML={{ __html: drawn(p, { art: artOf, uid: `all${p.id}` }) }} />)}</div>}
       {open !== null && <Reader open={open} />}

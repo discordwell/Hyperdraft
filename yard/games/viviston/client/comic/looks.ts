@@ -27,9 +27,9 @@ const round = (boxes: readonly Box[], more: number): Box => { const x = Math.min
 /** The stops of one panel. */
 function over(p: Panel, screen: Screen): readonly Look[] {
   const on = [p.id], whole: Look = { box: round([p.box], p.line === "bare" ? 0 : 5), on }, k = scaleOf(whole.box, screen);
-  const near = (p.near ?? []).map((box): Look => ({ box, on }));
-  const least = LETTER * Math.min(...(p.says ?? []).map((b) => b.size ?? 1));
-  if (p.line === "bare" || (p.says ?? []).length === 0 || least * k >= LEAST.near) return [whole, ...near];
+  const near = (p.near ?? []).filter((box) => scaleOf(box, screen) > 1.25 * k).map((box): Look => ({ box, on }));
+  const says = (p.says ?? []).filter((b) => b.faint !== true), least = LETTER * Math.min(...says.map((b) => b.size ?? 1));
+  if (p.line === "bare" || says.length === 0 || least * k >= LEAST.near) return [whole, ...near];
   // Closer, and from left to right: each stop shows as much as fits.
   const s = LEAST.near / least, [x, y, w, h] = whole.box, wide = Math.min(w, screen.w / s), many = Math.ceil(w / wide - 0.04);
   if (many <= 1) return [whole];

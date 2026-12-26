@@ -41,7 +41,7 @@ export const BEATS = {
   cargoThrown: beat("fight", "The four officers bend over a delivery list.", [[["S", "{n} delivered."], ["F", "To whom?"], ["S", "{foes}, mostly."]], [["T", "Can we put that on the bill?"]]]),
   robbed: beat("fight", "The {foe} makes off, small already, with one of our containers.", [[["C", "That was somebody's dinner."]], [["T", "Can he do that?"], ["F", "He's done it."]]], { after: 1 }),
   wentRound: beat("fight", "The {foe} hangs dark over her. She passes below it with every hatch shut.", [[["T", "Is it looking?"], ["C", "Don't wave."]]]),
-  freed: beat("people", "The tip of her finger opens a cell door. {who} stands in it.", [[["who", "You took your time."], ["she", "There was a queue."]], [["who", "Who are you?"], ["she", "About four hundred people."]]], { own: true }),
+  freed: beat("people", "The tip of her finger opens a cell door. {who} stands in it.", [[["who", "You took your time."], ["she", "There was a queue."]], [["who", "Who are you?"], ["she", "About four hundred people."]]]),
   bossCrushed: beat("boss", "She has one half of {foe} in each hand.", [[["T", "That was the big one?"]], [["C", "And we'd kept the whole day free."]]]),
   bossFair: beat("boss", "She lies beside the wreck of {foe}.", [[["C", "{down} down."]], [["F", "Careful with that. We're keeping some of it."]]]),
   bossHard: beat("boss", "{foe} is in pieces. The four officers sit at their table, patched up, leaning on each other.", [[["F", "It's down."], ["S", "So are we."]], [["C", "Nobody move. We're only leaning on each other."]]]),

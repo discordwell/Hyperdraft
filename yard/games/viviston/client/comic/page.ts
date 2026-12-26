@@ -29,6 +29,8 @@ export type Balloon = {
   readonly size?: number;
   /** How printed words lie on their thing, in degrees. */
   readonly turn?: number;
+  /** It is there to be seen and not to be read: it is too small, and stands again somewhere larger. */
+  readonly faint?: true;
 };
 
 /** A sound that is drawn, not said. */

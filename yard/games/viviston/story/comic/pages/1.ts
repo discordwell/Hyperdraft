@@ -4,6 +4,6 @@ import type { Page } from "../../../client/comic/page.ts";
 export const PAGE_1: Page = {
   id: "1", comes: "settles",
   panels: [
-    { id: "1.1", box: [0, 0, 1200, 1600], line: "bare", picture: { of: "1.1" }, near: [[560, 760, 640, 440]], sees: "A space station like a tree, early in the day: long pale arms go out from one stem, and slender ships sit along them like birds. At the lowest arm lies one that is not like them: a great round-headed freighter with arms like harbour cranes on her back." },
+    { id: "1.1", box: [0, 0, 1200, 1600], line: "bare", picture: { of: "1.1" }, near: [[500, 1120, 700, 420]], sees: "A space station like a tree, early in the day: pale branches go out from one stem, with a wood in a nest in its crown, and hundreds of small ships with sails sit along them like birds. On the lowest branch lies one that is not like them: a freighter in the shape of a whale, four berths long, one of her arms up like a harbour crane." },
   ],
 };

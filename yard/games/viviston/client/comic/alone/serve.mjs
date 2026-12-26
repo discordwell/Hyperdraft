@@ -25,5 +25,5 @@ const config = {
   plugins: [{ name: "lay", configureServer: (server) => server.middlewares.use("/__lay", (q, r) => { let body = ""; q.on("data", (d) => { body += d; }); q.on("end", () => { r.setHeader("content-type", "text/plain"); try { r.end(write(JSON.parse(body))); } catch (e) { r.end(`Not written: ${e.message}`); } }); }) }],
 };
 const out = option("--build", null);
-if (out !== null) await vite.build({ ...config, build: { outDir: resolve(out), emptyOutDir: true, target: "es2023", assetsInlineLimit: 0 } });
+if (out !== null) await vite.build({ ...config, build: { outDir: resolve(out), emptyOutDir: true, target: "es2023", assetsInlineLimit: 0, rollupOptions: { input: [join(here, "index.html"), join(here, "chapters.html")] } } });
 else { const server = await vite.createServer({ ...config, server: { port: Number(option("--port", 5188)), host: "127.0.0.1", fs: { allow: [resolve(here, "../../../../..")] } } }); await server.listen(); server.printUrls(); console.log("serves the comic"); }
