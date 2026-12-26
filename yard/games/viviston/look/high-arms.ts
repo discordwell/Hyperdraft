@@ -70,10 +70,12 @@ const FROM_WRIST = 1.1, /** and that by which one lies on a ship */ OF_PALM = 0.
 /** Those that hold a ship change places among themselves, so that the highest number is drawn last and lies in front; every other one stays where it is in the row (asked for so, 2026-12-24). */
 export function byNumber<T extends { readonly r: Pick<Reach, 'weighs'> }>(all: readonly T[]): readonly T[] { const held = all.filter((q) => q.r.weighs !== undefined).sort((a, b) => a.r.weighs! - b.r.weighs!); let i = 0; return all.map((q) => (q.r.weighs === undefined ? q : held[i++]!)); }
 /** A hand that is a part itself (`grips.ts`), as large as the others or a little smaller. */
-function itself(c: HTMLCanvasElement, g: Own): Grip { let it = grown.get(c); if (it === undefined) grown.set(c, (it = measured(c, g))); return it; }
+function itself(c: Painting, g: Own): Grip { let it = grown.get(c); if (it === undefined) grown.set(c, (it = measured(c, g))); return it; }
 /** Each is measured once, and not in every fight and on every page looked at. */
-const grown = new WeakMap<HTMLCanvasElement, Grip>();
-function measured(c: HTMLCanvasElement, g: Own): Grip {
+const grown = new WeakMap<Painting, Grip>();
+function measured(im: Painting, g: Own): Grip {
+  /* in ink each is painted as large as all the others, and hangs by the same place as a plain one */ if (g.ink === true) return { ...HANDS['hand-rest'], own: true, ink: true };
+  const c = im as HTMLCanvasElement;
   const dots = dotsOf(c).filter(([x]) => x > g.whole[0]), ys = dots.map(([, y]) => y), far = Math.max(...dots.map(([x]) => x)) - g.whole[0], across = Math.max(...ys) - Math.min(...ys), less = Math.max(SMALLEST, Math.min(1, (LONGEST * g.knuckles) / far, (BROADEST * g.knuckles) / across)), wide = g.knuckles / less;
   return { wrist: g.wrist, whole: g.whole, palm: [g.whole[0] + FROM_WRIST * wide, g.whole[1]], wide, hand: Math.max(g.whole[0] + 30, g.heel[0]), own: true, ...(g.hung === undefined ? {} : { hung: g.hung }), over: g.over ?? [g.whole[0] + OF_PALM * wide, g.whole[1]] };
 }
@@ -123,7 +125,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function spanOf(part: string, size: number, down: number, room: number): { readonly left: number; readonly right: number; readonly number: number } | null {
     const its = gripOf(part) ?? ownOf(part), name = its !== null && grips[its] !== undefined ? its : 'hand-rest', H = grips[name]!, all = dots.get(name); if (its !== null) wants(part, its); if (all === undefined) return null;
     const key = `${name} ${[size, down, room].map((v) => Math.round(v)).join(' ')}`, had = spans.get(key); if (had !== undefined) return had;
-    const { keeps } = H, flip = H.own === true || (keeps !== undefined && keeps.lean > 0) ? -1 : 1, p = { hand: name, aim: Math.PI / 2 - givesOf(keeps, size, down, room), s: (2 * size) / H.wide, palm: { x: 0, y: 0 }, flip } as const; let left = 0, right = 0, by = 0;
+    const { keeps } = H, flip = (H.own === true && H.ink !== true) || (keeps !== undefined && keeps.lean > 0) ? -1 : 1, p = { hand: name, aim: Math.PI / 2 - givesOf(keeps, size, down, room), s: (2 * size) / H.wide, palm: { x: 0, y: 0 }, flip } as const; let left = 0, right = 0, by = 0;
     for (const [x, y] of all) { const q = onHand(p, x, y); left = Math.min(left, q.x); right = Math.max(right, q.x); if (Math.abs(q.y - BESIDE.down * size) < 0.7 * size) by = Math.min(by, q.x); }
     const it = { left: -left, right, number: Math.max(BESIDE.off * size, -by + 0.78 * size) }; spans.set(key, it); return it;
   }
