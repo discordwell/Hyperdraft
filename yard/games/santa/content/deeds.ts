@@ -104,8 +104,11 @@ function freeItself(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "memo" 
   const d = its(es), kind = kindOf(es, uid);
   return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(uid) && !d.had.includes(uid) ? "memo" : null;
 }
-/** From so many on that come back in one turn, Sync Up's hits climb no further: 28 of them took both of Krampus' bars in turn 2. */
-const SYNCED = 4;
+/**
+ * How far those who come back in one turn have climbed at the `n`th of them: a step at the 1st, the 3rd, the 6th, the 10th
+ * (the owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again").
+ */
+const stepOf = (n: number): number => Math.floor((Math.sqrt(8 * n + 1) - 1) / 2), climbs = (n: number): boolean => stepOf(n) > stepOf(n - 1);
 /** What pays for the next card, whichever it is. */
 const paysNext = (es: EncSim): "candle" | "first" | "free" | null => { const d = its(es); return isDry(es) && paidThisTurn(es) === 0 && has(es.run, "candle") ? "candle" : d.first ? "first" : d.free > 0 ? "free" : null; };
 /** What makes this card cost nothing now, the thing that lasts before the thing that is used up by it. */
@@ -337,9 +340,9 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   weakest: (es, n, { card }) => pushEffect(es, [blow(n)], by(es, card, weakest(es)), null),
   home: (es) => {
     const nth = its(es).home + 1;
-    put(es, { home: nth, taught: its(es).taught + sum(inForce(es, "onboard")) });
+    put(es, { home: nth, taught: its(es).taught + (climbs(nth) ? sum(inForce(es, "onboard")) : 0) });
     badged(es);
-    for (const uid of es.enc.piles.habits) { const n = numberOf(es, uid, "sync"); if (n > 0) runEffect(es, [sweep(n * Math.min(nth, SYNCED))], by(es, uid), null); }
+    for (const uid of es.enc.piles.habits) { const n = numberOf(es, uid, "sync"); if (n > 0) runEffect(es, [sweep(n * stepOf(nth))], by(es, uid), null); }
   },
   callHome: (es, n) => put(es, { call: n }),
   bothNext: (es, _, { target }) => {

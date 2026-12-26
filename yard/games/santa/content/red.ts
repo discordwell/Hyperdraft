@@ -3,7 +3,7 @@
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
@@ -28,7 +28,7 @@ const LENDS: Readonly<Record<Turn, number>> = { full: 1, middle: 2, dry: 3 };
 /** So much gets through the toll gate in a turn. */
 const LANE = 70;
 /** So many votes are enough for a hit; and what a mast has to lose in one turn to be dark until the clock resets. */
-const VOTES = 3, DARK = 26;
+const VOTES = 3, DARK = 32;
 
 /**
  * What these foes go by. `dues`: after how many cards each robot is there this turn. `copy`: what your last card did, for the printer;
@@ -60,20 +60,21 @@ export const FOES: readonly EnemyDef[] = [
   asOnHard(foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "the damage of your last card")), limit("prints", 0)))),
   foe("turnstile", "Rate Limit", "regular", 69, [], move("push", "Pushes back", "club", strikes(5))),
   asOnHard(byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "All three share the same health, so they die together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8)))),
-  ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
+  ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(10)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(11)))),
   foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
   foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", "bite", strikes(10)), move("fail", "Fails", "bite", strikes(24))),
 
-  foe("pager", "Pager", "elite", 125, [], move("ring", "Rings", null, limit("fetches", 1))),
-  ruled(foe("deadline", "Deadline", "elite", 260, [], move("comes", "Comes down a floor", "club", strikes(7)), move("lands", "Is here", "club", strikes(45)))),
-  byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(6), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(7), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(8, 3, "parcel left")), limit("flattens", 0))),
+  // The four hacker houses of the act cost 2 to 4 health each where The Copy Room costs 6 (players, 320 runs on Hard, 26 December 2026). They came up by their hits, and by what grows from turn to turn.
+  ruled(aside(foe("pager", "Pager", "elite", 125, [], move("ring", "Rings", "club", strikes(8), limit("fetches", 1))), move("buzz", "Buzzes", "club", strikes(8)))),
+  ruled(foe("deadline", "Deadline", "elite", 260, [], move("comes", "Comes down a floor", "club", strikes(each(10, 2, "floor it has come down"))), move("lands", "Is here", "club", strikes(45)))),
+  byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(9), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(10), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(11, 4, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "One hit of any size destroys it. You cannot hit the Mock until all the parcels are gone.")], idle("stand", "Stands in front")),
 
-  byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(8)), move("charge", "Takes a charge", "fist", strikes(11)), move("collect", "Collects", "fist", strikes(12, each(1, 1, "loan you took")))),
+  byTheClock("debt", "Technical Debt", "boss", 440, [], move("fee", "Takes a fee", "fist", strikes(11)), move("charge", "Takes a charge", "fist", strikes(14)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")), grows(3))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("lane", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), idle("waits", "Waits"))),
-  ruled(aside(byTheClock("consensus", "Consensus", "boss", 120, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(16)), move("motion", "It is agreed", "club", strikes(21)), move("decree", "It is agreed", "club", strikes(34))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote"))),
+  ruled(aside(byTheClock("consensus", "Consensus", "boss", 130, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(each(10, 3, "vote"))), move("motion", "It is agreed", "club", strikes(each(12, 4, "vote"))), move("decree", "It is agreed", "club", strikes(each(22, 5, "vote")))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote"))),
 ];
 
 // ---- the two robots ----
@@ -126,7 +127,7 @@ const deadline: Way = {
   },
   move: (es) => (floor(es) === 1 ? "lands" : "comes"),
   traits: (es, foe) => [
-    { id: "floor", name: "Floors to go", says: held(es, foe) ? "You have held it up. It does not come down this turn." : `${floor(es) === 1 ? `It hits you for ${hitOf(es, "deadline", "lands").base} at the end of this turn.` : `It comes down 1 floor a turn, and at the bottom it hits for ${hitOf(es, "deadline", "lands").base}.`} A hit of ${STOPS} or more holds it up for a turn.`, n: floor(es) },
+    { id: "floor", name: "Floors to go", says: held(es, foe) ? "You have held it up. It does not come down this turn." : `${floor(es) === 1 ? `It hits you for ${hitOf(es, "deadline", "lands").base} at the end of this turn.` : `It comes down 1 floor a turn, and each floor adds ${hitOf(es, "deadline", "comes").per} damage to its hit. At the bottom it hits for ${hitOf(es, "deadline", "lands").base}.`} A hit of ${STOPS} or more holds it up for a turn.`, n: floor(es) },
     ...(es.enc.turn <= SKIPS && floor(es) > 2 ? [{ id: "sooner", name: "Brought forward", says: `${es.enc.turn === SKIPS ? "At the end of this turn" : SKIPS - es.enc.turn === 1 ? "Next turn" : `In ${SKIPS - es.enc.turn} turns`} it comes down 2 floors at once.`, n: SKIPS - es.enc.turn + 1 }] : []),
   ],
 };
@@ -169,7 +170,7 @@ const consensus: Way = {
     const { turn } = es.enc, isDark = (red(es).dark ?? []).includes(foe.uid), out = outOn(es, turn) === foe.uid, more = DARK - (keptOf(es, foe.uid).lost ?? 0);
     const next = Array.from({ length: Math.max(0, now(es).left - 1) }, (_, i) => i + 1).find((i) => outOn(es, turn + i) === foe.uid);
     return [
-      isDark ? { id: "dark", name: "Dark", says: "It has no vote until the clock resets." } : out ? { id: "out", name: "Sits this one out", says: "It has no vote this turn." } : { id: "vote", name: "Votes", says: `With ${VOTES} or more votes, one of them hits you. Deal ${still(more, DARK)} to this one this turn, and it loses its vote.`, n: more },
+      isDark ? { id: "dark", name: "Dark", says: "It has no vote until the clock resets." } : out ? { id: "out", name: "Sits this one out", says: "It has no vote this turn." } : { id: "vote", name: "Votes", says: `With ${VOTES} or more votes, one of them hits you, and each vote makes the hit harder. Deal ${still(more, DARK)} to this one this turn, and it loses its vote.`, n: more },
       ...(next !== undefined && !isDark ? [{ id: "outsoon", name: "Sits out soon", says: `${next === 1 ? "Next turn" : `In ${next} turns`} it has no vote.`, n: next }] : []),
     ];
   },
@@ -232,8 +233,10 @@ export const WAYS: Readonly<Record<string, Way>> = {
     traits: (es) => { const uid = bested(es); return uid === null ? [] : [{ id: "remembers", name: `Remembers ${nameOf(es, uid)}`, says: `You won your first fight with ${nameOf(es, uid)}. That card deals no damage to this foe.` }]; },
   },
   pager: {
-    hit: (es, foe) => holdBack(es, foe.uid, true),
-    traits: (es, foe) => { const next = es.game.content.enemies[CALLED[(red(es).calls ?? 0) % CALLED.length] as never]!.name; return [foe.intent?.hesitate === true ? { id: "answered", name: "Quiet", says: "You have hit it, so it calls nobody this turn." } : { id: "rings", name: "Rings", says: `Hit it this turn, or it calls another foe into the fight: ${next}.` }]; },
+    // It hits either way.
+    hit: (es, foe) => showMove(es, foe.uid, actionId("buzz")),
+    move: () => "ring",
+    traits: (es, foe) => { const next = es.game.content.enemies[CALLED[(red(es).calls ?? 0) % CALLED.length] as never]!.name; return [foe.intent?.action === "buzz" ? { id: "answered", name: "Answered", says: "You have hit it, so it calls nobody this turn." } : { id: "rings", name: "Rings", says: `Hit it this turn, or it calls another foe into the fight: ${next}.` }]; },
   },
   mock: { reach: (es) => here(es, "parcel").length === 0 },
   parcel: { follows: true },
@@ -303,6 +306,8 @@ export const WORDS: Readonly<Record<string, Word>> = {
 export const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "the damage of your last card": (es) => red(es).copy?.hit ?? 0,
   "parcel left": (es) => here(es, "parcel").length,
+  "floor it has come down": (es) => FLOORS - floor(es),
+  vote: (es) => lit(es, es.enc.turn, red(es).dark ?? []).length,
   "loan you took": (es) => red(es).loans ?? 0,
 };
 
@@ -336,7 +341,7 @@ export const FIGHTS: readonly CaseDef[] = [
   // Something small for the pager every turn, and only three cards to do it with.
   fight("gate", "The Side Entrance", "elite", ["turnstile", 95], ["pager", 160]),
   // The parcels want many small hits, and the robot counts them.
-  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", ["mock", 150], ["race", 60]),
+  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", ["mock", 130], ["race", 60]),
 
   fight("debt", "The Bank", "boss", "debt"),
   fight("bottleneck", "The Toll Gate", "boss", "car", "car", "bottleneck"),
