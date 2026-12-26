@@ -1,14 +1,14 @@
 {
- "commit": "c56b4ef037fcbeb6c2c18d6cdd8eeefdcfbaa95d",
+ "commit": "b72ade0b53304170f96ed9d852615365a710c98d",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-26T03:57:09Z",
+ "moved": "2026-12-26T07:16:02Z",
  "news": {
-  "said": "Every card counts the same way",
-  "at": "2026-12-26T03:57:09Z"
+  "said": "Your hand in your own order",
+  "at": "2026-12-26T07:16:02Z"
  }
 }
