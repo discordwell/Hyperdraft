@@ -1,7 +1,7 @@
 // A fight as the page holds it (page.ts `Fight`), out of core's view of it.
 
 import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, EnemyView, IfClearedView, IntentView, MovesView, Observation, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, TellView, Words } from "@yard/core";
-import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
+import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, moveSaid, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
 import type { PageOptions } from "./page-of.ts";
 import type { Ask, Beat, Card, Fight, Foe, HandCard, Hit, Incoming, Move, Moves, Noted, Status, Step } from "./page.ts";
 import { only, some } from "./only.ts";
@@ -124,13 +124,6 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
       return "it would change nothing";
   }
 }
-
-/**
- * A foe's move in core's words, with what a page draws apart kept apart. Regression (test players of Harrow and Mothlight,
- * 2026-12-25): "no Miners arrive" stood as a whole move and said no reason, where as many stood as may, and the Bellows'
- * "gains 5 Block and 5 damage" was read as something it gains.
- */
-export const moveSaid = (text: string): string => text.replace(/\bno ([A-Z][^,:;]*?) arrives?\b/g, "no more $1 can come now").replace(/(, | and )(\d+ damage)\b/g, "$1deals $2");
 
 /**
  * A hit of nothing is no hit, and the move stands there by its name and by what else it does. Regression (runs of Everybody

@@ -24,7 +24,7 @@ import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import type { TierMark } from "./engine/label.ts";
 import { cardLabel, tierMark } from "./engine/label.ts";
-import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
+import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
 import { paysGold, priceOf } from "./engine/energy.ts";
@@ -1335,8 +1335,7 @@ function ifClearedView(es: EncSim, order: "listed" | "other" = "listed"): IfClea
   const { enc } = es;
   const kase = caseHere(es);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
-  // A room somebody stands in who is not yours to hit is never cleared.
-  if (touchable(es).length < enc.enemies.length) return null;
+  if (neverYours(es)) return null;
   const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   const events: GameEvent[] = [];
@@ -1524,12 +1523,18 @@ function fightsThrough(es: EncSim): boolean {
   return es.enc.tier === "normal" && kase.shut !== true && !everybodyRises(es) && (kase.enemies.length > 0 || kase.waves.length > 0);
 }
 
+/**
+ * Whether somebody is here who is never yours to hit: such a room is never cleared. One out of reach only for now (a module's
+ * `reach`) has his turn. Regression (a check of `try`, 2026-12-26): "Clear the room and the fight is won" went from the
+ * page with each hit on Santa Claude's Heisenbug, which can be hit once a turn, as if felling it won nothing any more.
+ */
+const neverYours = (es: EncSim): boolean => es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true);
+
 /** What stands between beating those who are here and closing the case, or null. */
 function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
   const { enc } = es;
   const kase = caseHere(es);
-  // There is no way through somebody who is never yours to hit; one out of reach only for now has his turn.
-  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return "untouchable";
+  if (neverYours(es)) return "untouchable";
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;

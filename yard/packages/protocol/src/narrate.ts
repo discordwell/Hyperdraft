@@ -4,9 +4,9 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, moveSaid, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
 import { endingLine } from "./page-between.ts";
-import { energyWord, heldText, moveSaid, twiceSaid } from "./page-fight.ts";
+import { energyWord, heldText, twiceSaid } from "./page-fight.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);

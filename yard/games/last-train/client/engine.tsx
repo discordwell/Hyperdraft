@@ -29,7 +29,6 @@ import {
   intentNow,
   legalAction,
   mechActProblem,
-  movesToCome,
   newRun,
   bossCase,
   observe,
@@ -58,10 +57,10 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
-import { showsOn, showsOver } from "../mechanics/train/foe-words/bottles.ts";
 import { betsOn } from "../mechanics/train/foe-words/bets.ts";
 import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
+import { foesComing } from "../mechanics/train/coming.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { dataOf, foeDataOf } from "../mechanics/train/data.ts";
 import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
@@ -329,15 +328,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
-  // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
-  const later = showsOn(ctx).length === 0 ? es : quiet(g, cloneState(s.inner));
-  if (later !== es) showsOver(ctxOf(later, trainIn(later)!));
-  const end = ahead("end");
-  const kinds = new Map(o.screen.enemies.map((e) => [e.uid, String(e.enemy)]));
-  const coming = movesToCome(later, (uid) => {
-    const falls = end?.foes[String(uid)]?.falls ?? null;
-    return { skip: asNow(ctx, kinds.get(uid)!, uid as number)?.twice === true ? 1 : 0, again: ts.again?.[String(uid)] ?? 0, ...(falls === null ? {} : { acts: falls === "before" ? 0 : 1 }) };
-  });
+  const end = ahead("end"), coming = foesComing(es, (uid) => end?.foes[String(uid)]?.falls ?? null);
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
