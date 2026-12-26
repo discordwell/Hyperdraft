@@ -135,6 +135,16 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
  */
 export const moveSaid = (text: string): string => text.replace(/\bno ([A-Z][^,:;]*?) arrives?\b/g, "no more $1 can come now").replace(/(, | and )(\d+ damage)\b/g, "$1deals $2");
 
+/**
+ * A hit of nothing is no hit, and the move stands there by its name and by what else it does. Regression (runs of Everybody
+ * Back In, 2026-12-26): "intends Bite 0" and "Open Fire 0x0" stood over foes that were in no state to hurt anyone.
+ */
+const hurtsNobody = (text: string): string =>
+  text
+    .replace(/ (?:0(?:x\d+)?|\d+x0)(?=$| \()/, "")
+    .replace(/: 0 damage(?: twice| \d+ times)?(?:, | and )/, ": ")
+    .replace(/(?:,| and)(?: deals)? 0 damage(?: twice| \d+ times)?(?=$|,| and )/, "");
+
 /** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
 function byThen(i: IntentView, { statuses, words: w }: Vocabulary): string[] {
   // A state on or off by its name alone, a hit's bonus by what it adds (Words.statusCounts; ask beast T5-status-count).
@@ -162,7 +172,7 @@ function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: W
  */
 function hitsOf({ parts, text, worded }: IntentView): readonly Hit[] | undefined {
   const hits = parts.flatMap((p) => (p.part === "hit" ? [only<Hit>({ damage: p.more?.least ?? p.perHit, times: p.hits, least: p.more === undefined ? undefined : true })] : []));
-  if (worded !== true || hits.length === 0) return some(hits);
+  if (worded !== true || hits.length === 0) return some(hits.filter((h) => h.least === true || h.damage * h.times > 0));
   // "Strike 4 (heavy)", or "Two strikes: 3 damage (light; Through) and 4 damage (heavy)".
   const each = [...text.matchAll(/(\d+) damage\b/g)], said = each.length > 0 ? each : [...text.matchAll(/(\d+)/g)].slice(0, 1);
   return some(said.map(([, n], i) => ({ damage: Number(n), times: hits[i]?.times ?? 1 })));
@@ -187,7 +197,7 @@ function moveOf(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   return only<Move & { is: "meant" }>({
     is: "meant",
     // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-    says: midSentence(moveSaid(i.text)),
+    says: midSentence(moveSaid(i.worded === true ? i.text : hurtsNobody(i.text))),
     hits: hitsOf(i),
     counts: counts.length === 0 ? undefined : `counts ${counts.join(" and ")} by then${w.ruleNumbers ? ", rule 47" : ""}`,
     stop: i.answered === true ? undefined : stoppedBy(i.stop, answer, w),
@@ -205,7 +215,7 @@ function moveOf(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
  */
 export function movesOf(m: MovesView, says?: readonly string[], unread = true): Moves {
   const round = m.then.kind === "cycle" ? m.then.order : m.then.options;
-  const all = [...m.opener, ...round].map((name, i) => (says === undefined || (m.next === i && !unread) ? name : (says[i] ?? name)));
+  const all = [...m.opener, ...round].map((name, i) => (says === undefined || (m.next === i && !unread) ? name : (says[i] === undefined ? name : hurtsNobody(says[i]))));
   return only<Moves>({
     once: some(all.slice(0, m.opener.length)),
     then: all.slice(m.opener.length),
@@ -404,12 +414,12 @@ function incomingOf(v: EncounterView, w: Words, plainEnd: string | null): Incomi
 // Your side
 
 /** Rules 167, 168: a hand card's marks, as the screen stamps them. */
-const marksOf = (h: EncounterView["hand"][number], v: EncounterView): readonly string[] | undefined =>
+const marksOf = (h: EncounterView["hand"][number], v: EncounterView, w: Words): readonly string[] | undefined =>
   some([
     ...(h.rule === undefined ? [] : [h.rule]),
     ...(h.paired ? ["Paired"] : []),
-    ...(h.miss === "misses" ? ["misses this turn"] : h.miss === "sweeps" ? ["misses this turn: hits all enemies instead"] : h.miss === "paid" ? [`marked to miss: +${v.drinking.relief.missPaid} energy to hit`] : []),
-    ...(h.health === undefined ? [] : [`you are short of energy: playing it takes ${h.health} health too`]),
+    ...(h.miss === "misses" ? ["misses this turn"] : h.miss === "sweeps" ? ["misses this turn: hits all enemies instead"] : h.miss === "paid" ? [`marked to miss: +${v.drinking.relief.missPaid} ${energyWord(w)} to hit`] : []),
+    ...(h.health === undefined ? [] : [`you are short of ${energyWord(w)}: playing it takes ${h.health} health too`]),
     ...(h.deadSymbols.length === 0 ? [] : [`dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}`]),
     ...(h.struck === undefined ? [] : [`dead this turn: ${h.struck.join(", ")}`]),
   ]);
@@ -537,7 +547,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
     // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
     drawn: v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0) ? `This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.` : undefined,
-    hand: v.hand.map((h) => only<HandCard>({ ...card(h), marks: marksOf(h, v), cannot: h.why ?? undefined })),
+    hand: v.hand.map((h) => only<HandCard>({ ...card(h), marks: marksOf(h, v, w), cannot: h.why ?? undefined })),
     // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is
     // free. And (a check of the data, the same day): Pelagic has no energy either, and its cards cost mana (`head`).
     free: !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null) && v.hand.every((h) => h.cost === null && h.head === undefined) ? true : undefined,
