@@ -1,3 +1,4 @@
+import { crewRow } from "../client/bar.ts";
 import { expect, test, vi } from "vitest";
 import { fresh, letGo } from "../client/local.ts";
 import { OFF, astray } from "../client/mouse.ts";
@@ -19,3 +20,10 @@ test("the card of a stop goes when the mouse has left the stop and the card, and
   expect(letGo({ ...fresh, stop: "s3" })).toEqual(fresh);
 });
 
+// Regression (reported 2026-12-26): on a phone, with a stop chosen, the "+8" of those aboard lay on the number before it and on the sign behind it.
+test("those aboard never take more of the bar than there is for them", () => {
+  for (const many of [1, 4, 8]) for (let room = 0; room <= 400; room += 7) {
+    const { shown, size, step, more } = crewRow(many, room, 26), places = shown + Number(more > 0);
+    expect(places === 0 ? 0 : size + (places - 1) * step, `${many} in ${room}`).toBeLessThanOrEqual(room + 0.01);
+  }
+});
