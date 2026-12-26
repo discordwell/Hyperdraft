@@ -515,7 +515,7 @@ export const niceGun = part({
 
 export const hatStand = part({
   id: "hatStand", name: "Perch", family: "taken", rarity: "uncommon", looks: "mast", grip: 5, places: 1, n: { free: 0 },
-  text: "Put it on a hand that holds something: that hand takes no place, and this one loses grip instead.", gives: "hand",
+  text: "Put it on a hand that holds something: that hand takes no place, and only this one loses grip.", gives: "hand",
   job: "more hands than you have room for",
   on: { placesOther: (c, a, n, p, b) => (c.held(a).includes(b.id) ? n.free : p) },
   own: {

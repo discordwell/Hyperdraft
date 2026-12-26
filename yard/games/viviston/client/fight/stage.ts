@@ -3880,7 +3880,7 @@ export class Stage {
     const goes = left === q.n && this.leaves.has(q.id), quick = held && this.quick(v, q.id);
     // It can be thrown while an arm still brings it; that is said in words when it is there.
     // That it can be thrown at once is told by the light round its edge.
-    if (this.iconic && held && !quick) { const y = p.y + j.y + 58 * z, x = p.x + j.x, /* beside the number of the hand that holds it up, and not on it */ wrist = handsOn(v, q.id).map((a) => this.onWrist(a)).find((w) => w != null && Math.abs(w.x - x) < 50 * z && Math.abs(w.y - y) < 26 * z); this.unkept(t, q.id, { x: wrist == null ? x : wrist.x + 50 * z, y }, goes); }
+    if (this.iconic && held && !quick) { const y = p.y + j.y + 58 * z, x = p.x + j.x, /* beside the number of the hand that holds it up, and not on it */ wrist = handsOn(v, q.id).map((a) => this.onWrist(a)).find((w) => w != null && Math.abs(w.x - x) < 50 * z && Math.abs(w.y - y) < 26 * z); const last = goes ? handsOn(v, q.id).map((a) => this.onWrist(a)).find((w) => w != null) : undefined; this.unkept(t, q.id, { x: wrist == null ? x : wrist.x + 50 * z, y }, goes, last); }
     const says = this.iconic ? null : quick ? (this.givers.holds(q.id) ? null : "ready to throw") : goes ? "comes loose this turn" : held && (this.unpaid.has(q.id) || this.keepers.has(q.id)) ? "not paid" : null;
     if (says !== null) {
       // The bar says one container fewer: this is the one (2026-12-22; its words were asked for so by the lead).
@@ -4053,11 +4053,11 @@ export class Stage {
     }
   }
   /** What is in her hand and will not be hers all the same: it comes loose as this turn ends, or the price of somebody aboard leaves it out (asked for so, 2026-12-23). */
-  private unkept(t: CanvasRenderingContext2D, id: string, at: Spot, goes: boolean): void {
+  private unkept(t: CanvasRenderingContext2D, id: string, at: Spot, goes: boolean, /** The number of the hand that lets go of it: after that it is said, and over a bay it was read of the container there. */ by?: Spot | null): void {
     const who = this.keepers.get(id);
     if (who !== undefined) this.puts(t, { id }, [this.facedBy(who)], at);
     else if (this.unpaid.has(id)) this.puts(t, { id }, [{ icon: "box", n: 0, color: "#ffb3a5", says: "Pays nothing if the fight ends with this turn." }], at);
-    else if (goes) this.puts(t, { id }, [{ icon: /* the ship that breaks out of a ring was read by nobody at a wreck (2026-12-26): a hand that opens, and what falls out of it */ inked ? "drops" : "loose", color: "#ffb3a5", says: "Comes loose as this turn ends." }], at);
+    else if (goes) this.puts(t, { id }, [/* neither a ship that breaks out of a ring nor a hand that opens was read by anybody there (2026-12-26) */ { n: "lets go", size: this.phone ? 0.8 : 0.72, color: "#ffb3a5", says: "The hand that holds it lets go as the turn ends." }], by == null ? at : { x: by.x + 0.5 * this.iconPx(), y: by.y }, by == null ? "center" : "left");
   }
   /** The face of whoever keeps it, a little larger than an icon. */
   private facedBy(who: string): Token & { readonly says: string } { return { face: who, size: 1.5, says: `${this.o.rules.who(who)} takes it back if the fight ends with this turn.` }; }

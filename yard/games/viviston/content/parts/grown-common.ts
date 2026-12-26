@@ -325,7 +325,7 @@ export const cork = part({
 const FOR_GOOD = 999;
 export const hug = part({
   id: "hug", name: "Engine Choke", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { least: 1, shots: 0 },
-  text: "Its squeeze takes no hull off a ship. By as much, that ship gets easier to catch, for good.",
+  text: "Its squeeze takes no hull off a ship, but makes it that much easier to catch, for good.",
   job: "makes a foe easier for everybody",
   on: {
     work: (c, a, n, id, g) => {
@@ -437,7 +437,7 @@ const hung = (c: C, b: Hand): number => c.holders(b.id).reduce((n, h) => n + h.g
 export const mother = part({
   id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2, last: 1 },
   // The whole chain feeds it, where it was twice one hand's grip: it wants hands on hands. More than once their grip, for on the ship itself they would give it once (asked for so, 2026-12-24).
-  text: "Put it on a hand that holds something: that hand has {x:times} the grip of every hand in the chain as well, and this one loses grip instead.", gives: "hand",
+  text: "Put it on a hand that holds something: that hand has {x:times} the grip of every hand in the chain as well, and only this one loses grip.", gives: "hand",
   job: "a chain of hands grips as one",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g + n.x * hung(c, b) : g) },
   own: { name: "Long Artery", grip: 4, text: "Every other hand that is held by one gets the grip of its chain, too.", gives: "anywhere", on: { lend: (c, a, n, g, b) => (b.id !== a.id ? g + n.x * hung(c, b) : g) } },
@@ -487,7 +487,7 @@ export const greenThumb = part({
   job: "many hands make a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * c.holders(id).length, a.id); } },
   own: {
-    name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and this one loses grip instead.",
+    name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and only this one loses grip.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {

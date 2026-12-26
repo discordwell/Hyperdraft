@@ -525,7 +525,7 @@ const signs = (c: C, a: Hand, f: SeenFoe): void => {
 };
 export const welcomeAboard = part({
   id: "welcomeAboard", name: "Graft Bed", family: "grown", rarity: "rare", looks: "hook", grip: 3, places: 1, n: {},
-  text: "A ship that breaks in it becomes a hand for this fight, not a wreck. The grip that caught it is the hand's grip.",
+  text: "A ship that breaks in it becomes a hand for this fight, not a wreck. Its grip is what it took to catch the ship.",
   job: "the pay, now instead of later",
   on: {
     broke: (c, a, _n, what) => {
