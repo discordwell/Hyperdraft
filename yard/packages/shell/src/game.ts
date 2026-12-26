@@ -2399,6 +2399,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five. (Asked for so by a game's lead, 2026-12-23.)
+   */
+  readonly loopsKept?: number;
+  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
