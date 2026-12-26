@@ -56,7 +56,7 @@ export const BAR = {
   lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
     : `${n === 0 ? "No light is left." : `${litOr(n)}.`} Each day one more turns black, and with ${WHOLE} black the city has fallen. In the last battle every ${EACH} black ones are one Swarmer against you.` },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
-  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? "none" : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
+  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? (i === 0 ? "no" : "none") : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
   // The lead, 2026-12-23: why, in one sentence, where the mark of a blow and its +1 are pointed at, and the first time it is so.
   blows: "Their blows",
   // Only the first blow of each ship in a turn is (asked for so, 2026-12-24): fight/engine.ts `planned`.
@@ -267,6 +267,8 @@ export const BATTLE = {
   you: "You",
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
+  /** Said once, in the second turn of the first such battle. */
+  city: `Each turn more lights come on, and loose ships put some out. With all ${WHOLE} lit you win, whatever still stands.`,
   none: "No Swarmers. With so few lights nothing grows.",
   lights: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen.`,
   grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,

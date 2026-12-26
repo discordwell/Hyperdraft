@@ -36,6 +36,8 @@ export function sailing(was: number, is: number, days: number): Plan & { readonl
   return { ...all, stays: pace() === 0 ? 0 : (on > 0 ? all.ends : (dark.at(-1) ?? 0) + SEEN) - sails(days), dark, lit: all.comes.map((at) => at + CAME) };
 }
 
+/** Which light it is that comes or goes as the count stands at `nth`: below none they turn black from the one that burned longest on, and come out of the black the other way round. Nobody is there under 0: each day in the black stopped the page of the chart (found 2026-12-26). */
+export const lightAt = (nth: number): number => (nth < 0 ? -nth - 1 : nth);
 let said: number | null = null, turns: readonly Turn[] = [], goal = 0, until = 0;
 /** The clock: its own time at `real`, and how much of it goes by in one real ms. A first press hurries it as the shell hurries the page, a second ends it. */
 let zero = { real: 0, own: 0, rate: 1 }, frame = 0, way = false;
@@ -88,11 +90,11 @@ export const burns = {
     return { on: one.on, t: Math.min(1, Math.max(0, (t - one.at) / LONG[one.on ? 'on' : 'out'])) };
   },
   /** Those that are struck at now: which light it is, and how long ago that began, ms as drawn. */
-  struck(): readonly { readonly nth: number; readonly since: number }[] { const t = now(); return turns.flatMap(({ nth, on, at }) => (on || t < at - FLASH ? [] : [{ nth, since: t - at + FLASH }])); },
+  struck(): readonly { readonly nth: number; readonly since: number }[] { const t = now(); return turns.flatMap(({ nth, on, at }) => (on || t < at - FLASH ? [] : [{ nth: lightAt(nth), since: t - at + FLASH }])); },
   /** Those on their way from her: which light it is, how far on, 0 to 1, and from where along her it came, 0 at her stern to 1. */
   brought(): readonly { readonly nth: number; readonly t: number; readonly along: number }[] {
     const on = turns.filter((turn) => turn.on), t = now();
-    return on.flatMap(({ nth, at }, i) => { const q = (t - at) / CAME; return q <= 0 || q >= 1 ? [] : [{ nth, t: q, along: (i + 0.5) / on.length }]; });
+    return on.flatMap(({ nth, at }, i) => { const q = (t - at) / CAME; return q <= 0 || q >= 1 ? [] : [{ nth: lightAt(nth), t: q, along: (i + 0.5) / on.length }]; });
   },
   /** How far all that is lit is swelled now that the last one has come, 0 to 1. */
   hails(): number { const last = turns.findLast((turn) => turn.on); if (last === undefined) return 0; const q = (now() - last.at - CAME - HAILS.after) / HAILS.long; return q <= 0 || q >= 1 ? 0 : q < 0.3 ? Math.sin((q / 0.3) * (Math.PI / 2)) : Math.cos(((q - 0.3) / 0.7) * (Math.PI / 2)) ** 2; },

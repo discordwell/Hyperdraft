@@ -8,6 +8,7 @@ import { Icon } from "../../look/icon.tsx";
 import { HER, WHOLE } from "../../rules/siege.ts";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
+import { known, learnt } from "./teach.ts";
 import { lateAs } from "./late.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
 import type { Stage } from "./stage.ts";
@@ -64,6 +65,9 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const ready = useMemo(() => rules.readies(fight), [fight]), battle = rules.battle(fight), to = useMemo(() => [...legal].flatMap((key) => (key.startsWith("swarm:") ? [key.slice(6)] : [])), [legal]), can = to.length > 0 && !busy;
   /** The board as it would be with them sent to what is pointed at. */
   const tried = useMemo(() => (hot === null || !to.includes(hot) ? null : rules.battle(rules.tries(fight, `swarm:${hot}`).state)), [fight, hot, to]), shown = tried ?? battle;
+  /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
+  const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
+  useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
   const drop = (): void => { take(false); drags(null); heats(null); from.current = null; };
   useEffect(() => drop(), [fight.turn, busy]);
   useEffect(() => {
@@ -85,7 +89,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const { was, left, grows, out } = shown.lights, q = phone ? 8 : 12, mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship), theirs = BATTLE.theirs.line(-battle.n);
   const line = grows > 0 ? BATTLE.grows(grows, out) : grows < 0 ? BATTLE.blackens(-grows) : BATTLE.still, tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
-  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : null;
+  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.who.line : first === "city" ? BATTLE.city : null;
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy}>
       <div className="hfs-city" style={{ right: phone ? 6 : 14, top: city.y, "--q": `${q}px` } as CSSProperties}>
