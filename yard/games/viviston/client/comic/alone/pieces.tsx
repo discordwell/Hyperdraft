@@ -1,6 +1,6 @@
 // For whoever paints a piece of a chapter page: its drawing as it stands now, and on it where the game lays something in
 // (red, dashed), where each mouth is (a dot), and what no balloon covers (blue). All else is ground for balloons.
-//   chapters.html?pieces   chapters.html?pieces=foeEasy,dhan
+//   chapters.html?pieces   chapters.html?pieces=foeEasy,dhan   …&kinds=picket,grinder (each with these ships)   …&parts=coatHooks,raw (each with these parts)
 
 import type { Beat, BeatId } from "../../../story/comic/beats.ts";
 import { BEATS } from "../../../story/comic/beats.ts";
@@ -15,7 +15,8 @@ type Piece = { readonly id: string; readonly beat: string; readonly scene: Scene
 const SAMPLE = { day: 9, n: 7, kind: "picket", other: "tagalong", id: "wilf", idA: "ramHead", idB: "boneSaw", stayed: 1 } as const;
 const WIDE = 1104;
 
-export function pieces(runs: readonly Played[], only: readonly string[]): readonly Piece[] {
+export function pieces(runs: readonly Played[], only: readonly string[], kinds: readonly string[] = [], parts: readonly string[] = []): readonly Piece[] {
+  if (kinds.length + parts.length > 0) return [...kinds.map((kind) => [kind, { kind, other: kind }] as const), ...parts.map((idA) => [idA, { idA, idB: idA }] as const)].flatMap(([name, slots]) => only.flatMap((id) => SCENES[id as BeatId]!({ ...SAMPLE, ...slots } as never).map((scene, i): Piece => ({ id: `${name}-${id}${i}`, beat: name, scene, page: { id: `piece-${name}-${id}${i}`, comes: "cuts", panels: [{ id: `${id}${i}`, box: [48, 48, WIDE, 900], picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: "" }] } }))));
   const met = runs.flatMap((r) => r.told.beats);
   return (Object.keys(SCENES) as BeatId[]).filter((id) => only.length === 0 || only.includes(id)).flatMap((id) => SCENES[id]!({ ...SAMPLE, ...met.find((b) => b.id === id)?.slots } as never).map((scene, i): Piece => ({ id: `${id}${i}`, beat: (BEATS[id] as Beat).sees, scene, page: { id: `piece-${id}${i}`, comes: "cuts", panels: [{ id: `${id}${i}`, box: [48, 48, WIDE, 900], picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: "" }] } })));
 }

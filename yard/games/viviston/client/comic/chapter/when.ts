@@ -16,6 +16,8 @@ const most = <K,>(all: Iterable<readonly [K, number]>): readonly [K, number] | n
 const bossOf = (f: Facts): FightTold | null => f.fights.findLast((x) => x.rank === "boss") ?? null;
 /** Kinds of ships that stand alone for an act's end: they have a panel of their own. */
 const isBoss = (kind: string): boolean => Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(kind));
+/** What a boss hauls or ties her with: it has a hull in the rules, but it is no ship, and no picture shows it alone. */
+const LINES: ReadonlySet<string> = new Set(["chain", "cable"]);
 const RARE: Readonly<Record<string, number>> = { rare: 2, uncommon: 1 };
 const rarity = (id: string): number => RARE[book.cards[id]?.rarity ?? ""] ?? 0;
 const lines = (f: Facts, what: string) => f.end.story.filter((x) => x.act === f.act && x.what === what) as readonly { readonly day: number; readonly id: string; readonly from?: string; readonly what: string }[];
@@ -50,7 +52,7 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
   noScratch(f) { const it = f.fights.findLast((x) => x.lost === 0 && x.broke.length >= 3 && x.rank !== "boss"); return it === undefined ? null : { day: it.day, kind: it.broke[0]!, other: it.broke[1]! }; },
   longFight(f) { const it = most(f.fights.filter((x) => x.turns >= 9 && x.rank !== "boss").map((x) => [x, x.turns] as const)); if (it === null) return null; const kind = it[0].broke.at(-1); return kind === undefined ? null : { day: it[0].day, foe: name(kind), kind, n: it[1] }; },
   close(f) { const it = most(f.fights.filter((x) => x.low <= 0.12 * x.max).map((x) => [x, -x.low] as const)); return it === null ? null : { day: it[0].day, n: it[0].low }; },
-  theyMet(f) { const it = f.fights.flatMap((x) => x.met.map(([a, b]) => ({ a, b, day: x.day }))).at(-1); return it === undefined ? null : { day: it.day, foe: name(it.a), kind: it.a, second: name(it.b), other: it.b }; },
+  theyMet(f) { const it = f.fights.flatMap((x) => x.met.map(([a, b]) => ({ a, b, day: x.day }))).findLast(({ a, b }) => !LINES.has(a) && !LINES.has(b)); return it === undefined ? null : { day: it.day, foe: name(it.a), kind: it.a, second: name(it.b), other: it.b }; },
   cargoThrown(f) { const n = f.fights.reduce((sum, x) => sum + x.boxes, 0), hit = most([...count(f.fights.flatMap((x) => x.hit))]); return n < 4 || hit === null ? null : { day: f.fights.findLast((x) => x.boxes > 0)?.day ?? f.day, n, foes: plural(name(hit[0])) }; },
   robbed(f) { const it = f.fights.findLast((x) => x.robbed.length > 0), kind = it?.robbed[0]; return it === undefined || kind === undefined ? null : { day: it.day, foe: name(kind), kind }; },
   wentRound(f) { const it = f.end.chart.stops.find((s) => s.kind === "hard" && !s.been && s.group !== null); return it === undefined ? null : { day: f.day, foe: name(it.group!), kind: it.foes[0]?.id ?? it.group! }; },

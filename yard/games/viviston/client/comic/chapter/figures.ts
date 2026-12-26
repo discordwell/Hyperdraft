@@ -1,6 +1,5 @@
-// Everybody who can come aboard, as one figure set into a picture: her or his own painting from the rest of the game, so
-// that who stands in a door on a page is who came through it. Whoever is not painted in the comic's hand yet is given
-// flat colours and an ink line, as ships are.
+// Everybody who can come aboard, as one figure set into a picture. All of them are drawn in the comic's hand, each at what they
+// do all day (client/art/whole; how they were ordered and cut: look/crew). The numbers here are read off those pictures.
 
 import { HEADS } from "../../heads.ts";
 import { INK, shaken } from "../draw.ts";
@@ -17,7 +16,6 @@ const FEET: Readonly<Record<string, readonly [from: number, to: number]>> = { ab
 /** The widest a figure gets beside its height: arms reach out of the frame. */
 const MOST = 1.05;
 export const isSomebody = (id: string): boolean => Object.hasOwn(HEADS, id);
-export const INHAND: ReadonlySet<string> = new Set(["abernathys", "agnieszka", "bashir", "bernadette", "claire", "colin", "doreen", "esperanza", "fatoumata", "ifeoma", "junho", "keepDry", "lucian", "luis", "lunt", "maud", "nasrin", "ngaire", "norm", "obuya", "petty", "pim", "sixtieth", "sunny", "szabo", "tam", "ulla", "usher", "warden", "wiebke", "wilf"]);
 
 /** The slim ones first: in the long passage they stand in the nearest doors, or whoever is broad would hide all behind them. */
 export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
