@@ -11,7 +11,7 @@
 // this repository does not hold, a build older than this reader, a game this checkout cannot replay, a log that names
 // no commit or does not rebuild) is listed with its game and why, and the text counts them by game and reason.
 //
-// With the fetched builds.jsonl (the builds the site served), a run whose header names a build that is neither on it nor in a release.json of main is refused, and
+// With the fetched builds.jsonl (the builds the site served), a run whose header names any other build is refused, and
 // runs are handed only to those builds: a forged header cannot make this copy and install the builds it names. A run
 // whose log has a hole (a chunk lost) is counted apart, never as a whole run. The same start and actions under two ids
 // count once, folded among the runs that replayed.
@@ -41,7 +41,7 @@ import type { RunLog } from "../../packages/protocol/src/index.ts";
 import { gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import type { BuildReader, OnBuildOf, OnBuildOptions } from "../run/on-build.ts";
 import { commitOf, runOnBuild, standIns } from "../run/on-build.ts";
-import { gitTry, topOf } from "../run/lanes.ts";
+import { topOf } from "../run/lanes.ts";
 import type { NotCounted, RunsRead, SiteDigest } from "../run/site-runs.ts";
 import { corporaOf, runsHtml, runsText, shellDigest, siteDigest } from "../run/site-runs.ts";
 import type { ShellClient } from "../../packages/shell/node/load.ts";
@@ -121,15 +121,6 @@ export function servedBuilds(files: readonly string[]): string[] | null {
       }
     }
   return [...out].sort();
-}
-
-/**
- * The builds main's release.json files have named, in full and as a run's header names them (its first eight letters). The service writes
- * builds.jsonl when it starts, so a build that went live after that is not on it, and the runs played on it were refused (2026-12-26).
- */
-export function releasedBuilds(repo: string): string[] {
-  const { out } = gitTry(repo, ["log", "--format=", "-p", "origin/main", "--", "yard/games/*/release.json"]);
-  return [...new Set([...out.matchAll(/^\+\s*"commit": "([0-9a-f]{40})"/gm)].flatMap(([, c]) => [c!, c!.slice(0, 8)]))];
 }
 
 /** Why a run is not read on the build its header names, when the site never served that build; null when it did, or when no builds.jsonl says. */
@@ -362,8 +353,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(`yard runs: no such builds file: ${missing.join(", ")}`);
     return 2;
   }
-  const served = servedBuilds(given.length > 0 ? given : buildsFilesBeside(folders));
-  const r = await readRuns({ folders, root: YARD, least, reference, workers, builds: served === null ? null : [...served, ...releasedBuilds(topOf(YARD))] });
+  const r = await readRuns({ folders, root: YARD, least, reference, workers, builds: servedBuilds(given.length > 0 ? given : buildsFilesBeside(folders)) });
   const out = resolve(values.out ?? join(folders[0]!, "report"));
   mkdirSync(out, { recursive: true });
   const text = runsText(r);
