@@ -7,6 +7,7 @@ import { looks, scaleOf } from "../client/comic/looks.ts";
 import { INTRO } from "../story/comic/intro.ts";
 import { arrival } from "../story/comic/pages/arrival.ts";
 import { lastPage } from "../story/comic/pages/last.ts";
+import { bledOf } from "../client/say.ts";
 import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log.ts";
 import { pagesOf } from "../client/comic/saga/pages.ts";
 import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
@@ -53,6 +54,8 @@ describe("the comic of a run", () => {
       if ((x.s === "boss" || x.s === "easy") && !fights.some((f) => f.day === x.day)) wrong.push(`${says} on day ${x.day}`);
       // "Day 4. Four containers aboard." was the count of day 8 (found 2026-12-26).
       if (x.s === "opens" && (x.boxes === null || !carried.get(x.day)?.includes(x.boxes))) wrong.push(`${says}, day ${x.day}: ${x.boxes} containers, not ${carried.get(x.day)?.join(" or ")}`);
+      // "Five containers aboard" stood over three: those that were in a hand as the first turn ended were left out (found 2026-12-26).
+      if (x.s === "opens" && x.at.length !== x.boxes) wrong.push(`${says}, day ${x.day}: ${x.boxes} containers, and ${x.at.length} drawn`);
       if (x.s === "blow" && !tellAll(told).some((t) => /blow|last|left/.test(t))) wrong.push(`${says} without a word`);
     } }
     expect(wrong).toEqual([]);
@@ -79,6 +82,42 @@ describe("the comic of a run", () => {
     const l = read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [...fight(2, "lanesReceipt", "fight", turn(1)), ...fight(7, "handsToYourself", "hard", turn(1), turn(2, [12, 4, 4]), { n: "act", did: [["box", "stopped", 6], ["c:greatArm", "stopped", 3]] }, turn(3))] }] }), text = tellAll(storyOf(l, end, STARTER, null)).join(" ");
     expect(text).toMatch(/Day 7\. The Flayer had all four of our hands\. 12 blood was coming\. We held a container in the way\./);
   });
+
+  // Days ran 2, 6, 8, 6, 8, 11 on one page, and a fight that had its large picture stood there small as well (found 2026-12-26).
+  it("no page goes back in time, nor does the one after it, and each fight stands there once", () => {
+    const wrong: string[] = [];
+    for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [318, "QUICK"], [321, "QUICK"], [213, "FAIR"]] as const) {
+      let day = 0; for (const { told } of sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts) {
+        for (const text of tellAll(told)) for (const [, n] of text.matchAll(/Day (\d+)/g)) { if (Number(n) < day) wrong.push(`run ${seed}, act ${told.act}: “${text}” after day ${day}`); day = Number(n); }
+        const days = told.scenes.flatMap((x) => (["easy", "worst", "spared", "boss", "near", "before", "meets"].includes(x.s) || (x.s === "earns" && x.meets !== undefined) ? [(x as { day: number }).day] : [])); if (new Set(days).size < days.length) wrong.push(`run ${seed}, act ${told.act}: fights on days ${days.join(", ")}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).
+  it("where the last ship broke before the wounds took her to her lowest, the pages have it in that order", () => {
+    const wrong: string[] = []; let met = 0;
+    for (let seed = 518; seed < 560 && met < 2; seed += 2) {
+      const go = pilot(undefined, "PLAIN", seed), alone: number[] = []; let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s);
+      for (let i = 0; i < 4000 && s.act === 1 && s.place.at !== "end"; i++) { end = engine.observe(s); const key = go(s), none = s.place.at === "fight" && (s.place.fight as { foes: unknown[] }).foes.length === 0; [l, s] = write(l, s, key); if (key === "f:end" && none) alone.push(s.blood); }
+      const { scenes } = storyOf(l, end, STARTER, null), low = scenes.findIndex((x) => (x.s === "lowest" || x.s === "bleeds") && alone.includes(x.turn.blood)); if (low < 0) continue;
+      met++; if (scenes.findIndex((x) => x.s === "breaks") > low) wrong.push(`run ${seed}: ${scenes.map((x) => x.s).join(" ")}`);
+    }
+    expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // The comic said 57 of the turn of which the page after it said 60, "out of one wound", and 28 of them were (found 2026-12-26).
+  it("the last turn of a lost run took as much in the comic as on the page after it", () => {
+    let lost = 0;
+    for (let seed = 201; seed < 240 && lost < 3; seed += 2) {
+      const go = pilot(undefined, "PLAIN", seed); let s = engine.newRun({ seed, difficulty: "hard", variant: null }, engine.profiles.fresh), l: Log = EMPTY, page = "";
+      for (let i = 0; i < 4000 && s.act === 1 && s.place.at !== "end"; i++) { const key = go(s), said = step(s, key).log.flatMap((x) => ("e" in x && x.e === "fought" ? (x.events as readonly unknown[]) : [])); [l, s] = write(l, s, key); if (key === "f:end") page = bledOf(said); }
+      const last = storyOf(l, engine.observe(s), STARTER, null).scenes.at(-1); if (last?.s !== "blow") continue;
+      lost++; expect(`run ${seed}: ${page}`).toMatch(new RegExp(`(bled|lost) ${last.n}\\b`));
+    }
+    expect(lost).toBeGreaterThan(0);
+  }, 120_000);
 
   it("keeps every caption inside its panel, clear of the others, in letters of a readable size", () => {
     const wrong: string[] = [], screen = { w: 832, h: 378 };
@@ -111,7 +150,7 @@ describe("the comic of a run", () => {
   // The last line of a won run stood on a phone in letters nobody could read, though its page names a closer stop (found 2026-12-26).
   it("every line of the pages that are written by hand can be read on a phone held across", () => {
     const screen = { w: 832, h: 378 }, small: string[] = [];
-    const pages = [...INTRO, ...["everythingInItsPlace", "appeal", "talok"].flatMap((flagship) => [lastPage({ how: "won", lights: 40, flagship }), ...arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship })]), lastPage({ how: "lost", lights: 3, by: { kind: "picket", name: "Raider" } }), lastPage({ how: "taken", lights: -40 })];
+    const pages = [...INTRO, ...["everythingInItsPlace", "appeal", "talok"].flatMap((flagship) => [lastPage({ how: "won", lights: 40, flagship }), ...arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship })]), ...[0, 1, 2].map((form) => lastPage({ how: "lost", lights: 3, form, aboard: ["tam", "esperanza", "norm", "ulla"].map((id) => ({ id, name: tongue.name(id) })), by: { kind: "picket", name: "Raider" } })), lastPage({ how: "lost", lights: 3, by: { kind: "picket", name: "Raider" } }), lastPage({ how: "taken", lights: -40 })];
     for (const page of pages) for (const p of page.panels) for (const b of p.says ?? []) {
       if (b.faint === true || b.text === "") continue;
       const best = Math.max(...looks(page, screen).filter((l) => l.on.includes(p.id) && b.at[0] > l.box[0] && b.at[0] < l.box[0] + l.box[2] && b.at[1] > l.box[1] && b.at[1] < l.box[1] + l.box[3]).map((l) => scaleOf(l.box, screen) * LETTER * (b.size ?? 1)));

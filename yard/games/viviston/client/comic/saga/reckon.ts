@@ -61,7 +61,7 @@ const counts = (d: Worth, person: boolean): boolean => (person ? d.hull >= 15 ||
  * about somebody: by three tenths. `easy`: nothing was close, and whoever did most is told all the same.
  */
 export function earned(fights: readonly Fought[], joined: readonly Joined[], starter: ReadonlySet<string>, easy = false): Earned | null {
-  const all = fights.filter((f) => f.end !== "on").flatMap((fight) => [...new Map(joined.filter((j) => j.day < fight.day && (j.who.startsWith("p:") || (!starter.has(j.id) && joined.filter((x) => x.id === j.id).length === 1))).map((j) => [j.who, j] as const)).values()].map((j): Earned => { const did = worth(fight, j.who); return { joined: j, fight, did, how: did.all * (j.who.startsWith("p:") ? 1.3 : 1) * ({ boss: 1, hard: 0.8, fight: 0.6 }[fight.rank] + drama(fight) / 2) * (fight.end === "lost" ? 0.5 : 1) }; }));
+  const all = fights.filter((f) => f.end !== "on").flatMap((fight) => [...new Map(joined.filter((j) => j.day < fight.day && (j.who.startsWith("p:") || (!starter.has(j.id) && joined.filter((x) => x.id === j.id).length === 1))).map((j) => [j.who, j] as const)).values()].map((j): Earned => { const did = worth(fight, j.who); return { joined: j, fight, did, how: did.all * (j.who.startsWith("p:") ? 1.3 : 1) * ({ boss: 1, hard: 0.8, fight: 0.6 }[fight.rank] + drama(fight) / 2) }; }));
   const least = (person: boolean): number => (person ? 0.2 : 0.4) * (easy ? 0.5 : 1), fits = all.filter(({ joined: j, did }) => { const person = j.who.startsWith("p:"); return did.all >= least(person) && counts(did, person); });
   return fits.reduce<Earned | null>((best, x) => (best === null || x.how > best.how ? x : best), null);
 }
