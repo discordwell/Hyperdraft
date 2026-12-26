@@ -13,6 +13,20 @@ def snatcher():
     im = load(f'{WORK}/../look-work/fight3/snatcher-cut.png'); f = Fit(im); v = lambda *P: [(100+x/2, 150+y/2) for x, y in P]                       # read off a view twice as large that began at 100, 150
     save(f.whole(im), 'snatcher-ink-page', ART); hook = keep(im, v((-10, 1000), (270, 850), (395, 846), (436, 896), (500, 868), (560, 910), (560, 1700), (-10, 1700))); h, at = f.close(hook); save(h, 'snatcher-ink-hook', ART); print('hook lies', at, 'eye', f.at(*v((398, 905))[0]), 'bite', f.at(*v((60, 1330))[0]), 'chain leaves', f.at(*v((985, 315))[0]))
     hull = f.whole(keep(im, v((940, -400), (4000, -400), (4000, 2000), (940, 2000)))); save(hull, 'snatcher-ink', ART); s = strip(im, *v((608, 630), (512, 772)), 86, f.k); save(s, 'links-ink', ART); halves(hull, 'snatcher-ink', 800)
+def fires(f, clay, high=None):
+    """the open end of every engine, out of the model; `high`: how high the painting came out, if it is a little flatter or higher than the clay"""
+    import json; k = 1 if high is None else (high-12)/(f.size[1]-12); J = json.load(open(f'{WORK}/clay/{clay}.json')); print('   fires', [[round(f.at(x, y)[0]), round(6+(f.at(x, y)[1]-6)*k), round(r*f.k*.62)] for x, y, r in J['fires']])
+def lurker():
+    im = load(f'{WORK}/cut/lurker.png'); f = Fit(im); save(f.whole(im), 'lurker-ink-page', ART); hull = f.whole(load(f'{WORK}/cut/lurker-hull.png')); save(hull, 'lurker-ink', ART); m, at = f.close(load(f'{WORK}/cut/lurker-missile.png')); save(m, 'lurker-ink-missile', ART); print('   missile lies', at, 'nose', f.at(47, 480)); fires(f, 'lurker_a'); halves(hull, 'lurker-ink', 830)
+def catcher():
+    im = load(f'{WORK}/cut/catcher-sheet.png'); f = Fit(im); w = f.whole(im); save(w, 'catcher-ink', ART); fires(Fit(load(f'{WORK}/clay/catcher_a.png')), 'catcher_a', w.height); halves(w, 'catcher-ink', 640)
+def scavenger():
+    im = load(f'{WORK}/cut/scavenger.png'); f = Fit(im); save(f.whole(im), 'scavenger-ink-page', ART); hull = f.whole(load(f'{WORK}/cut/scavenger-hull.png')); save(hull, 'scavenger-ink', ART); m, at = f.close(load(f'{WORK}/cut/scavenger-lump.png')); save(m, 'scavenger-ink-lump', ART); print('   lump lies', at, 'eye', f.at(385, 340), 'bite', f.at(190, 790), 'wheel', f.at(470, 160)); fires(f, 'scavenger_b'); halves(hull, 'scavenger-ink', 860)
+def boarder(): one('boarder', 'boarder_a', 560)
+def fuse(): one('fuse', 'fuse_a', 600)
+def one(name, clay, x):
+    """one that is painted in one piece"""
+    im = load(f'{WORK}/cut/{name}-sheet.png'); f = Fit(im); w = f.whole(im); save(w, f'{name}-ink', ART); fires(Fit(load(f'{WORK}/clay/{clay}.png')), clay, w.height); halves(w, f'{name}-ink', x)
 def halves(w, name, x, seed=3):
     for q, n in zip(torn(w, x, seed), ('bow', 'stern')): b = box(q); save(q.crop(b), f'{name}-{n}', ART); print('  ', n, 'lies', b[:2], 'size', (b[2]-b[0], b[3]-b[1]))
 if __name__ == '__main__':

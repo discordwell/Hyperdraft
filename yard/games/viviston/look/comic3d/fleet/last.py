@@ -135,6 +135,23 @@ def appeal_c():
         W, H, T = 40+i*5, 26+i*7, 24+i*7; c = x+W/2; z = -11+H/2
         box('top', (c, 0, -11+H-t/2), (W, T, t), w); box('bot', (c, 0, -9.5), (W, T, t-1), w); box('l', (c-W/2+t/2, 0, z), (t, T, H-.02), w); box('r', (c+W/2-t/2, 0, z), (t, T, H-.02), w); box('back', (c, T/2-1, z), (W, 2, H-.02), sh)
         stands(c, -T*.12, z, .92+.14*i, i, g); x += W
+# ---- the same house for the fight, straight from the front, in the measure of client/ink/walls.ts: x from the seam of its head, y down from its top, 1 is a dot of a page 1728 wide
+HOUSE = dict(left=-300, right=1140, high=330, niches=(190, 544, 898), wide=276, top=44, floor=262, deep=170, far=900, eye=(420, 292), door=(-99, 67, 64, 262))
+def appeal_front():
+    h = HOUSE; ex, ey = h['eye']; w, sh, ln = mat('white', WHITE), mat('shade', '#b9bdba'), mat('line', LINE); lit, dim, soffit = mat('lit', '#dfe0da'), mat('dim', '#a4a9a8'), mat('soffit', '#8f9596')
+    def at(x, y, d=0): k = h['far']/(h['far']+d); return Vector((ex+(x-ex)*k, d*.01, -(ey+(y-ey)*k)))
+    def flat(P, m, y=0): o = obj('flat', [v+Vector((0, y, 0)) for v in P], [tuple(range(len(P)))], m); o['flat'] = 1
+    band = lambda x0, x1, y0, y1, m, y=0: flat([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], m, y); half = h['wide']/2; X = [h['left']]+[q for n in h['niches'] for q in (n-half, n+half)]+[h['right']]
+    band(h['left'], h['right'], 0, h['top'], w); band(h['left'], h['right'], h['floor'], h['high']-10, w); band(h['left'], h['right'], h['high']-10, h['high'], sh); [band(X[i], X[i+1], h['top'], h['floor'], w) for i in range(0, len(X), 2)]
+    for n in h['niches']:
+        a, b, t, f, T = n-half, n+half, h['top'], h['floor'], h['deep']
+        flat([at(a, t), at(b, t), at(b, t, T), at(a, t, T)], soffit, .5); flat([at(a, t), at(a, t, T), at(a, f, T), at(a, f)], dim if a > ex else dim, .6) if a < ex else None; flat([at(b, t), at(b, t, T), at(b, f, T), at(b, f)], lit, .6) if b > ex else None
+        for P in ((a, t, b, t), (a, t, a, f), (b, t, b, f), (a, f, b, f)): x0, y0, x1, y1 = P; band(min(x0, x1)-.7, max(x0, x1)+.7, min(y0, y1)-.7, max(y0, y1)+.7, ln, -.2)
+    band(h['left'], h['right'], 26, 27.4, ln, -.2); d, r, t, f = h['door']; band(d-r, d+r, t, f, w, -.1)
+    for P in ((d-r, t, d+r, t), (d-r, t, d-r, f), (d+r, t, d+r, f), (d, t, d, f)): x0, y0, x1, y1 = P; band(x0-.8, x1+.8, y0-.8, y1+.8, ln, -.3)
+    band(d-r, d+r, t, t+7, sh, -.2); band(d-r, d-r+5, t, f, sh, -.2); band(-.7, .7, 26, h['high'], ln, -.2)
+def appeal_left(): appeal_front()
+def appeal_right(): appeal_front()
 # ---- Absolute: the wall without an end. One shutter to the next is 1; it is so high, its shutters stand there, and under them is the slit behind which somebody runs
 WIDE, S0, S1, SLIT, HIGH, DEEP = .46, .50, 1.14, (.325, .362), 3.4, .10; DARKIN, LAMP = '#28303a', '#f3cf72'
 def someone(put, x, m, k=.62):
@@ -179,7 +196,7 @@ def wall_wing(open_=()): absolute(Wall.folded, -1.4, 300, 1, 47, open_, (), corn
 def wall_wing_open(): wall_wing((2,))
 def absolute_c(): absolute(Wall.folded, -300, 300, -46, 47, corners=(-1.5, 1.5))
 def absolute_d(): absolute(Wall.away, -2.6, 300, -2, 90)
-ALL = {f.__name__: f for f in (infernal_a, infernal_open, infernal_b, infernal_c, maul_a, maul_b, maul_c, looter_a, looter_b, looter_c, appeal_a, appeal_b, appeal_c, absolute_a, absolute_b, absolute_c, absolute_d, wall_middle, wall_middle_open, wall_wing, wall_wing_open)}
+ALL = {f.__name__: f for f in (infernal_a, infernal_open, infernal_b, infernal_c, maul_a, maul_b, maul_c, looter_a, looter_b, looter_c, appeal_a, appeal_b, appeal_c, appeal_left, appeal_right, absolute_a, absolute_b, absolute_c, absolute_d, wall_middle, wall_middle_open, wall_wing, wall_wing_open)}
 if __name__ == '__main__':
     out, *names = sys.argv[sys.argv.index('--')+1:]
     for n in names or ALL:
@@ -189,6 +206,7 @@ if __name__ == '__main__':
         elif n.startswith('wall_wing'): camera((3.06, -200, .82), (3.06, 0, .82), 50, ortho=3.52); s.resolution_x, s.resolution_y = 1672, 941
         elif n in ('absolute_b', 'absolute_c'): camera((0, -200, 1.35), (0, 0, 1.35), 50, ortho=9.6)
         elif n == 'absolute_d': camera((-6, -200, 1.35), (-6, 0, 1.35), 50, ortho=12.6)
+        elif n in ('appeal_left', 'appeal_right'): x = 40 if n == 'appeal_left' else 800; camera((x, -2000, -165), (x, 0, -165), 50, ortho=760); s.resolution_x, s.resolution_y = 1672, 941
         elif k == 'appeal': view(yaw=-180-14, tip=0, up=8, far=1.6, h=620)
         elif k == 'infernal': view(yaw=22, tip=-6, up=9, h=620)
         else: view()

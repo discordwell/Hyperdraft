@@ -66,7 +66,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (how === null) { const late = blow?.p.late ?? 0; return late < 0.01 ? null : { at: [bow[0] + 330 * late, bow[1] + 46 * late], turn: 0, swings: 0, seen: 1 - late }; }
     const far = how.p.out ?? 0, to = own(q, how.to), x = to[0] - bow[0], y = to[1] - bow[1], arc = made.grows === true && blow != null && blow.t < 0 ? 0.32 * Math.sin(Math.PI * far) : 0, at: P = blow == null ? to : [bow[0] + x * far + y * arc, bow[1] + y * far - x * arc];
     // What hangs on no line flies: its middle goes the way, and it swings round that until its nose points at the rib.
-    if (made.line === null) { const l = FLIES / 2, a = Math.atan2(y, x) - Math.PI, whole = Math.atan2(Math.sin(a), Math.cos(a)) * 0.8, now = whole * clamp(far * 1.5) + turn, mx = l + (x + l * Math.cos(whole) - l) * far, my = (y + l * Math.sin(whole)) * far; return { at: far < 1 ? [bow[0] + mx - l * Math.cos(now), bow[1] + my - l * Math.sin(now)] : to, turn: now, swings: 0, seen: 1 - (blow?.p.gone ?? 0) }; }
+    if (made.line === null) { const l = (made.flies ?? FLIES) / 2, a = Math.atan2(y, x) - Math.PI, whole = Math.atan2(Math.sin(a), Math.cos(a)) * 0.8, now = whole * clamp(far * 1.5) + turn, mx = l + (x + l * Math.cos(whole) - l) * far, my = (y + l * Math.sin(whole)) * far; return { at: far < 1 ? [bow[0] + mx - l * Math.cos(now), bow[1] + my - l * Math.sin(now)] : to, turn: now, swings: 0, seen: 1 - (blow?.p.gone ?? 0) }; }
     const [fx, fy] = made.strands[Math.floor(made.strands.length / 2)]?.[0] ?? at, a = Math.atan2(at[1] - fy, at[0] - fx) - Math.PI;
     return { at, turn: Math.atan2(Math.sin(a), Math.cos(a)) * clamp(far * 3) + turn, swings: 90 * turn, seen: 1 - (blow?.p.gone ?? 0) };
   }
@@ -242,7 +242,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   function lies(q: Hull, at: Spot): boolean {
     const s = ship(q), { blow } = q; if (blow == null) return false; if (s.way.longer !== undefined) return (blow.p.large ?? 1) > 1.02;
     const near = own(q, at), large = blow.p.large ?? 1, /* it is larger about its bow */ p: P = [s.bow[0] + (near[0] - s.bow[0]) / large, s.bow[1] + (near[1] - s.bow[1]) / large], m = 14 / size(q), sent = out(q); if (s.great !== undefined) return p[0] > -m && p[0] < s.w && p[1] < s.mid[1] + 0.55 * s.thick + m && p[1] > (p[0] < 380 ? 100 : 0); if (p[0] > (s.made.t === 'panes' ? 0 : s.bow[0]) - m && p[0] < s.w && Math.abs(p[1] - s.mid[1]) < s.thick / 2 + m) return true; if (sent === null || s.made.t !== 'tool') return false;
-    const [far, r]: readonly [P, number] = s.made.line === null ? [[sent.at[0] + FLIES * Math.cos(sent.turn), sent.at[1] + FLIES * Math.sin(sent.turn)], 50] : [s.made.strands[0]?.[0] ?? s.bow, 26]; return off(p, sent.at, far) < r + m || (s.made.line !== null && Math.hypot(p[0] - sent.at[0], p[1] - sent.at[1]) < (s.made.grows === true ? 200 : 100) + m);
+    const [far, r]: readonly [P, number] = s.made.line === null ? [[sent.at[0] + (s.made.flies ?? FLIES) * Math.cos(sent.turn), sent.at[1] + (s.made.flies ?? FLIES) * Math.sin(sent.turn)], 50] : [s.made.strands[0]?.[0] ?? s.bow, 26]; return off(p, sent.at, far) < r + m || (s.made.line !== null && Math.hypot(p[0] - sent.at[0], p[1] - sent.at[1]) < (s.made.grows === true ? 200 : 100) + m);
   }
   /** One tine shoots out from under its bow on a bar of plain steel, in from the side. */
   function tine(c: CanvasRenderingContext2D, { tine: name, root: [x, y] }: NonNullable<Ship['great']>, [tx, ty]: P, t: number): void {

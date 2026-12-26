@@ -2,6 +2,7 @@
 import type { Painting } from './softly.ts';
 import { clamp } from './art.ts';
 import { inked } from './dress.ts';
+import { lays } from './ink-marks.ts';
 import { isBeaten, type Knife, type P, type Ship, type Torn } from './ships.ts';
 import { CRUSHED, SHEET, splinter, tornEnd } from './splinter.ts';
 import { paintStone } from './stone.ts';
@@ -73,7 +74,7 @@ function sagging(g: G, im: Painting, s: Pick<Ship, 'sags'> & { readonly sags: No
 }
 
 function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1, spins = 0 }: Stands): void {
-  const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
+  const part = (name: string, x = 0, y = 0): void => { if (inked) lays(g, art(name), x, y); else g.drawImage(art(name), x, y); };
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it; and in a hollow of stone it lies before that (asked for so, 2026-12-24).
   const on = made.t === 'tool' && load?.at == null; if (!on && made.t !== 'stone') loaded(load?.at ?? hangs?.at ?? mid);
@@ -216,14 +217,18 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
   }
 }
 
+/** In ink one that is still far off is pale, as if there were much air before it, and never black (ink dress). It is laid down as large as it is seen. */
+function paled(g: G, art: Art, s: Ship, how: Stands, much: number): void {
+  const { a, b } = g.getTransform(), one = Math.min(1, Math.hypot(a, b)), left = Math.max(0, Math.ceil(-s.bow[0])) + 40, up = 160, w = left + s.w * 1.02, h = (s.high ?? s.mid[1] * 2 + 8) + 2 * up, c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(w * one)), height: Math.max(1, Math.ceil(h * one)) }), o = c.getContext('2d')!;
+  o.imageSmoothingQuality = 'high'; o.scale(one, one); o.translate(left, up); whole(o, art, s, how); o.globalCompositeOperation = 'source-atop'; o.fillStyle = `rgba(228,208,222,${(0.66 * much).toFixed(3)})`; o.fillRect(-left, -up, w + 1, h + 1); g.drawImage(c, -left, -up, c.width / one, c.height / one);
+}
 let shade: HTMLCanvasElement | null = null, /** What lies on it: one that only hangs there is not laid down again for every picture. */ laid = '';
 /** The dark on a hull: by itself first, so that nothing beside it is darkened too. */
 function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
+  if (inked) return paled(g, art, s, how, dark);
   // What it carries before its bow and beside its hull is darkened with it.
   const [left, up] = s.great === undefined ? [Math.max(0, Math.ceil(-s.bow[0])) + 40, 160] : [0, 0], w = left + Math.ceil(s.w * 1.02), h = Math.ceil(s.high ?? s.mid[1] * 2 + 8) + 2 * up; shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || how.panes != null || (how.sags ?? 0) > 0.01 || how.sets != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 || how.pieces != null ? '' : `${s.w} ${s.bow.join()} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, -left, -up); return; } laid = asks;
   o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.save(); o.translate(left, up); whole(o, art, s, how); o.restore(); o.globalCompositeOperation = 'source-atop';
-  // In ink one that is still far off is pale, as if there were much air before it, and never black (ink dress).
-  if (inked) { o.fillStyle = `rgba(228,208,222,${(0.66 * dark).toFixed(3)})`; o.fillRect(0, 0, w, h); g.drawImage(shade, -left, -up); return; }
   // As much of it as is seen is seen from the bow on; the rest is a black shape with the least of an edge.
   const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, `rgba(6,1,9,${how.dusk ?? 0})`); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
   g.drawImage(shade, -left, -up);
@@ -262,7 +267,7 @@ const PLATES = [[0, 176, 277, 128], [281, 176, 294, 125], [0, 308, 285, 130]] as
 export const amid = (s: Ship): number => s.fires.reduce((n, [, y]) => n + y, 0) / Math.max(1, s.fires.length);
 /** One half of it, torn off, where it lay in the whole. */
 export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'stern', how: Stands = LEFT, /** Its engine has come off. */ bare = false): void {
-  const { painted } = torn, cut = typeof painted === 'object' ? painted[side] : undefined; if (cut !== undefined) { g.drawImage(art(cut[0]), cut[1], cut[2]); return; }
+  const { painted } = torn, cut = typeof painted === 'object' ? painted[side] : undefined; if (cut !== undefined) { if (inked) lays(g, art(cut[0]), cut[1], cut[2]); else g.drawImage(art(cut[0]), cut[1], cut[2]); return; }
   const { box: [x, y, w, h], at, thick } = ENDS[side], far = 4 * s.w, ragged = side === 'bow' ? 1 : -1; g.save(); g.beginPath();
   // Its edge goes to and fro, and further out where the open end lies over it.
   const under = (at: number): number => torn.hulls.reduce((n, [middle, one]) => Math.max(n, s.glass === undefined && Math.abs(at - middle) < 0.36 * one ? 0.36 * one : 0), 0);
