@@ -207,7 +207,9 @@ export function foughtIn(steps: Log["steps"], act: number): readonly Fought[] {
     const it: Open = open;
     if (x.n === "act") { it.did.push(...(x.did ?? [])); it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
     if (x.n === "turn") { it.turns.push(x.it); it.long = x.it.n; it.low = Math.min(it.low, x.it.blood); it.left = x.it.blood; }
-    if (x.n === "won") shut({ end: "won", long: x.turns, left: x.blood });
+    // An older build wrote down only how a fight began and ended: then its end is its one turn, and of a ship with a name of its own we know who it was.
+    if (x.n === "won" && it.turns.length === 0) it.turns.push({ n: x.turns, was: it.blood, blood: x.blood, max: it.max, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: it.rank === "fight" ? [] : [["f1", it.group, 0, 1]], hands: [], boxes: [], hits: [], due: 0 });
+    if (x.n === "won") shut({ end: "won", long: x.turns, left: x.blood, low: Math.min(it.low, x.blood) });
     if (x.n === "lost") shut({ end: "lost", left: 0, low: 0 });
   }
   shut({});
