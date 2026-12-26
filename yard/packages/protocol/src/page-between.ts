@@ -285,7 +285,7 @@ function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[],
 function shopOf(v: FenceView, w: Words, deck: Deck, act: ActFor, named: readonly NamedAction[], shows: Shows): Shop {
   const { trade } = v, tray = (c: { readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, shows));
   // What is at half price says so: the page shows both, and the text had the half alone (Santa Claude and the Beast, 2026-12-26).
-  const priced = ({ price, full }: { readonly price: number; readonly full?: number }): string => `${sumSaid(w, price)}${full === undefined ? "" : `, half of ${full}`}`;
+  const priced = ({ price, full }: { readonly price: number; readonly full?: number }): string => `${sumSaid(w, price)}${full === undefined ? "" : Math.abs(full - 2 * price) < 2 ? `, half of ${full}` : `, down from ${full}`}`;
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const cards = cardsForSale(v).map(({ slot: c, shelf }) => {
