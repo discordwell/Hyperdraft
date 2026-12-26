@@ -1,6 +1,6 @@
-// The way back as a list (UNDO held): from now down to where the act's last boss fell or the run began. A line for each
-// turn of the case he stands in, and for each case, reward and morning before it, with what he took or bought there; what
-// he went back over stays on it, to go forward by again. Pure; ui/WayBack.tsx draws it.
+// The way back as a list (UNDO held): from now down to where the case he stands in began, or between two cases to where the
+// last was won or the day began (undo.ts). A line for each turn of the case, and for the reward and the morning, with what
+// he took or bought there; what he went back over stays on it, to go forward by again. Pure; ui/WayBack.tsx draws it.
 
 import type { JournalEntry } from "./journal.ts";
 import type { Stands } from "./session.ts";
@@ -15,13 +15,13 @@ export type WayList = { readonly lines: readonly Line[]; readonly ends: string }
 
 const ENDS = {
   run: "The run began here.",
-  boss: "The last boss stays beaten: this is as far back as you can go.",
+  came: "This is where you came in. You can't go back further.",
   save: "This is as far back as you can go.",
 } as const;
 
 /** Why his last step stands, as the pale UNDO says it. */
 export const STANDS: Readonly<Record<Stands, string>> = {
-  boss: ENDS.boss,
+  came: ENDS.came,
   save: ENDS.save,
   stop: "On Hard you can go back only until you move on, and not where chance decided what you got.",
   seen: "On Hard you can't go back over what showed you something new, such as a card you drew.",
