@@ -1,27 +1,27 @@
-// Page 6. The long way: nine panels, no words. For eight of them one camera that does not move, high on the station's mast;
-// the ship and her crane are background, and only the party and the crane change. The ninth looks straight down.
+// Page 6. The long way, no words: one huge picture, and a quick strip under it.
 //
 // The owner, 2026-12-26: "I want it so that the cargo crane & ship is sort of in the background; the shot looks like it's
 // just establishing the size of the ship vs. the boarding party, then you notice that oh it's a hand and that hand is going
-// to smack them like flies". So nobody is shown the hand, and nobody sees one of hers on any page before 6.7.
+// to smack them like flies"; and later that day: "I think they can look like hands, but we shouldn't show like a super close
+// up shot". So the large picture says how large she is, her hands are scenery on every page before, and nobody points at one.
 import type { Page, Panel } from "../../../client/comic/page.ts";
 
-const W = 356, H = 489;
-/** Read out, it is told as it is seen: a crane until its fingers can be counted. */
-const SEEN = [
-  "From high up: a long, empty quay, and at its far end a ship so large that both her ends are out of the picture. A crane on her back lowers a box. Close to us the first four Melk come out from behind the crates.",
-  "Twelve of them now, strung out, bent low. Behind them the crane turns back, empty.",
-  "One waves the others on. The crane takes the next box off the pile.",
-  "The middle of the quay, and nothing to hide behind. They run. The crane carries its box across.",
-  "One holds his helmet and looks up at how high the ship is. The crane sets the box down.",
-  "They have closed up, small already. The crane turns back empty, and out over the quay.",
-  "The ramp is near. What hangs from the crane over the quay has opened: four fingers and a thumb.",
-  "A few steps to go, and nobody looks up. A hand lies flat in the air above them, palm down, quite still.",
-  "Straight down: twelve small people at the foot of the ramp. They have stopped, and all of them look up at us. A shadow lies over them all; where it ends, it ends in four round fingertips.",
-] as const;
-const panel = (i: number): Panel => ({
-  id: `6.${i + 1}`, box: [48 + (i % 3) * (W + 18), 48 + Math.floor(i / 3) * (H + 18), W, H], sees: SEEN[i]!,
-  picture: i === 8 ? { of: "6.9" } : { of: "6-plate", lays: [{ put: `6-crane-${i + 1}` }, { put: `6-party-${i + 1}` }, ...(i === 0 ? [] : [{ put: "6-crates" }])] },
+const STRIP = {
+  sun: { of: "6-sun", sees: "They run in the sun, twelve small figures in armour. Far behind them a hand of the ship sets a box down." },
+  nowhere: { of: "6-nowhere", sees: "The middle of nowhere. One of them holds his helmet. Behind them the hand comes back, empty." },
+  stops: { of: "6-stops", sees: "They run on. The hand has stopped over the quay." },
+  opens: { of: "6-opens", sees: "The ramp is near. Behind them the hand hangs in the air, open, turned towards them. They do not see it." },
+  dark: { of: "6-dark", sees: "At the foot of the ramp it has become dark round them. The shadow over all twelve ends in four round fingertips. One of them looks up." },
+} as const;
+const Y = 1046, HIGH = 506;
+const strip = (what: readonly (keyof typeof STRIP)[]): readonly Panel[] => { const w = (1104 - 18 * (what.length - 1)) / what.length; return what.map((k, i) => ({ id: `6.${i + 2}`, box: [Math.round(48 + i * (w + 18)), Y, Math.round(w), HIGH], picture: { of: STRIP[k].of }, sees: STRIP[k].sees })); };
+/** The page with so many panels in its strip. */
+export const page6 = (...what: readonly (keyof typeof STRIP)[]): Page => ({
+  id: "6", comes: "deals",
+  panels: [
+    { id: "6.1", box: [48, 48, 1104, 980], picture: { of: "6.1" }, near: [[48, 560, 700, 468], [560, 80, 592, 600]], sees: "From high up behind the crates: the ship, so large that she goes out of the picture on the left, on the right and at the top. Cranes with hands stand along her back, small; one of them puts a box away. Before her lies the quay, pale, long and empty. Twelve specks are just leaving the crates at the lower left. The ramp is a speck at the far right." },
+    ...strip(what),
+  ],
+  strips: [what.map((_, i) => `6.${i + 2}`)],
 });
-
-export const PAGE_6: Page = { id: "6", comes: "deals", panels: Array.from({ length: 9 }, (_, i) => panel(i)), strips: [["6.1", "6.2", "6.3"], ["6.4", "6.5", "6.6"], ["6.7", "6.8", "6.9"]] };
+export const PAGE_6: Page = page6("sun", "nowhere", "opens", "dark");

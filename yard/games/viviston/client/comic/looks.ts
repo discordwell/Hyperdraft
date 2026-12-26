@@ -44,10 +44,9 @@ export function looks(page: Page, screen: Screen): readonly Look[] {
     if (strip === undefined) { out.push(...over(p, screen)); continue; }
     if (strip[0] !== p.id) continue;
     const its = page.panels.filter((q) => strip.includes(q.id)), box = round(its.map((q) => q.box), 5);
-    // The strip fills the height, and the eye goes along it; where all of it fits, once is enough.
-    const k = Math.min(screen.h / box[3], MOST), wide = screen.w / k;
-    if (wide >= box[2] * 0.92) out.push({ box, on: strip });
-    else for (const q of its) { const mid = q.box[0] + q.box[2] / 2, half = Math.min(wide, box[2]) / 2, from = Math.max(box[0], Math.min(box[0] + box[2] - 2 * half, mid - half)); if (out.at(-1)?.on !== strip || Math.abs(out.at(-1)!.box[0] - from) > 40) out.push({ box: [from, box[1], 2 * half, box[3]], on: strip }); }
+    // The strip fills the height and the eye goes along it. Each press brings one panel more, and those before it stay: so nobody sees how it ends before he is there.
+    const wide = screen.w / Math.min(screen.h / box[3], MOST), stays = wide >= box[2] * 0.92;
+    its.forEach((q, i) => { const half = Math.min(wide, box[2]) / 2, from = Math.max(box[0], Math.min(box[0] + box[2] - 2 * half, q.box[0] + q.box[2] / 2 - half)); out.push({ box: stays ? box : [from, box[1], 2 * half, box[3]], on: strip.slice(0, i + 1) }); });
   }
   return out;
 }

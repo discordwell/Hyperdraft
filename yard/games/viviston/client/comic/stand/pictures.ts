@@ -3,8 +3,9 @@
 
 import { INK, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
+import * as long from "./long.ts";
 import * as quay from "./quay.ts";
-import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, harbour, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
+import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
 
 type Stand = { readonly w: number; readonly h: number; readonly svg: () => string };
 const over = <T,>(all: readonly T[], one: (x: T, i: number) => string): string => all.map(one).join("");
@@ -29,7 +30,7 @@ function station(): string {
     spar(500, 960, -480, 10, 20, 7),
     // The lowest and longest, which bends under her.
     soft([[590, 1112], [760, 1112], [960, 1130], [1180, 1172], [1180, 1184], [960, 1160], [760, 1150], [590, 1160]], HUE.ivory), put(1090, 1130, 0.7, () => birdship()), put(1150, 1146, 0.62, () => birdship(HUE.coral)),
-    put(842, 1058, 0.98, () => her({ cargo: [CARGO[0], CARGO[2], null, CARGO[1], CARGO[3], CARGO[4], CARGO[5]] })), put(800, 1004, 1, () => harbour(150, 74, CARGO[0], 1.3)), over([[700, 1108], [780, 1112], [860, 1122], [930, 1130]] as const, ([x, y]) => line([[x, y], [x + 4, y - 14]], 1)),
+    put(842, 1058, 0.98, () => her({ arms: "hands", cargo: [CARGO[0], CARGO[2], null, CARGO[1], CARGO[3], CARGO[4], CARGO[5]] })), put(800, 1004, 1, () => `${crane([-18, -120], [52, -138], 15)}${put(52, -138, 0.44, () => herHand(CARGO[0]))}`), over([[700, 1108], [780, 1112], [860, 1122], [930, 1130]] as const, ([x, y]) => line([[x, y], [x + 4, y - 14]], 1)),
     times(46, (i) => { const x = 60 + (r() + 1) * 540, y = 140 + (r() + 1) * 560, s = 4 + 2 * r(); return i % 9 === 9 ? "" : path(`M${x - s * 1.6} ${y - s}Q${x - s * 0.5} ${y - s * 0.6} ${x} ${y}Q${x + s * 0.5} ${y - s * 0.8} ${x + s * 1.6} ${y - s * 0.9}`, "none", 0.7); }),
   ].join("");
 }
@@ -42,7 +43,7 @@ function dock(): string {
     over([[120, 760, 1.5], [70, 600, 1.2], [250, 690, 1.1], [1090, 520, 1.3], [1140, 640, 1]] as const, ([x, y, s]) => put(x, y, s * 1.5, () => birdship(), { turn: -72 })), soft([[-20, 870], [300, 806], [300, 836], [-20, 912]], HUE.ivory),
     // Her flank goes back to the right, the head stands in front.
     soft([[560, 190], [760, 170], [960, 300], [1120, 440], [1230, 520], [1230, 830], [1080, 850], [860, 960], [620, 1010]], HUE.herDark), times(5, (i) => { const x = 850 + i * 74, y = 460 + i * 42, k = 1 - i * 0.13; return `${soft([[x, y + 250 * k], [x, y + 40 * k], [x + 26 * k, y], [x + 52 * k, y + 44 * k], [x + 52 * k, y + 226 * k], [x + 26 * k, y + 262 * k]], HUE.bay)}${i === 2 ? "" : box(x + 6 * k, y + 104 * k, 40 * k, 92 * k, CARGO[(i + 1) % 7]!)}`; }),
-    put(1000, 340, 1, () => harbour(210, 120, null, 3)), put(860, 270, 1, () => harbour(190, 110, null, 3.4)),
+    put(1010, 350, 1, () => `${crane([-30, -170], [70, -150], 26, HUE.herDark)}${put(70, -150, 0.72, () => herHand(null, HUE.herDark))}`), put(1130, 450, 1, () => `${crane([-24, -150], [50, -136], 20, HUE.herDark)}${put(50, -136, 0.56, () => herHand(null, HUE.herDark))}`),
     // The crane that works, on her back, seen from behind: the box, and not what holds it.
     path("M836 330L850 44L896 44L914 330Z", HUE.her), path("M880 34L196 92L196 122L884 84Z", HUE.her), path("M206 116h22v420h-22Z", HUE.her), path("M178 532h78v26h-78Z", "#4a3540"), box(132, 556, 170, 98, CARGO[0]), [174, 216, 258].map((x) => line([[x, 560], [x, 650]], 0.8)).join(""),
     soft([[318, 560], [330, 330], [410, 190], [560, 140], [710, 170], [800, 300], [830, 540], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880], [316, 730]], HUE.her), soft([[318, 700], [420, 830], [600, 868], [760, 820], [824, 700], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880]], HUE.herDark, 0), soft([[336, 760], [470, 846], [620, 866], [770, 800]], "none", 1.4, true), over([[420, 250, 470, 640], [560, 180, 560, 700], [700, 230, 664, 640]] as const, ([a, b, c, d]) => line([[a, b], [c, d]], 0.8)), over([[372, 420], [500, 330], [640, 320], [760, 440], [520, 520], [640, 560]] as const, ([x, y]) => `${box(x, y, 26, 18, HUE.herLight, 0.7)}${line([[x + 5, y + 9], [x + 21, y + 9]], 0.6)}`), put(416, 700, 0.8, () => herSeam(), { turn: -8 }),
@@ -170,7 +171,7 @@ function leaves(): string {
 
 const wallOf = (w: number, h: number, dark = false): string => `${wash(0, 0, w, h, dark ? "#6f6488" : HUE.lilac)}${times(Math.ceil(w / 170) + 1, (i) => soft([[-30 + i * 170, h], [-30 + i * 170, h * 0.24], [44 + i * 170, -30], [118 + i * 170, h * 0.24], [118 + i * 170, h]], dark ? "#5b5174" : HUE.lilacDark, 0.7))}`;
 const alley = (w: number, h: number): string => `${wash(0, 0, w, h, "#4a4a66")}${poly([[0, 0], [w * 0.34, h * 0.2], [w * 0.34, h], [0, h]], "#3a3a54")}${times(5, (i) => line([[w * 0.42 + i * 40, 0], [w * 0.42 + i * 40, h]], 0.6, "#5e5e80"))}`;
-const inSun = (w: number, h: number): string => `${bands(w, h * 0.8, ["#8fd0cb", "#b2dfcb"])}${put(w * 0.36, h * 0.44, w / 430, () => her(), {})}${wash(0, h * 0.66, w, h * 0.4, HUE.sand)}${line([[0, h * 0.66], [w, h * 0.66]])}`;
+const inSun = (w: number, h: number): string => `${bands(w, h * 0.8, ["#8fd0cb", "#b2dfcb"])}${put(w * 0.36, h * 0.44, w / 430, () => her({ arms: "hands" }), {})}${wash(0, h * 0.66, w, h * 0.4, HUE.sand)}${line([[0, h * 0.66], [w, h * 0.66]])}`;
 
 /** By name, as the pages ask for them (`Picture.of`). */
 export const STANDS: Readonly<Record<string, Stand>> = {
@@ -192,11 +193,13 @@ export const STANDS: Readonly<Record<string, Stand>> = {
   "4.7": { w: 1104, h: 490, svg: () => `${wash(0, 0, 1104, 490, "#f4e59a")}${over(CREW, (h, i) => put(150 + i * 268, 372, 1.04, () => humanBust(h, true)))}` },
   "5.1": { w: 1104, h: 850, svg: () => `${wash(0, 0, 1104, 850, "#e8c84e")}${shot()}` },
   "5.2": { w: 543, h: 636, svg: () => `${wash(0, 0, 543, 636, "#8d86a6")}${window_(40, -20, 400, 610, [0.6, 0.7], "#a5cfd0")}${put(330, 470, 1.36, () => melkBust(TALOK, "talk", "gun"))}` },
-  "5.3": { w: 543, h: 636, svg: () => { const r = shaken("eleven"); return `${bands(543, 420, ["#8cc6c9", "#a7d3cb"])}${put(170, 250, 1.1, () => her())}${wash(0, 330, 543, 310, HUE.sand)}${times(11, (i) => put(70 + (i % 6) * 84 + (i > 5 ? 40 : 0), (i > 5 ? 508 : 430) + 8 * r(), 0.62, () => `${melkBust({ hide: "#7d7a66", pelt: "#5b6472", coat: ["#6c7783", "#8a6f5a", "#5f7a6e", "#7d6a86"][i % 4]! }, "shut")}${soft([[-90, 40], [-60, -10], [-10, -8], [-20, 40]], "#b5402f", 0.8)}`, { flip: i % 3 !== 0 }))}${put(380, 520, 1.12, () => melkBust(DHAN, "talk", "radio"), { flip: true })}${put(-10, 650, 1.3, () => crates("near2", 7, 1.4))}`; } },
-  "6-plate": { w: quay.W, h: quay.H, svg: quay.plate },
-  "6-crates": { w: quay.W, h: quay.H, svg: quay.before },
-  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [[`6-crane-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.crane(k) }], [`6-party-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.party(k) }]] as const).flat()),
-  "6.9": { w: quay.W, h: quay.H, svg: quay.down },
+  "5.3": { w: 543, h: 636, svg: () => { const r = shaken("eleven"); return `${bands(543, 420, ["#8cc6c9", "#a7d3cb"])}${put(170, 250, 1.1, () => her({ arms: "hands" }))}${wash(0, 330, 543, 310, HUE.sand)}${times(11, (i) => put(70 + (i % 6) * 84 + (i > 5 ? 40 : 0), (i > 5 ? 508 : 430) + 8 * r(), 0.62, () => `${melkBust({ hide: "#7d7a66", pelt: "#5b6472", coat: ["#6c7783", "#8a6f5a", "#5f7a6e", "#7d6a86"][i % 4]! }, "shut")}${soft([[-90, 40], [-60, -10], [-10, -8], [-20, 40]], "#b5402f", 0.8)}`, { flip: i % 3 !== 0 }))}${put(380, 520, 1.12, () => melkBust(DHAN, "talk", "radio"), { flip: true })}${put(-10, 650, 1.3, () => crates("near2", 7, 1.4))}`; } },
+  "6a-plate": { w: quay.W, h: quay.H, svg: quay.plate },
+  "6a-crates": { w: quay.W, h: quay.H, svg: quay.before },
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [[`6a-crane-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.crane(k) }], [`6a-party-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.party(k) }]] as const).flat()),
+  "6a-down": { w: quay.W, h: quay.H, svg: quay.down },
+  "6.1": { w: 1104, h: 980, svg: long.wide },
+  "6-sun": { ...long.STRIP, svg: long.inTheSun }, "6-nowhere": { ...long.STRIP, svg: long.nowhere }, "6-stops": { ...long.STRIP, svg: long.stops }, "6-opens": { ...long.STRIP, svg: long.opens }, "6-dark": { ...long.STRIP, svg: long.dark },
   "7.1": { w: 1104, h: 470, svg: hall7 },
   "7.2": { w: 460, h: 420, svg: kneels },
   "7.3": { w: 626, h: 420, svg: bendOver },
