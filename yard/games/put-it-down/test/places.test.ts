@@ -48,3 +48,9 @@ test("every trade can be made by whoever has its price, and gives what its key s
       .toEqual({ of: `${id}:${choice.id}`, minutes: pays.includes("pay"), rungs: pays.includes("hurt") ? -1 : gives.includes("heal") ? 1 : 0, keys: [...pays, ...gives].includes("card"), things: gives.includes("gain"), asks: ["upgrade", "remove", "copy", "artifact"].some((v) => gives.includes(v)) });
   }
 });
+
+// At 15 of 16 rungs Soup for Two said "Get 4 rungs back." and gave 1 (another reader, 12-26).
+test("where fewer rungs are broken than a trade or a rest mends, its key says how many come back", () => {
+  const at = { ...home(200, 15), place: { at: "event", id: "soup" } } as RunState<Mine>, page = engine.observe(at as never).page as unknown as { readonly choices: readonly { readonly id: string; readonly gain: string }[] };
+  expect([page.choices.find((c) => c.id === "eat")!.gain, after(at, "choose:eat").health]).toEqual(["Get 1 rung back.", 16]);
+});

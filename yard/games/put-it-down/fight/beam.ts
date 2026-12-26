@@ -345,6 +345,8 @@ export const strengthOf = (f: Pick<Fight, "stay" | "arms" | "hold">, e: End): nu
 /** How many times what it comes to a slide counts that begins there: the best seat in the house. */
 export const SEAT = 4;
 export const timesFrom = (f: Pick<Fight, "stay">, place: number): number => (Math.abs(place - MID) < f.stay.seat ? SEAT : 1);
+/** The same for a slide that goes that way: down to an end that lies on the floor it counts more often still. */
+export const timesTo = (f: Pick<Fight, "stay" | "h" | "just">, place: number, dir: -1 | 1): number => timesFrom(f, place) * (f.h[dir < 0 ? 0 : 1] === 0 ? Math.max(1, f.just.floor) : 1);
 
 /** Whether a slide that begins there takes the skateboard along: from the last two places of the end it lies at, away from it. */
 export const ridesFrom = (f: Pick<Fight, "skate">, place: number, dir: -1 | 1): boolean => (dir > 0 ? f.skate === 0 && place <= 1 : f.skate === 1 && place >= PLACES - 2);
@@ -367,7 +369,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   let far = 0;
   const rides = ridesFrom(f, w.place, dir);
   const further = furtherNow(f) + w.slick + (rides ? f.rules["skate"]! : 0);
-  const each = Math.max(least, Math.abs(slope(f))), times = timesFrom(f, w.place) * (f.h[end] === 0 ? Math.max(1, f.just.floor) : 1), blow = blowOf(f, w), halved: Record<string, number> = {};
+  const each = Math.max(least, Math.abs(slope(f))), times = timesTo(f, w.place, dir), blow = blowOf(f, w), halved: Record<string, number> = {};
   /** Rounded up, so that nobody goes home by it alone. */
   const half = (x: Body): void => {
     if (halves === undefined || isThing(x) || halves.done.has(x.uid) || x.want < 2) return;
