@@ -94,6 +94,8 @@ const UNCOMMON: readonly CardDef[] = [
   card("build", "Overnight Build", "attack", "uncommon", face(4, limitAt("build", 15)), face(4, limitAt("build", 20))),
   power("context", "Keep the Context", "uncommon", [2, 2], holds("context", 0), holds("context", 1)),
   card("launch", "Launch Day", "attack", "uncommon", face(5, sweep(plus(26, 26, "reset opened this turn")), limit("outlasts", 0)), face(5, sweep(plus(35, 35, "reset opened this turn")), limit("outlasts", 0))),
+  // (the owner, 2026-12-25: a card that does what /goal does: a subagent works on one foe until it is done)
+  card("until", "Until It's Done", "skill", "uncommon", once(face(2, limitAt("until", 8))), once(face(2, limitAt("until", 11)))),
   card("plug", "Pull the Plug", "skill", "uncommon", once(face(0, limit("onlyEmpty", 0), limitAt("plug", 3))), once(face(0, limit("onlyEmpty", 0), limitAt("plug", 1)))),
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11)))),
   card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0))),
@@ -122,7 +124,7 @@ const RARE: readonly CardDef[] = [
   power("scale", "Scale Up", "rare", [3, 2], holds("scale", 1), holds("scale", 1)),
   card("friday", "Deploy on Friday", "skill", "rare", once(face(0, limit("friday", 4))), once(face(0, limit("friday", 5)))),
   power("logging", "Turn On Logging", "rare", [3, 2], holds("logging", 1), holds("logging", 1)),
-  card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0))),
+  card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 7))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 9))), limit("allLeft", 0))),
   card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 100), limit("stays", 0)), face(12, limit("put", 130), limit("stays", 0))),
   card("paste", "Copy, Paste", "skill", "rare", face(3, limit("paste", 0)), face(2, limit("paste", 0))),
   card("holiday", "Public Holiday", "skill", "rare", once(face(2, limit("present", 0), limit("stopAll", 0))), once(face(1, limit("present", 0), limit("stopAll", 0)))),

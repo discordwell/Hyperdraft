@@ -35,11 +35,10 @@ export function opens(es: EncSim): void {
   if (has(es.run, "mug")) set(es, { more: now(es).more + 2 });
   if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
-    es.enc.noRelic = true;
     for (const e of es.enc.enemies) {
-      if (e.hp <= 1) continue;
-      es.log.emit({ e: "hp", unit: { unit: "enemy", uid: e.uid }, delta: 1 - e.hp, after: 1, cause: "damage" });
-      e.hp = 1;
+      const left = Math.ceil(e.hp / 3);
+      es.log.emit({ e: "hp", unit: { unit: "enemy", uid: e.uid }, delta: left - e.hp, after: left, cause: "damage" });
+      e.hp = left;
     }
   }
 }

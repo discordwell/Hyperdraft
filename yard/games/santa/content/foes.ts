@@ -35,7 +35,7 @@ export const FOES: readonly EnemyDef[] = [
 
   byTheClock("heisenbug", "Heisenbug", "elite", 62, [trait("look", "Gone as soon as you look", "You can hit it only once each turn. Every further hit does nothing.")], move("near", "Brushes past you", "reach", strikes(4)), move("pull", "Pulls at you", "reach", strikes(7)), move("bite", "Bites", "bite", strikes(21))),
   // (the owner, 2026-12-25: "Maybe he hits like a truck but every time you use it it takes another card") The same bite on every turn, too much to block; the words are the owner's side's.
-  byTheClock("watchdog", "Watchdog", "elite", 122, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
+  byTheClock("watchdog", "Watchdog", "elite", 90, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
   // It had three moves, for the first, the last and all of the others: they keep their ids for the fights saved with it.
   aside(foe("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits you. If you kill it, the next clock reset gives you 3 fewer tokens.")], warm("one")), warm("other"), warm("both")),
 

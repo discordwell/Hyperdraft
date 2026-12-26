@@ -46,7 +46,7 @@ const HOW: OwnEntries["how"] = {
 const GROUPS = {
   burn: ["Running low", "They count the tokens you have spent, or you can play them only when you have none left.", ["ship", "workaround", "byhand", "useit", "dnd", "paygo", "expense", "plug", "makedo"]],
   again: ["Pay once", "You pay for them once, and then they cost 0 for a while.", ["seen", "refresh", "samefix", "memoize", "warm", "again", "paste"]],
-  sent: ["Subagents", "You pay for them now, and they do their job on a later turn.", ["delegate", "review", "standup", "sync", "fan", "night", "allhands", "onboard"]],
+  sent: ["Subagents", "You pay for them now, and they do their job on a later turn.", ["delegate", "review", "until", "standup", "sync", "fan", "night", "allhands", "onboard"]],
   clock: ["By the clock", "They do more on the dry turn, wait for the next reset, or borrow from it.", ["alarm", "hotfix", "lights", "reschedule", "stash", "borrow", "build", "context", "crunch", "friday", "meeting", "scratch"]],
   presents: ["Presents", "They count the presents in your sack or the ones you gave away, or do more when you open one.", ["heavy", "favour", "launch", "refund", "pool", "split", "trial", "holiday"]],
   day: ["Day to day", "They deal damage, give you Block or draw cards. They fit into every deck.", ["fix", "check", "refactor", "followup", "ticket", "pushback", "running", "commit", "think", "freeze", "blame", "quit", "triage", "cherry", "inbox", "window", "merge", "squash", "wall", "reboot", "shift", "forcepush"]],
@@ -224,7 +224,7 @@ export const entries: OwnEntries = {
   without: Object.fromEntries(Object.keys(content.cards).filter(isForNow).map((id) => [`c:${id}`, "the rare card, as Putri gives it"])),
   goesToo: (to) => { const id = to.slice(2); return to.startsWith("r:") && DEVELOPERS.some((d) => d.id === id) ? [{ head: "Somebody gives it for a present", with: [`u:${id}`] }] : []; },
   // (the owner, 2026-12-25) Cards that are called after a command of Claude Code say so.
-  cardsFrom: { alarm: "In Claude Code: /schedule.", delegate: "In Claude Code: /goal." },
+  cardsFrom: { alarm: "In Claude Code: /schedule.", delegate: "In Claude Code: /goal.", until: "In Claude Code: /goal." },
   once: { "c:alarm": "Set an Alarm", "c:reschedule": "Reschedule", "c:delegate": "Delegate" },
   foes: told,
   // The sign whose words are the line at the head of the page is not told again among its rules.

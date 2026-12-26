@@ -10,7 +10,7 @@ import { now, set, turnNow, type Fight } from "./night.ts";
 import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
-import { inParts, limit, type LimitWord } from "./words.ts";
+import { inParts, limit, limitAt, type LimitWord } from "./words.ts";
 
 /**
  * `home`: how many have come home this turn. `opened`: presents opened this turn; `back`: those of them that can still go back, into the
@@ -252,12 +252,16 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
 // ---- away and home -------------------------------------------------------------------------------------------------------
 
 const isErrand = (line: DelayedEffect): boolean => { const first = line.effect[0]; return first?.op === "mech" && first.ev === "home"; };
+/** How much somebody deals who works on one foe till it is dead (`until`); null for all the others. */
+const goalOf = (line: DelayedEffect): number | null => { const o = line.effect.find((x) => x.op === "mech" && x.ev === "goal"); return o?.op === "mech" && typeof o.n === "number" ? o.n : null; };
 /** What whoever is sent now will do, with what the others have brought home to learn from. */
-const taught = (es: EncSim, effect: Effect): Effect => { const n = its(es).taught; return n === 0 ? effect : effect.map((o) => (o.op === "damage" && typeof o.amount === "number" ? { ...o, amount: o.amount + n } : o.op === "mech" && o.ev === "weakest" && typeof o.n === "number" ? { ...o, n: o.n + n } : o)); };
+const taught = (es: EncSim, effect: Effect): Effect => { const n = its(es).taught; return n === 0 ? effect : effect.map((o) => (o.op === "damage" && typeof o.amount === "number" ? { ...o, amount: o.amount + n } : o.op === "mech" && (o.ev === "weakest" || o.ev === "goal") && typeof o.n === "number" ? { ...o, n: o.n + n } : o)); };
 /** The same for a card that is sent: an attack learns it for each of its hits. (the owner, 2026-12-25: "Fan Out really should be treated as subagents for subagent dekcs") */
 const learns = (es: EncSim, card: CardUid): number => (defOf(es.game, es.run, card).type === "attack" ? its(es).taught : 0);
 /** Somebody sets out and is home at the start of the turn after so many, with this. */
 const sends = (es: EncSim, card: CardUid, turns: number, ...effect: Effect): void => void es.enc.delayed.push({ effect: [limit("home", 0), ...taught(es, effect)], source: by(es, card).source, turn: es.enc.turn + turns });
+/** Somebody works on this one foe, and is home from it next turn. */
+const goes = (es: EncSim, card: CardUid, target: EnemyUid, effect: Effect): void => void es.enc.delayed.push({ effect: [limit("home", 0), ...effect], source: by(es, card).source, turn: es.enc.turn + 1, target });
 /** What a line that is not due yet will bring. */
 const brings = (es: EncSim, effect: Effect): string => effectText({ game: es.game, combat: null }, effect.filter((o) => o.op !== "mech" || o.ev !== "home"), null).replaceAll("all enemies", "every foe");
 /** The one way a card that comes home is played, or null where there are more: then it is his to play. */
@@ -327,6 +331,9 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   lights: (es) => put(es, { lights: true }),
   cached: (es, _, { card }) => again(es, card), onTop: (es, _, { card }) => again(es, card),
   delegate: (es, n, { card, how }) => (how === "2" ? sends(es, card, 2, sweep(n)) : sends(es, card, 1, limit("weakest", n))),
+  // One goes to the foe now, and each time it comes home it does its work and sets out again by itself, for as much as it was sent with. It ends with the foe (`felled`).
+  until: (es, n, { card, target }) => { if (target !== null) goes(es, card, target, taught(es, [limitAt("goal", n)])); },
+  goal: (es, n, { card, target }) => { if (target === null) return; runEffect(es, [blow(n)], by(es, card, target), null); if ((enemyByUid(es, target)?.hp ?? 0) > 0) goes(es, card, target, [limitAt("goal", n)]); },
   weakest: (es, n, { card }) => pushEffect(es, [blow(n)], by(es, card, weakest(es)), null),
   home: (es) => {
     const nth = its(es).home + 1;
@@ -443,6 +450,7 @@ export function saysOf(ev: string, n: Amount): string {
   const k = typeof n === "number" ? n : 0;
   switch (ev as LimitWord) {
     case "weakest": return `Deal ${k} damage to the weakest foe`;
+    case "goal": return `Deal ${k} damage to one foe, every turn until it is dead`;
     case "triage": return `Discard up to ${k} card${k === 1 ? "" : "s"} and draw as many`;
     default: return "";
   }
@@ -532,7 +540,7 @@ export function done(es: EncSim, card: CardUid): void {
   const home = es.enc.delayed.filter(isErrand);
   es.enc.delayed = es.enc.delayed.filter((line) => !isErrand(line));
   if (d.call > 0 && home.length > 0) pushEffect(es, [{ op: "draw", n: d.call * home.length }], by(es, card), null);
-  for (const line of [...home].reverse()) pushEffect(es, line.effect, { source: line.source, target: null, subject: null, paired: false }, null);
+  for (const line of [...home].reverse()) pushEffect(es, line.effect, { source: line.source, target: line.target ?? null, subject: null, paired: false }, null);
 }
 export const playedTo = (es: EncSim, card: CardUid): "hand" | "top" | "exhausted" | null => (its(es).parts[card] !== undefined ? "hand" : its(es).builds.some((b) => b.card === card) ? "exhausted" : says(es, card, "onTop") ? "top" : null);
 /** A hit of his is as good as spent once it has met anybody. */
@@ -553,6 +561,7 @@ const pushes = (es: EncSim, foe: EnemyUid, amount: number, attack: boolean): num
 const watched = (es: EncSim, foe: EnemyUid, amount: number, attack: boolean): number => (attack && watches(es) && ((enemyByUid(es, foe)?.statuses as Record<string, number> | undefined)?.["exposed"] ?? 0) === 0 ? Math.floor(1.5 * amount) : amount);
 export const felled = (es: EncSim, foe: EnemyState): void => {
   put(es, { felled: [...its(es).felled, foe.enemy] });
+  if (es.enc.delayed.some((line) => goalOf(line) !== null && line.target === foe.uid)) es.enc.delayed = es.enc.delayed.filter((line) => goalOf(line) === null || line.target !== foe.uid);
   const n = faultsOn(foe), next = weakest(es);
   if (n > 0 && next !== null && has(es.run, "handover")) changeStacks(es, { unit: "enemy", uid: next }, "bleeding", n);
 };
@@ -565,7 +574,7 @@ export const forGood = (es: EncSim): boolean => { const card = es.enc.piles.reso
 
 const hitsOnce = (face: CardFace): boolean => { const hits = face.effect.filter((o) => o.op === "damage"); return hits.length < 2 && hits.every((o) => (o.times ?? 1) === 1); };
 /** Who or what comes back by itself: which card it is of (null: an artifact), its name, in how many turns (0: as soon as a present is opened, or at the reset in `turns`), and what happens then. */
-export type Away = { readonly card: CardUid | null; readonly name: string; readonly turns: number; readonly says: string; /** It waits for a reset, so a present brings it at once. */ readonly reset?: true; /** The card itself is away or lies aside. */ readonly itself?: true };
+export type Away = { readonly card: CardUid | null; readonly name: string; readonly turns: number; readonly says: string; /** It waits for a reset, so a present brings it at once. */ readonly reset?: true; /** The card itself is away or lies aside. */ readonly itself?: true; /** The one foe it works on, by name. */ readonly on?: string };
 export function away(game: Game, state: GameState): readonly Away[] {
   if (state.screen.screen !== "encounter" || state.screen.enc.outcome !== null) return [];
   const es = encSim({ game, state, log: createLog(false) }), d = its(es), { left } = now(es);
@@ -573,7 +582,9 @@ export function away(game: Game, state: GameState): readonly Away[] {
   const of = (card: CardUid): Pick<Away, "card" | "name"> => ({ card, name: defOf(game, es.run, card).name });
   return [
     ...es.enc.delayed.filter(isErrand).map((line): Away => {
-      const { source } = line, card = source.src === "card" ? source.card : NOBODY, itself = d.sent[card] !== undefined, more = itself ? learned(es, card) : 0;
+      const { source } = line, card = source.src === "card" ? source.card : NOBODY, goal = goalOf(line);
+      if (goal !== null) return { ...of(card), turns: line.turn - es.enc.turn, says: `${goal} damage to ${name(line.target ?? null)}, every turn until it is dead.`, on: name(line.target ?? null) };
+      const itself = d.sent[card] !== undefined, more = itself ? learned(es, card) : 0;
       return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") + (more === 0 ? "" : ` ${hitsOnce(faceOf(game, es.run, card)!) ? "It" : "Each of its hits"} deals ${more} more damage.`) : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
     }),
     ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),

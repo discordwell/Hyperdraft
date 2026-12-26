@@ -41,7 +41,7 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("eaves", "Under the Eaves", "elite", "timeout", "timeout_big", "heisenbug"),
   fight("yard", "The Yard", "elite", "watchdog"),
   // Letters are something one can feed to a dog.
-  fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 56]),
+  fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 44]),
   // Whoever kills the one at the boiler first has fewer tokens at the clock reset; whoever does not has a test that fails harder each time.
   fight("boiler", "The Boiler Room", "elite", ["flaky", 52], "daemon"),
 
