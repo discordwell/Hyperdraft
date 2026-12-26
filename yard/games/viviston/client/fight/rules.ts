@@ -158,6 +158,12 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const said = (x: Pick<Foe, "kind" | "memo">): string => lineIn(f, x).split(/(?<=[.!?])\s+/)[0] ?? "";
   const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string, by: { readonly out?: number } | undefined): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); if ((by?.out ?? 0) > 0) return no(`${name} has shut ${hand} in: ${outFor(by as Hand)}.`, [id]); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
+  // A thing or a ship that is pulled at itself and does not come (2026-12-26: a wreck that drifted was pulled, and nothing said why it stayed).
+  if (who === to && a === undefined) {
+    const has = s.arms.find((q) => q.on === who || q.also.includes(who)); if (has !== undefined) return refusal(f, has.id, has.id) ?? no("Its hand has had its act this turn.");
+    const by = (verb: string): readonly string[] => can.flatMap(([v, hand = "", on]) => (v === verb && on === who ? [hand] : [])), free = by("grab"), full = by("move");
+    return free.length > 0 ? no("Bring a hand to it.", free) : full.length > 0 ? no("No empty hand can take it. Bring a full one: it lets go of what it holds.", full) : no("No hand can take it now.");
+  }
   /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
   const anything = who === to || a === undefined, able = (...verbs: readonly string[]): readonly string[] => [...new Set(can.flatMap(([verb = "", by = "", on]) => ((verbs.includes(verb) || (anything && verb === "strike")) && (anything || on === to) && by !== who && by !== to ? [by] : [])))];
   // One that holds something can go over to it as well; first come those that hold nothing.

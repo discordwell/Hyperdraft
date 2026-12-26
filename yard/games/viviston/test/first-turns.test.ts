@@ -84,3 +84,20 @@ test.each(phones)("a Keelhaul says that its ship has to be caught, and a ship on
     const s = board({ hand: ["dogLead", "palm"], foes: [kind], on: { a0: "f1" }, crates: 3, turn }), it = seen(rib === null ? s : press(s, `put:f1:${rib}`)); for (const to of ["", "r0", "r1", "r4", "w1"]) expect(rules.refuses(it, "f1", to)?.text ?? "", `${kind} ${to}`).not.toMatch(/Catch it first/);
   }
 });
+
+// A container was pulled out of its cubicle straight on to a ship, twice, with Jane Novak aboard, whose words say that it can be thrown as it is taken: a hand took it, and it was not thrown, without a word (2026-12-26).
+test.each(phones)("a container that is pulled out of its cubicle on to a ship is thrown there if that can be, and otherwise no hand is spent and it says when, on %s", async (_, phone) => {
+  for (const people of [["pim"], []]) {
+    const s = board({ hand: ["palm", "palm"], people, foes: [{ kind: "picket", acts: [] }], crates: 4, turn: 2 }), { stage, done, shows, written } = await page(s, { phone }), said = (): string => written().map((q) => q.s).join(" "); draw(20);
+    const to = spot(stage.p("f1")), hull = s.foes[0]!.hull; goes(stage, spot(stage.p("c1")), to); draw(8);
+    if (people.length === 0) { expect(said()).toMatch(/Next turn it can be thrown/); stage.up(to); expect(done).toEqual([]); stage.dispose(); continue; }
+    const told = said(); stage.up(to); const [grab] = done.splice(0); expect(grab).toMatch(/^grab:a\d:c1$/); const then = press(s, grab!), left = press(then, "throw:c1:f1").foes[0]!.hull; expect(left).toBeLessThan(hull); expect(told, "it says what is left of the ship").toContain(`→${left}`); shows(then); draw(60); expect(done).toEqual(["throw:c1:f1"]); stage.dispose();
+  }
+});
+
+// Hard, on a phone: a wreck that drifted, a hand that was spent and a container with no hand free were pulled at, and nothing said why nothing came of it (2026-12-26).
+test.each(phones)("no pull at a thing or a ship ends without a word, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }, "bumboat"], things: [{ kind: "wreck" }], on: { a1: "f2" }, crates: 4, turn: 2 }), full = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], on: { a0: "f1" }, crates: 4, turn: 2 }), k = s.things.find((x) => x.kind === "wreck")!.id, silent: string[] = [];
+  for (const [of, ids] of [[s, [k, "f1", "f2"]], [full, ["c0", "f1"]]] as const) for (const id of ids) for (const to of ["f1", "c2", "c3"]) { if (to === id) continue; const { stage, written } = await page(of, { phone }); draw(20); const before = new Set(written().map((q) => q.s)); goes(stage, spot(stage.p(id)), spot(stage.p(to))); draw(8); if (stage.over() === null && !written().some((q) => !before.has(q.s) && /[a-z]{3}/i.test(q.s)) && stage.refusal === null) silent.push(`${id} to ${to}`); stage.dispose(); }
+  expect(silent).toEqual([]);
+});
