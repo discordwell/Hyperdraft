@@ -4,7 +4,7 @@ Whole runs on Hard, 26 December 2026, 02:39 UTC. Renewed whenever a game is coun
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Everybody Back In 65 and 10, Harrow 42 and 40, Pelagic 60 and 12, Hold Fast 46 and 16, Last Train 32 and 30, Delve! 25 and 32, PONDEROUS 40 and 22, Mothlight 38 and 22, Moult 35 and 8. There already: Only Skating 20 and 18, Put It Down 27 and 19. Santa Claude: strongest 58, first run 5, on Regular 42.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Everybody Back In 65 and 10, Harrow 42 and 40, Pelagic 60 and 12, Hold Fast 46 and 16, Last Train 32 and 30, Delve! 25 and 32, PONDEROUS 40 and 22, Mothlight 38 and 22, Moult 35 and 8. There already: Only Skating 20 and 18, Put It Down 27 and 19. Santa Claude: strongest 58, with a list of cards made beforehand 37 of 40, first run 5, on Regular 42.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 7 of 40, Pelagic 6 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 13 of 40, Hold Fast 56 of 96, PONDEROUS 16 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
 

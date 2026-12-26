@@ -3,6 +3,7 @@
 
 import type { Effect, EncSim, EnemyId, EnemyUid, Game, MovesToCome, MoveToCome, Statuses, ThingsNow } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, movesToCome, moveSaid } from "../../../../packages/core/src/index.ts";
+import { SIGHTED, sightedNow } from "./aim.ts";
 import { foeDataOf } from "./data.ts";
 import { showsOn, showsOver } from "./foe-words/bottles.ts";
 import { asNow } from "./foe-words/table.ts";
@@ -56,10 +57,15 @@ export function comingSaid(game: Game, kind: EnemyId, c: MovesToCome, hard: bool
   return `After that, ${[first, ...rest, `round again${c.once.length === 0 ? "" : ` from ${c.round[0]!.name}`}`].join("; then ")}.`;
 }
 
-/** What the page says over a foe and the view has not (core mechanic.ts `things`). */
+/**
+ * What the page says over a foe and the view has not (core mechanic.ts `things`): its later moves, and that the sight is on it.
+ * Regression (a check of `try`, 2026-12-26): only the list of acts showed that there is a sight, and "Nothing would change."
+ * stood under each move of it, where every carriage then hits somebody else.
+ */
 export function trainThings(es: EncSim): ThingsNow {
   const hard = es.state.run.difficulty === "hard";
   const kinds = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
+  const ts = trainIn(es), sighted = ts === null ? null : sightedNow(ctxOf(es, ts));
   const end = turnAhead(es.game, es.state, payloadOf({ lays: [], lever: "end" }));
-  return { foes: Object.fromEntries([...foesComing(es, (uid) => end?.foes[String(uid)]?.falls ?? null)].map(([uid, c]) => [String(uid), { says: [comingSaid(es.game, kinds.get(uid)!, c, hard)] }])) };
+  return { foes: Object.fromEntries([...foesComing(es, (uid) => end?.foes[String(uid)]?.falls ?? null)].map(([uid, c]) => [String(uid), { says: [comingSaid(es.game, kinds.get(uid)!, c, hard), ...(uid as number === sighted ? [`${SIGHTED}.`] : [])] }])) };
 }

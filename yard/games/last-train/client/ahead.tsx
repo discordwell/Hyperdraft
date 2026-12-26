@@ -27,7 +27,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
-import { aimAmong } from "../mechanics/train/aim.ts";
+import { SIGHTED, aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { FoeHit } from "../mechanics/train/forecast.ts";
 import type { movesAgain } from "../mechanics/train/forecast.ts";
@@ -1143,10 +1143,10 @@ const SightSign = (props: { readonly is: "on" | "goes" | "empty" }) => (
 
 /** `leaves`: another foe is rested on, where a press would set it. `fell`: the foe it was on has fallen. */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly leaves: boolean; readonly fell: boolean }) {
-  const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
+  const tip = useTip({ title: SIGHTED, line: props.line }, { focusable: false });
   const own = useSightGoes(props.x, props.plate.y, props.fell);
   return (
-    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
+    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label={SIGHTED} style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
       <SightSign is="on" />
     </span>
   );

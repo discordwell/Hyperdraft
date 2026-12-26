@@ -12,12 +12,14 @@ import type { Card, Fight, Foe, HandCard, Incoming, Move, Page, Status, Thing } 
 /** One thing that is otherwise. `what`: which thing it is, the same in every way the act could go. The smaller `rank`, the more it weighs. `fresh`: nothing stood in its place before. */
 export type Change = { readonly what: string; readonly says: string; readonly rank: number; readonly fresh?: true };
 
-/** What an act is and what was told of it: the card played, by its number, and those that whoever asks has `named` for it; the step's narration; the cards nobody has seen; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
-export type Told = { readonly card?: number; readonly named?: readonly number[]; readonly lines: readonly string[]; readonly unseen?: readonly number[]; readonly over?: boolean };
+/** What an act is and what was told of it: the card played, by its number, and those that whoever asks has `named` for it; the step's narration; the cards nobody has seen; those that `left` the hand, one that came back to it too; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
+export type Told = { readonly card?: number; readonly named?: readonly number[]; readonly lines: readonly string[]; readonly unseen?: readonly number[]; readonly left?: readonly number[]; readonly over?: boolean };
 /** What a turn has of its own. */
 const OF_THE_TURN = /^(?:end|hand|asks|goal|pointed|foe \S+ move)/;
+/** What a module says the end of the turn comes to. */
+const OF_THE_END = /^If you end the turn/;
 /** Whether it is told of an act that ended the turn. What it laid down or took away the narration has said; a count that it moved, Noise or Heat or a debt, and a line that is new stand nowhere else. */
-const lasts = (c: Change): boolean => !OF_THE_TURN.test(c.what) && (c.rank < RANK.stands || ((c.fresh === true || /\bwas [^)]*\)/.test(c.says)) && !/^If you end the turn/.test(c.says)));
+const lasts = (c: Change): boolean => !OF_THE_TURN.test(c.what) && !OF_THE_END.test(c.says) && (c.rank < RANK.stands || c.fresh === true || /\bwas [^)]*\)/.test(c.says));
 
 const RANK = { end: 0, move: 1, rule: 2, foe: 3, you: 4, asks: 5, stands: 6, cards: 7, run: 8 } as const;
 
@@ -190,13 +192,20 @@ function rulesNow(was: readonly Thing[] | undefined, is: readonly Thing[] | unde
   ];
 }
 
-/** Of one foe, without its name. */
-function foeNow(a: Foe, b: Foe, told: Told): readonly Change[] {
+/** What stood on one foe and stands on another now, as Last Train's sight does: each such sentence with who had it. One with a number in it, its later moves, is each foe's own. */
+function handedOn(was: readonly Foe[], is: readonly Foe[]): ReadonlyMap<string, string> {
+  const notes = (foes: readonly Foe[], id: Foe["id"]): readonly string[] => of(foes.find((e) => e.id === id)?.notes);
+  const lost = was.filter((a) => is.some((b) => b.id === a.id)).flatMap((a) => of(a.notes).filter((s) => !/\d/.test(s) && !notes(is, a.id).includes(s)).map((s) => [s, a.name] as const));
+  return new Map(lost.filter(([s]) => is.some((b) => was.some((a) => a.id === b.id) && of(b.notes).includes(s) && !notes(was, b.id).includes(s))));
+}
+
+/** Of one foe, without its name. `from`: what it has now that another had. Its notes are of the turn, its later moves among them, so of one that ended they are not told. */
+function foeNow(a: Foe, b: Foe, told: Told, from: ReadonlyMap<string, string>): readonly Change[] {
   const who = b.name, line = (part: string, rank: number, says: readonly string[]): readonly Change[] => (says.length === 0 ? [] : [{ what: `foe ${b.id} ${part}`, rank, says: stopped(says.join("; ")) }]);
   const [was, is] = [a, b].map((e) => moveSaid(e.move)) as [string, string], [wasNext, isNext] = [a, b].map((e) => (e.next === undefined ? "" : moveSaid(e.next))) as [string, string];
   // A move that comes to nothing is named with why, and has what it was or will be in it.
   const moved = (x: string, y: string): string => (masked(x) === masked(y) ? withWas(x, y) : x.startsWith("“") || y.startsWith("“") ? y : `${y} (was ${x})`);
-  const about = told.lines.filter((l) => l.includes(who));
+  const about = told.lines.filter((l) => l.includes(who)), own = (e: Foe): readonly string[] => (told.over === true ? [] : of(e.notes).filter((s) => !from.has(s)));
   const move = [
     ...(was === is || (b.move.is === "meant" && isTold(about, b.move.says)) || (b.move.is === "lost" && isTold(about, b.move.says)) ? [] : [moved(was, is)]),
     ...(b.waits === a.waits ? [] : [b.waits ?? "acts this turn"]),
@@ -205,7 +214,7 @@ function foeNow(a: Foe, b: Foe, told: Told): readonly Change[] {
   const count = (what: string, x: number | undefined, y: number | undefined): readonly string[] => (x === y || y === undefined || about.some((l) => /\d/.test(l)) ? [] : [`${what} ${y}${x === undefined ? "" : ` (was ${x})`}`]);
   return [
     ...line("move", RANK.move, move),
-    ...line("rules", RANK.rule, [...rulesNow(a.rules, b.rules), ...[...linesNow(a.now === undefined ? [] : [a.now], b.now === undefined ? [] : [b.now]), ...linesNow(of(a.notes), of(b.notes))].map((x) => unstopped(x.says))]),
+    ...line("rules", RANK.rule, [...rulesNow(a.rules, b.rules), ...[...linesNow(a.now === undefined ? [] : [a.now], b.now === undefined ? [] : [b.now]), ...linesNow(own(a), own(b))].map((x) => unstopped(x.says)), ...of(b.notes).filter((s) => from.has(s) && !of(a.notes).includes(s)).map((s) => `${unstopped(s)} (was ${from.get(s)!})`)]),
     ...line("body", RANK.foe, [...count("health", a.health?.now, b.health?.now), ...(a.health?.most === b.health?.most ? [] : [`its full health is ${b.health?.most ?? "gone"} (was ${a.health?.most ?? "none"})`]), ...(a.body === b.body || b.body === undefined || about.some((l) => /\d/.test(l)) ? [] : [withWas(a.body ?? "", b.body)]), ...count("Block", a.block, b.block), ...statusesNow(who, a.statuses, b.statuses, told)]),
   ];
 }
@@ -254,12 +263,15 @@ function handNow(was: Fight, is: Fight, told: Told): readonly Change[] {
   // What is the same of several cards is told once.
   const groups = new Map<string, Card[]>();
   for (const { c, now: says } of same) groups.set(says.join(", "), [...(groups.get(says.join(", ")) ?? []), c]);
+  // What was thrown away and shuffled in can be among those drawn, so with new ones in the hand it goes by what the step did.
+  // Regression (a check of these words, 2026-12-26): of a present of Santa Claude's it was told what one draws, and not that the hand goes for it.
+  const drew = is.hand.some((c) => !old.has(c.id)), others = was.hand.filter((c) => c.id !== told.card);
+  const left = others.filter((c) => (drew ? of(told.left).includes(c.id ?? -1) : !now.has(c.id)) && !of(told.named).includes(c.id ?? -1) && !heard(c));
   const who = (cards: readonly Card[]): string => listed([...new Set(cards.map((c) => (cards.filter((x) => x.name === c.name).length > 1 ? c.name : named(c))))]);
   return [
     ...line("numbers", [...groups].map(([says, cards]) => `${who(cards)}: ${says}`), "In your hand: "),
     ...line("comes", is.hand.filter((c) => !old.has(c.id) && !of(told.unseen).includes(c.id ?? -1) && !heard(c)).map(named), "Comes to your hand: "),
-    // What was thrown away and shuffled in can be among those drawn, so then nobody knows who left.
-    ...line("goes", is.hand.some((c) => !old.has(c.id)) ? [] : was.hand.filter((c) => !now.has(c.id) && c.id !== told.card && !of(told.named).includes(c.id ?? -1) && !heard(c)).map(named), "Leaves your hand: "),
+    ...(left.length > 1 && left.length === others.length ? line("goes", [`The ${left.length}${others.length < was.hand.length ? " other" : ""} cards you hold now leave your hand`], "") : line("goes", left.map(named), "Leaves your hand: ")),
   ];
 }
 
@@ -276,14 +288,15 @@ function fightNow(was: Fight, is: Fight, told: Told, energy: string): readonly C
     return thing !== undefined && ((played !== undefined && (thing.startsWith(`${played}: `) || thing.startsWith(`${played} #`))) || (who !== "" && told.lines.some((l) => l.includes(who))));
   };
   const line = (what: string, rank: number, old: readonly string[], now: readonly string[]): readonly Change[] =>
-    linesNow(old.filter((l) => now.includes(l) || (!counter(l, paid) && !ofCard(l, was, is))), now.filter((l) => old.includes(l) || (!counter(l, left) && !ofCard(l, is, was))).map((l) => (old.includes(counts(l)) ? counts(l) : l))).filter(({ says }) => !isTold(told.lines, says) && !goneKnown(says)).map((x) => ({ what: `${what} ${masked(x.says).slice(0, 60)}`, rank: /^If you end the turn/.test(x.says) ? RANK.end : rank, ...x }));
+    linesNow(old.filter((l) => now.includes(l) || (!counter(l, paid) && !ofCard(l, was, is))), now.filter((l) => old.includes(l) || (!counter(l, left) && !ofCard(l, is, was))).map((l) => (old.includes(counts(l)) ? counts(l) : l))).filter(({ says }) => !isTold(told.lines, says) && !goneKnown(says)).map((x) => ({ what: `${what} ${masked(x.says).slice(0, 60)}`, rank: OF_THE_END.test(x.says) ? RANK.end : rank, ...x }));
   const out: Change[] = [];
   const end = endNow(was.incoming, is.incoming);
   if (end !== "") out.push({ what: "end", rank: RANK.end, says: stopped(`If you then end the turn: ${end}`) });
+  const from = told.over === true ? new Map<string, string>() : handedOn(was.foes, is.foes);
   for (const b of is.foes) {
     const a = was.foes.find((e) => e.id === b.id);
     // With how much health a newcomer stands there and what it is about to do the narration has; its signs are read when it is there.
-    const now = a !== undefined ? foeNow(a, b, told) : of(b.rules).length === 0 ? [] : [{ what: `foe ${b.id} comes`, rank: RANK.foe, says: stopped(of(b.rules).map((t) => t.name).join("; ")) }];
+    const now = a !== undefined ? foeNow(a, b, told, from) : of(b.rules).length === 0 ? [] : [{ what: `foe ${b.id} comes`, rank: RANK.foe, says: stopped(of(b.rules).map((t) => t.name).join("; ")) }];
     out.push(...now.map((c) => ({ ...c, says: `${b.name}: ${c.says}` })));
   }
   const you: string[] = [];

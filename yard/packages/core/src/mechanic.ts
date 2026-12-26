@@ -335,13 +335,15 @@ export type ThingsNow = {
 export type HealthLeft = { readonly hp: number; readonly orLess?: true };
 
 /**
- * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`). `you.unknown`: a foe acts whose move is
- * hidden, so it can't be told. `falls`: before the foe acts, after it has, or it leaves by itself. `comes`: the name of one
- * that is not on the board yet, and is by then. `opens`: what the next turn starts with on the player's side before the
- * player acts, and `also`: what else holds then or on the way, in the module's words.
+ * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
+ * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
+ * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
+ * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
+ * the module's words.
  */
 export type TurnLeaves = {
-  readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true };
+  readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
   readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
   readonly won: boolean;
   readonly also?: readonly string[];
@@ -1001,6 +1003,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * on the hero); a module that reads none of it words the flag as before.
    */
   readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
+  /**
+   * The run as whoever plays it by hand has it, from its first step on: what the module follows an advice in for a search, it asks of a player (Pelagic: who
+   * stays at home for a card taken). Pelagic's page and a model player's session (`RunSetup.byHand`) begin with it. Absent: nothing is chosen for anybody.
+   */
+  readonly byHand?: (run: RunState) => RunState;
   /**
    * A foe's body in the game's words, for a foe its health alone does not say (Pelagic's kin are creatures, with power
    * and toughness: "1/5"; its hunter is a player with a life total, and gives null). `now`: as it stands in a fight;

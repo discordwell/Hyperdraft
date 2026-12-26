@@ -17,7 +17,7 @@ export type OwnRules = { readonly now: readonly string[]; readonly ever: readonl
 export type FoeBook = {
   /** Of each foe on the screen that has any, by its uid. */
   readonly of: (game: Game, state: GameState, obs: Observation) => ReadonlyMap<number, OwnRules>;
-  /** The rules of the module's rule book that the page tells by a sign in the fight, by id: always, and once a foe goes for a carriage. */
+  /** The rules of the module's rule book that the page tells by a sign in the fight, by id: always, and where a foe goes for a carriage, now or later. */
   readonly rules: { readonly always: readonly string[]; readonly atCarriage: readonly string[] };
   /** What a player may type at any time in a turn and no list names, as the module names it; null while there is none. */
   readonly typed: (obs: Observation) => readonly string[] | null;
