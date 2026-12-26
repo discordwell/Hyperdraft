@@ -1,12 +1,11 @@
 // What a call does: commands in order until something new is to be seen, and what a run comes to.
 
-import { read } from "../hold/words.ts";
 import { GAME, floorIn, inFight } from "./game.ts";
 import type { Fight, Pid, RunState, Shown } from "./game.ts";
 import { happened } from "./happened.ts";
 import { UNDO, hashOf, stateOf, stepOn, undoOn } from "./store.ts";
 import type { Line, Way } from "./store.ts";
-import { offersOn, whyNot } from "./words.ts";
+import { offersOn, readOf, whyNot } from "./words.ts";
 
 export type Played = {
   readonly lines: readonly Line[]; readonly way: Way;
@@ -25,7 +24,7 @@ export function play(p: Pid, from: Way, commands: readonly string[], first: numb
   const lines: Line[] = [];
   let way = from;
   for (let i = 0; i < commands.length; i++) {
-    const command = commands[i]!, r = read(offersOn(p, way), command, i === 0), refuse = (why: string): Played => ({ lines, way, stop: { refused: true, command, why }, left: commands.slice(i + 1) });
+    const command = commands[i]!, r = readOf(offersOn(p, way), command, i === 0), refuse = (why: string): Played => ({ lines, way, stop: { refused: true, command, why }, left: commands.slice(i + 1) });
     if (!r.ok) return refuse(whyNot(p, way, command, r.why));
     const { key, words } = r.offer, was = stateOf(way), log = (said: string, what: readonly string[]): void => void lines.push({ line: first + lines.length, key, words: said, happened: what, after: hashOf(stateOf(way)) });
     if (key === UNDO) {
