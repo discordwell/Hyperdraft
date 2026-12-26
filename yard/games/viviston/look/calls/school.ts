@@ -1,4 +1,5 @@
 // The School Ship: a long low ship of the Court lies across the page, near to us, and she looks over it from behind. Its six blinds go up one after another; in each window two or three children of the Court stand dark against the gold light, and all of them look up to where her hand is (asked for so, 2026-12-24).
+import { inked } from '../dress.ts';
 import type { DesignBox } from '../../../../packages/shell/src/game.ts';
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
@@ -14,7 +15,7 @@ const THEM = [[[1, -76, 0.7, 0.3], [0, 78, 0.62, 1.7]], [[2, -78, 0.66, 2.2], [0
 /** The hands they wave with, on the glass, each where it covers no face: how far from the middle, how high, and how it moves. Two are up before she has waved. */
 const HANDS = [[[18, 0, 0.3], [134, 34, 1.7]], [[74, 0, 3.3], [-130, 52, 2.2]], [[92, 0, 0.5, true], [-134, 44, 1.1]], [[16, 0, 2.6], [136, 60, 1.3]], [[-72, 0, 2.5], [134, 56, 1.9]], [[-128, 14, 3.4, true], [-8, 0, 0.1]]] as const;
 /** How dark they are, who stand before a light, and in dots of the row: over which of it her hand is, to where they all look. */
-const DARK = 'brightness(.78) contrast(1.12)', UNDER = 1308;
+const DARK = /* drawn in ink they are pale already, and stand before the window as they are */ inked ? 'brightness(1)' : 'brightness(.78) contrast(1.12)', UNDER = 1308;
 const higher = (by: number, on: number) => (box: DesignBox) => { const at = lies(box); return { ...at, x: at.x + on, y: at.y - by }; };
 const opening = (g: G): void => { const [x, y, w, h] = SIDE.window, c = SIDE.corner; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + c); g.lineTo(x + c, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.closePath(); };
 export const school: Call = {
