@@ -23,7 +23,7 @@ export const sentence = foe({
   // Who knows the game broke it before it had fallen once, and never met what it asks (counted 2026-12-24; asked for so).
   // Two blocks to a piece, and as much stone in all as on Regular.
   hard: {
-    pieces: 4, n: { blocks: 12, block: 16 },
+    hull: 384, pieces: 4, n: { blocks: 12, block: 20 },
     // These words (asked for so, 2026-12-24).
     text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then a turn breaks at most one of the {pieces:word} pieces of its hull. Blocks come loose that you can throw back.",
   },
