@@ -23,6 +23,11 @@ export const FINISH: Recipe = {
       }
     } else if (kind == ${LEATHER}) {
       m.rough = .46 + .22 * fine; m.high = .11 * fine; m.rim = .45;
+      if (p.y < 12.) {
+        m.c *= .73;
+        m.rim = .29;
+        m.rough = .61 + .16 * fine;
+      }
     } else if (kind == ${BLACK}) {
       m.rough = .61; m.rim = .12;
     } else if (kind == ${PANE}) {

@@ -355,7 +355,7 @@ function man(it: Forge, b: Man457, loose = false): void {
 
   // ---- what falls upwards: his tie, and the tails of his coat, a broad one and a narrow one to each side
   const blows = (v: number): Vec => through(TIED, min(2, Math.floor(v * 3 - 1e-6)), v * 3 - min(2, max(0, Math.floor(v * 3 - 1e-6))));
-  it.soft(TIE, 0xffffff, skin(8, 26, (u, v) => { const wide = (.8 + .75 * sin(min(1, v * 1.25) * PI * .62)) * (v > .84 ? (1 - v) / .16 : 1), x = (u - .5) * 2 * wide, p = blows(max(1e-4, v)), q = blows(min(1, v + .03)).sub(blows(max(1e-4, v - .03))).normalize(); return [p.x + x * q.y, p.y - x * q.x, p.z - .10 * x * x]; }, false), (_x, _y, _z, n) => { const t = Math.floor(n / 9) / 26 * 3, i = min(2, Math.floor(t)); return t < .3 ? [[chest, 1]] : [[tie[i]!, 1 - (t - i)], [tie[min(2, i + 1)]!, t - i]]; }, { at: n => [(n % 9) / 8, Math.floor(n / 9) / 26] });
+  it.soft(TIE, 0xffffff, skin(8, 26, (u, v) => { const wide = (.8 + .75 * sin(min(1, v * 1.25) * PI * .62)) * (v > .84 ? max(loose ? .008 : 0, (1 - v) / .16) : 1), x = (u - .5) * 2 * wide, p = blows(max(1e-4, v)), q = blows(min(1, v + .03)).sub(blows(max(1e-4, v - .03))).normalize(); return [p.x + x * q.y, p.y - x * q.x, p.z - .10 * x * x]; }, false), (_x, _y, _z, n) => { const t = Math.floor(n / 9) / 26 * 3, i = min(2, Math.floor(t)); return t < .3 ? [[chest, 1]] : [[tie[i]!, 1 - (t - i)], [tie[min(2, i + 1)]!, t - i]]; }, { at: n => [(n % 9) / 8, Math.floor(n / 9) / 26] });
   over(TIE, box(3.2, 4.4, 2.6, 1).translate(0, 151.6, 6.2));
   tails.forEach((chain, n) => {
     const s = n < 2 ? -1 : 1, wide = n % 2 === 0, from = TAILS[n]!, broad = wide ? 9 : 7;
@@ -384,6 +384,11 @@ export function hand(how: Hand, loose = false): readonly THREE.BufferGeometry[] 
   const out: THREE.BufferGeometry[] = [], limb = (r: readonly number[], ...at: readonly Point[]): void => {
     const line = new THREE.CatmullRomCurve3(at.map(p => V(...p)), false, 'centripetal'), long = line.getLength(), last = r[r.length - 1]!;
     out.push(skin(10, 16, (u, v) => { const p = line.getPointAt(v), t = line.getTangentAt(v), n = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), side = V().crossVectors(t, n), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU; return [p.x + (n.x * cos(a) + side.x * sin(a)) * w, p.y + (n.y * cos(a) + side.y * sin(a)) * w, p.z + (n.z * cos(a) + side.z * sin(a)) * w]; }));
+    // Seen end on, the ring at the very tip has shrunk to one point.
+    if (loose) {
+      const end = line.getTangentAt(1), normals = out[out.length - 1]!.getAttribute('normal');
+      for (let j = normals.count - 11; j < normals.count; j++) normals.setXYZ(j, end.x, end.y, end.z);
+    }
   };
   if (how === 'holds') {
     limb([2.6, 3.1, 3.4, 2.4], [0, -4, 0], [0, 0, 0], [.2, 4, .2], [.4, 8.6, .4]);
@@ -397,11 +402,6 @@ export function hand(how: Hand, loose = false): readonly THREE.BufferGeometry[] 
     limb([2.6, 3.1, 3.3, 2.5], [0, 4, 0], [0, 0, 0], [0, -4.4, .3], [0, -9, .3]);
     for (let k = 0; k < 4; k++) { const x = (k - 1.5) * 1.75, l = [8, 9.2, 8.8, 7][k]!, y = -8 + abs(k - 1.2) * .5, spread = x * (how === 'flat' ? .42 : .06); limb([1.35, 1.2, 1.1, .85], [x, y, .2], [x + spread * .5, y - l * .42, .2 + l * .30 * curl], [x + spread * .8, y - l * (.74 - .42 * curl), l * .62 * curl + .3], [x + spread, y - l * (1 - .92 * curl), l * .58 * curl]); }
     limb([1.7, 1.45, 1.2, .95], [-2.3, -1.6, .8], [-4.6, -4.6, 2], [-5.2 + 2.4 * curl, -8, 2.6 + 2 * curl], [-5.4 + 4.4 * curl, -10.6, 2.6 + 3 * curl]);
-  }
-  // The open hand is seen end on, down to the five hot fingertips.
-  if (loose) for (let k = 1; k <= 5; k++) {
-    const p = out[k]!.getAttribute('position');
-    out.push(new THREE.SphereGeometry(.82, 8, 6).translate(p.getX(p.count - 1), p.getY(p.count - 1), p.getZ(p.count - 1)));
   }
   return out;
 }
@@ -449,7 +449,12 @@ export function splitOff(kit: Kit, heat: Heat): Man457 {
           m.lit *= mix(vec3(.48,.3,.18), vec3(1.47,1.18,.81), smoothstep(.13,.87,curl));
           m.lit += vec3(.30,.033,.002) * fire.z * pow(1. - facing_, 1.6);
         }
-        if (kind == ${LINEN}) m.lit *= vec3(1.6,2.4,3.2);
+        if (kind == ${SKIN} && p.y < 100.) m.lit += vec3(.14,.048,.008) * fire.z;
+        if (kind == ${LINEN}) {
+          float crease = cos(p.x * 2.4);
+          float bib = (1. - smoothstep(8., 10., abs(p.x))) * (1. - smoothstep(151., 154., p.y));
+          m.lit *= vec3(1.55,2.15,3.) * (1. + .085 * crease * bib);
+        }
         if (kind == ${EYE}) m.lit *= 1.65;
         if (kind == ${HAIR}) m.c *= vec3(.67,.25,.11);
         m.rim = min(m.rim, .03);
