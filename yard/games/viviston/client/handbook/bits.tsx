@@ -10,6 +10,8 @@ import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import { EMPTY } from "../../look/holds.ts";
+import { ArmPic as InInk, isDrawn } from "../../look/arm-pic.tsx";
+import { newBody } from "../../look/dress.ts";
 import { shownOf } from "../../look/parts.ts";
 import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
@@ -158,14 +160,14 @@ export const PersonArt = ({ id, size }: { readonly id: string; readonly size: nu
 /** The sign of a kind of stop, as on the chart; what is no stop is hers. */
 export const StopSign = ({ kind, size }: { readonly kind: string; readonly size: number }) => (kind in STOP_MARK ? <StopBadge kind={kind as StopKind} size={size} /> : <Mark name="her" size={size} />);
 
-export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>;
+export const ArmPic = ({ id, size = 64 }: { readonly id: string; readonly size?: number }) => (newBody && isDrawn(id) ? <InInk kind={id} w={size} h={size} /> : <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>);
 
 export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
   const id = bare(e.id);
   switch (e.kind) {
     case "part": return <PartArt id={id} style={{ width: size, height: size }} />;
     case "person": return <PersonArt id={id} size={size} />;
-    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
+    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} size={size} /></span>;
     case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
     case "stop": return <StopSign kind={id} size={size * 0.8} />;
