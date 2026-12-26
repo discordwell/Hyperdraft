@@ -59,14 +59,13 @@ import { FIRST_NAMES, IN_THE_FURNACE } from "./skin/names.ts";
 import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, LUNGES, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, SPRINKLES, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
-import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
+import { CHAINED_COMES, CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { THROW } from "./skin/lock-throw.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, SNAPS, STEPS_BACK, WIPES, roomMove, RUTH } from "./skin/room-acts.ts";
 import { cageOf } from "./card-now.ts";
 import { byTheDoor, quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
-import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { COINS_HOME } from "./coins.tsx";
 import { scriptBeats } from "./script-stage.tsx";
@@ -1122,8 +1121,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   unlocked: (e, cue, at) => {
     const he = foeOf(e);
     if (at.level === "off" || he === null) return [];
-    const withFire = earlier(cue).some((x) => x.e === "arrived" && x.def === RISEN.fire);
-    return [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, ...(withFire ? [{ beat: "sound", ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after } as const] : []), hold(CHANGES, at)];
+    const came = earlier(cue).flatMap((x) => (x.e === "arrived" ? [x.def as string] : [])), withFire = came.includes(RISEN.fire);
+    return [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, ...(withFire ? [{ beat: "sound", ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after } as const] : []), ...(came.some(staysIn) ? [{ beat: "sound", sound: "cage.rattle", after: CHANGES + CHAINED_COMES.after } as const] : []), hold(CHANGES, at)];
   },
   script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(GOING.first, at)],
@@ -1619,8 +1618,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (from !== null) return [{ beat: "pose", who: thingFigure(from), pose: "brings", as: "attack", ms: FOE_ACTS.brings.ms }, { beat: "arrive", who: thingFigure(e.enemy as number), from: "right", out: { of: thingFigure(from), ...OUT_OF_A_BEAK } }];
       const laid = outOfItsMother(e, cue);
       if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
-      // SCP-2317 comes up in the open cage, a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
-      if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];
+      // SCP-2317 comes up in the open cage once the Doorman is out of his cell, and is heard then (`unlocked`): a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
+      if (staysIn(e.def as string)) return [at.level === "off" ? { beat: "sound", sound: "cage.rattle" } : UNHEARD];
       // SCP-3199 itself comes in as any boss does; the sound table knows only its eggs (audio/cues.ts `soundOf`). Nothing was heard (2026-12-24).
       if (e.def === actTwoThingId("scp_3199") && at.level === "off") return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }];
       const first = at.level === "off" ? undefined : BOSS_FIRST[e.def as string];

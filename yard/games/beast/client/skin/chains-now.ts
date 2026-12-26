@@ -19,6 +19,8 @@ export type Chains2317 = {
   readonly heaves: "pushes" | "hits" | null;
   /** The last door has shut: it goes back down. */
   readonly goes: boolean;
+  /** The Doorman is only now on his way to his place: it comes up from under the floor after him (../unlocks.ts `CHAINED_COMES`). */
+  readonly comes: boolean;
   /** Where the lock hangs that the Doorman is throwing, from his middle in units of his model (lock-throw.ts); absent while he throws none. */
   readonly throws?: { readonly x: number; readonly y: number };
 };
