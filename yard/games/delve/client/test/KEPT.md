@@ -148,7 +148,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **P10** No two things of the game are drawn alike. (LN108; 2026-12-12 (G2), 12-22, 12-24)
   Shown by `things` "not two keepsakes", "not two cards' pictures" and "not two things that stand". Before: 14 tests in 7 files.
 
-- **P11** Whoever reads the game as text is told what the page says where something is pointed at: each card of the hand at the level it would activate at, each mark a foe makes on her blocks and cards, a foe's own count. No move is told with "0 times". (BRIEF 5.174; 2026-12-25)
+- **P11** Whoever reads the game as text is told what the page says where something is pointed at: each card of the hand at the level it would activate at, each mark a foe makes on her blocks and cards, with its number, a foe's own count, what a Rocking Stone and the Ring Walls go by, and what a card that an answer gives does. No move is told with "0 times". (BRIEF 5.174; 2026-12-25)
   Shown by `text` "is in the text". Newer than that commit.
 
 ## Under no line
