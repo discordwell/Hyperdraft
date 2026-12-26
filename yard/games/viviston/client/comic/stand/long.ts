@@ -6,7 +6,7 @@ import { shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 import { HUE, box, line, oval, path, poly, put, soft, wash } from "./kit.ts";
 
-const HER = { hide: "#cb9690", dark: "#ad7a7a", light: "#dcb1a8", bay: "#7d5862", ink: "#4c3a46" } as const;
+const HER = { hide: "#9a9ab0", dark: "#76778e", light: "#d9aca6", bay: "#5d5266", ink: "#4c3a46" } as const;
 const CARGO = ["#c0604c", "#5f88a5", "#d1ad58", "#7d9f79", "#957ba3", "#c98d5a"] as const, SHADE = "#a79fc4", DECK = "#f0e1bf", SEAM = "#d9c598";
 const times = (n: number, one: (i: number) => string): string => Array.from({ length: n }, (_, i) => one(i)).join("");
 const thin = (d: string, fill = "none", w = 0.7): string => path(d, fill, w, HER.ink);
