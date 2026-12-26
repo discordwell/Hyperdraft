@@ -59,13 +59,13 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
 
   longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
-  justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
+  justLooking: () => [{ of: "eye-trader", mouths: { who: [0.795, 0.735] }, keep: [[0.73, 0.66, 0.14, 0.24], [0.3, 0.28, 0.4, 0.48]], spare: [[0.24, 0.22, 0.52, 0.6], [0.5, 0.84, 0.46, 0.14]] }],
   oneThing: () => [{ of: "heap", keep: [[0.38, 0.02, 0.2, 0.3]], spare: [[0.24, 0.32, 0.52, 0.54]], wants: 1 }],
   ateIt: (s) => [{ of: "head-shut", size: { w: 1524, h: 1016 }, lays: [{ put: `any:${s["idA"]}`, at: [0.605, 0.52], w: 0.26, tall: 0.42, turn: -14 }], mouths: { C: [0.42, 0.72] }, keep: [[0.1, 0.26, 0.46, 0.46], [0.54, 0.36, 0.26, 0.32]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
   tookIn: (s) => [inDoor("hatch", String(s["id"]), [0.5, 0.775], 0.5)],
-  turnedAway: () => [{ of: "pod", keep: [[0.1, 0.24, 0.5, 0.32], [0.74, 0.44, 0.18, 0.3]] }],
+  turnedAway: () => [{ of: "pod", keep: [[0.28, 0.28, 0.24, 0.28], [0.6, 0.54, 0.34, 0.46]], spare: [[0.14, 0.4, 0.2, 0.14]] }],
   wentHome: () => [{ of: "knee", mouths: { who: [0.63, 0.0] }, keep: [[0.26, 0.3, 0.42, 0.66]], wants: 1 }],
   fullHouse: (s) => [{ of: "passage-lit", lays: DOORS.map(([foot, high], i) => stands(String(s[`id${i}`]), foot, high).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
@@ -76,7 +76,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   dhan: (s) => [{ of: "dhan-back", size: { w: 1536, h: 1024 }, lays: [{ put: `strokes:${s["n"]}`, at: [0.83, 0.5], w: 0.11, turn: -32 }], mouths: { who: [0.7, 0.23], she: [0.56, 0.62] }, keep: [[0.16, 0.12, 0.54, 0.62]], wants: 1.5 }],
 
   firstGraft: (s) => [{ of: "palm-hide", lays: [{ put: `any:${s["idA"]}`, at: [0.5, 0.54], w: 0.46 }], keep: [[0.26, 0.28, 0.48, 0.5]] }],
-  isThatUs: () => [{ of: "eye-mirror", keep: [[0.14, 0.26, 0.72, 0.6]] }],
+  isThatUs: () => [{ of: "eye-mirror", keep: [[0.3, 0.26, 0.42, 0.5], [0.58, 0.44, 0.38, 0.34]], spare: [[0.24, 0.2, 0.56, 0.64]] }],
   allAboard: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: 3, lies: 0.55 }], ...LEANING }],
   nothingLeft: () => [{ of: "bays", keep: [[0, 0.36, 1, 0.42]] }],
 
@@ -85,7 +85,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   goneDark: () => [{ of: "city-sky", lays: [{ put: "city:0", at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
   lightsBack: (s) => [{ of: "city-sky", lays: [{ put: `city:${Math.max(6, Number(s["n"]))}`, at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
 
-  bait: (s) => [s["blown"] === 1 ? { of: "smoking", keep: [[0.24, 0.4, 0.5, 0.4]] } : { of: "last-stack", keep: [[0.7, 0.4, 0.26, 0.5]] }],
+  bait: (s) => [s["blown"] === 1 ? { of: "smoking", keep: [[0.24, 0.4, 0.5, 0.4]] } : { of: "last-stack", keep: [[0.74, 0.4, 0.2, 0.32]], spare: [[0, 0.52, 0.74, 0.22]] }],
   whoseHand: () => [{ of: "table-leaning", lays: [{ put: "loot", at: [0.5, 0.74], w: 0.17 }], ...LEANING }],
   nest: () => [{ of: "chicks", keep: [[0.24, 0.32, 0.5, 0.36]], spare: [[0.14, 0.14, 0.66, 0.6]] }],
 };

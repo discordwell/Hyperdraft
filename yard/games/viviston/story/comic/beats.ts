@@ -74,7 +74,7 @@ export const BEATS = {
 
   // Her body and her cargo.
   firstGraft: beat("body", "{a}, off a {foe}, has grown onto her.", [[["S", "It's still moving."], ["F", "It's supposed to."]], [["T", "It was theirs this morning."]]]),
-  isThatUs: beat("body", "Her large eye looks into a broken piece of mirror.", [[["T", "Is that us?"], ["C", "Mostly."]], [["S", "That wasn't there yesterday."]]], { after: 2 }),
+  isThatUs: beat("body", "The eye in her round port looks into a broken piece of mirror that she holds between two fingers.", [[["T", "Is that us?"], ["C", "Mostly."]], [["S", "That wasn't there yesterday."]]], { after: 2 }),
   allAboard: beat("body", "The four officers count containers on a list.", [[["S", "{n}. All of them."], ["C", "Don't say it out loud."]]]),
   nothingLeft: beat("body", "Five of her holds from the side, all their roofs and doors open, all of them empty.", [[["T", "What are we delivering?"], ["C", "Us."]]]),
 

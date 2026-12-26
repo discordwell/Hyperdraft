@@ -20,7 +20,7 @@ export function lastPage({ how, by, flagship = "", lights }: Last): Page {
   if (how === "won") {
     const beaten = WON[flagship];
     return { id: "Z", comes: "settles", panels: [
-      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-won", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: "last-hands" }] }, sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [360, beaten === undefined ? 1120 : 740], to: [[566, beaten === undefined ? 1290 : 880]], wide: 300 }] },
+      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-won", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: "last-hands" }] }, sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [262, 916], to: [[516, 806]], wide: 300 }] },
       ...(beaten === undefined ? [] : [beaten]),
     ] };
   }

@@ -40,7 +40,7 @@ export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readon
     {
       id: "A1", comes: "settles",
       panels: [
-        { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like legs, dust going away from her in a ring. People with carts hold on to their hats." },
+        { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down onto a bare field outside the city, all her arms reaching for the ground like the legs of a spider, dust going away from her in a ring. Seven people with carts, seen from behind, hold on to their hats." },
         { id: "A1.2", box: [48, 666, 420, 420], picture: { of: "arrive-brock" }, sees: "From above, over the edge of her hand: Brock Johnson, a terrato almost as round as a ball, in dress blues cut like a tent, alone on the bare ground, all six eyes turned up at us.", says: [{ who: WHO.brock, text: ARRIVED.asks, at: [338, 730], to: [[300, 862]], wide: 220 }] },
         unloads[brings], then,
       ],
