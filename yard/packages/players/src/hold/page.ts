@@ -116,9 +116,10 @@ export type Ship = It & {
   readonly pull?: number;
   /** The grip on it, all in all, and whose. */
   readonly held?: { readonly grip: number; readonly by: Holds };
+  /** By that grip, or by the words of a hand. */
   readonly caught?: true;
-  /** It was caught when the last turn ended too, and can be thrown. */
-  readonly throwable?: true;
+  /** It was caught when the last turn ended too, and from then on it can be thrown: at another ship, by hands that can still act. `acts` has it if one can now. */
+  readonly caughtBefore?: true;
   /** The bay it stands before. */
   readonly bay?: number;
   /** One that breaks piece by piece, one a turn at most: `many` in all, `gone` of them; `left` of the hull of the one at stake, which had `most`. `left` 0: this turn has taken its piece. */

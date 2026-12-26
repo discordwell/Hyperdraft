@@ -42,7 +42,7 @@ export function fightOf(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" 
     const { words, now: does = "", next = "" } = ask.tell(x.id), by = holds(x.id), pull = ask.pull(x.id), cut = h.pieces(f, x), caught = ask.caught(x.id);
     return only<Ship>({
       ...it(x.id), health: { now: x.hull, most: x.max }, pull: pull >= NEVER ? undefined : pull, held: by.length === 0 ? undefined : { grip: ask.gripOn(x.id), by },
-      caught: caught ? true : undefined, throwable: caught && x.tame ? true : undefined, bay: x.rib === null ? undefined : x.rib + 1,
+      caught: caught ? true : undefined, caughtBefore: caught && x.tame ? true : undefined, bay: x.rib === null ? undefined : x.rib + 1,
       pieces: cut === null ? undefined : { many: cut.many, gone: cut.gone, left: cut.left, most: cut.of },
       rules: words === "" ? undefined : [{ says: words }], move: moveOf(x, does), next: next === "" ? undefined : nextOf(x, next),
     });

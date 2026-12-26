@@ -77,7 +77,7 @@ function fight(f: HoldFight, acts: Listed): string[] {
   out.push(`TURN ${f.turn} of ${f.kind}: ${f.name}.${f.cityFires === undefined ? "" : ` The city fires: each turn's end takes ${f.cityFires} hull off the last ship, or off the one with the most hull.`}${f.lightGoes === undefined ? "" : " A light goes out as this turn ends."}`, "");
 
   const ship = (x: Ship): string[] => [
-    `  ${x.name}: hull ${x.health.now} of ${x.health.most}, ${x.pull === undefined ? "no grip catches it" : `pull ${x.pull}`}, ${x.held === undefined ? "no hand on it" : `grip on it ${x.held.grip}: ${holds(x.held.by)}`}${x.caught === undefined ? "" : `. Caught${x.throwable === undefined ? "" : ", and can be thrown"}`}${x.bay === undefined ? "" : `. It stands before ${bay(x.bay)}`}.`,
+    `  ${x.name}: hull ${x.health.now} of ${x.health.most}, ${x.pull === undefined ? "no grip catches it" : `pull ${x.pull}`}, ${x.held === undefined ? "no hand on it" : `grip on it ${x.held.grip}: ${holds(x.held.by)}`}${x.caught === undefined ? "" : `. Caught${x.caughtBefore === undefined ? "" : ", and can be thrown"}`}${x.bay === undefined ? "" : `. It stands before ${bay(x.bay)}`}.`,
     ...(x.pieces === undefined ? [] : [`    In pieces: ${x.pieces.gone} of ${x.pieces.many} ${x.pieces.gone === 1 ? "is" : "are"} gone. ${x.pieces.left === 0 ? "This turn has taken its piece, and nothing more comes off before the next one" : `The one at stake has ${x.pieces.left} of ${x.pieces.most} left, and this turn takes no more than that off its hull`}.`]),
     ...of(x.rules).map((r) => `    Always: ${r.says}`),
     `    This turn: ${saysOf(x.move)}`,
