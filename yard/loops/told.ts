@@ -110,7 +110,7 @@ for (const [i, s] of stands.entries()) {
   };
   const ends = text === null || core === null || page.kind !== "fight" ? [] : (await text.ends(name(i), core, page.ends ?? [])).map((x) => ({ act: x.act, lines: triedLines(x.said, core.run.hp, listed) }));
   const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
-  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
+  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, ...(own === null ? {} : { moment: own.momentOf(texts[i]!) }), page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
 const wiki = (await text?.wiki(name(0), [...new Set(reads.flatMap((r) => r.page.wiki.map((x) => x.text.split("\n")[0]!)))])) ?? new Map<string, string>();
 const silent = text === null ? [] : await silentActs({ text, game: pack, states: stands.map((_, i) => coreAt(i)), name, shown: texts, after: (i, act) => {

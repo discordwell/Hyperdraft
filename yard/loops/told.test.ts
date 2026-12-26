@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { Box, PageRead } from "./told-page.ts";
 import { type Report, reportOf } from "./told-report.ts";
+import { changesOf } from "./told-silent.ts";
 
 const TEXT = `== Screen ==
 The Quay, turn 3
@@ -53,4 +54,10 @@ it("a page of which something could not be opened is not called whole", () => {
 // 2026-12-25: what was planted in the page's side has to come out, or a clean report says nothing.
 it("a sentence planted in the page's side is named", () => {
   expect(lacks(report(page([]), ["The Gull is afraid of 5 lamps."]), "afraid of 5 lamps")).toBe(true);
+});
+
+// 2026-12-25: `try` said "Nothing would change" of a card that sets an alarm, and careful players left it in the hand.
+it("what an act changes is named, and what every act does is not", () => {
+  const after = TEXT.replace("intends Pecks: 7 damage", "intends Pecks: 4 damage").replace("You: Energy 2", "You: Energy 1").replace("  Rope #1 (1): Deal 6 damage.\n", "").replace("Discard: 2", "Discard: 3").replace("Hand:", "The lamp is lit: You gain 9 Block next turn.\nHand:");
+  expect([changesOf(TEXT, after, [2, 1]), changesOf(TEXT, TEXT.replace("Energy 2", "Energy 1"), [2, 1])]).toEqual([[`Gull: "intends Pecks: 7 damage" is then "intends Pecks: 4 damage"`, `"The lamp is lit: You gain 9 Block next turn."`], []]);
 });

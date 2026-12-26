@@ -89,9 +89,9 @@ export class Interface {
 }
 
 /** A session of a game with rules of its own: its command, and what it needs beside the seed to stand at a state. */
-type OwnSession = { readonly bin: string; readonly knows?: "page"; /** The run as the session keeps it; without one it goes there from the seed by the run's keys. */ readonly kept?: (run: unknown) => unknown };
+type OwnSession = { readonly bin: string; readonly knows?: "page"; /** The run as the session keeps it; without one it goes there from the seed by the run's keys. */ readonly kept?: (run: unknown) => unknown; /** What of its text is of this moment, where it tells the rules, every card and the whole way ahead each time: a page has those on pages of its own. */ readonly moment?: RegExp };
 const OWN: Readonly<Record<string, OwnSession>> = {
-  broadside: { bin: "broadside-session.ts", kept: (run) => ({ run, base: run, keys: [] }) },
+  broadside: { bin: "broadside-session.ts", kept: (run) => ({ run, base: run, keys: [] }), moment: /^SHE: [^]*?(?=^MAP\.)|^HER SHIPS [^]*?(?=^HER HAND )/gm },
   viviston: { bin: "hold-session.ts", knows: "page", kept: (run) => run },
   "put-it-down": { bin: "put-it-down-session.ts", knows: "page" },
 };
@@ -105,6 +105,11 @@ export class OwnInterface {
     const own = OWN[o.id];
     if (own === undefined) throw new Error(`${o.id} has rules of its own, and no session is known for it here`);
     this.own = own;
+  }
+  /** The part of its text that is held against the page of this moment. */
+  momentOf(text: string): string {
+    const { moment } = this.own;
+    return moment === undefined ? text : (text.match(moment) ?? []).join("\n");
   }
   /** `state`: the run as the game's own rules hold it. `keys`: what was done from its seed on to come there. */
   async show(name: string, state: unknown, seed: number, keys: readonly string[]): Promise<string> {

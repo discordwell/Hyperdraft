@@ -17,7 +17,7 @@ import { inPlainWords, lookFor, masked, sameWords, sentencesOf, tokensIn, tokens
  * way to end the turn, both with what is left to be worked out of it; `foes`: names by their figures' ids; `view`: what the page's
  * engine observes.
  */
-export type StateRead = { readonly name: string; readonly how: string; readonly text: string; readonly page: PageRead; readonly tried: readonly (readonly string[] | null)[]; readonly ends: readonly { readonly act: string; readonly lines: readonly string[] }[]; readonly foes: Readonly<Record<string, string>>; readonly view: unknown };
+export type StateRead = { readonly name: string; readonly how: string; readonly text: string; /** The part of it that the page of this moment has to have, where that is not all of it. */ readonly moment?: string; readonly page: PageRead; readonly tried: readonly (readonly string[] | null)[]; readonly ends: readonly { readonly act: string; readonly lines: readonly string[] }[]; readonly foes: Readonly<Record<string, string>>; readonly view: unknown };
 /** Names of the game, in small letters. */
 export type Names = { readonly cards: ReadonlySet<string>; readonly relics: ReadonlySet<string>; readonly foes: ReadonlySet<string>; readonly hero: string };
 export type Report = { readonly text: string; readonly said: string; /** Everything that was taken as told, the weakest first, for whoever checks the matching. */ readonly told: string; /** Every sentence that is lacking, under its finding: the report shows the first few of each. */ readonly every: string; /** Whether every explanation found could be opened. */ readonly whole: boolean };
@@ -410,7 +410,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const drawers = [...new Set(o.reads.flatMap((r) => r.page.parts.flatMap((p) => [...p.said.flatMap((s) => s.runs), ...p.boxes.flatMap((b) => b.text.split("\n"))]).map((l) => masked(l))))].filter((l) => l !== "").join("\n");
   o.reads.forEach((r, i) => {
     const pileShut = someDrawn && !drawn(r);
-    for (const u of texts[i]!) {
+    for (const u of r.moment === undefined ? texts[i]! : unitsOf(r.moment, same)) {
       if (pileShut && /^Draw pile, /.test(u.line)) continue;
       // The map is drawn, and its lines are places and the ways between them.
       // Nor is the name of the fight, at the head of the text, a fact of it.

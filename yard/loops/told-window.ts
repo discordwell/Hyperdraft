@@ -12,6 +12,8 @@ type W = Window & { __touch: TouchPage };
 
 /** What lays a part of the game over its page, in how many states each is opened. Its menu, its sound and its way to the wiki are the frame's. */
 const OPENS = ["deck", "him", "map", "piles", "how", "voyage"] as const, TIMES = 3;
+/** Read in every state: each captain has rules and a deck of his own. */
+const ALWAYS: ReadonlySet<string> = new Set(["him"]);
 /** How long the window is waited for: it draws its own ships, on a processor. */
 const UP_MS = 90_000;
 
@@ -82,7 +84,7 @@ export async function readWindow(page: Page, save: unknown, seen: Seen): Promise
       const r = el?.getBoundingClientRect();
       return r === undefined || r.width < 2 ? null : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }, id);
-    if (at === null || times >= TIMES) continue;
+    if (at === null || (times >= TIMES && !ALWAYS.has(id))) continue;
     await page.mouse.click(at.x, at.y);
     const news = (await still(page, f)).filter((s) => !was.has(s.text));
     if (news.length > 0) seen.parts.set(`${kind}/${id}`, times + 1), parts.push({ id, name: id, said: news, ...(await signs(f)) });
