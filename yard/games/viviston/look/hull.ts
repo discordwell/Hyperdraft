@@ -79,7 +79,7 @@ function sagging(g: G, im: Painting, s: Pick<Ship, 'sags'> & { readonly sags: No
   for (let n = 0; n < N; n++) { const a = (from * n) / N, b = (from * (n + 1)) / N, top = by * sagAt(s, a), slant = (by * sagAt(s, b) - top) / (b - a); g.save(); g.transform(1, slant, 0, 1, 0, top - slant * a); g.drawImage(im, a, 0, b - a + 1.5, high, a, 0, b - a + 1.5, high); g.restore(); }
 }
 
-function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1, spins = 0, longer = 1 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags, swells }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1, spins = 0, longer = 1 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => { if (inked) lays(g, art(name), x, y); else g.drawImage(art(name), x, y); };
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it; and in a hollow of stone it lies before that (asked for so, 2026-12-24).
@@ -87,7 +87,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
   switch (made.t) {
     case 'whole': {
       if (made.flickers === true && made.strikes !== null) { part(open > 0.05 && Math.floor(spins) % 2 !== 0 ? made.strikes : made.rest); return; }
-      const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
+      const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (swells !== undefined && (grown ?? 0) > 0.01) { const { at: [x, y], r, by } = swells, k = 1 + by * clamp(grown ?? 0); g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.ellipse(0, 0, r[0], r[1], 0, 0, 7); g.clip(); g.translate(-x, -y); part(made.rest); g.restore(); } if (made.strikes === null) return;
       if (far > 0) { g.globalAlpha = was * far; part(made.strikes); }
       // Its own light on itself, again and again, until it is white.
       if (white > 0.01) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { g.globalAlpha = was * clamp(white * 4 - i); if (g.globalAlpha > 0) part(made.strikes); } g.globalCompositeOperation = 'source-over'; }
@@ -105,7 +105,15 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       g.restore(); return;
     }
     case 'wheel': { const [x, y] = made.at; g.save(); g.translate(x, y); g.rotate(spins); g.translate(-x, -y); part(made.blade); g.restore(); part(made.rest); return; }
-    case 'press': { const [x, y] = made.hinge, turn = made.shuts * (1 - clamp(open)); for (const [name, side] of [[made.lower, 1], [made.upper, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * turn); g.translate(-x, -y); part(name); g.restore(); } part(made.rest); return; }
+    case 'press': { const [x, y] = made.hinge, turn = made.shuts * (1 - clamp(open) * (made.opens ?? 1)); for (const [name, side] of [[made.lower, 1], [made.upper, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * turn); g.translate(-x, -y); part(name); g.restore(); } part(made.rest); return; }
+    case 'grab': {
+      const { elbow: [ex, ey], hinge: [hx, hy], grip: [gx, gy] } = made, was = Math.atan2(hy - ey, hx - ex), long = Math.hypot(hx - ex, hy - ey), to = noose?.at ?? null, near = Math.hypot(gx - hx, gy - hy);
+      // Its boom points from the elbow to what it takes, and runs out as far as that is; the jaws are never drawn out.
+      const way = to === null ? was : Math.atan2(to[1] - ey, to[0] - ex), far = to === null ? long : Math.max(0.6 * long, Math.hypot(to[0] - ex, to[1] - ey) - 0.8 * near), at: P = to === null ? [hx, hy] : [ex + far * Math.cos(way), ey + far * Math.sin(way)];
+      g.save(); g.translate(ex, ey); g.rotate(way); g.scale(far / long, 1); g.rotate(-was); g.translate(-ex, -ey); part(made.beam); g.restore();
+      g.save(); g.translate(...at); g.rotate(way - was); g.translate(-hx, -hy); const jaw = (name: string, side: 1 | -1): void => { g.save(); g.translate(hx, hy); g.rotate(side * made.shuts * clamp(open)); g.translate(-hx, -hy); part(name); g.restore(); };
+      jaw(made.lower, 1); if (noose != null && noose.hand > 0.02) { const im = art(made.hand), [wx, wy] = made.wrist; g.save(); g.globalAlpha *= noose.hand; g.translate(gx, gy); g.rotate(noose.turn - (way - was)); g.scale(noose.size, noose.size); g.drawImage(im, -wx, -wy); g.restore(); } jaw(made.upper, -1); g.restore(); part(made.rest); return;
+    }
     case 'claws': { if (open > 0.02) for (const [x, y, turn] of made.at) { g.save(); g.translate(x, y); g.rotate(turn); g.scale(0.4 + 0.6 * open, open); part(made.blade, -made.root[0], -made.root[1]); g.restore(); } part(made.rest); return; }
     case 'knife': { const [x, y] = made.hinge, way = Math.atan2(made.tip[1] - y, made.tip[0] - x); g.save(); g.translate(x, y); g.rotate(way + spins); g.scale(longer, 1); g.rotate(-way); g.translate(-x, -y); part(made.blade, ...made.lies); g.restore(); part(made.rest); return; }
     case 'mouth': { const [x, y] = made.hinge; part(made.rest); loaded(load?.at ?? hangs?.at ?? mid); part(made.near); g.save(); g.translate(x, y); g.rotate(-made.shuts * open); g.translate(-x, -y); part(made.jaw, ...made.lies); g.restore(); return; }
@@ -194,7 +202,17 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       if (made.folds === undefined) out(); if (on > 0) { g.globalAlpha = was * on; part(made.strikes); if (made.folds !== undefined) out(); g.globalAlpha = was; } return;
     }
     case 'panes': {
-      for (const q of knives ?? []) slices(g, art(made.knife.src), made.knife, q);
+      if (made.knife !== undefined) for (const q of knives ?? []) slices(g, art(made.knife.src), made.knife, q);
+      if (made.plates !== undefined) {
+        // Shields: one that is gone leaves the bare frame, one that is welded on again comes home from before it, and one that gives has cracks in it.
+        if (panes === null && sets === null) { part(made.glass); return; } part(made.rest); const was = g.globalAlpha;
+        for (const [i, [x, y, w, h]] of made.at.entries()) {
+          const v = clamp(panes?.[i] ?? 1), home = sets?.[i] ?? 1; if (home >= 1 && v < 0.25) continue; const k = home < 1 ? 1.5 - 0.5 * home : 1; g.save(); g.globalAlpha = was * clamp(home * 1.6); g.translate(x + w / 2, y + h / 2); g.scale(k, k); g.translate(-w / 2, -h / 2); part(made.plates[i]!);
+          if (v < 0.99) { const [a, b] = made.hub[i]!; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [wide, tone] of [[7, '#26212c'], [2, '#efe6d6']] as const) { g.lineWidth = wide; g.strokeStyle = tone; for (let n = 0; n < 5; n++) { const way = n * 1.257 + i * 0.7, far = (0.3 + 0.55 * (1 - v)) * Math.min(w, h) * (0.75 + 0.25 * Math.sin(n * 5 + i)); g.beginPath(); g.moveTo(a - x, b - y); for (let q = 1; q <= 4; q++) { const off = 0.16 * far * Math.sin(q * 2.4 + n * 3 + i) * (q < 4 ? 1 : 0); g.lineTo(a - x + ((far * q) / 4) * Math.cos(way) - off * Math.sin(way), b - y + ((far * q) / 4) * Math.sin(way) + off * Math.cos(way)); } g.stroke(); } } }
+          g.restore();
+        }
+        return;
+      }
       part(made.rest); if (panes === null && sets === null && gleams === null) { part(made.glass); return; } const glass = art(made.glass), gone = art(made.gone), cracks = art(made.cracks), was = g.globalAlpha;
       for (const [i, [x, y, w, h]] of made.cut.entries()) {
         const v = clamp(panes?.[i] ?? 1), home = sets?.[i] ?? 1, gleam = gleams?.[i] ?? 0, lay = (im: Painting, seen: number, k = 1): void => { if (seen < 0.01) return; g.globalAlpha = was * seen; g.drawImage(im, x, y, w, h, x + (w / 2) * (1 - k), y + (h / 2) * (1 - k), w * k, h * k); };

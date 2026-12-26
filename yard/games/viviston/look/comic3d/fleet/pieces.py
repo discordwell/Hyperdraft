@@ -37,8 +37,10 @@ def lined(im, wide=5, dark=(38, 33, 44)):
     im = np.pad(np.asarray(im), ((wide*2, wide*2), (wide*2, wide*2), (0, 0))); m = im[..., 3] > 110; r = np.hypot(*np.mgrid[-wide:wide+1, -wide:wide+1]) <= wide; ring = _nd.gaussian_filter(_nd.binary_dilation(m, r).astype(float), .8); o = np.zeros_like(im); o[..., :3] = dark; o[..., 3] = (ring*255).astype(np.uint8)
     o = Image.fromarray(o, 'RGBA'); o.alpha_composite(Image.fromarray(im, 'RGBA')); return o
 def piece(im, line, turn=0, wide=5): c = keep(im, line).rotate(turn, expand=True, resample=Image.BICUBIC); return lined(c.crop(box(c)), wide)
-def cold(im, white=(236, 234, 226), wide=34):
+def cold(im, white=(236, 234, 226), wide=34, least=176):
     """every empty face of it in one and the same cold white: the paper it was painted on is warm, and clouded"""
-    a = np.asarray(im).astype(float); lit = ((a[..., :3].min(-1) > 176) & (a[..., 3] > 200)).astype(float); blur = lambda v: _nd.gaussian_filter(v, wide); n = blur(lit)+1e-3
+    a = np.asarray(im).astype(float); lit = ((a[..., :3].min(-1) > least) & (a[..., 3] > 200)).astype(float); blur = lambda v: _nd.gaussian_filter(v, wide); n = blur(lit)+1e-3
+    if lit.sum() < 400: return im                                                       # nothing of it is in the light
+    # `least`: so light a face has to be to be empty paper; what is darker is hatched, and stays as much darker as it was
     for c in range(3): far = blur(a[..., c]*lit)/n; far = np.where(n > .02, far, np.median(a[..., c][lit > 0])); a[..., c] = a[..., c]/np.maximum(far, 150)*white[c]
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')

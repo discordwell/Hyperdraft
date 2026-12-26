@@ -6,6 +6,7 @@
 // breaks on her, and that is its coming turned round: its lines go out one after the other, and without them nothing holds the stone. The stage says when; where it hangs and how large it is, is said here.
 
 import { url } from "../../look/art.ts";
+import { inked } from "../../look/dress.ts";
 import { type Painting, painting, seen } from "../../look/softly.ts";
 import type { Spot } from "./arms-types.ts";
 import { write } from "./ink.ts";
@@ -28,6 +29,8 @@ const inPieces = (cols: number): Wall => ({ cols, order: Array.from({ length: co
 const SHUT = 0.56, SHUTS = 0.35;
 /** The turns it waits before each fall, the light in it, and how large it is on the first turn for what it is on the last. */
 const WAITS = 3, GOLD = "255,214,138", FAR = 0.56, /** So much lower it hangs on the last. */ LOWERS = 58;
+/** In ink: the pen's own line, what is done of the next block, and all of its joints before it falls. */
+const PEN = "#26212c", DONE = "#24568f", FALLS_NEXT = "#b3432f";
 /** Seconds: it moves a step nearer and stands; it draws back, and is down on her; it lies there. */
 export const STEPS = 0.34, RISES = 0.26, FALLS = 0.9, LIES = 0.5;
 /** It breaks: so long its lines take to go out, one after the other; then its blocks slide off, from the outside in, each column so long after the one before and its upper block first, so that none hangs over a gap; and each is so long on its way out of the page. */
@@ -139,16 +142,16 @@ export class Blocks {
     if (gone < this.went.size) this.went.clear(); for (let n = this.went.size; n < gone; n++) this.went.set(n, /* those that were gone before one sees it shine no more */ anew ? -99 : now);
     g.save(); g.globalAlpha = how.alpha * stone;
     // As a block goes the light in it shines out of the gap, and then it is only seen on the stone beside it.
-    order.slice(0, gone).forEach(([row, col], n) => {
+    if (!inked) order.slice(0, gone).forEach(([row, col], n) => {
       const lit = calm ? 0 : Math.exp(-2.2 * (now - (this.went.get(n) ?? now))); if (lit < 0.03) return;
       const x = x0 + (col + 0.5) * w, y = y0 + (row + 0.5) * h, c = g.createRadialGradient(x, y, 0, x, y, 0.8 * w); c.addColorStop(0, `rgba(${GOLD},${0.75 * lit})`); c.addColorStop(0.5, `rgba(${GOLD},${0.28 * lit})`); c.addColorStop(1, `rgba(${GOLD},0)`); g.fillStyle = c; g.fillRect(x - 0.8 * w, y - 0.8 * w, 1.6 * w, 1.6 * w);
     });
     // Each covers the side of the one to its right, and the underside of the one over it.
     for (let row = 0; row < ROWS; row++) for (let col = cols - 1; col >= 0; col--) if (there.has(row * cols + col)) this.block(g, wall, row * cols + col, x0 + col * w, y0 + row * h, k);
     if (pieces !== null) { const laid = { there, cols, x0, y0, w, h, side, k }; this.grooves(g, laid); this.dims(g, laid, pieces.left === 0, now, anew || calm); }
-    // Its sides are gold where the stone beside them is gone.
-    g.globalCompositeOperation = "lighter";
-    order.slice(0, gone).forEach(([row, col], n) => {
+    // Its sides are gold where the stone beside them is gone. In ink nothing in it is lit: there one sees the hatched side of the block beside it, and through the gap.
+    if (!inked) g.globalCompositeOperation = "lighter";
+    if (!inked) order.slice(0, gone).forEach(([row, col], n) => {
       const lit = 0.16 + 0.6 * (calm ? 0 : Math.exp(-1.6 * (now - (this.went.get(n) ?? now)))), x = x0 + col * w, y = y0 + row * h, dx = side, dy = CELL.low * k; g.fillStyle = `rgba(${GOLD},${lit})`;
       if (col + 1 < cols && there.has(row * cols + col + 1)) { g.beginPath(); g.moveTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x + w - dx, y + h + dy); g.lineTo(x + w - dx, y + dy); g.fill(); }
       if (row > 0 && there.has((row - 1) * cols + col)) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - dx, y + dy); g.lineTo(x - dx, y + dy); g.fill(); }
@@ -158,8 +161,8 @@ export class Blocks {
     if (pieces !== null) { /* all of the piece at stake, and brighter as much of that as is done */ if (one !== undefined && pieces.left > 0 && this.fell === null) { const y = y0 + one[0] * h, high = (ROWS - one[0]) * h; this.joint(g, x0 + one[1] * w, y, w, high, 1, k, 0.6 * stone); this.joint(g, x0 + one[1] * w, y, w, high, 1 - pieces.left / pieces.of, k); } }
     else if (one !== undefined && soon > 0.02 && this.fell === null) this.joint(g, x0 + one[1] * w, y0 + one[0] * h, w, h, soon, k);
     // Before it lets go, and as it falls, all of its joints are lit.
-    const all = Math.max(joints, near >= 1 && this.step === null ? 0.35 : 0, this.fell === null ? 0 : 1); if (all > 0) { g.globalAlpha = how.alpha; for (const cell of there) this.joint(g, x0 + (cell % cols) * w, y0 + Math.floor(cell / cols) * h, w, h, 1, k, 0.7 * all); }
-    if (line > 0) { const wide = cols * w * line; g.globalAlpha = how.alpha; g.strokeStyle = `rgba(${GOLD},.95)`; g.lineWidth = Math.max(1.5, 2.4 * k); g.shadowColor = `rgba(${GOLD},.9)`; g.shadowBlur = 16 * k; g.beginPath(); g.moveTo(at.x - wide / 2, y0 + ROWS * h); g.lineTo(at.x + wide / 2, y0 + ROWS * h); g.stroke(); }
+    const all = Math.max(joints, near >= 1 && this.step === null ? 0.35 : 0, this.fell === null ? 0 : 1); if (all > 0) { g.globalAlpha = how.alpha; for (const cell of there) this.joint(g, x0 + (cell % cols) * w, y0 + Math.floor(cell / cols) * h, w, h, 1, k, 0.7 * all, FALLS_NEXT); }
+    if (line > 0) { const wide = cols * w * line; g.globalAlpha = how.alpha; g.strokeStyle = inked ? PEN : `rgba(${GOLD},.95)`; g.lineWidth = Math.max(1.5, 2.4 * k); if (!inked) { g.shadowColor = `rgba(${GOLD},.9)`; g.shadowBlur = 16 * k; } g.beginPath(); g.moveTo(at.x - wide / 2, y0 + ROWS * h); g.lineTo(at.x + wide / 2, y0 + ROWS * h); g.stroke(); }
     g.restore(); return this.sets;
   }
   /** Where two pieces meet that stand yet: a fine groove, with the light on its right edge, and on along the underside. */
@@ -177,8 +180,8 @@ export class Blocks {
     g.fillStyle = `rgba(15,9,24,${SHUT * how})`; g.fill(); g.restore();
   }
   /** Round a block, from its lower corner on: so much of it, 0 to 1. */
-  private joint(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, how: number, k: number, strong = 1): void {
-    const round = 2 * (w + h); g.save(); g.globalAlpha *= strong; g.strokeStyle = `rgba(${GOLD},.95)`; g.lineWidth = Math.max(1.2, 2.6 * k); g.shadowColor = `rgba(${GOLD},.8)`; g.shadowBlur = 10 * k; if (how < 1) g.setLineDash([round * how, round]);
+  private joint(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, how: number, k: number, strong = 1, /** In ink: the pen it is drawn with. */ pen = DONE): void {
+    const round = 2 * (w + h); g.save(); g.globalAlpha *= strong; g.strokeStyle = inked ? pen : `rgba(${GOLD},.95)`; g.lineWidth = inked ? Math.max(2, 5.4 * k) : Math.max(1.2, 2.6 * k); if (!inked) { g.shadowColor = `rgba(${GOLD},.8)`; g.shadowBlur = 10 * k; } if (how < 1) g.setLineDash([round * how, round]);
     g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.closePath(); g.stroke(); g.restore();
   }
   /** The coming turned round: the light goes out of its lines, and then the blocks slide apart along them, over the edge of her on both sides, and down out of the page. None fades, and none is left. */
@@ -188,7 +191,7 @@ export class Blocks {
     const { cols } = it.wall; for (const { cell, x, y, k, lean, dark, slides } of it.all.toSorted((a, b) => Math.floor(a.cell / cols) - Math.floor(b.cell / cols) || b.cell - a.cell)) {
       const u = share((t - slides) / SLIDES), side = x < it.room.w * 0.475 ? -1 : 1, w = (LONG / cols) * k, h = CELL.h * k, /* clear of her stern, and of her bow */ goal = it.room.w * (side < 0 ? 0.06 : 0.94), over = Math.max(0, (u - 0.42) / 0.58);
       g.save(); g.translate(x + (goal - x) * ease(u / 0.75), y + (it.room.h + h - y) * over ** 2.2); g.rotate(lean + side * 0.5 * over ** 1.4); this.block(g, it.wall, cell, -w / 2, -h / 2, k);
-      const lit = 1 - ease((t - dark) / 0.25); if (lit > 0.02) { g.globalCompositeOperation = "lighter"; this.joint(g, -w / 2, -h / 2, w, h, 1, k, lit); } g.restore();
+      const lit = 1 - ease((t - dark) / 0.25); if (lit > 0.02 && !inked) { g.globalCompositeOperation = "lighter"; this.joint(g, -w / 2, -h / 2, w, h, 1, k, lit); } g.restore();
     }
     const said = 1 - share((t - DARKENS) / 0.25); if (said > 0) { g.save(); g.globalAlpha = said; for (const { text, at, px } of it.said) write(g, text, at.x, at.y, px); g.restore(); }
   }

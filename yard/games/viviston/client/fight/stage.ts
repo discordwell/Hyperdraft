@@ -2092,12 +2092,12 @@ export class Stage {
     const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt), soon = this.o.calm || this.returned ? Infinity : dt;
     for (const [id, lies] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, to = (on !== null && this.flights.has(on) ? this.catches.get(id) : undefined) ?? lies, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on, this.now));
-      if (this.fleet?.has(id) === true) { const p = this.fleet.seen(id, to, this.now, this.air).at; this.pos.set(id, { ...p, vx: 0, vy: 0, shake: q?.shake ?? 0, seen: this.now }); continue; }
+      if (this.fleet?.has(id) === true) { const p = this.fleet.seen(id, to, this.now, this.air).at; this.pos.set(id, { ...p, vx: 0, vy: 0, /* it is shaken as it stops, and that fades: it stood there far too bright until the first move */ shake: Math.max(0, (q?.shake ?? 0) - dt * 3.4), seen: this.now }); continue; }
       const lands_ = q === undefined ? null : this.landed(id); if (q !== undefined && lands_ !== null) { const { from } = this.landing.get(id)!; Object.assign(q, { x: from.x + (to.x - from.x) * lands_.way, y: from.y + (to.y - from.y) * lands_.way, vx: 0, vy: 0, seen: this.now }); continue; }
       const sent = this.dive(id) ?? this.volley(id, to); if (q !== undefined && sent !== null) { Object.assign(q, sent, { vx: 0, vy: 0, seen: this.now }); continue; }
       // Whoever throws is still swinging when it lets go.
       if (q !== undefined && thrown !== null) { const speed = this.flights.speed(on !== null && this.flights.has(on) ? on : id); Object.assign(q, thrown, { vx: speed.x, vy: speed.y, seen: this.now }); continue; }
-      if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.towed(id)) { q.seen = this.now; continue; }
+      if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.towed(id)) { q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now; continue; }
       // What her hand hauls down goes no other way than that, and the hand with it: no spring is between them (asked for so, 2026-12-24).
       if (q !== undefined && (this.bringing.has(id) || this.sinks.has(id) || this.unspent.has(id))) { Object.assign(q, to, { vx: 0, vy: 0, shake: Math.max(0, q.shake - dt * 3.4), seen: this.now }); continue; }
       if (q !== undefined && on !== null && this.bringing.has(on) && /* it hangs still until it tears */ this.bringing.part(on, this.now) > 0) { const was = last.get(on), now = at.get(on); if (was !== undefined && now !== undefined) { q.x += now.x - was.x; q.y += now.y - was.y; } }
@@ -2106,7 +2106,7 @@ export class Stage {
       if (q === undefined) { this.pos.set(id, { ...(!this.returned && ((id[0] === "a" && !this.o.calm) || (young && lateSlot(id) === null && (thingOf(v, id)?.home ?? null) === null)) ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.towed(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
-      if (away && foeOf(v, id) !== undefined) { q.seen = this.now; continue; }
+      if (away && foeOf(v, id) !== undefined) { /* the jolt it stopped with fades here too */ q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now; continue; }
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.towed(id) || (this.poised?.id === id && !(this.now - this.poised.since > (this.poised.until ?? Infinity))) || (on !== null && this.towed(on))) {
         // It goes with the pointer without lag; only where it is brought to something and stands at its edge it slides there. The way it goes tips it over.
