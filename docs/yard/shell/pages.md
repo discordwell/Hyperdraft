@@ -302,7 +302,11 @@ where the row, the open table and the places stand, and keeps which card is up i
   that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
   the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
   end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
-  the first and the last are locked) says `ordered={false}`, and so does one that draws something by a card's number in its own list.
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do.
+  What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
+  its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
+  So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds
+  the card by `[data-hand-card]`; a `look` of its own is told where the card lies (`lies`, its last argument).
 - **A place beside the row for the card that stays** (the owner, 2026-12-25): `side` (`src/ui/hand/side.ts`), for a game whose rules
   let one keep a single card. The game says where it stands, at the right of the row and of a card's size, how `n` cards then lie in
   the row (`lay`), which card lies there (`holds`), what `put` and `back` do, how it looks `empty` and what is said over the card in it

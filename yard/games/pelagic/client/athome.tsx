@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import type { Rect, Send } from "../../../packages/shell/src/game.ts";
+import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { wholeCost } from "../mechanics/fall/data.ts";
@@ -69,7 +70,7 @@ export function AtHome(props: Props) {
   return (
     <div data-region="at-home" onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as Element).closest("[data-home-card]") === null) back(); }} style={{ ...at(stage), zIndex: "var(--z-live)", background: "linear-gradient(to bottom, color-mix(in srgb, var(--ink) 74%, transparent) 78%, transparent)" }}>
       <div className="display" style={{ position: "absolute", left: 0, right: 0, top: phone ? 3 : 14, textAlign: "center", fontSize: phone ? 15 : 24, color: "var(--paper)", letterSpacing: "0.06em", pointerEvents: "none" }}>AT HOME</div>
-      <div style={{ ...at(room), overflowX: "hidden", overflowY: tall > room.h ? "auto" : "visible", touchAction: tall > room.h ? "pan-y" : "none" }}>
+      <div style={{ ...at(room), overflowX: "hidden", overflowY: tall > room.h ? "auto" : "visible", touchAction: tall > room.h ? PAN_Y : "none" }}>
         {cards.map((c, i) => (
           <div
             key={c.uid}
