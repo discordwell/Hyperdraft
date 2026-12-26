@@ -72,6 +72,7 @@ import { boltedHolds, boltedOf } from "./bolted.ts";
 import { fightFlatcars } from "./carriages.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { deadMirror } from "./side.ts";
+import { soFar } from "./so-far.ts";
 import { loadedCars } from "./who.ts";
 import { whistle } from "./whistle.ts";
 import { playCard } from "./acts.ts";
@@ -351,7 +352,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     if (es === null || s === null) return cardWords(game, card, tier, held);
     const ctx = ctxOf(es, s);
     const uid = now!.inHand as unknown as number;
-    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid), lines: linesLaid(ctx, uid), dead: deadMirror({ ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } }), ...blowOf(s, uid) });
+    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid), lines: linesLaid(ctx, uid), dead: deadMirror({ ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } }), ...blowOf(s, uid), counts: soFar(ctx, uid, null) });
   },
   relicInDeck: fittingWorth,
   relicText: (game, relic, run) => relicWords(game, relic, run),
