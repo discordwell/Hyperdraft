@@ -454,8 +454,9 @@ export type HubActs<R extends Json = Json> = {
 /**
  * One setting a module lists between fights (`Settings.menu`): its payload, and its name as the screens and the text
  * game say it ("Add a Glow Source"). `now`: what it stands at now, where the name alone does not say ("4 Glow Sources").
+ * `over`: what holds of it and of those listed after it, in a sentence, for whoever reads them as text.
  */
-export type SettingOffer = { readonly payload: string; readonly name: string; readonly now?: string };
+export type SettingOffer = { readonly payload: string; readonly name: string; readonly now?: string; readonly over?: string };
 
 /**
  * A module's setting between fights (ask T3-settings; LN2066 (2); pelagic's basic sources, LN2005, LN2030): a change the

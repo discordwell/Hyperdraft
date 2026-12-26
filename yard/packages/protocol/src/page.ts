@@ -112,6 +112,8 @@ export type Card = {
   readonly symbols?: readonly string[];
   /** Played, it stays in play for the fight (`Calls.power`). */
   readonly stays?: true;
+  /** What the game calls a card of its kind, where its cards show it: "Attack". */
+  readonly kind?: string;
   readonly rarity?: "common" | "uncommon" | "rare";
   /** Its text with the numbers as they are now. Left out where you were told it. */
   readonly says?: string;
@@ -182,6 +184,8 @@ export type Fight = {
     readonly drunk?: Noted;
     /** How many cards you can spend this turn. */
     readonly spends?: Noted;
+    /** The different symbols spent this turn, and how many of them give a wild; how that goes is among the page's `words`. */
+    readonly wild?: { readonly now: number; readonly of: number };
     readonly statuses?: readonly Status[];
   };
   /** What there is to do beside the foes, in its order; absent where a fight is a fight. */
@@ -189,7 +193,7 @@ export type Fight = {
   readonly held?: string;
   readonly optional?: Step & { readonly reward: string };
   /** Somebody else's race, or with `owe` a page you owe on. */
-  readonly rival?: { readonly name: string; readonly says: string; readonly filled: number; readonly of?: number; readonly owe?: true };
+  readonly rival?: { readonly name: string; readonly says: string; readonly filled: number; readonly of?: number; readonly owe?: true; /** Who fills it, and that it stops with him. */ readonly stops?: string };
   readonly foes: readonly Foe[];
   /** Why a foe's move is hidden, while one is. */
   readonly hides?: string;
@@ -263,7 +267,7 @@ export type Step = {
   readonly progress?: string;
   readonly with?: string;
   readonly startedBy?: readonly string[];
-  /** What filling it does, and what else holds of it. */
+  /** What filling it does, and what else holds of it. In "all" a step that is done still has what filling it did, for some of that lasts. */
   readonly then?: readonly string[];
 };
 
@@ -307,8 +311,12 @@ export type Move =
        * `says` tells what adds to it. `times` is 0, and the damage too, for one that would not land.
        */
       readonly hits?: readonly Hit[];
+      /** What all of them come to before your block, if the turn ended now, where that is not what they say and the game shows it. */
+      readonly lands?: number;
       /** What the hits count that will be otherwise by then. */
       readonly counts?: string;
+      /** Why no more come than it says. */
+      readonly limit?: string;
       /** What stops it. */
       readonly stop?: string;
       readonly stopped?: true;
@@ -481,4 +489,4 @@ export type Offer = (CardOffered | ThingOffered | { readonly says: string }) & {
 export type Extra = { readonly act: string; readonly says: string; readonly gives?: string; readonly instead?: true; readonly card?: string };
 
 /** Something you may set as often as you like. */
-export type Setting = { readonly id: string; readonly says: string };
+export type Setting = { readonly id: string; readonly says: string; /** What holds of it and of those after it. */ readonly over?: string };
