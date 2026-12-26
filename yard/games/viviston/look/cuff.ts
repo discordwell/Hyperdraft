@@ -30,6 +30,9 @@ export function wristIn(im: HTMLImageElement, { wrist, half, ends, set }: Pick<P
     for (let x = left; x < right; x++) most = Math.max(most, alpha(x, y));
     if (set === true) return { x: wrist.x, y: y + h - n, half, most };
     for (let x = left; x <= right; x++) if (x === right || alpha(x, y) <= most / 2) { if (x - from > best[1] - best[0]) best = [from, x]; from = x + 1; }
+    // What she holds may hang below her wrist or lie against it, line on line: the first is no row of the wrist, and of the second the table says how broad it is (the Long Lance in the clear line, 2026-12-26).
+    if (best[0] > wrist.x || best[1] < wrist.x) return { x: wrist.x, y: y + h - n, half, most: 0 };
+    if (best[1] - best[0] > 2.36 * half) return { x: wrist.x, y: y + h - n, half, most };
     return { x: (best[0] + best[1]) / 2, y: y + h - n, half: (best[1] - best[0]) / 2, most };
   };
   const rows = Array.from({ length: n }, (_, y) => row(y)), first = rows.findLastIndex((r) => r.most > 244), begins = rows.findLast((r) => r.most > 14) ?? (rows[0] as Row);
