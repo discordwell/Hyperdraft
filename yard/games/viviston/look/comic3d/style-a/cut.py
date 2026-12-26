@@ -25,7 +25,7 @@ def back(sheet,name,want,**how):
         ys,xs=np.where(lab==i); cy,cx=ys.mean(),xs.mean()
         if m*.5<cx<w+m*1.5 and m*.5<cy<h+m*1.5 and len(ys)>60: keep|=lab==i
     b=np.asarray(c).copy(); b[~keep]=0; ys,xs=np.where((b[...,3]>110)); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; bx,by,bx1,by1=p['box']; W,Hh=p['size']; off=(round(x0-m),round(y0-m),x1-x0-w,y1-y0-h)
-    if abs(x1-x0-w)>.05*w or abs(y1-y0-h)>.05*h: x0,x1=(m,m+w) if abs(x1-x0-w)>.05*w else (x0,x1); y0,y1=(m,m+h) if abs(y1-y0-h)>.05*h else (y0,y1); print(sheet,name,'not stretched',off)      # a crumb of today's made its box larger than what is seen: it stays where it lies on the sheet
+    if not name.startswith('clearance') and (abs(x1-x0-w)>.05*w or abs(y1-y0-h)>.05*h): x0,x1=(m,m+w) if abs(x1-x0-w)>.05*w else (x0,x1); y0,y1=(m,m+h) if abs(y1-y0-h)>.05*h else (y0,y1); print(sheet,name,'not stretched',off)      # a crumb of today's made its box larger than what is seen: it stays where it lies on the sheet
     t=Image.fromarray(b,'RGBA').crop((x0,y0,x1,y1)).convert('RGBa').resize((bx1-bx,by1-by),Image.LANCZOS).convert('RGBA'); o=Image.new('RGBA',(W,Hh),(0,0,0,0)); o.paste(t,(bx,by)); print(sheet,name,'moved',off); return drawn(o,want,name,room=min(12,want*.4) if sheet.startswith(('hands','parts')) else 5,**how)
 def save(im,path): im.save(path,quality=90,method=6,alpha_quality=96)
 SEEN=1.8        # how thick a line is in the fight, in pixels of a window 1500 wide
