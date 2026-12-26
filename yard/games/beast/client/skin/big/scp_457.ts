@@ -11,8 +11,8 @@ import { type Bead, type Flat, Forge, type Hold, type Recipe, TAU, V, type Vec, 
 // His shapes are here, the furnace's too; how he stands, takes, strikes and goes out is ../scp_457.ts.
 const { sin, cos, abs, max, min, PI, sqrt, sign } = Math;
 
-export const SKIN = 5;
-const IRON = 0, BRICK = 1, CHAR = 2, COAT = 3, VEST = 4, HAIR = 6, TIE = 7, SHOE = 8, BRASS = 9, EYE = 10, LINEN = 11, TAIL = 12, PIPE = 13;
+export const SKIN = 5, VEST = 4;
+const IRON = 0, BRICK = 1, CHAR = 2, COAT = 3, HAIR = 6, TIE = 7, SHOE = 8, BRASS = 9, EYE = 10, LINEN = 11, TAIL = 12, PIPE = 13;
 
 /** The mouth of the furnace: half as wide as it is, its top and where its bow begins. */
 export const MOUTH = { half: 86, top: 266, side: 180 } as const;
@@ -262,7 +262,7 @@ function face(x: number, y: number): number {
 }
 
 /** His shapes, on his bones. */
-export function man(it: Forge, b: Man457): void {
+export function man(it: Forge, b: Man457, pockets = true): void {
   const { hips, chest, neck, head, hair, arms, legs, tails, tie, lids } = b, J = JOINTS, throwOf = dice(1945);
   const spine = (y: number): Hold => (y < 100 ? [[hips, 1]] : y < 124 ? [[hips, 1 - step(100, 124, y)], [chest, step(100, 124, y)]] : y < 150 ? [[chest, 1]] : [[chest, 1 - step(150, 158, y)], [neck, step(150, 158, y)]]);
   const over = (kind: number, g: THREE.BufferGeometry, id = 0): void => it.soft(kind, 0xffffff, g, (_x, y) => spine(y), { id });
@@ -300,7 +300,7 @@ export function man(it: Forge, b: Man457): void {
   // Its lapels: turned back from the button up to the shoulder, notched; and the collar round his neck.
   for (const s of [-1, 1]) {
     over(COAT, skin(6, 16, (u, v) => { const w = .42 + v * .43, o = opens(w), wide = .10 + .34 * sin(PI * min(1, v * .92 + .06)) * (v > .74 && v < .82 ? .72 : 1), a = s > 0 ? o + u * wide : -o - (1 - u) * wide, [x, y, z] = coat(a, w); return [x + sin(a) * 1.3, y, z + cos(a) * (1.7 + .9 * sin(PI * u))]; }, false), .9);
-    over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
+    if (pockets) over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
   }
   over(COAT, skin(30, 5, (u, v) => { const a = mix(.75, TAU - .75, u), r = 7.4 + 1.5 * sin(v * PI) + 1.6 * v; return [sin(a) * r, 151.5 + 7.4 * v + 1.2 * -cos(a), -1.2 + cos(a) * r * .86]; }, false), .9);
   over(LINEN, skin(30, 4, (u, v) => { const a = mix(.16, TAU - .16, u), r = 5.5 + .25 * v; return [sin(a) * r, 154.6 + 5 * v, -.6 + cos(a) * r * .95]; }, false));

@@ -21,7 +21,7 @@ uniform vec4 fire; uniform float clock_, light; varying vec4 vSeed, vAt; varying
 ${LICKS}
 void main() {
   // vAt: across, along, how much of it there is, and how far it has broken open.
-  float y = vAt.y, s = vSeed.x * 17.3, t = clock_ * vSeed.z, red = fire.w, much = 0., hot = 0., cover = .62; vec3 c = vec3(0.);
+  float y = vAt.y, s = vSeed.x * 17.3, t = clock_ * vSeed.z, red = fire.w, much = 0., hot = 0., cover = .80; vec3 c = vec3(0.);
   if (vKind < .5) {
     float x = vAt.x - .5;
     x += (lump(vec2(y * 2.2 - t * 1.1, s)) - .5) * .55 * y + (lump(vec2(y * 5. - t * 2.2, s + 4.)) - .5) * .20 * y;
@@ -60,6 +60,7 @@ void main() {
     much = smoothstep(0., .20, heat); hot = clamp(heat * 1.2 - .1, 0., 1.); cover = .9;
     c = mix(mix(vec3(.75, .045, .002), vec3(1.7, .34, .012), smoothstep(0., .42, hot)), vec3(2.2, 1.45, .55), smoothstep(.48, 1., hot));
   }
+  c *= mix(vec3(1.), vec3(.86, .60, .38), red);
   much *= vAt.z;
   if (much < .004) discard;
   gl_FragColor = vec4(c * much * light, min(1., much) * cover);

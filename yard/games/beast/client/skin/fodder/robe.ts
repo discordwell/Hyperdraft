@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // The skirts of a heavy robe (2026-12-26): twelve chains round somebody's legs, tied to one another, that fall, lie on his thighs
 // and shins, are held where a hand holds them, and come after him late. Each knot is a bone, turned the way the cloth lies there, so
 // the folds that were shaped on it go with it and take the light as it turns. Knots are numbered down each chain.
-const { min, max, sqrt, PI, ceil } = Math;
+const { min, max, sqrt, sin, cos, abs, PI, ceil } = Math;
 
 export const ROUND = 12;
 /** How high the rows of knots are as he stands. The first is no knot of its own: it is where the robe hangs from his chest. */
@@ -52,11 +52,19 @@ export class Robe {
     this.under.set([a.x, a.y, a.z, b.x, b.y, b.z, ra], this.many * 7); this.thick[this.many] = rb; this.many++;
   }
   private readonly thick = new Float64Array(WIDE);
+  private readonly ways = new Float64Array(ROUND * 2);
+  private sits = false;
   /** A hand at a place has hold of a knot, 0 to 1. */
   grips(k: number, x: number, y: number, z: number, much: number): void { this.hand[k * 3] = x; this.hand[k * 3 + 1] = y; this.hand[k * 3 + 2] = z; this.held[k] = much; }
 
-  /** `chest`: what the first row hangs from, as it is now and as it stood when it was shaped; `air`: how the air goes past him. */
-  step(dt: number, chest: THREE.Matrix4, air: THREE.Vector3, still: boolean): void {
+  /**
+   * `chest`: what the first row hangs from, as it is now and as it stood when it was shaped; `air`: how the air goes past him; `turn`: how his hips are turned; `sits`: his
+   * legs lie along the floor, and the cloth on them. While he is on his feet it goes round both legs at once, each chain on its own side of them: pushed out of
+   * a leg the nearest way, a knot that was overtaken by a knee stayed behind it (seen in a throw, 2026-12-26).
+   */
+  step(dt: number, chest: THREE.Matrix4, air: THREE.Vector3, turn: number, sits: boolean, still: boolean): void {
+    for (let i = 0; i < ROUND; i++) { this.ways[i * 2] = sin(i / ROUND * 2 * PI + turn); this.ways[i * 2 + 1] = cos(i / ROUND * 2 * PI + turn); }
+    this.sits = sits;
     const { at, was, rest } = this;
     for (let i = 0; i < ROUND; i++) {
       const o = knot(i, 0) * 3, p = this.p.set(rest[o]!, rest[o + 1]!, rest[o + 2]!).applyMatrix4(chest);
@@ -67,7 +75,8 @@ export class Robe {
       let sum = this.many; for (let k = 0; k < this.many * 7; k++) sum += this.under[k]! * (k + 1); for (let o = 0; o < 3; o++) sum += at[o]! * (o + 200);
       if (sum === this.sum) return;
       this.sum = sum;
-      for (let i = 0; i < ROUND; i++) for (let j = 1; j < DOWN; j++) { const o = knot(i, j) * 3, p = this.p.set(rest[o]!, rest[o + 1]!, rest[o + 2]!).applyMatrix4(chest); at[o] = p.x; at[o + 1] = max(2, p.y); at[o + 2] = p.z; }
+      // Let down round him from where it hangs, wide enough to clear his knees if he sits.
+      for (let i = 0; i < ROUND; i++) for (let j = 1; j < DOWN; j++) { const o = knot(i, j) * 3, p = knot(i, 0) * 3, out = sits ? 7 * j : 1; at[o] = at[p]! + rest[o]! - rest[p]! + this.ways[i * 2]! * out; at[o + 1] = max(2, at[p + 1]! + rest[o + 1]! - rest[p + 1]!); at[o + 2] = at[p + 2]! + rest[o + 2]! - rest[p + 2]! + this.ways[i * 2 + 1]! * out; }
       was.set(at);
       for (let n = 0; n < 150; n++) this.once(1 / 60, air, .90);
     } else {
@@ -79,7 +88,7 @@ export class Robe {
   }
 
   private once(dt: number, air: THREE.Vector3, keeps: number): void {
-    const { at, was, ties, under, thick, held, hand } = this, falls = 560 * dt * dt, blows = 1.5 * dt;
+    const { at, was, ties, under, thick, held, hand, ways } = this, falls = 560 * dt * dt, blows = 1.2 * dt;
     if (dt <= 0) return;
     for (let k = 0; k < MANY; k++) {
       if (k % DOWN === 0) continue;
@@ -99,8 +108,17 @@ export class Robe {
       for (let k = 0; k < MANY; k++) {
         if (k % DOWN === 0) continue;
         const o = k * 3, much = held[k]!;
-        if (much > 0) { for (let c = o; c < o + 3; c++) at[c] = at[c]! + (hand[c]! - at[c]!) * much; continue; }
-        for (let n = 0; n < this.many; n++) {
+        if (much > 0) { for (let c = o; c < o + 3; c++) at[c] = at[c]! + (hand[c]! - at[c]!) * much; was[o] = at[o]!; was[o + 1] = at[o + 1]!; was[o + 2] = at[o + 2]!; continue; }
+        if (!this.sits) {
+          const i = Math.floor(k / DOWN) * 2, dx = ways[i]!, dz = ways[i + 1]!, y = at[o + 1]!; let most = -1e9;
+          for (let n = 0; n < this.many; n++) {
+            const u = n * 7, ay = under[u + 1]!, wy = under[u + 4]! - ay, t = abs(wy) < 1e-3 ? .5 : min(1, max(0, (y - ay) / wy)), r = under[u + 6]! + (thick[n]! - under[u + 6]!) * t, off = y - ay - wy * t;
+            if (abs(off) >= r) continue;
+            most = max(most, (under[u]! + (under[u + 3]! - under[u]!) * t) * dx + (under[u + 2]! + (under[u + 5]! - under[u + 2]!) * t) * dz + sqrt(r * r - off * off));
+          }
+          const short = most - at[o]! * dx - at[o + 2]! * dz;
+          if (short > 0) { at[o] = at[o]! + dx * short; at[o + 2] = at[o + 2]! + dz * short; was[o] = was[o]! + dx * short * .5; was[o + 2] = was[o + 2]! + dz * short * .5; }
+        } else for (let n = 0; n < this.many; n++) {
           const u = n * 7, ax = under[u]!, ay = under[u + 1]!, az = under[u + 2]!, wx = under[u + 3]! - ax, wy = under[u + 4]! - ay, wz = under[u + 5]! - az, px = at[o]! - ax, py = at[o + 1]! - ay, pz = at[o + 2]! - az;
           const t = min(1, max(0, (px * wx + py * wy + pz * wz) / (wx * wx + wy * wy + wz * wz || 1))), dx = px - wx * t, dy = py - wy * t, dz = pz - wz * t, d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, r = under[u + 6]! + (thick[n]! - under[u + 6]!) * t;
           if (d >= r) continue;

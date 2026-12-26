@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { Bend, Thrust } from '../big/bend.ts';
-import { Forge, V, mix, step } from '../big/forge.ts';
-import { FIRE, type Heat, JOINTS as J, man as shapes, manOn } from '../big/scp_457.ts';
+import { Forge, V, mix, step, turned } from '../big/forge.ts';
+import { FIRE, type Heat, JOINTS as J, SKIN, VEST, man as shapes, manOn } from '../big/scp_457.ts';
 import { heave } from '../foe-pose.ts';
 import { BALL, BREAKS, Blaze, RIBBON, SMOKE, type Strip, TONGUE } from './blaze.ts';
 import { Spring } from './coats.ts';
@@ -18,7 +18,7 @@ const { sin, cos, min, max, abs, PI, sign } = Math;
 const TURN = .44;
 
 /** The same fire with less in it: what was gold on him is orange, what was orange is ember. `fire.w`: how low he burns. */
-const LOW = { ...FIRE, made: `${FIRE.made}\n  m.lit *= mix(vec3(1.), vec3(.80, .46, .26), fire.w);` };
+const LOW = { ...FIRE, made: `${FIRE.made}\n  m.lit *= mix(vec3(1.), kind == ${SKIN} ? vec3(.80, .47, .27) : vec3(.70, .34, .17), fire.w);` };
 
 // ---- how he stands -----------------------------------------------------------------------------------------------------
 
@@ -87,7 +87,11 @@ export const burningPiece: Build = kit => {
   kit.turn(TURN);
   const heat: Heat = { fire: { value: new THREE.Vector4(.2, 0, 1, 1) }, clock_: { value: 0 } }, it = new Forge(kit, 'a piece of scp_457', TURN, { ...LOW, uniforms: heat }), stands = it.bone(), him = manOn(it, stands), { hips, chest, neck, head, hair, lids, arms, legs: limbs, tails, tie } = him;
   it.stands();
-  if (it.first) shapes(it, him);
+  if (it.first) {
+    // He is seen from his side here, where the big one never is: no pockets that stand off his coat, and no gap round his neck.
+    shapes(it, him, false);
+    it.soft(VEST, 0xffffff, turned([[5.4, 156.5], [6.2, 154.6], [9.4, 151.8], [13.4, 149], [15, 146]], 30, 2).scale(1, 1, .60).translate(0, 0, -1), () => [[chest, 1]]);
+  }
   it.material.side = THREE.DoubleSide;
   it.finish(52);
   it.upright(kit);
@@ -172,7 +176,7 @@ export const burningPiece: Build = kit => {
     heat.clock_.value = t % 600;
 
     // ---- what falls upwards from him: a run and a draught lay it over
-    const wind = blown.to(4.6 * flees - 4.6 * out + 2.4 * hit + max(-1.6, min(1.6, -.5 * pace)) * (1 - runs), dt, 11, .45), low = (.42 + .75 * up) * (1 - .55 * min(1, abs(wind) * .3)), hangs = sleeps;
+    const wind = blown.to(4.6 * flees - 4.6 * out + 2.4 * hit + max(-1.6, min(1.6, -.5 * pace)) * (1 - runs), dt, 11, .45), low = (.34 + .82 * up) * (1 - .55 * min(1, abs(wind) * .3)), hangs = sleeps;
     // The chain of a tail leans in his own measure, whichever way he is turned.
     const faces = yaw - TURN, sideways = max(-.55, min(.55, -.20 * wind * cos(faces))), behind = max(-.7, min(.7, .20 * wind * sin(faces)));
     hair.scale.set(1 + .05 * sin(t * 9.1), (.62 + .42 * up + .10 * sin(t * 7.3) + .08 * sin(t * 11.7)) * mix(1, .5, sleeps), 1);

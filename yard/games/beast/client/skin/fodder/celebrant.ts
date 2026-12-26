@@ -38,7 +38,7 @@ const DIPS: Pose = like(OVER, { chest: [.08, .05, 0], tool: [-6, 9.2, 15.6, .06,
 /** Up behind his shoulder with it, all of him leaning away. */
 const DRAWS: Pose = like(WAITS, {
   hips: [3.5, 51.4, -3], pelvis: [0, -.08, 0], chest: [-.13, -.10, -.12], head: [.06, -.14, .10], feet: [[-9, 7, 0, -.35, 0], [7.5, -6, 0, .30, 0]],
-  tool: [-15.5, 30, -1.5, -.66, 0, .52], elbows: [[-1, -.15, .25], [.9, -.45, -.4]], hands: [WAITS.hands[0], [10, 1, 13, ...BOW]],
+  tool: [-19, 30.5, -1, -.50, 0, .84], elbows: [[-1, -.15, .25], [.9, -.45, -.4]], hands: [WAITS.hands[0], [10, 1, 13, ...BOW]],
 });
 /** And out over him at the length of his arm, the pail swung back. */
 const FLINGS: Pose = like(WAITS, {
@@ -54,7 +54,8 @@ const HUGS: Pose = like(WAITS, {
 const FLEES: Pose = like(WAITS, { chest: [.06, 0, 0], head: [-.06, 0, 0], tool: [-11, 14, 17, .42, 0, .12], elbows: [[-1, -.35, -.3], [.9, .1, -.8]], hands: [WAITS.hands[0], [13, -6, 9.5, -.15, -.45, .88, -1, 0, 0]] });
 /** The ball up over the bars. */
 const LIFTS: Pose = like(WAITS, { chest: [-.05, .10, 0], head: [-.10, -.12, .05], feet: [[-4.6, 0, 0, -.20, 0], [4.8, 0, 0, .20, 0]], tool: [-15.5, 26, 12, .55, -.35, .30], elbows: [[-1, -.5, .1], [.9, -.45, -.4]] });
-const SITS: Partial<Pose> = { hips: [0, 8.8, -14], feet: [[-7, 29, 0, -.38, 0], [7.5, 30, 0, .38, 0]], knees: [[-.35, .9, .5], [.35, .9, .5]], tool: [-8, 9, 12, -.10, .1, .52], hands: [WAITS.hands[0], [7.4, 9, 12, -.55, .1, .7, -.8, .2, -.5]] };
+/** On his heels, as one sits who has to be up again in a moment. */
+const SITS: Partial<Pose> = { hips: [0, 15, -8], feet: [[-6.5, -28.8, 5.7, 0, 2.7], [6.5, -28.8, 5.7, 0, 2.7]], knees: [[-.2, .4, 1], [.2, .4, 1]], tool: [-7.4, 6.5, 12.6, -.10, .1, .52], hands: [WAITS.hands[0], [7.2, 6, 12.6, -.55, .1, .7, -.8, .2, -.5]] };
 
 /** Seconds from one dip to the next, and what happens in them: over the pail, in, out again, and back when it has done dripping. */
 const LAP = 8.2, DIP = { over: [.5, 1.15], down: [1.15, 1.5], up: [2.15, 2.55], back: [4.1, 4.8] } as const;
@@ -111,7 +112,7 @@ const LANDS = -112;
 export const celebrant: Build = kit => {
   const { mood, body } = kit, who = kit.who % 2, him = man(kit, TURN), rest = who === 0 ? WAITS : OTHER;
   him.stand(SHAPED);
-  const water_ = { value: new THREE.Vector2(0, 0) }, skin_ = { value: new THREE.Color(who === 0 ? 0xc08f72 : 0x7a5038) };
+  const water_ = { value: new THREE.Vector2(0, 0) }, skin_ = { value: new THREE.Color(who === 0 ? 0xe6bb9c : 0x9c6a4a) };
   const it = new Forge(kit, 'the celebrant', TURN, { ...MADE, uniforms: { water_, skin_ } });
   const bones = new Map<Piece, THREE.Bone>(), hung = (): THREE.Bone => it.bone([0, 0, 0], him.stage as unknown as THREE.Bone);
   for (const p of [him.chest, him.head, him.tool, ...him.thighs, ...him.shins, ...him.feet, ...him.arms, ...him.fores, ...him.hands]) bones.set(p, it.bone([0, 0, 0], p as unknown as THREE.Bone));
@@ -140,7 +141,7 @@ export const celebrant: Build = kit => {
   const drops = new Drops(it.material), asShaped = new THREE.Matrix4().multiplyMatrices(him.pelvis.matrix, him.chest.matrix).invert(), chest = new THREE.Matrix4(), throws = dice(31 + who);
   body.add(drops.mesh);
   const clock = new Clock(), pen = new Penned(), thrust = new Thrust(), sway = new THREE.Quaternion(), plain = new THREE.Quaternion(), air = V(), toe = V(), ball = V(), hold = V(), hugs = V(), bob = V(), fell = V(), up = V(), right = V(), ahead = V(), basis = new THREE.Matrix4();
-  let was = 0, dt = 0, t = 0, thrown = 0, winds = 0, caged = 0, sleeps = 0, idle = 0, drips = 0, slops = 0, sent = 0, hung_ = false;
+  let was = 0, dt = 0, t = 0, dips = 0, thrown = 0, winds = 0, caged = 0, sleeps = 0, idle = 0, drips = 0, slops = 0, sent = 0, hung_ = false;
 
   /** What he does of his own accord, over what his drill has him do. */
   const own = (p: Pose, { time, attack, hit, ready, down: penned, runs }: Now): Pose => {
@@ -151,18 +152,21 @@ export const celebrant: Build = kit => {
     thrown = time === 0 ? blow : thrust.at(blow, dt);
     winds = max(step(0, -.5, attack), step(.02, .3, blow) * (1 - thrown));
     idle = (1 - ready) * (1 - sleeps) * (1 - caged) * (1 - max(thrown, winds)) * (1 - runs) * (1 - min(1, hit * 2)) * (1 - min(1, abs(mood.goes) * 2)) * Number(time > 0);
+    // Called away from the pail he first has the ball out of it, and then does what he is called to.
+    dips = time === 0 ? 0 : dips + (idle * Number(t % LAP < DIP.back[1]) - dips) * (1 - Math.exp(-dt * (idle > .9 ? 9 : 22)));
     // Walking over for a blow his feet are the drill's.
     const walks = min(1, max(0, abs(mood.goes) - .3) / .9), over = (a: Pose, b: Pose, k: number): Pose => { const q = toward(a, b, k); return walks < .01 ? q : like(q, { hips: [q.hips[0], q.hips[1] + (a.hips[1] - q.hips[1]) * walks, q.hips[2]], feet: toward(q, a, walks).feet, knees: a.knees }); };
     const lap = t % LAP;
-    if (idle > .01 && lap < DIP.back[1]) {
-      p = toward(p, OVER, soft(lap, DIP.over) * (1 - soft(lap, DIP.back)) * idle);
-      p = toward(p, DIPS, soft(lap, DIP.down) * (1 - soft(lap, DIP.up)) * idle);
+    const over_ = soft(lap, DIP.over) * (1 - soft(lap, DIP.back)) * dips;
+    if (over_ > .001) {
+      p = toward(p, OVER, over_);
+      p = toward(p, DIPS, soft(lap, DIP.down) * (1 - soft(lap, DIP.up)) * dips);
       // Three small shakes over the pail, no more and no fewer.
-      const shakes = swell(lap, 2.6, 3.0, 3.6) * sin((lap - 2.6) * 2 * PI * 3) * idle;
+      const shakes = swell(lap, 2.6, 3.0, 3.6) * sin((lap - 2.6) * 2 * PI * 3) * dips;
       if (abs(shakes) > .001) p = like(p, { tool: [p.tool[0], p.tool[1] + .9 * shakes, p.tool[2], p.tool[3], p.tool[4], p.tool[5] + .07 * shakes] });
     }
     if (caged > penned) p = toward(p, shakesOut(time), caged);
-    p = over(p, DRAWS, winds);
+    p = over(p, DRAWS, max(ready, winds) * (1 - over_) ** 2);
     return over(p, FLINGS, thrown);
   };
   /** Behind bars he goes on with it, and leaves nobody out. */
@@ -171,7 +175,7 @@ export const celebrant: Build = kit => {
     return like(p, { tool: [p.tool[0], p.tool[1], p.tool[2], p.tool[3] + .46 * flicks, p.tool[4], p.tool[5]] });
   };
 
-  drill(kit, him, { easy: rest, ready: DRAWS, blow: DRAWS, hit: HUGS, runs: FLEES, caged: shakesOut, grips: [STAFF, null], before: 'braced', calm: .55, sleeps: SITS, own }, ({ time, hit, ready, runs }) => {
+  drill(kit, him, { easy: rest, ready: rest, blow: rest, hit: HUGS, runs: FLEES, caged: shakesOut, grips: [STAFF, null], before: 'braced', calm: .55, sleeps: SITS, own }, ({ time, hit, ready, runs }) => {
     const still = time === 0;
     // He leans by his own bones and not by the stage's (`upright`): only how he is turned is left of what it does.
     sway.copy(body.quaternion).multiply(him.stage.quaternion);
@@ -185,12 +189,12 @@ export const celebrant: Build = kit => {
     chest.multiplyMatrices(him.pelvis.matrix, him.chest.matrix);
     if (still || !hung_) { fell.set(0, 0, 0); bob.copy(hold).y -= 11; hung_ = true; } else {
       // A weight on a string: it lags as he goes, and swings out.
-      fell.y -= 620 * dt; fell.multiplyScalar(Math.exp(-dt * 3.2)); up.copy(bob); bob.addScaledVector(fell, dt).sub(hold).setLength(11).add(hold);
+      fell.y -= 900 * dt; fell.multiplyScalar(Math.exp(-dt * 4)); up.copy(bob); bob.addScaledVector(fell, dt).sub(hold).setLength(11); bob.y = min(bob.y, -6.5); bob.setLength(11).add(hold);
       if (dt > 0) fell.copy(bob).sub(up).divideScalar(dt).clampLength(0, 260);
     }
     up.copy(hold).sub(bob).normalize();
     if (hug > 0) { hugs.set(.6, 15, 14.6).applyMatrix4(chest); hold.lerp(hugs, hug); up.lerp(way.set(-.24 * sin(hit * 9), 1, .30).transformDirection(chest), hug).normalize(); }
-    if (sleeps > 0) { hold.lerp(hugs.set(.5, 34.2, 2.2), sleeps); up.lerp(way.set(.04, 1, .05), sleeps).normalize(); }
+    if (sleeps > 0) { hold.lerp(hugs.set(.5, 33, 5.2), sleeps); up.lerp(way.set(.04, 1, .05), sleeps).normalize(); }
     right.set(1, 0, 0).transformDirection(chest); right.y = 0; right.addScaledVector(up, -right.dot(up)).normalize(); ahead.crossVectors(right, up);
     pail.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, ahead)); pail.position.copy(hold);
 
@@ -198,14 +202,14 @@ export const celebrant: Build = kit => {
     robe.clear();
     for (const k of [0, 1] as const) {
       const [thigh, shin, foot] = [him.thighs[k].position, him.shins[k].position, him.feet[k]];
-      robe.lay(thigh, shin, 7.2, 6.2); robe.lay(shin, foot.position, 6.0, 5.0); robe.lay(foot.position, toe.set(0, -2.2, 8.5).applyQuaternion(foot.quaternion).add(foot.position), 3.6, 3.0);
+      robe.lay(thigh, shin, 8.2, 7.4); robe.lay(shin, foot.position, 7.2, 6.4); robe.lay(foot.position, toe.set(0, -2.2, 8.5).applyQuaternion(foot.quaternion).add(foot.position), 4.6, 3.8);
     }
     robe.lay(at.copy(him.thighs[0].position).add(way.set(1.6, 2, 0)), down.copy(him.thighs[1].position).add(way.set(-1.6, 2, 0)), 9, 9);
     const held = step(.1, .7, runs) * .7;
     if (held > .01) for (const [i, x, y, z] of [[0, -3, -1.5, 1.5], [1, -.8, -.6, .6], [2, 1.2, -1.2, -1.6]] as const) robe.grips(knot(i, 3), hand.x + x, hand.y + y, hand.z + z, held);
-    const goes = still ? 0 : 100 * mood.goes - 330 * mood.flees;
+    const goes = still ? 0 : 100 * mood.goes - 240 * mood.flees;
     air.set(-goes, 0, 0).applyQuaternion(plain.copy(sway).invert());
-    robe.step(still ? 1 / 60 : dt, chest.multiply(asShaped), air, still);
+    robe.step(still ? 1 / 60 : dt, chest.multiply(asShaped), air, him.pelvis.rotation.y, sleeps > .5, still);
 
     // ---- the water
     water_.value.set(1, t % 600);
