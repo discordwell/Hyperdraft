@@ -1,15 +1,13 @@
 // The strongest player measured for each game, on Hard: players/strongest.json, and what "strongest" takes up from it.
 //
 // A thing is taken up only where it was measured against the player without it on the same seeds and won more, with the
-// 95% interval of the difference above 0 and the sign test under 0.05. Five kinds of thing:
+// 95% interval of the difference above 0 and the sign test under 0.05. Four kinds of thing:
 //
 // - Flags of the sim, such as a deeper search in a boss's fight. The ladder's measuring player (harness/jobs/ladder.ts)
 //   and "strongest" of bin/play-build.ts take them up on every build of the game whose sim knows them.
 // - A draft by trial fights (trial-draft.ts), `--draft trials`. It tries the cards on the foes and the deck of the build it
 //   plays, so where a player won more by it bin/play-build.ts lays it on just that player, on every build of the game. The
 //   ladder, which plays by the sim's own flags, does not.
-// - A draft by plans (plan-draft.ts), `--draft plans`: a deck found by playing on one build, in players/plans/GAME.json. It is
-//   laid like the draft by trial fights, on every build of the game; where the game's cards change, it is to be found anew.
 // - A route (route-price.ts). It plays by what fights cost on one build, and what it won there says little of the next: on
 //   one game it won 32 of 40 where the player's own way won 22, and on another build of that game, whose fights cost far
 //   more than its numbers say, it took a hurt player into a hard fight. So bin/play-build.ts lays it only on the player
