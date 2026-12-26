@@ -1131,6 +1131,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * grown there says what it is as she would play it; absent, the card as printed.
    */
   readonly cardHead?: (game: Game, card: CardDef, tier: number, now?: CardNow) => string | null;
+  /** What one card of the fight says after its own words, wherever it lies: what the fight has made of it, which is not in its definition ("Cached."). Null: nothing. */
+  readonly cardAlso?: (es: EncSim, card: CardUid) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -1831,6 +1833,11 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
 export function mechJunkFace(es: EncSim, card: CardUid): CardFace | null {
   const m = es.game.rules.mechanics.defining;
   return m.junkFace?.(es, mechState(es, m), card) ?? null;
+}
+
+/** A card's words, and what the fight has made of it after them (`cardAlso`). */
+export function mechTextAlso(es: EncSim, card: CardUid, text: string): string {
+  return modulesOf(es.game).reduce((t, { cardAlso }) => { const also = cardAlso?.(es, card) ?? null; return also === null ? t : `${t} ${also}`; }, text);
 }
 
 /** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */

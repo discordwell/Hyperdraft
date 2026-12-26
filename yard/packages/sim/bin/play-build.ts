@@ -28,7 +28,8 @@
 //   --turned HOW       the player with a choice turned round, by the choice's name in a row of --acts (src/turned.ts):
 //                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between.
 //                      "once take card:x" takes it wherever it is offered until the deck holds one ("twice": two), so a list
-//                      of them, and "never take card:" after it, forces a deck
+//                      of them, and "never take card:" after it, forces a deck; "never take card: with 14 cards" takes none
+//                      once the deck holds so many
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen

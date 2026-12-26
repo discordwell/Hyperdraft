@@ -39,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechEnergyStays, mechFoeTraitsOver, mechGoesOn, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechEnergyStays, mechFoeTraitsOver, mechGoesOn, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextAlso, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -1176,7 +1176,8 @@ const pageNow = (run: RunState, fight: EncSim | null = null): CardNow => ({ run,
 function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>, fight: EncSim | null = null): CardView {
   const def = defOf(game, run, uid);
   const symbols = faceSymbols(def, run.deck[uid]!.tier).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols, run.deck[uid]!.foes === true ? { foes: true } : {});
+  const view = cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols, run.deck[uid]!.foes === true ? { foes: true } : {});
+  return fight === null ? view : { ...view, text: mechTextAlso(fight, uid, view.text) };
 }
 
 /** An offered card (reward or Fence) to the run: no uid until it is taken. */
@@ -1219,7 +1220,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const symbols = effectiveSymbols(es, uid);
   const read = (s: EncSim): ReturnType<typeof handCardText> =>
     where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [], rule: null };
-  const said = (s: EncSim, t: string): string => (where === "hand" ? mechTextNow(s, uid, t) : t);
+  const said = (s: EncSim, t: string): string => mechTextAlso(s, uid, where === "hand" ? mechTextNow(s, uid, t) : t);
   const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
   const now = read(es);

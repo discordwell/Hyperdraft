@@ -48,7 +48,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 - **R16.** 5.9 and 5.55: a right click shows the upgraded card; Study, the shop and Rest can be looked at and left again. `client/run/read-by-eye`, `client/shared/explain`.
 - **R17.** 5.87: such games are better "when they give precise combat calculations and let you undo". The tests of P1 and P7.
-- **R18.** 5.145: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet". `client/shared/there-and-back`, `client/stage/goes-back`, `client/run/undo-page`.
+- **R18.** 5.197: "for easy mode it should be "when you started the fight."" And 5.145: "It should also let you undo shopping decisions and choices when you haven't moved on yet". `client/shared/there-and-back`, `client/stage/goes-back`, `client/run/undo-page`.
 - **R19.** 5.99: a card is picked up by a click and can be put back; it is played only by carrying it out or by a second press on its target. `client/encounter/raised-play`, `client/encounter/drag`.
 - **R20.** 5.99: the odd rule of a room is explained as it begins. `client/encounter/rule-slip`, `client/encounter/icons`.
 - **R21.** 5.148: what is picked up shows every place that takes it, and its own middle decides where it lies. `client/encounter/places`, `client/encounter/carry`.
@@ -134,7 +134,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 **UNDO** (C6)
 
 - **B37.** 24 Dec. UNDO passed over a card that had just been laid; was refused on Hard as long as Big Sal's lead hung on the map; had forgotten everything when the page was opened again, or a new build came. `client/shared/there-and-back`, `client/run/undo-page`, `client/shared/old-saves`.
-- **B38.** 25 Dec. UNDO from a case with an odd rule into one without blanked the page. `client/encounter/rule-slip` ("the way back from a case with an odd rule").
+- **B38.** 25 Dec. UNDO from a case with an odd rule into one without blanked the page. No test since 26 Dec.: UNDO does not go from one case into another any more (5.197).
 
 **A page over another, a page gone** (C8)
 
@@ -247,7 +247,7 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
 - `client/encounter/told-true`: CLOSE THE CASE says on the button what the last blows cost (B9); what the cage at Down Number Nine will ask, and who comes home.
 - `client/run/receipt-optional`: what steps paid on earlier turns is on the receipt (B18). `client/run/day-case`: the deck in the office holds no card a case has lent him. `wiki/plan-odds`: a rare that is left, and two relics kept apart, in the odds of a plan.
 - `client/shared/kept`: money that changed hands inside a fight, what callers were answered, who came in later (B18).
-- `client/encounter/rule-slip`: UNDO into a case with no odd rule (B38), and what the slip leaves out, said under the pointer.
+- `client/encounter/rule-slip`: what the slip leaves out, said under the pointer.
 - `client/stage/next-man`: whoever stands keeps his coat when the page is loaded again. `client/stage/film`: he turns to the man he strikes.
 - `client/encounter/serves` (B20), `wild-row` (B4), `drunk`, `phone-boxes`, `line-tail`, `client/shared/preview` (B12).
 - `noir/act1-fights`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.

@@ -4,6 +4,7 @@ import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, En
 import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
 import type { PageOptions } from "./page-of.ts";
 import type { Ask, Beat, Card, Fight, Foe, HandCard, Hit, Incoming, Move, Moves, Status, Step } from "./page.ts";
+import { only, some } from "./only.ts";
 import { foeName, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import { marksLines, rulesSaid, saidInViews } from "./views.ts";
@@ -28,11 +29,6 @@ export function shownCardTexts(obs: Observation): string[] {
   const names = vocabularyOf(obs);
   return [...cards.map(cardTextKey), ...statusesNoted(s, names.statuses, names.words).map((d) => statusNoteKey(d.id))];
 }
-
-/** An object without its parts that are undefined: a page's absent parts are not there at all. */
-export const only = <T extends object>(x: { readonly [K in keyof T]: T[K] | undefined }): T => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)) as T;
-/** A list, or nothing for an empty one. */
-export const some = <T>(xs: readonly T[]): readonly T[] | undefined => (xs.length === 0 ? undefined : xs);
 
 /** What pays for cards, by its own name: a game that writes a sum of it as "4 of your limit" (core Words.energy) has a limit. */
 export const energyWord = (w: Pick<Words, "energy">): string => (w.energy ?? "energy").replace(/^of your /, "");
