@@ -97,7 +97,7 @@ const all = <B extends string>(say: RunWords<B>, of: Worths<B>) => {
   return {
     gold: verb<N, H>({ run: (c, p) => c.gold(p.n), words: (p) => say.gold(p.n), worth: (p) => p.n * (of.gold ?? 0), makes: ["gold"], needs: () => [{ part: "gold" }] }),
     pay: verb<N, H>({ run: (c, p) => c.gold(-p.n), can: (at, p) => (at.gold ?? 0) >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * (of.gold ?? 0), needs: () => [{ part: "gold" }] }),
-    heal: verb<N, H>({ run: (c, p) => c.health(p.n), can: (at) => missing(at) > 0, words: (p) => say.heal(p.n), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
+    heal: verb<N, H>({ run: (c, p) => c.health(p.n), can: (at) => missing(at) > 0, words: (p) => say.heal(p.n), comes: (p, at) => (missing(at) > 0 ? { ...p, n: Math.min(p.n, missing(at)) } : p), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
     mend: verb<{ readonly share: number }, H>({
       run: (c, p) => c.mend(p.share),
       can: (at, p) => p.share > 0 && missing(at) > 0,
