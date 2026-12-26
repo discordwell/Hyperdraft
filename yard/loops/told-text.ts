@@ -93,7 +93,7 @@ type OwnSession = { readonly bin: string; readonly knows?: "page"; /** The run a
 const OWN: Readonly<Record<string, OwnSession>> = {
   broadside: { bin: "broadside-session.ts", kept: (run) => ({ run, base: run, keys: [] }), moment: /^SHE: [^]*?(?=^MAP\.)|^HER SHIPS [^]*?(?=^HER HAND )/gm },
   viviston: { bin: "hold-session.ts", knows: "page", kept: (run) => run },
-  "put-it-down": { bin: "put-it-down-session.ts", knows: "page" },
+  "put-it-down": { bin: "put-it-down-session.ts", knows: "page", moment: /^Floor \d+ of [^]*?(?=^What you can do now)/gm },
 };
 
 /** The same for a game with rules of its own. It has no `try`: what its page foretells is looked for in what it shows. */
@@ -109,7 +109,7 @@ export class OwnInterface {
   /** The part of its text that is held against the page of this moment. */
   momentOf(text: string): string {
     const { moment } = this.own;
-    return moment === undefined ? text : (text.match(moment) ?? []).join("\n");
+    return moment === undefined ? text : (text.match(moment) ?? []).join("\n").replaceAll(/\] /g, "]\n");
   }
   /** `state`: the run as the game's own rules hold it. `keys`: what was done from its seed on to come there. */
   async show(name: string, state: unknown, seed: number, keys: readonly string[]): Promise<string> {

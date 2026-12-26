@@ -40,7 +40,7 @@ type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state
 /** One sentence that is lacking, whatever its numbers and names are, with all it was said of. */
 type Gap = { readonly kind: Kind; readonly mask: string; readonly titles: Map<string, string>; readonly texts: Set<string>; readonly near: string | null; readonly missing: readonly string[]; readonly states: Set<number> };
 
-const plainName = (s: string): string => s.replace(/[\u2060\u200b]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const plainName = (s: string): string => s.replace(/[\u2060\u200b\u00ad]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const has = (names: ReadonlySet<string>, title: string): boolean => names.has(plainName(title).replace(/\++$/, "").trim());
 
 /** The key that does what is written beside it. */

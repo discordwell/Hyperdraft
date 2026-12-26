@@ -25,7 +25,7 @@ export type Token = { readonly t: string; readonly n: boolean };
 /** A text as its numbers and its words that say something; `same`: words that a game has for one thing, the first standing for both. */
 export function tokensOf(text: string, same: ReadonlyMap<string, string> = new Map()): readonly Token[] {
   // The turn it is ("turn 3") is no count of turns.
-  const plain = oneNumber(text).toLowerCase().replace(/\bturn (?=\d)/g, "turnth ").normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
+  const plain = oneNumber(text).toLowerCase().replace(/\bturn (?=\d)/g, "turnth ").normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b\u00ad]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
   return (plain.match(/\d+(?:\.\d+)?|[\p{L}][\p{L}'’]*/gu) ?? []).flatMap((w): Token[] => {
     // "None" is a nought in words, which is told by either.
     if (/^\d/.test(w)) return [{ t: String(Number(w)), n: true }, ...(Number(w) === 0 ? [{ t: "nothing", n: false }] : [])];

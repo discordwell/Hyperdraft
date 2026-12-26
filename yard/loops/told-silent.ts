@@ -17,8 +17,8 @@ function linesNow(text: string): readonly string[] {
   });
 }
 
-/** A line's parts: what stands in brackets stays with what it explains. */
-const partsOf = (line: string): readonly string[] => line.trim().split(/;\s|[,.]\s(?![^()]*\))/);
+/** A line's parts: what stands in brackets stays with what it explains. "If you end the turn and neither ..." is told only while there is such an end. */
+const partsOf = (line: string): readonly string[] => line.trim().replace(/ if you end the turn\b.*$/, "").split(/;\s|[,.]\s(?![^()]*\))/);
 /** What the parts are of: a foe, a word at the margin. */
 const headOf = (line: string): string => /^\s*([^:(]{1,40}):/.exec(line)?.[1] ?? "";
 
