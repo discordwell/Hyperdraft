@@ -48,6 +48,8 @@ export const SHUT = { opens: "Closed. Some finds open it.", stays: "Closed, for 
 
 export const BAR = {
   blood: { title: "Blood", line: "At 0 you die. Eating wrecks brings it back, and so does the drift." },
+  /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
+  price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Throw them, pay with them: each one you bring to Viviston is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
   racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a cubicle, and so does a part that joins you: when none is free, you say what is cut loose.` }),

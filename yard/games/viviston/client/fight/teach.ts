@@ -69,7 +69,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (rules.ends(f).events.some((e) => e.t === "block" && f.things.some((x) => x.id === e.id && x.kind === "wreck"))) learnt("wreck covers");
   if (dragging !== null || hushed) return null;
   // Before all else, and alone: what it is one plays with (2026-12-26). It stands there until the first hand is on a ship.
-  if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to hold it." }; }
+  if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to\u00a0hold\u00a0it." }; }
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).

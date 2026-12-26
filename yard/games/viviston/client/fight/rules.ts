@@ -213,6 +213,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
   if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no(foeOf(rules.ends(f).state, flies.id) === undefined ? "Caught this turn, and it breaks as the turn ends." : "Caught this turn. Hold on, and throw it next turn.");
+  // A container that was only just taken, brought to a ship: three of nine let go of it there, and nothing came of it and nothing was said (2026-12-26).
+  if (a === undefined && foe !== undefined && by !== undefined && e.thing(who) !== undefined && !can.some(([verb, id]) => verb === "throw" && id === who)) return no(flings(f, who) ? "Only just taken. It can be thrown next turn." : by.acted && !rules.ends(f).state.things.some((q) => q.id === who) ? "Only just taken, and it breaks as the turn ends." : by.acted ? "Its hand has had its act this turn." : "It can't be thrown now.");
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined) return no("There is nothing to hold here.");
