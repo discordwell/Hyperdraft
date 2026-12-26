@@ -284,13 +284,15 @@ function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[],
 
 function shopOf(v: FenceView, w: Words, deck: Deck, act: ActFor, named: readonly NamedAction[], shows: Shows): Shop {
   const { trade } = v, tray = (c: { readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, shows));
+  // What is at half price says so: the page shows both, and the text had the half alone (Santa Claude and the Beast, 2026-12-26).
+  const priced = ({ price, full }: { readonly price: number; readonly full?: number }): string => `${sumSaid(w, price)}${full === undefined ? "" : `, half of ${full}`}`;
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const cards = cardsForSale(v).map(({ slot: c, shelf }) => {
     const traded = trade !== undefined && shelf === "first";
-    return only<Offer>({ card: cardOf(c.card, shows), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : sumSaid(w, c.price), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
+    return only<Offer>({ card: cardOf(c.card, shows), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : priced(c), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
   });
-  const relics = v.relics.map((r) => only<Offer>({ thing: { name: r.name, says: r.text }, act: act((a) => a.t === "buyRelic" && a.relic === r.relic), with: tray(r), price: r.sold ? undefined : sumSaid(w, r.price), sold: r.sold ? "sold" : undefined } as Offer));
+  const relics = v.relics.map((r) => only<Offer>({ thing: { name: r.name, says: r.text }, act: act((a) => a.t === "buyRelic" && a.relic === r.relic), with: tray(r), price: r.sold ? undefined : priced(r), sold: r.sold ? "sold" : undefined } as Offer));
   return only<Shop>({
     place: "shop",
     name: w.dayOffName.fence,

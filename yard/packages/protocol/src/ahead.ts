@@ -102,7 +102,7 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
       next = looks[way % Math.max(1, looks.length)]?.action;
     }
-    const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : {}) };
+    const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : "payload" in action ? { named: (action.payload.match(/\d+/g) ?? []).map(Number) } : {}) };
     // Every end of the turn brings the next turn with it. This one's own doing is what the plainest would not have brought.
     const ended = over ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
     // A foe that was held back from a move nobody sees would have made this another page.

@@ -12,8 +12,8 @@ import type { Card, Fight, Foe, HandCard, Incoming, Move, Page, Status, Thing } 
 /** One thing that is otherwise. `what`: which thing it is, the same in every way the act could go. The smaller `rank`, the more it weighs. `fresh`: nothing stood in its place before. */
 export type Change = { readonly what: string; readonly says: string; readonly rank: number; readonly fresh?: true };
 
-/** What an act is and what was told of it: the card played, by its number, and the step's narration; the cards nobody has seen; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
-export type Told = { readonly card?: number; readonly lines: readonly string[]; readonly unseen?: readonly number[]; readonly over?: boolean };
+/** What an act is and what was told of it: the card played, by its number, and those that whoever asks has `named` for it; the step's narration; the cards nobody has seen; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
+export type Told = { readonly card?: number; readonly named?: readonly number[]; readonly lines: readonly string[]; readonly unseen?: readonly number[]; readonly over?: boolean };
 /** What a turn has of its own. */
 const OF_THE_TURN = /^(?:end|hand|asks|goal|pointed|foe \S+ move)/;
 /** Whether it is told of an act that ended the turn. What it laid down or took away the narration has said; a count that it moved, Noise or Heat or a debt, and a line that is new stand nowhere else. */
@@ -24,7 +24,8 @@ const RANK = { end: 0, move: 1, rule: 2, foe: 3, you: 4, asks: 5, stands: 6, car
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const stopped = (s: string): string => ((x) => (/[.!?]”?$/.test(x) ? x : `${x}.`))(s.replace(/;$/, ""));
-const unstopped = (s: string): string => s.replace(/\.$/, "");
+const unstopped = (s: string): string => s.replace(/[.;]$/, "");
+const listed = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
 const plain = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}+-]+/gu, " ").trim();
 /** A text without its numbers: two that differ in nothing else say the same of another moment. */
 const masked = (s: string): string => s.replace(/\d+/g, "#");
@@ -42,9 +43,10 @@ function withWas(was: string, is: string): string {
   let k = -1;
   return is.replace(/[^,;:()|]+(?:[,;:|]|\)|(?=\()|$)/g, (part) => {
     const here = [...part.matchAll(token)].map((m) => ({ at: m.index + end(m[0]).length, now: end(m[0]), old: end(before[++k] ?? "") })).filter((x) => x.now !== x.old);
-    if (here.length === 0) return part;
     const inside = part.endsWith(")"), said = (x: { old: string }): string => (inside ? `; was ${x.old}` : ` (was ${x.old})`);
-    if (here.length === 1) return part.replace(/(?:[.!?]?”?\s*[,;:)|]?\s*)$/, (stop) => said(here[0]!) + stop);
+    // Where another number comes after it in the clause, "4 damage and you draw 1 card fewer", it stands before that one's part.
+    const [x, more] = here, joint = x === undefined ? -1 : part.slice(x.at).search(/ and (?=\D*\d)/);
+    if (x !== undefined && more === undefined) return joint >= 0 ? part.slice(0, x.at + joint) + said(x) + part.slice(x.at + joint) : part.replace(/(?:[.!?]?”?\s*[,;:)|]?\s*)$/, (stop) => said(x) + stop);
     return here.reduceRight((s, x) => s.slice(0, x.at) + ` (was ${x.old})` + s.slice(x.at), part);
   });
 }
@@ -61,14 +63,20 @@ const countsWithWas = (was: string, is: string): string => (is.split(/(?<=[,:]) 
 
 /** The clauses of a line, each a thing of its own: "Fright 6 of 14; loose; in the cage it would push 4.", and those of a list in brackets, "Ghost 2, 1/4 (grown 1; strikes)". */
 const clausesOf = (s: string): readonly string[] => sentencesOf(s.replace(/ \(([^()]*;[^()]*)\)(:?)/g, (_, list: string, more: string) => `; ${list}${more === "" ? "" : ";"}`)).flatMap((x) => x.split(/(?<=;) /));
-const same = (a: string, b: string): boolean => a.replace(/[.;]$/, "") === b.replace(/[.;]$/, "");
+/** Of two clauses one can have the word that the first of its line stands under, "Couple: Generate 2 Heat": it moves on when that one goes. */
+const same = (a: string, b: string): boolean => ((x, y) => x === y || x.replace(/^\p{Lu}\p{L}+: /u, "") === y || x === y.replace(/^\p{Lu}\p{L}+: /u, ""))(unstopped(a), unstopped(b));
 const without = (xs: readonly string[], ys: readonly string[]): readonly string[] => xs.filter((x) => !ys.some((y) => same(x, y)));
+
+/** The word a clause stands under and the rest of it: "Couple for 0: Deal 2 damage". */
+const labelled = (s: string): readonly [string, string] => ((m) => (m === null ? ["", s] : [m[1]!, m[2]!]))(/^(\p{Lu}[^:]{0,24}): (.*)$/su.exec(s));
 
 /** What a text says now that it did not say before, clause by clause. */
 function clausesNow(was: string, is: string, say: (was: string, is: string) => string = withWas): readonly string[] {
   const left = [...without(clausesOf(was), clausesOf(is))];
   return without(clausesOf(is), clausesOf(was)).map((s) => {
     const at = left.findIndex((x) => masked(x).replace(/[.;]$/, "") === masked(s).replace(/[.;]$/, ""));
+    const [label, rest] = labelled(s), under = at >= 0 || label === "" ? -1 : left.findIndex((x) => ((old) => old[0] !== "" && old[1] === rest)(labelled(x)));
+    if (under >= 0) return `${label} (was ${labelled(left.splice(under, 1)[0]!)[0]})`;
     return at < 0 ? s : say(left.splice(at, 1)[0]!.replace(/[.;]$/, ""), s.replace(/[.;]$/, "")) + (/[.;]$/.exec(s)?.[0] ?? "");
   });
 }
@@ -117,7 +125,8 @@ function linesNow(before: readonly string[], after: readonly string[]): readonly
     }
     const now = clausesNow(old, l, countsWithWas), lost = without(clausesOf(old), clausesOf(l)), who = head.includes("; ") ? "" : head.replace(/ \(.*$/, "");
     const lead = who === "" && ![...now, ...lost.slice(0, now.length === 0 ? 1 : 0)].some((x) => clausesOf(l)[0] === x || clausesOf(old)[0] === x || l.startsWith(x.slice(0, 8))) ? leadOf(l) : who;
-    const says = (xs: readonly string[]): string => `${lead === "" ? "" : `${lead}: `}${xs.join(" ").replace(head === "" ? "" : `${head}: `, "")}`;
+    // A head that is a count, "2 presents", stands in what is said of it already: "2 presents (was 3): ...".
+    const says = (xs: readonly string[]): string => ((rest) => (lead === "" || rest.startsWith(`${lead} (was `) ? rest : `${lead}: ${rest}`))(xs.join(" ").replace(head === "" ? "" : `${head}: `, ""));
     if (now.length > 0) out.push({ says: stopped(says(now)) });
     else if (lost.length > 0) out.push({ says: `No longer: ${goneSaid(says(lost.slice(0, 1)))}` });
   }
@@ -217,9 +226,11 @@ function cardNow(a: HandCard, b: HandCard, energy: number | undefined): readonly
   // That less is left to pay with is known. What a game counts in its own way says itself that it is short of it.
   const short = (c: HandCard): boolean => c.cannot !== undefined && ((typeof c.cost === "number" && energy !== undefined && c.cost > energy) || /\bshort\b/.test(c.cannot));
   const says = a.says === undefined || b.says === undefined ? [] : clausesNow(a.says, b.says, partWithWas).map(unstopped);
+  const lost = says.length > 0 ? [] : without(clausesOf(a.says ?? ""), clausesOf(b.says ?? "")).map((x) => `no longer: ${unstopped(x)}`);
   return [
     ...(a.cost === b.cost ? [] : [`costs ${b.cost ?? "nothing"} (was ${a.cost ?? "nothing"})`]),
     ...says,
+    ...lost,
     ...of(b.marks).filter((x) => !of(a.marks).includes(x)),
     ...of(a.marks).filter((x) => !of(b.marks).some((y) => masked(x) === masked(y))).map((x) => `no longer: ${x}`),
     ...(a.cannot === b.cannot || short(b) || (b.cannot === undefined && short(a)) ? [] : [b.cannot === undefined ? "you can play it" : `you cannot play it: ${b.cannot}`]),
@@ -235,14 +246,15 @@ function handNow(was: Fight, is: Fight, told: Told): readonly Change[] {
   // While a question is open every card of the hand is out of reach, and that is the question's.
   const asked = is.asks !== undefined || was.asks !== undefined, bare = (c: HandCard): HandCard => (asked ? { ...c, cannot: undefined as never } : c);
   const same = is.hand.flatMap((c) => ((a) => (a === undefined ? [] : [{ c, now: cardNow(bare(a), bare(c), is.you.energy?.now) }]))(old.get(c.id))).filter((x) => x.now.length > 0);
-  // Several cards of one text are told once.
+  // What is the same of several cards is told once.
   const groups = new Map<string, Card[]>();
-  for (const { c, now: says } of same) groups.set(`${c.name}: ${says.join(", ")}`, [...(groups.get(`${c.name}: ${says.join(", ")}`) ?? []), c]);
+  for (const { c, now: says } of same) groups.set(says.join(", "), [...(groups.get(says.join(", ")) ?? []), c]);
+  const who = (cards: readonly Card[]): string => listed([...new Set(cards.map((c) => (cards.filter((x) => x.name === c.name).length > 1 ? c.name : named(c))))]);
   return [
-    ...line("numbers", [...groups].map(([says, cards]) => (cards.length === 1 ? `${named(cards[0]!)}${says.slice(cards[0]!.name.length)}` : says)), "In your hand: "),
+    ...line("numbers", [...groups].map(([says, cards]) => `${who(cards)}: ${says}`), "In your hand: "),
     ...line("comes", is.hand.filter((c) => !old.has(c.id) && !of(told.unseen).includes(c.id ?? -1) && !heard(c)).map(named), "Comes to your hand: "),
     // What was thrown away and shuffled in can be among those drawn, so then nobody knows who left.
-    ...line("goes", is.hand.some((c) => !old.has(c.id)) ? [] : was.hand.filter((c) => !now.has(c.id) && c.id !== told.card && !heard(c)).map(named), "Leaves your hand: "),
+    ...line("goes", is.hand.some((c) => !old.has(c.id)) ? [] : was.hand.filter((c) => !now.has(c.id) && c.id !== told.card && !of(told.named).includes(c.id ?? -1) && !heard(c)).map(named), "Leaves your hand: "),
   ];
 }
 
@@ -326,7 +338,7 @@ export function together(says: readonly string[], page: Page): readonly string[]
     const name = names.find((n) => s.startsWith(`${n}: `)), rest = name === undefined ? s : s.slice(name.length);
     whose.set(rest, [...(whose.get(rest) ?? []), ...(name === undefined ? [] : [name])]);
   }
-  return [...whose].map(([rest, who]) => `${who.length < 2 ? (who[0] ?? "") : `${who.slice(0, -1).join(", ")} and ${who.at(-1)!}`}${rest}`);
+  return [...whose].map(([rest, who]) => `${listed(who)}${rest}`);
 }
 
 /** Everything that is otherwise on the page after an act, the most weighty first. */
