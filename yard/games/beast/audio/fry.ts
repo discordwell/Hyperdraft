@@ -7,6 +7,7 @@ import { PREFIX } from "../content/keys.ts";
 
 export const FRY_SOUNDS = [
   "fry.rub", "fry.scream", "fry.shutters", "fry.band", "fry.plush", "fry.rolls", "fry.pins", "fry.jar", "fry.whoomp", "fry.coo", "fry.wasps", "fry.gulls", "fry.cat", "fry.driver",
+  "fry.flame", "fry.sprinkle",
 ] as const;
 export type FrySound = (typeof FRY_SOUNDS)[number];
 
@@ -23,6 +24,9 @@ export const FRY_COMES: Readonly<Record<string, FrySound>> = {
   [`${PREFIX}a2_gull`]: "fry.gulls",
   [`${PREFIX}a2_suit`]: "fry.cat",
   [`${PREFIX}a3_scrap`]: "fry.driver",
+  // The two the Doorman lets in at the front gate (2026-12-26).
+  [`${PREFIX}a3_scp_457`]: "fry.flame",
+  [`${PREFIX}a3_celebrant`]: "fry.sprinkle",
 };
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void): Patch => ({ ms, variants: 3, level, draw });
@@ -147,5 +151,18 @@ export const FRY_PATCHES: { readonly [K in FrySound]: Patch } = {
     s.chain(o, s.filter("bandpass", 1500, 1.3), s.swell(0, 0.03, 0.27, 0.08, 0.6));
     s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: 2900, to: 4200, q: 3, attack: 0.05, peak: 0.3 });
     for (let i = 0; i < 6; i++) s.modal(0.36 + i * 0.022, [{ f: s.vary(1750, 0.03), decay: 0.018, amp: 0.7 - 0.07 * i }, { f: s.vary(3300, 0.03), decay: 0.01, amp: 0.4 }]);
+  }),
+  // A handful of its own fire, pulled loose and thrown: one soft flap, and it flutters over, brighter as it comes.
+  "fry.flame": fx(340, -10, (s) => {
+    s.burst({ at: 0, dur: 0.07, type: "lowpass", freq: 700, to: 260, attack: 0.006, peak: 0.8 });
+    s.chain(s.noise(0.04, 0.29), s.filter("bandpass", 480, 0.9, { to: 1900, at: 0.04, until: 0.3 }), s.swell(0.04, 0.2, 0.02, 0.06, 0.8));
+    for (let i = 0; i < 6; i++) s.burst({ at: 0.06 + i * 0.038, dur: 0.03, type: "bandpass", freq: s.vary(560 + 90 * i, 0.08), q: 1.1, attack: 0.008, peak: 0.5 });
+    s.grains({ at: 0.08, span: 0.22, count: 12, dur: [0.002, 0.005], freq: [2200, 5600], q: 3, db: [-20, -8] });
+  }),
+  // The silver ball knocks twice on the rim of the pail, and what it took up goes over in one wet flick.
+  "fry.sprinkle": fx(360, -6, (s) => {
+    for (const [at, amp] of [[0, 0.6], [0.06, 0.4]] as const) s.modal(at, [{ f: s.vary(2650, 0.02), decay: 0.09, amp }, { f: s.vary(4180, 0.02), decay: 0.05, amp: amp * 0.6 }, { f: s.vary(6900, 0.02), decay: 0.025, amp: amp * 0.3 }]);
+    s.burst({ at: 0.15, dur: 0.16, type: "bandpass", freq: 1500, to: 4200, q: 0.9, attack: 0.07, peak: 0.55 });
+    s.grains({ at: 0.2, span: 0.14, count: 26, dur: [0.002, 0.006], freq: [2600, 6800], q: 4, db: [-16, -5] });
   }),
 };
