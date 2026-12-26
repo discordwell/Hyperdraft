@@ -3,10 +3,10 @@
 
 import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { row, strewn } from "./common.ts";
+import { type Roll, row, strewn } from "./common.ts";
 
 export const PANES = 9;
-export const PANE = 27;
+export const PANE = 36;
 /** So many panes stand in a row. */
 export const ROW = 3;
 /** What the plate that is hit next still stands: all of it, or, once it is bent, what is left. */
@@ -21,30 +21,32 @@ export const lastOfRow = (hull: number): boolean => rowsLeft(hull) > 1 && Math.c
 /** What each bay gets of a row that comes down. */
 export const glassOn = (c: Pick<C, "s">, f: Pick<SeenFoe, "weak">, fall: number): number => Math.max(0, Math.round(fall * c.s.hits) - f.weak);
 
+const NUMBERS = { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2, row: ROW, fall: 0 };
+/** One lump of iron more every turn, and two blades from the second on; what falls of a row starts it again. */
+const throws = (f: SeenFoe, turn: number, roll: Roll, n: typeof NUMBERS): readonly Act[] => {
+  const nth = turn - Number(f.memo["fell"] ?? 0), pots = strewn(roll, Math.min(n.most, n.pots - 1 + nth), n.pot, "lob").map((a): Act => ({ ...a, blunt: true }));
+  return nth === 1 ? pots : [...pots, ...row(roll, n.bays, n.cut)];
+};
 /**
- * How do you share out a turn's hits? A pane takes whatever comes until it breaks, and what is over is lost; as the turn ends a cracked one is whole
- * again. So a great hand does no more than what is just enough, many small ones do nothing unless they are enough together, and all that they squeeze in
- * a turn is one pane. Whoever wants more than that throws, and it brings what there is to throw: lumps of iron, one
- * more each turn. One alone breaks no pane, two in the same turn do, or one and a few hands. A hand that takes one out of the air has it to throw in the next
- * turn, unless it stops a blade with it, for that breaks it; and held still, the ship throws none.
- * Counted on Hard, 2026-12-24: a pane of 18 asks nothing, the first hands alone lost 3 of 43 fights; and with three bays cut a turn, 20 of 51 who go by looks were ended.
- * On Hard a row of panes is all that goes in a turn, and its glass comes down on her whole side in the next: when is she ready for the last pane of a row? It broke in three
- * turns there, held from the second on, and had asked nothing. It does nothing else in the turn in which its glass falls, and begins again with one planter: so a fight that is
- * longer for it costs who goes by looks no more than before (counted, asked for so, 2026-12-24).
+ * How do you share out a turn's hits? A pane takes whatever comes until it breaks, and what is over is lost: all that they squeeze in a turn is one pane at most, so whoever wants
+ * more than that throws, and it brings what there is to throw: lumps of iron, one more each turn. A hand that takes one out of the air has it to throw in the next turn, unless it
+ * stops a blade with it, for that breaks it.
+ * What a pane has taken it keeps. Until 2026-12-26 a cracked one was whole again as the turn ended: who had no hand strong enough stood before it for fifty turns, and as long as it
+ * was caught nothing happened to either (asked for so by the lead). Iron that came though it was caught was tried for the same end, and made it worse: it lay about her in heaps, and
+ * who only kept it off never got to the wall.
+ * On Hard a row of panes is all that goes in a turn, and it comes down on her whole side in the next: when is she ready for the last pane of a row? It does nothing else in that
+ * turn, and begins again with one lump (counted, asked for so, 2026-12-24).
  */
 export const glasshouse = foe({
   act: 2, hull: PANES * PANE, tally: true, pull: 20, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
-  n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2, row: ROW, fall: 0 },
-  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} plates break one by one, each when it's hit for {pane} in one turn. If a plate only bends, it's welded whole again by next turn, caught or not. Every turn it throws one more lump of iron, up to {most:word}: grab them, and throw them back.", lobs: "Iron",
+  n: NUMBERS,
+  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} plates break one by one. Each takes {pane}, a bent one stays bent, and no hit goes through to the next. Every turn it throws one more lump of iron, up to {most:word}: grab them, and throw them back.", lobs: "Iron",
   hard: {
     // Whoever met it for the first time was ended by the glass on top of the blades: it asks the same of her, and each of them takes less (asked for so, 2026-12-25).
-    pieces: PANES / ROW, pull: 19, n: { fall: 8, cut: 5.5, pot: 10 },
-    text: "Its {of:word} plates break one by one, each when it's hit for {pane} in one turn. If a plate only bends, it's welded whole again by next turn. No more than a row of {row:word} breaks in a turn. The turn after, that row falls on every bay, caught or not, and then it starts again with one lump of iron. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
+    pieces: PANES / ROW, pull: 29, n: { fall: 9, cut: 6.5, pot: 13 },
+    text: "Its {of:word} plates break one by one. Each takes {pane}, a bent one stays bent, and no hit goes through to the next. No more than a row of {row:word} breaks in a turn. The turn after, that row falls on every bay, caught or not, and then it starts again with one lump of iron. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
   },
-  plan: (f, turn, roll, n): readonly Act[] => {
-    const nth = turn - Number(f.memo["fell"] ?? 0), pots = strewn(roll, Math.min(n.most, n.pots - 1 + nth), n.pot, "lob").map((a): Act => ({ ...a, blunt: true }));
-    return nth === 1 ? pots : [...pots, ...row(roll, n.bays, n.cut)];
-  },
+  plan: throws,
   on: {
     hurts: (_c, f, _n, x) => Math.min(x, paneLeft(f.hull)),
     // The glass is on its way from the moment the row is gone, and what is on its way is all that a ship does in that turn (`aim`).
@@ -53,6 +55,5 @@ export const glasshouse = foe({
       c.memo(f, "fell", c.s.turn + 1);
       c.setActs(f, [...f.acts, ...Array.from({ length: c.s.wounds.length }, (_, rib): Act => ({ t: "shot", rib, n: glassOn(c, f, n.fall), in: 1, always: true }))]);
     },
-    night: (c, f) => { const short = PANE - paneLeft(f.hull); if (f.hull > 0 && short > 0) c.mendFoe(f, short); },
   },
 });
