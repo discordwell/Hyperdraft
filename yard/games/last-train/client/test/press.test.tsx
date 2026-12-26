@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
 import { choose, standing } from "../../test/helpers/road-stops.ts";
 import type { LastPress } from "../come.ts";
-import { GONE, hurries, rowWith, strays } from "../come.ts";
+import { GONE, hurries, rowWith, seenFrom, strays } from "../come.ts";
 import { dragsTakeNothing } from "../going.ts";
 import { meantBefore } from "../keys.ts";
 import { Standing } from "../opening.tsx";
@@ -45,6 +45,8 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(Drawn.prototype, "isConnected");
   vi.restoreAllMocks();
+  // A page that stood up says when it was seen, and the files after this one share the worker.
+  seenFrom(Number.NEGATIVE_INFINITY);
 });
 
 const FORMS = [{ form: "desk", size: { w: 1728, h: 934 }, by: "mouse" }, { form: "phone", size: { w: 844, h: 390 }, by: "touch" }] as const;
