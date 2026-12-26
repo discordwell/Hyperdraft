@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import { WHOLE } from "../../rules/siege.ts";
+import { WHOLE } from "../rules/siege.ts";
 
 /** One of the forty, in the order in which they go out, and what it will be when the turn has ended. */
 export const square = (nth: number, now: number, then: number): { readonly is: "lit" | "black" | "dark"; readonly will: "on" | "out" | "black" | null } => {

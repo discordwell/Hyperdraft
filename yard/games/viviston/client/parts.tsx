@@ -40,7 +40,7 @@ import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
-import { Forty, slipIn, useSaid } from "./fight/forty.tsx";
+import { Forty, slipIn, useSaid } from "./forty.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";

@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "../../look/icon.tsx";
 import { HER } from "../../rules/siege.ts";
 import { BATTLE } from "../words.ts";
-import { tellsLights, useSlip } from "./forty.tsx";
+import { tellsLights, useSlip } from "../forty.tsx";
 import { rules } from "./rules.ts";
 import { lateAs } from "./late.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
