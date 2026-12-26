@@ -45,6 +45,9 @@ function playWorth(acts: readonly Act[]): number {
  */
 const CARD_WORTH = STARTER.reduce((sum, k) => sum + playWorth(KINDS[k].played[0]), 0) / STARTER.length;
 
+/** What the chassis's leaf takes for a Junk card in the draw or the discard pile, whatever it does (eval.ts `EVAL_WEIGHTS.junk`). */
+const CHASSIS_JUNK = 1.5;
+
 /** The health one Cinder burns for now: `burn`, or less with a fitting that softens it. */
 export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
   return Math.min(t.burn, boltedHolds(boltedOf(es.game, es.run), "softCinders", t.burn));
@@ -53,13 +56,16 @@ export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
 /**
  * What the ash's state is worth where a search stops, in the leaf's unit, one point of Daisy's health. A Cinder the next
  * hand will hold costs a card of it (`CARD_WORTH`; the train's value has what it burns, value.ts `leafOf`). One further off
- * costs that and its burn, at the share that is ever drawn (`DRAWN_SHARE`). At a won leaf it is nothing: no next start
+ * costs that and its burn, at the share that is ever drawn (`DRAWN_SHARE`). What the chassis takes for each that lies in a
+ * pile (`CHASSIS_JUNK`) is a part of that, and not beside it. At a won leaf it is nothing: no next start
  * comes. The ash carries nothing into the run, so `runWorth` multiplies nothing. It writes nothing.
  */
 function ashValue(es: EncSim): number {
   if (es.enc.outcome === "victory") return 0;
   const { cinders: next, far } = nextDraw(es);
-  return next + far === 0 ? 0 : -(next * CARD_WORTH + far * DRAWN_SHARE * (CARD_WORTH + burnOf(es)));
+  const p = es.enc.piles;
+  const lie = [...p.window, ...p.unseen, ...p.discard].filter((uid) => isCinder(es, uid)).length;
+  return next + far === 0 ? 0 : CHASSIS_JUNK * lie - (next * CARD_WORTH + far * DRAWN_SHARE * (CARD_WORTH + burnOf(es)));
 }
 
 // ---- the content it reads ---------------------------------------------------------------------------------------------

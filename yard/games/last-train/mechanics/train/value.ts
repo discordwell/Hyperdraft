@@ -685,7 +685,9 @@ export function handRates(es: EncSim, ctx: TrainCtx): HandRates {
     const face = faceOf(es.game, es.run, uid);
     if (face === null) continue;
     const c = port.card(uid);
-    const d = c.cinder ? null : data(c.key);
+    // What a Cinder costs by taking a card's place is the ash's to say (ash/index.ts `ashValue`), and what it hits for `cindersWorth`'s.
+    if (c.cinder) continue;
+    const d = data(c.key);
     const r = d === null ? { dmg: 0, block: 0 } : playedRate(d.played[c.tier > 0 ? 1 : 0], foes);
     if (d !== null) uses.push(heatUse(d.played[c.tier > 0 ? 1 : 0], foes));
     n += 1;
