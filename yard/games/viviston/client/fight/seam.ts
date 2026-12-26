@@ -188,6 +188,8 @@ export interface Rules {
   orders(f: Fight, hand: Hand, to: Hand): boolean;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
+  /** Whether this hand drags a ship along her bays, and has one that nobody has caught yet: pulled to a bay it is that which is meant, and not that it lets go (2026-12-26). */
+  hauls(f: Fight, hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */
   refuses(f: Fight, who: string, to: string): Refusal | null;
   /** The act that does the most for her now, for whoever has to be shown one; null: there is none but to end the turn. */
