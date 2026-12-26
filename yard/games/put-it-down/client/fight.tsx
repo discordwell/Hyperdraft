@@ -256,7 +256,8 @@ export function FightPage(props: Props) {
   if (laidAt.current?.turn !== f.turn) laidAt.current = now ? { turn: f.turn, at: placed(new Map(), pitched(f, f.hand)) } : null;
   else laidAt.current = { turn: f.turn, at: placed(laidAt.current.at, pitched(f, f.hand)) };
   const lies = laidAt.current?.at ?? placed(new Map(), pitched(f, f.hand));
-  const cards = [...f.hand].sort((a, b) => lies.get(a)! - lies.get(b)!).map((uid): HandCard => {
+  const row0 = [...f.hand].sort((a, b) => lies.get(a)! - lies.get(b)!);
+  const cards = row0.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);
@@ -282,14 +283,12 @@ export function FightPage(props: Props) {
   const lets = (uid: string | undefined): boolean => uid !== undefined && faceDoes(f, uid, "now"), whyShut = (name: string): string => ((w) => (w?.inside !== undefined ? "In the piano" : lets(f.hand.find((uid) => uidOf(uid) === asking)) ? (w !== undefined && w.place < 0 && w.hung !== true && slope(f) !== 0 ? "Too steep to get on" : "Does nothing now") : w !== undefined && w.place < 0 ? "Not on the piano" : "A crate is in the way"))(f.who.find((x) => name === `who-${x.uid}`));
   const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: whyShut(p.name) } : p))].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table, isUp ? f.h : undefined));
-  const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).filter((_, i) => [...lies].some(([uid, at]) => at === i && f.hand.includes(uid)));
-  /** Where a key was played its place stays empty, and nothing answers there: the hand has the keys beside it answer half way over. */
-  const bare = spots.slice(1).map((next, i) => ({ x: spots[i]!.x + spots[i]!.w, w: next.x - spots[i]!.x - spots[i]!.w })).filter((x) => x.w > LOW_W / 2);
-  /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
-  const raisedAt = (uid: number, size: Size): Rect => {
-    const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set([...(cards[i]?.ways.map((x) => x.at) ?? []), ...(cards[i]?.any?.of ?? [])]);
+  const spots = on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 });
+  /** Where a raised key stands on a phone: near where it `lies` in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
+  const raisedAt = (card: HandCard, size: Size, lies: Rect): Rect => {
+    const to = new Set([...card.ways.map((x) => x.at), ...(card.any?.of ?? [])]);
     const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).flatMap((p) => (p.name.startsWith("end-") ? goldAt(f, board, p.name, []).map((g) => onPage({ x: g.x - 80, y: g.y - 50, w: 160, h: 170 }, on!.fit.k)) : [p.rect]));
-    return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
+    return placeLook({ ...lies, y: on!.row.y, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
   /** What a key that asks which end would put at either, while none is chosen: where a crate will stand is seen before it is let go (a stranger, 12-24). */
   const putsAt = (key: string): readonly Body[] => tried(f, key).fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid));
@@ -352,14 +351,16 @@ export function FightPage(props: Props) {
         onUp={(up) => send({ kind: "local", msg: { up } })}
         row={on === null ? { ...row, y: top + 18, h: HAND.h } : { ...row, y: on.row.y, h: on.row.h }}
         spots={spots}
+        // Where a key was played its place stays empty until the turn is over, and nothing answers there.
+        keeps={{ nth: f.turn, order: [...spots.keys()], at: row0.map((uid) => lies.get(uid)!) }}
         table={{ rect: table, says: "the piano" }}
         places={places}
         mark={markOf}
         draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
-        look={(card, how, close, place) => {
+        look={(card, how, close, place, lies) => {
           // With somebody marked its words are read, and it lay over those who may be marked too.
           if (on !== null && how.up && marked > 0) return null;
-          if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
+          if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card, on.raised, lies)} close={close}><Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
           const it = <Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: "var(--z-live)" }}>{it}</div>;
         }}
@@ -368,7 +369,6 @@ export function FightPage(props: Props) {
         // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
         ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - HELD / 2, y: press.y - 84 - 14, w: HELD, h: 84 })}
       />
-      {bare.map((x) => <div key={x.x} data-bare="" style={{ position: "absolute", left: row.x + x.x, top: on === null ? top + 18 : on.row.y, width: x.w, height: on === null ? HAND.h : on.row.h }} />)}
     </div>
   );
 }
