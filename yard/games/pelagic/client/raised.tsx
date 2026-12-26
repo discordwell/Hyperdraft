@@ -8,7 +8,6 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
-import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { bedOf, grainsOf } from "./ground.tsx";
@@ -74,12 +73,10 @@ function Raised(props: { readonly card: OneCard; readonly on: CardState; readonl
 }
 
 /** The card a desk's hand has up, for its `look`: in its place among the others, or, under a finger that goes along them, over the row. */
-export const raisedLook = (o: { readonly spots: readonly HandSpot[]; readonly cards: readonly OneCard[]; readonly size: { readonly w: number; readonly h: number }; readonly row: Rect; readonly stage: Rect; readonly backdrop: string; readonly pace: number }) => (card: OneCard, on: CardState, _: () => void, place: Rect | null) => {
+export const raisedLook = (o: { readonly size: { readonly w: number; readonly h: number }; readonly row: Rect; readonly stage: Rect; readonly backdrop: string; readonly pace: number }) => (card: OneCard, on: CardState, _: () => void, place: Rect | null, lies: Rect) => {
   const { row, stage } = o;
   if (place !== null) return <Raised key={card.uid} card={card} on={on} rect={place} row={row} backdrop={o.backdrop} pace={o.pace} />;
-  const spot = o.spots[o.cards.findIndex((c) => c.uid === card.uid)];
-  if (spot === undefined) return null;
-  const rect = placeLook({ ...spot, x: row.x + spot.x, y: row.y + spot.y }, o.size, { x: row.x, y: stage.y, w: row.w, h: row.y + row.h - stage.y }, row.y - 8, []);
+  const rect = placeLook(lies, o.size, { x: row.x, y: stage.y, w: row.w, h: row.y + row.h - stage.y }, row.y - 8, []);
   return (
     <div data-peek="" data-peek-of={card.uid} aria-hidden="true" style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
       <Raised card={card} on={on} rect={rect} row={row} backdrop={o.backdrop} pace={0} />
