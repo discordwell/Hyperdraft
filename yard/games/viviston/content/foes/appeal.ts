@@ -33,9 +33,7 @@ export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 22, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, weighs: 20 }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took.",
   hard: { n: { turns: 2, harder: 20, armour: 80 } },
-  // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
-  plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
-  does: { sends: { text: "", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },
+  plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: n.harder, armour: n.armour }); },
     // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
@@ -52,6 +50,8 @@ export const appeal = foe({
       if (next !== undefined && next.in > 1 && out(c).length === 0) for (const x of coming) c.comesIn(x.slot, x.in - next.in + 1);
       if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
     },
+    // Held, or kept still, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
+    night: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); },
     turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
   } satisfies FoeHooks<{ ships: number; turns: number; harder: number; armour: number; weighs: number }>,
 });
