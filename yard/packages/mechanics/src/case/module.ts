@@ -158,11 +158,11 @@ function caseView(es: EncSim): CaseView | null {
   };
 }
 
-function caseLines(view: CaseView, words: Words): string[] {
+function caseLines(view: CaseView, words: Words, es: EncSim): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${wholeRule(view.says)}${(shortNow(view.now) ?? "") === "" ? "" : ` ${view.says.short}.`}`]),
     ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
-    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
+    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words, es) ?? [])),
   ];
 }
 
@@ -255,7 +255,7 @@ export const caseModule: Mechanic = {
     },
   },
   observe: caseView,
-  narrate: (view, words) => caseLines(view as CaseView, words),
+  narrate: (view, words, es) => caseLines(view as CaseView, words, es),
   cardText: (_game, card, _tier, _held, now) => (now?.fight == null ? null : (ruleOf(now.fight)?.cardText?.(now.fight, mechState(now.fight, caseModule), card) ?? null)),
   // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
   // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.

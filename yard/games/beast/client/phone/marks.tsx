@@ -11,7 +11,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
-import { countedWhy } from "../table.tsx";
+import { countedWhy } from "../../mechanics/cage/moves.ts";
 import type { SignChip } from "../cage.tsx";
 import { givesBack } from "../../mechanics/cage/foes/lizard.ts";
 import { IN_CAGE_TIP, STATUS_GLYPH, belly, breakPreview, corneredTip, familyWords, idleNow, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
@@ -53,7 +53,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
     const glyph = STATUS_GLYPH[id];
     if (n === 0 || id === CORNERED || glyph === undefined) continue;
     const counts = game.words?.statusCounts?.[id];
-    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph, ...signThing(id) } });
+    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(game, e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph, ...signThing(id) } });
   }
   for (const m of signs) out.push({ key: m.key, now: true, glyph: m.glyph, n: m.n, tip: m.tip, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tone: "warn" });
   if (pick !== null) out.push({ key: "pick", glyph: "pick", n: null, tip: pickWords(pick), attrs: { "data-pick": pick, "data-pick-of": fig }, tone: "his" });

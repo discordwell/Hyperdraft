@@ -6,6 +6,7 @@ import type { CaseId, EnemyView, EventBlock, GameEvent, LogEntry, MovesView } fr
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
@@ -13,13 +14,14 @@ import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
-import { KEY, foeFigure } from "../shape.tsx";
+import { KEY, VALUE, foeFigure } from "../shape.tsx";
 import { rowOf } from "../../mechanics/course/row.ts";
+import { courseLines } from "../../mechanics/course/words.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
 import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
-import { FORMS, draw, words } from "./drawn.tsx";
+import { FORMS, draw, valuesOf, words } from "./drawn.tsx";
 
 const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
 /** A foe alone on `move`, lit, with nothing laid. */
@@ -58,6 +60,18 @@ describe("what a foe does next", () => {
     // Regression (2026-12-23): beside an eel a Hod-carrier wore "Guard 0" for a Stair Watch who was not there.
     const shoresUp = (beside: string) => figuresOf(engine.observe({ inner: foeFight([{ key: "hod", move: "Shore Up" }, { key: beside }], [null], { lit: true }).s, row: [] }))[1]!.intent!.chips.map((c) => [c.glyph, (c.n ?? 0) > 0]);
     expect([shoresUp("eel"), shoresUp("watch")]).toEqual([[["void", false]], [["guard", true]]]);
+  });
+
+  // Regression (2026-12-26): while The King showed another move, his Great Blow stood in the row as a heal, with none of its damage.
+  it("his row says the same of each of his moves, whichever of them he shows", () => {
+    let several = 0;
+    for (const key of FOE_KEYS) for (const hard of [false, true]) {
+      const { s } = foeFight([{ key }], [null], { hard, lit: true }), moves = movesOf(key);
+      if (moves.length > 1) several++;
+      const rows = moves.map((a) => courseOf(engine.observe({ inner: edit(s, (es) => void (es.enc.enemies[0]!.intent = { action: a.id, hesitate: false })), row: [] }))!.foes[0]!.moves);
+      for (const [i, row] of rows.entries()) expect(row, `${key}${hard ? " on Hard" : ""}, showing ${moves[i]!.name}`).toEqual(rows[0]);
+    }
+    expect(several).toBeGreaterThan(50);
   });
 });
 
@@ -212,4 +226,33 @@ it("the log, the course's lines, each plate and each hover name every foe one wa
   const deck = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck.map((c) => ({ card: c as never, upgraded: false, tier: 1 }));
   for (const [i, c] of Object.values(game.content.cases).entries()) if (i % 6 === 0) play({ inner: encounterState(game, { caseId: c.id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, 900 + i), row: [] }, c.id, 4);
   expect(Object.entries(seen).filter(([, n]) => n === 0)).toEqual([]);
+});
+
+// Regression (2026-12-26): a piece of the King's house was "Piece of the House" on its block and "Drystone Wall" in the marks and
+// in the log, which had it join her deck, go to the discard pile as it broke, and leave her deck as the fight was won.
+it("a piece of the King's house has one name on its block, in the marks and in the log, and is at no time a card of hers", () => {
+  const f = foeFight([{ key: "kinghouse", move: "Step", full: 400, hp: 301 }], ["pick"], { lit: true, len: 5, before: (es) => void (es.run.hp = es.run.maxHp = 900) });
+  let s: DelveState = { inner: f.s, row: rowOf(f.payload)! };
+  const lines: string[] = [], pages: string[] = [], text: string[] = [];
+  const work = (): void => {
+    const before = engine.counted!(s), r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    lines.push(...engine.narrate(r.log, before, engine.counted!(r.state)));
+    s = { inner: r.state.inner, row: [] };
+    if (s.inner.screen.screen !== "encounter") return;
+    pages.push(...FORMS.map((form) => draw(s, form)));
+    text.push(...courseLines(courseOf(engine.observe(s))!));
+  };
+  // The first piece breaks under the house's feet, two more stand into the next turn, and the house is felled over them.
+  work();
+  for (const hp of [99, 1]) {
+    const free = courseOf(engine.observe(s))!.blocks.find((b) => b.free && b.stands === null)!.at;
+    s = { inner: edit(s.inner, (es) => void (es.enc.enemies[0]!.hp = hp)), row: hp === 1 ? [{ uid: f.uids[0]! as unknown as number, at: free }] : [] };
+    work();
+  }
+  const named = (all: readonly string[]): readonly boolean[] => ["Piece of the House", "Drystone Wall"].map((name) => all.some((x) => x.includes(name)));
+  expect([named(lines), named(pages), named(text)]).toEqual([[true, false], [true, false], [true, false]]);
+  expect(lines.filter((l) => /(?:joins|leaves) your deck|^Piece of the House.*discard/.test(l))).toEqual([]);
+  expect([lines.some((l) => /^Piece of the House.* breaks/.test(l)), lines.includes("Fight won.")]).toEqual([true, true]);
+  expect(new Set(pages.flatMap((page) => valuesOf(page, VALUE.deck)))).toEqual(new Set([`${Object.keys(f.s.run.deck).length}`]));
 });
