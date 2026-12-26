@@ -137,7 +137,7 @@ export const CHART = {
     // A range where it is wide, and no word for it (asked for so by the lead, 2026-12-26).
     const { least, usual, most } = cost, about = (n: number): string => (n === 0 ? "Hardly any blood." : `About ${n} blood.`);
     if (most === "dies") return [about(usual), "If it goes badly, it kills you."];
-    return [most - least >= 10 ? `${least} to ${most} blood.` : about(most <= 5 ? 0 : usual), ""];
+    return [most - least >= 10 ? (least === 0 ? `Up to ${most} blood.` : `${least} to ${most} blood.`) : about(most <= 5 ? 0 : usual), ""];
   },
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
