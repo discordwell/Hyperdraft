@@ -42,7 +42,7 @@ export class Sheet {
 // A panoramic window can exceed the texture width. Cut only at whole
 // texels and map adjacent tile boundaries to the same destination point.
 // Uploading the next tile uses the normal flush-before-reuse path.
-export function partitions(width: number, height: number) {
+function partitions(width: number, height: number) {
   const parts = [];
   for (let y=0; y<height; y+=SIDE) for (let x=0; x<width; x+=SIDE)
     parts.push({ x, y, width: Math.min(SIDE,width-x), height: Math.min(SIDE,height-y) });
@@ -55,7 +55,7 @@ function split(image: HTMLCanvasElement) {
     const canvas=document.createElement("canvas");
     canvas.width=width;
     canvas.height=height;
-    canvas.getContext("2d")!.drawImage(image,x,y,width,height,0,0,width,height);
+    canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image,x,y,width,height,0,0,width,height);
     return {x,y,canvas};
   });
 }

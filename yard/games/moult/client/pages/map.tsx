@@ -1,8 +1,8 @@
 // The act's map, painted whole in a border (lands.tsx): its roads, every stop a roundel on them, and the boss over them all
 // from the first step.
 // Beside it, what each sign is and what one gets there. Pointing at a stop shows the roads through it, and in the place of
-// what one gets stands how many of each those roads hold; a press on one further on marks it, and the counts keep to the
-// roads through every mark. On a phone held sideways the roads go from left to right, and there is no list: a finger on a
+// what one gets stands how many of each those roads hold; a press on one further on marks it, a right click one she may go to
+// now (the owner, 2026-12-25), and the counts keep to the roads through every mark. On a phone held sideways the roads go from left to right, and there is no list: a finger on a
 // stop has its name and what one gets there in the margin.
 
 import type { CSSProperties, PointerEvent, RefObject } from "react";
@@ -13,6 +13,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { marking } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useOffered } from "../../../../packages/shell/src/ui/Offered.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -155,7 +156,7 @@ export function Chart({ map, act, difficulty, relics, open, room, to = null, liv
       <land.Roads roads={roads} u={phone ? 0.62 : u} w={room.w} h={room.h} lying={phone} />
       <Boss stop={last} at={spots.get(last.id)!} act={act} difficulty={difficulty} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
-        <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} next={map.next.includes(s.id)} climb={map.next.includes(s.id) ? climbTo(game, { relics }, map, s.id) : 0} up={s.row / map.rows} quiet={lit.has(s.id) ? quiet(s.id) : 0} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), now, (ways.on.get(s.id) ?? []).map(wordOf))} beside={aside} spared={over !== null && column === null && lit.has(s.id)} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} />
+        <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} next={map.next.includes(s.id)} climb={map.next.includes(s.id) ? climbTo(game, { relics }, map, s.id) : 0} up={s.row / map.rows} quiet={lit.has(s.id) ? quiet(s.id) : 0} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), now, (ways.on.get(s.id) ?? []).map(wordOf))} beside={aside} spared={over !== null && column === null && lit.has(s.id)} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} onMark={mark} />
       ))}
       {column !== null && <div className="m-aside" aria-hidden="true"><span ref={aside} style={{ left: column.x, width: column.w, top: level - 2000, height: 4000 }} /></div>}
       <Walker at={map.at === null ? null : spots.get(map.at)!} root={phone ? { x: 35, y: room.h / 2 + 20 } : { x: mid, y: room.h - 44 * u }} to={to === null ? null : { road: `${map.at ?? "root"}>${to}`, at: spots.get(to)! }} clear={map.stops.filter((s) => s.id !== map.at).map((s) => spots.get(s.id)!)} u={phone ? 0.62 : u} />
@@ -249,13 +250,13 @@ function paysOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { r
   return { title: word, line: said(s.says) };
 }
 
-type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["relics"]; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; /** Hers to go to now, also while she is on her way. */ readonly next: boolean; /** What going there now costs her in health (Climbing Irons). */ readonly climb: number; readonly up: number; /** How far off it is, 0 to 1 (tree.tsx `Bough`). */ readonly quiet: number; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; /** What its words stand beside, where there is such a thing and it is not the stop itself; and whether they would rather not lie over this one. */ readonly beside: RefObject<HTMLElement | null>; readonly spared: boolean; readonly says: string; /** The act's number, the hard fights behind her, and what the stops after this one are. */ readonly act: number; readonly met: readonly string[]; readonly on: readonly string[]; readonly onGo: (id: string) => void };
+type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["relics"]; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; /** Hers to go to now, also while she is on her way. */ readonly next: boolean; /** What going there now costs her in health (Climbing Irons). */ readonly climb: number; readonly up: number; /** How far off it is, 0 to 1 (tree.tsx `Bough`). */ readonly quiet: number; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; /** What its words stand beside, where there is such a thing and it is not the stop itself; and whether they would rather not lie over this one. */ readonly beside: RefObject<HTMLElement | null>; readonly spared: boolean; readonly says: string; /** The act's number, the hard fights behind her, and what the stops after this one are. */ readonly act: number; readonly met: readonly string[]; readonly on: readonly string[]; readonly onGo: (id: string) => void; readonly onMark: (id: string) => void };
 
-function Stop({ stop: s, relics, word, at, actionKey, next, climb, up, quiet, here, marked: mark, off, plan, says, beside, spared, act, met, on, onGo }: StopProps) {
+function Stop({ stop: s, relics, word, at, actionKey, next, climb, up, quiet, here, marked: mark, off, plan, says, beside, spared, act, met, on, onGo, onMark }: StopProps) {
   const store = useStore();
-  const words = wordsOf(s, word, relics, act, met, on);
-  const tip = useTip(climb === 0 ? words : { ...words, line: `The climb there costs you ${climb} health. ${words.line}` }, { anchor: () => beside.current });
   const open = actionKey !== undefined;
+  const marks = marking(mark, open ? () => onMark(s.id) : null), words = { ...wordsOf(s, word, relics, act, met, on), ...marks.words };
+  const tip = marks.on(useTip({ ...words, line: [climb === 0 ? "" : `The climb there costs you ${climb} health.`, words.line, marks.line].filter((x) => x !== "").join(" ") }, { anchor: () => beside.current }));
   const attrs = {
     "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-gone": off && !plan && !here ? "" : undefined, "data-mark": mark ? "" : undefined, [TIP_SPARE]: spared ? "stop" : undefined,
     ...(here ? { "aria-current": "location" as const } : {}),

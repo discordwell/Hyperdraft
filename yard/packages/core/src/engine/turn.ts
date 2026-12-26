@@ -11,7 +11,7 @@ import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
-import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
+import { discardHandAtEndOfTurn, drawCards, layHand, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { openWithTheTurn } from "./staging.ts";
@@ -172,23 +172,27 @@ export function openPlayerTurn(es: EncSim): void {
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
  * then rule 17, with energyCarry's cap (V34e). Under roomCarry, what the payload left of the spend limit waits for the next turn.
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
- * next turn starts.
+ * next turn starts. `hand`: how it lies until it is put away (actions.ts).
  */
-export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void, hand?: readonly CardUid[]): void {
+  const back = hand === undefined ? undefined : layHand(es, hand);
+  const ended = endTurnThroughEnemyTurn(es, payload, undefined, back === undefined ? between : (at) => (back(), between?.(at)));
+  back?.();
+  if (!ended || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 
 /**
  * endTurn short of the next turn: rule 21 and the enemy turn, stopping before
  * the next draw, so a search can value the end of a turn and the screen can
- * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
+ * forecast it (`watch`, forecast.ts, told too of whoever acts before the enemy turn: enemy-turn.ts `oneGoesFirst`). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
  * the turn's end raised; StepOptions.betweenTurns). `goesOff` is told each card still held that does something now
  * (held.ts). False where the payload left the turn going on
  * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
 export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void, goesOff?: (card: CardUid) => void): boolean {
+  if (watch !== undefined) es.watch = watch;
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   if (runGoesOn(es, payload)) {
@@ -223,7 +227,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   log.close();
   if (enc.outcome !== null) return true;
   between?.(es);
-  runEnemyTurn(es, watch);
+  runEnemyTurn(es);
   return true;
 }
 
@@ -244,8 +248,17 @@ export function energyCarryCap(es: EncSim): number {
  */
 export function spendLimit(es: EncSim): number {
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return Math.max(0, mechSpendLimit(es, Math.max(1, limitSet(es))) - (es.enc.turnState.answered ?? 0));
+  return Math.max(0, limitHere(es) - (es.enc.turnState.answered ?? 0));
 }
+
+/** Whether you may spend past the limit here, for the move of one of them each (content `DealRules` oneGoesFirst). Where a room takes no spend at all it takes none so either. */
+export const pastLimit = (es: EncSim): boolean => dealRule(es.game, "oneGoesFirst") === true && limitHere(es) > 0;
+
+/** The most cards you may spend as your turn ends: the limit, or as many as you hold where you may go past it. */
+export const spendMost = (es: EncSim): number => (pastLimit(es) ? Number.POSITIVE_INFINITY : spendLimit(es));
+
+/** The limit as the numbers and the room have it, before the cards pitched already. */
+const limitHere = (es: EncSim): number => mechSpendLimit(es, Math.max(1, limitSet(es)));
 
 /** Whether none of this turn's spend limit is used yet, by a card given to an enemy; under a limit of 0 there is nothing to leave unused (the `sleepOn` operation). */
 export const spentNone = (es: EncSim): boolean => (es.enc.turnState.answered ?? 0) === 0 && spendLimit(es) > 0;
@@ -275,16 +288,16 @@ const NOWHERE: SentTo = {};
  * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, each with
  * "@" and the step it was put on, if any, and ":opt" when an open optional step takes symbols first (rule 42): "4,9",
  * "4,9:opt", "4@the_night_gate,9", "". The first game's defining module reads it; the examples' spend form and its tests
- * write it. `asPut`: in the order given, where the last of them counts (run/off-duty.ts `closerCounts`).
+ * write it.
  */
-export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE, asPut = false): string {
-  const cards = asPut ? [...spend] : [...spend].sort((a, b) => a - b);
+export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE): string {
+  const cards = [...spend].sort((a, b) => a - b);
   return `${(sent === NOWHERE ? cards : cards.map((c) => (sent[c] === undefined ? c : `${c}@${sent[c]}`))).join(",")}${optionalFirst ? ":opt" : ""}`;
 }
 
 /** The end of the turn with this spend. */
-export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE, asPut = false): Action {
-  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent, asPut) };
+export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE): Action {
+  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent) };
 }
 
 const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");

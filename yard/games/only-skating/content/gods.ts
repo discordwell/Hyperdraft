@@ -30,7 +30,7 @@ export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin"
 
 /** What a Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn; null: the rails', who are no god's and stand in the Last Park alone. */
 export const doubles = (k: Kind | null): string => {
-  const [, early, late] = DEBT_TUNING.bailiff.most.map((n) => Math.round(n * (k === "spin" ? DEBT_TUNING.manners.cut : 1)));
+  const [, early, late] = DEBT_TUNING.bailiff.most;
   return k === null ? `His hook doubles each turn he stands, up to ${late}.` : `His hook doubles each turn he stands, up to ${early}, and ${late} from Act 3 on.`;
 };
 

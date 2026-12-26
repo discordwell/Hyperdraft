@@ -8,7 +8,8 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
 1. **Show.** Resting the mouse on a thing or a word shows its explanation. By finger: a tap on a thing that does nothing
    else (a second one shuts it), a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
 2. **Hold.** A right click holds the explanation open, showing or not, and the pointer may move into it. A finger's is always
-   held. Where nothing is to explain, a right click is the browser's.
+   held. Where nothing is to explain, a right click is the browser's. A stop of the map that a press goes to is marked by it
+   instead ([pages.md](pages.md#the-map)).
 3. **Go in.** Inside a held one, resting on a word opens that word's beside it, three levels at most. A phone draws one level
    at a time, with a way back.
 4. **Wiki.** A click inside a held explanation opens the page of what it explains, inside the game. Every level has a Wiki
@@ -61,5 +62,4 @@ the wiki" (LN537).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
   of two quick taps takes whatever came to stand under the finger.
 
-`test/marks.test.ts` holds every mark on every page of every game to a page its wiki has. `gfx/explain.ts` walks them in a
-browser.
+`gfx/explain.ts` walks every mark on a game's pages in a browser.

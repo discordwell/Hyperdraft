@@ -64,12 +64,13 @@ it("END TURN's number is all the health she has lost as her next turn begins, an
         dealHit(es, { src: "case" }, null, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, 7, false);
         addBlock(es, HER, 1);
       },
+      foesDone: (es: EncSim) => loseHp(es, HER, es.enc.enemies.some((e) => e.block > 0) ? 1 : 100),
       turnStart: (es: EncSim) => loseHp(es, HER, 4),
     },
   };
   const { told, page, lost, foes } = toldAndDone(fight(all, 69));
-  // At 69 of 70 the 5 heals 1. Then 2, the 9 past 4 Block and 1 more, 3 Bleeding, and 4 as the next turn starts.
-  expect([told.lost, page!.lost, lost]).toEqual([12, 12, 12]);
+  // At 69 of 70 the 5 heals 1. Then 2, the 9 past 4 Block and 1 more, 1 once both foes have moved, 3 Bleeding, and 4 as the next turn starts.
+  expect([told.lost, page!.lost, lost]).toEqual([13, 13, 13]);
   expect([told.pastBlock, told.bleedNext]).toEqual([4, 3]);
   const [brawler, guard] = Object.keys(told.foes) as unknown as EnemyUid[];
   expect(told.foes).toEqual({ [brawler!]: { hp: 23, block: 0 }, [guard!]: { hp: 30, block: 6 } });

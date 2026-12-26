@@ -27,6 +27,7 @@ const CSS = lettered(`
 .sa-title .sa-in{position:absolute;inset:0;padding:clamp(10px,5vh,52px) clamp(16px,5vw,90px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(6px,2vh,20px);box-sizing:border-box}
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
 .sa-title p{margin:0;line-height:1.35}
+.sa-title .sa-flat{max-width:min(100%,clamp(480px,49vw,900px));font-size:clamp(18px,1.5vw,26px);text-wrap:pretty}
 .sa-title .sa-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.7vw,12px);width:clamp(520px,49vw,900px);max-width:100%}
 /* The plates. Their size never follows what they say: the two faces of a way lie in one place, and the one that is not said is only not seen. */
 .sa-title button{text-transform:none;letter-spacing:normal;text-align:left;border:1px solid;color:var(--game-white);--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:clamp(9px,.85vw,15px)}
@@ -49,10 +50,10 @@ ${plate(".sa-title button")}
 .sa-title .sa-wide .sa-face{grid-template-columns:auto 1fr;align-items:baseline;column-gap:clamp(12px,1.4vw,26px)}
 .sa-title .sa-wide b{font-size:clamp(28px,3vw,54px)}
 .sa-title .sa-wide small{font-size:clamp(16px,1.35vw,24px)}
-/* Asked a second time, for it takes the saved run: his red, which is on this page only what costs her something. */
+/* Asked a second time, for it takes the saved run: red, which here as in a fight is only what costs something. */
 .sa-title .sa-sure,.sa-title [data-asking] .sa-face:not(.sa-sure){visibility:hidden}
 .sa-title [data-asking] .sa-sure{visibility:visible}
-.sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
+.sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:color-mix(in srgb,${INK.harm} 52%,${INK.space});--lit:${INK.harm};--seam:${INK.harm};color:#fff}
 /* The signs: his ship from above and where he looks, and a hand on a card. */
 .sa-sign .his{fill:${INK.foe}}.sa-sign .his2{fill:${INK.himToo}}.sa-sign .pit{fill:${INK.himDark}}
 .sa-sign .then{fill:${INK.foe};fill-opacity:.4;stroke:${INK.foeMark};stroke-width:1.5}
@@ -125,7 +126,8 @@ const Plate = ({ way, sign }: { readonly way: Way; readonly sign: ReactNode }) =
   </button>
 );
 
-export function Title({ model, send }: ViewProps<Shape>) {
+/** `flat`: this browser gives no 3D, and all of the game is drawn in it. */
+export function Title({ model, send, flat }: ViewProps<Shape> & { readonly flat: boolean }) {
   const store = useStore();
   const { save } = model.shell;
   const { onward, regular, hard, tutorial, ending } = useStarts();
@@ -153,13 +155,14 @@ export function Title({ model, send }: ViewProps<Shape>) {
       <style>{CSS}</style>
       <div className="sa-in">
         <h1>{store.game.words.title}</h1>
-        <div className="sa-go">
+        {flat && <p className="sa-flat" role="status">This game needs 3D graphics, and this browser can’t draw them. Turn on graphics acceleration in its settings, or try another browser.</p>}
+        {!flat && <div className="sa-go">
           {onward !== null && <button {...pressed(onward)} className="sa-wide sa-on"><Face name={onward.word} line={<StartLine way={onward} />} /></button>}
           {ending !== null && <button {...pressed(ending)} className="sa-wide"><Face name="See the end again" line={<small>{won && placeOf(won)}</small>} /></button>}
           <Plate way={regular} sign={<Looks far={1} />} />
           <Plate way={hard} sign={<Looks far={3} />} />
           {tutorial !== null && <Plate way={tutorial} sign={<Hand />} />}
-        </div>
+        </div>}
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div className="sa-foot">
           <button type="button" data-control="settings" onClick={() => send({ kind: "drawer", open: MENU })}>Settings</button>

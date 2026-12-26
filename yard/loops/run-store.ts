@@ -16,7 +16,7 @@ import type { Client } from "./whole.ts";
 /** How long the page is given to send its record's last line after the ending. */
 const END_WAIT_MS = 15_000;
 
-export type RunStore = {
+type RunStore = {
   /** Gives the store what the page sent; the status the site would answer with. */
   take(body: string | null): Promise<number>;
   /** After a run: what is wrong with its record, or null when the store took it all and it plays again to the state `final`. */

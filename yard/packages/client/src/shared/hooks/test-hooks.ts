@@ -21,10 +21,6 @@ import { cellarSession, endingSession, exampleSession, firstTurnSession, referen
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
-import { mountSymbolSheet } from "./symbol-sheet.tsx";
-import type { RaritySheetSize } from "./rarity-sheet.tsx";
-import { mountRaritySheet } from "./rarity-sheet.tsx";
-import { mountPicture } from "./picture-sheet.tsx";
 import { browserStore, envelopeOf, writeSave } from "../session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { CheckOpts, CheckReport } from "./checks.ts";
@@ -81,12 +77,6 @@ export interface YardHooks {
   cues(): Readonly<Record<string, number>>;
   /** Draws every card, plain and upgraded, at each size over the page, for measuring faces (gallery.tsx). */
   gallery(sizes: readonly GallerySize[], leadSizes?: readonly GallerySize[]): Promise<void>;
-  /** Draws a card of each rarity and type, plain, dimmed and upgraded, at one size the game uses (rarity-sheet.tsx). */
-  raritySheet(size: RaritySheetSize, grey?: boolean): Promise<void>;
-  /** Draws a painting with its set words `width` px wide over the page (picture-sheet.tsx, W11); null takes it away. */
-  picture(key: string | null, width?: number): void;
-  /** Draws the combat screen's symbols as one sheet over the page at the screen's scale `u` (symbol-sheet.tsx); returns each symbol's drawing. */
-  symbols(u?: number): ReturnType<typeof mountSymbolSheet>;
   /** Shows the card between acts as `actStarted` would (null hides it): the graphics loop photographs it (R8). */
   actCard(card: ActCard | null): void;
   /** Shows a won run's ending picture `n` (past the last, the account): the graphics loop photographs each (R9). */
@@ -258,7 +248,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     stage: (uids, optionalFirst = false) => store.setStaging(uids as readonly CardUid[], optionalFirst),
     staged: () => store.getSnapshot().staging,
     select: (uid) => store.select(uid as CardUid | null),
-    idle: () => idle() && aim.settled(document, performance.now()),
+    idle: () => idle() && store.endsTurn() && aim.settled(document, performance.now()),
     settle: async () => {
       store.timeline.finish();
       await untilIdle();
@@ -287,9 +277,6 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     art: () => ({ real: Object.fromEntries(Object.entries(artStatus().real).map(([k, f]) => [k, fileAt(`${artBase()}${f}`)])), manifest: artManifest() }),
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
-    symbols: (u) => mountSymbolSheet(u),
-    raritySheet: (size, grey) => mountRaritySheet(store, size, grey),
-    picture: (key, width) => mountPicture(store, key, width),
     actCard: (card) => store.showActCard(card),
     ending: (n) => store.showEnding(n),
     beatPanel: (panel) => store.showBeatPanel(panel === null ? null : { panel }),

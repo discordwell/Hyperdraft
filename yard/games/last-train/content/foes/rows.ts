@@ -44,8 +44,11 @@ export type FoeRow = {
   readonly waits?: Move;
   readonly first?: Move;
   readonly cycle: NonEmpty<Move>;
-  /** What Regular has in place of its share of the numbers here (content/foes.ts `regularOf`). */
-  readonly regular?: Partial<Pick<FoeRow, "hp" | "waits" | "first" | "cycle">>;
+  /**
+   * What Regular has in place of its share of the numbers here (content/foes.ts `regularOf`). `hitBps`: its share of each
+   * hit, in ten thousandths, where that is not its act's: for a foe that was made to hit harder on Hard alone.
+   */
+  readonly regular?: Partial<Pick<FoeRow, "hp" | "waits" | "first" | "cycle">> & { readonly hitBps?: number };
   readonly apart?: number;
   /** The foe whose pictures it has: for one of two that are one kind to a player and differ by what they go for. */
   readonly drawnAs?: string;

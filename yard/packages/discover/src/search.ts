@@ -65,7 +65,7 @@ export type Searched = { readonly builds: readonly Scored[]; readonly blind: boo
  * The search's order. While HP left can tell builds apart, by it. Once the best build is at the ceiling (`blind`),
  * builds at the ceiling come first, by damage a turn and then by fewer turns to win, and the rest follow by HP left.
  */
-export function rankBuilds(xs: readonly Scored[], blind: boolean): Scored[] {
+function rankBuilds(xs: readonly Scored[], blind: boolean): Scored[] {
   const at = (s: Scored): boolean => s.kept >= CEILING;
   return [...xs].sort((a, b) => {
     if (!blind) return b.est.mean - a.est.mean;
@@ -76,7 +76,7 @@ export function rankBuilds(xs: readonly Scored[], blind: boolean): Scored[] {
 }
 
 /** Whether HP left is blind for these builds: the best of them by HP left keeps the ceiling's share of its HP. */
-export function atCeiling(xs: readonly Scored[]): boolean {
+function atCeiling(xs: readonly Scored[]): boolean {
   const best = rankBuilds(xs, false)[0];
   return best !== undefined && best.kept >= CEILING;
 }

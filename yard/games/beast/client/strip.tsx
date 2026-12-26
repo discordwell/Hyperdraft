@@ -11,6 +11,7 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn, nameSize } from "./reads.ts";
 import { ZONE } from "./shape.tsx";
@@ -44,7 +45,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
   const away = chipWhileFlying(useFlyingCard(face.uid));
   const picture = useCardPicture(face.id ?? null);
   // All names of a row are of one size on one line, so all its pictures begin at one height.
-  const room = inSight - EDGE - CLEAR, size = nameSize(room, NAME_MOST), tall = Math.ceil(size * LINE), top = NAME_TOP + tall + 2;
+  const room = inSight - EDGE - CLEAR, size = nameSize(room, NAME_MOST * useTextFactor()), tall = Math.ceil(size * LINE), top = NAME_TOP + tall + 2;
   const name = titleOf(face);
   const window = { w: w - 2 * EDGE, h: h - top - EDGE };
   return (

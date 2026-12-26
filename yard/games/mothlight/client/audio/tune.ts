@@ -35,7 +35,7 @@ export type Score = {
 };
 
 /** Eight phrases of eight beats. The night ferry's first notes are in all three, slower and further apart. */
-export const SCORES: Readonly<Record<1 | 2 | 3, Score>> = {
+const SCORES: Readonly<Record<1 | 2 | 3, Score>> = {
   // Glass Harbour: the glass asks, the rope answers.
   1: {
     glass: [

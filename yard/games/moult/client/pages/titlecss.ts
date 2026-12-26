@@ -53,6 +53,8 @@ ${P} .m-before { margin-top: 5px; line-height: 1.16; } ${P} nav[data-saved] ~ .m
 ${P} .m-noted { position: absolute; z-index: 2; left: ${u(96)}; right: 8px; bottom: 5px; line-height: 1.16; pointer-events: none; } ${P} .m-noted .small { font-size: 15px; }
 /* So low, the two lines under Regular and Hard had Settings and the wiki half out of the window. */
 @media (max-height: 372px) { ${P} .m-starts.m-starts { grid-template-columns: repeat(3, auto); justify-content: space-between; } ${P} .m-start:not([data-asking]) > .m-start-line { display: none; } }
+/* And with a run to go on with the hook gives way: who has begun one knows it, and the last row lay under the window's foot. */
+@media (max-height: 372px) { ${P} .m-hook:has(+ nav[data-saved]) { display: none; } }
 /* A window this narrow is drawn a little smaller than it is laid (packages/shell/src/layout/screens.ts), and neither a finger nor an eye is. */
 @media (max-width: 760px) { ${P} :is(.m-hook, .m-start-line, .m-before, .m-before .small, .m-noted .small, nav > .m-main > small) { font-size: 16.2px; } ${P} .m-side { top: ${u(278)}; } ${P} .m-hook { line-height: 1.15; } ${P} .m-before { margin-top: 2px; } ${P} nav[data-saved] ~ .m-before { margin-top: -7px; } ${P} nav:has([data-asking]) ~ .m-before { visibility: hidden; } ${P} :is(.m-start-name, .m-smalls .m-way, nav > .m-main) { min-height: 48px; } ${P} .m-smalls .m-way { min-width: 48px; } }
 `;

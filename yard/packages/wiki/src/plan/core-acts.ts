@@ -3,7 +3,7 @@
 // passes, which fights are met and real ways to plan by are counted from those.
 
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
-import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
+import { LAST_STOP, actRulesOf, bossCase, caseAt, dealBeside, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, HIDDEN, eachKind, stopGroups, stopOfKind } from "./core-stops.ts";
 import type { Apart, StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
@@ -65,7 +65,8 @@ function extreme(map: MapState, of: (s: MapStop) => boolean, sign: 1 | -1): { re
 function walk(game: Game, run: RunState, map: MapState, below: (n: number) => number): { readonly way: MapStop[]; readonly cases: (CaseId | null)[] } {
   const way: MapStop[] = [];
   const cases: (CaseId | null)[] = [];
-  for (let on = nextStops(map); on.length > 0; on = nextStops(map)) {
+  const ways = (): MapStop[] => (dealBeside(game, run), nextStops(map));
+  for (let on = ways(); on.length > 0; on = ways()) {
     const s = on[below(on.length)]!;
     map.at = s.id;
     map.taken.push(s.id);

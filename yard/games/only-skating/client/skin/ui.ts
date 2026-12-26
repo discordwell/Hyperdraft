@@ -74,7 +74,7 @@ export type HandCard = { readonly title: string; readonly key: string; readonly 
  * many more tricks the line needs to land it (LN611, LN615), and the hand. `also` is a second control beside the
  * landing, where the fight offers one (the Last Park's, the bible's `fight/redeem`).
  */
-export type FightState = {
+type FightState = {
   readonly act: 1 | 2 | 3 | 4;
   readonly spot: string;
   readonly spotKinds: readonly TrickMark[];
@@ -141,11 +141,9 @@ export const fights: readonly FightState[] = [
 /**
  * The four dark gods by their kinds of trick, as the story names them (synthesis 3.2; the bible's `gods`): the name a
  * blessing shows beside its god's mark wherever it is offered. A stand-in for the bible's string, as every number here
- * is a stand-in for the pack's; client/test/vigil.test.tsx holds the two together.
+ * is a stand-in for the pack's.
  */
 export const godNames = { spin:'the Carver', grind:'the Scab', flip:'the Kick', hands:'the Catch' } as const;
-/** Each act's god, who makes its offers (story 3.2): the Carver in the city, the Kick on the front, the Scab in the dome, the Catch at Velvet's door. */
-export const actGods = ['spin','flip','grind','hands'] as const;
 const each = (kinds: readonly ('flip'|'spin'|'grind'|'hands')[], n: number) => kinds.flatMap(k => Array.from({ length: n }, () => k));
 /**
  * Act 4's composed fight, the Last Park, at the moment the secret opens (story 7.4; LN614, LN620 to LN622): Velvet
@@ -154,7 +152,7 @@ const each = (kinds: readonly ('flip'|'spin'|'grind'|'hands')[], n: number) => k
  * fight are not built: Velvet is no foe of the pack yet and shows no intent, and every number is a stand-in. The
  * Bailiffs here come on Velvet's account, so they wear the sign of her god, the Catch.
  */
-export const lastPark: FightState = {
+const lastPark: FightState = {
   act:4, spot:'The Last Park', spotKinds:['flip','spin','grind','hands'], hero:{...scuffAt(58,80,6),chips:[['ride',3]]},
   line:each(['spin','grind','flip','hands'],8), worth:212, grip:8, lands:[212,212,212],
   energy:1, coin:143, deck:34, draw:2, discard:27,
@@ -245,7 +243,7 @@ export function kicktail(w: number, riding = false) {
   return mark('end-turn', tr(w-110,92,iron))+path('M'+(w-166)+' 146h111','none',line)+text(w-110,174,'UNDO',21,pearl,sans,1.6);
 }
 
-export function lineReadout(w:number, f: Pick<FightState,'line'|'worth'|'grip'> & Partial<Pick<FightState,'act'|'feat'>>, step:Step='asked') {
+function lineReadout(w:number, f: Pick<FightState,'line'|'worth'|'grip'> & Partial<Pick<FightState,'act'|'feat'>>, step:Step='asked') {
   const of=f.act===4?8:4;
   // When a short line lands its feat, let the unused slots recede.
   // Beyond keeps the stronger ticks against its darker print.
@@ -324,7 +322,7 @@ export const overlayHeight = (aspect: number) => aspect>1.6?966:768;
  * A composed fight's overlay, drawn over the stage: the top bar, the plates and intents, the line's read-out and the
  * hand. A pure function of what the fight shows and where its figures stand (Scuff first, then the foes in order).
  */
-export function fightOverlay(f: FightState, W: number, H: number, at: readonly Placed[], pics: Record<string,string>, step:Step='asked') {
+function fightOverlay(f: FightState, W: number, H: number, at: readonly Placed[], pics: Record<string,string>, step:Step='asked') {
   const band=40, row=H-328;
   let overlay=bar(W,f);
   overlay+='<defs><linearGradient id="sill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#171b25" stop-opacity="0"/><stop offset=".46" stop-color="#171b25" stop-opacity=".91"/><stop offset="1" stop-color="#171b25"/></linearGradient></defs>';

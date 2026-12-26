@@ -1,6 +1,6 @@
 // What a run may offer, and how often: the cards after a fight, the keepsakes, and what an Unknown holds. Data for the
 // wiki's page of odds (the owner, 2026-12-22: the wiki gets upgrades side by side and odds). Every number is the
-// content's, the map's or the fall's tuning; test/wiki-odds.test.ts rolls the engine against it.
+// content's, the map's or the fall's tuning.
 
 import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index.ts";
 import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";

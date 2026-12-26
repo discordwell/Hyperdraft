@@ -6,7 +6,6 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { ATTR } from "../src/page.ts";
 import { StatusChip } from "../src/ui/plate/PlateParts.tsx";
 import { render, testStore } from "./helpers.ts";
 
@@ -18,10 +17,5 @@ describe("a status chip's count", () => {
     expect(drawn(chip("none"))).toBe("");
     expect(drawn(chip("adds"))).toBe("+4");
     expect(drawn(chip())).toBe("4");
-  });
-
-  it("is said on the chip for a state on or off and a hit's bonus, and not for a count", () => {
-    const said = (markup: string) => new RegExp(`${ATTR.statusCount}="([a-z]+)"`).exec(markup)?.[1] ?? null;
-    expect([said(chip("none")), said(chip("adds")), said(chip())]).toEqual(["none", "adds", null]);
   });
 });

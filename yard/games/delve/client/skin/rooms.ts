@@ -34,6 +34,28 @@ export function brink(place: Ground, w: number, h: number, hour?: Hour): Raster 
   return r;
 }
 
+/** What lies on a block besides ice and a stone (client/on-block.tsx): a flaw, a drilled hole, the cuts her tools have left and sand. The front of the block is the 12 by 12 at its foot. */
+function lieOn(r: Raster, on: NonNullable<BlockLook["on"]>) {
+  // Split from its top to its foot, the stone pale along one side of the split (Look for Flaws).
+  if (on.flaw === true) for (const [y, x] of [3, 3, 4, 5, 6, 7, 6, 5, 5, 6, 7, 8, 9, 10, 11].entries()) {
+    r.fill(x-2, y, 2, 1, I.rime);
+    r.fill(x, y, 2, 1, I.coal);
+  }
+  if (on.hole === true) {
+    r.fill(4, 3, 4, 4, I.coal);
+    for (const [x, y] of [[3, 7], [2, 8], [8, 7], [9, 8], [9, 9], [8, 2], [9, 1], [3, 2], [2, 2]] as const) r.fill(x, y, 1, 1, I.coal);
+    r.fill(4, 2, 4, 1, I.slateLight);
+  }
+  for (let i = 0; i < Math.min(5, on.marks ?? 0); i++) {
+    r.fill(1+i*2, 8, 1, 3, I.coal);
+    r.fill(1+i*2, 7, 1, 1, I.slateLight);
+  }
+  if (on.sand === true) {
+    r.box(0, 12, 0, 12, 1, 12, I.ash, "rock");
+    for (const [x, deep] of [[0, 1], [1, 3], [2, 2], [4, 1], [5, 2], [7, 1], [8, 3], [9, 2], [11, 1]] as const) r.fill(x, 12-deep, 1, deep, tone(I.ash, -1));
+  }
+}
+
 export function courseStone(b: BlockLook): Raster {
   const r = new Raster(18, 18);
   const seed = b.index ?? 0;
@@ -50,6 +72,7 @@ export function courseStone(b: BlockLook): Raster {
     r.fill(1, 8, 2, 1, metal);
     r.fill(9, 2, 1, 1, metal);
   }
+  if (b.on !== undefined) lieOn(r, b.on);
   if (b.frozen) {
     r.box(0, 11, 0, 12, 2, 12, I.ice, "glass");
     for (const i of [1, 4, 7, 10]) r.fill(i, 10-i%3, 1, 2+i%3, I.rime);

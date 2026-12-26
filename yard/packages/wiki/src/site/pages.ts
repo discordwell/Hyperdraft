@@ -47,7 +47,7 @@ const plain = (s: string) => s.replace(/\*\*/g, "");
 
 let SITE: Site = { title: "", tagline: "", nav: [] };
 /** The sentence on the page of each thing based on a credited work, by the thing's id (buildPages' `basedOn`), when the wiki has a credits page. */
-let BASED_ON: Readonly<Record<string, string>> = {};
+let BASED_ON: Readonly<Record<string, BasedOn>> = {};
 const page = (p: PageSpec) => frame(SITE, p);
 
 // ---------------------------------------------------------------------------
@@ -547,7 +547,7 @@ function relicPage(model: Model, r: RelicFacts, plan?: RunPlan): string {
   const termDefs = r.terms.map((t) => `<dt>${termChip(model, from, t)}</dt><dd>${rich(t.short, ro(model, from, t.id))}</dd>`).join("");
   const body = `<div class="hero hero-figure">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, roPlay(model, from))}</p>
 <dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(relicRarity(r.def.rarity))))}</dd></dl>
-${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}
+${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}${r.def.line === undefined ? "" : `\n<p>${esc(r.def.line)}</p>`}${basedOnLine(from, r.def.id)}
 ${comesFrom(model, plan, from, `r:${r.def.id}`) ?? (kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}`;
   return page({ path: from, title: r.def.name, kind: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, crumbs: [["index.html", "Wiki"], ["relics/index.html", Relics(model)]], body });
 }
@@ -602,8 +602,10 @@ function drawnAs(model: Model, from: string, e: EnemyFacts): string {
 
 /** The sentence that says what a thing is based on, linking the credits page that credits it; none for a thing based on nothing credited. */
 function basedOnLine(from: string, id: string): string {
-  const line = BASED_ON[id];
-  return line === undefined ? "" : `\n<p class="muted small">${esc(line)} ${a(from, CREDITS_PATH, "Credits")}</p>`;
+  const on = BASED_ON[id];
+  if (on === undefined) return "";
+  const { line, page } = typeof on === "string" ? { line: on, page: null } : on;
+  return `\n<p class="muted small">${esc(line)} ${page === null ? "" : `<a href="${esc(page)}" rel="noreferrer">Its page</a> `}${a(from, CREDITS_PATH, "Credits")}</p>`;
 }
 
 function enemyPage(model: Model, e: EnemyFacts): string {
@@ -1209,7 +1211,9 @@ function navOf(model: Model, planned: boolean): readonly (readonly [string, stri
 }
 
 /** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, what its things are based on, and what a run gives (plan/plan.ts). */
-export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>>; readonly plan?: RunPlan };
+/** What a thing is based on, in a sentence, and the page of it where that stands somewhere else. */
+export type BasedOn = string | { readonly line: string; readonly page: string };
+export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, BasedOn>>; readonly plan?: RunPlan };
 
 export function buildPages(model: Model, manual: Manual, credits: Credits = [], extra: PagesExtra = {}): Pages {
   const credited = credits.some((p) => p.lines.length > 0);

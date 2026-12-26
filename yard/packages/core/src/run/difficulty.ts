@@ -15,7 +15,7 @@ import { dealRule } from "../content.ts";
 import { isAbout, laterFirst, nobodyComes } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
-export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
+function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   for (const g of goals) if (g.goal === "symbols") return g;
   return null;
 }
@@ -76,14 +76,15 @@ const onHard = new WeakMap<CaseDef, CaseDef>();
  * turn it has there (`WaveDef.hardTurn`).
  */
 export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
-  const there = def.waves.filter((w) => w.hardFromTheStart === true);
+  const { hardWaves = [] } = def;
+  const there = [...def.waves, ...hardWaves].filter((w) => w.hardFromTheStart === true);
   if (difficulty !== "hard" || (def.hardWaves === undefined && def.hardBeats === undefined && there.length === 0 && def.waves.every((w) => w.hardTurn === undefined) && def.beats.every((b) => b.nextTurn !== "hard"))) return def;
   // The beats are in with the rest from here on, so what was made says no more of them.
   const { hardBeats = [], ...own } = def;
   const made = onHard.get(def) ?? {
     ...own,
     enemies: [...def.enemies, ...there.flatMap((w) => w.enemies)],
-    waves: [...def.waves.filter((w) => w.hardFromTheStart !== true).map((w) => (w.hardTurn === undefined ? w : { ...w, turn: w.hardTurn })), ...(def.hardWaves ?? [])],
+    waves: [...def.waves.filter((w) => w.hardFromTheStart !== true).map((w) => (w.hardTurn === undefined ? w : { ...w, turn: w.hardTurn })), ...hardWaves.filter((w) => w.hardFromTheStart !== true)],
     beats: [...def.beats, ...hardBeats].map((b) => (b.nextTurn === "hard" ? { ...b, nextTurn: true as const } : b)) as unknown as typeof def.beats,
   };
   onHard.set(def, made);

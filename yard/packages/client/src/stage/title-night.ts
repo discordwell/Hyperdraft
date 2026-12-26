@@ -3,14 +3,12 @@
 // loose wire stutters. The wind and the lamp's breath go on under all of them.
 
 /** Seconds from one car to the next, and what comes when. */
-export const ROUND = 50;
+const ROUND = 50;
 const COMES = { car: { at: 6, lasts: 5.2 }, run: { at: 17, lasts: 6 }, birds: { at: 27, lasts: 12 }, loose: { at: 43, lasts: 1.7 } } as const;
 export type Happens = keyof typeof COMES;
 
-export const HAPPENINGS = Object.keys(COMES) as readonly Happens[];
-
 /** How far into it the street is (0 to 1), or null while it is not on. */
-export function into(what: Happens, t: number): number | null {
+function into(what: Happens, t: number): number | null {
   const u = ((t % ROUND) - COMES[what].at) / COMES[what].lasts;
   return u >= 0 && u < 1 ? u : null;
 }

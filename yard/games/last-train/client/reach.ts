@@ -57,6 +57,18 @@ export function wheelsOf(art: string): { readonly behind: number; readonly befor
   return { behind: from(at[0]!), before: from(at.at(-1)!) };
 }
 
+/**
+ * How far before its feet a foe's picture at work ends, in shares of its height at rest: what it strikes with is painted
+ * there (the slag out of a ladle's lip), and may reach much further than it does at rest.
+ */
+function worksTo(art: string): number {
+  const id = art.replace(/^enemy\//, "");
+  const [rest, work] = [SIZES[`char.${id}.idle`]?.box, SIZES[`char.${id}.attack`]?.box];
+  const feet = FEET[id]?.["attack"] ?? FEET[id]?.["idle"];
+  if (rest === undefined || work === undefined || feet === undefined) return 0;
+  return (paintedFacing(art, "attack") === "right" ? work[2] - feet : feet - work[0]) / (rest[3] - rest[1]);
+}
+
 /** A foe's reach as the stage draws it where it `faces`; one with no picture stands on its middle. */
 export function reachOf(art: string, faces: StageFigure["faces"]): Reach {
   const id = art.replace(/^enemy\//, "");
@@ -66,4 +78,21 @@ export function reachOf(art: string, faces: StageFigure["faces"]): Reach {
   const [before, behind] = [(feet - box[0]) / (box[2] - box[0]), (box[2] - feet) / (box[2] - box[0])];
   const painted = paintedFacing(art, "idle");
   return painted === null || painted === faces ? { left: before, right: behind } : { left: behind, right: before };
+}
+
+/** One on its rail: where its feet are and how large it is drawn, and the way it faces. */
+export type OnRail = Pick<StageFigure, "art" | "faces"> & { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+/**
+ * How far one on its rail may run the way it faces before it meets the next one there. Where that one faces it, it stops
+ * short by its picture at work. Regression (a stranger's look, 2026-12-24): each Slag Ladle rolled on as far as it had room at
+ * rest, and poured over the wheels of the other.
+ */
+export function roomAhead(one: OnRail, others: readonly OnRail[]): number {
+  const dir = one.faces === "right" ? 1 : -1;
+  return Math.min(...others.flatMap((o) => {
+    const far = dir * (o.x - one.x);
+    if (far <= 0 || Math.abs(o.y - one.y) > 0.2 * one.h) return [];
+    return [far - (o.faces === one.faces ? (o.w + one.w) / 2 : worksTo(one.art) * one.h + reachOf(o.art, o.faces)[o.faces] * o.w)];
+  }));
 }

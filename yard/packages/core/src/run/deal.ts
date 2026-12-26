@@ -64,8 +64,10 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     const openings = act.opensOn !== undefined && act.opensOn.length > OPENINGS ? pile(setup.seed, act.act, "openings", act.opensOn, (l) => casesOfLead(game, l), met).slice(0, OPENINGS) : undefined;
     const calling = (game.content.callers?.list ?? []).filter((c) => c.act === act.act && c.on === undefined);
     const callers = calling.length < 2 ? undefined : pile(setup.seed, act.act, "callers", calling, (c) => [c.id], met).map((c) => c.id);
-    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined) continue;
-    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }) };
+    const first = (game.content.map?.early ?? []).filter((e) => e.act === act.act).flatMap((e) => e.rooms);
+    const early = first.length < 2 ? undefined : pile(setup.seed, act.act, "early", first, (c) => [c], met);
+    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined && early === undefined) continue;
+    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }), ...(early === undefined ? {} : { early }) };
   }
   const runs = setup.runsPlayed ?? 0;
   const lastMet = runs === 0 ? [] : Object.keys(met).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));

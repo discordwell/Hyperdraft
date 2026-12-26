@@ -7,6 +7,8 @@ import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
+import { browserHold, holdPages } from "./shared/app/hold.ts";
+import { needsOf, nameOf } from "./shared/app/page-needs.ts";
 import { onFirstBeat } from "./shared/app/first-beat.ts";
 import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
@@ -42,7 +44,7 @@ export async function start(root: Root, script: string, pressed: () => { readonl
   }
   const storage = browserStore();
   // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting; sent
-  // nowhere, the browser still keeps its history (session/records.ts `runlogAt`, `recordsRuns`).
+  // nowhere, he may still keep a run in his browser (session/records.ts `runlogAt`, `recordsRuns`).
   const runlogUrl = runlogAt();
   const runlog = !recordsRuns(params)
     ? null
@@ -130,9 +132,13 @@ export async function start(root: Root, script: string, pressed: () => { readonl
   // `?start=NAME`: the page opens at a boss's door, and on the title for a name that is none of theirs.
   const start = params.get("start");
   const opened = beginLeft(store) || (start !== null && (await import("./run/boss-doors.ts")).openAt(store, start));
+  if (!hooked) store.drawn = holdPages(store, nameOf, (s) => needsOf(store, s), browserHold(() => clock.stand(), fillsOn));
   if (!opened && early !== null) pressTitle(store, early.what);
-  filling?.ends();
-  filling = null;
+  // The wiki is asked for once the page stands, and takes it then.
+  if (early?.what !== "wiki") {
+    filling?.ends();
+    filling = null;
+  }
   root.render(
     <StoreContext.Provider value={store}>
       <App />

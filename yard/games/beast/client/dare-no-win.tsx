@@ -8,7 +8,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
-import type { DareView } from "../mechanics/dare/index.ts";
+import type { DareSeen, DareView } from "../mechanics/dare/index.ts";
 import { winnable } from "../mechanics/dare/judge.ts";
 import { TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 
@@ -28,6 +28,18 @@ export function noWinOf(bet: number | null, dare: DareView | null, enemies: read
   const most = dare?.next?.most ?? null;
   if (bet === null || most === null || winnable({ bet }, most)) return null;
   return { bet, line: `It bets on shutting the door on ${numberWord(bet)}. ${leftWords(enemies.filter((e) => !staysIn(e.enemy as string)).length, most)}.` };
+}
+
+/**
+ * Whether a dare on an empty hand that lies there is lost whatever he does (2026-12-24): only where it is certain. While a
+ * card can still be played it may be won, for a card may get a thing out for the next to be aimed at, use up another of the
+ * hand or keep the door from shutting; so the sign waits until ending the turn is all there is to do (`CageTurn.stuck`),
+ * and every end of it loses the dare.
+ */
+export function handNoWin(d: DareSeen, stuck: boolean): NoWin | null {
+  const n = d.empty ?? 0;
+  if (!stuck || n === 0 || d.now !== "open" || (d.end !== "lost" && d.end !== "either" && d.end !== "burst" && d.end !== "over")) return null;
+  return { bet: d.bet, line: `It bets on your hand being empty as the door shuts. ${n === 1 ? "One card in it" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} cards in it`} can't be played this turn.` };
 }
 
 const HOT: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--hot)", color: "var(--on-hot)" };

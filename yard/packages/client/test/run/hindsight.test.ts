@@ -22,7 +22,6 @@ const lost = (s: GameState): GameState => {
 };
 const line = (s: GameState, journal: readonly JournalEntry[] = []): string | null => readBack(noir, { state: s, action: NOTHING }, observe(noir, lost(s)), journal);
 
-type Mutable = { -readonly [K in keyof GameState["run"]]: GameState["run"][K] };
 const enc = (s: GameState) => {
   if (s.screen.screen !== "encounter") throw new Error("not in a fight");
   return s.screen.enc;
@@ -61,31 +60,5 @@ describe("what Strand reads back", () => {
     expect(line(none)).toBe("Two more, Mr. Sloane. That's all it wanted.");
     // With an earlier scene still open the case was not near its end.
     expect(stillAsked(noir, { state: dying(helpless), action: NOTHING })).toBeNull();
-  });
-
-  it("falls back on the run: who stood at the door and what he could have paid, then the gold he died with, then nothing", () => {
-    const door = noir.content.door!.list[0]!;
-    const run = (gold: number, more: Partial<Mutable> = {}) => dying((s) => (helpless(s), Object.assign(s.run, { gold, ...more })));
-    expect(line(run(591))).toBe("You died with $591 on you.");
-    expect(line(run(299))).toBeNull();
-    const now = { id: door.id, gift: { gold: 1 } as never, price: 100 };
-    expect(line(run(320, { door: { act: 1, came: [door.id], now } }))).toBe(`${door.name} was at your door this morning. $100. You had $320.`);
-    expect(line(run(99, { door: { act: 1, came: [door.id], now } }))).toBeNull();
-    expect(line(run(320, { door: { act: 1, came: [door.id], now: { ...now, sold: true } } }))).toBe("You died with $320 on you.");
-  });
-
-  it("holds a day off against him only when he was low and did not lie down, and a case only when he never got up from it", () => {
-    const s = dying(helpless);
-    const at = (t: string, day: number, hp: number, caseName: string | null, key = t): JournalEntry => ({ key, name: t, t: t as never, act: 1, day, caseName, lines: [], hp });
-    const max = observe(noir, s).run.maxHp;
-    const low = 17;
-    const case1 = [at("endTurn", 1, max - 2, "The First"), at("follow", 2, max - 2, null)];
-    const off = (kind: string, hp: number) => [...case1, at("follow", 8, hp, null), at("offDuty", 9, hp, null, `offDuty:${kind}`), at("endTurn", 10, 0, "The Last")];
-    expect(line(s, off("fence", low))).toBe("Day 9. Seventeen health and a day off, and you went shopping.");
-    expect(line(s, off("rest", low))).toBeNull();
-    expect(line(s, off("study", max - 2))).toBeNull();
-    const broke = [...case1, at("endTurn", 3, low, "The Bad One"), at("follow", 4, low, null), at("endTurn", 10, 0, "The Last")];
-    expect(line(s, broke)).toBe("It was The Bad One. You never got up from that one.");
-    expect(line(s, [...broke.slice(0, -1), at("follow", 5, max, null), broke.at(-1)!])).toBeNull();
   });
 });

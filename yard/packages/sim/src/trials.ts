@@ -18,6 +18,7 @@
 import type { Action, ActNo, CardId, CardUid, CaseId, FlagId, Game, GameState, MapRules, RelicId, RunState } from "@yard/core";
 import { LAST_STOP, UNKNOWN_STOP, bossCase, caseAt, caseDef, cloneState, createLog, finishEndedEncounters, kindPools, leadDef, legalAction, mapView, observe, routeCase, seed, startEncounter, step, topTier } from "@yard/core";
 import { flat } from "./bot.ts";
+import type { Growth } from "./becoming.ts";
 import type { Bot, BotOptions } from "./bots.ts";
 import { hpAfterFight } from "./harness.ts";
 import { LOOKAHEAD_DEFAULTS, foesLeft, rolloutBot } from "./lookahead.ts";
@@ -31,7 +32,11 @@ import type { T2Params } from "./turn-search.ts";
 
 export type TrialRole = "plain" | "hard" | "boss" | "ready";
 
-export type Trial = { readonly role: TrialRole; readonly caseId: CaseId };
+/** So many times the health and the blows of a fight as it stands in the game: for one that a player reckons from those it has met (shown.ts). */
+export type Bigger = { readonly health: number; readonly blows: number };
+
+/** `grows`: what the deck goes through before that fight, for one that is still far off (becoming.ts); what plays the trial sees to it. */
+export type Trial = { readonly role: TrialRole; readonly caseId: CaseId; readonly bigger?: Bigger; readonly grows?: Growth };
 
 /** The trials of one act: the cases its route can still meet, its boss, and readiness for the acts after it. */
 export type TrialSet = {
@@ -124,9 +129,9 @@ function mapMet(game: Game, run: RunState, rules: MapRules): Record<"normal" | "
       if (c !== null) named[does.tier].push(c);
       continue;
     }
-    // A stop dealt as it is entered has no case yet, so no marks to show: its whole pool.
+    // A stop dealt later has no case yet, so no marks to show: its whole pool.
     const marks = [...(v.marks ?? [])].sort().join(",");
-    const fits = (pools.get(v.kind) ?? []).filter((c) => kind?.dealt === "entered" || [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
+    const fits = (pools.get(v.kind) ?? []).filter((c) => kind?.dealt !== undefined || [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
     const pool = unnamed[does.tier].get(v.kind) ?? new Set<CaseId>();
     for (const c of fits) pool.add(c);
     unnamed[does.tier].set(v.kind, pool);
@@ -202,17 +207,6 @@ export function trialScore(r: TrialResult): number {
   return r.end === "won" ? 1 - r.hpLost / r.maxHp : -r.foesLeft;
 }
 
-export function meanScore(rs: readonly TrialResult[]): number {
-  return rs.length === 0 ? 0 : rs.reduce((a, r) => a + trialScore(r), 0) / rs.length;
-}
-
-/** Plays by card id over many trials. */
-export function sumPlays(rs: readonly TrialResult[]): Map<CardId, number> {
-  const out = new Map<CardId, number>();
-  for (const r of rs) for (const [c, n] of Object.entries(r.plays) as [CardId, number][]) out.set(c, (out.get(c) ?? 0) + n);
-  return out;
-}
-
 // ---------------------------------------------------------------------------
 // Running trials
 
@@ -271,11 +265,6 @@ export function runTrials(t: Trials, state: GameState, option: TrialOption, k: n
     t.cache.results.set(key, r);
     return r;
   });
-}
-
-/** The state trial `trial` of sample k starts its fight from. */
-export function trialStart(t: Trials, state: GameState, option: TrialOption, k: number, trial: Trial): GameState {
-  return begin(t.game, prepared(t, taken(t, state, option, k), trial, k), trial);
 }
 
 /**

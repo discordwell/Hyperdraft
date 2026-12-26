@@ -4,7 +4,7 @@
 // places, panels, relics, the office) or is measured in its own pixels by the finals' manifest (figures, people), and is
 // served as it is.
 
-import { SMALL } from "../src/shared/assets/carried.ts";
+import { smallOf } from "../src/shared/assets/carried.ts";
 
 /** WebP quality of a pressed picture. */
 const QUALITY = 0.85;
@@ -32,9 +32,13 @@ export function servedWidth(stem: string, w: number, h: number): number {
   return frame === undefined ? w : Math.min(w, Math.ceil(Math.max(frame[0], (frame[1] * w) / h)));
 }
 
-/** The width of a card's or a face's small copy (small-copy.ts), which covers its window; null for what has none. */
+/** A small copy of a place stands for a few seconds, under the painting that comes. */
+const PASSING = 0.6;
+export const smallQuality = (stem: string): number => (/^(?:card|bust)\./.test(stem) ? qualityOf(stem) : PASSING);
+
+/** The width of a card's, a face's or a place's small copy (small-copy.ts), which covers its window; null for what has none. */
 export function smallWidth(stem: string, w: number, h: number): number | null {
-  const frame = stem.startsWith("card.") ? SMALL.card : stem.startsWith("bust.") ? SMALL.bust : null;
+  const frame = smallOf(stem);
   if (frame === null) return null;
   const at = Math.ceil(Math.max(frame.w, (frame.h * w) / h));
   return at < w ? at : null;

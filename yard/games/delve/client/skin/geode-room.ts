@@ -3,9 +3,11 @@
 // lid comes down on her; ore grows in it again; and felled, its lid flies off it, and both halves lie open and bare. All of
 // it is drawn from the stage's own clock, and nothing here holds the replay.
 
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { GEODE_FILLS, GEODE_SNAPS, GEODE_THROWS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, burst, corner, fall, flights, out, part, put, sprite, turned, type Doing, type Stands, type Thrown } from "./boss.ts";
+import { BEATEN, burst, corner, fall, flights, out, part, put, sprite, turned, type Coming, type Doing, type Stands, type Thrown } from "./boss.ts";
+import { Comer, ROLLS, jolts, rollsIn } from "./boss-comes.ts";
 import { plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BESIDE, itsBowl, itsLid, onePoint } from "./geode.ts";
@@ -17,6 +19,8 @@ import { Model, cached } from "./voxels.ts";
 const OUT = .62, AGAIN = .15;
 /** How long (ms) the course jumps as its lid comes down, what flies off a blow is in the air, and one ore comes up after another. */
 const TOSSED = 240, CHIPS = 260, GROWS = 55;
+/** Rolling it is drawn anew for every so many degrees, and come to rest it shows one ore after another so fast (ms). */
+const TURNS = 6, SHOWS = 14;
 /** Its fall from its start (ms): its lid is off, lies on its back beside it, and has done rocking. */
 export const FALL = { off: 260, lies: 760, still: 1150, all: 1400 } as const;
 const ORE = [I.lakeIron, I.cloud, I.mist] as const, SHARDS = [I.granite, I.stone, I.mist] as const;
@@ -39,7 +43,8 @@ const bowl = cached(12, key => {
 
 type Flies = { readonly t0: number; readonly t1: number; readonly to: number };
 
-export class Geode extends Boss {
+export class Geode extends Comer {
+  protected override readonly bits = [I.granite, I.stone, I.mist];
   private flies: readonly Flies[] = [];
   /** Its lid comes down on her: when, and where she stands. */
   private snaps: { readonly t0: number; readonly x: number } | null = null;
@@ -66,20 +71,36 @@ export class Geode extends Boss {
   override moving(now: number): boolean {
     return super.moving(now) || this.flies.some(f => now < f.t1+CHIPS) || (this.snaps !== null && now < this.snaps.t0+TOSSED+CHIPS) || now < this.grew+GROWS*16;
   }
+  /** It comes to its fight rolling, from outside the picture; and how far that is, in cells. */
+  private far = 0;
+  override way(who: FigureId, home: number, y: number, v: View, _there: boolean, height: number): Coming | null {
+    const e = who === this.who ? this.since(v.t) : null;
+    if (e === null) return null;
+    const c = this.cell(height, v.unit)*v.unit;
+    this.far = (v.w-home)/c+30;
+    const { far, tilt } = rollsIn(e, this.far);
+    return { x: home+far*c, y, far: 0, body: { ...STILL, tilt, jaw: -2*(1-part(e, ROLLS.opens, ROLLS.opens+80)) } };
+  }
   /** What has flown is no longer in it, and what grows comes up one after another. */
   override art(art: string, now: number): string {
+    const e = this.since(now);
+    if (e !== null && e < ROLLS.down) return `${plain(art)}+rolls-${Math.round(rollsIn(e, this.far).degrees/TURNS)*TURNS}`;
     // Come down on her, its lid is down until its new ore has it up again.
     if (this.snaps !== null && now >= this.snaps.t0 && this.grew < this.snaps.t0) return `${plain(art)}+shut`;
     const held = /\+ore-(\d+)-(\d+)$/.exec(art);
     if (held === null) return art;
-    const gone = this.flies.filter(f => now >= f.t0).length, grown = Math.floor((now-this.grew)/GROWS)+1;
+    const gone = this.flies.filter(f => now >= f.t0).length, grown = e === null ? Math.floor((now-this.grew)/GROWS)+1 : Math.floor((e-ROLLS.opens)/SHOWS);
     const left = (n: string): number => Math.max(0, Math.min(Number(n)-gone, grown));
     return `${plain(art)}+ore-${left(held[1]!)}-${left(held[2]!)}`;
   }
   private cell(height: number, unit: number) { return Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_geode"); }
 
   override before(v: View, home: number, y: number, height: number) {
-    const k = this.cell(height, v.unit), mouth = y-height*.62;
+    const k = this.cell(height, v.unit), mouth = y-height*.62, e = this.since(v.t);
+    if (e !== null) {
+      burst(v, part(e, ROLLS.over-170, ROLLS.over+90), 100, 10, home+rollsIn(ROLLS.over-170, this.far).far*k*v.unit, y, height*.4, height*.16, SHARDS);
+      for (const side of [-1,1]) burst(v, part(e, ROLLS.down-10, ROLLS.down+CHIPS), 102+side, 18, home+side*height*.3, y, height*.5, height*.26, SHARDS);
+    }
     for (const [i, f] of this.flies.entries()) {
       const u = part(v.t, f.t0, f.t1), at = (s: number) => ({ x: home-height*.1+(f.to-home+height*.1)*s, y: mouth+(y-height*.38-mouth)*s-height*(.34+.1*chance(3, i))*4*s*(1-s) });
       if (u > 0 && u < 1) {
@@ -99,6 +120,8 @@ export class Geode extends Boss {
       const s = part(now, t0, t0+TOSSED);
       if (s > 0 && s < 1) thrown.set(i, { up: high*unit*Math.sin(Math.PI*s), turn: (i%2 ? -1 : 1)*high*.7*Math.sin(Math.PI*s) });
     };
+    const e = this.since(now);
+    if (e !== null) jolts(thrown, spots, spots.at(-1) ?? 0, now-e+ROLLS.down, 2, unit, now);
     if (this.snaps !== null) for (const [i, x] of spots.entries()) toss(i, this.snaps.t0+Math.abs(x-this.snaps.x)*.3/unit*5, 2);
     if (this.fell !== null) for (const [i] of spots.entries()) toss(i, this.fell.t0+FALL.lies+(spots.length-i)*24, 1.6);
     return thrown;
@@ -111,7 +134,7 @@ export class Geode extends Boss {
     const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), foot = corner("enemy/delve_geode", k), px = (x: number, up: number) => ({ x: f.x+(foot.x+x*k)*v.unit, y: f.y-(foot.up+up*k)*v.unit });
     if (e < FALL.off) {
       const u = e/FALL.off;
-      return stands(`enemy/delve_geode+open`, h, "idle", { ...STILL, tilt: 12*out(u)+Math.sin(e/12)*2, jaw: 2*u } satisfies Blow, f.x, f.y, 0, f.y);
+      return stands(`enemy/delve_geode+open${BEATEN}`, h, "idle", { ...STILL, tilt: 12*out(u)+Math.sin(e/12)*2, jaw: 2*u } satisfies Blow, f.x, f.y, 0, f.y);
     }
     const flies = part(e, FALL.off, FALL.lies), rocks = part(e, FALL.lies, FALL.still), tips = 12*(1-out(part(e, FALL.off, FALL.lies)))+Math.sin(rocks*Math.PI*2)*3*(1-rocks);
     const base = px(0, 0);

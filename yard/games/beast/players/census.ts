@@ -34,30 +34,30 @@ export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_fo
 export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "stampede", "going_live"];
 
 /** The Dread (8.1): Creeped Out's makers once and spread, every turn, its multiplier and its cash-ins (F8). */
-export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "boo", "flicker"];
+export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "double_feature", "flicker"];
 
 /** The Crowd (8.1): the chain, the spread to half the nerve, Special Guest, and the heads readers (F8; LN256). */
 export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "tug_of_war"];
 
 /** The Build (8.1): the keepers, the bars, and the bars' readers (F8; LN256). */
-export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "foot_in_the_door", "double_up", "rattle", "measure", "check_locks"];
+export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "foot_in_the_door", "double_up", "rattle", "measure"];
 
 /** The Giveaway (8.1): the give-aways, the used-up cards, and the reader of the count (F8). */
-export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
+export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
 
 /**
  * The bridges (A3 r2; judge-buildable 3.6, judge-bold B18 and B20): a card that turns one route's count into another's is
  * meant for a deck that holds both halves, which no route's deck does, so it read as a dud in each. Going Live: the
- * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. Group Photo and The Crowd Goes Wild: the
- * Crowd's run-in chain and Special Guest, then the Show's Hype readers.
+ * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. The Crowd Goes Wild: the Crowd's
+ * run-in chain and Special Guest, then the Show's Hype readers. (Group Photo gave Hype by the head until 2026-12-24.)
  */
-export const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
+const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
   "volume-show": ["encore", "jump_scare", "lights_out", "going_live", "superfan", "unboxing", "crowd_barrier", "premiere"],
-  "crowd-show": ["pile_in", "bump", "plus_one", "group_photo", "crowd_wild", "unboxing", "crowd_barrier"],
+  "crowd-show": ["pile_in", "bump", "plus_one", "crowd_wild", "unboxing", "crowd_barrier"],
 };
 
 /** Each route's deck, by its route. */
-export const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
+const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
   show: SHOW_DECK,
   volume: VOLUME_DECK,
   dread: DREAD_DECK,

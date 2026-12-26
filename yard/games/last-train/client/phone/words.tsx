@@ -5,14 +5,14 @@
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 
 /** A free flatcar's words: how a card is put on it, and what it does there. */
-export const FREE_FLATCAR_LINE = {
+const FREE_FLATCAR_LINE = {
   mouse: "Drag a card from your hand onto it.",
   touch: "Tap a card in your hand, then this carriage, or slide the card onto it.",
 } as const;
 
 /** A free flatcar's tooltip line for the hand that plays. */
 export function freeFlatcarLine(kind: InputKind): string {
-  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card activates as you end the turn, then every turn.`;
+  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card activates as you end the turn, then at the start of every turn.`;
 }
 
 /** A marked card's way back to the hand. */

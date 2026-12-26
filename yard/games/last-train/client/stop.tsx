@@ -59,7 +59,7 @@ import { Front, Moving, ON_RAIL, PAINTED_LOW, PLACE, Standing, moves, painted, s
 type StopLine = { readonly by: string; readonly text: string };
 
 /** The lines of a stop's scene by its id (content/seams.ts `STOP_SCENES`), each with who says it. */
-export function linesAt(id: string): readonly StopLine[] {
+function linesAt(id: string): readonly StopLine[] {
   return (STOP_SCENES[id] ?? []).flatMap((slot) => {
     const said = Array.isArray(slot) ? slot.at(-1)! : slot;
     return (said as { readonly says: readonly { readonly who: unknown; readonly says: string }[] }).says.map((l) => ({ by: speaker(l.who), text: l.says }));
@@ -132,13 +132,13 @@ export function collecting(o: LtObs): Staging | null {
   if (was === undefined) return null;
   const all = drawnTrain(was);
   const gone = new Set(all.bills);
-  const kept = { ...all, bills: [], labels: [], cars: all.cars.filter((_, i) => !gone.has(i + 1)), seated: all.seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: Math.min(s.seat, Math.max(1, all.cars.length - gone.size)) } : s)) };
+  const kept = { ...all, bills: [], cars: all.cars.filter((_, i) => !gone.has(i + 1)), seated: all.seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: Math.min(s.seat, Math.max(1, all.cars.length - gone.size)) } : s)) };
   // Its tail and what it lost are what is seen, so a long train's engine may be out of the picture on the left.
   const at = { x: 0, w: 4, feet: ON_RAIL, h: 0.17 };
   const train = trainWith(kept, at);
   const back = 0.55 - Math.max(...train.map((f) => f.x));
   // Of a train of the let-go carriages alone, the carriages: no engine, no Daisy, no caboose.
-  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), labels: [], seated: [] }, at).filter((f) => f.art !== ART.engine && f.art !== "player" && f.art !== ART.caboose);
+  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), seated: [] }, at).filter((f) => f.art !== ART.engine && f.art !== "player" && f.art !== ART.caboose);
   const from = Math.min(...loose.map((f) => f.x));
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,
@@ -160,7 +160,7 @@ export type Mark = { readonly glyph: string; readonly text: string };
  * Regression (a player's run, 2026-12-23): the auction's bid said "−65" of all her money, and stood shut over "You have 65":
  * no word said that it takes all of it, or that it takes 120 at the least.
  */
-export function askedMark(asks: string): Mark | null {
+function askedMark(asks: string): Mark | null {
   const all = /^all your money, (?:(\d+)|(\d+ at the least))$/.exec(asks);
   if (all !== null) return { glyph: "gold", text: all[1] === undefined ? `All, ${all[2]}` : `All: −${all[1]}` };
   const m = /^(\d+) (health|money)( for good)?$/.exec(asks);
@@ -171,7 +171,7 @@ export function askedMark(asks: string): Mark | null {
 export const takesHealth = (stop: StopNow): boolean => stop.ways.some((w) => askedMark(w.asks)?.glyph === "health");
 
 /** What a price in health leaves her, said after it (2026-12-23): ", 9 left"; "" for any other price. */
-export function leftAfter(asks: string, hp: number): string {
+function leftAfter(asks: string, hp: number): string {
   const m = /^(\d+) health$/.exec(asks);
   return m === null || hp <= Number(m[1]) ? "" : `, ${hp - Number(m[1])} left`;
 }
@@ -318,7 +318,7 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
  * is pointed at, and as the page goes by it: the copy of the page that goes has nothing on it a reader finds a thing by
  * (going.ts `NAMES`), so that rule reads none of those.
  */
-export const LIT = `
+const LIT = `
 [data-region="stop"] button[data-way="road"]:hover [data-ticket], [data-region="stop"] button[data-way="road"]:focus-visible [data-ticket] { background: var(--game-lamp); }
 [data-region="stop"] button[data-way="road"]:hover [data-stood], [data-region="stop"] button[data-way="road"]:focus-visible [data-stood] { filter: brightness(1.1); }
 [data-ways][data-leaves] > :is(button, [data-way-shut]) { filter: brightness(.55) saturate(.75); }
@@ -496,7 +496,7 @@ export const riderTall = (key: RiderKey): number => 0.36 + 0.8 * RIDER_TALL[key]
 // ---- which one -----------------------------------------------------------------------------------------------------------------
 
 /** What the page asks for, by what the stop waits to be told. */
-export function whichWords(stop: Pick<StopNow, "ways">): string {
+function whichWords(stop: Pick<StopNow, "ways">): string {
   const verb = /^(Leave|Give up|Sell|Give him) /.exec(stop.ways[0]?.name ?? "")?.[1];
   if (verb === "Leave") return "Which card do you leave?";
   if (verb === "Give up") return "Which card do you give up?";

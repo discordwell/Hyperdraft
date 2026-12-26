@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { airOf } from "../stage/scene.ts";
 import { EnergyBurst } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
 import { bottom } from "../shared/layout/screens.ts";
@@ -43,7 +44,8 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const fills = useRises(pv.energy);
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
-  const per = enc.energyPerTurn;
+  const takes = airOf(enc).air?.takes ?? 0;
+  const per = enc.energyPerTurn - takes;
   const store = enc.oneStore === true;
   const gold = enc.paysGold === true;
   const have = gold ? `$${pv.energy}` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
@@ -52,7 +54,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const starless = enc.playsFree === true && (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays !== "energy";
   const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the money on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the money on its corner. There is no energy, and what you have left is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${enc.energyPerTurn === 0 ? "" : `, and ${enc.energyPerTurn} more each turn`}.${takes === 0 ? "" : ` The next turn takes ${takes}.`}` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
   const beside = (
     <>
       {next !== null && (
@@ -104,7 +106,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
     <div data-region="left-column" style={at(layout.leftColumn, { pointerEvents: "none" })}>
       {starless ? null : (
         <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 6 * u, top, width: size, height: size, pointerEvents: "auto" }}>
-          <EnergyBurst size={size} value={pv.energy} per={per} store={store} />
+          <EnergyBurst size={size} value={pv.energy} per={per} store={store} money={gold} />
         </span>
       )}
       <Piles m={props.m} reduced={props.reduced} />

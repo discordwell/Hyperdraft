@@ -397,7 +397,7 @@ export type FallFoe = {
  * - `ring`: each turn after the first closes one of her places, down to `least`.
  * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
  * - `sleeps`: it does nothing until one hit takes `from` of its health or more, or until turn `until`; then come its `turns`
- *   waking turns, round and round. Each round it ends asleep it has `fat` more health.
+ *   waking turns, round and round. Each round it ends asleep it has `fat` more health and has grown `harder`.
  * - `cap`: each hit on it takes `most` of its health at the most.
  * - `cuts`: each of hers that took health off it, once its strikes of the moment are done, is hit for as many as struck this
  *   turn, itself too: a hit as a Rake is, and no strike.
@@ -480,7 +480,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "hooks" }
   | { readonly word: "slimes" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
-  | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number; readonly fat: number }
+  | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number; readonly fat: number; readonly harder: number }
   | { readonly word: "cap"; readonly most: number }
   | { readonly word: "cuts" }
   | { readonly word: "jets"; readonly most: number }

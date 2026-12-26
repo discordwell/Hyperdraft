@@ -25,7 +25,7 @@ export const mapRoom = (box: DesignBox): Size => ({ w: box.size.w, h: box.size.h
 export const mapPlace = (box: DesignBox): Rect => ({ x: 0, y: 0, ...mapRoom(box) });
 
 /** What the map is drawn with, whichever form draws it. */
-type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, never>>; readonly looked: true; readonly act: number; readonly reads: Reads; readonly room: Size };
+type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, never>>; readonly looked: true; readonly fell: boolean; readonly act: number; readonly reads: Reads; readonly room: Size };
 
 export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Drawn) => ReactNode }) {
   const m = props.model, o = pageObs(m), map = layerOf(m).map, faces = useOffered();
@@ -46,8 +46,8 @@ export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Dra
         <Wall {...room} />
         {lay !== null && <MapOffers faces={faces} lay={lay} high={room.h} />}
         <div style={{ position: "absolute", left, top: 0 }}>
-          {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. */}
-          {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o, m.came), room: { w: room.w - left, h: room.h } })}
+          {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. After a run lost in its first act none is: she fell where she stands. */}
+          {props.children({ map: o.screen.view === "over" ? { ...map, next: [] } : map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, fell: o.screen.view === "over" && o.screen.result !== "won", act: o.run.act, reads: readsOf(o, m.came), room: { w: room.w - left, h: room.h } })}
         </div>
       </div>
       {o.screen.view === "encounter" && (

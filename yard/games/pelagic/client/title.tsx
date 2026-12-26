@@ -101,6 +101,16 @@ export function Title(props: ViewProps<Shape>) {
   );
 }
 
+/** Her picture in the light that comes down to her, on the page of a phone held upright, in the room its words leave (the shell's app/Upright.tsx). */
+export function UprightMaren() {
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(74% 44% at 50% 44%, ${water.blue.high}, ${water.blue.mid} 46%, transparent)` }} />
+      <div style={{ position: "absolute", inset: "2% 14px", background: "center / contain no-repeat", ...PICTURE }} />
+    </>
+  );
+}
+
 /** The bosses to open directly, where the address asks for them (trying.ts). */
 function Trial() {
   const { it } = useLater(TRIAL);

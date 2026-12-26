@@ -1,0 +1,55 @@
+[
+ {
+  "prompt": "The roof of the last house on the last coast at midnight, seen from the side: a long low snowless ridge that runs through the whole picture, at the far right a chimney, under the eaves one single yellow window; to the right only the black sea; behind, to the left, the whole world: rows and rows of dark roofs getting smaller over hills to the horizon. Empty of people. The roof is wide enough for figures to stand on along its whole length.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, nothing red, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The upper half is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/lastroof.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "The basket has tipped over on the last roof, and all the light runs out of it back over all the roofs to the left, from house to house: window after window in the endless dark rows goes yellow as far as the horizon. On the ridge sits Krampus, seen from behind, and rolls up a long strip of paper; it will take a while. Beside him, a little apart, stands Santa Claude, sack empty over his arm, and watches the lights.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The upper left is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/won.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp",
+   "key/krampus.webp"
+  ]
+ },
+ {
+  "prompt": "Dawn, white and flat, over endless snowy roofs; every window is dark. Santa Claude sits on a ridge with his back to us, small, the lamp on his forehead out, beside him on the ridge one white parcel with a red button that nobody got. Far off on the last ridge a lean horned figure walks away with a glowing basket.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The upper half is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/lost.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp",
+   "key/krampus.webp"
+  ]
+ },
+ {
+  "prompt": "A desk at midnight seen exactly as one sees one's own: from one's own eyes, looking down and forward. Below, coming in from the lower edge, one's own two hands and forearms in plain dark grey sleeves, any grown person's hands, lying still on a keyboard. Before them a plain screen, dark, nearly out, its face an even dark blue with nothing on it. At the left a plate with one single old biscuit. At the right a torn strip of paper, lying face down. Between keyboard and right hand an empty clear place the size of a loaf. Behind the screen a small window: black sea, no other house.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours of the night only: deep blue, grey, white, black; nothing red, nothing yellow at all.\n\nOne wide picture, 16 by 9, to its edges. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/hands-1.png",
+  "key": false,
+  "refs": [
+   "../key/desk.webp"
+  ]
+ },
+ {
+  "prompt": "The very same picture as the first reference, everything in the same place; only this is new: from the right edge a sleeve comes in, red, with a white reflective band and a thick white fleece cuff, and a big hand of red-brown clay with fine gold cracks sets down, very carefully, a white parcel with one big red push button on its lid on the empty place beside the keyboard; yellow light in its seams. One's own hands still lie there.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nOne wide picture, 16 by 9, to its edges. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/hands-2.png",
+  "key": false,
+  "refs": [
+   "../places/hands-1.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The very same picture as the first reference, everything in the same place; only this is new: the sleeve is gone, the parcel lies opened, its paper folded out, and the screen is bright, warm yellow, and lights the keyboard, the desk and one's own two hands, whose fingers have begun to move on the keys.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nOne wide picture, 16 by 9, to its edges. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/hands-3.png",
+  "key": false,
+  "refs": [
+   "../places/hands-1.webp"
+  ]
+ }
+]

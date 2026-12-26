@@ -85,7 +85,7 @@ export const STOP_WORDS = {
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
   /** The page's title says that it is one card alone, and pointing at it how (a stranger's look, 2026-12-23: neither was seen). */
   practiseNow: (n: number) => ({ title: `Practise ${n === 1 ? "one" : n}`, line: "Look at each, then press one to practise it." }),
-  takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
+  takeKeepsake: (name: string, more: string) => ({ title: `Take ${name}`, line: more || "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
   leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
   doneTip: { title: "Done", line: "Go on from the den." },

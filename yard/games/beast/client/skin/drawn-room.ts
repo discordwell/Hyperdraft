@@ -1,12 +1,12 @@
 import type { Drawn } from "../../../../packages/shell/src/game.ts";
 
 // The room he steps into through the open door, as shapes: the page draws it from these alone where no 3D does
-// (`drawnRoom`), and the 3D paints its wall and bends its legs by them (containment.ts).
+// (`drawnRoom`), and the 3D paints its wall by them (containment.ts).
 
 export const CONTAINMENT = "bg/antimemetics/containment";
 type Path = (d: string, fill: string) => void;
 type Glow = (x: number, y: number, rx: number, ry: number, color: string, opacity: number) => void;
-type Point = [number, number];
+type Point = readonly [number, number];
 type Stripe = [number, number, ...string[]];
 /** The light its working lamps wash the walls with. */
 export const LAMPS = "#80d8ff";
@@ -16,7 +16,10 @@ export const shades: Record<string, Stripe> = {
   ceiling: [0, 166, "#060b16", "#213247", "#38556b"],
 };
 
-const polygon = (...pts: Point[]) => "M" + pts.map(p => p.join(" ")).join("L") + "Z";
+export const polygon = (...pts: Point[]) => "M" + pts.map(p => p.join(" ")).join("L") + "Z";
+
+/** Where the ceiling is gone over the gap in the wall (2026-12-25: what stands in here comes down out of it): all of it nearer than the wall, wider and wider. */
+export const OPEN_CEILING: readonly Point[] = [[-404,156],[-446,128],[-418,104],[-566,74],[-540,52],[-742,18],[-770,-2],[748,-2],[694,22],[712,48],[548,66],[572,98],[466,116],[488,156]];
 
 // “scp 3125 has a '5' theme going so we should try to continue that!” (2026-12-21).
 // Five facets of glazed tile. The empty squares look through to the rest of the animal.
@@ -55,7 +58,7 @@ export function walls(path: Path, glow: Glow) {
   }
   // Exposed mortar and the thickness of the torn wall, behind the fronts of the tiles.
   for (const side of [-1,1]) {
-    const edge = side < 0 ? [2,5,7,8,6,5,3] : [4,7,6,7,7,4,2];
+    const edge = side < 0 ? [5,6,7,8,6,4,2] : [6,7,6,7,6,4,2];
     for (let row = 0; row < 7; row++) {
       const x = edge[row]!*80, y = 154 + row*72;
       const span = (a: number, b: number, u: number, v: number, color: string) => {
@@ -113,8 +116,10 @@ export function walls(path: Path, glow: Glow) {
     }
     for (const x of [0,640,1040]) {
       const w = x ? x === 640 ? 400 : 880 : 640;
-      band(x,119,w,36,"#0a1220");
-      band(x,132,w,6,"#557082");
+      // The beam along the wall's head ends where the ceiling does.
+      const open = x ? 0 : 446;
+      band(x+open,119,w-open,36,"#0a1220");
+      band(x+open,132,w-open,6,"#557082");
       band(x,640,w,32,"#091426");
       band(x,644,w,2,"#637b92");
       band(x,655,w,3,"#538b9d");
@@ -129,13 +134,13 @@ export function walls(path: Path, glow: Glow) {
     glow(1140*side,590,163,344,"#4498a8",.17);
     glow(1320*side,758,266,54,"#77f3ff",.16);
     glow(605*side,720,349,170,"#4660cc",.11);
-    glow(468*side,664,248,43,"#9569ff",.23);
-    glow(459*side,742,226,254,"#935bfc",.09);
+    // What is behind the gap has a light of its own, and a little of it lies on the floor before it.
+    glow(300*side,676,330,52,"#d23a34",.2);
+    glow(280*side,752,320,200,"#c22c2c",.1);
     glow(1050*side,224,332,500,LAMPS,.22);
     glow(822*side,707,560,230,"#44d4fe",.21);
     glow(838*side,708,460,51,"#77e6ff",.37);
     glow(955*side,810,240,288,"#4cdeeb",.14);
-    glow(600*side,826,90,284,"#8385e1",.1);
     glow(1081*side,847,173,265,"#6bc8e5",.1);
   }
   // Slabs ripped from the grid grow smaller as they fall away from us.
@@ -155,71 +160,27 @@ export function walls(path: Path, glow: Glow) {
     path(polygon(a,b,d,e), w < 30 ? "#343858" : "#526383");
     path(polygon(a,b,tile(.5,-.42),tile(-.5,-.42)), "#97baca");
   }
-  for (const x of [-919,-526,0,526,919]) {
+  // The rods in its broken edge, bent down by whatever came through, and the one lamp that is left hanging by its wire.
+  for (const [i, [x, y]] of OPEN_CEILING.entries()) if (i > 0 && i < OPEN_CEILING.length - 1 && y > 10) {
+    const s = Math.sign(-x), long = 26 + 20 * Math.abs(Math.sin(i * 7)), b = Math.cos(i * 5) * 9;
+    path(polygon([x,y],[x+3,y],[x+3+s*long*.4+b,y+long*.55],[x+s*long*.5+b,y+long],[x+s*long*.5+b-3,y+long],[x+s*long*.4+b-1,y+long*.55]), "#4d5b6d");
+  }
+  for (const x of [-919,-526,526,919]) {
     const y = Math.abs(x) > 700 ? 115 : 136;
     rect(x-105,y-30,210,62,"#0d1722");
     rect(x-98,y-26,196,5,"#597785");
     rect(x-98,y+24,196,9,"#22354a");
     rect(x-98,y-22,196,50,"#0b1728");
     rect(x-89,y-14,178,33,"#435b72");
-    rect(x-82,y-9,164,21,x ? "#dcffff" : "#202735");
+    rect(x-82,y-9,164,21,"#dcffff");
     for (const side of [-1,1]) {
       rect(x+side*76-3,y-10,6,25,"#16212f");
-      rect(x+side*88-2,y,5,5,x ? "#66ffff" : "#735751");
+      rect(x+side*88-2,y,5,5,"#66ffff");
     }
-    if (!x) {
-      path("M12 121l-14 11 10 4-13 12 21-14-10-3 13-10Z","#0b0e1a");
-      path("M-74 128h54l-10 7h-44Z","#7ba3ac55");
-      path("M-64 149h17l-5 11h-12Z","#41405b");
-    }
-    if (x) {
-      glow(x,y+9,251,105,"#6cf6ff",.32);
-      glow(x,y+7,119,43,"#b6ffff",.48);
-      glow(x,y+80,224,300,"#b5ecff",.18);
-    }
+    glow(x,y+9,251,105,"#6cf6ff",.32);
+    glow(x,y+7,119,43,"#b6ffff",.48);
+    glow(x,y+80,224,300,"#b5ecff",.18);
   }
-}
-
-// “3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing”
-// (2026-12-21). Only the bends of five much longer legs pass the breach, each on its own slow stride.
-export const legs: [number, number, number][][] = [
-  [[-701,734,25],[-515,342,24],[-404,209,33],[-364,210,43],[-200,377,29],[61,738,66]],
-  [[-347,788,26],[-250,428,19],[-195,168,39],[-180,108,60],[-85,25,44],[407,559,63]],
-  [[28,755,51],[126,430,31],[266,264,51],[329,242,57],[495,278,32],[514,760,11]],
-  [[51,763,57],[174,555,30],[293,420,27],[461,341,40],[506,354,34],[675,753,12]],
-  [[-774,620,20],[-538,398,28],[-341,342,45],[-304,344,52],[-234,402,36],[-104,684,26],[-81,753,35]],
-];
-
-type Bend = readonly [x: number, y: number, r: number];
-
-/** The curve through a leg's bends, `t` 0 to 1 along them (a centripetal Catmull-Rom curve, each end carried straight on). */
-function along(points: readonly Bend[], t: number): Bend {
-  const last = points.length - 1, on = Math.min(last - 1, Math.floor(last * t)), w = last * t - on;
-  const b = points[on]!, c = points[on + 1]!;
-  const past = (p: Bend, q: Bend): Bend => [2 * p[0] - q[0], 2 * p[1] - q[1], 2 * p[2] - q[2]];
-  const a = points[on - 1] ?? past(b, c), d = points[on + 2] ?? past(c, b);
-  const gap = (p: Bend, q: Bend): number => ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2) ** 0.25;
-  const [ab, bc, cd] = [gap(a, b), gap(b, c), gap(c, d)];
-  const one = (i: 0 | 1 | 2): number => {
-    const [p, q, r, s] = [a[i], b[i], c[i], d[i]];
-    const from = bc * ((q - p) / ab - (r - p) / (ab + bc) + (r - q) / bc), to = bc * ((r - q) / bc - (s - q) / (bc + cd) + (s - r) / cd);
-    return q + from * w + (-3 * q + 3 * r - 2 * from - to) * w * w + (2 * q - 2 * r + from + to) * w * w * w;
-  };
-  return [one(0), one(1), one(2)];
-}
-
-/** A leg's upper and lower edge. */
-export function arch(points: readonly Bend[]) {
-  const ridge: Point[] = [], belly: Point[] = [];
-  const steps = points.length * 3;
-  for (let i = 0; i <= steps; i++) {
-    const [x, y, r] = along(points, i / steps);
-    const p = along(points, Math.max(0, i / steps - 1e-4)), q = along(points, Math.min(1, i / steps + 1e-4));
-    const far = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), vx = (q[0] - p[0]) / far, vy = (q[1] - p[1]) / far;
-    ridge.push([x + vy * r, y - vx * r]);
-    belly.push([x - vy * r, y + vx * r]);
-  }
-  return { ridge, belly };
 }
 
 export const drawnRoom: Drawn = ({w,h}) => {
@@ -231,12 +192,9 @@ export const drawnRoom: Drawn = ({w,h}) => {
   }
   out += '<radialGradient id="light"><stop stop-color="#85eeff"/><stop offset="1" stop-color="#85eeff" stop-opacity="0"/></radialGradient>';
   out += '</defs><path fill="#030514" d="M-3000 0h6000v1080h-6000Z"/>';
-  for (const leg of legs) {
-    const {ridge,belly} = arch(leg);
-    out += `<path d="${polygon(...ridge,...belly.reverse())}" fill="#191631" stroke="#423965" stroke-width="6"/>`;
-  }
   walls((d,fill) => { out += `<path d="${d}" fill="${shades[fill] ? `url(#${fill})` : fill}"/>`; }, (x,y,rx,ry,_,opacity) => {
     out += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" opacity="${opacity}" fill="url(#light)"/>`;
   });
+  out += `<path d="${polygon(...OPEN_CEILING)}" fill="#030514" stroke="#43566c" stroke-width="5"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="-1440 0 2880 1080" preserveAspectRatio="none">${out}</svg>`;
 };

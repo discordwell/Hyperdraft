@@ -40,10 +40,10 @@ export type Thing = {
   readonly winds?: readonly [name: string, blow: string];
   /**
    * It can wait turn one out and then keep its own order (`waitIds`), where a room has it: true for one that hides in some
-   * room, by the name it winds up with (`winds`); a name of its own for one that never winds up.
+   * room, by the name it winds up with (`winds`), or a name of its own.
    */
   readonly waits?: true | string;
-  /** It waits so in every room (SCP-173). */
+  /** It waits so in every room (SCP-096). */
   readonly late?: true;
   /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
   readonly long?: true;
@@ -59,13 +59,13 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 
 /** sim.py `FOES`, round 5: nerve and push at Act 1's size, the hits in order (16.1). */
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
-  moth: { name: "D-Class", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Shove", "fist", 4), move("Wild Swing", "fist", 6)], winds: ["Look for the Exit", "Rush You"] },
+  moth: { name: "D-Class", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Shove", "fist", 4), move("Wild Swing", "fist", 6)], winds: ["Look for the Exit", "Rush You"], long: true },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
   chair: { name: "Researcher", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Throw the Files", "club", 5), move("Swing a Binder", "club", 5)], winds: ["Find the Right Page", "The Whole Armful"], waits: true },
   guard: { name: "Site Security", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Shake Out the Net", "Baton and Net"], long: true },
   hands: { name: "Fox Shield", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Two Shots", "reach", 3, 2), move("Shield Bash", "reach", 7)], winds: ["Brace the Shield", "Bash and Shoot"], long: true },
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
-  rats: { name: "SCP-610", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Too Many Hands", "bite", 3, 3), move("Smother", "bite", 5)], waits: "Come Through the Wall" },
+  rats: { name: "SCP-610", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Too Many Hands", "bite", 3, 3), move("Smother", "bite", 5)], waits: "Come Through the Wall", winds: ["Feel Along the Wall", "All of It at Once"] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
   grey: {
@@ -106,13 +106,15 @@ export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "time
 
 /** The moves a kind that winds up has beside its order: none for one that does not. */
 export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" | "moves">): readonly ActionDef[] {
-  const [first, second] = t.moves;
+  // One that makes the same move every turn winds up for two of it (a pin of SCP-6409's).
+  const [first, second = first] = t.moves;
   const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds", name: string = t.winds![0]): ActionDef => ({ id, name, effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
-  if (typeof t.waits === "string" && first !== undefined) return [winds(waitIds(key)[0]!, hitOf(first), "winds", t.waits)];
-  if (t.winds === undefined || first === undefined || second === undefined) return [];
+  // A name of its own for a wait beside what it winds up with: SCP-610, which waits in Act 2 and winds up in Act 1.
+  const wait = typeof t.waits === "string" && first !== undefined ? [winds(waitIds(key)[0]!, hitOf(first), "winds", t.waits)] : [];
+  if (t.winds === undefined || first === undefined || second === undefined) return wait;
   const [wind, blow] = windUpIds(key);
   const both = hitOf(first) + hitOf(second);
-  return [winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [waitOf(key, t.winds[0], first)] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
+  return [...wait, winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [waitOf(key, t.winds[0], first)] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
 }
 
 /** A list the table above never leaves empty, as the pattern's type wants it. */

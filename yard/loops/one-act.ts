@@ -9,7 +9,12 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { standsAt } from "../packages/shell/src/app/stands.ts";
 import type { ActionKey, Difficulty, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
+import type { GameClient } from "../packages/shell/src/game.ts";
+import { memoryStore } from "../packages/shell/src/session/save.ts";
+import { Session } from "../packages/shell/src/session/session.ts";
+import { stopOf } from "../packages/shell/src/session/stood.ts";
 import type { EnginePlayer } from "./player.ts";
 
 /** `start`: a state it begins in, laid by hand, in place of a new run's (an ending no player of ours comes to by himself). */
@@ -101,20 +106,9 @@ export type KeptSession = {
 
 /** The shell's session of that run after its first `n` keys, and the save it wrote then. */
 export async function sessionAfter(client: unknown, w: Walk, n: number): Promise<{ readonly session: KeptSession; readonly save: { readonly key: string; readonly slot: string } }> {
-  // The shell's session and what words it writes into a save are typed against its pages, whose types this project has not.
-  const load = async <T>(path: string): Promise<T> => (await import(join(import.meta.dirname, "../packages/shell/src", path))) as T;
-  type SessionOf = { new (game: unknown, state: unknown, init: unknown): KeptSession; newRun(game: unknown, setup: unknown, init: unknown): KeptSession };
-  type Of = (game: unknown, obs: unknown) => string | null;
-  const [{ Session }, { memoryStore }, { standsAt }, { placeOf }] = await Promise.all([
-    load<{ readonly Session: SessionOf }>("session/session.ts"),
-    load<{ memoryStore(): { readonly data: Map<string, string> } }>("session/save.ts"),
-    load<{ readonly standsAt: Of }>("app/stands.ts"),
-    load<{ readonly placeOf: Of }>("session/stood.ts"),
-  ]);
-  const { engine } = client as { readonly engine: Engine<GameShape> };
-  const store = memoryStore();
-  const init = { mode: "run", store, profile: engine.profiles.fresh, at: (obs: unknown) => standsAt(client, obs), place: (obs: unknown) => placeOf(client, obs) };
-  const s = w.start === undefined ? Session.newRun(client, { seed: w.seed, difficulty: w.difficulty, variant: null }, init) : new Session(client, w.start, { ...init, run: { difficulty: w.difficulty, fought: false } });
+  const game = client as GameClient<GameShape>, store = memoryStore();
+  const init = { mode: "run", store, profile: game.engine.profiles.fresh, at: (obs: unknown) => standsAt(game, obs), place: (obs: unknown) => stopOf(game, obs) } as const;
+  const s = w.start === undefined ? Session.newRun(game, { seed: w.seed, difficulty: w.difficulty, variant: null }, init) : new Session(game, w.start, { ...init, run: { difficulty: w.difficulty, fought: false } });
   if (w.start !== undefined) s.save();
   for (const key of w.keys.slice(0, n)) {
     const r = s.act(key);

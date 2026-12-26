@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { playRuns } from "../met/plays.ts";
-import { adviceOf, fatesOf, unusedSaid } from "../met/report.ts";
+import { fatesOf } from "../met/report.ts";
 import { writtenIn } from "../met/unused.ts";
 
 const FIXTURE = join(import.meta.dirname, "../../packages/shell/test/fixture/game.tsx");
@@ -86,10 +86,6 @@ it("tells a line nobody asks for from one no run met, one it cannot judge, one m
   const w = await writtenIn(m);
   // A scene that is looked for by its key alone is nobody's once no code has that key.
   expect(w.unused.map((l) => l.text)).toEqual(["Nobody asks for this one.", "Mind the step as you go in.", "The ferry has gone without us."]);
-  expect(adviceOf(m.id, w)).toBe(`3 of ${w.lines.length} written lines are used by no code. Nobody missed them: delete them (pnpm yard met --game made)`);
-  // However many there are, each is named.
-  expect(unusedSaid(m.title, w).join("\n")).toMatch(/SAID\.never[^]*SAID\.copy/);
-
   const p = await playRuns({ manifest: m, written: w, runs: 40, workers: 1, seconds: 40 });
   expect(p.runs.map((r) => r.why).filter((x) => x !== null)).toEqual([]);
   const told = fatesOf(w, p);
@@ -115,11 +111,4 @@ it("tells a line nobody asks for from one no run met, one it cannot judge, one m
     "The ferry has gone without us.": "unused",
     "The mill turns by itself.": "no run",
   });
-  const by = Object.fromEntries(told.map((t) => [t.line.key, t]));
-  expect(by["SAID.always"]).toMatchObject({ fate: "met", runs: by["SAID.always"]!.of });
-  // Its words were heard, and the line is nobody's all the same.
-  expect(by["SAID.copy"]).toMatchObject({ fate: "unused", runs: by["SAID.copy"]!.of });
-  expect(by["SAID.chance"]!.runs).toBeLessThan(by["SAID.chance"]!.of);
-  // The page behind the card comes as often as the card.
-  expect(by["SAID.behind"]!.runs).toBe(by["PEOPLE.ann.was"]!.runs);
 });

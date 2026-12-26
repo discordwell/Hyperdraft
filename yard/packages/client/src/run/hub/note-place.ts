@@ -47,8 +47,9 @@ export const KEEP_CLEAR = [
   '[data-region="hand"]',
   '[data-region="end-turn"]',
   // The IN PLAY rail's Habits (the Her Mark 4c look, finding 7: at 1024 the Ball's first note, "Fill the steps to close
-  // the case.", lay over the rail's second entry).
-  '[data-region="in-play"]',
+  // the case.", lay over the rail's second entry), and not the rail while it is empty. Regression (seen on a desk,
+  // 2026-12-25): its bare edge under the file kept a first fight's first note from its step, and it lay on a man's shins.
+  '[data-region="in-play"] > *',
 ].join(", ");
 
 /**

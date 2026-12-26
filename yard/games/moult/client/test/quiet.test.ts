@@ -1,7 +1,7 @@
 // A mouse brought to a beast while a turn still plays, and at rest there as the page settles, is answered: its tip stayed
 // away until the mouse was moved again (a player, 2026-12-23). One that has lain still is not, nor one over the hand.
 
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 class Told extends Event {
   readonly clientX: number;
@@ -29,23 +29,16 @@ function turn(meanwhile: () => void): readonly string[] {
   vi.runAllTimers();
   return heard;
 }
-beforeEach(() => { inHand = false; });
 
-it("answers a mouse brought there while the turn played", () => {
+it("answers a mouse brought there while the turn played, and not one that has lain still, lies over the hand, or was moved only while the leaf still turned", () => {
   expect(turn(() => moves(300))).toContain("pointermove");
-});
-it("does not answer one that has lain still", () => {
   expect(turn(() => {})).toEqual([]);
-});
-it("does not answer one over the hand", () => {
   expect(turn(() => { inHand = true; moves(300); })).toEqual([]);
-});
-// A tip stood open over a foe as the fight began: the hand had stirred on the mouse while the leaf still turned (a player, 2026-12-23).
-it("does not answer one that was moved only while the leaf still turned", () => {
+  inHand = false;
+  // A tip stood open over a foe as the fight began (23).
   expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; })).toEqual([]);
-  expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; moves(320); })).toContain("pointermove");
 });
-// The first pointing after a fight opened showed nothing, three times: the page is up some tenths of a second before its play begins (2026-12-24).
+// The first pointing after a fight opened showed nothing, three times: the page is up some tenths of a second before its play begins (24).
 it("answers a mouse brought there before the play of a page just opened has begun", () => {
   moves(10);
   heard = [];
@@ -55,6 +48,4 @@ it("answers a mouse brought there before the play of a page just opened has begu
   quiet.plays(false);
   vi.runAllTimers();
   expect(heard).toContain("pointermove");
-  // The next play has a beginning of its own.
-  expect(turn(() => {})).toEqual([]);
 });

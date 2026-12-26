@@ -14,6 +14,7 @@
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { changeStacks, enemyByUid } from "../../../../../packages/core/src/index.ts";
 import { GOLD } from "../../../content/act3/foes.ts";
+import { onHardToo } from "../../../content/hard.ts";
 import { KIT } from "../../../content/kit.ts";
 import { CRACKS, RISE } from "../../../content/statuses.ts";
 import type { FoeSign } from "../../types.ts";
@@ -67,7 +68,7 @@ export const kinggold: Foe = {
   says: () => "A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left. At each notch of his health he closes: his number is full again, and the rest of that hit is lost.",
   brief: () => "A hit for less than the number on him comes off the number and does him no harm, and he hits as hard as what is left.",
   more: [
-    `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more plates on: ${GOLD.each[0]} the first time and twice as many each time after, on Hard ${GOLD.each[1]} and ${GOLD.grows[1]} times as many.`,
+    `The number on his breastplate is ${GOLD.starts[0]} as he comes in${onHardToo(GOLD.starts, `, ${GOLD.starts[1]} on Hard`)}. After each of his moves he hangs more plates on: ${GOLD.each[0]} the first time and twice as many each time after, on Hard ${GOLD.each[1]} and ${GOLD.grows[1]} times as many.`,
     "A hit for as much as the number or more gets in whole, and the number stays as it is.",
     "Each hit counts by itself, with everything that makes it bigger in it, as Undermined does. So a card that hits three times may open him with the first two and get in with the third.",
     "Cracks count as one hit, all of them together, as his turn starts. So does what a wall strikes back, and a Hall Miner who falls on him.",

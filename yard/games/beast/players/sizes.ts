@@ -25,7 +25,7 @@ export type ActGrowth = { readonly rooms: number; readonly boss: number; readonl
  * boss-as-rooms at T5 r7 (bible/forks.json `settled`), the only arm at which two routes clear Act 2 and one clears three
  * acts in ten on the trusted reference. Its arm `bossAs: "rooms"` now reads as the default.
  */
-export const ACT_SIZES: Readonly<Record<ActNo, ActGrowth>> = {
+const ACT_SIZES: Readonly<Record<ActNo, ActGrowth>> = {
   1: { rooms: 10_000, boss: 10_000, count: 1, hits: 10_000 },
   2: { rooms: 15_000, boss: 15_000, count: 2, hits: 11_500 },
   3: { rooms: 17_000, boss: 17_000, count: 2, hits: 13_000 },
@@ -39,7 +39,7 @@ export type BossSizes = { readonly bossAs?: "rooms"; readonly count?: number };
 export type Size = { readonly act: ActNo; readonly boss?: BossSizes };
 
 /** n times bps / 10000, to the nearest whole, a half to the even one (Python's `round`, which sim.py sizes with). */
-export function roundBps(n: number, bps: number): number {
+function roundBps(n: number, bps: number): number {
   const x = n * bps;
   const q = Math.floor(x / 10_000);
   const r = x - q * 10_000;
@@ -63,7 +63,7 @@ function harder(x: Json, bps: number): Json {
 }
 
 /** One thing at a size: a room's or the boss's growth on its nerve and push, the act's on its hits, the boss's count. */
-export function sizedThing(e: EnemyDef, s: Size): EnemyDef {
+function sizedThing(e: EnemyDef, s: Size): EnemyDef {
   const d = cageData(e);
   if (d === null) return e;
   const g = ACT_SIZES[s.act];

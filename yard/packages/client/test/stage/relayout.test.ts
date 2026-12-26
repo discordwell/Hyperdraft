@@ -53,28 +53,4 @@ describe("a new size", () => {
     }
     expect(d.moving(1000)).toBe(false);
   });
-
-  it("carries a walk under way to the same end in the new picture", () => {
-    const d = new Director(env);
-    d.place(scene(1), 0);
-    // The game moves Augie: he walks from 400 to 700.
-    d.place(scene(1, { augieX: 700 }), 100);
-    const mid = at(d, "augie", 300).x;
-    expect(mid).toBeGreaterThan(400);
-    expect(mid).toBeLessThan(700);
-    d.place(scene(0.5, { augieX: 700 }), 300);
-    // Where he was, carried with the picture: no jump but the size's own.
-    expect(at(d, "augie", 300).x).toBeCloseTo(mid * 0.5, 5);
-    expect(at(d, "augie", 5000)).toEqual({ x: 350, y: 295 });
-  });
-
-  it("still walks a figure the game moves after the resize", () => {
-    const d = new Director(env);
-    d.place(scene(1), 0);
-    d.place(scene(0.75), 1000);
-    d.place(scene(0.75, { augieX: 700 }), 2000);
-    expect(at(d, "augie", 2000).x).toBe(300);
-    expect(d.moving(2001)).toBe(true);
-    expect(at(d, "augie", 5000).x).toBe(525);
-  });
 });

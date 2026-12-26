@@ -193,7 +193,7 @@ export function steps(): readonly Step<At>[] {
       then: [],
       good: (now) => onLine(now) > 0,
       // The sign of Grip stands by her health from here on, with a 0.
-      answer: "The line's up: the ride took a flip off it and left my spin. I had no Grip, so they knocked me off: one energy less.",
+      answer: "The line's up: the ride took a flip off it and left my spin. I had no Grip, so they knocked me off: one energy less. Hand tricks give me Grip.",
       wrong: "He's still up, and my line's gone.",
     },
     {

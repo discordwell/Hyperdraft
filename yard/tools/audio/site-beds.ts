@@ -102,13 +102,13 @@ export async function makeBeds(t: AudioTable, yard: string, cache: string, run: 
       }
       return;
     }
-    const store = isDownloaded(b) ? join(kept, b.sha256) : null;
-    if (store !== null && t.sourceDir !== null && !keptHere(t, b) && existsSync(store) && shaOf(store) === b.sha256) {
+    const store = isDownloaded(b) ? join(kept, b.sha256) : null, whole = store !== null && existsSync(store) && shaOf(store) === b.sha256;
+    if (whole && t.sourceDir !== null && !keptHere(t, b)) {
       mkdirSync(t.sourceDir, { recursive: true });
       put(store, join(t.sourceDir, t.sourceFile(b)));
     }
     const r = await run([...(keptHere(t, b) ? t.bedBuild.offline : t.bedBuild.online), b.id], yard);
-    if (store !== null && !existsSync(store) && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
+    if (store !== null && !whole && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
     if (!builtHere(t, b)) failed.set(b.id, `exit ${r.code}: ${r.said.trim().split("\n").slice(-2).join(" ").slice(-300)}`);
     else if (recipe !== null) for (const f of playedAt(b)) put(f.here, f.store);
   };

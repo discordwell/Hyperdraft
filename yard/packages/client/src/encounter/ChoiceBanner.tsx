@@ -33,7 +33,7 @@ export function handChoiceWords(choice: "topdeck" | "exhaustFromHand", remaining
 }
 
 const SPEND_NOW: TipWords = { title: "Spend it now", line: "Put the lit card on a step that takes it. It does not count against your spend limit. Or keep it." };
-const TEAR_OFF: TipWords = { title: "Tear the case up", line: "Press a lit step to take one symbol off it. Each one adds to the blow. Hit when you have enough." };
+const TEAR_OFF: TipWords = { title: "Tear the case up", line: "Press a lit step to empty one of its circles. Each one adds to the blow. Hit when you have enough." };
 
 /** The banner's least width, for its title on one or two lines and DONE, and its least height. */
 const MIN_W = 360;

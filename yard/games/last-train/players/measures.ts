@@ -20,8 +20,6 @@ export type Records = {
   readonly paybacks: readonly PaybackRecord[];
 };
 
-export const NO_RECORDS: Records = { runs: [], fights: [], dummies: [], paybacks: [] };
-
 // ---- small sums ---------------------------------------------------------------------------------------------------------
 
 /** A count of a whole: `k` of `n` and the share, to three places (null of none). */
@@ -64,7 +62,7 @@ export type PlaysItself = {
   readonly later: { readonly literal: Share; readonly strict: Share };
 };
 
-export function playsItself(r: Records): PlaysItself {
+function playsItself(r: Records): PlaysItself {
   const fights = allFights(r);
   const read = fights.map((f) => ({ f, ...reached(f) }));
   const shares = (xs: typeof read) => ({ literal: shareOf(xs.filter((x) => x.at !== null).length, xs.length), strict: shareOf(xs.filter((x) => x.strict).length, xs.length) });
@@ -128,7 +126,7 @@ export function payback(records: readonly PaybackRecord[]): Readonly<Record<stri
 
 export type Cost = { readonly n: number; readonly won: Share; readonly hpLost: number | null; readonly turns: number | null };
 
-export const costOf = (fs: readonly FightRecord[]): Cost => ({
+const costOf = (fs: readonly FightRecord[]): Cost => ({
   n: fs.length,
   won: shareOf(fs.filter((f) => f.won).length, fs.length),
   hpLost: mean(fs.map(healthLost)),

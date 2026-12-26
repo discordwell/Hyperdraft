@@ -49,12 +49,11 @@ export type UsualFight = {
 export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Inspector's free copies (company.ts `costsNothing`). */ readonly free?: true };
 /**
  * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
- * first, her coin, what she owes and was blessed with, the parts on her board, how many kinds a fight's bar starts with, and
- * how many times over the last landing that won a fight could have won all of it (null before one has).
+ * first, her coin, what she owes and was blessed with, the parts on her board, and how many kinds a fight's bar starts with.
  */
 export type Held = {
   readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number;
-  readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number; readonly over: number | null;
+  readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number;
 };
 
 /** What a part would do for a run as it stands: a picture and its number under an offer, and the sentence that explains the two. */
@@ -103,8 +102,6 @@ const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) ||
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
 const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && plainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
-/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
-export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -312,16 +309,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- ways to play the turn ----------------------------------------------------------------------------------------------
   locals_only: {
     works: (c) => plainNow(c),
-    says: (p) => `Every spot favours a kind of trick or two. Your plain cards are tricks of the first, and every trick of that kind has ${p.localsPoints} more points.`,
+    says: (p) => `Your plain cards are tricks of the kind the spot's sign shows first. Every trick of that kind has ${p.localsPoints} more points.`,
     did: (n) => some(n, "point"),
     // Two plain cards a landing: each one more on the multiplier's count, and its points under it; and a trick of the kind a turn.
     worth: (w, p) => w.landings * 2 * w.symbol("spin") + w.landings * 8 * (w.times - 1) * w.foe + w.turns * p.localsPoints * w.times * w.foe,
     reads: ["trick", "spot"],
   },
   long_ride_home: {
-    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it.
+    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it till her line can win.
     suits: (c) => mixes(c.card) || rides(c.card),
-    says: () => "Win after turn 1: your bar starts the next fight.",
+    says: () => "Win after turn 1: the bar of your first line that could win starts the next fight.",
     did: (n) => `${n} on the bar`,
     worth: (w) => 4 * w.symbol("spin"),
     reads: ["bar"],
@@ -534,15 +531,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["bar", "land"],
   },
   notched_deck: {
-    says: (p) => `The last trick of a landing that fells a foe has ${p.notch} more point${p.notch === 1 ? "" : "s"}, for good.`,
+    says: (p) => `On turn 1, the last trick of a landing that fells a foe has ${p.notch} more points, for good.`,
     did: (n) => `+${n}, for good`,
-    // A foe or two a fight, on a few cards, over the fights still to come.
-    worth: (w, p) => 3 * p.notch * w.times * w.foe,
+    // A foe in every other first turn, on a few cards, over the fights still to come.
+    worth: (w, p) => 0.75 * p.notch * w.times * w.foe,
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid you ${n} coin.` },
-    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],
@@ -579,7 +575,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: (p) => `It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, ${numberWord(p.keepTurns)} at most.`,
+    says: (p) => `Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, ${numberWord(p.keepTurns)} at most. Coin, health and a Fix come once.`,
     did: (n) => `${numberWord(n + 1)} times over`,
     // A card more every turn, and as good again for each turn it waited.
     worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
@@ -587,8 +583,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: (p) => `Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
-    did: (n) => `${n}, stamped`,
+    says: (p) => `As turn 1 ends, the first ${numberWord(p.stampCards)} cards of your line turn into copies of its last trick, for good. They're in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
+    did: (n) => `${n} stamped`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],

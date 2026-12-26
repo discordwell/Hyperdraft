@@ -395,7 +395,7 @@ export function fightOnly(game: Game): Game {
  * A run holding `build` at `hp` on `day` of Act 1 (or `act`) with `flags` (and the last act's `kit`, rule 189), inside
  * `caseId`'s encounter as it opens.
  */
-export function fightState(game: Game, o: { readonly seed: number; readonly difficulty: Difficulty; readonly build: Build; readonly hp: number; readonly day: number; readonly flags: readonly string[]; readonly caseId: string; readonly act?: number; readonly kit?: RunState["kit"] }): GameState {
+function fightState(game: Game, o: { readonly seed: number; readonly difficulty: Difficulty; readonly build: Build; readonly hp: number; readonly day: number; readonly flags: readonly string[]; readonly caseId: string; readonly act?: number; readonly kit?: RunState["kit"] }): GameState {
   const run = initialRun(game, {
     seed: seed(o.seed), difficulty: o.difficulty,
     deck: o.build.deck.map((d) => ({ card: d.card as CardId, upgraded: d.upgraded })),

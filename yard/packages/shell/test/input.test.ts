@@ -3,7 +3,7 @@
 // read it through `inputKind`. Keycaps still show only after a key (KEYCAP_CSS reads "keys" alone).
 
 import { describe, expect, it } from "vitest";
-import { INPUT_ATTR, KEYCAP_CSS, inputKind, kindOfPointer, trackInput } from "../src/app/input.ts";
+import { INPUT_ATTR, inputKind, trackInput } from "../src/app/input.ts";
 
 /** A document as `trackInput` reads one: its root's attributes, and the events it hears. */
 function doc() {
@@ -39,13 +39,5 @@ describe("the input last used", () => {
     stop();
     d.dispatchEvent(press("touch"));
     expect(attrs.get(INPUT_ATTR)).toBe("mouse");
-  });
-
-  it("names a pointer's kind, and none for a pointer of no kind", () => {
-    expect([kindOfPointer("mouse"), kindOfPointer("touch"), kindOfPointer("pen"), kindOfPointer("")]).toEqual(["mouse", "touch", "touch", null]);
-  });
-
-  it("shows keycaps after a key alone, as before", () => {
-    expect(KEYCAP_CSS).toContain(`:root:not([${INPUT_ATTR}="keys"]) .keycap { display: none !important; }`);
   });
 });

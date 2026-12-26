@@ -1,7 +1,5 @@
-// The content the vocabulary tests use: small cards, relics, enemies and cases
-// that each isolate one addition of bible part 4 section 10. vocab.test.ts
-// plays them one by one; sim/test/vocab-tier0.test.ts plays them at random
-// under every Tier 0 check.
+// Small cards, relics, enemies and cases that each isolate one word a card can have (bible part 4 section 10):
+// sim/test/vocab-tier0.test.ts plays them at random under every check it has.
 
 import type { Amount, CardDef, Count, EnemyDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { actionId, enemyId, flagId, relicId, stepKey } from "@yard/core";
@@ -10,18 +8,18 @@ import { ADVANCER, attackCard, BITER, caseOf, DUMMY, gameWith, POST, skill, sym,
 // ---------------------------------------------------------------------------
 // Content
 
-export const ALL = ["boot", "lens", "lips", "key", "book"] as const;
-export const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
+const ALL = ["boot", "lens", "lips", "key", "book"] as const;
+const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
 const oneOf = (key: string, s: (typeof ALL)[number]) => ({ key, goals: [symbolsGoal(1, s)] as never });
-export const count = (of: Count, per = 1, base = 0): Amount => ({ base, per, of });
+const count = (of: Count, per = 1, base = 0): Amount => ({ base, per, of });
 const when = (of: Count, n: number, most = false) => (most ? { cond: "compare" as const, of, atMost: n } : { cond: "compare" as const, of, atLeast: n });
 const chosen = { sel: "chosen" } as const;
-export const V_FLAG = flagId("v_flag");
+const V_FLAG = flagId("v_flag");
 
 function relic(id: string, triggers: Trigger[], statics: StaticMod[] = []): RelicDef {
   return { id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } };
 }
-export const on = (hook: string, effect: Op[], extra: object = {}): Trigger => ({ on: hook, when: null, effect, ...extra }) as Trigger;
+const on = (hook: string, effect: Op[], extra: object = {}): Trigger => ({ on: hook, when: null, effect, ...extra }) as Trigger;
 const statics = (id: string, ...mods: StaticMod[]) => relic(id, [], mods);
 
 function habit(id: string, passives: Passives): CardDef {
@@ -40,7 +38,7 @@ function enemy(id: string, hp: number, name: string, effect: Op[], triggers: Tri
   return { id: enemyId(id), name, acts: [1], role: "test", hp, pattern: pattern(name, effect), triggers };
 }
 
-export const GRABBER = enemyId("x_grabber");
+const GRABBER = enemyId("x_grabber");
 const WATCHER = enemyId("x_watcher");
 const FRAIL = enemyId("x_frail");
 const WHISTLER = enemyId("x_whistler");

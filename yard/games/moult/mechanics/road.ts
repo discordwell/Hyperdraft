@@ -403,7 +403,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   });
 }
 
-type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[] };
+type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -445,6 +445,8 @@ export function withRoad(inner: Mechanic): Mechanic {
         const wears = total(at, "wears");
         if (wears > 0) addBlock(es, { unit: "player" }, wears, CASE.source);
         if (wears < 0) loseBlock(es, { unit: "player" }, Math.min(-wears, es.enc.player.block));
+        // The Oilcloth Cover says "all you walk in with", and this is of it: of 27 Shell only 15 counted double (a player, 2026-12-25).
+        if (wears > 0 && es.run.relics.includes(relicId("cover"))) at.old = es.enc.player.block;
         const lay = (what: Effect, on: "her" | "them", put: (uid: EncSim["enc"]["enemies"][number]["uid"] | null, n: number) => void): void => {
           const n = total(at, what);
           if (n > 0) for (const uid of on === "her" ? [null] : es.enc.enemies.map((e) => e.uid)) put(uid, n);

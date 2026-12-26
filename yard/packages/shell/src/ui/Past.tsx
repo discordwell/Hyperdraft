@@ -11,11 +11,13 @@ import { useAsLeft } from "../app/as-left.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { KeptRun } from "../kept/shelf.ts";
+import { keptOf } from "../kept/shelf.ts";
 import type { PastRun } from "../session/past.ts";
 import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
 import { FoePicture } from "./Foe.tsx";
+import { struck } from "./struck-out.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -48,8 +50,11 @@ const NEWEST_PX = { side: 26, sign: 19 } as const;
 /** How many marks stand in a line on a phone, each a finger wide. */
 const PHONE_MARKS = 5;
 
+/** What marks the one that is open among several, over any sheet of a game's: one took the shell's mark from its buttons, and no tab of a kept run showed which act he read (2026-12-25). */
+export const OPEN: CSSProperties = { outline: "2px solid var(--focus)", outlineOffset: -2 };
+
 /** A mark a press opens: framed, so that it looks it, and all of its box takes the press. */
-const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? { outline: "2px solid var(--focus)", outlineOffset: -2 } : {}) });
+const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? OPEN : {}) });
 
 /** A run as a tick or a cross: with `onClick` a button (a run he kept: it opens), `at` the one that is open. */
 export function RunMark(props: { readonly won: boolean; readonly words: TipWords; readonly side: number; readonly sign?: number; readonly at?: boolean; readonly control?: string; readonly onClick?: () => void }) {
@@ -72,14 +77,6 @@ export function RunMark(props: { readonly won: boolean; readonly words: TipWords
       {drawn}
     </span>
   );
-}
-
-/** How far apart, in ms, the two clocks may stand that a run's mark and its log were dated by, of a run from before a mark named its run. */
-const SAME_MS = 5000;
-/** The run he kept that a mark stands for, or null. */
-function keptOf(run: PastRun, kept: readonly KeptRun[]): KeptRun | null {
-  const of = run.run === undefined ? kept.find((k) => run.at !== null && k.endedAt !== null && k.difficulty === run.difficulty && k.result === (run.won ? "won" : "lost") && Math.abs(Date.parse(k.endedAt) - Date.parse(run.at)) < SAME_MS) : kept.find((k) => k.runId === run.run);
-  return of ?? null;
 }
 
 /**
@@ -160,7 +157,7 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
   return (
     <span {...tip} role="img" aria-label={by.says ?? `${by.name} beat you`} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
       {by.foe !== null && <FoePicture foe={by.foe} px={px} />}
-      <span>{by.name}</span>
+      <span>{struck(by.name)}</span>
     </span>
   );
 }

@@ -41,15 +41,22 @@ export function withOf(act: ActionDef): string | undefined {
   return NAMED[act.name] ?? act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
 }
 
-/** What goes over to her from one who strikes her from where he stands (skin/crosses.ts), in the colour of his trade; `stones` are the floor's own. */
-export type Sent = "stones" | "frame" | "net" | "ink" | "paper" | "cord" | "blare";
-/** By what it does to her as it lands. */
-const SENDS: Readonly<Record<string, Sent>> = { frame: "frame", net: "net", lift: "ink", sign: "paper", collect: "cord", pocket: "cord" };
+/** What goes over to her from one who strikes her from where he stands (skin/crosses.ts), in the colour of his trade: `load` a cart of sand over her, `spill` what is left in the one that hangs there; `stones` are the road's own. */
+export type Sent = "load" | "spill" | "stones" | "frame" | "net" | "ink" | "paper" | "cord" | "blare";
+/** By what it does to her as it lands, and by its name where it is a hit and nothing more. */
+const SENDS: Readonly<Record<string, Sent>> = { frame: "frame", lift: "ink", sign: "paper", collect: "cord", pocket: "cord" }, BY_NAME: Readonly<Record<string, Sent>> = { "Cast the Net": "net", "Call an Attendant": "load", "Off the Floor, Please": "load", "Please Don't Touch": "load", "Tip a Cart In": "spill" };
+/**
+ * What falls on her once his stroke has let it go, how long that takes, ms at Normal; and what more he has for the first
+ * blow of his fight and for one that ends her run: a cart then hangs over her for a moment, for all to see, before it goes over.
+ */
+const FALLS: ReadonlySet<Sent | undefined> = new Set<Sent>(["load", "spill"]);
+export const LETS_GO = { falls: 210, shown: { raises: 500, falls: 330 } } as const;
+export const falls = (sent: Sent | undefined): boolean => FALLS.has(sent);
 /** What a reach sends over, or undefined for a blow that is no reach. */
 export function sentBy(act: ActionDef): Sent | undefined {
   if (act.how !== "reach") return undefined;
   for (const e of act.effect) if (e.op === "mech" && SENDS[e.ev] !== undefined) return SENDS[e.ev];
-  return "stones";
+  return BY_NAME[act.name] ?? "stones";
 }
 
 /** How long a shot is on its way, ms: a cannon's shell is seen coming, a pistol's is a streak. */

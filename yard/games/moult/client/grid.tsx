@@ -129,7 +129,7 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
  */
 export function mapGlyphs(): Readonly<Record<string, string>> {
   const kinds = game.content.map?.kinds ?? {};
-  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : d.does.does === "event" ? "event" : "rest"] as const);
+  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "shop" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : d.does.does === "event" ? "event" : "rest"] as const);
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
 }
 

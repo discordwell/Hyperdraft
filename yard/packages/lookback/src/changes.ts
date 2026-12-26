@@ -6,6 +6,7 @@
 import { evaluate } from "../../sim/src/eval.ts";
 import { outcomeKey, simIn } from "../../sim/src/model.ts";
 import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
+import { offeredAs } from "../../shell/src/engine.ts";
 import type { Part, Rules } from "./fight.ts";
 import { asked, cameOf, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
 import { ownTurn, taken, turnEnd } from "./play.ts";
@@ -72,13 +73,18 @@ function endsTurn(action: unknown): boolean {
   return a?.t === "endTurn" || (typeof a?.action === "object" && endsTurn(a.action));
 }
 
+/** Whether two keys are one action: the end of a turn is the same one however the player had laid his hand (shell engine.ts `offeredAs`). */
+const isOne = (a: string, b: string): boolean => offeredAs(a) === offeredAs(b);
+/** Another end of the turn, with the hand as he had laid it for his own. */
+const laidSo = (key: ActionKey, own: ActionKey): ActionKey => `${key}${own.slice(offeredAs(own).length)}` as ActionKey;
+
 /** The changes of one part of a turn. */
 function inPart<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Change<G>[] {
   const out: Change<G>[] = [];
   const { taken: did } = part, keys = did.map((t) => t.key);
   const add = (kind: ChangeKind, next: readonly ActionKey[], was: readonly Said<G>[], now: readonly Said<G>[], card: number | null = null) => out.push({ kind, part: at, keys: next, was, now, about: card === null ? [] : [card] });
   const options = did.map((t) => optionsOf(r, t.on));
-  const last = did.at(-1)!, ends = options.at(-1)!.filter((o) => o.ends && o.key !== last.key);
+  const last = did.at(-1)!, ends = options.at(-1)!.filter((o) => o.ends && !isOne(o.key, last.key)).map((o) => ({ ...o, key: laidSo(o.key, last.key) }));
   if (part.ends) for (const o of ends) add("end", [...keys.slice(0, -1), o.key], [last], [{ key: o.key, on: last.on }]);
   // The last of a part ends the turn, or is what showed something hidden: it can be another thing, and cannot be left out.
   const steps = part.ends ? did.slice(0, -1) : did;
@@ -100,7 +106,7 @@ function inPart<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Ch
     // What it cost may pay for another end of the turn that was out of reach.
     const freed = taken(r, part.start, [...before, ...after.slice(0, -1)]);
     if (freed.left > 0 || freed.came !== "goes on") continue;
-    for (const o of optionsOf(r, freed.state)) if (o.ends && o.key !== last.key && !ends.some((e) => e.key === o.key)) add("freed", [...before, ...after.slice(0, -1), o.key], [t, last], [{ key: o.key, on: freed.state }]);
+    for (const o of optionsOf(r, freed.state)) if (o.ends && !isOne(o.key, last.key) && !ends.some((e) => isOne(e.key, o.key))) add("freed", [...before, ...after.slice(0, -1), o.key], [t, last], [{ key: o.key, on: freed.state }]);
   }
   if (part.ends) for (const o of options.at(-1)!) if (!o.ends && (o.card === null || !cards.includes(o.card)) && (o.who === null || !whose.includes(o.who))) add("more", [...keys.slice(0, -1), o.key, last.key], [], [{ key: o.key, on: last.on }], o.card);
   return out;
@@ -136,11 +142,11 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
     return [whole, least].flatMap((keys): Change<G>[] => {
       const all = steps(r, part.start, keys);
       if (all === null) return [];
-      const now = all.filter((x) => !did.includes(x.key));
+      const now = all.filter((x) => !did.some((k) => isOne(k, x.key)));
       const uses = now.filter((x) => !asked(r, x.on)), cards = uses.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
       // Where it only goes as far as something hidden, the turn is still open there: what he did besides and still can is not left out.
       const open = part.ends && taken(r, part.start, keys).came !== "ended";
-      const was = part.taken.filter((x) => !keys.includes(x.key) && !(open && r.engine.step(all.at(-1)!.on, x.key).ok));
+      const was = part.taken.filter((x) => !keys.some((k) => isOne(k, x.key)) && !(open && r.engine.step(all.at(-1)!.on, x.key).ok));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
       return [{ kind: "turn", part: at, keys, was, now, about: cards.length === uses.length ? cards : [] }];
     });

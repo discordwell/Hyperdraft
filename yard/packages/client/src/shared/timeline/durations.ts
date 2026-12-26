@@ -8,7 +8,7 @@ import { skin } from "../theme/skin.ts";
 import type { Weight } from "../theme/weight.ts";
 import { FALL_LANDS_MS, actLead, stopOf } from "../theme/weight.ts";
 import type { Blow } from "./blows.ts";
-import { goesOn } from "./blows.ts";
+import { goesOn, weighs } from "./blows.ts";
 import type { Actor, BeatKind, EventOf, MarkKind } from "./cue.ts";
 
 /** As he walks into a case the table is laid under him (encounter/styles.ts): `after` he has set out, each thing on it in `each`, the next one `apart` from the last; `all`, and it lies there. */
@@ -71,6 +71,14 @@ export const LAST_CONTACT = 540;
  * the picture as the first one's back touched the floor.
  */
 export const LIES_SEEN = FALL_LANDS_MS + 620;
+/**
+ * Whoever comes in is struck by nothing of yours sooner than this after he sets out: he is in his place and in his light
+ * first (stage/director.ts `walkIn`). Regression (2026-12-25): men were struck at the picture's edge, black shapes yet, with
+ * their number on the detective's own chest.
+ */
+export const COMES_FIRST = 500;
+/** And by then he has walked in from wherever he came. */
+export const WALKED_IN = 900;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
@@ -127,11 +135,14 @@ const RECOIL = 220;
 const CLOSER = 0.85;
 
 /** A blow's window. One that fells its man holds for its stop alone, and all that follows runs on under the next deed. */
+/** A blow that fells somebody: the fall runs on under its end. */
+const felled = (stop: number): Timing => ({ dur: RECOIL + stop, gap: stop, runsOn: true });
+
 function hitTiming(e: EventOf<"hit">, c: TimingCtx): Timing {
   const b = c.blow;
-  const stop = stopOf(e.amount, attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
+  const stop = stopOf(weighs(e, b), attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
   const window = RECOIL + stop;
-  if (b !== undefined && b.fells !== null) return { dur: window, gap: stop, runsOn: true };
+  if (b !== undefined && b.fells !== null) return felled(stop);
   // As a turn begins the hand is dealt under them: what strikes several of them then strikes them in one moment, and the next comes as close as the last of a long row.
   if (c.within.at(-1) === "turnStart") return c.andHim === true ? { dur: window, gap: window / 2, attach: true, runsOn: true } : { dur: window, gap: window / 2, runsOn: true };
   return fixed(goesOn(b) ? window * Math.max(0.5, CLOSER ** b!.nth) : window);
@@ -181,7 +192,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     // What a closed case gives him back comes with its coins.
     if (e.cause === "heal" && c.within.includes("reward")) return { dur: 300, gap: 0 };
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
-    if (e.cause === "bleeding") return fixed(250);
+    if (e.cause === "bleeding") return c.blow === undefined ? fixed(250) : felled(stopOf(weighs(e), null, { fells: c.blow.fells }));
     return gives(c, fixed(300));
   },
   // With the blow it takes, or as a turn begins, with all the rest that is set back. What goes over to somebody else is one shield on its way.
@@ -220,7 +231,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   symbolsLost: () => ({ dur: 300, gap: 120, runsOn: true }),
   held: () => fixed(300),
   stepFilled: () => ({ dur: 500, gap: 260, runsOn: true }),
-  rewritten: () => fixed(600),
+  // What they rewrite of his case is read before the next of it; what his own deed changes, as each man down does to the cage's size, runs on under it.
+  rewritten: (_e, c) => (c.within.includes("enemyAct") || c.within.includes("sceneAct") ? fixed(600) : { dur: 600, gap: 60, runsOn: true }),
   meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),
   meterFull: () => fixed(800),
   // The opening line holds long enough to read when the start itself goes on past it (Head Start serving the papers at
@@ -342,6 +354,9 @@ export function blockTiming(block: BlockKind, act: { readonly weight: Weight | n
   if (block !== "enemyAct") return bt;
   return act === null ? { ...bt, tail: 0 } : { ...bt, lead: actLead(act.weight ?? "medium", act.points) };
 }
+
+/** Beyond its own lead, what a room that strikes takes to come at him: whatever it strikes with is seen to move and to arrive (stage/room-blow.ts). */
+export const ROOM_COMES = 160;
 
 /** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {

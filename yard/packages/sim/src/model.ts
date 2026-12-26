@@ -4,7 +4,7 @@
 // the list of hidden fields, with the map's unnamed cases dealt again:
 // honest-sample.ts), every one keyed by a fingerprint of public information. A
 // sample is therefore a function of what the player can see, and
-// test/hidden.soak.test.ts checks that changing the seed or the unseen order
+// test/hidden.test.ts checks that changing the seed or the unseen order
 // never changes a decision, test/honest-sample.test.ts that an unnamed stop's
 // case never does.
 //

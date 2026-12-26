@@ -17,7 +17,7 @@ const CLEAR = 9;
 const SHORT = 44;
 
 /** What is left of a frame's four sides beside `boxes`. */
-export function runsOf(frame: Rect, boxes: readonly Rect[], u: number): Run[] {
+function runsOf(frame: Rect, boxes: readonly Rect[], u: number): Run[] {
   const clear = CLEAR * u, right = frame.x + frame.w, foot = frame.y + frame.h;
   /** The pieces of one side, which runs from `a` to `b` at `at`, with `along` and `across` saying where a box lies to it. */
   const side = (a: number, b: number, at: number, along: (r: Rect) => readonly [number, number], across: (r: Rect) => readonly [number, number]): [number, number][] => {

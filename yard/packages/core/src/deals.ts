@@ -35,14 +35,14 @@ export type DealId = string;
 export type DealOffer = { readonly id: DealId; readonly tuning: TuningName; readonly name: string; readonly face: string };
 
 /** The most words a deal's face may hold, gift and catch together. */
-export const DEAL_WORDS = 35;
+const DEAL_WORDS = 35;
 /** How many deals are laid out at once. */
 export const DEALS_OFFERED = 3;
 
 const PREFIX = "deal-";
 
 /** Why `data` is not a deal's file named `id`, one line each; empty when it is one. */
-export function dealFileFaults(id: DealId, data: unknown): string[] {
+function dealFileFaults(id: DealId, data: unknown): string[] {
   const out: string[] = [];
   if (!isVariantName(id)) out.push(`the name "${id}" is not lower-case words joined by hyphens`);
   if (typeof data !== "object" || data === null || Array.isArray(data)) return [...out, "a deal's file holds an object"];

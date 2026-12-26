@@ -13,12 +13,13 @@ import { game } from "../content/index.ts";
 import { jarCards } from "../content/potions.ts";
 import { CAST, DRESSED, MAN, OFFER, OPEN, SHELLS, SQUIRE, YOU, shellsOf } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
-import { TUNING } from "../mechanics/moult.ts";
+import { DOUBLE, TUNING } from "../mechanics/moult.ts";
 import { LOOK } from "./look.ts";
 import { draw, glyphs, manifest } from "./pictures.ts";
 import { moveSigns, signOfMove, symbols, withSigns } from "./signs.ts";
 import { PLACES } from "./leaves.ts";
 import { LAST, foeParts, leafPart, runParts } from "./run.ts";
+import { asTold, called } from "./when.ts";
 
 const { economy: eco, tuning } = game.content;
 
@@ -32,7 +33,7 @@ const differ: PackWikiData["differ"] = {
   ],
   different: [
     { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds} at first. What goes over is lost.`, rules: ["moult.shell"] },
-    { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
+    { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. ${DOUBLE} Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
     { title: "Foes smell a moult", text: "A foe that was not going to attack goes for you instead.", rules: ["moult.smell"] },
     { title: "Limbs come off", text: "You draw a card fewer each turn for each one lost. The first moult of a turn grows them all back.", rules: ["moult.limb"] },
     { title: "The old shell is still there", text: "Cards can stand it up in front of you, push it over on them, or have you eat it.", rules: ["moult.cast"] },
@@ -54,7 +55,7 @@ export const wikiData: PackWikiData = {
   glyphs,
   credits: CREDITS,
   look: LOOK,
-  own: { enemyParts: leafPart },
+  own: { enemyParts: leafPart, lines: { called } },
   // In the game a page of his comes only once he has stood there so.
   comesBack: { [SHELLS.king]: [...shellsOf(game.content, 2), ...shellsOf(game.content, 1), SHELLS.hers, CAST, OPEN, MAN], [YOU]: [MAN], [SQUIRE]: [DRESSED, MAN] },
 };
@@ -70,7 +71,7 @@ const told: typeof game = {
   rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } },
   content: {
     ...game.content,
-    enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
+    enemies: Object.fromEntries(Object.entries(asTold(game.content.enemies)).filter(([id]) => !LAST.is(id))),
     // A fight that opens in two ways (content/foes/kit.ts `or`) opens here as its slots say, which is what the site reads; the other is told on each foe's page (run.ts `opensPart`).
     // Who comes in later is told with the place (run.ts `laterIn`): the site takes them to come as soon as a room is empty, and at any stop.
     cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => !LAST.fight(id)).map(([id, { mech: _or, hardWaves: _more, ...c }]) => [id, c])),
@@ -85,7 +86,7 @@ const named = await loadTerms(manifest);
 /** The moult's own page has its leaf at its head. */
 const terms = named === null ? undefined : { ...named, terms: named.terms.map((t) => (t.id === "moult" ? { ...t, page: [...PLACES.moult, ...t.page] } : t)) };
 // Read only where the site is built: the marks are fought for.
-const site: PackWikiData = { ...wikiData, get glyphs() { return moveSigns(); }, get terms() { return [...symbols(), ...wikiData.terms!]; }, comesBack: {}, own: { get runParts() { return runParts(); }, enemyParts: foeParts } };
+const site: PackWikiData = { ...wikiData, get glyphs() { return moveSigns(); }, get terms() { return [...symbols(), ...wikiData.terms!]; }, comesBack: {}, own: { ...wikiData.own, get runParts() { return runParts(); }, enemyParts: foeParts } };
 const whole = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game: told }, site, terms);
 /** The whole of it, as its site is built (packages/wiki/bin/which-game.ts): with the pictures, a fight's that of the first who stands in it. */
 export const wikiGame: WikiGame = {

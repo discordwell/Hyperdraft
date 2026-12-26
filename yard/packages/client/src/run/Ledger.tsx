@@ -19,9 +19,6 @@ export const LEDGER_PAGES = {
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;
 
-/** The words key a front page's words are checked under (the picture sheet's, set-words.spec). */
-export const ledgerKey = (page: LedgerPageId): string => `panel/ledger@${page}`;
-
 /**
  * The painting's two blank bands (panel.ledger, 1672 x 941), measured on the final painting (Her Mark 4b, 2026-12-10):
  * each band's cream between the stacked pages' edges and the rules round it, its top and bottom edges falling about 3.8
@@ -29,7 +26,6 @@ export const ledgerKey = (page: LedgerPageId): string => `panel/ledger@${page}`;
  */
 const MASTHEAD_BAND: Quad = [[262, 158], [1135, 101], [1140, 220], [280, 278]];
 const HEADLINE_BAND: Quad = [[282, 296], [1150, 230], [1188, 368], [300, 430]];
-export const LEDGER_BANDS = { masthead: MASTHEAD_BAND, headline: HEADLINE_BAND } as const;
 
 /** The part of a quad from `a` to `b` of its height (0 the top edge, 1 the bottom). */
 function slice(q: Quad, a: number, b: number): Quad {
@@ -42,7 +38,7 @@ const block = (q: Quad, inset: number, lines: readonly (readonly Run[])[], size:
 const line = (text: string, size: number): Run[] => [{ text, ink: "print", size }];
 
 /** A front page's words on the painting, with each block's name (`data-ledger`). */
-export function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
+function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
   const [first, second] = page.headline;
   const head = [line(first, 46), ...(second === undefined ? [] : [line(second, 33)])];
   const masthead = block(MASTHEAD_BAND, 10, [line("THE HARROW LEDGER", 76)], 76);
@@ -56,5 +52,5 @@ export function ledgerWords(page: LedgerPage): { readonly set: PictureWords; rea
 
 export function LedgerType(props: { readonly page: LedgerPageId }) {
   const { set, names } = ledgerWords(LEDGER_PAGES[props.page]);
-  return <WordsOn set={set} id={ledgerKey(props.page)} fit="fill" names={names} attr="ledger" />;
+  return <WordsOn set={set} id={`panel/ledger@${props.page}`} fit="fill" names={names} attr="ledger" />;
 }

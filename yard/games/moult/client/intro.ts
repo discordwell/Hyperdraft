@@ -11,4 +11,5 @@ if (intro === undefined) throw new Error("the pack has no intro (content/index.t
 
 const [first, ...more] = introScreens(intro).map((s) => ({ ...s, picture: s.picture ?? "ground/hanger-wood" }));
 
-export const INTRO: Intro = { who: intro.who, doing: intro.doing, screens: [first!, ...more], draw: drawOpening(more.length === 0, [first!, ...more].map((s) => s.picture)) };
+// Her hand is cards side by side: painted upright from the left, the most the browser makes ready for one picture falls from 17 to 22 programs to 12 to 14 (yardkit, 2026-12-25).
+export const INTRO: Intro = { paintedFrom: "left", who: intro.who, doing: intro.doing, screens: [first!, ...more], draw: drawOpening(more.length === 0, [first!, ...more].map((s) => s.picture)) };

@@ -189,6 +189,8 @@ const comesCss = (pace: number, sooner: number): string => {
 @keyframes delve-card-dealt{0%{opacity:0;translate:90px -120px;rotate:9deg;scale:.86}30%{opacity:1}62%{translate:0 0;rotate:-1.2deg;scale:1.03}80%{rotate:.4deg;scale:.995}100%{rotate:none;scale:1}}
 ${REWARD}>:not([data-behind],[data-opens]){${at("delve-room-comes", 280, DEALT.skip)}}
 ${REWARD}>:is(h2,:has([data-won],${MARKS}),[data-next-fight]){${at("delve-marks-come", 220, 120)}}
+${/* Her plate is the fight's, and stays as she does; what the fight gave comes under it. */ ""}${REWARD}>[data-won]{animation:none}
+${REWARD}>[data-won]>:nth-child(n+2){${at("delve-marks-come", 220, 120)}}
 ${REWARD}>span.display{${at("delve-room-comes", 220, DEALT.first - 160)}}
 ${REWARD}>:is([data-zone="reward"],[data-region="options"]){animation:none}
 ${[1, 2, 3, 4, 5].map((i) => `${OFFERED}>:nth-child(${i}){${at("delve-card-dealt", DEALT.ms, DEALT.first + (i - 1) * DEALT.apart, "cubic-bezier(.3,.2,.4,1)")}}`).join("\n")}

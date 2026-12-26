@@ -112,7 +112,7 @@ export type ControlFact = {
 export type TipFact = { readonly at: "own" | "around" | "inside"; readonly title: string; readonly line: string };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
-export type CardFact = {
+type CardFact = {
   readonly uid: number;
   /** The game's word for where it is drawn (`hand`, `bench:2`, `reward`). */
   readonly zone: string;
@@ -1154,11 +1154,6 @@ export function cutLabels(f: PageRead): readonly ControlFact[] {
 export function outsideWindow(f: PageRead, slack = 0.5): readonly ControlFact[] {
   const { w, h } = f.page.window;
   return f.controls.filter((c) => c.box.x < -slack || c.box.y < -slack || c.box.x + c.box.w > w + slack || c.box.y + c.box.h > h + slack);
-}
-
-/** Every element a card has over it, by uid. */
-export function cardCovers(f: PageRead): ReadonlyMap<number, readonly Hit[]> {
-  return new Map(f.cards.filter((x) => x.coveredBy.length > 0).map((x) => [x.uid, x.coveredBy]));
 }
 
 /** Marked numbers whose shown value is not the engine's. */

@@ -35,7 +35,9 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { overItsEye, underRoof } from "../table.tsx";
+import { TRAY } from "../tray.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -53,7 +55,7 @@ export const UNDER_FEET = 6;
 /** A hand tab's height at the smallest and largest phone height: a name in two lines and its marks' row. */
 export const TAB_H = { short: 56, tall: 64 } as const;
 /** The ends' column at the narrowest and widest phone: END TURN's disc and words in a row, its forecast's chips under. */
-export const ENDS_W = { narrow: 120, wide: 140 } as const;
+const ENDS_W = { narrow: 120, wide: 140 } as const;
 /** The lines said over the stage: two lines at 13 px (11 at the least for the longest beat), and the band's room. */
 export const CAPTION_PX = 13;
 export const CAPTION_LINES = 2;
@@ -187,11 +189,11 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, cell, ceiling, door: roomDoor, furnace } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, cell, ceiling, furnace, gapAt } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
-  // A spider's push and growing damage stack above its narrow plate.
+  // A limb's push and growing damage stack above its narrow plate.
   const script = rowRoom(i).last === "script";
   const chipRoom = script ? 20 : 0;
   const front = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
@@ -227,7 +229,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     return { x: Math.round(from + j * (w + LINE_GAP)), y: upper ? upperTop : plateTop, w: Math.floor(w), h: PLATE_H };
   };
 
-  const stands = new Map<FigureId, Stand>([[HERO, heroStand], ...(roomDoor === null ? [] : [[roomDoor.id, roomDoor] as const])]);
+  const stands = new Map<FigureId, Stand>([[HERO, heroStand]]);
   const lines = new Map<number, Rect>();
   const intents = new Map<number, Rect>();
   const homes: Rect[] = [];
@@ -257,14 +259,16 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // In a crowd the figures huddle as the cage's do, each over its neighbours by HUDDLE of its width at most (the outer
     // two held to their homes, clear of the cage and the corner).
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
-    const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
+    const behind = behindThem(row, furnace, size(uid));
+    const whole = (behind ? to - from + LINE_GAP : huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
     const at = ranks?.get(uid);
     const height = at?.height ?? Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
     const y = thingsGround - (at?.lift ?? 0);
-    const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
+    const stoodAt = at?.x ?? (behind ? standsBehind(x, size(uid).reach * height, from, furnace) : x);
+    const s: Stand = { id: thingFigure(uid), feet: { x: stoodAt, y }, height, intent: crowded ? intentIn(row1) : { x: stoodAt, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
-    intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
-    if (furnace !== null) intents.set(uid, { x: furnace.x, y: furnace.y - INTENT_H - 2, w: furnace.w, h: INTENT_H });
+    intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: behind ? Math.round(stoodAt - row1.w / 2) : row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
+    if (atFurnace(furnace, size(uid))) intents.set(uid, { x: furnace!.x, y: furnace!.y - INTENT_H - 2, w: furnace!.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), size(uid).right ?? 0)), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
@@ -276,7 +280,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // His signs are over him at the door too; in a crowd they are in his line, and stay there.
     if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true ? { back: true as const } : {}) });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true || behind ? { back: true as const } : {}) });
   });
   backFirst(things);
 
@@ -319,10 +323,10 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
   const alone = i.roster.filter((uid) => i.stands.get(uid) === "cage").length === 1;
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).heaps);
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).heaps, tall, cageMost - 2 * CAGE_PAD);
   const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
-  caged.forEach(({ uid, fit, x, up }) => {
+  caged.forEach(({ uid, fit, x, up, line }) => {
     const at = cageFrom + CAGE_PAD + x;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
@@ -331,10 +335,11 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // As on the desk: shut in, one that looked out over the top is in it whole.
     high = Math.max(high, i.shut === true && size(uid).lies?.whole === true ? bars : Math.min(cageMost, bars));
     stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage" });
+    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage", line });
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
+  underRoof(inCage.filter((uid) => size(uid).roof === true), cage, stands, things);
   const inGap = gapStand(i, cage, tall);
   if (inGap !== null) {
     const { uid, stand: s } = inGap;
@@ -370,7 +375,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     if ((spots.has(uid) && (script || i.stands.get(uid) !== "shut")) || (crowded && !spots.has(uid)) || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     // The Doorman's furnace is his: a tap on it reads him.
-    const x = furnace === null || spots.has(uid) ? line.x : Math.min(line.x, furnace.x);
+    const x = !atFurnace(furnace, size(uid)) || spots.has(uid) ? line.x : Math.min(line.x, furnace!.x);
     return { id: thingFigure(uid), r: { x, y: top, w: line.x + line.w - x, h: line.y + line.h - top } };
   });
 
@@ -392,6 +397,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     bandTop: crowded ? upperTop : plateTop,
     ground,
     ...(furnace === null ? {} : { furnace }),
+    ...(gapAt === undefined ? {} : { gapAt: overItsEye(stage) }),
     hero: { figure: HERO, box: boxOf(heroStand, 0.32) },
     heroPlate,
     cage,
@@ -451,34 +457,46 @@ export const TAB_PAD = 1, TAB_TOP = 3;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
 /** What of its width a tab has for its name, which may stand half a px into the padding at each side: so the starter's ten cards stand at once on the shortest phone. */
-export const tabNameRoom = (w: number): number => w - TAB_IN + 1;
+const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
-export const TAB_GAP = 4;
+const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
 const TAB_MARKS_H = 13;
-/** The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23). */
+/**
+ * The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23), and the
+ * first number of what it does where that has room beside the noise (2026-12-26: from eight cards on a hand told none).
+ */
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
-export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most));
-export const tabName = (name: string, w: number): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w));
+/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. `larger`: how many times the normal size the player has the text. */
+export const tabNamePx = (w: number, larger = 1): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most * larger));
+export const tabName = (name: string, w: number, larger = 1): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w, larger));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
+
+/** Mr. Deeds at the tabs' left end (deeds.tsx): how large he is there, how far the tab on his tray stands over the others, and how much of its height that and his hand under it take. */
+export const TAB_TRAY = { u: 0.5, up: 5, less: 12 } as const;
+const TRAYED = (TRAY.glove + 2 * TRAY.rim + TRAY.gap) * TAB_TRAY.u;
 
 /**
  * Each hand card's tab, left to right in the hand's rect (relative to it): all of one width, as asked, 2026-12-23. The
  * row is laid for the most cards the hand had this turn and for all their names (`laid`), so a card played moves none
  * before it. Where a name needs more than its share every tab is as wide as that name needs, and a row too long for its
- * room scrolls.
+ * room scrolls. `tray`: the first place is Mr. Deeds' tray, and the row has the rest.
  */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], laid: { readonly n: number; readonly names: readonly string[] } = { n: names.length, names }): HandTabs {
-  const { w: room, h } = l.hand;
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], laid: { readonly n: number; readonly names: readonly string[] } = { n: names.length, names }, tray = false): HandTabs {
+  const { w: whole, h } = l.hand, room = tray ? whole - TRAYED + TAB_GAP : whole;
   if (names.length === 0) return { slots: [], scrolls: false, span: 0 };
   let w = Math.max(TAP, Math.min(TAB_WIDE, Math.floor((room + TAB_GAP) / laid.n) - TAB_GAP));
   while (w < TAB_WIDE && laid.names.some((x) => tabName(x, w).px < TAB_NAME_LEAST)) w++;
   const wide = (count: number): number => count * (w + TAB_GAP) - TAB_GAP;
+  if (tray) {
+    const own: Rect = { x: (TRAY.glove + TRAY.rim) * TAB_TRAY.u, y: -TAB_TRAY.up, w, h: h - TAB_TRAY.less }, from = TRAYED + w, span = from + wide(names.length - 1);
+    const x1 = Math.max(from, Math.round((whole - wide(laid.n - 1)) / 2));
+    return { slots: names.map((_, k) => (k === 0 ? own : { x: x1 + (k - 1) * (w + TAB_GAP), y: 0, w, h })), scrolls: span > whole, span };
+  }
   const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
@@ -560,32 +578,33 @@ export function sheetNote(s: CardSheet): Rect {
 export const END_ROW = { gap: 5, glyph: 12 } as const;
 /**
  * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
- * 0 for none). The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
+ * 0 for none), at `most` px as the player has the words. The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
  * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
  * END TURN's edges. The bars lost are in the button's own words too.
  */
-export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number; /** What it does to his Hype, "−3", "+9". */ readonly hype?: readonly string[] }, most: number = CAPTION_PX - 1): { readonly px: number; readonly bars: boolean } {
   const wide = (px: number, bars: boolean): number => {
-    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
+    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.hype ?? []).map((x) => END_ROW.glyph + textW(x, px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
     return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
   };
-  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
+  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [most, CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
   return { px: TEXT_LEAST, bars: false };
 }
 
 /** The most the price of an end that takes half or more of his health is written at, and what its colour has at each side. */
 const HALF = { px: 18, side: 5 } as const;
-/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, and the rare marks; the bars lost are in the button's words. */
-export function halfRow(w: number, of: { readonly price: string; readonly rare: number }): { readonly px: number; readonly side: number } {
-  const room = w - 2 * HALF.side - of.rare * (END_ROW.glyph + textW("2", TEXT_LEAST, "display") + END_ROW.gap);
+/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, the rare marks and the Hype; the bars lost are in the button's words. */
+export function halfRow(w: number, of: { readonly price: string; readonly rare: number; readonly hype?: readonly string[] }): { readonly px: number; readonly side: number } {
+  const marks = [...Array.from({ length: of.rare }, () => "2"), ...(of.hype ?? [])].reduce((n, x) => n + END_ROW.glyph + textW(x, TEXT_LEAST, "display") + END_ROW.gap, 0);
+  const room = w - 2 * HALF.side - marks;
   let px: number = HALF.px;
   while (px > TEXT_LEAST && textW(of.price, px, "display") > room) px--;
   return { px, side: HALF.side };
 }
 
-/** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */
-export function captionHolds(band: Pick<Rect, "w" | "h">, beat: string): number | null {
-  for (const px of [CAPTION_PX, 12, TEXT_LEAST]) {
+/** The px the caption band sets a beat at (its lines run on, each speaker named before their line), `most` at the largest, or null past 11 px. */
+export function captionHolds(band: Pick<Rect, "w" | "h">, beat: string, most: number = CAPTION_PX): number | null {
+  for (const px of [most, CAPTION_PX, 12, TEXT_LEAST]) {
     const lines = wrap(beat, px, band.w);
     if (lines.fits && lines.lines * lineH(px) <= band.h) return px;
   }

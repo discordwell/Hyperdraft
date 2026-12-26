@@ -5,7 +5,7 @@
 // R1: one bridge to a pair, naming neither; LN546: "things that enable multi-strat"), out of the course's own ops, so the
 // pool grows by no mechanic. The starter lays an edge, a wall and a light, so each does something in a deck that has
 // taken nothing of either road yet. Each is a kind (mechanics/course/kinds.ts `Kind`) at draft numbers sized by M or D,
-// so the forge raises every one; content/pool/skeleton.ts holds its identity and test/pool/trader.test.ts its words.
+// so the forge raises every one; content/pool/skeleton.ts holds its identity.
 //
 //   cairn and mason      Cairn Wall        a wall that counts as a Cairn too
 //   cairn and edge       Cairn Hammer      an edge that hits harder for each Cairn standing
@@ -14,7 +14,7 @@
 //   mason and quarry     Shale Wall        a wall that cracks the foe whose hit it takes
 //   edge and lamplight   Shiny Mallet      an edge that blinds the lit foes
 //   lamplight and lode   Prospector's Lamp a light by which every dig takes more
-//   lamplight and quarry Look for Flaws    every foe gains Cracks for each light lit
+//   lamplight and quarry Look for Flaws    another block each turn whose first hit cracks for all it takes
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -37,7 +37,7 @@ export const TRADER_KINDS = {
     name: "Walling Hammer", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
     course: { kind: "edge", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "mendWalls", at: "all", size: s(1) }] },
   },
-  // Swinging Gate's way (S16 `bites`) with Cracks in place of Blinded: like the hurdle, not the same card (LN546).
+  // A wall that bites (S16 `bites`), as Swinging Gate once did with Blinded (LN546).
   shalewall: {
     name: "Shale Wall", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
     course: { kind: "stands", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "cracks", stacks: s(1) } } },
@@ -51,8 +51,10 @@ export const TRADER_KINDS = {
     name: "Prospector's Lamp", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
     course: { kind: "stands", beside: true, ops: [{ op: "light" }, { op: "digMore", d: 1 }] },
   },
+  // 2026-12-24: the game picks the block and she lays the row for it, her hardest hit from the flaw. The flaw is gone with that
+  // hit (one more a level from the second on), so it is a turn to wait for. It gave every foe Cracks for each light lit.
   flaws: {
     name: "Look for Flaws", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
-    course: { kind: "move", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "light", per: s(1) }] },
+    course: { kind: "stands", beside: true, ops: [{ op: "shine", n: [1, 1, 2, 3, 4] }] },
   },
 } as const satisfies Record<string, Kind>;

@@ -6,6 +6,7 @@
 //
 // Nothing here is anything that happens: none of it keeps a page from being still, and with motion off it all stands.
 
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import type { Lighting } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
 import { STEP, thingsOf, type Thing } from "./lives.ts";
@@ -14,7 +15,7 @@ import { noise, type Raster } from "./voxels.ts";
 
 /** So often, in steps, does a foe on the stage turn an ear, and one asleep in the rock twitch; and how far it is at each step of that. */
 export const EAR = { every: 96, goes: [1, 1, 1, 0, 1, 1, 1, 1] } as const;
-export const SLEEPER = { every: 150, goes: [1, 0, 1, 1, 0, 0, 1] } as const;
+const SLEEPER = { every: 150, goes: [1, 0, 1, 1, 0, 0, 1] } as const;
 /** How far a small move of a body is at a step: 0 nearly always, and once in each `every` steps the way it `goes`, no two bodies together. */
 export function twitch(seed: number, step: number, { every, goes }: { readonly every: number; readonly goes: readonly number[] }): number {
   const at = step+seed%997, turn = Math.floor(at/every);
@@ -175,8 +176,23 @@ export function turns(el: HTMLElement, wide: number, which: (step: number) => nu
   };
 }
 
-/** Paints a picture on the whole of a canvas with what lives in it; `lively`: and goes on with that, until it is told to stop by what this gives back. */
-export function live(ctx: CanvasRenderingContext2D, world: Raster, light: Lighting, lively: boolean): () => void {
+/**
+ * Paints a picture on the whole of a canvas with what lives in it; `lively`: and goes on with that, until it is told to stop by
+ * what this gives back. A phone may take the picture away while another app is in front, and the whole of it is painted again then.
+ */
+export function live(canvas: HTMLCanvasElement, world: Raster, light: Lighting, lively: boolean): () => void {
+  let rests = () => {};
+  const over = keepPainted(canvas, (pen) => {
+    rests();
+    rests = paintLive(pen, world, light, lively);
+  });
+  return () => {
+    over();
+    rests();
+  };
+}
+
+function paintLive(ctx: CanvasRenderingContext2D, world: Raster, light: Lighting, lively: boolean): () => void {
   const picture = surface(world, light);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;

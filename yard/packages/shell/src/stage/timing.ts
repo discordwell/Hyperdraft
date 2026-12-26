@@ -67,7 +67,7 @@ type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
  * number needs to be read.
  */
 export const READ_MS = 240;
-export const READ_DIGIT_MS = 60;
+const READ_DIGIT_MS = 60;
 
 /**
  * How far apart two changes stay at off where the first number is read on under the second (Beat "under"): nothing leads
@@ -96,9 +96,9 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   // The wind-up, and a step out first where the blow cannot reach: the first hit's cue lands as it ends.
   attack: (b, c) => {
     if (c.level === "off") return fixed(0);
-    if (b.hits <= 0) return fixed(100);
+    if (b.hits <= 0) return fixed((b.raises ?? 0) + 100);
     const first = b.at[0];
-    const step = melee(b.swing) && first !== undefined && b.there !== true ? Math.max(0, c.reach(b.who, first)) : 0;
+    const step = melee(b.swing) && first !== undefined && b.there !== true && b.stays !== true ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed((b.raises ?? 0) + ACT_LEAD[b.weight] + step + (b.swing === "shot" ? (b.flies ?? 0) : 0));
   },
   hit: (b, c) => {

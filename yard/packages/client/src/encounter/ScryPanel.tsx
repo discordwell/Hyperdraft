@@ -102,7 +102,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const turns = (uid: CardUid) => (turning && isNew.has(uid) ? p.revealed.findIndex((c) => c.uid === uid) : null);
   const g = scryGeometry(layout, shown.length, p.by !== null);
   const tray = trayRect(g);
-  const set = (next: Arrangement) => arranger.set(next);
+  const set = (next: Arrangement) => arranger.set(next, arranger.of(p));
   /** Panel pixels from a client point. */
   const local = (cx: number, cy: number) => {
     const d = designPoint(cx, cy);
@@ -167,7 +167,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   /** A tap on a kept card's left or right half with another card picked: the picked one goes before or after it. */
   const tapKept = (uid: CardUid, i: number, e: ReactMouseEvent<HTMLElement>) => {
     if (a.picked === null || a.picked === uid) return taps(uid, e);
-    const r = slotRect(g, i);
+    const r = slotRect(g, arranger.placeOf(a, uid));
     set(moveTo(a, a.picked, local(e.clientX, e.clientY).x < r.x + r.w / 2 ? i : i + 1));
   };
   const taps = (uid: CardUid, e: ReactMouseEvent<HTMLElement>) => {
@@ -181,8 +181,9 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   };
   const tapRow = (x: number, y: number) => {
     if (a.picked === null) return;
-    const gap = gapAt(g, a.kept.length, x, y);
-    if (gap !== null) set(moveTo(a, a.picked, gap));
+    const places = a.kept.map((uid) => arranger.placeOf(a, uid));
+    const at = gapAt(g, Math.max(-1, ...places) + 1, x, y);
+    if (at !== null) set(moveTo(a, a.picked, places.filter((k) => k < at).length));
   };
   const grab = (uid: CardUid) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || e.isPrimary === false) return;
@@ -239,20 +240,25 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const inHand = held !== null && held.loose !== null && held.loose !== a ? null : held;
   /** The row and the tray as they are with the card where it lies now. */
   const drawn = inHand === null || inHand.to === null ? a : put(a, inHand.uid, inHand.to);
+  /** Where a card of the row stands: with one of them over the tray, or gone there, the others stay where they were. */
+  const stands = (uid: CardUid, i: number): number => (typeof inHand?.to !== "number" && a.kept.includes(uid) ? arranger.placeOf(a, uid) : Math.max(0, i));
   /** The card whose places are marked: carried, or picked by a tap or a key. */
   const marks = inHand === null ? a.picked : inHand.home ? null : inHand.uid;
   const stack = trayStack(g, drawn.out.length, layout.phone === true);
   const outCard = stack.card;
+  /** The places the row's cards stand in, in their order, and the first one behind them all. */
+  const places = drawn.kept.map(stands);
+  const behind = Math.max(-1, ...places) + 1;
   /** Where the card in his hand belongs now: in its place, or under the pointer. */
   const belongs = (h: Held): Belongs => {
     if (h.to === null && !h.home) return { to: { ...point.current, k: IN_AIR }, where: AIR.away, slide: paced(CARRIED.ms) };
     const [i, o] = [drawn.kept.indexOf(h.uid), drawn.out.indexOf(h.uid)];
-    const r = i >= 0 ? slotRect(g, i) : { x: tray.x + 8 + o * stack.dx, y: tray.y + stack.first + o * stack.step, ...outCard };
+    const r = i >= 0 ? slotRect(g, stands(h.uid, i)) : { x: tray.x + 8 + o * stack.dx, y: tray.y + stack.first + o * stack.step, ...outCard };
     return { to: { x: r.x + r.w / 2, y: r.y + r.h / 2, k: r.w / g.card.w }, where: h.home ? "home" : String(h.to), slide: paced(h.home ? BACK_MS : SETTLE_MS) };
   };
   /** Its place in the row and what lies there of it: the card itself is drawn by who carries it. */
   const slot = (uid: CardUid, i: number, tapped?: (e: ReactMouseEvent<HTMLElement>) => void) => (
-    <Slot key={uid} r={slotRect(g, Math.max(0, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} wordless={wordless} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
+    <Slot key={uid} r={slotRect(g, stands(uid, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} wordless={wordless} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
   );
   return (
     <>
@@ -275,7 +281,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         {marks !== null &&
           Array.from({ length: drawn.kept.length + 1 }, (_, i) => i)
             .filter((i) => drawn.kept[i] !== marks && drawn.kept[i - 1] !== marks)
-            .map((i) => <div key={i} data-scry-gap={i} aria-hidden="true" style={at(gapMarker(g, i, drawn.kept.length), { borderLeft: "var(--stroke-heavy) dashed var(--spot)", pointerEvents: "none" })} />)}
+            .map((i) => <div key={i} data-scry-gap={i} aria-hidden="true" style={at(gapMarker(g, places[i] ?? behind, behind), { borderLeft: "var(--stroke-heavy) dashed var(--spot)", pointerEvents: "none" })} />)}
         <Tray r={tray} n={drawn.out.length} takes={marks !== null && a.kept.includes(marks)} hot={inHand?.to === "tray"} glyph={glyph} onClick={(e) => tapTray(null, e)}>
           {a.out.map((uid) => [uid, Math.max(0, drawn.out.indexOf(uid))] as const).map(([uid, i]) => (
             <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid, e))} style={{ position: "absolute", left: 8 + i * stack.dx, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: inHand?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>

@@ -127,7 +127,7 @@ no person stands in:
 | Mender (Act 3) | `figures/delve_tender.vox` | squat and broad, the King's slate-blue stone, a green smock and pointed hood, gold eyes over a long nose, a hammer, long tongs, a bucket of glowing mortar on its back | 1.22 |
 | The elder Mender (Act 3's elite) | `figures/delve_tender2.vox` | the menders' body with a tall rose hood, iron on its shoulders, a yoke of two glowing buckets, a bluesilver hammer | 1.33 |
 | Lamp-eater (Act 3) | `figures/delve_hungry.vox` | tall, thin and hunched, deep teal, arms that drag on the ground, a big round head with two huge pale eyes and a mouth from cheek to cheek, eaten lights glowing through its ribs (they go out when it falls) | 1.15 |
-| Tansy | `figures/trader.vox` | tall and lean, brown skin, a wide hat of lilac straw, a long azure coat with a rose sash, a peddler's pack hung with pots, a lampstone lantern on a pole | 1.20 |
+| Tansy | `figures/trader.vox` | tall and lean, brown skin, a wide hat of lilac straw, a long azure coat with a rose sash, a peddler's pack with a rolled blanket, a lampstone lantern on a pole | 1.20 |
 | Marl | `figures/surveyor.vox` | small and stooped, bald with a white fringe and a long white moustache, round spectacles, a long jade coat patched paler, a banded measuring rod, an old lamp held out | 0.89 |
 
 The people stand in their idle: they do not fight. Each has one face, `bust.<id>`, rendered from that same figure's
@@ -411,7 +411,7 @@ these lines say what must not drift.
 - **The Great Tor**: a crag that walks, slate-blue stone in stepped blocks, the pale peak of the hill's crag on its crown, green turf and a flower over its shoulders, teal moss in its lee, two pale gold lit eyes under a heavy brow ledge, a glowing rose crack down its middle.
 - **The Thaw**: a long low beast with a deep teal hide and a pale sea-green ruff, its hind half frozen in a block of pale blue ice with blue melt running down it, a ridge of white-blue ice shards along its back, ice claws and teeth, pale lit eyes.
 
-- **Tansy**: tall and lean, brown skin, a wide-brimmed hat of pale lilac straw with a rose band, a long azure coat to her boots with a rose sash, a canvas peddler's pack with a pink rolled blanket and iron pots, a lantern on a pole with a lampstone in it.
+- **Tansy**: tall and lean, brown skin, a wide-brimmed hat of pale lilac straw with a rose band, a long azure coat to her boots with a rose sash, a canvas peddler's pack with a pink rolled blanket, a lantern on a pole with a lampstone in it.
 - **Marl**: small and stooped, pale skin, a bald dome with a white fringe and a long white moustache, round bluesilver spectacles, a long jade coat with pale sea-green patches, a white rod banded rose, a dark iron lamp.
 - **The Mason**: strong mauve stone, paler on his shoulders, a pale folded cap, an apron of moss green, a hod of violet blocks, wrapped feet of pale canvas, an iron bar with a bluesilver blade, two pale gold lit eyes.
 - **Lake Eel**: a violet back, a pale lilac belly, a rose fin, a plum mouth with white fangs, pale lit eyes.

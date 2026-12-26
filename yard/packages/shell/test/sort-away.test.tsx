@@ -36,12 +36,6 @@ async function carried(pointerType: string) {
 type Look = Awaited<ReturnType<typeof carried>>;
 
 describe("a card of the look in the air", () => {
-  it.each(["mouse", "touch"])("lies where it is let go, by %s", async (kind) => {
-    const look = await carried(kind);
-    await look.letGo();
-    expect([look.order(), look.places()]).toEqual(["scryPlace:3,7", 0]);
-  });
-
   const ways: readonly (readonly [string, string, (look: Look) => unknown])[] = [
     ["Escape", "mouse", (l) => l.page.key("Escape", () => expect.unreachable("the page's own Escape"))],
     ["the mouse's other button", "mouse", (l) => l.moved({ ...l.there, buttons: 3 })],
@@ -56,12 +50,5 @@ describe("a card of the look in the air", () => {
     expect(look.places()).toBe(0);
     await look.letGo();
     expect([look.order(), look.places()]).toEqual(["scryPlace:7,3", 0]);
-  });
-
-  it("stays with the finger that has it as a second comes down on another", async () => {
-    const look = await carried("touch");
-    await look.page.press(SORT.cardAttr, "3", { ...look.there, pointerId: 2, isPrimary: false });
-    await look.letGo();
-    expect(look.order()).toBe("scryPlace:3,7");
   });
 });

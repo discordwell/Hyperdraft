@@ -34,11 +34,11 @@ it does something no other does, it may be far too strong for a turn, and what e
 | **Any Second Now** (1) | The next closing-in hit is on the multiplier too, twice over when fixed: the longer the line rides, the more the hit that is coming is worth. | The same hit. She lands before it finds her, and it starts again from the smallest. |
 | **Back to Basics** (1) | The plain cards of the line are multiplied like its tricks, and fixed, each of them adds 1. An Ollie is a card to keep. | The line's own end. |
 | **From the Top** (1) | The line she lands is her next hand, so one good line is skated again, room after room; fixed, each of its tricks is 3 points better every time round. | She pays for the line again each time. She stops by leaving this card out. |
-| **Crumple Zone** (1) | On a ride the hits that pass her Block take the line's points and not her health, so a big line is what she hides behind; fixed, they are halved. | The points, which are what she would have landed. |
+| **Crumple Zone** (1) | For one ride no hit reaches her: what gets past her Block takes the line's points, however few those are; fixed, half as many. | That ride. The card leaves the line after it, with its points and its symbol. |
 | **One of These Days** (1) | The first fall of a fight with it in the line makes it a better trick for the rest of the run; fixed, by the length of that line. | Once a fight. The fall costs what a fall costs. |
 | **You're Doing Great** (1) | The foe she picks turns to his weakest hit, now and for as long as the line lasts; fixed, that hit goes stale as well, down to nothing. | The line's own end. The weak hit has its own trick, and he goes on making it. |
-| **On the Nose** (1) | A landing that clears the room with 10 or less left over keeps whoever is next in out of it, so a fight of three rooms can be two, or one. Two in the line keep out two. | It has to fit: the bigger the line, the harder. |
-| **High Five** (0) | If the line it lands in is the longest of the run yet (the golden hand comes for it), the trick before it is fixed for good; fixed, the two before it. In the line it counts the tricks: 3/5. | Each hand asks for a longer line than the last. |
+| **On the Nose** (1) | A landing that clears a room it wouldn't clear without this card keeps whoever is next in out of it, so a fight of three rooms can be two, or one. Two in the line keep out two. | The room: a line that is far too big for it lets them in. Act 1 offers none, for its rooms hold one lot. |
+| **High Five** (0) | It fixes the trick before it for good, there and then; fixed, the two before it. | It is gone from the deck with the fix it gives. It asks for no long line, so there is never a turn to wait for it. |
 
 Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
 landing in 20, so a lap leaves the question open and needs no price of its own.

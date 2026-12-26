@@ -31,7 +31,7 @@ export const SIGN_SAYS = {
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
   cast: { title: "Copies your carriages", line: "It casts a copy of each of your carriages. On its next turn each copy hits you for half the damage its carriage deals." },
-  ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
+  ash: { title: "Gives you Cinders", line: "It puts the number beside it in Cinders in your discard pile." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, if you Highball or go Wide open this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
@@ -114,7 +114,7 @@ const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = 
 ];
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "quick" | "parting" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "quick" | "parting" | "sings" | "behind" | "past" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -123,6 +123,9 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   twice: { glyph: "twice", title: "Two moves a turn" },
   quick: { glyph: "quick", title: "Moves before a Highball" },
   parting: { glyph: "parting", title: "Moves before it falls" },
+  sings: { glyph: "sings", title: "Never falls while it sings" },
+  behind: { glyph: "behind", title: "More wait behind" },
+  past: { glyph: "past", title: "Strength gets past Block" },
   mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
@@ -138,7 +141,7 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
 };
 
 /** What stands beside the sign of a thing a foe has of its own, as it is now: its number, or what a hit on it counts by; null for one with none. */
-export const traitNumber = (t: FoeTrait, data: FoeData): number | string | null => (t === "bursts" ? data.bursts!.at : t === "beside" ? data.beside!.n : t === "moon" && data.moon!.now !== undefined ? `×${data.moon!.now}` : null);
+export const traitNumber = (t: FoeTrait, data: FoeData): number | string | null => (t === "bursts" ? data.bursts!.at : t === "sings" ? data.sings!.health : t === "behind" ? data.behind! : t === "beside" ? data.beside!.n : t === "moon" && data.moon!.now !== undefined ? `×${data.moon!.now}` : null);
 
 /** The sign of a thing a foe has of its own, as it is now: the moon's by its light. */
 export const traitSign = (t: FoeTrait, data: FoeData): (typeof TRAIT_SIGNS)[FoeTrait] => (t === "moon" && data.moon!.now !== undefined ? MOONS[data.moon!.now]! : TRAIT_SIGNS[t]);

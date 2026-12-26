@@ -15,8 +15,8 @@ const BACK = PI / 2;
 
 // ---- SCP-966 ------------------------------------------------------------------------------------------------------------
 
-/** In the green of a night camera. */
-const GRAIN = coat(0x7fc489, -.3, .24), GRAINY = coat(0x4f8f5a, -.3, .18), TOOTH = lit(0xeaffe6, .9), EYE = lit(0xf4fff0, 1.4), GUM = lit(0x3d7a48, .2);
+/** In the green of a night camera, which is all there is of it: dark where the lamp of the camera does not reach, its eyes and its claws throwing that light back. */
+const GRAIN = coat(0x3f8f52, -.3, .10), GRAINY = coat(0x235c33, -.3, .07), TOOTH = lit(0xeaffe6, 1.1), EYE = lit(0xf4fff0, 2.6), GUM = lit(0x2c6638, .2);
 const STARVED: Pose = like(EASY, {
   free: [1, 1], hips: [0, 50, 2], pelvis: [.3, 0, 0], chest: [.34, .1, 0], head: [-.42, .1, .08], feet: [[-5.4, -7, 0, -.1, .85], [5.4, 5, 0, .1, .85]], knees: [[-.1, 0, 1], [.1, 0, 1]],
   hands: [[-11, 6, 17, .1, -.7, .6, .5, 0, .3], [12, 9, 15, -.2, -.6, .7, -.5, 0, .3]], elbows: [[-1, 0, -.9], [1, 0, -.9]],
@@ -34,9 +34,9 @@ const sleepKiller: Build = kit => {
     head.shape(TOOTH, new THREE.ConeGeometry(.24, long, 5).rotateX(PI), x, 4.4 - long * .3, z); jaw.shape(TOOTH, new THREE.ConeGeometry(.22, long * .9, 5), x * .92, 1.4 + long * .3, z - 4);
   }
   const seen = kit.joint(head), shut = kit.joint(head);
-  for (const side of sides) { seen.ball(EYE, side * 2.9, 6.6, 7.4, .85, .6, .6); shut.ball(GRAINY, side * 2.9, 6.6, 7.4, .9, .3, .6); head.ball(GRAINY, side * 4.2, 5.8, -.6, .5, 1.6, 1); }
+  for (const side of sides) { seen.ball(EYE, side * 2.9, 6.6, 7.5, 1.3, 1.05, .7); shut.ball(GRAINY, side * 2.9, 6.6, 7.4, .9, .3, .6); head.ball(GRAINY, side * 4.2, 5.8, -.6, .5, 1.6, 1); }
   kit.lids(seen, shut); kit.face(head, 0);
-  sides.forEach((side, k) => claws(him.hands[k]!, side, GRAIN, TOOTH, 15, { thick: .6, bend: .7 }));
+  sides.forEach((side, k) => claws(him.hands[k]!, side, GRAIN, TOOTH, 24, { thick: .62, bend: .8 }));
   drill(kit, him, {
     easy: STARVED,
     ready: like(STARVED, { hips: [0, 48, -2], pelvis: [.1, -.2, 0], chest: [.1, -.2, 0], head: [-.1, .4, .1], hands: [[-14, 27, 9, .1, .7, .6, .2, -.6, .6], [13, 27, 10, -.1, .7, .6, -.2, -.6, .6]], elbows: [[-1, .3, -.2], [1, .3, -.2]] }),
@@ -50,8 +50,10 @@ const sleepKiller: Build = kit => {
     own: (p, now) => { const s = now.runs + now.down > .02 ? 0 : 3.2 * sign(sin(floorOf(now.time) * 2.4)); return { ...p, hips: [p.hips[0] + s, p.hips[1], p.hips[2]], feet: [[p.feet[0][0] + s, p.feet[0][1], p.feet[0][2], p.feet[0][3], p.feet[0][4]], [p.feet[1][0] + s, p.feet[1][1], p.feet[1][2], p.feet[1][3], p.feet[1][4]]] }; },
   }, ({ time, hit, fright, attack }) => {
     jaw.rotation.x = .12 + .5 * max(0, attack) + .5 * fright + .03 * sin(time * 2);
-    const tear = sin(time * 7.3) * sin(time * 3.1) > .86 ? .4 : 0;
-    kit.gone(max(.8 * kit.wears('unseen', time), hit * .6, tear * (time === 0 ? 0 : 1)));
+    // It is only ever a camera's picture of it (2026-12-25, "reads as a smooth mint-green lizard man"): every third line is missing, the picture swells and thins as it is
+    // read out, now and then it tears, and where the camera does not see it there is next to nothing.
+    const tear = sin(time * 7.3) * sin(time * 3.1) > .86 ? .45 : 0, reads = .3 + .1 * sin(time * 9.7) * sin(time * 2.3);
+    kit.gone(max(.86 * kit.wears('unseen', time), hit * .7, time === 0 ? .3 : max(reads, .3 + tear)));
   });
 };
 const floorOf = (time: number): number => Math.floor(time / 2.6);

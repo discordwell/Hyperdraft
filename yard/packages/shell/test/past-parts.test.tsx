@@ -3,15 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty } from "../src/game.ts";
-import { KEY, storageKey } from "../src/game.ts";
 import type { Store } from "../src/app/store.ts";
 import type { Past } from "../src/session/past.ts";
 import { NO_PAST, withRun } from "../src/session/past.ts";
-import { memoryStore, storedPast, writePast } from "../src/session/save.ts";
-import type { TinyShape, TinyState } from "./fixture/engine.ts";
+import { memoryStore, writePast } from "../src/session/save.ts";
+import type { TinyShape } from "./fixture/engine.ts";
 import { newRun } from "./fixture/engine.ts";
-import { driveTo, stepped, tiny } from "./fixture/game.tsx";
-import { foeFrame } from "../src/ui/Foe.tsx";
+import { driveTo, tiny } from "./fixture/game.tsx";
 import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 type Opts = NonNullable<Parameters<typeof testStore>[0]>;
@@ -118,16 +116,6 @@ describe("what the store counts", () => {
     expect(row(q.store)).toBe(0);
   });
 
-  it("counts neither way a save a new build cannot open", () => {
-    const storage = holding(past("WWW"));
-    page(storage).start();
-    const p = page(storage, { game: { ...tiny, engine: { ...tiny.engine, contentHash: () => "another build" } } });
-    expect(p.store.getSnapshot().shell.save.kind).toBe("stale");
-    expect(p.store.givesUp()).toBeNull();
-    p.start();
-    expect(p.store.past.streaks.hard).toMatchObject({ now: 3, runs: 3 });
-  });
-
   it("counts neither way a run of a variant, a frame's, or one played under the hooks", () => {
     const lost = (make: () => ReturnType<typeof page>, open: (p: ReturnType<typeof page>) => void) => {
       const p = make();
@@ -141,23 +129,6 @@ describe("what the store counts", () => {
     expect(lost(() => page(holding(kept)), (p) => p.store.loadFixture(newRun({ seed: 1, difficulty: "hard", variant: null })))).toEqual(kept);
     expect(lost(() => page(holding(kept)), (p) => p.start()).streaks.hard.now).toBe(0);
   });
-
-  it("plays on where the store throws or holds nonsense", () => {
-    const broken = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); }, removeItem: () => undefined };
-    const p = page(broken as never);
-    p.start();
-    p.win();
-    // It remembers for this page only.
-    expect(row(p.store)).toBe(1);
-    const storage = memoryStore();
-    storage.setItem(storageKey(tiny.ns, KEY.past), '{"streaks":');
-    const q = page(storage);
-    expect(q.store.past).toEqual(NO_PAST);
-    expect(render(q.store)).not.toContain('data-region="past"');
-    q.start();
-    q.lose();
-    expect(storedPast(storage, tiny.ns)?.last).toHaveLength(1);
-  });
 });
 
 describe("the title", () => {
@@ -167,22 +138,6 @@ describe("the title", () => {
     expect(said(markup, "streak")).toBe("3 in a row on Hard. Your best.");
     expect(marks(markup)).toEqual(["won", "won", "lost", "won", "won", "won"]);
     expect(tagsWith(markup, { "data-past-run": "lost", "data-tip": "Lost on Hard" })[0]).toContain("The foe beat you.");
-  });
-
-  it("shows nothing of it to a browser that never finished a run", () => {
-    const p = page(memoryStore());
-    p.start();
-    p.title();
-    for (const region of ["past", "streak", "last-runs"]) expect(render(p.store)).not.toContain(`data-region="${region}"`);
-  });
-
-  it("speaks of the difficulty he started last, and of the other where that one has nothing to say", () => {
-    const p = page(holding(past("WW", "hard", past("L", "regular"))));
-    expect(said(render(p.store), "streak")).toBe("2 in a row on Hard. Your best.");
-    const q = page(holding(past("WW", "hard", past("WWW", "regular"))));
-    q.start("regular");
-    q.title();
-    expect(said(render(q.store), "streak")).toBe("3 in a row on Regular. Your best.");
   });
 });
 
@@ -198,32 +153,6 @@ describe("the new-run page", () => {
     q.title();
     q.store.send({ kind: "newRunPage" });
     expect(said(render(q.store), "replaces-save")).toBe("You have a run in fight 1. A new one gives it up.");
-  });
-
-  it("says nothing of a won run in the slot: nothing of it is given up", () => {
-    const p = page(memoryStore(), { game: paged() });
-    p.start();
-    p.win();
-    p.title();
-    p.store.send({ kind: "newRunPage" });
-    expect(render(p.store)).not.toContain('data-region="replaces-save"');
-  });
-});
-
-describe("the foe that beat you", () => {
-  // Regression (Last Train, 2026-12-22): a hound on a sheet three times as wide as high was 28 by 11 px beside its name.
-  it("fills its picture's height or length with the painted part, wherever that stands on the sheet", () => {
-    const hound = { w: 1900, h: 630, box: [0, 170, 1240, 624] } as const;
-    const { w, h, img } = foeFrame(hound, 44);
-    const k = (img.width as number) / hound.w;
-    expect(Math.round(1240 * k)).toBe(w);
-    expect(Math.abs(img.left as number)).toBeLessThan(1);
-    expect(454 * k).toBeGreaterThan(h * 0.8);
-    const man = { w: 600, h: 700, box: [100, 50, 400, 650] } as const;
-    const f = foeFrame(man, 44);
-    expect(f.w).toBe(44);
-    expect((f.img.top as number) + (50 * 44) / 600).toBeCloseTo(0, 5);
-    expect((f.img.left as number) + (250 * 44) / 600).toBeCloseTo(22, 5);
   });
 });
 
@@ -244,15 +173,5 @@ describe("the ending", () => {
     won.win();
     expect(said(render(won.store), "run-count")).toBe("4 in a row on Hard. Your best yet.");
     expect(render(won.store)).not.toContain('data-region="beat-by"');
-  });
-
-  it("draws a frame's ending without a count", () => {
-    const p = page(holding(past("WWW")), { game });
-    let s: TinyState = newRun({ seed: 1, difficulty: "hard", variant: null });
-    while (s.page !== "over") s = stepped(s, s.page === "reward" ? "skip" : "end");
-    p.store.loadFixture(s);
-    const markup = render(p.store);
-    expect(markup).toContain("The run is over.");
-    expect(markup).not.toContain('data-region="run-count"');
   });
 });

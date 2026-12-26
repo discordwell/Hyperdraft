@@ -1,5 +1,5 @@
-// Around the Block (docs/yard/four-dollars/fights.md, 71): every fourth turn is the first again. Health comes back and so
-// do they, so the only thing worth having is a symbol on the case.
+// Around the Block (docs/yard/four-dollars/fights.md, 71): every fourth turn is the first again, and he leaves with the
+// health he came with. So the only thing worth having is a symbol on the case.
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -22,7 +22,7 @@ const people: readonly EnemyDef[] = [
 export const aroundTheBlock: Fight = {
   kase: {
     id: CASE, name: "Around the Block", act: 3, tier: "normal", street: false,
-    mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { pic: "again" }, { rule: { id: "laps", turns: 3, grit: 2 } }),
+    mech: says("You leave with the health you came with. Every third turn the street starts over, all but the case, and every lead is a day older.", "Until the street starts over", { pic: "again" }, { rule: { id: "laps", turns: 3, grit: 2 } }),
     place: { plate: "bg/case/around_the_block", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -36,7 +36,8 @@ export const aroundTheBlock: Fight = {
         step("whats_the_number", "What's the number", [symbols(5, "book", "lens")], { at: 0.3, pose: "book", subject: { thing: "the door he stands by", at: 0.36 } }),
       ),
     ],
-    optional: null, rival: null, onClose: [], followUps: [], goldTimes: 2,
+    // It gives as it closes what the next lap would, so nobody stays for the lap.
+    optional: null, rival: null, onClose: [{ op: "heal", amount: { base: 0, per: 1, of: { count: "mech", id: "case", of: "the health you lost since you came in" } } }], followUps: [], goldTimes: 2,
   },
   enemies: people,
   leads: [

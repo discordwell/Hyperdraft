@@ -17,7 +17,7 @@ type PointerAt = { readonly pointerId: number; readonly clientX: number; readonl
  * Starts a hold for the press `at`: `hold` runs once the press has stood `ms` within `slop` px of where it began, unless
  * that pointer moves past the slop, lifts or is cancelled first, as `on` (the window) hears it. Returns the cancel.
  */
-export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hold: () => void): () => void {
+function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hold: () => void): () => void {
   let unheld = (): void => {};
   const move = (e: Event): void => {
     const p = e as unknown as PointerAt;
@@ -52,9 +52,9 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
 /**
  * What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken
  * away; `stood` false where it is a drag now (`alongRow`), or had gone on before its time and a busy page heard it late, so
- * it was a tap or a drag.
+ * it was a tap or a drag. What it shows stands in place of the words the same press opens, but `beside` them where it says so.
  */
-export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void };
+export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void; readonly beside?: true };
 
 /**
  * What a hold on the card that stands picked does: `open` its page, which stays as the finger lifts; `shut` it again where
@@ -113,7 +113,7 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
     if (lifted) return;
     reading = true;
     if (drags.get() !== null) cancelDrags();
-    tips.clear();
+    if (read.beside !== true) tips.clear();
     read.show();
   });
   return () => {

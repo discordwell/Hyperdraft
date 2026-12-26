@@ -8,17 +8,17 @@ import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, 
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, corner, fall, flights, goes, laid, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Laid, type Stands, type Thrown } from "./boss.ts";
-import { modelOf, plain, tallOf } from "./cast.ts";
+import { modelOf, onGrid, plain, tallOf } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
-import { buried, drawFigure, solid, surface } from "./paint.ts";
+import { buried, solid, surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
 import { crown } from "./kings-head.ts";
 import { FREE, HIS_HALL } from "./places/hall.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
-import { Model, cached } from "./voxels.ts";
+import { Model, Raster, cached } from "./voxels.ts";
 
 /** The hall's lamps, and how long a slab takes to come up, the lamps to go out one after another, and to come on. */
 const LAMPS = 3, HEAVES = 420, OUT = 420, ON = 360;
@@ -32,8 +32,23 @@ const GATE = { size: .6, shuts: [1700, 2150], wide: 20, tall: (x: number) => 34-
 const TOSSED = 260;
 /** A Miner is out of his door and in his place no sooner than this (ms). */
 const ENTERS = 460;
-/** How tall a Hall Miner is beside him. */
-const MINER = .79;
+/**
+ * An open door of a house front (places/hall.ts), in the stage's cells about its middle on the wall's foot: how far left and right it is
+ * open, its sill and how high it is over that. A Miner in one is `miner` cells high and cut by its frame (as asked, 2026-12-24).
+ */
+const DOOR = { left: 7, right: 6, sill: -14, high: 37, miner: 31 } as const;
+/** So long (ms) after one is in his door to be seen by his eyes alone he is seen himself, and so long before the row is gone he is not. */
+const EYES = { first: 200, last: 150 } as const;
+/** One of the row as he stands in his door: all of him, or his eyes alone. The doorway climbs to the left as everything of the lattice does. */
+const inDoor = cached(2, what => {
+  const r = onGrid("enemy/delve_hallminer", "idle", DOOR.miner), out = new Raster(DOOR.left+DOOR.right, DOOR.high+3), mid = Math.round(r.w/2);
+  for (let i = 0; i < out.w; i++) for (let up = 0; up < out.h; up++) {
+    const x = i-DOOR.left, ink = r.pixels[(r.h-up)*r.w+mid+x];
+    if (what === "all" && ink && up+Math.floor(x/4) > 0) out.fill(i, up, 1, 1, ink);
+  }
+  for (const x of [-3, 0]) out.fill(DOOR.left+x, Math.round(DOOR.miner*.68), 2, 1, I.litEye);
+  return out;
+});
 
 /** His fall from its start (ms): the staff leaves his hand, the slabs give way, his knee is on the floor, his crown comes off and lies still, and the lamps come on. */
 export const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
@@ -111,6 +126,8 @@ export class King extends Boss {
   /** From when he comes in, and for how long. */
   private entry: { readonly t0: number; readonly ms: number } | null = null;
   private readonly calledIn = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
+  /** The doors one of the row has come out of since he called. */
+  private readonly empty = new Set<number>();
   /** The Great Blow on its way through the floor to her, for each time his staff comes down. */
   private waves: Wave[] = [];
   /** What his staff brings up through a block. */
@@ -127,6 +144,7 @@ export class King extends Boss {
     this.guarded = false;
     this.entry = null;
     this.calledIn.clear();
+    this.empty.clear();
     this.waves = [];
     this.up = null;
   }
@@ -162,7 +180,10 @@ export class King extends Boss {
       this.waves = [{ t0: down, t1: down+170, from, to: at, high: .3, only: true }];
       this.up = { x: at, t: down+170, high: .22 };
     }
-    if (move === KING_CALLS) this.called = t;
+    if (move === KING_CALLS) {
+      this.called = t;
+      this.empty.clear();
+    }
     if (move === KING_DARKENS) this.dark = { ...goes(this.dark, LAMPS, t, OUT), t0: t+Math.max(0, dur-OUT) };
     if (move === KING_CRASHES) this.waves = flights(lands, t, DOWN, AGAIN).map(w => ({ ...w, from, to }));
   }
@@ -223,7 +244,7 @@ export class King extends Boss {
   private doorways(v: View) {
     const { from, foot } = hallWall(Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit));
     const middles = Array.from({ length: 11 }, (_, i) => i-5).filter(i => i !== 0 && i !== FREE).map(i => (from+i*BAY)*v.unit).filter(x => x > 0 && x < v.w);
-    return { middles, y: v.h-(foot-4)*v.unit };
+    return { middles, y: v.h-(foot+DOOR.sill)*v.unit };
   }
   /** Behind everybody: the slabs he stands on at `home`, and his rows, dark in the doors with their eyes lit, while he calls. */
   override behind(v: View, home: number, y: number, height: number) {
@@ -232,8 +253,10 @@ export class King extends Boss {
     if (since < CALLED) {
       const { middles, y: foot } = this.doorways(v);
       for (const x of middles) {
-        const late = Math.abs(x-home)/v.w*260, alpha = part(since, late, late+140)*(1-part(since, CALLED-260, CALLED));
-        if (alpha > 0) drawFigure(v.stamp, "enemy/delve_hallminer", "idle", x, foot, height*MINER, v.unit, "eyes-8", alpha);
+        const from = Math.abs(x-home)/v.w*260;
+        if (since < from || this.empty.has(x)) continue;
+        const seen = since >= from+EYES.first && since < CALLED-EYES.last, r = inDoor(seen ? "all" : "eyes");
+        v.stamp(surface(r, seen ? "eyes-4" : 0), (Math.round(x/v.unit)-DOOR.left)*v.unit, Math.round(foot/v.unit-r.h)*v.unit, r.w*v.unit, r.h*v.unit);
       }
     }
     // A foot in a door is behind the lamp posts.
@@ -269,7 +292,7 @@ export class King extends Boss {
   }
 
   /** Where one of his Miners is on its way in, from its door to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
-  override way(who: FigureId, home: number, y: number, v: View, there: boolean): Coming | null {
+  override way(who: FigureId, home: number, y: number, v: View, there: boolean, height: number): Coming | null {
     if (who === this.who && this.entry !== null) return this.enter(home, y, v, v.t-this.entry.t0);
     const c = this.calledIn.get(who);
     if (c === undefined) return null;
@@ -278,7 +301,9 @@ export class King extends Boss {
       return null;
     }
     const { middles, y: foot } = this.doorways(v), from = middles.reduce((a, b) => Math.abs(b-home) < Math.abs(a-home) ? b : a, middles[0] ?? home), u = both(part(v.t, c.t0, c.t1));
-    return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
+    if (v.t >= c.t0) this.empty.add(from);
+    // He is as large in his door as the row is.
+    return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, size: 1-(1-DOOR.miner*v.unit/height)*(1-u), body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
   }
 
   /** Himself on his way: he stands in his gate as it opens, dark against its light, his staff comes down on the sill and he is lit, and he walks down the hall to his place and sets it down there. */

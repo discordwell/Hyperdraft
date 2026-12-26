@@ -1,10 +1,9 @@
-# HOLD FAST: another first fight on Hard (live since 21:29, cb6017c58), read by 21:23 UTC on 24 December 2026
+# HOLD FAST: the battle over the city, on 325eaf81de (live since 26 December), read by 12:40 UTC on 26 December 2026
 
-- **Who knows what each part is worth wins nearly every run on Hard:** 92 of 96. Who fights as well and takes the parts that look good wins 55, and most of those lost runs end in Act 3.
-- **A newcomer gets past the first fight now, and still loses more than half of the runs in Act 1.** It ends 7 of 96 runs where it ended 17, and one run was won. More of them reach the hard fights and the boss of the act, and end there: 41 runs, where it was 30. This newcomer makes the best move it sees half of the time and tries things out the other half.
-- **It matters which part one takes.** What looks good on a part is not always what wins with it.
-- **In Tow is bolder now:** no hand on the ship it holds takes a place while anything stands before the bay nearest your tail. By the game's own count the Sentence costs 16 blood instead of 22.
-- **A deck built on where a ship stands is a real way to play, and In Tow made it stronger.** By the same count it now saves 40 blood a fight, where the best deck saves 54; before, it was 31 and 50. At a boss of Act 3 it loses 11 blood and the usual deck 16.
-- **Keelhaul is a fair part, and two are enough.** A third adds nothing. Keeping the wreck makes no fight easier or harder.
-- **What to change first:** the hard fights of Act 1, if a newcomer on Hard should see Act 2 more often. Otherwise nothing.
-- How: 96 whole runs on Hard by each of three players, all of them of the game's own kind, the newcomer's on de7cb4935, which has the live fights, the other two on 36ec94f6c, which differs from it in the first fights of Act 1. Keelhaul and the wreck were counted on the build before, on 114 hard fights, each played again with none to three Keelhauls.
+- **It has become kinder, most of all to whoever knows it.** From the same starts on Hard the strongest won 71 of 96 runs, on the build before 47. One who plays by habit won 26 of 96, before 18. Somebody's first run was won 12 times of 200, before 5.
+- **The reason is that one last ship waits, where there were two in a row.** One such battle by itself is about as hard as it was.
+- **The three last ships are near each other.** With the same decks the strongest beat Absolute 46 times of 64, Appeal 49 times and Talok 53 times.
+- **Neither racing nor lingering is a short cut.** Who knows the game wins most when it lands around day 31. Racing there in 22 days won 57 of 96. Collecting until day 71 won 25: by then more than twenty lights are black.
+- **The city's lights hardly ever win the battle.** Nearly all who saw all forty come on had landed with more than twenty lit. With fewer, what stands loose puts out about as many as come on.
+- **On Regular 54 of 200 first runs were won.** None ended in Act 1.
+- How: whole runs on 84c86ca9e9, whose rules this build shares, against the build before (48cafe0af8) from the same starts; the last ships from 64 runs that had come that far. All see only what a player sees. Every game beside the others: [hard.md](hard.md).

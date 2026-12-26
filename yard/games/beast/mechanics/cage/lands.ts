@@ -1,12 +1,12 @@
 // What a card of the hand lands on a thing, were it played now (as asked, 2026-12-24): the card played whole on a copy by the engine itself, and all the Fright that thing gets of it, its Loud and
 // what waited for the card (Chills, chalk, a trophy) among it. The card's words (words.ts) say this number, so a face
-// and the fight cannot differ; test/lands.test.ts holds every card of the pool to it.
+// and the fight cannot differ; test/cards.test.ts holds every card of the pool to it.
 
-import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, chooseCard, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { READS_USED, mayUse } from "./box.ts";
+import { stepperIn } from "./foes/index.ts";
 
 /** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
 export function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
@@ -23,7 +23,9 @@ const NO_END = 1_000_000;
 
 /**
  * Puts a thing with nothing on it, no Fright, no mark and no rule of its own, in the place of `gone`, of the same kind as
- * `like`, and gives the others nerve enough that none runs in. Returns its uid.
+ * `like`, and gives the others nerve enough that none runs in. Returns its uid. One that is aimed at (`gone` itself) is of
+ * the kind that steps in front of the others where such a one is loose, so the card lands on it. Regression (a reader,
+ * 2026-12-25): beside SCP-049 Jump Scare said the 6 its noise and its Fright for the others came to.
  */
 function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   const { enc } = es, s = cageIn(es)!;
@@ -31,15 +33,41 @@ function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   const uid = enc.arrived.push(th.origin) as EnemyUid;
   for (const e of enc.enemies) if (e.hp > 0) [e.hp, e.maxHp] = [e.hp + NO_END, e.maxHp + NO_END];
   enc.enemies[enc.enemies.findIndex((e) => e.uid === gone)] = { ...th, uid, hp: NO_END, maxHp: NO_END, block: 0, statuses: Object.fromEntries(Object.keys(th.statuses).map((k) => [k, 0])) as EnemyState["statuses"] };
-  if (s.foes !== undefined) s.foes[uid] = { ask: "nothing" };
+  if (s.foes !== undefined) s.foes[uid] = { ask: (gone === like ? stepperIn(s) : undefined) ?? "nothing" };
   return uid;
+}
+
+/** The loose things a card can be played on: those it can be aimed at, or for one that is aimed at nobody every one. */
+function openTo(es: EncSim, s: CageState, card: CardUid, face: CardFace): readonly EnemyUid[] {
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number)).map((e) => e.uid);
+  if (!needsTarget(face)) return loose;
+  const targets = targetsOf(es, card, face);
+  return loose.filter((uid) => targets.includes(uid));
+}
+
+/** Who gives its place to a thing with nothing on it: first one without a rule of its own, so what the others' rules do to him stays on the board. */
+const placeOf = (s: CageState, of: readonly EnemyUid[]): EnemyUid | undefined => of.find((uid) => s.foes?.[uid] === undefined) ?? of[0];
+
+/**
+ * The fight an aimed card's later parts are read in (now.ts), and whom it is played on there, chosen as `landsNow` chooses:
+ * the thing named, the only one there is, or of several one with nothing on it. Nobody for a card that is aimed at nobody.
+ */
+export function aimedIn(es: EncSim, card: CardUid, on: EnemyUid | null): { readonly es: EncSim; readonly aim: EnemyUid | null } {
+  const s = cageIn(es), face = faceNow(es, card);
+  if (s === null || face === null || !needsTarget(face)) return { es, aim: null };
+  const open = openTo(es, s, card, face), at = on ?? (open.length === 1 ? open[0]! : null);
+  if (at !== null) return { es, aim: targetsOf(es, card, face).includes(at) ? at : null };
+  const place = placeOf(s, open);
+  if (place === undefined) return { es, aim: null };
+  const copy = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  return { es: copy, aim: bareFor(copy, place, place) };
 }
 
 /** Whether a card is being played on a copy: what the things there ask of his other cards is not read (words.ts `biggestOn`), or each would be played in turn. */
 let copying = false;
 export const onCopy = (): boolean => copying;
 
-/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there. A card that lets him use up cards is played with none, or, where it counts them, with as many as it lets him (as asked, 2026-12-24). */
+/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there. A card that lets him use up cards is played with none. */
 function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly aim: EnemyUid | null; readonly on: EnemyUid }): number {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
@@ -60,11 +88,9 @@ function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly a
   copy.enc.piles.resolving = null;
   const at = ready(copy);
   on = at.on;
-  const counts = faceNow(copy, card)?.effect.some((op) => op.op === "mech" && READS_USED.has(op.ev)) === true;
   copying = true;
   try {
     playCard(copy, card, at.aim);
-    while (counts && mayUse(copy) > 0) chooseCard(copy, copy.enc.piles.hand[0]!.uid);
     const choice = copy.enc.pending as { readonly choice: { readonly choice: string; readonly must?: boolean } } | null;
     if (choice?.choice.choice === "exhaustFromHand" && choice.choice.must !== true) doneChoosing(copy);
   } finally {
@@ -89,11 +115,8 @@ export function landsNow(es: EncSim, card: CardUid, on: EnemyUid | null, beside:
   const s = cageIn(es), face = faceNow(es, card);
   if (s === null || face === null || !es.enc.piles.hand.some((h) => h.uid === card)) return { it: null, other: null, known: false };
   const aimed = needsTarget(face), targets = aimed ? targetsOf(es, card, face) : [];
-  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number)).map((e) => e.uid);
-  const open = aimed ? loose.filter((uid) => targets.includes(uid)) : loose;
-  // One without a rule of its own gives its place first, so what the others' rules do to him stays on the board.
-  const placeOf = (of: readonly EnemyUid[]): EnemyUid | undefined => of.find((uid) => s.foes?.[uid] === undefined) ?? of[0];
-  const at = on ?? (open.length === 1 ? open[0]! : null), place = placeOf(open);
+  const open = openTo(es, s, card, face);
+  const at = on ?? (open.length === 1 ? open[0]! : null), place = placeOf(s, open);
   const whole = (uid: EnemyUid): number => played(es, card, () => ({ aim: aimed ? uid : null, on: uid }));
   const bare = (gone: EnemyUid, aim: EnemyUid | null): number =>
     played(es, card, (copy) => {
@@ -101,6 +124,6 @@ export function landsNow(es: EncSim, card: CardUid, on: EnemyUid | null, beside:
       return { aim: aim === gone ? uid : aim, on: uid };
     });
   const it = at !== null ? (!aimed || targets.includes(at) ? whole(at) : null) : place === undefined ? null : bare(place, aimed ? place : null);
-  const next = beside && place !== undefined ? placeOf(open.filter((uid) => uid !== place)) : undefined;
+  const next = beside && place !== undefined ? placeOf(s, open.filter((uid) => uid !== place)) : undefined;
   return { it, other: next === undefined ? null : bare(next, place!), known: at !== null };
 }

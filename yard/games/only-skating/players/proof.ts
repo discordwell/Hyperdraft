@@ -29,7 +29,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { Action, ActionKey, CardId, EncSim, EnemyUid, Game, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, compareRiskWrites, createLog, encSim, enemyDef, enemyMaxHp, forecastTurn, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionKey, compareRiskWrites, createLog, encSim, enemyDef, enemyMaxHp, forecastTurn, legalAction, newRun, observe, seed, step, waveSlots } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { mix, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -113,7 +113,7 @@ function toldRun(t: Told): RunNow {
   const gods = blessingsOf();
   const gifts = (t.gifts ?? []).map(([id, act], i) => ({ id: id as BlessingId, god: (gods.find((b) => b.id === id) ?? fail(`no gift ${id}`)).god, act, debt: i + 1 }));
   const owed = gifts.filter((_, i) => t.gifts![i]![2] !== "paid").map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" }));
-  run.mech[LINE] = { ...(run.mech[LINE] as object | null), company: { eaten, before: 0, stamped: [], waits: null } };
+  run.mech[LINE] = { ...(run.mech[LINE] as object | null), company: { eaten, stamped: [], waits: null } };
   run.mech[DEBT] = { ...(run.mech[DEBT] as object | null), blessings: gifts, owed, letGo: gifts.map((b) => b.debt).filter((d) => !owed.some((o) => o.id === d)), nextId: gifts.length + 1 };
   return run;
 }
@@ -145,7 +145,7 @@ function leftOf(state: GameState): number {
   const es = encSim({ game, state, log: createLog(false) });
   const s = lineIn(es);
   const up = es.enc.enemies.filter((e) => e.hp > 0);
-  const to = es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : (caseDef(game.content, es.enc.caseId).waves[i]?.enemies ?? []).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(game, es.run, enemyDef(game.content, x.enemy)) }))));
+  const to = es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : waveSlots(es, i).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(game, es.run, enemyDef(game.content, x.enemy)) }))));
   const hidden = velvetOf(es) === null ? null : receiverOf(game);
   const receiver = hidden === null || up.some((e) => e.enemy === hidden) ? 0 : enemyMaxHp(game, es.run, enemyDef(game.content, hidden));
   return Math.max(1, up.reduce((n, e) => n + e.hp + e.block + (s === null ? 0 : getsUpWith(es, s, e)), 0) + to.reduce((n, x) => n + x.hp + secondPart(game, es.run.act, x.enemy, x.hp), 0) + receiver);

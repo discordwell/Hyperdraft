@@ -70,7 +70,7 @@ export const act1Boss: readonly EnemyDef[] = [
     // 240: any symbol goes on him once the rest of his case is full (dsl.ts `defeatOrLay`), and in the same hands that made him the cheaper.
     id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 240,
     pattern: cycle([openTheLedger, hookedPole, foreclose, callInADebt], [hookedPole, hookedPole, countItTwice], [
-      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
+      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice, says: "the Ragman swings his hook instead of calling more" },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },
       { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: HESITATES },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: openTheLedger, to: hookedPole },

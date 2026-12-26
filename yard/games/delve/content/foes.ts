@@ -1,8 +1,7 @@
 // The pack's foes. The meadow's six kept kinds are here, at the probe pack's numbers (docs/yard/delve/mechanic/synthesis/
 // sim.ts `FOES`) with the place resizes it applies (`foeScale`): draft-1 sized the meadow's foes for three blocks, so on
 // its course of four the meadow's take 1.3 of their health and 1.25 of their hits, then their own size (`FELL_SIZE`). A
-// hit is rounded as the simulation rounds it; Guard and Rise are not resized. A fork's arm that changes the lengths sets
-// the foes' sizes for them beside the lengths (`sizeSets`), as the simulation's arms played them.
+// hit is rounded as the simulation rounds it; Guard and Rise are not resized.
 //
 // Every act's other kinds are its own (A4, the acts rough, 2026-12-18): act one's new kinds in act1/foes.ts, act two's
 // (the caves' six kept kinds with them) in act2/foes.ts, act three's (the Old Country's, the King among them) in
@@ -80,7 +79,7 @@ const FOES = {
 
 /** The meadow's six kept kinds, as this file builds them. */
 export type KeptKey = keyof typeof FOES;
-export const KEPT_KEYS = Object.keys(FOES) as KeptKey[];
+const KEPT_KEYS = Object.keys(FOES) as KeptKey[];
 
 /** Every foe of the pack, by its key: the meadow's kept kinds and each act's own. */
 export type FoeKey = KeptKey | ActOneFoeKey | ActTwoKey | Act3Key;
@@ -95,7 +94,7 @@ export const foeId = (key: FoeKey): EnemyId => enemyId(`delve_${key}`);
 type Scale = { readonly hp: number; readonly hit: number };
 
 /** The simulation's resize by the place a foe is fought in (sim.ts `foeScale`, with round 2's courses of 4, 5 and 6). */
-export const RESIZE: Readonly<Record<Place, Scale>> = {
+const RESIZE: Readonly<Record<Place, Scale>> = {
   fell: { hp: 1.3, hit: 1.25 },
   salt: { hp: 1.25, hit: 1.2 },
   hall: { hp: 1.25, hit: 1.2 },
@@ -171,7 +170,6 @@ function defOf(key: KeptKey, place: Scale): EnemyDef {
 
 /** The kinds a course's length resizes, as sim.ts `foeScale` does: the meadow's kept six, and act two's. */
 export type SizedKey = KeptKey | ActTwoKey;
-export const SIZED_KEYS: readonly SizedKey[] = [...KEPT_KEYS, ...ACT_TWO_KEYS];
 
 const isKept = (key: SizedKey): key is KeptKey => key in FOES;
 
@@ -182,7 +180,7 @@ const placeSize = (place: Place, lengths: readonly number[]): Scale => (lengths[
  * A foe as sim.ts `foeScale` sizes it for courses of `lengths` blocks (the meadow's, the caves', the Old Country's, as
  * the course's tuning lists them): resized where its place's course is longer than draft-1 sized it for.
  */
-export function sizedFor(key: SizedKey, lengths: readonly number[]): EnemyDef {
+function sizedFor(key: SizedKey, lengths: readonly number[]): EnemyDef {
   return onHard(key, isKept(key) ? defOf(key, placeSize("fell", lengths)) : sizedTwo(key, placeSize("salt", lengths)));
 }
 
@@ -202,22 +200,3 @@ export const ENEMIES: readonly EnemyDef[] = [
 export const WOKEN_ON_HARD: Readonly<Record<string, number>> = Object.fromEntries(
   [...(["eel", "crawler"] as const).map((k) => sizedTwo(k, placeSize("salt", COURSE_TUNING.lengths))), ...ACT3_ENEMIES.filter((e) => (["hound", "hallminer"] as const).some((k) => e.id === act3FoeId(k)))].map((e) => [e.id, e.hardBaseHp ?? e.hp]),
 );
-
-/**
- * The content paths, each with its value, that size the pack's foes for courses of `lengths` blocks: what a fork's arm
- * that changes the lengths sets beside them (bible/forks.json), so the arm plays the foes sim.ts plays on those
- * courses. Every number the size moves and nothing else; none for the lengths as decided.
- */
-export function sizeSets(lengths: readonly number[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  const walk = (now: unknown, then: unknown, path: string): void => {
-    if (typeof now === "number" && typeof then === "number") {
-      if (now !== then) out[path] = then;
-      return;
-    }
-    if (now === null || then === null || typeof now !== "object" || typeof then !== "object") return;
-    for (const k of Object.keys(now)) walk((now as Record<string, unknown>)[k], (then as Record<string, unknown>)[k], `${path}.${k}`);
-  };
-  for (const k of SIZED_KEYS) walk(sizedFor(k, COURSE_TUNING.lengths), sizedFor(k, lengths), `enemies.${foeId(k)}`);
-  return out;
-}

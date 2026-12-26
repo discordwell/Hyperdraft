@@ -63,8 +63,6 @@ export const playedIn = (g: Game, p: Play): void => expect(runExample(g, example
 const hub = (payload: string): Step => ({ act: { do: "hub", id: TRAIN, payload } });
 /** The sight set on a foe, by its place in the fight (from 1). */
 export const aim = (foe: number): Step => hub(`aim:${foe}`);
-/** A Cinder thrown at a foe out of the ash pan, by the foe's place. */
-export const fling = (foe: number): Step => hub(`cinder:${foe}`);
 /** The state as the foes have acted, before the next turn starts. */
 export const after = (...checks: Extract<Step, { readonly afterEnemyTurn: unknown }>["afterEnemyTurn"]): Step => ({ afterEnemyTurn: checks });
 
@@ -84,9 +82,9 @@ export const ended = (result: "victory" | "loss") => ({ check: "ended", result }
 export const inDeck = (label: string, is: boolean): MechCheck => ({ check: "inDeck", card: label, is });
 export const strength = (unit: string, is: number) => ({ check: "status", unit, status: "grit", is }) as const;
 export const flagged = (unit: string, is: number) => ({ check: "status", unit, status: "exposed", is }) as const;
-/** The Cinders in the hand, and those in the ash pan. */
+/** The Cinders in the hand, and those in the discard pile. */
 export const cindersAre = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "held", is });
-export const panIs = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "pan", is });
+export const lyingAre = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "lying", is });
 export const ashEvents = (...are: string[]): MechCheck => ({ check: "events", id: ASH, are });
 /** A Cinder coupled on a carriage (from 1). */
 export const deadOn = (flatcar: number): MechCheck => seen(`flatcars.${flatcar - 1}.card.key`, "cinder");

@@ -9,7 +9,9 @@
 //           itself builds, that is said and its own build is played
 //   pages   the first pages of the page sweep draw (first-pages.ts); with them, as advice, what the game's words, credits
 //           lack (page-advice.ts)
-//   run     one run is played in a browser to an ending (loops/page-run.ts)
+//   run     one run is played in a browser to an ending (loops/page-run.ts); beside it every page it comes to, and those the
+//           client scripts, is looked at in three sizes, and as advice the lines say what lies over what and what runs off
+//           the page (loops/laid.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
 //   sound   when asked (`sound`), one line of advice: how loud the game is, the longest hole in its music, and the pages that
@@ -50,7 +52,7 @@ import { typeErrorsIn } from "./land-asks.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
 import { reasonOf } from "./reason.ts";
-import type { SiteBuilt } from "./site-copy.ts";
+import { type SiteBuilt, wikiBare, wikiLacking } from "./site-copy.ts";
 
 /** What a person cannot get past. A lost fight, a red test, a word or a missing picture is advice. */
 export const UNPLAYABLE = {
@@ -135,7 +137,7 @@ export function runsOf(m: Manifest): ReadonlySet<string> {
  * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
  * work changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
  */
-export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
+function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
   const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
   const own = `yard/games/${o.game}/`;
   const changed = new Set(o.changed);
@@ -231,7 +233,16 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       i.copy?.built();
       const lacking = built.lacking.length === 0 ? "" : `no commit holds ${built.lacking.slice(0, 5).join(", ")}${built.lacking.length > 5 ? ` and ${built.lacking.length - 5} more` : ""}`;
       if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
-      return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
+      // A wiki that cannot be made holds no build back (cmd/shelf-build.ts), and why it could not stands among the bundler's lines.
+      const wikiless = wikiLacking(m, site), inGame = wikiless.includes("wiki/entries.json"), bare = m.wiki === undefined ? null : wikiBare(site);
+      return {
+        ...nothing(`its client${m.wiki === undefined || wikiless.length > 0 ? "" : " and its wiki"} built as the site builds`),
+        advice: [
+          ...(wikiless.length === 0 ? [] : [{ code: "site.no-wiki", path: inGame ? `yard/games/${m.id}/wiki/entries.ts` : m.wiki!, message: `ITS WIKI CANNOT BE MADE${inGame ? ", and whoever presses WIKI in the game is told that it did not come" : ""}: the build has no ${wikiless.join(" and no ")}. See why: node packages/wiki/bin/${inGame ? "entries" : "build"}.ts --game ${m.id}` }]),
+          ...(bare === null ? [] : [{ code: "site.wiki-bare", path: m.wiki!, message: `ITS WIKI STANDS FULL OF EMPTY FRAMES: it has no file for ${bare}. Its wiki module hands them over (\`files\`, \`pictures\` and \`drawn\` in packages/wiki/src/pack.ts), or the art run they come from is not in this checkout` }]),
+          ...(lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }]),
+        ],
+      };
     }
     return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${whyOf(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
   };

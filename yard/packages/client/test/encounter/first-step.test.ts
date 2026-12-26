@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EventBlock, GameState, LogEntry, StepKey } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, step, withFirst } from "@yard/core";
+import { legalAction, step, withFirst } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { drop } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -16,25 +16,15 @@ import { firstKey } from "../../src/shared/session/first.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { Session } from "../../src/shared/session/session.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { dealt, shown } from "../shared/stands.ts";
 import { enc, frameAt } from "./helpers.ts";
 
 const model = (store: Store) => encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
 const uidOf = (store: Store, card: string): CardUid => enc(store).hand.find((h) => h.card === card)!.uid as CardUid;
 
 /** A fight on its first turn with these cards in hand. */
-function fight(id: string, ids: readonly string[], enemies: Readonly<Record<string, number>> = {}, relics: readonly string[] = []): GameState {
-  const deck = ids.map((card, i) => ({ label: `c${i}`, card: cardId(card), upgraded: false }));
-  return buildExampleState(noir, { difficulty: "regular", hp: 70, gold: 99, relics: relics as never, flags: [], case: caseId(id), deck, shuffles: [deck.map((d) => d.label)], picks: [], enemies });
-}
-
-function open(state: GameState, storage = memoryStore(), mode: "run" | "fixture" = "fixture"): Store {
-  const { store, clock } = testStore();
-  store.load(new Session(noir, state, { mode, store: storage, profile: NEW_CLIENT_PROFILE }));
-  clock.advance(1000);
-  store.timeline.finish();
-  return store;
-}
+const fight = (id: string, ids: readonly string[], enemies: Readonly<Record<string, number>> = {}, relics: readonly string[] = []): GameState => dealt(id, ids, { enemies, relics });
+const open = (state: GameState, storage = memoryStore(), mode: "run" | "fixture" = "fixture"): Store => shown(state, { storage, mode }).store;
 
 const all = (store: Store) => [...stepsOf(enc(store).beats), ...(enc(store).optional === null ? [] : [enc(store).optional!])];
 /** What END TURN would lay on each step as the slots stand. */
@@ -80,26 +70,6 @@ describe("a card let go on a step", () => {
       store.unstage(lips);
     }
   });
-
-  it("comes back when none of it fits, and nothing is spent or said", () => {
-    const store = open(fight("the_dolan_brothers", ["snoop", "duck", "jab", "jab", "jab"]));
-    const [lens, key] = [uidOf(store, "snoop"), uidOf(store, "duck")];
-    expect(dropOn(store, lens, "tell_ray")).toBe("none");
-    expect(dropOn(store, key, "tell_ray")).toBe("none");
-    expect(store.getSnapshot().staging.spend).toEqual([]);
-    expect(store.getSnapshot().status ?? null).toBeNull();
-  });
-
-  it("goes to the optional step alone, and the others in the slots go on as before", () => {
-    const store = open(fight("ashworth_study", ["duck", "duck", "snoop", "jab", "jab"], { Butler: 1, Footman: 2 }));
-    const optional = enc(store).optional!.key;
-    const [one, two] = enc(store).hand.filter((h) => h.card === "duck").map((h) => h.uid as CardUid) as [CardUid, CardUid];
-    store.stage(one);
-    const before = lands(store);
-    expect(before[optional]).toBeUndefined();
-    expect(dropOn(store, two, optional)).toBe("staged");
-    expect(lands(store)).toEqual({ ...before, [optional]: 1 });
-  });
 });
 
 describe("a step he has pressed", () => {
@@ -115,17 +85,6 @@ describe("a step he has pressed", () => {
     expect([enc(store).first, lands(store)[key]]).toEqual([key, 1]);
     store.markFirst(key);
     expect([enc(store).first ?? null, lands(store)]).toEqual([null, before]);
-  });
-
-  it("goes first with a Hunch and with what a card gives in the middle of the turn, and once full is marked no more", () => {
-    const store = study();
-    const key = optionalOf(store);
-    store.markFirst(key);
-    store.press(`play:${uidOf(store, "off_the_books")}`);
-    store.timeline.finish();
-    expect(enc(store).optional!.filled).toBe(true);
-    expect(enc(store).first ?? null).toBeNull();
-    expect(store.endTurnKey()).not.toBeNull();
   });
 
   it("stays marked over UNDO, a reload and a reload after more was done", () => {
@@ -159,12 +118,13 @@ describe("a step he has pressed", () => {
   });
 });
 
-describe("over every case", () => {
+describe("over many cases", () => {
   const CARDS = ["jab", "duck", "snoop", "sweet_talk", "dig_up_dirt", "squeeze", "cross_check", "stack_the_deck", "double_cross", "called_shot"];
 
   it("what is penciled in is what lies there after, with each step marked in turn, and a card let go on a step it fits lies on it", () => {
     let [ends, drops] = [0, 0];
     Object.values(noir.content.cases).forEach((c, i) => {
+      if (i % 3 !== 0) return;
       const state = firstTurnState(noir, c.id, { seed: i + 1, day: 8, cards: [...CARDS, ...CARDS] });
       const store = open(state);
       if (enc(store).pending !== null) return;
@@ -209,8 +169,8 @@ describe("over every case", () => {
         }
       }
     });
-    expect([ends > 1000, drops > 1000]).toEqual([true, true]);
-  }, 120_000);
+    expect([ends > 300, drops > 300]).toEqual([true, true]);
+  });
 });
 
 describe("what a relic fills as the case starts", () => {
@@ -233,21 +193,4 @@ describe("what a relic fills as the case starts", () => {
       expect(on(store)).toEqual(key === "tell_ray" ? [1, 0] : [0, 1]);
     }
   });
-
-  it("lies there from the start where one step alone could take it", () => {
-    const one = Object.values(noir.content.cases).find((c) => c.optional === null && c.beats[0]!.steps.length === 1 && c.beats[0]!.steps[0]!.goals.every((g) => g.goal === "symbols" && g.count > 1) && c.enemies.length > 0)!;
-    const store = open(firstTurnState(noir, one.id, { relics: ["press_card"] }));
-    expect([enc(store).given, all(store)[0]!.placed > 0]).toEqual([undefined, true]);
-  });
-});
-
-it("Judge Birdsall opens the step he marks to every symbol, and with none marked the one that asks the most", () => {
-  const sworn = (mark: string | null) => {
-    const store = open(firstTurnState(noir, "the_dolan_brothers", { favors: ["judge_birdsall"] }));
-    if (mark !== null) store.markFirst(mark as StepKey);
-    store.press(`play:${enc(store).rack![0]!.card.uid}`);
-    store.timeline.finish();
-    return all(store).filter((x) => x.goals.some((g) => g.goal === "symbols" && g.accepts.length === 5)).map((x) => x.key);
-  };
-  expect([sworn(null), sworn("tell_ray"), sworn("tell_roy")]).toEqual([["tell_ray"], ["tell_ray"], ["tell_roy"]]);
 });

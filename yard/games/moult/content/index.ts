@@ -22,6 +22,7 @@ import { moultRule } from "../mechanics/moult.ts";
 import { roadFaults, roadHub, withRoad } from "../mechanics/road.ts";
 import { withTally } from "../mechanics/tally.ts";
 import { withThings } from "../mechanics/things.ts";
+import { withWaits } from "../mechanics/waits.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
@@ -47,7 +48,7 @@ const OPENERS: Openers = {
   },
   3: {
     first: [caseId("a3_seam"), caseId("a3_coursers")], second: [caseId("a3_seam"), caseId("a3_coursers")],
-    hard: { second: [caseId("a3_seam"), caseId("a3_coursers"), caseId("a3_vinegar"), caseId("a3_petitions"), caseId("a3_stall")] },
+    hard: { second: [caseId("a3_seam"), caseId("a3_coursers"), caseId("a3_petitions")] },
     only: [caseId("a3_seam"), caseId("a3_coursers")],
   },
 };
@@ -84,7 +85,7 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Leaking", note: "Leaking: loses that much health as the turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", hesitates: "does nothing this turn", money: "pearls" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", hesitates: "does nothing this turn", money: "pearls", landsOtherwise: true };
 
 const content: Content = {
   name: "moult", economy, tuning,
@@ -96,4 +97,4 @@ const content: Content = {
   intro: INTRO,
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars, asks, leans })), OPENERS, THIRDS)) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withWaits(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars, asks, leans }))), OPENERS, THIRDS)) } }, statuses, words };

@@ -5,6 +5,7 @@ import { actionText } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { GOLD, HOUSE, HOUSE_MOVES, KING, act3FoeId } from "../content/act3/foes.ts";
+import { onHardToo } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
@@ -20,7 +21,7 @@ function houseTurns(): OwnPart {
     title: "Turn by turn",
     place: "moves",
     lines: [
-      `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody.`,
+      `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody. On Hard its left foot comes down on your first block then, for ${HOUSE.nears[1]}.`,
       `From turn 2 on, ${HOUSE_MOVES.step}: ${does(move(HOUSE_MOVES.step))}, once with each foot, or ${HOUSE.step[1]} on Hard. From then on its steps get ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard every turn, also while it lies.`,
       `${HOUSE_MOVES.kicks}: ${does(move(HOUSE_MOVES.kicks))}, or ${HOUSE.step[1]} and ${HOUSE.patch[1]} on Hard. Its damage grows with the steps, so a kick is as hard as a step of that turn. It kicks only in the turn after a wall has held its foot, once and with one foot, and then gets up.`,
     ],
@@ -40,7 +41,7 @@ function goldTurns(): OwnPart {
   return {
     title: "Turn by turn",
     place: "moves",
-    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}, or ${GOLD.starts[1]} on Hard.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
+    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}${onHardToo(GOLD.starts, `, or ${GOLD.starts[1]} on Hard`)}.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
   };
 }
 

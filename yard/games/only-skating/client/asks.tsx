@@ -29,6 +29,8 @@ const LIT: CSSProperties = { boxShadow: "0 2px 0 var(--hot)" };
 const NOT_YET: CSSProperties = { opacity: 0.7 };
 const ON_STAMP: CSSProperties = { filter: "brightness(0)" };
 
+/** Under a kind, each trick of it that is asked. */
+const PIP = { w: 4, gap: 1 } as const;
 /** One feat: every trick it asks for, in his kind's order. */
 function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; readonly px: number }) {
   const { way, then, px } = props;
@@ -55,9 +57,9 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
                 <span style={{ display: "inline-flex", ...(way.pays ? ON_STAMP : all ? LIT : NOT_YET) }}>
                   <Glyph name={kindGlyph(k)} size={px} />
                 </span>
-                <span style={{ display: "flex", gap: 1 }}>
+                <span style={{ display: "flex", gap: PIP.gap }}>
                   {his.map((t, i) => (
-                    <span key={i} data-had={t.has} style={{ width: 4, height: 4, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", ...(t.has || t.comes ? { background: "currentColor" } : {}), ...(t.comes ? wouldCome() : t.goes ? { opacity: 0.35 } : {}) }} />
+                    <span key={i} data-had={t.has} style={{ width: PIP.w, height: PIP.w, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", ...(t.has || t.comes ? { background: "currentColor" } : {}), ...(t.comes ? wouldCome() : t.goes ? { opacity: 0.35 } : {}) }} />
                   ))}
                 </span>
               </span>
@@ -84,7 +86,7 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
   // Regression (2026-12-23, a stranger's first runs): the short way was struck, and gone in the next fight, and nothing said why.
   // Regression (2026-12-24, somebody's whole evening): with two owed, a line of four of every kind had the price of both and paid
   // one, and nothing said that it would.
-  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Then the debt is gone, and its Bailiff with it.")}` }, { focusable: false });
+  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Once it is paid, its Bailiff is gone for good.")}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
     <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
@@ -101,11 +103,15 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
 /** The debt a Bailiff on the stage stands for, by his uid, or null. */
 export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
 
-/** How wide a debt's price stands with its signs `px` large, and how high. */
+/**
+ * How wide a debt's price stands with its signs `px` large, and how high. Regression (2026-12-25, Lord Alabaster with two
+ * Bailiffs on a phone): the four pips under a small sign are wider than it is, and the end of one price lay on the next.
+ */
 export function asksSize(debt: Pick<FightMech["debt"]["owed"][number], "ways">, px: number): Size {
-  const paying = debt.ways.filter((w) => w.pays), ways = (paying.length > 0 ? paying : debt.ways).map((w) => w.tricks.length), pips = (n: number): boolean => n > DRAWN_MOST;
-  const wide = (n: number): number => (pips(n) ? KINDS.length * px + (KINDS.length - 1) * Math.round(px / 3) : n * px + (n - 1) * 2) + 8;
-  return { w: ways.reduce((all, n) => all + wide(n) + 8, -8), h: px + 4 + (ways.some(pips) ? 5 : 0) };
+  const paying = debt.ways.filter((w) => w.pays), ways = (paying.length > 0 ? paying : debt.ways).map((w) => w.tricks), pips = (all: readonly unknown[]): boolean => all.length > DRAWN_MOST;
+  const under = (n: number): number => Math.max(px, n * (PIP.w + PIP.gap) - PIP.gap);
+  const wide = (all: (typeof ways)[number]): number => (pips(all) ? KINDS.reduce((w, k) => w + under(all.filter((t) => t.kind === k).length), (KINDS.length - 1) * Math.round(px / 3)) : all.length * px + (all.length - 1) * 2) + 8;
+  return { w: ways.reduce((all, way) => all + wide(way) + 8, -8), h: px + 4 + (ways.some(pips) ? 5 : 0) };
 }
 
 /** A Bailiff on the stage: the middle and the top of what he will do, and what his debt asks. */
@@ -140,9 +146,11 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w 
 /** The price over his signs, where `pricesOver` has it. */
 export const overHis = ({ side, up }: Pick<Worn, "side" | "up">): CSSProperties => ({ position: "absolute", left: `calc(50% + ${side}px)`, bottom: `calc(100% + ${up}px)`, transform: "translateX(-50%)" });
 
-/** Over the iron, what each debt asks whose Bailiff is not on the stage, or has no room over him for it (`bare`), by its god's mark. */
+/** The debts whose Bailiff is not on the stage, or has no room over him for what they ask (`bare`). */
+export const owesBeside = (debt: FightMech["debt"], bare?: (bailiff: number) => boolean) => debt.owed.filter((d) => (d.stands === null || bare?.(d.stands) === true) && d.ways.length > 0);
+/** Over the iron, what each of those asks, by its god's mark. */
 export function Owes(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (bailiff: number) => boolean; readonly at: CSSProperties }) {
-  const owed = props.debt.owed.filter((d) => (d.stands === null || props.bare?.(d.stands) === true) && d.ways.length > 0);
+  const owed = owesBeside(props.debt, props.bare);
   if (owed.length === 0) return null;
   return (
     <span data-counter="" data-goes="" style={{ position: "absolute", display: "flex", alignItems: "center", gap: 14, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", zIndex: "var(--z-live)", ...props.at }}>

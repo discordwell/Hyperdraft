@@ -1,7 +1,7 @@
 // A door to each boss: `?start=NAME` ("royce", "vault") opens the morning of an act's last day on Hard, with what a run
 // brings there (brought.ts), and the office's door goes to him. One for every case of a boss the acts list, so a new boss
 // has his with no line here. For whoever tries one: nothing on the page leads to it, and it is nobody's run, never saved
-// or counted (shared/app/store.ts `openStart`).
+// or counted (shared/app/store.ts `openStart`). The owner, 2026-12-24: each boss can be opened by a door of his own.
 
 import type { ActNo, BossDef, CaseDef, CaseId, Game, GameState, RunState } from "@yard/core";
 import { SCHEMA, bossCase, bossesOf, cardId, caseDef, caseId, casesOfBoss, cloneState, contentHash, createLog, enemyId, favorId, flagId, initialRun, relicId, seed, startDay } from "@yard/core";

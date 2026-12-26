@@ -5,7 +5,8 @@ import { dusk } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Loading Dock (2026-12-23): three steel shutters down for the night, and one of them is not: something has lifted it from
-// the foot, its slats are bent, and the light that is on behind it lies out over the ground. One of them goes by in the gap.
+// the foot, its slats are bent, and the light that is on behind it lies out over the ground. In the gap a door goes by, by
+// itself, on four pale arms (2026-12-24).
 
 const { deep, light, signal } = ROOM_INKS.dock;
 
@@ -99,15 +100,17 @@ function wall(pen: Pen): void {
   b.shape(b.shade(FOOT, FLOOR, "#fff0b8d0", "#ffcf6a70"), [HIS - 236, FOOT], [HIS + 236, FOOT], [HIS + 292, FLOOR], [HIS - 292, FLOOR]);
 }
 
-/** One more of them, rolled up, dark before the light, on its toes. */
-function rolled(b: Brush, pen: Pen): void {
-  b.round(18, 10, 214, 66, 30, "#4a2c18");
-  b.oval(214, 43, 25, 33, "#5c3a22");
-  pen.strokeStyle = "#3a2010";
-  pen.lineWidth = 5;
-  for (const r of [0.72, 0.4]) { pen.beginPath(); pen.ellipse(214, 43, 25 * r, 33 * r, 0, 0, Math.PI * 2); pen.stroke(); }
-  b.form("#5c3a22", "M8 74C60 52 150 52 196 66L190 78H10Z", 0, 0, 1);
-  for (let k = 0; k < 9; k++) b.round(6 + k * 20, 70, 17, 18, 8, "#4a2c18");
+/** One more of them on its way to its friends: a door's lower half, upright, its knob, and what it goes on; its foot at y 164. */
+function walks(b: Brush, pen: Pen): void {
+  const arm = (width: number, color: string, ...p: readonly (readonly [number, number])[]): void => { const [a, c, d, e] = p; pen.strokeStyle = color; pen.lineWidth = width; pen.lineCap = "round"; pen.beginPath(); pen.moveTo(...a!); pen.bezierCurveTo(...c!, ...d!, ...e!); pen.stroke(); };
+  const ways = [[[70, 112], [30, 120], [52, 156], [16, 156]], [[88, 116], [66, 136], [92, 150], [62, 160]], [[132, 116], [150, 134], [128, 152], [160, 160]], [[150, 112], [192, 118], [172, 156], [212, 154]]] as const;
+  for (const way of ways) { arm(23, "#5a2a26", ...way); arm(16, "#c98a7a", ...way); arm(5, "#f4c8b0", ...way); }
+  b.rect(52, 0, 118, 126, "#3a2010");
+  b.rect(58, 0, 106, 120, b.across(58, 164, "#7c4a2a", "#5c3a22", "#46290f"));
+  for (const x of [68, 116]) { b.rect(x, 0, 38, 44, "#3a2010"); b.rect(x + 4, 0, 30, 40, "#6b4226"); b.rect(x, 58, 38, 50, "#3a2010"); b.rect(x + 4, 62, 30, 42, "#6b4226"); }
+  b.oval(155, 50, 7, 7, "#3a2010"); b.oval(154, 49, 5, 5, "#ffd06a");
+  // One arm has hold of its edge.
+  arm(19, "#5a2a26", [176, 10], [196, 40], [180, 74], [150, 74]); arm(12, "#c98a7a", [176, 10], [196, 40], [180, 74], [150, 74]);
 }
 /** The lifted shutter's lower part, as the wall has it, over what goes by inside. */
 function shutter(pen: Pen): void {
@@ -136,8 +139,8 @@ export const dock: Room = {
   }`,
   moves: [
     { w: 960, h: 560, at: [HIS, 580], color: signal, lit: true, does: shines({ seen: 0.2, by: 0.015, every: 4.1 }) },
-    // What goes by inside, long and low, dark before the light and never out of the gap.
-    { w: 250, h: 90, at: [HIS - 150, FOOT + 1], hold: [125, 88], does: spell({ every: 9.1, from: 7.9, to: 13.9 }, steam({ up: 0, right: 300, sways: 0, every: 6, seen: 1, grows: 0 })), paint: (pen) => rolled(brush(pen, ROOM_INKS.dock), pen) },
+    // What goes by inside, dark before the light, its upper half behind the slats.
+    { w: 230, h: 166, at: [HIS - 150, FOOT + 1], hold: [115, 164], does: spell({ every: 9.1, from: 7.9, to: 13.9 }, steam({ up: 0, right: 300, sways: 0, every: 6, seen: 1, grows: 0 })), paint: (pen) => walks(brush(pen, ROOM_INKS.dock), pen) },
     { w: WIDE, h: 176, at: [HIS, 480], hold: [WIDE / 2, 0], paint(pen) { pen.translate(WIDE / 2 - HIS, -480); shutter(pen); } },
   ],
 };

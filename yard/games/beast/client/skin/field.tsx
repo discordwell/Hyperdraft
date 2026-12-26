@@ -15,11 +15,16 @@ import { SMUDGE } from "./names.ts";
 /** Its middle in the scene's own px, and how tall it stands. */
 type Spot = { readonly x: number; readonly y: number; readonly h: number };
 /** Where the field comes from, or null with none in the room. */
-export function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
+function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
   const part = scene.figures.find((f) => f.kind === "fighter" && unstanced(f.art)[0] === SMUDGE);
   return part === undefined ? null : { x: part.feet.x, y: part.feet.y - 0.52 * part.height, h: part.height };
 }
 
+/** The sleeping computer's tube, the one thing in the room that keeps its colours (2026-12-25): its little window has another at each edge, and one sees it. */
+function tubeOf(scene: Pick<StageScene, "figures">): Spot | null {
+  const desk = scene.figures.find((f) => f.art.startsWith("enemy/beast_a3_terminal"));
+  return desk === undefined ? null : { x: desk.feet.x - 0.165 * desk.height, y: desk.feet.y - 0.7 * desk.height, h: 0.17 * desk.height };
+}
 /** Its rings: how many, how long each is on its way, and how far it gets, in the part's heights. */
 const RINGS = { n: 5, ms: 5200, from: 0.42, to: 2.1 } as const;
 /** From the slam: the rings are drawn in, then all of it is thrown out to the walls. */
@@ -31,7 +36,7 @@ const over = { position: "absolute", inset: 0 } as const;
 
 export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "frozen" | "replay">) {
   const { scene, clock, frozen, replay } = props;
-  const now = fieldOf(scene), stands = now !== null;
+  const now = fieldOf(scene), stands = now !== null, tube = tubeOf(scene);
   const off = levelOf(props.motion()) === "off";
   const last = useRef<Spot | null>(null);
   const [burst, setBurst] = useState<Spot | null>(null);
@@ -60,7 +65,8 @@ export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "fr
       const mask = `radial-gradient(circle at ${at.x.toFixed(1)}px ${at.y.toFixed(1)}px, transparent ${hole.toFixed(1)}px, #000 ${(hole * 1.35 + 1).toFixed(1)}px)`;
       const comes = burst === null && !still ? ease(ms, 0, 700) : 1;
       for (const [el, most] of [[colour.current!, DRAINS.colour], [light.current!, DRAINS.light]] as const) {
-        el.style.maskImage = mask;
+        el.style.maskImage = tube === null ? mask : `${mask}, radial-gradient(ellipse ${(1.25 * tube.h).toFixed(1)}px ${tube.h.toFixed(1)}px at ${tube.x.toFixed(1)}px ${tube.y.toFixed(1)}px, transparent 72%, #000 100%)`;
+        el.style.maskComposite = "intersect";
         el.style.opacity = String(most * comes);
       }
       for (const [i, ring] of [...rings.current!.children].entries()) {

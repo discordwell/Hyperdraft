@@ -8,6 +8,9 @@
 
 import type { Answer, CaseTier, Gold, PassPay } from "../content.ts";
 import { goldBounds, goldText } from "../run/economy.ts";
+import { mulBps } from "../math.ts";
+import type { CardId } from "../ids.ts";
+import type { HealsView } from "../observe.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
@@ -179,6 +182,8 @@ export type Words = {
    * and turn 1 as the start of the fight. Absent: "encounter", and "At the start of your turn, if it is turn 3".
    */
   readonly encounter?: string;
+  /** What a card that gives energy gives, after its count: "Gain 4 of your limit". Absent: "energy" (santa, 2026-12-25). */
+  readonly energy?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /** How a sum of it is written. Absent: its count and that noun, "22 gold". "dollars": as a price is, "$22". */
@@ -291,6 +296,8 @@ export type Words = {
    * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
    */
   readonly unknownHolds?: string;
+  /** When a hidden stop is known, after "3 stops are unknown": "until you come to the stop before" in a game that deals one from beside it (content `StopKindDef.dealt`). Absent: "until reached". */
+  readonly unknownUntil?: string;
   /**
    * The lead board's word for what lies ahead in the act (core observe `AheadView`), which opens a line of the days to
    * come whose fight the rules fix, each by day and name (HU check, not held 4). Absent: no such line.
@@ -315,6 +322,22 @@ export type Words = {
    * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.
    */
   readonly statusCounts?: Readonly<Record<string, "none" | "adds">>;
+  /**
+   * What a page of the game's says where one points, and nothing else has in words: for its page and for whoever reads the
+   * game as text, who has nothing to point at. Each is a whole sentence, with the place of a name or a number between braces;
+   * absent, nothing is said of it. Why beating everybody who stands now closes nothing (`EncounterView.fightWaits`).
+   */
+  readonly fightWaits?: Readonly<Record<"untouchable" | "rises" | "comes", string>>;
+  /** What stops the rival's track: {who} fills it. */
+  readonly meterStops?: string;
+  /** Why fewer come than a move calls: {n} of them at once. */
+  readonly atMost?: string;
+  /** What having {n} drinks in you keeps you from. */
+  readonly refusesAt?: string;
+  /** A foe's blow often comes to another number than its move says (halved, missed, meant for somebody else), and the game shows that one on it. */
+  readonly landsOtherwise?: true;
+  /** What the game's cards call their kinds, where a card shows its kind; under a card's own id, what that one shows (its colour). */
+  readonly kinds?: Readonly<Partial<Record<"attack" | "skill" | "habit" | "junk" | CardId, string>>>;
 };
 
 /** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */
@@ -366,7 +389,7 @@ export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly g
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: MoneyWords): string =>
-  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${sumShort(w, a.more)} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
+  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${sumShort(w, a.more)} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the card he wants, and he keeps it" : ""}`;
 
 /** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
 export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null, but?: string): string => (when === "hit" ? "hit him" : when === "anyHit" ? `hit anybody${but === undefined ? "" : ` but ${but}`}` : `spend on ${step ?? "what he guards"}`);
@@ -390,6 +413,12 @@ export function payWithoutZero(says: string, gold: number): string {
  */
 export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
   [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [sumSaid(w, pay.gold)] : [])].join(" and ");
+
+/** What closing a case and a Rest heal from this day on (`BoardView.heals`), a sentence each, as the act's first page and the text game say it. */
+export const healsFromHere = (heals: HealsView, w: Words): readonly [string, string] => [
+  `From here on a ${w.passed} ${w.fight} heals ${heals.afterCase === 0 ? "nothing" : heals.afterCase}.`,
+  `A ${w.dayOffName.rest} heals ${mulBps(100, heals.rest)}% of your ${heroHealthWord(w)}.`,
+];
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

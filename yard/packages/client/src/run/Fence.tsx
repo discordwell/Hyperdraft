@@ -76,7 +76,7 @@ const ROSA = 176;
  * six faces at 1.15 made the row 1389 px, and the sixth card, its price and BUY were cut off. Past 1440 the faces grow
  * with the page until the row is full.
  */
-export function fenceFaceScale(boxWidth: number): number {
+function fenceFaceScale(boxWidth: number): number {
   const wide = boxWidth >= 1280;
   const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
   const room = boxWidth - beside - (wide ? 8 + 16 + ROSA + 18 + 5 * 10 : 2 * 12 + 5 * 8);

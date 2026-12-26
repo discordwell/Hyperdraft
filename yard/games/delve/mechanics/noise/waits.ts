@@ -16,7 +16,7 @@
 // 34 with one at any level from 1 to 9 (5 to 11 health more lost, by the level), and 31 with two or with three.
 
 import type { Json, RunState } from "../../../../packages/core/src/index.ts";
-import type { NoiseRun, NoiseTuning, Told, Wait, WaitRoom } from "../types.ts";
+import type { Down, NoiseRun, NoiseTuning, Told, Wait, WaitRoom } from "../types.ts";
 import { NOISE } from "../types.ts";
 
 /** Who waits in a room of the act the run is in, or null. */
@@ -24,6 +24,12 @@ export function waitsIn(run: Pick<RunState, "act" | "mech">, room: WaitRoom = "b
   const r = own as unknown as NoiseRun | null;
   if (r === null || r.act !== run.act) return null;
   return (room === "boss" ? r.waits : r.next) ?? null;
+}
+
+/** Whom she dropped down a hole into the next fight of the act the run is in (See You Downstairs, 2026-12-24), the front one first. */
+export function downIn(run: Pick<RunState, "act" | "mech">, own: Json | null = run.mech?.[NOISE] ?? null): readonly Down[] {
+  const r = own as unknown as NoiseRun | null;
+  return r === null || r.act !== run.act ? [] : (r.down ?? []);
 }
 
 /** The health of a boss at which, or under it, he who waits steps in front of him; of The King's, his middle notch. */

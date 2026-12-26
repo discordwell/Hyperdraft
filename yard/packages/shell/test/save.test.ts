@@ -1,129 +1,153 @@
-// Saves (SPEC §3.5, §16 "A reload restores the moment"; game.ts `Envelope` version 2): the slot is the game's
-// (`yard.<ns>.save`) and names its game, a reload returns the same observation and what the slice keeps, a save of
-// another game, schema or build is refused with its profile kept, blocked storage never stops the game, and a fixture
-// never writes.
+// A run is never lost: a reload brings back the very moment, a save this build cannot open waits for one that can, and no
+// other page of the site writes over it.
 
-import { describe, expect, it } from "vitest";
-import { ENVELOPE_VERSION, storageKey } from "../src/game.ts";
+import { describe, expect, it, vi } from "vitest";
+import type { GameClient, GameShape } from "../src/game.ts";
+import { KEY, clientRefusal, namespaceOf, openEnvelope, storageKey } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
-import { memoryStore, readSlot } from "../src/session/save.ts";
-import { Session, expectOf } from "../src/session/session.ts";
-import type { TinyShape } from "./fixture/engine.ts";
-import { engine } from "./fixture/engine.ts";
+import { memoryStore } from "../src/session/save.ts";
+import type { TinyShape, TinyState } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { testStore } from "./helpers.ts";
+import { choose, rand, render, testStore } from "./helpers.ts";
 
-const SLOT = storageKey(tiny.ns, "save");
+const SLOT = storageKey(tiny.ns, KEY.save);
+const page = (storage: KeyValueStore, game: GameClient<TinyShape> = tiny, by?: string) => testStore({ storage, game, ...(by === undefined ? {} : { by }) }).store;
+type Page = ReturnType<typeof page>;
+const playOne = (p: Page) => expect(p.press(p.getSnapshot().legal.find((l) => l.action.t === "play")!.key)).toBeNull();
+const offered = (p: Page): string => p.getSnapshot().shell.save.kind;
+const saved = (storage: KeyValueStore) => JSON.parse(storage.getItem(SLOT)!) as { readonly state: TinyState; readonly profile: unknown };
 
-function reload(store: KeyValueStore): Session<TinyShape> {
-  const o = readSlot<TinyShape>(store, expectOf(tiny));
-  if (o.kind !== "ok") throw new Error(`the save did not load: ${o.kind}`);
-  return Session.resume(tiny, o.envelope, { store });
+/** The game as another build has it: its content is its own, and it carries runs over where it says how. */
+function build(name: string, migrateSave?: (state: unknown) => TinyState | null): GameClient<TinyShape> {
+  const engine = { ...tiny.engine, contentHash: (v: string | null) => (tiny.engine.contentHash(v) === null ? null : `${name}-${v ?? "base"}`) };
+  return { ...tiny, engine: migrateSave === undefined ? engine : { ...engine, migrateSave } };
+}
+/** A run begun in a build and left with one card played. */
+function left(storage: KeyValueStore, game: GameClient<TinyShape>, seed: number, by?: string): string {
+  const p = page(storage, game, by);
+  p.newRun("regular", { seed });
+  playOne(p);
+  return storage.getItem(SLOT)!;
 }
 
-const start = (store: KeyValueStore, profile = engine.profiles.fresh) => Session.newRun(tiny, { seed: 2, difficulty: "regular", variant: "sharp" }, { mode: "run", store, profile });
-
-describe("saves", () => {
-  it("are version 2, under the game's namespace, and name the game, its variant and its content hash", () => {
-    const store = memoryStore();
-    start(store);
-    const env = JSON.parse(store.getItem(SLOT)!) as Record<string, unknown>;
-    expect([...store.data.keys()]).toEqual([SLOT]);
-    expect(env).toMatchObject({ v: ENVELOPE_VERSION, game: "tiny", schema: 1, variant: "sharp", contentHash: "tiny-1-sharp" });
-  });
-
-  it("restore the moment after a step and an undo", () => {
-    const store = memoryStore();
-    const s = start(store);
-    const play = s.legal().find((l) => l.action.t === "play")!;
-    s.act(play.key);
-    expect(reload(store).obs()).toEqual(s.obs());
-    s.undo();
-    expect(reload(store).obs()).toEqual(s.obs());
-  });
-
-  // The X5 check, 2026-12-08: UNDO was lost over a reload. The save keeps the bottom of the undo stack and the keys
-  // since (one state more), and a reload steps them again.
-  it("keep what UNDO can take back over a reload, at the cost of one state", () => {
-    const store = memoryStore();
-    const s = start(store);
-    // Guards first: a play that fells the foe ends the fight and cannot be undone.
-    const plays = () => s.legal().filter((l) => l.action.t === "play");
-    const isGuard = (a: TinyShape["action"]) => a.t === "play" && s.obs().hand.find((h) => h.uid === a.uid)?.card === "guard";
-    const guard = () => plays().find((l) => isGuard(l.action)) ?? plays()[0]!;
-    s.act(guard().key);
-    s.act(guard().key);
-    expect(s.undoDepth()).toBe(2);
-    const env = JSON.parse(store.getItem(SLOT)!) as { readonly undo: { readonly keys: readonly string[] } | null };
-    expect(env.undo?.keys).toHaveLength(2);
-    const back = reload(store);
-    expect(back.undoDepth()).toBe(2);
-    expect(back.undo()).toBe(true);
-    expect(s.undo()).toBe(true);
-    expect(back.obs()).toEqual(s.obs());
-    // Taken back to the bottom, the save keeps what one can go forward over again, until another step is taken.
-    back.undo();
-    expect(reload(store).undoDepth()).toBe(0);
-    expect(reload(store).aheadDepth()).toBe(2);
-    // A history that does not end on the saved state (another build's steps) is dropped, not trusted.
-    s.act(guard().key);
-    const raw = JSON.parse(store.getItem(SLOT)!) as Record<string, unknown>;
-    store.setItem(SLOT, JSON.stringify({ ...raw, undo: { base: raw["state"], keys: ["end"] } }));
-    expect(reload(store).undoDepth()).toBe(0);
-  });
-
-  it("refuse another game's, another schema's or another build's save, and keep its profile", () => {
-    const store = memoryStore();
-    start(store, { runs: 3, wins: 1 });
-    const env = JSON.parse(store.getItem(SLOT)!) as Record<string, unknown>;
-    for (const [field, value, why] of [
-      ["game", "other", "another game's"],
-      ["schema", 99, "schema"],
-      ["contentHash", "another-build", "another build's content"],
-      ["variant", "nonesuch", "no variant"],
-      ["v", 1, "format"],
-    ] as const) {
-      store.setItem(SLOT, JSON.stringify({ ...env, [field]: value }));
-      const o = readSlot<TinyShape>(store, expectOf(tiny));
-      expect(o.kind, field).toBe("stale");
-      if (o.kind === "stale") {
-        expect(o.why, field).toContain(why);
-        expect(engine.profiles.parse(o.profile), field).toEqual({ runs: 4, wins: 1 });
+describe("a reload", () => {
+  it("brings back the run as it stood after every step, with what can be done in it", () => {
+    for (let seed = 1; seed <= 3; seed++) {
+      const storage = memoryStore(), p = page(storage), r = rand(seed);
+      p.newRun("regular", { seed });
+      for (let i = 0; i < 200 && p.getSnapshot().legal.length > 0; i++) {
+        p.press(choose("random", p.getSnapshot().legal, r));
+        const again = page(storage);
+        again.continueRun();
+        expect(again.obs()).toEqual(p.obs());
+        expect(again.getSnapshot().legal).toEqual(p.getSnapshot().legal);
       }
     }
-    store.setItem(SLOT, "not json");
-    expect(readSlot<TinyShape>(store, expectOf(tiny)).kind).toBe("stale");
   });
 
-  it("keep playing when storage throws, and say so", () => {
-    const blocked: KeyValueStore = {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error("QuotaExceededError");
-      },
-      removeItem: () => {},
-    };
-    const s = start(blocked);
-    expect(s.saveError).toContain("Quota");
-    expect(s.act(s.legal()[0]!.key).ok).toBe(true);
-  });
-
-  it("are never written by a fixture", () => {
-    const store = memoryStore();
-    const s = Session.newRun(tiny, { seed: 4, difficulty: "regular", variant: null }, { mode: "fixture", store, profile: engine.profiles.fresh });
-    s.act(s.legal()[0]!.key);
-    expect(store.getItem(SLOT)).toBeNull();
-  });
-
-  it("keep what the game's slice keeps over a reload (Slice.kept)", () => {
-    const storage = memoryStore();
-    const { store } = testStore({ storage });
-    store.newRun("regular", { seed: 3 });
-    const uid = store.getSnapshot().obs!.hand[0]!.uid;
-    store.send({ kind: "local", msg: { t: "pick", uid } });
-    const again = testStore({ storage }).store;
-    expect(again.send({ kind: "continue" })).toBeNull();
+  // 2026-12-08: UNDO was lost over a reload.
+  it("keeps what UNDO can take back, and the card he had picked up", () => {
+    const storage = memoryStore(), p = page(storage);
+    p.newRun("regular", { seed: 2 });
+    const before = p.obs();
+    p.press(p.getSnapshot().legal.find((l) => l.action.t === "play" && p.obs()!.hand.find((h) => l.action.t === "play" && h.uid === l.action.uid)!.card === "guard")!.key);
+    const { uid } = p.obs()!.hand[0]!;
+    p.send({ kind: "local", msg: { t: "pick", uid } });
+    const again = page(storage);
+    again.continueRun();
     expect(again.getSnapshot().model.picked).toBe(uid);
-    expect(again.getSnapshot().obs).toEqual(store.getSnapshot().obs);
+    again.send({ kind: "undo" });
+    expect(again.obs()).toEqual(before);
+  });
+});
+
+it("a browser that keeps nothing lets him play on, and says so", () => {
+  const p = page({ getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} });
+  p.newRun("regular");
+  playOne(p);
+  expect(p.getSnapshot().shell.saveError).toContain("Quota");
+});
+
+describe("a save this build does not open", () => {
+  // The Beast's hosted build, 2026-12-20: the title said "Save not loaded: the save's schema is 1301, this build's 13."
+  it("is told to him in his own words, whatever is wrong with it, and his record stays", () => {
+    const storage = memoryStore();
+    const good = JSON.parse(left(storage, tiny, 2)) as object;
+    for (const wrong of ["{", "null", "7", ...[{ v: 1 }, { game: "other" }, { schema: 1301 }, { contentHash: "old" }, { variant: "gone" }, { state: null }].map((x) => JSON.stringify({ ...good, ...x }))]) {
+      const slot = openEnvelope<GameShape>(wrong, { game: tiny.ns, schema: tiny.engine.schema, contentHash: tiny.engine.contentHash });
+      if (slot.kind !== "stale") throw new Error(`${wrong} was opened`);
+      expect(slot.said).toMatch(/new run.*starts fresh/i);
+      expect(slot.said).not.toMatch(/schema|format|build|content|hash|json|object|variant|state|\d/i);
+    }
+    storage.setItem(SLOT, JSON.stringify({ ...good, schema: 1301 }));
+    const said = render(page(storage)).replace(/<[^>]*>/g, " ");
+    expect(said).toMatch(/starts fresh/i);
+    expect(said).not.toContain("1301");
+    const next = page(storage);
+    next.newRun("regular");
+    expect(saved(storage).profile).toEqual({ runs: 2, wins: 0 });
+  });
+
+  // 2026-12-22: it was written over by the first step of a new run, though a release taken back, or a later one that
+  // carries it over, could have opened it.
+  it("is set aside by a new run, and offered again by a build that opens it once that run is over", () => {
+    const storage = memoryStore(), old = left(storage, build("a"), 11);
+    expect(offered(page(storage, build("b")))).toBe("stale");
+    left(storage, build("b"), 12);
+    const next = build("c", (s) => s as TinyState);
+    expect([offered(page(storage, next)), saved(storage).state.seed]).toEqual(["ok", 12]);
+    storage.setItem(SLOT, JSON.stringify({ ...saved(storage), state: { ...saved(storage).state, page: "over", result: "lost" } }));
+    const p = page(storage, next);
+    p.continueRun();
+    expect(p.obs()).toEqual(tiny.engine.observe((JSON.parse(old) as { readonly state: TinyState }).state));
+  });
+
+  it("is one the game cannot carry over: the title stands", () => {
+    const storage = memoryStore();
+    left(storage, build("a"), 11);
+    for (const lost of [(s: unknown) => ({ ...(s as TinyState), pile: undefined }) as unknown as TinyState, () => null, () => { throw new Error("no such card"); }]) expect(offered(page(storage, build("b", lost)))).toBe("stale");
+  });
+
+  // A game's lead, 2026-12-23: a build that keeps one thing more of a fight and leaves the content alone opened the last
+  // build's fight as stored, and the page went blank at the first blow.
+  it("is carried over by a build of the same content too, where another build wrote it", () => {
+    const now = build("a", (s) => ({ ...(s as TinyState), seed: 99 }));
+    for (const [by, seed] of [["index-2.js", 99], ["index-1.js", 11]] as const) {
+      const storage = memoryStore();
+      left(storage, build("a"), 11, "index-1.js");
+      const p = page(storage, now, by);
+      p.continueRun();
+      playOne(p);
+      expect(saved(storage).state.seed).toBe(seed);
+    }
+  });
+});
+
+describe("the run in the slot is written over by nothing else", () => {
+  it("not by a fixture, which is a picture's or a check's", () => {
+    const storage = memoryStore(), mine = left(storage, tiny, 2), p = page(storage);
+    p.newRun("regular", { seed: 4, mode: "fixture" });
+    playOne(p);
+    expect(storage.getItem(SLOT)).toBe(mine);
+  });
+
+  // 2026-12-24: a start opened by its address wrote its run over the one that somebody was playing in the same browser.
+  it("not by a page opened as a trial", async () => {
+    vi.stubGlobal("location", { search: "?trial&start=last" });
+    vi.resetModules();
+    try {
+      expect((await import("../src/game.ts")).storageKey(tiny.ns, KEY.save)).not.toBe(SLOT);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
+  // 2026-12-08: a second game's client, copied with the first one's namespace, overwrote its save on the same site.
+  it("not by another game: one that keeps its things under another's name is not built", () => {
+    expect(clientRefusal({ id: "toy", ns: "toy" }, "toy")).toBeNull();
+    expect(clientRefusal({ id: "second", ns: "toy" }, "second")).toMatch(/keeps its keys under toy/);
+    expect(clientRefusal({ id: "toy", ns: "toy" }, "second")).toMatch(/the build is of second/);
+    for (const bad of ["", "toy.save", "to y"]) expect(() => namespaceOf(bad)).toThrow(/namespace/);
   });
 });

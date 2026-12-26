@@ -29,13 +29,13 @@ const flagsIn = (effect: Effect): string[] => effect.flatMap((op) => (op.op === 
 const markOf = (flag: string): string => flag.split(":")[0]!;
 const marksIn = (effect: Effect): string[] => flagsIn(effect).map(markOf);
 
-/** An effect whose hits land without the marks in `untold`. */
-function withoutMarks(effect: Effect, untold: ReadonlySet<string>): Effect {
+/** An effect whose hits land without the marks `isUntold` holds of. */
+export function withoutMarks(effect: Effect, isUntold: (mark: string) => boolean): Effect {
   return effect.map((op): Op => {
-    if (op.op === "if") return { ...op, then: withoutMarks(op.then, untold), else: withoutMarks(op.else, untold) };
+    if (op.op === "if") return { ...op, then: withoutMarks(op.then, isUntold), else: withoutMarks(op.else, isUntold) };
     if (op.op !== "attack" || op.flags === undefined) return op;
     const { flags, ...hit } = op;
-    const told = flags.filter((f) => !untold.has(markOf(f)));
+    const told = flags.filter((f) => !isUntold(markOf(f)));
     return told.length === 0 ? hit : { ...hit, flags: told };
   });
 }
@@ -65,6 +65,9 @@ const recordsOf = (def: EnemyDef): (readonly [module: string, data: Readonly<Rec
 const WRITTEN: ReadonlySet<string> = new Set(["train", "fall", "course"]);
 
 const wordsIn = (d: Json): string[] => (typeof d === "string" ? [d] : typeof d !== "object" || d === null ? [] : Object.values(d).flatMap(wordsIn));
+
+/** The marks a foe's own rule is written about, among its other words. */
+export const ownMarks = (def: EnemyDef): ReadonlySet<string> => new Set(Object.values(def.mech ?? {}).flatMap(wordsIn));
 
 /** A foe without its reactions and the switches and numbers `isOwn` says are its own; the foe itself where it has none. */
 function withoutSilent(def: EnemyDef, isOwn: (module: string, key: string) => boolean): EnemyDef {
@@ -154,10 +157,10 @@ export class Meetings {
   private asKnown(id: string): EnemyDef {
     const def = this.met.has(id) ? this.foes[id]! : this.silent[id]!;
     // A mark the foe's own rule is written about stays: a module reads the two together, and may look through his moves for it until it finds one.
-    const ruled = new Set(Object.values(def.mech ?? {}).flatMap(wordsIn));
+    const ruled = ownMarks(def);
     const untold = new Set([...this.untold].filter((m) => !ruled.has(m)));
     if (!effectsOf(def).flatMap(marksIn).some((m) => untold.has(m))) return def;
-    const less = (e: Effect): Effect => withoutMarks(e, untold);
+    const less = (e: Effect): Effect => withoutMarks(e, (m) => untold.has(m));
     const [first, ...rest] = def.pattern.actions;
     const said = (a: typeof first): typeof first => ({ ...a, effect: less(a.effect), ...(a.hardEffect === undefined ? {} : { hardEffect: less(a.hardEffect) }) });
     return { ...def, pattern: { ...def.pattern, actions: [said(first), ...rest.map(said)] } };

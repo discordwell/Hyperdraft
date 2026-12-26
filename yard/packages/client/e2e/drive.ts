@@ -47,6 +47,8 @@ export async function press(page: Page, what: Locator): Promise<void> {
     // The page may have gone on to another address with the press.
     if (await heard.evaluate((h) => new Promise<boolean>((done) => (h.click ? done(true) : setTimeout(() => done(h.click), 300)))).catch(() => true)) return;
     await waitIdle(page);
+    // A slow page hears it later than that: another press now would be on what this one has opened.
+    if (await heard.evaluate((h) => h.click).catch(() => true)) return;
   }
   throw new Error(`the page let none of four presses through to ${String(what)}`);
 }
@@ -61,6 +63,14 @@ export async function goBack(page: Page): Promise<void> {
     const at = page.locator(css).first();
     // A walk home goes on under the finger, and it is taken wherever it is touched.
     if (await at.isVisible()) return at.tap({ force: true, timeout: 2000 }).catch(() => undefined);
+  }
+}
+
+/** Goes back place by place until he is `there`. The pages between keep their own time, so a count of presses ran out on a quick machine. */
+export async function goBackTo(page: Page, there: () => Promise<boolean>): Promise<void> {
+  for (const end = Date.now() + 30_000; Date.now() < end && !(await there()); ) {
+    await goBack(page);
+    await waitIdle(page);
   }
 }
 
@@ -79,7 +89,9 @@ export async function waitIdle(page: Page, timeout = 20_000): Promise<void> {
 }
 
 async function pressKey(page: Page, key: string): Promise<void> {
-  const enabled = page.locator(`${sel(key)}:not([disabled])`);
+  // A raised card's answer lies in two places, on its STOP and on the man: either is a finger's, and it takes the first.
+  const every = page.locator(`${sel(key)}:not([disabled])`);
+  const enabled = key.startsWith("answer:") ? every.first() : every;
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
   // What has just come up takes no press yet (client shared/ui/aim.ts).
   await waitIdle(page);
@@ -101,20 +113,14 @@ async function visible(page: Page, css: string): Promise<boolean> {
  * the opening's last picture, its name over the first frame (BUILD-WORDS W3: no office on an act's day 1).
  */
 export async function followSeam(page: Page): Promise<void> {
-  for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
-    await goBack(page);
-    await waitIdle(page);
-  }
+  await goBackTo(page, async () => !(await visible(page, "body[data-seam]")));
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
 }
 
 /** A day with a case of its own (the boss's, an act's late case) has its morning first: home to the office, and out of its door to the case. */
 export async function followMorning(page: Page): Promise<void> {
   const door = "[data-region=office]:not(:has([data-region=case-file])) [data-control=day-case]";
-  for (let i = 0; i < 8 && !(await visible(page, door)); i++) {
-    await goBack(page);
-    await waitIdle(page);
-  }
+  await goBackTo(page, () => visible(page, door));
   await press(page, page.locator(door));
   await expect(page.locator("body[data-morning]")).toHaveCount(0);
   await waitIdle(page);
@@ -176,9 +182,10 @@ async function scryByFinger(page: Page, shown: readonly number[], want: readonly
   for (let i = 0; i < want.length; i++) {
     const j = kept.indexOf(want[i]!);
     if (j === i) continue;
-    const b = await card(kept[i]!).boundingBox();
     await card(want[i]!).tap();
-    if (b !== null) await page.touchscreen.tap(b.x + b.width * 0.2, b.y + b.height / 2);
+    // The row still slides from the last one moved: he taps where the card comes to stand.
+    const { width, height } = (await card(kept[i]!).boundingBox())!;
+    await card(kept[i]!).tap({ position: { x: width * 0.2, y: height / 2 } });
     kept.splice(j, 1);
     kept.splice(i, 0, want[i]!);
   }

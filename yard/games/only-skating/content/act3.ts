@@ -179,10 +179,10 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
 );
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit, STEPS_IN[3].regular), hard: swingsIn(foes, 1, STEPS_IN[3].hard) } }) }))]));
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit[3], STEPS_IN[3]), hard: swingsIn(foes, 1, STEPS_IN[3]) } }) }))]));
 
 /** So much of their first hit, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
-const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit, share), hard: swingsIn(foes, 1, share) });
+const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit[3], share), hard: swingsIn(foes, 1, share) });
 
 /**
  * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how

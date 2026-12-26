@@ -10,10 +10,14 @@ import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
 import type { Said } from "./Caption.tsx";
 import { Captions } from "./Caption.tsx";
+import { PHONE_SCENE_SHARES, PLACE, placeGiven, wholeBeside } from "./scene-place.ts";
+
+export { PHONE_PICTURE, PHONE_SCENE_SHARES } from "./scene-place.ts";
 
 /** The window as the shell draws it: its rect in the design box and its corners' radius. */
 export type WindowAt = { readonly rect: Rect; readonly radius: number };
@@ -117,11 +121,6 @@ export function SceneFoot(props: { readonly n: number; readonly of: number; read
 /** Of more pictures than these the dots are smaller on a phone, whose row they share with SKIP and CONTINUE. */
 const MANY_PICTURES = 6;
 
-/** The share of a scene's window its picture takes on a phone, at the window's left: the widest (`PHONE_SCENE_SHARES`). */
-export const PHONE_PICTURE = 0.58;
-/** The shares a scene's picture steps down through on a phone, the first that leaves its words whole beside it. */
-export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
-
 /** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
 export const ONE_ROW = 1300;
 const ROW_SIDE = 150;
@@ -146,7 +145,7 @@ function usePlace(told: Size): readonly [RefObject<HTMLDivElement | null>, Size]
     if (el === null || el.clientWidth === 0 || el.clientHeight === 0) return;
     if (laid?.w !== el.clientWidth || laid.h !== el.clientHeight) setLaid({ w: el.clientWidth, h: el.clientHeight });
   });
-  return [box, laid ?? { w: Math.round(told.w), h: Math.round(told.h) }];
+  return [box, laid ?? placeGiven() ?? { w: Math.round(told.w), h: Math.round(told.h) }];
 }
 
 /** Which picture of a scene the window shows, from 0, and how long it takes to come in, in ms (0: at once). */
@@ -219,7 +218,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       data-region="scene"
       style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}
     >
-      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
+      <div ref={box} {...{ [PLACE]: "" }} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       {props.oneRow === true ? (
@@ -262,22 +261,21 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   useLayoutEffect(() => {
     const el = column.current;
     if (el === null || el.clientHeight === 0) return;
-    const wide = foot.current !== null && foot.current.scrollWidth > foot.current.clientWidth + 1;
-    if ((wide || el.scrollHeight > el.clientHeight + 1) && n < PHONE_SCENE_SHARES.length - 1) setStep({ at, n: n + 1 });
+    if (!wholeBeside(el, foot.current) && n < PHONE_SCENE_SHARES.length - 1) setStep({ at, n: n + 1 });
   });
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
-      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
+      <div ref={box} {...{ [PLACE]: "" }} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
         <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
-        <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", ...comes(props.turn) }}>
+        <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, ...comes(props.turn) }}>
           <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
             {props.said ?? <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />}
           </div>
         </div>
         {props.children !== undefined && (
-          <div ref={foot} className="col" style={{ flex: "none", alignItems: "center" }}>
+          <div ref={foot} data-scene-foot="" className="col" style={{ flex: "none", alignItems: "center" }}>
             {props.children}
           </div>
         )}

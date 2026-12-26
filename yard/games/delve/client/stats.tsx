@@ -29,7 +29,7 @@ import { kingsPage } from "./things.tsx";
  * (core MapView: a stop's `row` counts from 0, the boss's row is `rows`); 0 before the act's first row and on a run
  * with no map.
  */
-export function deepestRow(map: Observation["run"]["map"]): number {
+function deepestRow(map: Observation["run"]["map"]): number {
   if (map === undefined) return 0;
   return map.stops.reduce((n, s) => (s.been === "taken" || s.id === map.at ? Math.max(n, s.row + 1) : n), 0);
 }
@@ -48,7 +48,7 @@ export function runCounts(o: DelveObs): RunCounts {
 }
 
 /** The keepsakes' words while Wren carries none: where one comes from. */
-export const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, stalls and some events.";
+const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, stalls and some events.";
 
 /** The keepsakes carried, in words: which, by name. */
 export function keepsakesWords(o: DelveObs): TipWords {
@@ -102,14 +102,14 @@ export function depthWords(o: DelveObs): TipWords {
 type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: string; readonly n?: { readonly n: number; readonly field: string; readonly of?: number }; readonly said?: string; readonly words: TipWords; /** Its page, where its words' title does not name one. */ readonly page?: string | null };
 
 /** What each difficulty is, in a line. */
-const DIFFICULTY_LINE = { regular: "On Hard most foes hit harder and have more health.", hard: "Most foes hit harder and have more health than on Regular." } as const;
+const DIFFICULTY_LINE = { regular: "On Hard most foes have more health, and some hit harder.", hard: "Most foes have more health than on Regular, and some hit harder." } as const;
 
 /**
  * The drawer's lines, in order: who waits at the end of the run (2026-12-24, as asked), the difficulty, the act, the deepest row, Wren's health, the deck, the lights lit (in a
  * fight), the keepsakes, then each count the observation holds that is not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
  * act that has them), the ore dug. A null count is not drawn.
  */
-export function statLines(o: DelveObs): readonly Line[] {
+function statLines(o: DelveObs): readonly Line[] {
   const c = runCounts(o);
   const depth = depthWords(o);
   const hard = o.inner.run.difficulty;

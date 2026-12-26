@@ -7,8 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
-import { asking, forgetComing, hasLanded, keep, keepStills } from "../src/art/coming.ts";
-import { useEarlyPainting } from "../src/art/use-coming.ts";
+import { forgetComing, hasLanded, keep, keepStills } from "../src/art/coming.ts";
 import type { ArtTable, GameShape, StageTable } from "../src/game.ts";
 import { StageFallback, StageUnder } from "../src/stage/fallback.tsx";
 import { Art } from "../src/ui/Art.tsx";
@@ -46,20 +45,13 @@ describe("a picture on its way", () => {
     expect(m).toContain("object-position:-200vw 0");
   });
 
-  it("is drawn alone from the first frame once it is here", () => {
-    hasLanded("card/ram.webp");
-    const m = shown("card/ram");
-    expect(m).toContain('src="card/ram.webp"');
-    expect(m).not.toContain("data-art-coming");
-    expect(m).not.toContain("background-image");
-    expect(m).not.toContain("object-position");
-  });
-
   // Regression (filmed, 2026-12-23): the first hand of a new run stood a frame with five empty pictures, all of them loaded.
-  it("is decoded within the frame that first draws it once it is here, and in its own time while it comes", () => {
+  it("is drawn alone, decoded within its first frame, once it is here", () => {
     expect(shown("card/ram")).not.toContain("decoding=");
     hasLanded("card/ram.webp");
-    expect(shown("card/ram")).toContain('decoding="sync"');
+    const m = shown("card/ram");
+    expect(m).toContain('decoding="sync"');
+    for (const no of ["data-art-coming", "background-image", "object-position"]) expect(m).not.toContain(no);
   });
 
   // Regression (filmed, 2026-12-23): seconds after a hand was last seen the browser had let its pictures go.
@@ -86,32 +78,9 @@ describe("a picture on its way", () => {
   it("stands in its own small copy where the page was opened with one, as the picture will lie in its frame", () => {
     keepStills({ "card/ram.webp": "data:image/webp;base64,AA==" });
     const m = shown("card/ram", { fit: "contain", style: { objectPosition: "50% 100%" } });
-    expect(m).toContain("object-position:-200vw 0;background-image:url(&quot;data:image/webp;base64,AA==&quot;);background-size:contain;background-position:50% 100%;background-repeat:no-repeat");
+    for (const has of ["object-position:-200vw 0", "url(&quot;data:image/webp;base64,AA==&quot;)", "background-size:contain", "background-position:50% 100%"]) expect(m).toContain(has);
     expect(m).not.toContain(drawingOf("card/ram"));
-    expect(shown("card/ram")).toContain("background-size:cover;background-position:50% 50%");
     expect(shown("card/ewe")).toContain(drawingOf("card/ewe"));
-    hasLanded("card/ram.webp");
-    expect(shown("card/ram")).not.toContain("background-image");
-  });
-
-  it("leaves a drawing with no picture as it was", () => {
-    const m = shown("card/none");
-    expect(m).toContain('data-art-status="drawn"');
-    expect(m).not.toContain("data-art-coming");
-  });
-});
-
-describe("a scene painted in code", () => {
-  const paint = (shape: number) => ({ w: Math.round(10 * shape), h: 10, rgb: new Uint8Array(3) });
-  const Scene = () => <canvas style={useEarlyPainting("gate", paint, { x: 0.75, y: 1 })} />;
-
-  it("wears its small copy where the page has one, and nothing where its canvas is painted", () => {
-    const names: string[] = [];
-    const bare = asking({ picture: () => {}, painting: (name, p) => names.push(`${name} ${p().w}x${p().h}`) }, () => renderToStaticMarkup(<Scene />));
-    expect(bare).toBe("<canvas></canvas>");
-    expect(names).toEqual(["gate 22x10"]);
-    keepStills({ gate: "data:image/webp;base64,AA==" });
-    expect(renderToStaticMarkup(<Scene />)).toContain("background-image:url(&quot;data:image/webp;base64,AA==&quot;);background-size:cover;background-position:75% 100%");
   });
 });
 

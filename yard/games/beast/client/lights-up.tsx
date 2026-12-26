@@ -15,7 +15,7 @@ const LIGHTS = { first: 300, each: 240, most: 1700, line: 320 } as const;
 const DARK = 0.94;
 
 /** When the `i`th of `of` cells lights up; the one past the last is the line's time, where it is on the same page. */
-export const lightsAt = (i: number, of: number): number => LIGHTS.first + Math.min(i, of - 1) * Math.min(LIGHTS.each, LIGHTS.most / Math.max(1, of - 1)) + (i < of ? 0 : LIGHTS.line);
+const lightsAt = (i: number, of: number): number => LIGHTS.first + Math.min(i, of - 1) * Math.min(LIGHTS.each, LIGHTS.most / Math.max(1, of - 1)) + (i < of ? 0 : LIGHTS.line);
 
 /** How far it has come: how many cells are lit, whether the line is, and whether each is seen to come on. */
 export type Lit = { readonly n: number; readonly line: boolean; readonly moves: boolean };

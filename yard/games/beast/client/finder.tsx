@@ -16,6 +16,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { DressMark, OPENS_ONLY, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { gameAt } from "./acts.ts";
 import { Battery } from "./battery.tsx";
@@ -128,7 +129,7 @@ export const DECK_COUNT = "data-deck-count";
 type DeckThen = { readonly from: number; readonly to: string };
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -197,6 +198,9 @@ const deskLesson = (w: number): string => {
   return inLesson(room.left, room.right, room.under ? HEAD - 14 : 0);
 };
 
+/** Things side by side in the second row, which stand as wide as they are. */
+const WHOLE: CSSProperties = { flex: "none", display: "flex", alignItems: "center", pointerEvents: "auto" };
+
 /** How far down the bar reaches for the shell, which reads its foot. */
 const BAR_ROOM = 64;
 
@@ -228,11 +232,11 @@ export function Finder(props: {
   const { o, size } = props;
   const act = props.act ?? o.run.act;
   const unsaved = useSnap().shell.saveError !== null;
-  const place = corners(size);
+  const place = corners(size), textPx = useTextPx();
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5);
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5, textPx);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>
@@ -244,17 +248,20 @@ export function Finder(props: {
           <VariantMark name={variant} named={head.dealNamed} />
         </span>
       </div>
-      <div className="display" style={{ position: "absolute", left: 24, top: 56, display: "flex", alignItems: "center", gap: 16, height: 24, fontSize: "var(--fs-md)", pointerEvents: "auto", zIndex: "var(--z-live)", ...ON_PICTURE }}>
-        {(bar?.items ?? []).map((it, i) => (
-          <DressMark key={i} item={it} />
-        ))}
-        {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX }}>{NOT_SAVING}</span>}
-      </div>
       <span data-battery="" style={{ pointerEvents: "auto" }}>
         <Battery plate={props.plate} rect={place.battery} />
       </span>
-      <div className="display" style={{ position: "absolute", left: head.to + ROW.gap, right: countsEnd(size, head.to), top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
-        <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
+      {/* One row, in which nothing lies over another: the trophies take what the rest leaves, each as wide as it stands (fight.tsx
+          `trophyRoom`). Regression (2026-12-25): the counts had no box of their own there, and with fifty trophies the cells' sign lay on the bell's number. */}
+      <div className="display" style={{ position: "absolute", left: ROW.edge, right: countsEnd(size, head.to, textPx), top: 57, height: 24, display: "flex", alignItems: "center", gap: ROW.gap, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
+        <div style={{ ...WHOLE, position: "relative", top: -1, gap: 16 }}>
+          {(bar?.items ?? []).map((it, i) => (
+            <DressMark key={i} item={it} />
+          ))}
+          {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX, whiteSpace: "nowrap" }}>{NOT_SAVING}</span>}
+        </div>
+        <span aria-hidden="true" style={{ flex: "1 1 0" }} />
+        <div style={{ ...WHOLE, gap: ROW.gap }}>{props.counts}</div>
         {props.held}
       </div>
       {props.film !== true && (

@@ -620,7 +620,7 @@ export const PROOFS: Proofs = {
   },
   "two-folds": {
     says: "yes",
-    shows: "a Brace just right of a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same, and one just left of it heals it for as much; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    shows: "a Brace just right of a wall has it hit for more with a second Fold standing: each counts the other as another wall, so it is twice what one Fold gives beside two Drystones; one just left of it heals it for as much; and both ring",
     play: () => {
       const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
       // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
@@ -632,8 +632,8 @@ export const PROOFS: Proofs = {
       const two = brace("wall@1 fold@3 fold2@4", 2);
       const drystones = brace("wall@1 fold@3 wall2@4", 2);
       expect(one).toBeGreaterThan(0);
-      expect(two).toBe(2 * one);
-      expect(drystones).toBeGreaterThan(2 * one);
+      expect(drystones).toBeGreaterThan(one);
+      expect(two).toBe(2 * drystones);
       // Just left of that wall on block 2, what the Brace mends it by, past what it mends by itself.
       const mended = (folds: string): number => {
         const health = (row: string) => fight(deck, { alone: true }).work(`wall@2 ${folds}`).work(row).on(2)!.health;
@@ -642,19 +642,6 @@ export const PROOFS: Proofs = {
       expect([mended("fold@3"), mended("fold@3 fold2@4")]).toEqual([one, two]);
       const f = fight(deck, { alone: true }).work("wall@1 fold@3 fold2@4");
       expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
-    },
-  },
-  "drawn-edge": {
-    says: "yes",
-    shows: "a Temper lifts a Drive Home after Sharpen and no other Drive Home; Drill the Line cracks more for the drawn one than for a Pick; laid again with no Sharpen, the Drive Home hits as it always did",
-    play: () => {
-      const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
-      expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
-      expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      // Drill the Line's Cracks go by how many edges are laid.
-      const cracks = (row: string): number => dealt(`drillline@1 ${row}`, ["drillline", ...deck]) - dealt(row, ["drillline", ...deck]);
-      expect(cracks("drawedge@2 drive@3")).toBeGreaterThan(cracks("pick@2"));
-      expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },
   "honed-twice": {

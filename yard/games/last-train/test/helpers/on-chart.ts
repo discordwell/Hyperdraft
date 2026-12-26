@@ -1,5 +1,5 @@
 // A run on an act's chart with some of its stops taken, between fights: the page that asks where to go next
-// (client/test/sheet.test.tsx; tools/chart-press.ts).
+// (client/test/reach.test.tsx; tools/chart-press.ts).
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Run } from "./road-stops.ts";

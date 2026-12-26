@@ -11,6 +11,7 @@ import { useHeld } from "../art/held.ts";
 import { resolveArt, standInUrl, standInWaits } from "../art/resolve.ts";
 import { svgUrl } from "../art/seed.ts";
 import { smallAddress } from "../art/small.ts";
+import type { Lies } from "../art/use-coming.ts";
 import { useComing } from "../art/use-coming.ts";
 
 type Props = { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" };
@@ -63,9 +64,9 @@ function Drawn(props: Props) {
 
 const BARE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
 
-/** A picture by its file's address, in a place the page makes for it: nothing stands there until it is here, whole (`onHere`, once it is). */
-export function Picture(props: { readonly url: string; readonly style: CSSProperties; readonly artKey?: string | undefined; readonly onHere?: () => void }) {
-  const c = useComing(props.url, () => BARE), { onHere } = props;
+/** A picture by its file's address, in a place the page makes for it: nothing stands there until it is here, whole (`onHere`, once it is), or its small copy where the page knows how it `lies`. */
+export function Picture(props: { readonly url: string; readonly style: CSSProperties; readonly artKey?: string | undefined; readonly lies?: Lies; readonly onHere?: () => void }) {
+  const c = useComing(props.url, () => BARE, props.lies ?? null), { onHere } = props;
   useEffect(() => {
     if (!c.coming) onHere?.();
   }, [c.coming]);

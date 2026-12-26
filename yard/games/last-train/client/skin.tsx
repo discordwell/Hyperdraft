@@ -14,10 +14,9 @@
 // - a card's rarity is marked in steel (uncommon) and the moon's lime (rare): neither is one of the five paints nor
 //   raspberry, so no colour means two things on one card (T6 referee, finding 7; LN279).
 //
-// Nothing is near black (L* 20 or more) and nothing is orange (no strong colour in the red or orange band): the look
-// test (test/art.test.tsx) holds every ink here to both.
+// Nothing is near black (L* 20 or more) and nothing is orange (no strong colour in the red or orange band).
 
-import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import type { Skin } from "../../../packages/shell/src/game.ts";
 import type { Paint } from "../mechanics/types.ts";
 import { CARD_CSS } from "./cardwords.ts";
 import { KIT_CSS } from "./kit.tsx";
@@ -74,6 +73,9 @@ export const PAINT: { readonly [P in Paint]: string } = {
   // The sixth, for the cards that bring cows: a candy pink, as pale as the others and far from the Devil's raspberry.
   pink: "#F7A6C8",
 };
+
+/** Her Clopper card's own blues, as deep as the card it is a joke on: its sky from the top to the horizon, and the water from there down. */
+export const CLOPPER_BLUE = { night: "#24357C", low: "#1B7DB4", deep: "#223D82", sea: "#1F6BA6" } as const;
 
 /** The stub of a card's ticket, by the paint of the carriage it becomes: the same paint as pale paper, so that plum words read on it (ticket.tsx). */
 export const STOCK: { readonly [P in Paint]: string } = { lemon: "#EFE59A", azure: "#A7D2EF", jade: "#93D9BA", bone: "#EFE7D4", ash: "#D2C2F6", pink: "#F6C4D8" };
@@ -206,10 +208,3 @@ export const DRAW = {
   soot: INK.soot,
   wash: INK.wash,
 } as const;
-
-/** Every ink the skin names, upper case: what a drawing made in code may draw with (the look test reads it). */
-export const ALL_INKS: ReadonlySet<string> = new Set(
-  [...Object.values(INK), ...Object.values(PAINT), ...Object.values(STOCK), ...Object.values(RARITY), ...Object.values(NIGHT).flatMap((n) => Object.values(n))].map((c) => c.toUpperCase()),
-);
-
-export const skins: SkinSet = { skins: [nightLine], pick: () => nightLine };

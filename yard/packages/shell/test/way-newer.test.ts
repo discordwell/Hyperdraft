@@ -1,25 +1,26 @@
 // The way back of a run that a newer build goes on with (session/session.ts `recall`, session/delta.ts). Regression
 // (another builder's check of the far UNDO, 2026-12-24): the way was kept as its keys and played again from its start, so a
-// run carried into a build that plays one of them otherwise kept its last 24 steps alone, inside the fight it stood in, and
-// UNDO said that "the last boss stays beaten" where none had been. A save keeps where each fight and each stop began: the
-// newer build goes back by those over what it plays otherwise, and says plainly why its way ends where it does.
+// run carried into a build that plays one of them otherwise lost it, and UNDO said that "the last boss stays beaten" where none
+// had been. The newer build goes over what it plays otherwise in one, to where the fight began, and says plainly why its way
+// ends where it does. A save of before 2026-12-26 holds a longer way than UNDO goes now: it is cut to that, without a word.
 
-import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { GameClient } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
-import { deltaOf, patched } from "../src/session/delta.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
+import { deltaOf } from "../src/session/delta.ts";
 import { memoryStore } from "../src/session/save.ts";
-import { didBy } from "../src/session/did.ts";
 import { undoLine } from "../src/ui/UndoButton.tsx";
 import type { TinyObs, TinyShape, TinyState } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
-/** What a later build does otherwise: a foe's turn in the fight of this number leaves other luck, and it may read some states no longer. */
-type Otherwise = { readonly fight: number; readonly reads?: (s: TinyState) => boolean };
+/**
+ * What a later build does otherwise. A foe's turn in the fight of this number lowers the hero's full health by one; or,
+ * `unseen`, that fight won leaves the draw pile in another order, which no page shows. And it may read some states no longer.
+ */
+type Otherwise = { readonly fight: number; readonly unseen?: true; readonly reads?: (s: TinyState) => boolean };
 
 /** The fixture with its fights and its stops told. `made`: the build's own name. */
 const build = (made: string, otherwise: Otherwise | null = null): GameClient<TinyShape> => ({
@@ -31,7 +32,9 @@ const build = (made: string, otherwise: Otherwise | null = null): GameClient<Tin
     migrateSave: (s) => (otherwise?.reads?.(s as TinyState) === false ? null : (s as TinyState)),
     step: (s, key) => {
       const r = engine.step(s, key);
-      return r.ok && key === "end" && s.fights === otherwise?.fight ? { ...r, state: { ...r.state, seed: r.state.seed + 1 } } : r;
+      if (!r.ok || s.page !== "fight" || s.fights !== otherwise?.fight) return r;
+      if (otherwise.unseen) return r.state.page === "reward" ? { ...r, state: { ...r.state, pile: r.state.pile.toReversed() } } : r;
+      return key === "end" ? { ...r, state: { ...r.state, maxHp: r.state.maxHp - 1 } } : r;
     },
     opening: (o) => (o.page === "fight" ? { t: "fight", id: `f${o.fights}`, name: `Fight ${o.fights}`, hp: o.hp } : null),
     marks: (_log, was, now) => [
@@ -78,7 +81,7 @@ const ends = (p: Page): string => {
   return ends;
 };
 const key = storageKey(tiny.ns, "save");
-type Saved = { undo: { keys: string[]; stops?: unknown[]; near?: { at: number } } };
+type Saved = { state: TinyState; undo: { base: TinyState; keys: string[]; stops?: unknown[]; near?: { at: number } } };
 
 /** A run some turns into its second fight, as the first build left it: its save, and every page it stood on. */
 function begun(rounds = 5, until: (o: TinyObs) => boolean = (o) => o.fights === 1 && o.hp < 20): { readonly storage: KeyValueStore; readonly seen: readonly TinyObs[]; readonly saved: Saved } {
@@ -88,55 +91,34 @@ function begun(rounds = 5, until: (o: TinyObs) => boolean = (o) => o.fights === 
   return { storage, seen, saved: JSON.parse(storage.getItem(key)!) as Saved };
 }
 
+/** Where the fight he stands in began. */
+const began = (seen: readonly TinyObs[]): number => seen.findIndex((o) => o.fights === 1);
+
 describe("a run carried into a newer build", () => {
-  it("goes back step by step where the keys lead where they did", () => {
-    const { storage, seen } = begun(), p = pageOf(build("two"), storage);
+  it("goes over the fight it plays otherwise in one, to where that began, and back again to where the run stood", () => {
+    const { storage, seen } = begun(), here = seen.at(-1)!, start = seen[began(seen)]!;
+    for (let i = 0; i < 2; i++) {
+      // The second time it was saved by the newer build.
+      const p = pageOf(build("two", { fight: 1 }), storage);
+      expect(p.continueRun()).toBe(true);
+      expect(allBack(p)).toEqual([start]);
+      expect(ends(p)).toBe("This is where you came in.");
+      expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe("This is where you came in. You can't go back further.");
+      expect(allOn(p)).toEqual([here]);
+    }
+    // And from there the run goes on as this build plays it.
+    const p = pageOf(build("two", { fight: 1 }), storage);
+    expect(p.continueRun() && allBack(p).length).toBe(1);
+    expect(p.press("end")).toBeNull();
+    expect(p.getSnapshot().shell).toMatchObject({ undoDepth: 1, aheadDepth: 0 });
+  });
+
+  // 2026-12-25: a fight had kept one thing more, which nobody saw. 33 of 37 runs of a game, saved in a fight, lost some of UNDO or all of it.
+  it("goes back step by step over what it plays otherwise where no page shows it, and forward again to the cards that were drawn", () => {
+    const { storage, seen } = begun(0, (o) => o.page === "reward"), p = pageOf(build("two", { fight: 0, unseen: true }), storage);
     expect(p.continueRun()).toBe(true);
     expect(allBack(p)).toEqual(seen.slice(0, -1).reverse());
-    expect(ends(p)).toBe("The run began here.");
-  });
-
-  it("goes over a fight it plays otherwise in one, to where that began, and back again to where the run stood", () => {
-    const { storage, seen } = begun(), here = seen.at(-1)!;
-    const p = pageOf(build("two", { fight: 0 }), storage);
-    expect(p.continueRun()).toBe(true);
-    // The fight he stands in and the reward step by step, and the first fight whole.
-    const steps = seen.filter((o) => o.fights === 1 || o.page === "reward");
-    const back = [...steps.slice(0, -1).reverse(), seen[0]!];
-    expect(allBack(p)).toEqual(back);
-    expect(p.getSnapshot().shell.undoDepth).toBe(0);
-    expect(ends(p)).toBe("The run began here.");
-    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe("Nothing to undo yet.");
-    expect(allOn(p)).toEqual([...back.slice(0, -1).reverse(), here]);
-    // Saved by the newer build and opened again it is the same way.
-    const again = pageOf(build("two", { fight: 0 }), storage);
-    expect(again.continueRun()).toBe(true);
-    expect(allBack(again)).toEqual(back);
-    // And from the first fight's start the run goes on as this build plays it.
-    expect(again.press("end")).toBeNull();
-    expect(again.getSnapshot().shell).toMatchObject({ undoDepth: 1, aheadDepth: 0 });
-  });
-
-  it("goes to where the fight he stands in began where that is played otherwise, and on by the steps he takes since", () => {
-    const { storage, seen } = begun(), here = seen.at(-1)!, p = pageOf(build("two", { fight: 1 }), storage);
-    expect(p.continueRun()).toBe(true);
-    expect(p.press("end")).toBeNull();
-    p.settleNow();
-    const on = p.obs()!, first = seen.find((o) => o.fights === 1)!;
-    const back = [here, first, ...seen.slice(0, seen.indexOf(first)).reverse()];
-    // A reload, and the same again.
-    for (const page of [p, pageOf(build("two", { fight: 1 }), storage)]) {
-      if (page !== p) expect(page.continueRun()).toBe(true);
-      expect(allBack(page)).toEqual(back);
-      expect(allOn(page).at(-1)).toEqual(on);
-    }
-  });
-
-  it("names where one press leads over what it plays otherwise, by the first step it still has there", () => {
-    const { storage, seen, saved } = begun(), p = pageOf(build("two", { fight: 0 }), storage);
-    expect(p.continueRun()).toBe(true);
-    while (p.obs()!.page !== "reward" || p.obs()!.fights !== 0) expect(p.undo()).toBe(true);
-    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe(`Back to turn 1: before you ${didBy(engine, seen[0]!, saved.undo.keys[0] as never).did}.`);
+    expect(allOn(p)).toEqual(seen.slice(1));
   });
 
   it("goes back into a lost run it plays otherwise, and forgets the end it can't lead to", () => {
@@ -149,41 +131,14 @@ describe("a run carried into a newer build", () => {
     expect(p.ended()).toBeNull();
     expect(p.past.last).toHaveLength(0);
     expect(p.getSnapshot().shell.aheadDepth).toBe(0);
-    const began = seen.findIndex((o) => o.fights === 1);
-    expect(allBack(p).slice(-began - 1)).toEqual(seen.slice(0, began + 1).reverse());
+    allBack(p);
+    expect(p.obs()).toEqual(seen[began(seen)]);
   });
 
-  it("offers no way forward that leads elsewhere", () => {
-    const { storage } = begun(), p = pageOf(build("one"), storage);
-    expect(p.continueRun()).toBe(true);
-    while (p.undo());
-    for (const [otherwise, ahead] of [[null, true], [{ fight: 0 }, false]] as const) {
-      const again = pageOf(build("two", otherwise), storage);
-      expect(again.continueRun()).toBe(true);
-      expect(again.redo()).toBe(ahead);
-      while (again.undo());
-    }
-  });
-
-  it("opens a save of before where fights and stops began was kept as it did, and says why its way ends there", () => {
-    const { storage, saved } = begun(12, (o) => o.fights === 1 && o.hp < 6);
-    expect(saved.undo.near!.at).toBeGreaterThan(0);
-    const { stops: _, ...undo } = saved.undo;
-    const old = JSON.stringify({ ...saved, undo });
-    storage.setItem(key, old);
-    const same = pageOf(build("one"), storage);
-    expect(same.continueRun() && allBack(same).length).toBe(undo.keys.length);
-    storage.setItem(key, old);
-    const p = pageOf(build("two", { fight: 0 }), storage);
-    expect(p.continueRun() && allBack(p).length).toBe(undo.keys.length - undo.near!.at);
-    expect(ends(p)).toBe("The game has changed since: this is as far back as you can go.");
-    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe("This is as far back as you can go: the game has changed since.");
-  });
-
-  it("speaks of a boss only where one was beaten: not where it could keep nothing of the way", () => {
+  it("says that the game has changed where it could keep nothing of the way", () => {
     const { storage, seen } = begun();
-    // Its first state is one the newer build can't read.
-    const p = pageOf(build("two", { fight: 0, reads: (s) => s.fights === 1 }), storage);
+    // Where the fight began is a state the newer build can't read.
+    const p = pageOf(build("two", { fight: 0, reads: (s) => s.hp < 20 }), storage);
     expect(p.continueRun()).toBe(true);
     expect(p.obs()).toEqual(seen.at(-1));
     expect(p.getSnapshot().shell.undoDepth).toBe(0);
@@ -191,14 +146,32 @@ describe("a run carried into a newer build", () => {
   });
 });
 
-describe("a state told by another", () => {
-  it("is itself again, its fields in their order, and shares what did not change", () => {
-    const json = fc.jsonValue({ maxDepth: 4 });
-    fc.assert(fc.property(json, json, (a, b) => {
-        expect(JSON.stringify(patched(a, JSON.parse(JSON.stringify(deltaOf(a, b))) as never))).toBe(JSON.stringify(b));
-      }), { numRuns: 500 });
-    const was = { map: [{ at: 1 }, { at: 2 }], deck: ["a", "b", "c"], hp: 5, gone: 1 }, is = { map: [{ at: 1 }, { at: 2 }], deck: ["a", "x", "b", "c"], hp: 5, came: { n: 1 } };
-    expect(deltaOf(was, is)).toEqual({ gone: 1, deck: [1, 0, "x"], came: [{ n: 1 }] });
-    expect((patched(was, deltaOf(was, is)) as typeof is).map).toBe(was.map);
+describe("a save of before UNDO stopped where the fight began", () => {
+  /** The same run as an older shell saved it: the way from the run's start, told with where its fight and its reward began, or without. */
+  function old(told: boolean, rounds: number, until: (o: TinyObs) => boolean): { readonly storage: KeyValueStore; readonly seen: readonly TinyObs[] } {
+    const storage = memoryStore(), game = build("one"), p = pageOf(game, storage), keys: string[] = [], states: TinyState[] = [];
+    p.newRun("regular", { seed: 2 });
+    const state = (): TinyState => (JSON.parse(storage.getItem(key)!) as Saved).state, press = p.press.bind(p);
+    states.push(state());
+    p.press = (k) => ((said) => (keys.push(k), states.push(state()), said))(press(k));
+    const seen = plays(p, rounds, until), saved = JSON.parse(storage.getItem(key)!) as Saved & { begins?: string };
+    let was: unknown = [states[0], null];
+    const stops = states.flatMap((s, at) => {
+      if (at === 0 || (s.page === states[at - 1]!.page && s.fights === states[at - 1]!.fights)) return [];
+      const is = deltaOf(was, [s, null]);
+      was = [s, null];
+      return [{ at, is }];
+    });
+    const near = Math.max(began(seen), keys.length - 24);
+    storage.setItem(key, JSON.stringify({ ...saved, begins: "run", undo: { base: states[0], keys, near: { at: near, state: states[near] }, ...(told ? { stops } : {}) } }));
+    return { storage, seen };
+  }
+
+  it.each([[true, 5, 20], [true, 12, 6], [false, 5, 20], [false, 12, 6]] as const)("is cut to that as it is loaded, with its fights told (%s), %i turns into this one", (told, rounds, hp) => {
+    const { storage, seen } = old(told, rounds, (o) => o.fights === 1 && o.hp < hp), p = pageOf(build("one"), storage), fight = seen.slice(began(seen));
+    expect(p.continueRun()).toBe(true);
+    if (told) expect(p.getSnapshot().shell.undoDepth).toBe(fight.length - 1);
+    expect(allBack(p)).toEqual(fight.slice(0, -1).reverse());
+    expect(ends(p)).toBe("This is where you came in.");
   });
 });

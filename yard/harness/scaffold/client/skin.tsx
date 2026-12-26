@@ -1,5 +1,5 @@
 // The template's one skin (packages/shell/src/game.ts `Skin`): a plain look for a game that has none yet, flat inks on
-// a dark ground. Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts); the
+// a dark ground. Every colour of the client lives here; the
 // stand-in drawings take theirs from these tokens too (art.tsx). A game replaces it with its own.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";

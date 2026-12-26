@@ -54,12 +54,13 @@ export function markOf(l: TrainLayout, place: Pick<Place, "name">): Rect | null 
 }
 
 /**
- * Where a carriage is a place for what is held: its own column, and where it takes it all of the box it is marked by, so
- * whatever is lit takes it. The sky over that is free ground (the owner, 2026-12-24: "let go anywhere else, it goes home").
+ * Where a carriage is a place for what is held: its own column, and with `whole` all of the box it is marked by too, so that
+ * whatever is lit takes it, and a finger on the picture of the card that fills it is on it: on a small phone that stands over
+ * the column. The sky over that is free ground (the owner, 2026-12-24: "let go anywhere else, it goes home").
  */
-export function carDrop(l: TrainLayout, flatcar: number, takes: boolean): Rect {
+export function carDrop(l: TrainLayout, flatcar: number, whole: boolean): Rect {
   const { drop } = l.cars.find((c) => c.flatcar === flatcar)!;
-  return takes ? joined(drop, markOf(l, { name: DROP.flatcar(flatcar) }) ?? drop) : drop;
+  return whole ? joined(drop, markOf(l, { name: DROP.flatcar(flatcar) }) ?? drop) : drop;
 }
 
 /**

@@ -2,7 +2,7 @@
 // reads to choose Act 1's cold open, plus what Room 9 needs. Applied once,
 // when `runEnded` commits.
 
-import type { ActNo, DealId, Game, GameState, LogEntry, Profile } from "@yard/core";
+import type { ActNo, DealId, EventBlock, Game, GameState, LogEntry, Profile } from "@yard/core";
 import { NEW_PROFILE, dealNamed, parseDealBook, profileAfterRun } from "@yard/core";
 import type { Lately } from "./called.ts";
 import { parseLately } from "./called.ts";
@@ -42,11 +42,11 @@ export type Statement = { readonly cases: number; readonly byHand: number; reado
 export type Beater = { readonly enemy: string; readonly cast: string | null };
 
 /** The enemy whose act ended a run: the last to act in the step that lost it, from the fight as that step found it. */
-export function beaterOf(before: GameState, events: readonly LogEntry[], nameOf: (enemy: string) => string): Beater | undefined {
+export function beaterOf(before: GameState, events: readonly LogEntry[]): Beater | undefined {
   if (before.screen.screen !== "encounter") return undefined;
-  const acts = (entries: readonly LogEntry[]): readonly string[] => entries.flatMap((e) => ("block" in e ? (e.block === "enemyAct" ? [e.label] : acts(e.children)) : []));
+  const acts = (entries: readonly LogEntry[]): readonly EventBlock[] => entries.flatMap((e) => ("block" in e ? (e.block === "enemyAct" ? [e] : acts(e.children)) : []));
   const last = acts(events).at(-1);
-  const his = before.screen.enc.enemies.find((e) => !e.justIn && nameOf(e.enemy) === last);
+  const his = before.screen.enc.enemies.find((e) => e.uid === last?.actor);
   return his === undefined ? undefined : { enemy: his.enemy, cast: his.cast };
 }
 

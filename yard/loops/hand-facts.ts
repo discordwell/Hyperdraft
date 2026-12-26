@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "../packages/client/gfx/browser.ts";
-import { launchWebkit } from "../packages/shell/gfx/explain-finger.ts";
+import { launchWebkit } from "../packages/shell/gfx/browser.ts";
 import { pageFrames } from "../packages/shell/gfx/frames.ts";
 import type { HandCard, HandFile, HandIndex, HandWay, HandWayRead } from "../packages/shell/gfx/hand-walk.ts";
 import { HAND_VERSION, handOf, readHand, walkCard } from "../packages/shell/gfx/hand-walk.ts";

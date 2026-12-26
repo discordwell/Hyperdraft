@@ -330,7 +330,7 @@ const A_DRINK = 6, YARD_MEN = 3;
  * boss comes out of the office: whoever has not kept a boot or a key for the
  * fence meets him with everybody the songs have brought.
  */
-export const waterTower: CaseDef = {
+const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
   place: yards,
   opening: null,
@@ -384,13 +384,13 @@ const warehouse: Place = { plate: "bg/case/the_gray_homburg", mirror: true, ways
  * stays book (rule 113). The way through by fighting is every rat standing and
  * the driver at once.
  */
-export const grayHomburg: CaseDef = {
+const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Packard on Pier Nine", act: 1, tier: "normal", street: false,
   place: pierWall, opening: null, people: [],
   // Two rats and the Packard's lookout under the pier; the padlock off, its driver comes back, and the crates open, a dock
   // walloper with him.
   grows: GROWS,
-  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it takes 1 back.", "The tide takes 1 off the crates", { pic: "water", n: "−1" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
+  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it empties 1.", "Tide empties 1 of the crates", { pic: "water" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), { enemy: GOON, cast: { cast: "fixed", name: "the lookout" }, ownStep: null }],
   waves: [
     wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], null, undefined, { via: WAREHOUSE_DOOR }),
@@ -426,7 +426,7 @@ const morgue: Place = { plate: "bg/case/a_clean_pair_of_hands", mirror: true, wa
  * 113 with the coal door gone from the track. Closing it names the dead man;
  * the way through by fighting is all four pickers.
  */
-export const cleanHands: CaseDef = {
+const cleanHands: CaseDef = {
   id: CLEAN_HANDS, name: "No Name on the Tag", act: 1, tier: "normal", street: false,
   place: morgue,
   opening: null,

@@ -5921,3 +5921,678 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The class, for every game: nothing that is kept past a fight gets better by staying in a fight that
   is won. Asked of every rule before it is built: would somebody who plays as well as possible stay a
   turn longer for it, lay a card for nothing, or go through the deck for the right one? Then it is out.
+
+### 5.161 The Beast: an SCP is met once, and one walked past may get out (2026-12-25)
+
+> one rule I want to be idiosyncratic to Beast is that if you meet a SCP earlier in the run then you'll never meet that same SCP later in the run, *unless* canonically there are multiple instances of it! If there's a named SCP in a cage, like an act 1 elite, you *can* encouter that elite as a normal enemy later (scale for difficulty appropriate) as long as you don't fight it; this is because if you don't cage it back up it just might try escaping. You're not *required* to fight it but it's added to the encounter pool, and anything that isn't canonically multiple-of is permanently removed from the pool once you cage it.
+
+- Caged once, an SCP is out of the pool for the rest of the run, unless its own page says there are
+  several of it. The table of which are several stands in the game with the sentence it goes by.
+- A Hard room's SCP that one has walked past joins the ordinary fights of the rows and acts after it,
+  as strong as an ordinary foe there. Nobody has to fight it. Caged there, it is out for good.
+> meet-once for *all* SCPs, non-elites included! / except for ones that, in lore, there are multiple instances of!
+
+- **Quietly.** The wiki says it and nothing else does: no sign on the plan, no line in a fight, no word
+  on the page (his reason stands in 5.164). An order written before that says otherwise is out of date.
+- This rule is the Beast's own and goes into no other game.
+- On our sentence that every run meets at least one of the ten small SCPs early:
+
+> this is fine; we can use the variety later as well.
+
+### 5.162 The Beast: SCP-173 hits for 40 when three cards in a row are not aimed at it (2026-12-25)
+
+> peanut's drawback is significant; I think it would be interesting to balance the fight around him hitting like an aboslute truck (think 40 damage) but only if you *don't* play a card targeting him for 3 turns in a row. End turn also acts as a reset. You're early in the game and you absolutely will have target damage cards; the difficulty is that you won't be able to focus the other mobs in the same way.
+> It makes for a good secondary late-game challenge too!
+
+- Read as three cards in a row, for the end of a turn sets the count back to nothing. A card aimed at
+  it sets it back too. In place of the rule that the last card of a turn has to be aimed at it.
+- The difficulty is the attention it takes from the others in the room. So it is a good second foe in
+  a late room as well.
+
+> Peanut it's fine to have him stay the same stats and damage-wise. You will have bettter tools and maybe dealing with him first is fine!
+
+- So SCP-173 is the same in every act: 40, and the same nerve and push. The 50 and 60 of an earlier
+  order are out. (The others who got out are as strong as an ordinary foe of their act, 5.161.)
+
+### 5.163 Fewer and better tests; no work for its own sake (2026-12-25)
+
+> If you've been writing a lot of slop tests for these games then it's probably worth cleaning them.
+> you don't need to be doing projects just for the sake of doing projects, though it's worth finishing the existing work.
+
+- When a test is worth writing, and how a suite is cleaned: docs/yard/TESTS.md.
+- What is begun is finished. Nothing new is begun because there is room for it.
+
+### 5.164 The Beast: some trophies are SCPs, each offered once a run (2026-12-25)
+
+> also for artifacts it would be cool to make some of them SCPs! Like Loud Hawk probably could replace one of the loudness artifacts!
+
+> those also have the uniqueness property; IDK if the game makes it so you can never see the same artifact again if you turn it down but SCP trophies should be unique.
+> this is something that you can mention in the wiki, though it's not going to change game balance and TBQH most players won't notice! It's simply an example of gameplay reflecting lore. *because* SCPs are, generally, one-of-a-kind we're simply having gameplay reflect this without shoving it in the player's face!
+
+- A trophy that is an SCP is offered once a run, wherever that is (lockers, shop, a Hard room, an
+  event): taken or turned down, it is not seen again. The other trophies stay as they are.
+- One he carries is not met as a foe, one he has caged is not offered, unless there are several of it.
+- The class, for this game: what is true of a thing in the lore is true of it in the rules, and the
+  page does not point at it.
+- In the code every trophy that is an SCP carries its number on its definition (`number`, as "SCP-4384").
+
+> The lockers shouldn't have a random key inside of them, it should look more like electronic controlled. If you don't take a SCP trophy in one of the visuals where you see both then, after you make your choice, for like half a second you see bars coming up and caging the unpicked SCP trophy!
+
+- No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
+- Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
+  bars come up for about half a second and cage every SCP he did not take. Then on.
+
+### 5.165 The Beast: no keys (2026-12-25)
+
+> Okay there are way too many keys; I know it's a game about locking SCPs up but I didn't particularly want keys. O5 has no reason to carry a brass key around!
+
+- Keys go from bodies, belts, hands, props, rooms, pictures, signs and words of the game. O5's pendant,
+  the Doorman's ring, the keys in the hands of his second form, the ring in the lockers.
+- What the Doorman's ring told, how many cards are at work, his coat tells: that many doors of the
+  corridor in it stand open and lit.
+- His line "I am the key and guardian of the gate" is the owner's own (5.69) and stays.
+
+### 5.166 The Beast: O5's name is a black box, everywhere (2026-12-25)
+
+> O5 should have her name redacted--no, seriously, everywhere it shows up as a black box followed by "O5" Like even in the wiki it shows up as a black box!
+
+- Wherever she is named (over her, in explanations, in what people say, on the plan, in the log, the
+  run's page, the wiki and its search): a black box, then O5. No name stands behind it in the code.
+
+### 5.167 The Beast: the story and its cutscenes get a thorough polish (2026-12-25)
+
+> The story needs a lot of polish--many of the cutscenes do. I'd like the initial meeting with Ruth to go something like this:
+> "Oh! A subscriber! Can you help me find a camera?"
+> "Wait you can see me? How did you know... you know what, never mind. We don't exactly do security cameras but there's one outside <lore-accurate SCP>
+> later in act 1 she introduces herself. Ruth, Antimemetics. It's my first day."
+> Beast is like "No it isn't. Why do you all say that, anyways?"
+> "Sorry. Inside joke/occupational hazard, I guess."
+
+- Ruth is of the Antimemetics Division: nobody sees her or keeps her in mind, and he does at once.
+- These lines are the measure for all the others: two people who talk past each other and like each
+  other, short, quick, funny because they mean it. "Something like this": they may be trimmed to be
+  spoken, not explained.
+
+### 5.168 The Beast: SCP-3125 is two fights, and Beast Mode (2026-12-25)
+
+> Then with the fight with 3125, there are two separate fights so your deck & properties are reset after each one.
+> After you beat the first one there's a cutscene; you can fully perceive 3125 now; for the rest of the fight the world will occasionally flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda like that!
+> The final fight changes slightly; phase 2 the spider raises their antimemetic effect to discard 2 every time you play; it should be like an in-game custscene (so not slides) where it zooms in and the little number by the icond changes from 1 to 2). Then it pans to over your head where get a buff icon. When you hover over it, it says Beast Mode: Draw a replacement for every forced discard. Enemies that burst are stunned instead of enraging.
+> Suffice it to say this is a bit of a power boost because you can now sift through your deck, even if you haven't build a draw engine so the fight will need to be balanced around this.
+> It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs. So you're fighting parts of a giant spider the whole time.
+> Ruth comes in after the first end-turn of phase 2 (since it's effectively a new fight, you get a chance to prepare) and is like "What do I do?" and Beast is like "What do you normally do?" "Honestly? I ask Claude." "Well, do that!" and then she gets on the terminal. The computer should be there the whole time; it's showing the bouncing windows icon screensaver during the first part of the fight.
+
+- The Doorman, SCP-3125's first part and its second are three fights of their own: each begins with the
+  whole deck, a new hand, full health (5.157) and what a fight's start gives.
+- Between the first and the second a cutscene: now one sees all of it. From then on the world flickers
+  into its own place now and then, as the Grey Man darkens the screen. Never so that a number cannot
+  be read, never more than three flashes in a second, and not at all where motion is switched off.
+- The second begins in the game itself, without pictures to click through: the camera goes to its
+  field, the number beside the sign goes from 1 to 2; then to him, and a sign appears over his head.
+  Its words, exactly: "Beast Mode: Draw a replacement for every forced discard. Enemies that burst are
+  stunned instead of enraging."
+- Its first turn is his to prepare. As it ends Ruth comes in; the four lines above, then the terminal
+  and the script of 5.69 to 5.72 as it stands. The computer stands there from the first fight's
+  beginning, with a little window bouncing from edge to edge of its screen (a window of nobody's brand).
+- The five that come are limbs of one giant thing, in the first fight too. No word says spider.
+- Balanced anew around Beast Mode: of decks that have just beaten the Doorman on Hard, the strongest
+  player takes about four in ten through.
+
+### 5.169 The Beast: what comes after the Doorman (2026-12-25)
+
+> Also once you beat the Doorman, there's a cutscene where Beast and Ruth close the facility front door.
+> Ruth: "We did it!"
+> Beast: "Wait. Something isn't right here. This one isn't contained."
+> Screen shows the cell for 3125. You can see that the inner hatch is shut but the outer hatch has been torn open and the antimemetics dispensors in the corridor are broken.
+> From the side "It's a double door design. The airlock is broken but the inner door is still sealed."
+> Ruth: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+> then you get the option to enter with Ruth or Take the W (exit)
+
+- The Doorman's fight ends as a won fight. This cutscene takes the place of the door that stood open in
+  the fight and of the choice at END TURN; it ends on two buttons, "Enter with Ruth" and "Take the W".
+- The voice from the side is Ruth's, who comes into the picture with the log.
+- His words are exact and marked as such in the code.
+- She goes in with him and first stands in the room as the first turn of the second fight ends (5.168):
+  the airlock lets one person through at a time, and he goes first.
+
+### 5.170 The Beast: what the story is about, simpler (2026-12-25)
+
+> IDK I had some idea that Ruth would, like, be slightly antimemetic herself (hidden story) & Beast can get around that because he knows his videos. Honestly I think it's too confusing; I don't think that 3125 takes memories more like if you see it then it can see you.
+>
+> let's just drop the whole thing. Ruth says she's in Antimemetics when she introduces herself but drop the whole "I can see you" "where's a camera" that thing.
+>
+> you can already fight 096; he's one of the best known SCPs. pick another one. Honestly it doesn't matter IDK if the camera thing is necessary! Let's drop that whole narrative. More like Beast is locked up and Ruth is researching him (as far as he is concerned he is doing a challenge video and Ruth is just someone he knows).
+
+- It takes back the first exchange of 5.167 and what was made of it: nobody overlooks Ruth, nobody looks
+  for a camera, nobody forgets anything.
+- The premise: he is locked up, she is the researcher who studies him. He takes it for a challenge
+  video, and her for somebody he knows.
+- Her introduction stays ("Ruth, Antimemetics. It's my first day." "No it isn't. Why do you all say
+  that, anyways?" "Sorry. Inside joke. Occupational hazard, I guess.").
+- SCP-3125: if you see it, it can see you. It takes cards, never memories.
+- 5.168 and 5.169 stand.
+
+### 5.171 A test player who knows the genre and not the game (2026-12-25)
+
+> we might need to re-tune the difficulty here! It would be interesting to "seed" a beginner with general roguelike deckbuilder game knowledge (e.g. look for combos / think about your final build before it's final /
+
+Said of HOLD FAST, where a careful beginner on Hard lost Act 1 in 36 of 100 runs and whoever knows the
+ship in none.
+
+- A first run on Hard is judged by a player who has never seen this game and has played others of its
+  kind: takes cards that work together, has a deck in mind before it is whole, keeps it thin, spends at
+  the shop for what the plan lacks, looks at the way ahead, turns to defence when a blow is coming.
+- He stands between the careful beginner and the one who knows. Act 1 on Hard, and the whole of Hard, is
+  tuned with him in the count. HOLD FAST first.
+
+### 5.172 Test players that think: guidance, a look ahead, trying a card (2026-12-25)
+
+> so this is where you read a bunch of MTG and deckbuilder articles and compress it into guidance and, more importantly, code tools it can use to, like, simulate how taking a card would affect the deck
+>
+> also it can play each turn tactically efficiently; you can give it a tool that'll let it look a few steps ahead in the combat math. It doesn't know precisely what cards it'll get but it knows the range & range of possible enemy actions. So it can math out something like "if I take 5 bleed to grab this enemy instead of tossing, how does my next turn look. This is a problem that is well-represented in literature there are algorithmic search trees.
+>
+> If we can make it fast we can even run it when the agent is considering which option to take.
+>
+> maybe, like, our gold standard agent has access to some figured-out combos and knowledge of "how does this perform across the expected future run," the educated beginner has general roguelike & deckbuilder guidance
+
+- Two players that think, each as a program that plays hundreds of runs and as a language model that plays
+  a few: the **beginner who knows the genre** (general guidance, both tools, knows only what the page has
+  shown) and the **gold standard** (the same tools, the combinations found so far, and how a card does
+  across whole runs).
+- Two tools for both: **looking ahead in a fight** over the range of hands and of what the foes may do,
+  and **trying a card**: the deck with and without it against what is to come, with the same luck for all
+  options. Quick enough to be asked at every choice.
+- The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 A Christmas game: Santa Claude (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- Its own game, id `santa`, made straight through: where HOW.md lets the owner pick, the lead picks and
+  goes on, and the page stays open for him.
+- An account reset makes a used-up usage limit whole at once. It is the present.
+- Playable first; the first hosting is asked for.
+
+### 5.174 Balance is tested at an interface, not by mouse (2026-12-25)
+
+> So we should be sparing with mouse play usage; the balance testing should be going to agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass
+
+- It repeats 5.6 (5 December): the game played without a browser, and the browser once at the very end.
+- Numbers come from programs. Judgment (hard, dull, misleading) comes from language models at the
+  interface, which gives all that the page gives and nothing hidden, with `try`, `look` and `weigh`.
+- One run by mouse, once, on the build that is meant to stay. What stands where, and whether it can be
+  pressed, is seen by programs and stills.
+- Every game has such an interface, a new one before its page is finished: docs/yard/players/README.md.
+
+### 5.175 Santa Claude: a town map that shines, village to suburbs to city (2026-12-25)
+
+> santa claude is great! The town map is one area that can really shine! It looks like the enemies have a kinda old-style old-world look in the early acts and it progresses to modern times; I would like the map to move from the village to the suburbs to the big city. Each area can have different styles of house and we can get some house variety as well; the elite ones can be 2-story "hacker houses" and the normal fights one story houses (instead of, like, the spider in front.
+>
+> I kinda like skylights. Rest stops can be offices; you can take some time back (heal) or catch up on your backlog (upgrade)
+>
+> because it's a santa game there's no real seasons; santa does everything on christmas!
+
+(He also named two well-known people of the trade whom Santa Claude and Krampus should call to mind. Their names stand in
+the private copy of his words and in no file of this repository.)
+
+- Act 1 a village, act 2 the suburbs, act 3 the big city. One night, Christmas, snow everywhere: a place
+  changes, never the season.
+- Many different houses in each. One floor is an ordinary fight, two floors a hard one: a hacker house.
+  Nothing stands before a house to say so.
+- Rest stops are offices, with two doors: "Take some time back" heals, "Catch up on your backlog" makes a
+  card better. Skylights stay.
+- The rooms one fights in follow the houses.
+- The two likenesses are those of a cartoon: hair, glasses, clothes, manner. No name, no firm, nothing private.
+
+### 5.176 Santa Claude: curb the cards that move cards, do not harden the houses (2026-12-25)
+
+> I think that it's less about making them harder and more about curbing the power
+
+> your deck manipulation tech is just too strong and I mean the fact that the agents are not picking. That is a failure of the agent harness. keep: the context is good
+
+> Although I do like that it did not just work straight up with "rewrite it from scratch."
+
+> Poison is not very good unless you have a poison build and I did not see a lot of fault build. [...] Would be nice to have the vendors offer artifacts as well.
+
+> You can mark it if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value. I do like Krampus stealing your cards. It feels like the right kind of frustrating for a final boss
+
+> You also might want to check to make sure that all of the artifacts work correctly.
+
+> he's just this huge sack of HP. Compared to other enemies.
+
+- Acts 2 and 3 stay as hard as they are. Memoize, Cherry-Pick and Merge Everything ("the snowball one", as we
+  read it) get weaker. Keep the Context stays, and so does Memoize refusing Rewrite It from Scratch.
+- Krampus keeps taking cards and loses health.
+- Faults become a way of building, with cards and artifacts of their own.
+- The vending machines sell artifacts.
+- Every artifact and every change of a cost is held against its own sentence by running the rules.
+- The strongest test player learns two things, for every game: what a card is worth that makes other cards
+  better, and what a thin deck is worth. A card it never takes although it is often offered gets a run of
+  decks that are made to take it.
+
+### 5.177 Santa Claude: plain light, his words for the first page, words a human understands, keywords (2026-12-25)
+
+> Okay I like the new redesign. I do think that agents do too much with light. And he's kind of glowing, the present is glowing, he has a headlamp.
+
+(Santa Claude shall simply look like the one it calls to mind, dressed as Santa Claus; Krampus is liked, "except he has one black foot one light foot".)
+
+> the balance fix is probably in making card manipulation slightly weaker. also [...] the present card that resets your present for 2 is absolutely broken because you can use a present anytime to completely refill your account limit and then you spend 2. Essentially every time you get that card, it's just up to a free 8 energy.
+
+> Santa, the description: this is a bit of agent slop. "Santa Claude" "You are santa claude and you are delivering resets to all the good developers" you don't need to say Santa Claude twice. The title can be Santa Claude, then the description "It's new model day, and you need to deliver account resets to all the good developers!" Naughty list should be "Stochastic parrots," "Slop Text," and "Krampus!"
+
+> It'll write cards and I will just have no idea what they do when they're complex. Some of the more difficult abilities also tend to slop a bit because it does this thing where it's trying to describe everything but also be concise. I'm not sure how to do that but it's worth looking over the wiki. Basically it should make sense to a human. This is where keywords are useful because they let you compress complexity. I'm not saying now you do want to limit your number of keywords and you do want keywords around key mechanics.
+>
+> Each keyword should be explained carefully in the wiki. You should be able to explain a keyword without referencing other keywords.
+
+> if Kramupus is tough then we need more damage scaling options!
+
+- **All games, pictures:** ordinary light. Nothing glows, shines or throws a beam because it matters. A lamp is in a
+  picture only where the scene has one.
+- **All games, words:** a card says what happens, in the order it happens. If that takes three sentences, the card
+  is too complicated and gets simpler. A few keywords, only for the key mechanics of the game. The wiki explains
+  each one carefully, and without any other keyword.
+- **A long last fight** needs several ways to grow damage in the card pool.
+- **Santa Claude:** the first page word for word as above; no headlamp; card manipulation one notch weaker, not
+  more; Get a Refund makes no limit out of nothing.
+
+### 5.178 Santa Claude: streets one can read, a snowman before every hard house, the Basket, the last present (2026-12-25)
+
+> okay maps are better but marking a house clicks it, 2 story hards need to have a distinguishing feature (IMO a snowman in front of every Elite would make for a good visual signal; you don't have to say it but players can see quickly.)
+>
+> the roads are confusing and a bit too small; I really have to mouse over to see where I can reach (this is a good feature and should be in the overall harness which I think it is). So that mitigates it but we need to make it visually much more clear which houses go to which ones while not losing the "this actually looks like a town and not a random assortment of fights"
+>
+> also when I click on a house to mark it it puts a white box around it.
+
+> when you take the present from the act boss, does it count as the current act's present or the next act? it should count as the current act
+
+> If Krampus' basket isn't supposed to be damaged then it should be hittable but only show the HP that it needs to knock something out!
+
+- **All games, maps:** which stop leads to which is seen without pointing at anything. Pointing at a stop shows the
+  way there and all that can still be reached from it: a part of the shared map, not of one game. Marking a stop
+  never goes in, and a mark is a thing of the game's world, never a box.
+- **Santa Claude:** the streets are the ways, and there are no others. A snowman stands before every hard house; no
+  word explains him. The present left at an act's last house comes out of that act's sack.
+- **The Basket** has 6 health and no more: when they are gone the top thing falls out and it has 6 again.
+
+### 5.179 Santa Claude: skipped turns, big hits, what lies in plain sight (2026-12-25)
+
+> an artifact that skips a foe's turn is already really powerful! anything that skips enemy turns is really good by default!
+
+> weaker resets become brutal unless you have Sonnet reindeer
+
+> and I don't understand Squash--deal 8 damage and "your later attacks join it"
+
+> are there synergies here? something that wants big combo damage?
+
+- **All games:** whatever takes a foe's turn away is rare or used up, once a fight, and it costs.
+- **A card in the middle of a combo** (Squash gathers all hits into one) needs its two ends: something that makes the
+  one hit larger, and something that wants a large one.
+- **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
+  given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
+- More than one answer to resets that shrink.
+
+### 5.180 Santa Claude: Fan Out sends subagents (2026-12-25)
+
+> Fan Out really should be treated as subagents for subagent dekcs :)
+
+- Whoever Fan Out sends is a subagent in everything a card or an artifact says of subagents, also where it makes
+  them stronger.
+- **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
+  that thing, however they came about.
+
+### 5.181 Santa Claude: presents stay given, no "light of", more names (2026-12-25)
+
+> anyhow, there is one minor thing I'd like you to correct. If you get your presents back at the end it becomes *way* too powerful! I don't really like the "light of X developer" framing! And can we have a few more american and european names in addition to the world ones! Some asian ones as well! Though I do like that Santa is global :)
+
+- A present given away does not come back in the last fight. Everybody who got one sends one token, once, as it
+  opens. Krampus is measured anew with it.
+- No text speaks of a developer's light or window. A developer has got a present or has not.
+- About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
+
+### 5.182 Santa Claude: Opus whole, the hand in one's own order, a place for the card one keeps (2026-12-25)
+
+> opus at half strength? IDK; you already don't get double powers from Opus. He's powerful in the right situation. Fable is solid in theory; I tend not to use him because I don't want to manage card hoarding. It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the fable card to.
+
+> It's a gameplay trailer so we should see a few big moments :)
+
+> Yes! Put it up with the other Hyperdraft games and give me a direct link.
+
+- Opus' second time is whole again.
+- **All games:** the cards of a hand can be put in another order by dragging one along the hand. The order stays.
+- **All games:** what lets one keep a card has a place beside the hand, and the card is dragged there, at any moment of
+  the turn. END TURN then asks nothing.
+- Santa Claude is on the public site.
+- A trailer of a game shows a few big moments from the hand to the blow, not only quick cuts.
+
+### 5.183 Santa Claude: the map shows what each present gives (2026-12-25)
+
+> also on the map there should be a toggle to show which presents do what, help me plan out my route
+
+- A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
+  switched off.
+- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+
+### 5.185 Santa Claude: the Watchdog (2026-12-25)
+
+> wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
+
+- The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
+- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+
+### 5.186 Santa Claude: Get a Refund (2026-12-25)
+
+> get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
+
+- The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+
+### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
+
+> "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
+
+- Every foe there starts with a third of its health, and the artifact is won as always.
+- **All games:** a gift that takes away what the fight pays is no gift.
+
+### 5.192 No event for what one already has (2026-12-25)
+
+> you shouldn't get the rubber duck event if you already have hte rubber duck.
+
+- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+  offered nowhere again.
+
+### 5.193 Santa Claude: the fourth card (2026-12-25)
+
+> oh and the "pick from four cards" straight up doesn't work; the fourth card is invisible to the right of the screen
+
+- **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
+  phone: cards offered, relics held, statuses, a shop's shelves.
+
+### 5.194 Santa Claude: how hard a Christmas game is (2026-12-26)
+
+> well he had two phases and they were both super tanky! Honestly it's Christmas Day people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk.
+
+> in the build I played, which maybe should have been refreshed, it feels like the Act 3 bosses and some enemies are super underwhelming (some, like the office with the copier, are fine). Krampus, especially dual-phase Krampus, is a huge difficulty spike vs. the rest of the lategame and I don't think that's fun--he shouldn't give you so many many presents or scale quite so hard. Like if you don't have some means of ramping your block and damage IDK how you're supposed to win.
+
+- Krampus has one phase. The third act and its bosses come up to him, evenly. A little broken is fine, a walk is not.
+- **All games:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
+  goes by the time people have for it: one that comes out for a holiday is won in a few tries.
+
+### 5.195 Santa Claude: how subagents climb (2026-12-26)
+
+> Like I see what you did with subagent scaling; maybe we can tone down that specific combo to triangular # of subagents landing in one turn (e.g. the first one scales you once, then after two more you scale again, then after 3 more you scale again)
+
+- What grows with each subagent that comes back in one turn grows at the 1st, 3rd, 6th and 10th.
+- **All games:** a combination that runs away gets its brake where the two meet, not on the cards around it.
+
+### 5.196 Three lines on the list, and no word on undo (2026-12-26)
+
+> Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
+
+- The naughty list is his three lines. (What a win on Hard adds to them: 5.198.)
+- **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
+
+### 5.197 How far UNDO goes on Regular (2026-12-26)
+
+> honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight." My main frustration was buying something and running out of money because I wasn't being thoughtful but the shop undos have largely been resolved.
+
+- **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
+  further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
+
+### 5.198 What each win on Hard adds is said openly (2026-12-26)
+
+> Okay, that's actually fine if each hard win is adding an additional rule, but it needs to be revealed to the player that they're doing ascension runs!
+
+- **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
+  adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
+
+> Well it can show on the naughty list I actually think that's a clever way of doing it!
+
+- In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
+  Hard +2 (or how many it is), and each line says itself what it does.
+
+### 5.199 Harder means a little of everything (2026-12-26)
+
+> the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better
+
+- The last line on the list is "8. KRAMPUS!!!": he hits a little harder, has a little more health and grows a little
+  faster.
+- **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
+  health alone.
+
+### 5.200 Santa Claude: no end to how subagents climb (2026-12-26)
+
+> okay very nice! Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!
+
+- The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
+- **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
+  ends it.
+
+### 5.201 Santa Claude: Memoize's better form (2026-12-26)
+
+> the "this card costs 0 until reset" card the upgrade should be "adds cached. used up" instead of making it persistent. We have a keyword and this makes a great combo with the caching forever card
+
+- Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
+  for the rest of the fight.
+- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+  about it, rather than take away its price.
+
+### 5.202 Last Train: coals go into the discard pile, and the ash pan goes (2026-12-26)
+
+> The coals & ashpan mechanic are IMO too complicated and unnecessary; when you trigger a highball or full speed ahead it should put the coals created into your discard pile. Coals should cost 1 to play w/ asbestos gloves; maybe the train part also you pay 1 they just do more damage. Coals might need balancing overall b/c you can always generate coals. so look at that but my thought is, like, coals by default can be removed by paying 1 energy; if you get asbestos gloves they'll deal +4 damage, the catapult train part increases their damage as well, maybe the coal pan part reduces the cost to play to 0 and not deal damage to you (you still draw them; you can choose to keep or use). So you can turn a cost into a boon but it requires more of an investment.
+
+> and then the other coal-utilizing cards can stay how they are
+
+- His coals are the game's Cinders. The ash pan goes with its state, its count and its words. What a Highball makes lies
+  in the discard pile, where one can see it.
+- A Cinder can be played for 1 and is then gone for the fight; held at the end of the turn it burns as before. Asbestos
+  Gloves: a Cinder played deals 4. The catapult adds to that. The pan part: Cinders cost 0 and do not burn. None of the
+  other cards that use Cinders changes.
+- Look for the loop: a train makes Cinders for ever.
+- **All games:** a cost the game puts on the player is one plain thing in a pile he knows, not a second pile with a rule of
+  its own. It can be paid off by everybody; whoever invests in it turns it into a weapon, one piece at a time.
+
+### 5.203 Last Train: his story of 23 December is held against the game (2026-12-26)
+
+> I gave detailed instructions for the last train story intro; I'd like to make sure they are carried out.
+
+- His message of 23 December goes through word by word: the barbecue and its banner, the Devil's question, LOSERTOWN and its
+  rooms, the cow's face, the Cowtrain stations, the Clipper card with horns, the rest a western.
+- **All games:** a detailed order of his is checked off word by word in the game as a player sees it before anybody says
+  that it is done. (The Clipper card was asked for on the 23rd and was still missing on the 26th.)
+
+### 5.204 HOLD FAST: its world (2026-12-26)
+
+> Basically the galaxy is in a quasi-stable state, with three dominant strategies. Courts, like the Lishanist Court, centralized high-tech authoritarian empires (the threshold to be considered a proper Court is at least 256 star systems but they can be much larger, like the Lishanist Court is hundreds of thousands.) The centralized authoritaian system that allows them to dominate in chaotic environments means that a full civil war is how they die; most courts that are stable have mechanisms to ensure they *don't* grow until they die.  Nomads, like the Bitaxi, who are tolerated because trade. And pirates/border species, most notably the melk, a bipedal ape-mantises who are as mean as they look. nomads > courts > pirates > nomads, roughly.
+>
+> Humans are Built Different and have gone heavily into bioengineering, the in-universe explanation being
+> that other species don't really want to because it would mess up their social structure (humans have
+> achieved a more or less egalitarian/libertarian star trek style society, and the thing about biology is
+> that everyone's kind of the same monkey and you can't really have nice things just for the rich you have
+> to test on everyone.
+>
+> There aren't a lot of them--they're not from these parts, originally. Their main city is Freeport
+> Viviston, a trade hub between three Courts in a sort of no-man's land.
+
+- His own older stories are set in it; characters, plots and names may be taken from them. Shipkhan Talok is the Melk leader of the intro, Jennifer Holdstal commands Viviston's defenders.
+- **All games:** where he has written about a world himself, that is read whole before a word or a picture is made.
+
+### 5.205 HOLD FAST: the intro, a comic (2026-12-26)
+
+> Here is my concept for the intro. Entire thing is told in the format of an old French futuristic comic book! Opening shot is of a Bitaxi space station with docking facilities, with the ship docked at it.
+> P2 is also a full-pager; it's a closer-in shot showing the ship at a dock. It's significantly larger than the other ships docked alongside.
+>
+> At the bottom, there's a small 2-panel, like a cutout inside the big hero image not its own thing. Melk leader: "I hate humans"
+> 2nd melk, with the player ship in the background: "Me too. Ready whenever you are."
+>
+> Then the main scene: a group of humans (biologically ordinary, in futuristic naval officer formalwear) meeting with the Melk leader and two other melk. Human Captain: "So what's this huge cargo? Why all the the theatrics, this meeting?"
+> Melk: "Three full clan battalions, plus arms and supplies, to Freeport Viviston."
+> human captain: "You're asking us to help you invade other humans?"
+> Melk: "Paying you. Loot and a full share of loot, though we may be late to the party. Hence the money."
+> Four humans answering, all in one panel.
+> human captain: "The last Clan Ku Saran invasion was a fiasco."
+> human first officer: "same for Clan Gor'tal"
+> human 2nd mate: "and Clan Vokshar"
+> human 3rd mate: "so why? why now?"
+>
+> Melk: "I was so sure you're say no"
+>
+> captain: "we didn't say yes"
+> first officer: "so convince us"
+>
+> Melk: "The Courts. They want Viviston's doctors, its longevity spas, its bioengineered toys. They can't take it without the others wanting it. But they can put it under new, less troublesome management. Not us, the Bitaxi. We're just the hired guns."
+>
+> (in unison, from every human in the room): "No."
+>
+> next panel is the Melk delegation pulling out weapons and shooting the humans.
+> Then Melk leader on radio. "We got 'em, pants down. Your turn."
+> 2nd Melk: "Alright, you heard the boss. Be ready for anything.
+>
+> then a page showing the Melk party moving out of cover towards the ship. The way I'm picturing this shot is a 9-panel. The boarding party has a long distance to cross to a ramp that leads into the ship; it's drawn from high up so you can see their small forms and one of the ship hand cranes working in the background. And at the end they're almost there and there's a shadow over them.
+>
+> next pagel, with the Melk leader
+> melk leader: I thought they'd put up a fight.
+> melk goon: yeah, they didn't even have shields
+> ---
+> other goon: Boss, your're going to want to see this.
+>
+> the captain's head was shot and he's cut the top off. It's hollow, like a flesh and bone pumpkin. Inside there's a chip, with cables to the eyes and spinal column and a radio antennae. On the chip it says "If found, please return to..." (this part is smeared with blood and illegible).
+>
+> panel showing a palm slamming down on the boarding party.
+>
+> leader: "I hate humans."
+> leader, by a window through which you can see the ship taking off "I really, really, really hate humans."
+
+- His words stand letter for letter but for "Why all the theatrics", "I was so sure you'd say no" and "Money and a full share of loot" (the last agreed with him).
+- The humans in that room are bodies she works by radio. The ship is she.
+
+### 5.206 HOLD FAST: the whole game is that comic, and each chapter ends in a page of its own (2026-12-26)
+
+> It might be worth constructing the scenes using modeling tools, then providing those to astra or google imagegen and having that finish drawing. Also provide the imagegen model with style references; the goal is to have it draw multiple images but to be consistent. You can design the comic layout and the prototypes; this will ensure consistency across the pictures.
+
+> I would like this comic styling to continue into the rest of the game!
+>
+> Every time you finish a chapter, you should get a little comic page or a few pages showing your progress. We're going to pre-assemble these from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made. Like a good way of doing it is to track where the player is spending time--if they spent an unusually long time in a shop screen or undid a choice we can generate two of the things they were choosing between and show them. like we have a "took a while shopping" "had trouble with X enemy" "absolutely crushed the boss" "took on X character / turned away X character." that sort of thing.
+
+> you don't need, like, the last boss to make comic references. I'm just saying that I was inspired by the "here is how you did against this enemy" and realized that we could use it as sort of a way to make a dynamically generated story
+
+- Scenes are built in simple 3D and finished by the picture tool with the same reference sheets; balloons and letters are set by the game and never painted.
+- **All games:** what happened in a run is known (how a fight went, what took long, what was undone, who was turned away). Put together from drawn pieces it is a story, and every run has another. Each picture and word of it is true of that run.
+
+### 5.207 HOLD FAST: the city fights (2026-12-26)
+
+> Under seige, Viviston produces Swarmers. It also increases its light by 1 a turn (at 10, this becomes 2/turn, then 3/turn at 20, 4/turn at 30, up to 40). If you get to 40 you win, though you're going to have to really try.
+>
+> Swarmers are controlled as a single unit and aimed at a single target; each one is roughly equivalent to a hand with a grip of 1. If aimed at an enemy they'll send enough to grab that enemy, then roughly evenly distribute themselves across other enemies (they don't move them to any position; they simply hold them in place so you can send a hand to do the moving). Aimed at a wound on your ship they'll send enough to cover it, then evenly distribute across other wounds, no more than is needed to close that wound.
+> Each one one also gives you 1 blood, and you can aim them at your ship as a whole and they'll do the same but without prioritizing that wound. If you just need a little bit of top-up they'll then distribute across enemies. They ignore incoming fire and your existing hand placement.
+>
+> This is maybe a bit over-complex but the concept is that you're directing the defenders of Viviston where to send help.
+>
+> I suspect that swarmers are going to be fairly powerful; you'll want to find the right balance but I'm thinking like one for every 2 lights. The idea is that it rewards gunning it straight for Viviston at the expense of a full build.
+>
+> Lore-wise it's a more optimistic tone as well; you basically get to see your guys take the city back.
+>
+> If you take longer than 40 days, the light squares are filled with black (in reverse order, so they go out top to bottom, left to right, and they fill with black right to left, bottom to top.) If your cargo isn't sufficient to put it back into the light, the enemy will send swarmers at you, following roughly the same growth mechanics, though their attack is at a random part of your ship that deals X damage and opens an X wound that can't be bocked. At +1/0/-1, or the threshold where nobody gets any swarmers, no growth or progress.
+
+> Yeah at 40 squares the run is lost.
+
+- Agreed with him: every enemy ship nobody holds puts lights out again, for by these numbers 30 lights win in three turns. It takes the place of the city's own shots in the last battle and of the blood a day costs in the dark.
+
+### 5.208 HOLD FAST: ships, races and last bosses (2026-12-26)
+
+> Providing an explicit style should also mean tracking fixes. The ship design--I like how it folds, but it IDK it just feels a bit ugly to me. Some of the boss ships, especially the final boss, feel a bit inspired. A boss that's a boss rush is fine; it's what kinda inspired my comic idea; the implementation just feels off. There's still too much of the Victorian Era slop content, like the greenhouse ship throwing pots at you.
+>
+> ## 2026-12-26T07:49:49Z
+
+> IMO there are going to be fewer hostile Bitaxi ships; TBQH I added the bitaxi because I wanted you to have some enemies that actually looked pleasant to fight.
+
+> you can rebalance however you like; what was a melk weapon can be a bitaxi weapon I haven't seen a race/weapon identity yet so it's just words
+
+> the final boss--you can have multiple endgame bosses, if you like. The "I fall on you every four turns" enemy is a decent puzzle encounter but disappointing for a final boss.
+
+- Three last bosses, one a run, shown on the map from the first step: Absolute, Appeal, Talok's clan fleet. The one that falls on her becomes a hard fight on the way.
+- Each race fights in a way of its own: Melk ram, hook and saw; Bitaxi slip out of a grip and keep away; the Court ties up her hands.
+- **All games:** a puzzle one solves once is a fight on the way, never the last one. A people is known by how it fights; with the same fights under another name it is just words.
+
+
+### 5.209 HOLD FAST: the arrival, and what each act's comic ends with (2026-12-26)
+
+> if you're doing multiple act bosses we can have each end-of-act comic reference the next boss!
+
+> IMO when you get to Viviston you land at some place outside of the city and unload your cargo. We can change this sequence based on if you have a lot of cargo, a little cargo, or no cargo. Jennifer says to keep the empty containers; this can also change slightly based on if you're positive 10-20, over 20, slight postive, flat, slight negative, very negative
+>
+> then you have to fight because the enemy has detected you and is sending their flagship!
+
+- The last panel of an act's comic shows the boss the next act has in this run.
+- The arrival is a comic of its own before the last battle. The empty containers stay aboard, which is what the rules do already; now somebody says why.
+- **All games:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
+
+### 5.210 HOLD FAST: the hand the comic is drawn in (2026-12-26)
+
+> man it's hard to pick, all of these are pretty. B with lines is fine.
+
+- One scene was drawn in three hands. B is fine pen hatching with washed colour, "lines" is the firmer outline of the third
+  one, which keeps small ships clear. The whole game is drawn so: the pages, the fights, the map, the ships.
+- **All games:** a look for a whole game is tried on one and the same scene in three ways before anything else is drawn, and
+  he picks.
+
+### 5.211 HOLD FAST: a hand that hides in an establishing shot (2026-12-26)
+
+> the comic. I want it so that the cargo crane & ship is sort of in the background; the shot looks like it's just establishing the size of the ship vs. the boarding party, then you notice that oh it's a hand and that hand is going to smack them like flies
+
+> I think they can look like hands, but we shouldn't show like a super close up shot--visually it's a bit of misdirection because in comic book aesthetics it looks like the purpose of this scene is to establish the sheer scope of the ship. And it is, but also as a hand setup.
+>
+> is a 9-panel the correct style for this? You're an AI with approximate knowledge of many things I have an artistic vision but I want it to be implemented like an actual comic book
+
+- One huge picture that says how large she is, below it a strip of four quick ones; the hands are scenery far back until one hangs over the men. Nine equal panels make everything small and are for rhythm.
+- **All games:** he gives the vision, we bring the craft. Where he asks whether a form is right, he wants an answer from the trade with its reason, and both forms to look at.
+
+### 5.212 HOLD FAST: her body (2026-12-26)
+
+> okay I feel like this reads too much like whale bones. I like the new coloring and "evokes a whale without literally being a whale" plus the folding doors on top and sides somewhat open
+
+> yeah it needs to be more of a SF feeling
+
+- No ribs, no jaw, no flukes. Slate over rose stays. A spaceship first (engine bells, ports, seams, a docking ring), with folding doors on top and on the sides that stand partly open; that she lives one sees at the second look: hands on the cranes, an eye in a port with a shutter.
+- **All games:** a creature that is also a machine is drawn as the machine, and the animal is only in the outline and in one or two places one finds later.
+
+### 5.213 HOLD FAST: how many Swarmers (2026-12-26)
+
+- His guess was one for every two lights ("you'll want to find the right balance"). Counted on Hard for the strong player, thin / in between / late: with two 90 / 79 / 63 of 100, with three 80 / 78 / 71. So it is one for every three, for both sides, and he has been told.
+- The last ships do not get stronger with the city's lights: what a player wins by going forward is never turned against him.

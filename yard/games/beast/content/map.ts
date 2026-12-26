@@ -13,7 +13,9 @@
 // boss, stands alone after the last row.
 
 import type { MapRules } from "../../../packages/core/src/index.ts";
-import { FOLLOWS, KINDS, LOOSE, ONE_HAND, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
+import { SMALL_FRY_ROOMS } from "./act1/index.ts";
+import { FOLLOWS, GOT_OUT, KINDS, LOOSE, ONE_HAND, ONLY_ONES, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
+import { PEOPLE_MET } from "./units.ts";
 
 /** The scenes played as he comes to a row, and the people they show, as the three acts write them (content/fights.ts). */
 export { PEOPLE, SCENES };
@@ -27,9 +29,10 @@ export const PLAN: MapRules = {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10, dealt: "entered" },
     // Each act's three Hard rooms, dealt as the plan is made: walked past, each sets its flag.
     hard: { does: { does: "fight", tier: "elite", cases: KINDS.hard }, word: "Hard fight", weight: 16 },
-    // The Unknown rooms: a question mark until he reaches one. Its id is not the core's `unknown`, the kind a hidden stop
+    // The Unknown rooms: a question mark until he stands in the room before it, and from there on what it is (as asked,
+    // 2026-12-24: "from next door one sees what an Unknown is"). Its id is not the core's `unknown`, the kind a hidden stop
     // shows as (UNKNOWN_STOP), so a stop he has stood on is never read as one still hidden.
-    odd: { does: { does: "fight", tier: "normal", cases: KINDS.odd }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
+    odd: { does: { does: "fight", tier: "normal", cases: KINDS.odd }, word: "Unknown", weight: 5, hidden: true, dealt: "beside" },
     // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
     // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
     stores: { does: { does: "prize", relics: 2 }, word: "Lockers", weight: 2 },
@@ -74,6 +77,17 @@ export const PLAN: MapRules = {
   // fight (`apart`), and of the others every second one. They had been fights two times in three, and four runs in five
   // opened two such in a row. A room of a kind the run has not met comes first, and none twice in an act.
   some: { odd: { bps: 5000, apart: true, rooms: ONE_HAND } },
+  // 2026-12-24: a run meets one of the small numbers in its first four rooms, and most meet two: the owner asked for "lesser known ones that would make for
+  // good early hallway fights", and of four runs to row four one met none and three met one. A road of '?' rooms alone has its one at the next plain fight after them. The one he has not met, or met longest ago, comes first.
+  early: [{ act: 1, kind: "fight", rooms: SMALL_FRY_ROOMS, before: 4, least: 1, most: 2, bps: 7500 }],
+  // 2026-12-25: he asked for three SCPs in four, and that is to be so in each run and not on average: one act of a player's had people in seven rooms of
+  // ten, the same guard in four of them, and the third room of the Offices held the three SCPs of the first two over again.
+  again: { rooms: 2, gap: 2, few: PEOPLE_MET, share: 2500 },
+  // 2026-12-25, the owner, BRIEF 5.161: "if you meet a SCP earlier in the run then you'll never meet that same SCP later in the run,
+  // *unless* canonically there are multiple instances of it! If there's a named SCP in a cage, like an act 1 elite, you *can* encouter that
+  // elite as a normal enemy later (scale for difficulty appropriate) as long as you don't fight it". Two an act at most, and each
+  // somewhat more likely than another room, so that it is felt.
+  meetsOnce: { who: ONLY_ONES, out: { rooms: GOT_OUT, likelier: 2, most: 2 } },
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before

@@ -1,22 +1,25 @@
 // What goes over to her from whoever strikes her from where he stands (blows.ts `sentBy`), in the time his blow has: it
 // leaves the thing he strikes with, is on her as the blow lands, and is gone a moment after. Each is a thing of his trade:
-// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back, a trumpet's blast.
+// a cart of sand over her head, the road getting up, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws
+// back, a trumpet's blast.
 
 import * as T from 'three';
 import type { Shot } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Sent } from '../blows.ts';
+import { SAND, falling, hanging, heaped } from './carts.ts';
+import { buildAt, paintedFor } from './materials.ts';
 import { P, SIGN_RED, random } from './palette.ts';
 
 type Pt2 = readonly [x: number, y: number];
-/** One on its way: how much of it is done, 0 to 1, how long it has lain on her, 0 to 1, and between what. */
-type On = { readonly u: number; readonly after: number; readonly from: Pt2; readonly to: Pt2; readonly ground: readonly [from: number, to: number]; readonly tall: number };
+/** One on its way: how much of it is done, 0 to 1, how long it has lain on her, 0 to 1, and between what; `left`: how long until it is on her, `comes`, of all the time it is to be seen till then, and `falls`, from the stroke that sends it on, ms. */
+type On = { readonly u: number; readonly after: number; readonly left: number; readonly comes: number; readonly falls: number; readonly from: Pt2; readonly to: Pt2; readonly ground: readonly [from: number, to: number]; readonly tall: number };
 type Look = { readonly root: T.Object3D; show(on: On): void };
 
 const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)), mix = (a: number, b: number, t: number) => a+(b-a)*t;
 const soft = (t: number) => t*t*(3-2*t);
 const stuff = (color: number, o: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness: .75, transparent: true, ...o });
 
-/** The flags of his floor get up one after another, each higher than the last, and the last of them throws her. */
+/** The flags of the road get up one after another, each higher than the last, and the last of them throws her. */
 function stones(): Look {
   const N = 11, root = new T.Group(), r = random(7), dyes = [stuff(P.alabaster), stuff(P.aged), stuff(P.steps)];
   const slabs = Array.from({ length: N }, (_, i) => { const s = new T.Mesh(new T.BoxGeometry(1, .14, .62), dyes[i%3]); root.add(s); return { s, turn: (r()-.5)*.3, high: .8+r()*.4 }; });
@@ -36,6 +39,80 @@ function stones(): Look {
       s.position.set(x(at)+out*q, y(at)+Math.max(.02, (up*q*2.2-q*q*3.4)*tall*.5), .4);
       s.rotation.z = spin*q;
     });
+  } };
+}
+
+/**
+ * How the cart hangs over her: how far to her right and how high over her chest, by how tall she is, and no higher than so
+ * far over the stage's middle; what of its size a tall one of hers is; and how far it goes over.
+ */
+const CART = { right: 1.02, over: 1.34, most: 1.5, size: .0054, tips: 1.12 } as const;
+/** Its lip once it has gone over, from its hinge, in its own measure. */
+const LIP = [-108, -44] as const;
+/** The lumps in a load: how many, how long after the first the last of them is on her, ms, and how fast they are thrown aside off her. */
+const LUMPS = { of: 54, last: 150, aside: 210 } as const;
+
+/**
+ * A cart of sand and broken plaster. It comes down on its chains over her, in front of everybody, as his rod goes up; it goes over as the rod
+ * comes down on her, and all that was in it falls on her and lies about her. Where one hangs over her already (`hung`:
+ * spots/deep.ts) it is what is left in that.
+ */
+function load(hung = false): Look {
+  const root = new T.Group(), rig = new T.Group(), body = new T.Group(), r = random(31), clock = { value: 0 };
+  let heap: T.Object3D | null = null;
+  if (!hung) { rig.add(body); buildAt('stage', () => paintedFor('lamp', () => { hanging(rig, body); heap = heaped(body); })); root.add(rig); }
+  const pour = falling(1, 1, clock, .62); pour.renderOrder = 6; pour.frustumCulled = false; root.add(pour);
+  const dyes = [SAND, 0xa98b52, 0xd8c08a, 0xa39d8d, 0x857f72].map((c) => new T.Color(c));
+  const stone = new T.MeshStandardMaterial({ roughness: .95, flatShading: true }), lumps = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), stone, LUMPS.of), put = new T.Object3D();
+  lumps.frustumCulled = false; root.add(lumps);
+  const each = Array.from({ length: LUMPS.of }, (_, i) => {
+    const big = i%4 === 0;
+    lumps.setColorAt(i, dyes[big ? 3+i%2 : i%3]!);
+    // The large ones first, in the thick of it.
+    return { late: big ? r()*.35 : r(), size: big ? .085+r()*.06 : .03+r()*.045, x: (r()-.5)*(big ? .3 : .62), lip: r()-.5, high: r(), z: (r()-.5)*.5, way: (r()<.5 ? -1 : 1)*(.3+r()*.75), up: .1+r()*.5, spin: (r()-.5)*11, flat: .6+r()*.4 };
+  });
+  const cloud = { age: { value: 0 }, gone: { value: 0 }, dye: { value: new T.Color(0xc9ae78) } };
+  const dust = new T.Mesh(new T.PlaneGeometry(1, 1), painted(cloud, `
+varying vec2 at; uniform float age,gone; uniform vec3 dye;
+float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 p=vec2(at.x*2.-1.,at.y*1.25-.12); float n=grain(p*vec2(5.,6.)+vec2(0.,-age*2.))*.6+grain(p*12.-age)*.4;
+  float d=length(p*vec2(1.,1.2)), a=(1.-smoothstep(.35,1.,d+(n-.5)*.7))*(1.-gone)*.8*smoothstep(-.12,.02,p.y);
+  if(a<.02) discard;
+  gl_FragColor=vec4(dye*(.62+.5*n),a);
+}`)); dust.renderOrder = 7; root.add(dust);
+  return { root, show({ after, left, comes, falls, to, ground, tall }) {
+    const size = CART.size*tall, x = to[0]+CART.right*tall, y = Math.min(CART.most, to[1]+CART.over*tall), lip: Pt2 = [x+LIP[0]*size, y+LIP[1]*size];
+    clock.value = -left*.001;
+    // Down as far as it hangs while the rod is up, with a jerk on its chains; over with the stroke; and up out of the picture when it has done.
+    const there = clamp((comes-left)/Math.max(1, (comes-falls)*.82)), over = soft(clamp((falls+70-left)/(falls*.62)));
+    rig.position.set(x, y+(1-there)**2*1.9*tall+(there<1 ? 0 : .02*tall*Math.sin((comes-left)*.03)*over)+soft(clamp((after-.45)/.55))*2.2*tall, 0);
+    rig.scale.setScalar(size);
+    rig.rotation.z = .05*(1-there)*Math.sin(left*.02);
+    body.rotation.z = CART.tips*over;
+    if (heap !== null) { heap.visible = over<.7; heap.scale.y = 1-over*.75; }
+    // The sand between the lumps: a stream from the lip to her.
+    const head = (falls-left)/falls, end = (-left)/LUMPS.last, foot = ground[1], high = lip[1]-foot;
+    pour.visible = head>0 && end<1.6;
+    pour.position.set(to[0]+.02*tall, foot+high/2, -.05); pour.scale.set(1.05*tall, high, 1);
+    pour.material.uniforms['to']!.value = head*.86; pour.material.uniforms['from']!.value = end*.9-.4;
+    lumps.count = LUMPS.of;
+    each.forEach((e, i) => {
+      const lands = -e.late*LUMPS.last, q = clamp((falls+lands-left)/falls), s = Math.max(0, (lands-left)/LUMPS.aside), meets = to[1]+(e.high-.35)*.6*tall, big = e.size*tall;
+      const slid = Math.min(1.3, s), down = q*q*.8+q*.2;
+      put.position.set(
+        q<1 ? mix(lip[0]+e.lip*60*size, to[0]+e.x*tall, q) : to[0]+(e.x+e.way*(1-(1-Math.min(1, slid))**2)*.55)*tall,
+        q<1 ? mix(lip[1]+e.high*40*size, meets, down) : Math.max(foot+big*.5, meets+(e.up*slid-1.9*slid*slid)*tall*.6),
+        e.z);
+      put.rotation.set(e.spin*(q+slid*.6), e.spin*.6*q, e.spin*.8*(q+slid));
+      put.scale.set(big, big*e.flat, big*.9).multiplyScalar(q<=0 ? 0 : 1-soft(clamp((after-.7)/.3)));
+      put.updateMatrix(); lumps.setMatrixAt(i, put.matrix);
+    });
+    lumps.instanceMatrix.needsUpdate = true;
+    dust.visible = after>0;
+    dust.position.set(to[0], foot+.42*tall, .3); dust.scale.set(tall*(1.1+1.1*Math.sqrt(after)), tall*(.7+.55*after), 1);
+    cloud.age.value = after; cloud.gone.value = soft(clamp((after-.25)/.75));
   } };
 }
 
@@ -165,6 +242,7 @@ void main(){
 }
 
 const LOOKS: Readonly<Record<Sent, () => Look>> = {
+  load: () => load(), spill: () => load(true),
   stones, frame, net, paper,
   ink: () => line(SIGN_RED, P.fissure, .3, false),
   cord: () => line(P.velvet, P.silver, .2, true),
@@ -174,19 +252,29 @@ const LOOKS: Readonly<Record<Sent, () => Look>> = {
 /** Before every figure of the row, where the shots are drawn (shots.ts). */
 const BEFORE = 3.2;
 
+/** What whoever stands on the stage will send is made as he comes on it, and so drawn once before it is seen (the shell's cinema/rehearsal.ts). */
+let making: ((what: Sent) => void) | null = null;
+export const readies = (what: Sent): void => making?.(what);
+
 export function makeCrosses(): { readonly root: T.Object3D; draw(shots: readonly Shot[]): void } {
   const root = new T.Group(), made = new Map<string, Look>();
   root.position.z = BEFORE;
+  const lookOf = (what: string): Look | null => {
+    const had = made.get(what), makes = LOOKS[what as Sent];
+    if (had !== undefined || makes === undefined) return had ?? null;
+    const look = makes();
+    made.set(what, look); root.add(look.root); look.root.visible = false;
+    return look;
+  };
+  making = lookOf;
   return { root, draw(shots) {
     for (const look of made.values()) look.root.visible = false;
     for (const { sent, from, to, ms, flight, lasts, tall } of shots) {
       if (sent === undefined || to === null) continue;
-      const makes = LOOKS[sent.what as Sent];
-      if (makes === undefined) continue;
-      let look = made.get(sent.what);
-      if (look === undefined) { made.set(sent.what, look = makes()); root.add(look.root); }
+      const look = lookOf(sent.what);
+      if (look === null) continue;
       look.root.visible = true;
-      look.show({ u: clamp(ms/Math.max(1, flight)), after: clamp((ms-flight)/Math.max(1, lasts-flight)), from, to, ground: sent.ground, tall });
+      look.show({ u: clamp(ms/Math.max(1, flight)), after: clamp((ms-flight)/Math.max(1, lasts-flight)), left: flight-ms, comes: flight, falls: sent.falls ?? flight, from, to, ground: sent.ground, tall });
     }
   } };
 }

@@ -8,7 +8,7 @@ import * as THREE from "three";
 const OWN = 0.026;
 
 /** The words of a body's paint that are changed, and what stands in their place. A test holds that every body has them. */
-export const PAINT = [
+const PAINT = [
   ["(0.08 + coating.z", `(${OWN} + coating.z`],
   ["rim * vec3(0.18, 0.49, 0.85) *", "rim * vec3(0.18, 0.49, 0.85) * edge *"],
 ] as const;

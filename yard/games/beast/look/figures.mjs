@@ -26,10 +26,9 @@ const YARD = resolve(import.meta.dirname, "../../..");
 const { chromium } = createRequire(join(YARD, "packages/shell/package.json"))("@playwright/test");
 const DESK = { width: 1728, height: 934 };
 
-/** The front gate's figures its script brings in, and the script's stage each first stands on (mechanics/cage/gate.ts). */
+/** The figures the last fights bring in themselves, and the stage and turn each stands on (mechanics/cage/gate.ts). */
 const GATE = {
   beast_a3_gate_two: { stage: "two" },
-  beast_a3_door: { stage: "door" },
   beast_a3_scp_3125: { stage: "part" },
   beast_a3_terminal: { stage: "script", turn: 3 },
   beast_a3_portal: { stage: "script", turn: 3 },
@@ -37,7 +36,7 @@ const GATE = {
 };
 
 /** Its figures that neither strike nor are struck. */
-const PROPS = new Set(["beast_a3_door", "beast_a3_terminal", "beast_a3_portal"]);
+const PROPS = new Set(["beast_a3_terminal", "beast_a3_portal"]);
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -136,7 +135,7 @@ async function lineup() {
   console.log(values.out, `${all.length} foes`);
 }
 
-/** Walks the front gate once, by the engine alone, and keeps the state at each stage `GATE` names, a file a figure. */
+/** Walks the last fights once, by the engine alone, and keeps the state at each stage `GATE` names, a file a figure. */
 async function gateSaves(dir) {
   const { loadShellClient } = await import(join(YARD, "packages/shell/node/load.ts"));
   const { readManifest } = await import(join(YARD, "packages/core/node/manifest.ts"));
@@ -158,7 +157,7 @@ async function gateSaves(dir) {
     }
     const keys = engine.legal(obs).map((l) => l.key);
     const plays = keys.filter((k) => k.startsWith("play")), ends = keys.filter((k) => k.startsWith("endTurn"));
-    const key = plays.length ? plays[Math.floor(next() * plays.length)] : (ends.find((k) => /enter/.test(k)) ?? ends.find((k) => /press/.test(k)) ?? ends[0] ?? keys[0]);
+    const key = plays.length ? plays[Math.floor(next() * plays.length)] : (keys.find((k) => k === "mech:cage:enter") ?? ends.find((k) => /press/.test(k)) ?? ends[0] ?? keys[0]);
     const r = key === undefined ? { ok: false } : engine.step(state, key);
     if (!r.ok) break;
     state = r.state;

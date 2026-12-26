@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { packUrl } from "../../core/node/manifest.ts";
+import { BESIDES } from "../src/app/early.ts";
 import { comesNext } from "../src/art/ahead.ts";
 import type { SmallSheet } from "../src/art/small.ts";
 import { SMALL_LIST, keyOf } from "../src/art/small.ts";
@@ -106,7 +107,7 @@ async function sheetsOf(all: ReadonlyMap<string, { readonly file: string; readon
 }
 
 /** The sheets a game's own list asks for. */
-export async function smallSheets(list: string, cache: string): Promise<readonly Made[]> {
+async function smallSheets(list: string, cache: string): Promise<readonly Made[]> {
   const l = ((await import(pathToFileURL(list).href)) as { readonly default: List }).default;
   const from = resolve(dirname(list), l.from);
   const copy = l.copy ?? ((n: string): Size | null => plainly(n, l.first));
@@ -129,7 +130,7 @@ const FIRST = 120;
  * list), their copies smaller where all of them would weigh too much. On the first sheet are those of `order`, and after
  * them the heaviest: a painting that fills a page is the last to come and leaves the largest place empty.
  */
-export async function plainSheets(files: readonly { readonly file: string; readonly key: string }[], order: readonly string[], cache: string): Promise<readonly Made[]> {
+async function plainSheets(files: readonly { readonly file: string; readonly key: string }[], order: readonly string[], cache: string): Promise<readonly Made[]> {
   const rank = new Map(order.map((file, i) => [file, i] as const));
   const sized = files.flatMap(({ file, key }) => {
     const weighs = statSync(file).size, full = weighs < LEAST ? null : sizeOf(file);
@@ -186,11 +187,16 @@ const PICTURE = /\.(?:webp|png|jpe?g|avif)$/;
  * list itself. For a game that imports none the page gets the build's own: the sheets, and a list of what is on them, both
  * files beside its script, and in its head the list's name (src/art/small.ts `SMALL_LIST`). `shown`: what a run of the
  * game shows; one whose tables cannot be read in Node has every pose on its sheets, in no order.
+ *
+ * The first sheet, and that list, are asked for with the script's own files (src/app/early.ts `BESIDES`): asked for by the
+ * script they came two answers after it, and until then a page's pictures had empty places (one game's lead, 2026-12-25).
  */
 export function yardSmall(cache: string, shown?: () => Promise<Shown>): Plugin {
   let able = true;
   let own = false;
   let list: string | null = null;
+  /** The first sheet: its file here where the client imports its own, then its name in the build. */
+  let first: string | null = null;
   let root = "";
   return {
     name: "yard-small",
@@ -198,7 +204,7 @@ export function yardSmall(cache: string, shown?: () => Promise<Shown>): Plugin {
     apply: "build",
     configResolved: (config) => void (root = config.root),
     async buildStart() {
-      [own, list] = [false, null];
+      [own, list, first] = [false, null, null];
       able = await run("ffmpeg", ["-hide_banner", "-encoders"]).then((out) => out.toString("utf8").includes("libwebp"), () => false);
     },
     resolveId: (id, importer) => (importer !== undefined && LIST.test(id) ? `${MODULE}${resolve(dirname(importer), id.slice(0, -"?sheets".length))}.js` : null),
@@ -206,10 +212,12 @@ export function yardSmall(cache: string, shown?: () => Promise<Shown>): Plugin {
       if (!id.startsWith(MODULE)) return null;
       own = true;
       const sheets = able ? await smallSheets(id.slice(MODULE.length, -".js".length), cache) : [];
+      first ??= sheets[0]?.file ?? null;
       const all = sheets.map((s, i): string => `{ url: s${i}, of: ${JSON.stringify(s.of satisfies SmallSheet["of"])} }`);
       return `${sheets.map((s, i) => `import s${i} from ${JSON.stringify(`${s.file}?url`)};\n`).join("")}export default [${all.join(", ")}];`;
     },
     async generateBundle(_, bundle) {
+      if (own) first = Object.values(bundle).find((f) => f.type === "asset" && f.originalFileNames.some((from) => resolve(root, from) === first))?.fileName ?? null;
       if (own || !able || shown === undefined) return;
       const files = Object.values(bundle).flatMap((f) => {
         const from = f.type === "asset" && PICTURE.test(f.fileName) ? f.originalFileNames[0] : undefined, key = keyOf(f.fileName);
@@ -223,10 +231,17 @@ export function yardSmall(cache: string, shown?: () => Promise<Shown>): Plugin {
       const sheets = await plainSheets(files.filter(({ file }) => !poses.has(file)), order, cache);
       if (sheets.length === 0) return;
       const fileOf = (name: string, source: string | Uint8Array): string => this.getFileName(this.emitFile({ type: "asset", name, source }));
-      const at = sheets.map((s): SmallSheet => ({ url: basename(fileOf("small.webp", readFileSync(s.file))), of: s.of }));
-      list = fileOf("small.json", JSON.stringify(at));
+      const names = sheets.map((s) => fileOf("small.webp", readFileSync(s.file)));
+      first = names[0]!;
+      list = fileOf("small.json", JSON.stringify(sheets.map((s, i): SmallSheet => ({ url: basename(names[i]!), of: s.of }))));
       this.info(`${sheets.reduce((n, s) => n + s.of.split(";").length, 0)} pictures have a small copy: ${sheets.map((s) => Math.round(statSync(s.file).size / 1000)).join(" and ")} KB`);
     },
-    transformIndexHtml: { order: "post", handler: () => (list === null ? [] : [{ tag: "meta", attrs: { name: SMALL_LIST, content: basename(list) }, injectTo: "head" as const }]) },
+    transformIndexHtml: {
+      order: "post",
+      handler: () => {
+        const asked = (as: "image" | "fetch", file: string | null) => (file === null ? [] : [{ tag: "link", attrs: { rel: "preload", as, crossorigin: true, [BESIDES]: true, href: `./${file}` }, injectTo: "head" as const }]);
+        return [...(list === null ? [] : [{ tag: "meta", attrs: { name: SMALL_LIST, content: basename(list) }, injectTo: "head" as const }]), ...asked("fetch", list), ...asked("image", first)];
+      },
+    },
   };
 }

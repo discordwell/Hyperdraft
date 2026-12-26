@@ -17,6 +17,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { useLargest } from "../../../../packages/shell/src/ui/largest.ts";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { TIP_AMONG, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -59,7 +60,6 @@ import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { MapOver, mapRoom } from "../map-over.tsx";
-import { useLargest } from "../largest.ts";
 import { cornerSizes, underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";
@@ -99,14 +99,17 @@ function Page(props: Props & { readonly region: string; /** Its part is the whol
   const o = pageObs(props.model);
   const offer = offerStands(o);
   const side = offer ? offerW(props) : 0;
+  // A list that rests at whole pieces leaves nothing of what is over them in sight: that it goes up is said there (2026-12-25, a shop by thumb).
+  const [down, setDown] = useState(false);
   return (
     <>
       {props.behind}
       <div className="col" style={{ position: "absolute", left: 0, top: props.whole === true ? 0 : topOf(props), width: props.box.size.w - side, bottom: kerbH(props.box), gap: 0 }}>
-        <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
+        <div ref={list} data-region={props.region} onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
           {props.children}
         </div>
         <ScrollMore list={list} name={props.region} {...(props.pieces === undefined ? {} : { pieces: props.pieces })} />
+        {props.pieces !== undefined && down && <PageGoesOn side="up" over />}
       </div>
       {props.way}
       {offer && o !== null && <OfferColumn {...props} o={o} w={side} />}
@@ -278,7 +281,7 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * the places that do so it is the nearest at which the box's edges go through the fewest marks (the lead's look at 932 by
  * 430, 2026-12-24: the page opened with five of them cut through).
  */
-export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
+function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
   const g = zineGeometry(map, size.w, size.h, game, true);
   const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
   const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
@@ -308,7 +311,7 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
+function ZineBox(props: { readonly looked?: boolean; readonly fell?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map, room } = props;
   const size = zineSize(map, room);
@@ -340,7 +343,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
       <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
         {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
         <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
+          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} fell={props.fell === true} />
         </div>
       </div>
       {more.map((side) => (
@@ -366,12 +369,13 @@ const POINTS: Readonly<Record<Side, number>> = { down: 0, left: 90, up: 180, rig
 /**
  * An edge of the map's box that the page goes on past: it goes into the dark there, under a chevron. A picture, never
  * pressed: the page is swiped. Regression (played by thumb, 2026-12-24): the box said that it held more below and to the
- * right, by a strip that took 48 of its 330 px, and nothing of what was cut above it.
+ * right, by a strip that took 48 of its 330 px, and nothing of what was cut above it. `over`: in the free row over a list,
+ * with no dark under it, since what stands at the list's top is whole.
  */
-function PageGoesOn(props: { readonly side: Side }) {
-  const { side } = props, flat = side === "up" || side === "down", at = { up: "top", down: "bottom", left: "left", right: "right" }[side];
+function PageGoesOn(props: { readonly side: Side; readonly over?: true }) {
+  const { side, over } = props, flat = side === "up" || side === "down", at = { up: "top", down: "bottom", left: "left", right: "right" }[side];
   return (
-    <div data-goes-on={side} aria-hidden="true" style={{ position: "absolute", ...(flat ? { left: 0, right: 0, height: GOES_ON } : { top: 0, bottom: 0, width: GOES_ON }), [at]: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: `linear-gradient(to ${at}, transparent, var(--ink) 85%)` }}>
+    <div data-goes-on={side} aria-hidden="true" style={{ position: "absolute", ...(flat ? { left: 0, right: 0, height: GOES_ON } : { top: 0, bottom: 0, width: GOES_ON }), [at]: over ? -GOES_ON : 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...(over ? {} : { background: `linear-gradient(to ${at}, transparent, var(--ink) 85%)` }) }}>
       <svg width={26} height={16} viewBox="0 0 26 16" aria-hidden="true" style={{ rotate: `${POINTS[side]}deg`, flex: "none" }}>
         <path d="M3 3l10 9 10-9" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -448,7 +452,7 @@ function PhoneRest(props: Props) {
         zone="rest"
         find={(key) => restClose(things, key, 130)}
         page={(look) => (
-          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn door={lastDoor(m)} offered={offered} />}>
+          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn box={props.box} o={o} door={lastDoor(m)} />}>
             {note}
             <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
               {things.map((t) => (
@@ -589,11 +593,16 @@ function PhoneFix(props: Props) {
       zone={ZONE.fix}
       find={(name) => fixCloser(m, name)}
       page={(look) => (
+        <>
         <Page {...props} region="study" clear way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back"><OnTail word="Back" /></ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="study" />}>
-          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
-          {o !== null && <FixNotes o={o} phone />}
           {study !== null && <CardList zone={ZONE.fix} room={{ ...r, w: r.w + PHONE.edge - tailW(props.box) }} onLook={look} cards={fixList(o!, study)} />}
         </Page>
+        {/* Beside the signs at the page's top, and not over the cards: under them the first row stood cut. */}
+        <div className="row" style={{ position: "absolute", left: PHONE.edge, top: 0, width: cornerSizes(props.box.size.w, true).x - PHONE.edge, height: topOf(props), alignItems: "center", justifyContent: "center", gap: 24, pointerEvents: "none" }}>
+          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
+          {o !== null && <FixNotes o={o} phone />}
+        </div>
+        </>
       )}
     />
   );

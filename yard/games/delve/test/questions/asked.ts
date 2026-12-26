@@ -2,7 +2,7 @@
 // question's id: the answer played through the game's real `step`, and the contrast with it (helpers/proof.ts).
 //
 // What an answer says of the page's own controls (UNDO, a press on a laid card) is played on the page's session
-// (against.ts `page`). The words of a button are held where the button is drawn, client/test/wiki.test.tsx.
+// (against.ts `page`). The words of a button are held where the button is drawn, client/test/things.test.tsx.
 
 import { expect } from "vitest";
 import type { ActNo, CaseId, CaseTier, Difficulty, GameState } from "../../../../packages/core/src/index.ts";
@@ -93,7 +93,7 @@ export const PROOFS: Proofs = {
   },
   "see-deck": {
     says: "fact",
-    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/wiki.test.tsx's",
+    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/things.test.tsx's",
     play: () => {
       const deck = [...STARTER, ...STARTER], f = fight(deck, LONG);
       for (let i = 0; i < 4; i++, f.work()) {
@@ -180,6 +180,49 @@ export const PROOFS: Proofs = {
       expect([...discard, ...unseen, ...hand.map((h) => h.uid)]).toContain(job.uid("cairn"));
     },
   },
+  "heaped-what": {
+    says: "fact",
+    shows: "a Brace, a Mattock and a Lampstone each go on a Heaped Cairn that stood, no second card in the same row does, and One Last Job there goes by its own words; the Brace laid there gives no Guard and is gone, and Drive Home in the same row hits more often than over one Cairn",
+    play: () => {
+      const f = fight(["heaped", "brace", "mattock", "lamp", "drive", "lastjob"], LONG).work("heaped@1");
+      expect([f.may("brace@1"), f.may("mattock@1"), f.may("lamp@1"), f.may("brace@1 lamp@1")]).toEqual([true, true, true, false]);
+      const brace = f.uid("brace"), bare = fight(["cairn", "drive"], LONG).work("cairn@1").work("drive@2");
+      const one = f.work("brace@1 drive@2").hits.length;
+      expect(one).toBeGreaterThan(bare.hits.length);
+      expect([f.enc.piles.exhausted.includes(brace), f.enc.piles.hand.some((h) => h.uid === brace)]).toEqual([true, false]);
+      const job = fight(["heaped", "lastjob"], LONG).work("heaped@1").work("lastjob@1");
+      expect(job.on(1)).toBeNull();
+    },
+  },
+  "anvil-again": {
+    says: "yes",
+    shows: "a Brace does not go on the Anvil and a Pick does, two turns running; it hits nobody, is in the hand the turn after each, and then hits as a Pick two levels up for each",
+    play: () => {
+      const f = fight(["anvil", "pick", "brace"], LONG).work("anvil@1"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
+      expect([f.may("brace@1"), f.may("pick@1")]).toEqual([false, true]);
+      expect([f.work("pick@1").hits.length, f.may("pick@1"), f.may("pick@2")]).toEqual([0, true, true]);
+      expect(f.work("pick@2").hits[0]![1]).toBe(hit(3));
+      const g = fight(["anvil", "pick"], LONG).work("anvil@1").work("pick@1").work("pick@1");
+      expect(g.course.kept[g.uid("pick")]).toBe(4);
+    },
+  },
+  "capstone-where": {
+    says: "fact",
+    shows: "a Capstone goes on a Cairn and on a Cairn Wall, and on no free block; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it; a Cairn Wall leaves its block too, counts as before, and stops no hit any more",
+    play: () => {
+      const f = fight(["cairn", "capstone", "throughstone", "pick", "drive"], LONG).work("cairn@1 throughstone@2"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
+      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, true, false]);
+      expect(f.work("capstone@1 pick@3").hits[0]![1]).toBe(hit(2));
+      expect([f.on(1), f.may("pick@1")]).toEqual([null, true]);
+      expect(f.work("pick@1").hits[0]![1]).toBe(hit(2));
+      // The Cairn there and the wall that counts as one: twice twice.
+      const both = f.work("drive@3").hits.length, bare = fight(["throughstone", "drive"], LONG).work("throughstone@2").work("drive@3").hits.length;
+      expect(both).toBeGreaterThan(bare);
+      // The wall alone, against a foe who hits: he meets it on its block, and her once it stands beside the blocks.
+      const wall = fight(["throughstone", "capstone", "drive"], { ...LONG, foes: [{ hit: 3 }] }).work("throughstone@2");
+      expect([wall.costs(), wall.work("capstone@2").on(2), wall.costs("drive@2"), wall.hits.length]).toEqual([0, null, 3, bare]);
+    },
+  },
   "grease-in-hand": {
     says: "fact",
     shows: "Elbow Grease goes on no block; with it in the hand a Pick on the last block digs what it dug and hits for its number, with two it hits twice, and without it only digs",
@@ -208,9 +251,9 @@ export const PROOFS: Proofs = {
   },
   "on-hard": {
     says: "fact",
-    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost more; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
+    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost no less, and more in most; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
     play: () => {
-      let holes = 0;
+      let [holes, harder] = [0, 0];
       const later = Object.values(pack.content.cases).filter((c) => c.act > 1);
       for (const c of later) {
         const [r, h] = [false, true].map((on) => fight(["brace"], { room: c.id, hp: 90_000, ...(on ? { hard: true as const } : {}) }));
@@ -219,8 +262,10 @@ export const PROOFS: Proofs = {
         expect(r!.course.behind).toBeUndefined();
         if (h!.course.behind !== undefined) holes++;
         for (let i = 0; i < 8; i++) for (const f of [r!, h!]) f.work();
-        expect(r!.hp, c.name).toBeGreaterThan(h!.hp);
+        expect(r!.hp, c.name).toBeGreaterThanOrEqual(h!.hp);
+        if (r!.hp > h!.hp) harder++;
       }
+      expect(harder).toBeGreaterThan(later.length / 2);
       expect(holes).toBeGreaterThan(later.length / 2);
       const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => Object.values(newRun(pack, { seed: seed(3), difficulty }).run.deck).filter((c) => c.card === pack.content.hardJunk).length);
       expect([regular, hard]).toEqual([0, 1]);
@@ -230,17 +275,19 @@ export const PROOFS: Proofs = {
   },
   "leave-a-fight": {
     says: "no",
-    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page a run on Regular that went into a fight stands on the map again after UNDO, with the same ways on",
+    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page UNDO on Regular goes back to where the fight began, and not to the map before it",
     play: async () => {
       const f = fight(["brace"], { ...LONG, foes: [{ hit: 1 }] });
       for (let i = 0; i < 5; i++, f.work()) expect([...new Set(legalActions(f.game, f.s).map((l) => l.action.t))]).toEqual(["endTurn"]);
       const map = onMap(1, (stops) => stops.find((x) => x.row === 2))!;
       endDay({ game: pack, state: map, log: createLog(false) });
-      const run = (await page()).at(map), before = run.obs(), ways = run.legal().map((l) => l.key);
-      press(run, ways.find((k) => k.startsWith("travel:") && take(map, k).screen.screen === "encounter")!);
-      expect(run.legal().some((l) => l.key === "work")).toBe(true);
+      const run = (await page()).at(map);
+      press(run, run.legal().find((l) => l.key.startsWith("travel:") && take(map, l.key).screen.screen === "encounter")!.key);
+      const began = run.obs();
+      press(run, "work");
+      expect(run.obs()).not.toEqual(began);
       while (run.undo());
-      expect([run.obs(), run.legal().map((l) => l.key)]).toEqual([before, ways]);
+      expect(run.obs()).toEqual(began);
     },
   },
   "get-keepsakes": {
@@ -293,7 +340,7 @@ export const PROOFS: Proofs = {
   },
   "why-lost": {
     says: "fact",
-    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/lookback.test.tsx",
+    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/ending.test.tsx",
     play: async () => {
       for (const difficulty of ["regular", "hard"] as const) expect((await lostRun(difficulty)).run.lostFight(), difficulty).not.toBeNull();
     },

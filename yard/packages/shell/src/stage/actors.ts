@@ -39,7 +39,7 @@ const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
  * A figure's drawing with smaller copies of itself, for one drawn far smaller than its picture: without them the page
  * reads only a few of its pixels and a thin outline breaks into dashes. The nearest copy alone: two blended wash it out.
  */
-export function withSmallerCopies(texture: Texture): Texture {
+function withSmallerCopies(texture: Texture): Texture {
   texture.source.autoGenerateMipmaps = true;
   texture.source.style.mipmapFilter = "nearest";
   return texture;
@@ -441,7 +441,7 @@ export class ActorView {
   returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number; readonly dx: number } {
     const was = s.from === null ? undefined : this.arts.get(s.from.pose);
     if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1, dx: 0 };
-    const to = headOf(art, k);
+    const { x, up: high } = headOf(art, k), to = { x: s.about === true ? -x : x, up: high };
     const from = headOf(was, k);
     // Under the figure's own lean the head stands `up` sin(lean) over and `up` cos(lean) up.
     const over = from.x - to.x + from.up * Math.sin(s.skew);
@@ -660,7 +660,7 @@ export class ActorView {
     const front = s.x + r.side * w * 0.5;
     const art = this.arts.get(s.pose) ?? idle;
     const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
-    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r), ...(art === null || k === 0 ? {} : { across: (y: number) => this.across(s, art, k, y) }) };
+    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r), laid: { x: s.x, y: s.y, turn: s.rotation, lean: s.skew, tall: s.sy * (s.tall ?? 1), bows: s.bows ?? 0 }, ...(art === null || k === 0 ? {} : { across: (y: number) => this.across(s, art, k, y) }) };
   }
 
   /** How far `art` reaches left and right at the height `y` on the stage as it is drawn this frame, its lean left out; null where nothing of it is. */

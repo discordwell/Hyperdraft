@@ -96,7 +96,7 @@ export function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, a
 }
 
 /** Who is sure to be in the hunt in this water, by their drawings: Maren, and a boss, whose place is called by his. */
-export function sureIn(backdrop: string): readonly string[] {
+function sureIn(backdrop: string): readonly string[] {
   const at = backdrop.slice(backdrop.lastIndexOf(".") + 1);
   return subjectOf(at) === null ? [ART.hero] : [ART.hero, at];
 }

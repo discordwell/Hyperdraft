@@ -15,6 +15,7 @@ import { PaneFace, paneFace } from "./bunk.tsx";
 import { overBelt } from "./frame/room.ts";
 import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import type { Each } from "./listed.tsx";
+import { hers } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
 import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
@@ -92,7 +93,7 @@ export function Deck(props: ViewProps<Shape>) {
   return o === null ? null : (
     <>
       <RunDeal />
-      <Kinds cards={o.inner.run.deck} o={o.inner} />
+      <Kinds cards={hers(o.inner.run.deck)} o={o.inner} />
     </>
   );
 }
@@ -112,7 +113,7 @@ export function drawPileOf(o: Observation): readonly CardView[] {
 }
 
 /** The discard pile's cards, by name; empty off a fight. */
-export function discardOf(o: Observation): readonly CardView[] {
+function discardOf(o: Observation): readonly CardView[] {
   return o.screen.view === "encounter" ? [...o.screen.discard].sort(byName) : [];
 }
 

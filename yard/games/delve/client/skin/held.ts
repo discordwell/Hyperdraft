@@ -6,7 +6,7 @@ import { tool, type Tool } from "./tools.ts";
 import type { Model } from "./voxels.ts";
 
 export type Held = Tool | "stone" | "ore" | "wedge" | "whetstone" | "spade" | "door" | "timber" | "jar" | "moonstone" | "mirror"
-  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "steps" | "barrow" | "gap";
+  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "steps" | "barrow" | "gap" | "lump" | "match" | "bone";
 export type Item = { readonly kind: Held; readonly size?: number; readonly ink?: string };
 
 const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","spear","adze","bar","hatchet","hammer"]);
@@ -65,6 +65,22 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(ink ?? I.bluesilver,-4,-1,-3, 4,4,4, "steel");
       b(ink ?? I.bluesilver,1,1,-2, 4,3,4, "steel");
       return;
+    // Ore with no rock round it.
+    case "lump":
+      b(ink ?? I.bluesilver,-4,-4,-3, 8,8,8, "steel");
+      b(I.rime,-4.6,1,-3.4, 3,3,3, "glass", 1);
+      return;
+    case "match":
+      b(I.oak,0,-3,0, 1.4,13,1.4, "grain", 1);
+      b(I.coal,-.4,10,-.4, 2.2,2.4,2.2, "rock", -2);
+      // Lit, it burns in its ink; put out, it smokes in it.
+      if (ink === I.mist) { b(I.mist,0,14,0, 1.4,3,1.4, "bed", 2); b(I.mist,-1.6,18,0, 1.6,3,1.4, "bed", 2); b(I.mist,.4,22,0, 1.4,2,1.4, "bed", 1); }
+      else if (ink !== undefined) { b(I.amber,-1.8,11.4,-1.6, 5,4,4.6, "glass", 1); b(ink,-1,13,-2.4, 3.4,6,3.6, "glass", 2); b(I.lamp,-.2,12.6,-2.8, 1.8,3.4,2, "glass", 2); }
+      return;
+    case "bone":
+      b(I.rime,-1.4,-8,-1.4, 3,17,3, "hide", 1);
+      for (const y of [-10.4,7.4]) for (const x of [-3.4,.4]) b(I.rime,x,y,-1.6, 3.4,3.6,3.4, "hide", 1);
+      return;
     case "wedge":
       for (let i = 0; i < 4; i++) b(i ? I.iron : I.brass, -2+i*.5,-3+i*4,-1, 6-i*1.3,4,5-i*.6, "steel");
       return;
@@ -111,19 +127,23 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(I.brass,-1,-9,-5, 3,19,13, "steel");
       b(I.ice,-2,-7,-3, 1,15,9, "glass");
       return;
+    // Staves and two hoops, wide open, with a rope to carry it by (2026-12-24, as asked: a bucket and nothing else).
     case "pail":
-      b(I.iron,-5,-10,-4, 12,9,10, "steel");
+      b(I.wood,-5,-10,-4, 12,9,10, "grain");
+      for (const y of [-9,-4]) b(I.iron,-6,y,-5, 14,2,12, "steel");
       b(I.lamp,-4,-2,-3, 10,2,8, "glass");
-      for (const x of [-4,5]) b(I.stone,x,-2,0, 1,4,1, "steel");
-      b(I.wood,-4,1,0, 10,2,2, "grain");
+      for (const x of [-5,6]) b(I.ash,x,-1,0, 1,3,1, "weave");
+      b(I.ash,-5,2,0, 12,1,1, "weave");
       return;
     case "bread":
       b(I.wood,-4,-2,-2, 9,5,6, "hide");
       b(I.beard,-5,-1,-1, 2,4,5, "hide");
       return;
     case "flask":
-      b(I.mantle,-2,-4,-2, 6,8,6, "hide");
-      b(I.brass,0,4,0, 2,3,2, "steel");
+      // Slim, with a long neck.
+      b(I.mantle,-1,-6,-1, 4,9,4, "hide");
+      b(I.mantle,0,3,0, 2,4,2, "hide",1);
+      b(I.brass,-.5,7,-.5, 3,1.5,3, "steel");
       return;
     case "cloth":
       b(ink ?? I.folk,-6,-5,-1, 13,8,3, "weave");

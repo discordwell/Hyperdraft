@@ -14,6 +14,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
+import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Lock } from "../locks.tsx";
 import { Marked } from "../marked.tsx";
@@ -68,7 +69,7 @@ export function Rest({ card, width, live }: { readonly card: HandCard; readonly 
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
   const title = cardLabel(card), words = title.split(" ");
-  const name = useRef<HTMLSpanElement>(null);
+  const name = useRef<HTMLSpanElement>(null), larger = useTextFactor();
   const room = width - 8, set = `${title} ${room}`;
   const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
   // Two numbers one over the other leave the name two lines, or they would stand under the cost.
@@ -80,12 +81,19 @@ export function Rest({ card, width, live }: { readonly card: HandCard; readonly 
   useLayoutEffect(() => {
     const el = name.current;
     if (el === null) return;
-    el.style.transform = "";
+    el.style.transform = el.style.fontSize = "";
     const press = room / el.scrollWidth;
     if (press < NARROWEST && !broken && !whole) setThin({ set, broken: true });
     else if (broken && el.scrollHeight > el.clientHeight + 2) setThin({ set, broken: false });
     else if (press < 1) el.style.transform = `scaleX(${press})`;
-  }, [set, room, broken, whole]);
+    else if (larger > 1) {
+      // For a player who has the text larger, as much larger as its longest line has room for: no line breaks elsewhere.
+      const words = document.createRange(), all = el.getBoundingClientRect().width / el.offsetWidth;
+      words.selectNodeContents(el);
+      const grow = Math.min(larger, (room - 2) / (Math.max(1, ...[...words.getClientRects()].map((r) => r.width)) / all));
+      if (grow > 1) el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * grow}px`;
+    }
+  }, [set, room, broken, whole, larger]);
   const numbers = useRef<HTMLSpanElement>(null);
   // A number is pressed narrower until all of it is in sight: 10×23 cut by the next card would read 10×2.
   useLayoutEffect(() => {

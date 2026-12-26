@@ -27,11 +27,12 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
-import { aimAmong } from "../mechanics/train/aim.ts";
+import { SIGHTED, aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { FoeHit } from "../mechanics/train/forecast.ts";
 import type { movesAgain } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import { backSaid, standsSaid } from "../mechanics/train/leaves.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
@@ -63,7 +64,7 @@ export type End = { readonly lever: Lever; readonly lay?: Lay; readonly lift?: n
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { readonly lift: number };
 
 /** The lever as a card held would leave it: what END TURN does then, and each pull's price and what it would do, were there the energy for it; a pull is null where the card ends the fight. */
-export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would"> | null>> };
+export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would" | "barred"> | null>> };
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
@@ -241,7 +242,7 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
   if (a.daisy.unseen) return ". After this turn you can't tell: one of them hides what it will do.";
   if (!a.daisy.sure) return `, and ${a.daisy.n} or less after this turn, by what you draw.`;
   const up = a.daisy.stands;
-  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` On the way it reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`}`;
+  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` ${standsSaid(fitting(up.by) ?? "Death", up.n)}`}`;
 }
 
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
@@ -319,7 +320,8 @@ const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "hea
  * One carriage's own numbers, as chips, in the order a card lists them: what it does if it works now, as the train stands
  * (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'. With the turn only ended a carriage
  * coupled before works after the foes have acted, and then the hollow number is the one that comes; the full one stands there
- * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it.
+ * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it. With a
+ * card held that sets the carriage off, the full number is what the card has it do, as it is let go.
  * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
  * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
  * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.
@@ -334,42 +336,21 @@ export function workOf(turn: TurnAhead, card: number): readonly WorkChip[] {
   });
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As the foes act", pass: "As your next turn starts" };
-
-/**
- * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
- * carriage alight, a Cowbell's) is one sentence. Regression (played, 2026-12-22): "Next turn's pass: 3 to Slag Ladle.
- * Next turn's pass: 4 to Slag Ladle." read as the next turn and the one after it.
- */
-export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
-  const mine = cars.filter((w) => w.card === card);
-  const said = mine.flatMap((w) => {
-    const to = new Map<number, number>();
-    for (const d of w.deals) to.set(d.foe, (to.get(d.foe) ?? 0) + d.n);
-    const parts = [
-      ...[...to].map(([uid, n]) => `${n} to ${foe(uid)}`),
-      ...(w.heat > 0 ? [`${w.heat} Heat`] : []),
-      ...(w.block > 0 ? [`${w.block} Block`] : []),
-      ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
-      ...(w.energy > 0 ? [`${w.energy} energy`] : []),
-    ];
-    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
-  });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
-}
-
 /** How high one of a carriage's chips stands, with the gap to the next, px. */
 export const WORK_ROW = 23;
 /** The most room across one takes with the gaps at its sides: a sign and two numbers of two digits, px. */
 export const WORK_WIDE = 92;
-/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. */
-export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
+/** About how wide a sign stands with both its numbers, px, in the player's words (`tx`). */
+const bothWide = (now: string, then: string, tx: (px: number) => number): number => 26 + tx(14) + tx(8.5) * now.length + tx(9.2) * then.length;
+/** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. `most`: the room across one has where the next carriage's stand beside it: the number of the turn after is left out where the two would lie under those. */
+export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean; readonly most?: number | undefined }) {
   const tx = useTextPx();
   if (props.chips.length === 0) return null;
+  const chips = props.chips.map((c) => (c.text !== null && c.then !== null && bothWide(c.text, c.then, tx) > (props.most ?? Infinity) ? { ...c, then: null } : c));
   const cx = props.over.x + props.over.w / 2 - (props.beside === true ? 2 : 0);
   return (
     <span data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
-      {props.chips.map((c) => (
+      {chips.map((c) => (
         <span key={c.glyph} data-work-kind={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: tx(15.5), lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={tx(14)} />
           {c.text !== null && <span data-now="">{c.text}</span>}
@@ -558,7 +539,7 @@ function CarNumber(props: { readonly n: number; readonly px: number }) {
 }
 
 /** Its table, `row` px a row, `px` its type, its names at least `least` wide. */
-export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
+function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
   const { px } = props;
   const n = Math.round(px * 2.1);
   const cell: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
@@ -634,6 +615,8 @@ export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: numb
  * Bull, 2026-12-23): it said 1 more where the cow gave 2.
  */
 export const cowsSaid = (n: number, herd: number, gives: FlatcarView["gives"] = []): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage${gives.length === 0 ? "" : `, and on ${gives.map((x) => ADDS[x]).join(" and ")}`}.` });
+/** The same of cows in the cab, on the card they will climb aboard as the turn ends. */
+export const boardsSaid = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 1 ? "The cow in the cab" : `The ${n} cows in the cab`, line: `As your turn ends, ${n === 1 ? "it climbs" : "they climb"} aboard the front card you coupled this turn: ${n} more on each damage and Block number of this carriage.` });
 /** What else cows add to, by Cowpower. */
 const ADDS = { heat: "its Heat", draw: "the cards it draws" } as const satisfies Record<NonNullable<FlatcarView["gives"]>[number], string>;
 
@@ -662,22 +645,6 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
       {gone.back && gone.better === true && <span data-gone-better="" className="display" style={{ fontSize: look.px, marginLeft: -2 }}>+</span>}
-    </span>
-  );
-}
-
-/**
- * The luggage label on a carriage that starts the next fight coupled, hung at the top right corner of its card, clear of
- * the cows' and of its fire's mark; with the draw pile's sign on one that will find no carriage there and goes into that pile.
- */
-export function StaysMark(props: { readonly stands: boolean }) {
-  const look = useMark();
-  const said = { title: "Luggage label", line: props.stands ? "When you win, this carriage starts the next fight coupled." : "When you win, there is no carriage for it in the next fight: its card goes into your draw pile." };
-  const tip = useTip(said, { focusable: false, page: "c:carry_on" });
-  return (
-    <span {...tip} data-stays={props.stands ? "train" : "draw"} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -9, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)", lineHeight: 1, zIndex: 1 }}>
-      <Glyph name="label" size={look.px} />
-      {!props.stands && <Glyph name="draw" size={look.px} />}
     </span>
   );
 }
@@ -718,14 +685,16 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
 /**
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
+ * `boards`: those in the cab, on the card they will climb aboard, its frame dashed as of all that is to come. Regression
+ * (ten first players, 2026-12-26): nothing on the train said which card that is, and five coupled theirs in the wrong order.
  */
-export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"] }) {
+export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"]; /** They are in the cab yet. */ readonly boards?: boolean }) {
   const look = useMark();
-  const said = cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
+  const said = props.boards === true ? boardsSaid(props.n) : cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
   const tip = useTip(said, { focusable: false, page: "t:cows-aboard" });
   if (props.n === 0) return null;
   return (
-    <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
+    <span {...tip} data-cows={props.n} data-boards={props.boards === true ? "" : undefined} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `1.5px ${props.boards === true ? "dashed" : "solid"} var(--game-ink-plum)`, fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
       {/* What else they add to while Cowpower holds, so it is seen on the carriage and not only on the card that did it. */}
@@ -845,8 +814,8 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
   const hot = drawn?.full === true;
   const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
-  const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
-  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw.";
+  const what = [...more, ...(back === 0 ? [] : [backSaid(back)])].join(", ");
+  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : `${back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw."}${props.of === "draw" ? ` Your hand holds ${HAND_CAP} at most.` : ""}`;
   const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
   if (n === 0 && back === 0 && drawn === null) return null;
   return (
@@ -953,6 +922,9 @@ function Then(props: { readonly text: string }) {
   );
 }
 
+/** A sign's name with its number, where that says something beside it: a furnace's Cinders, how many. What a song brings back is in its rule. */
+const signSaid = ({ glyph, title, n }: Badge["signs"][number]): string => (n === null || glyph === "sings" ? title : glyph === "bursts" ? `${title} at ${n} Cinders` : typeof n === "string" ? `${title} ${n}` : `${title}: ${n}`);
+
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -963,7 +935,7 @@ function Then(props: { readonly text: string }) {
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : typeof s.n === "string" ? ` ${s.n}` : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map(signSaid).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs, useTextPx());
   const room = Math.max(press, w);
@@ -1083,6 +1055,8 @@ function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Poin
   return { x: Math.max(least, Math.min(most, x)), y: at.y };
 }
 
+/** What the sight fills on a plate's top edge, its middle at `x`. */
+export const sightRect = (plate: Rect, x: number): Rect => ({ x: x - SIGHT / 2, y: plate.y - EDGE_UP - SIGHT / 2, w: SIGHT, h: SIGHT });
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges
  * (`marks`, as they are drawn; on a phone one stands by its neighbour's plate): at its right end, else its left (unless the foe's badge stands there, `badge` px wide), else
@@ -1105,7 +1079,7 @@ export const SIGHT_GOES = { normal: 160, fast: 100, instant: 0, shuts: 60 / 160,
 /** `SIGHT_GOES` as the page is set: no time at all with Motion off. */
 const sightGoes = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : SIGHT_GOES[s.speed]);
 /** When it sets out, how long it goes, and when it clicks shut, ms from when the page has it on another foe. `fell`: the one it leaves has fallen. */
-export function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): { readonly waits: number; readonly ms: number; readonly clicks: number } {
+function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): { readonly waits: number; readonly ms: number; readonly clicks: number } {
   const [waits, ms] = [fell ? SIGHT_GOES.down[s.speed] : 0, sightGoes(s)];
   return { waits, ms, clicks: waits + ms * (1 - SIGHT_GOES.shuts) };
 }
@@ -1113,15 +1087,16 @@ export function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): 
 /**
  * The foe the train's hits land on first as the page shows it, among `shown`, those in the fight as shown (null: as it
  * is): the one the fight has the sight on, and from the blow he falls to on the one it goes to by the same rule
- * (mechanics/train/aim.ts), for the fight is drawn as it stood before the step until that has played out.
+ * (mechanics/train/aim.ts), for the fight is drawn as it stood before the step until that has played out. `held`: it sings,
+ * with no more than 1 health left for a hit to take.
  */
-export function sightOn(aim: number | null, shown: readonly { readonly uid: number; readonly hp: number; readonly kind: EnemyId | undefined }[] | null): number | null {
+export function sightOn(aim: number | null, shown: readonly { readonly uid: number; readonly hp: number; readonly kind: EnemyId | undefined; readonly held?: boolean }[] | null): number | null {
   const up = shown?.filter((f) => f.hp > 0) ?? null;
-  if (aim === null || up === null || up.some((f) => f.uid === aim)) return aim;
+  if (aim === null || up === null || up.some((f) => f.uid === aim && f.held !== true)) return aim;
   return aimAmong(up.map((f) => {
     const data = f.kind === undefined ? null : foeDataOf(game, f.kind);
     return { uid: f.uid, hp: f.hp, role: data?.role ?? null, inWay: data?.inWay === true };
-  }), null);
+  }), null, up.flatMap((f) => (f.held === true ? [f.uid] : [])));
 }
 
 /** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */
@@ -1131,11 +1106,11 @@ const ONE_PAGE_MS = 50;
 
 /**
  * The sight comes over from the foe it left, drawn at `x`, `y`, and shuts on this one with the click of a ratchet, which is
- * heard as it is seen to. `here`: this is it, and not where a press would set it. `fell`: the one it left has fallen.
+ * heard as it is seen to. `fell`: the one it left has fallen.
  * Regression (a player's look, 2026-12-23): the click went by the fight as it is after the step, 700 ms before the sight
  * was drawn on the next foe, and came where one foe was left and no sight was drawn at all.
  */
-function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
+function useSightGoes(x: number, y: number, fell: boolean) {
   const own = useRef<HTMLSpanElement>(null);
   const { settings } = useSnap().shell;
   const { clock } = useStore();
@@ -1143,7 +1118,6 @@ function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
   const at = useRef(now);
   at.current = now;
   useLayoutEffect(() => {
-    if (!here) return;
     const { x, y, ms, waits, clicks } = at.current;
     if (gone !== null && performance.now() - gone.when < ONE_PAGE_MS) {
       const closes = 1 - SIGHT_GOES.shuts;
@@ -1156,20 +1130,34 @@ function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
     }
     gone = null;
     return () => void (gone = { x: at.current.x, y: at.current.y, when: performance.now() });
-  }, [here, clock]);
+  }, [clock]);
   return own;
 }
 
-/** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). `fell`: the foe it was on has fallen. */
-export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null; readonly fell: boolean }) {
-  const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
-  const { ghost } = props;
-  const own = useSightGoes(props.x, props.plate.y, ghost !== "to", props.fell);
+/** The sight's own sign: yellow where it is on the foe or would go with a press (`goes`), and empty where it can be set. */
+const SightSign = (props: { readonly is: "on" | "goes" | "empty" }) => (
+  <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: props.is === "empty" ? "color-mix(in srgb, var(--on-plate) 80%, var(--plate))" : "var(--game-ring)", border: `2px ${props.is === "goes" ? "dashed" : "solid"} currentColor` }}>
+    <Glyph name="aim" size={18} />
+  </span>
+);
+
+/** `leaves`: another foe is rested on, where a press would set it. `fell`: the foe it was on has fallen. */
+export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly leaves: boolean; readonly fell: boolean }) {
+  const tip = useTip({ title: SIGHTED, line: props.line }, { focusable: false });
+  const own = useSightGoes(props.x, props.plate.y, props.fell);
   return (
-    <span ref={own} {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
-      <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
-        <Glyph name="aim" size={18} />
-      </span>
+    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label={SIGHTED} style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
+      <SightSign is="on" />
     </span>
   );
 }
+
+/**
+ * The same sight, empty, on each other foe it can be set on (BRIEF 5.179, 2026-12-25: nobody who points at nothing found
+ * that it moves). It is a part of the foe's own press, which is `from`. `eyed`: the foe is rested on.
+ */
+export const SightHere = (props: { readonly plate: Rect; readonly x: number; readonly press: number; readonly from: Rect; readonly eyed: boolean }) => (
+  <span data-sight-here="" data-tip-clear="" aria-hidden="true" style={onEdge({ ...props.plate, y: props.plate.y - props.from.y }, props.x - props.from.x, props.press)}>
+    <SightSign is={props.eyed ? "goes" : "empty"} />
+  </span>
+);

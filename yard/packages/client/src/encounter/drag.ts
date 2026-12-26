@@ -96,7 +96,7 @@ type Spotted = { readonly goes: Goes; readonly r: Rect };
  * else, over the hand, END TURN and whoever would refuse it, none: let go there it goes home. `page`: the boxes and
  * steps that take it. Regression (2026-12-24): a blow let go beside the only man there hit him, however far away.
  */
-export function hitTest(m: EncounterModel, places: Places, x: number, y: number, reach = reachOf(m), page: readonly Spotted[] = []): Goes | typeof NOWHERE {
+export function hitTest(m: EncounterModel, places: Places, x: number, y: number, reach = reachOf(m), page: readonly Spotted[] = []): Goes | typeof NOWHERE | Refused {
   const l = m.layout;
   if (inside(l.hand, x, y) || l.handCards.some((card) => inside(card, x, y + UP * l.u)) || inside(l.endTurn, x, y)) return NOWHERE;
   const men: { readonly goes: Goes | undefined; readonly middle: number; readonly far: number }[] = [];
@@ -111,7 +111,8 @@ export function hitTest(m: EncounterModel, places: Places, x: number, y: number,
   const his = on.find((he) => he.goes !== undefined)?.goes;
   if (his !== undefined) return his;
   const [slot, room] = [places.get(SLOT)?.goes, places.get(ROOM)?.goes];
-  if (inside(l.clip, x, y)) return slot ?? NOWHERE;
+  // Regression (somebody new by thumb, 2026-12-25): a Hangover let go on the slots flew home without a word.
+  if (inside(l.clip, x, y)) return slot ?? { ...NOWHERE, no: SLOT };
   if (room !== undefined && inside(l.stage, x, y)) return room;
   // Over a man's head and above the room's frame, a card for the room goes to it as it does beside him.
   if (on.length > 0 && room === undefined) return NOWHERE;
@@ -138,7 +139,7 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * not thrown at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a
  * Jab let go on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly answerBribe?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE | Refused {
+function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly answerBribe?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE | Refused {
   if (place.answerOf !== undefined) return places.get(place.answerBribe !== undefined ? bribeAt(Number(place.answerOf)) : boxAt(Number(place.answerOf), place.answerLater !== undefined))?.goes ?? NOWHERE;
   const step = place.stepKey ?? m.enc.optional?.key;
   return step === undefined ? NOWHERE : (places.get(stepAt(step))?.goes ?? { ...NOWHERE, no: step });
@@ -215,6 +216,11 @@ export class DragStore {
   /** It is let go, and the click that comes of it is over. */
   released(): void {
     this.pressed = undefined;
+  }
+
+  /** Whether a pointer is down on a card of the hand, or carries one: it is being lifted, sorted or taken somewhere, and nothing is shown meanwhile that is not about it. */
+  busy(): boolean {
+    return this.pressed !== undefined || this.state !== null;
   }
 
   /**
@@ -345,7 +351,7 @@ export function dragOf(store: Store): DragStore {
  */
 export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" | "from" | "x" | "y" | "zone" | "target" | "step"> & { readonly no?: string }): "played" | "staged" | "refused" | "returned" | "none" {
   if (s.zone === null) {
-    // The step it was let go on has no use for it, and shakes its head (ui/No.tsx).
+    // The step it was let go on, or the slots, have no use for it, and shake their head (ui/No.tsx).
     if (s.no !== undefined) {
       store.refuse(null);
       return "none";

@@ -10,11 +10,20 @@ import * as T from 'three';
 
 type Group = ReturnType<Kit['pin']>;
 
-/** A sack of grain on its side or standing, its seam up; `h` high. */
+/** What a sack is woven of. */
+const HEMP = 0x6e6147;
+/** A sack of grain stood up, `w` wide and `h` high: square at the foot, sewn shut flat across the top, an ear at each corner. */
 function sack(p: Group, a: number, b: number, z: number, w: number, h: number, dye: number, lean = 0): void {
   const g = new T.Group(); g.position.set(a, b, z); g.rotation.z = lean; p.add(g);
-  loft(g, dye, [[0, w*.42, w*.3], [h*.12, w*.52, w*.38], [h*.5, w*.5, w*.36], [h*.82, w*.4, w*.3], [h*.94, w*.22, w*.17], [h*1.06, w*.26, w*.2]], .8);
-  ring(g, P.hide, 0, h*.94, 0, w*.2, w*.035, true);
+  loft(g, dye, [[0, w*.42, w*.28], [h*.1, w*.49, w*.36], [h*.45, w*.5, w*.37], [h*.8, w*.45, w*.24], [h, w*.42, w*.05]], .55);
+  for (const s of [-1, 1]) rod(g, dye, [s*w*.35, h*.93, 0], [s*w*.45, h*1.09, 0], w*.085, w*.055);
+  rod(g, P.linen, [-w*.4, h*.985, w*.05], [w*.4, h*.985, w*.05], w*.018);
+}
+/** One tied at the neck, to hang by it. */
+function tied(p: Group, a: number, b: number, z: number, w: number, h: number, dye: number): void {
+  const g = new T.Group(); g.position.set(a, b, z); p.add(g);
+  loft(g, dye, [[0, w*.42, w*.3], [h*.12, w*.52, w*.38], [h*.5, w*.44, w*.34], [h*.82, w*.24, w*.2], [h*.94, w*.11, w*.1], [h*1.16, w*.27, w*.12]], .8);
+  ring(g, P.linen, 0, h*.94, 0, w*.11, w*.035, true);
 }
 /** An army boot, its heel at the group's zero. */
 function boot(p: Group, a: number, b: number, z: number, s: number, turn: number, dye: number): void {
@@ -61,9 +70,9 @@ const set: SpotSet = {
     pierced(loftHouse, P.hide, [[-190, -40], [-190, 720], [176, 720], [176, -40]], [[[-60, 190], [-60, 470], [96, 470], [96, 190]]], -60, 50);
     for (let i = 0; i<13; i++) box(loftHouse, i%3 ? P.tomb : P.stain, -176+i*29, 610, -6, 25, 230, 5, 0, (r()-.5)*.02);
     for (const [a, b, w, h] of [[18, 482, 196, 22], [18, 180, 196, 16], [-72, 330, 18, 300], [108, 330, 18, 300]] as const) box(loftHouse, P.bark, a, b, -4, w, h, 26);
-    box(loftHouse, P.deep, 18, 330, -160, 200, 300, 4); sack(loftHouse, -10, 192, -60, 84, 96, P.scrap); sack(loftHouse, 62, 192, -90, 78, 90, P.khaki); sack(loftHouse, 24, 284, -80, 80, 80, P.scrap, .2);
+    box(loftHouse, P.deep, 18, 330, -160, 200, 300, 4); sack(loftHouse, -10, 192, -60, 84, 96, HEMP); sack(loftHouse, 62, 192, -90, 78, 90, P.khaki); sack(loftHouse, 24, 284, -80, 80, 80, HEMP, .2);
     box(loftHouse, P.bark, 120, 560, 60, 270, 26, 26); rod(loftHouse, P.iron, [236, 548, 60], [236, 500, 60], 3); ring(loftHouse, P.iron, 236, 552, 60, 19, 5); cord(loftHouse, P.linen, [[236, 572, 66], [252, 552, 66], [252, 390, 66]], 3.2, false);
-    const hoist = k.part(loftHouse, 252, 392, 66); cord(hoist, P.iron, [[0, 0, 0], [12, -14, 0], [4, -28, 0], [-8, -20, 0]], 3.6, false); sack(hoist, 0, -112, 0, 70, 88, P.scrap);
+    const hoist = k.part(loftHouse, 252, 392, 66); cord(hoist, P.iron, [[0, 0, 0], [12, -14, 0], [4, -28, 0], [-8, -20, 0]], 3.6, false); tied(hoist, 0, -112, 0, 70, 88, HEMP);
     const far = k.back(.3);
     for (const [a, w, h, dye] of [[420, 320, 400, P.shadow], [740, 260, 300, P.boot], [1050, 330, 440, P.shadow]] as const) {
       box(far, dye, a, -240+h/2, -30, w, h, 60); plate(far, P.deep, [[a-w/2-14, -240+h], [a-w*.3, -240+h+66], [a, -240+h+94], [a+w*.3, -240+h+66], [a+w/2+14, -240+h]], -60, 70, 0);
@@ -73,7 +82,7 @@ const set: SpotSet = {
 
     // ---- what waits to be weighed, low and dark behind them ----
     const heap = k.back(2.3);
-    for (let i = 0; i<20; i++) { const lay = i<11 ? 0 : 1, a = 150+(i-(lay ? 11 : 0))*96+(lay ? 44 : 0)+r()*14; if (lay && i%4 === 1) continue; sack(heap, a, -238+lay*66, -lay*10, 96, 76, [P.tomb, P.clay, P.hide, P.tomb][i%4]!, (r()-.5)*.16); }
+    for (let i = 0; i<20; i++) { const lay = i<11 ? 0 : 1, a = 150+(i-(lay ? 11 : 0))*96+(lay ? 44 : 0)+r()*14; if (lay && i%4 === 1) continue; sack(heap, a, -238+lay*78, -lay*10, 88, 82, [HEMP, P.hide, HEMP, P.stain][i%4]!, (r()-.5)*.16); }
     const cart = k.pin(.955, floor-.14, 2.4); cart.rotation.z = .06; spoked(cart, 138, 12, P.hide, P.scrap, [7], .08); box(cart, P.bark, -60, 40, -30, 330, 24, 20); for (let i = 0; i<4; i++) box(cart, P.stain, -190+i*74, 92, -34, 14, 120, 10); box(cart, P.stain, -80, 132, -34, 300, 12, 8);
 
     // ---- under her: the chute, two boards and a floor of them worn to glass by sacks ----

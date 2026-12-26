@@ -11,6 +11,6 @@ export type PressAt = { readonly x: number; readonly y: number; readonly at: num
 /**
  * Whether a press at `next` is the second of a double click, or of two quick taps, whose first was at `first`. `drawn` is
  * when what the first press brought was drawn: nobody reads a page and aims at it sooner than that after it appears, so
- * a press made meanwhile was meant for what stood there before.
+ * a press made meanwhile was meant for what stood there before. `within`: how soon, where it is longer than for two quick ones.
  */
-export const isAgain = (first: PressAt, next: PressAt, drawn: number = first.at): boolean => next.at >= first.at && next.at - Math.max(first.at, drawn) < AGAIN_MS && Math.hypot(next.x - first.x, next.y - first.y) <= AGAIN_PX;
+export const isAgain = (first: PressAt, next: PressAt, drawn: number = first.at, within = AGAIN_MS): boolean => next.at >= first.at && next.at - Math.max(first.at, drawn) < within && Math.hypot(next.x - first.x, next.y - first.y) <= AGAIN_PX;

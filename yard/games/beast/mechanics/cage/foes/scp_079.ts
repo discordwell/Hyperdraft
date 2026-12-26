@@ -7,16 +7,17 @@
 
 import type { Foe } from "./foe.ts";
 
-/** The cards its memory holds: its screen has a place for each (client/skin/elites3.ts). */
+/** The cards its memory holds: its screen has a place for each (client/skin/big/scp_079.ts). */
 export const MEMORY = 3;
 /** How many times over the card that is one too many frightens it. At twice, minding its memory saved 1 to 3 health in the room over never looking at it; at three times it saves 6 (2026-12-22). */
 export const TIMES = 3;
 
 export const scp079: Foe = {
-  says: () => "Every fourth card you play is one too many for its memory, and frightens it three times over.",
+  // A reader, 2026-12-25: it stood on it in the cage too, where it counts none, and a card was saved for it. And it said nothing of the Loud.
+  says: () => "While it's loose, every fourth card you play is one too many: its Fright and Loud land three times over.",
   more: [
     "Its screen shows the cards in its memory, three at most, and it keeps them from turn to turn. The fourth wipes them, and the count starts again.",
-    "That is all the Fright the card gave it, its Loud too, and twice as much again. What comes again stops as it breaks, so it brings no extra push.",
+    "That is all the Fright of the card itself, its Loud too, and twice as much again. Chills the card sets off land once. What comes again stops as it breaks, so it brings no extra push.",
     "A fourth card that gives it no Fright wipes its memory all the same.",
     "It counts every card you play while it is loose, and none while it is in the cage.",
   ],

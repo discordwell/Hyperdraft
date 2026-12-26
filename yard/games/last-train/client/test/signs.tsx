@@ -109,7 +109,7 @@ const apart = (e: El): boolean => e.tag === "style" || upTo(e, (x) => APART.some
 const NUMBER = /^[+≤≥~×?/\s\d]*\d[+≤≥~×?/\s\d]*$/;
 
 /** Every sign of a page's markup. */
-export function signsOn(markup: string, form: Form, page: string): readonly Sign[] {
+function signsOn(markup: string, form: Form, page: string): readonly Sign[] {
   return elements(markup).flatMap((e): Sign[] => {
     const glyph = e.attrs["data-glyph"] ?? null;
     const word = glyph === null && e.kids.length === 0 ? read(e.text).trim() : "";
@@ -159,7 +159,7 @@ function comes(es: EncSim, t: TrainState, kind: string, move: string | null): nu
 }
 
 /** Each page by its name, as a state to load: every move of every foe, every status, everything a carriage bears. */
-export function states(): readonly (readonly [string, LtState])[] {
+function states(): readonly (readonly [string, LtState])[] {
   const base = train();
   const moves = Object.values(game.content.enemies).flatMap((def) =>
     def.pattern.actions.map((a) => [`foe ${String(def.id)}: ${a.name}`, at(edit(base, (es, t) => void comes(es, t, String(def.id), a.id), game))] as const),
@@ -208,7 +208,7 @@ export function states(): readonly (readonly [string, LtState])[] {
   ];
 }
 
-/** Every page there is of a form, drawn. */
+/** Every page there is of a form, drawn: a foe's moves on a desk alone, for a phone says them in the same words. */
 export function* pagesOf(form: Form): Generator<{ readonly page: string; readonly signs: readonly Sign[] }> {
   const kind = form === "desk" ? "mouse" : "touch";
   const size = SIZE[form];
@@ -216,52 +216,9 @@ export function* pagesOf(form: Form): Generator<{ readonly page: string; readonl
   for (const f of scripted) if (!/-blow-/.test(f.id)) yield drawn(f.id, f.id);
   const inFight = scripted.find((f) => f.id === "fight-three-places")!.id;
   yield drawn("the working", inFight, (store) => void store.send({ kind: "local", msg: { t: "details", on: true } } as never));
-  for (const [page, state] of states())
+  for (const [page, state] of states().filter(([page]) => form === "desk" || !page.startsWith("foe ")))
     yield drawn(page, inFight, (store) => {
       store.loadFixture(state);
       store.settleNow();
     });
-}
-
-// ---- the table -----------------------------------------------------------------------------------------------------------
-
-const n = (s: string): string => s.replace(/\d+/g, "n");
-
-/** The signs as one table, a row for each picture, place and thing said. */
-export function table(signs: readonly Sign[]): string {
-  const rows = new Map<string, Sign[]>();
-  for (const s of signs) {
-    if (s.says !== null && s.glyph === null && !isNumber(s)) continue;
-    const key = [s.glyph ?? (isNumber(s) ? "(number)" : n(s.text)), s.place, n(s.says?.title ?? "")].join("|");
-    rows.set(key, [...(rows.get(key) ?? []), s]);
-  }
-  const titles = (g: string): string[] => [...new Set(signs.flatMap((s) => (s.glyph === g && s.says !== null ? [n(s.says.title)] : [])))];
-  const glyphsOf = (title: string): string[] => [...new Set(signs.flatMap((s) => (s.glyph !== null && s.says !== null && n(s.says.title) === title ? [s.glyph] : [])))];
-  const few = (xs: readonly string[]): string => (xs.length > 6 ? `${xs.slice(0, 6).join("; ")}; and ${xs.length - 6} more` : xs.join("; "));
-  const cell = (s: string): string => s.replaceAll("|", "/").replaceAll("\n", " ");
-  const out = [...rows.values()].map((of) => {
-    // The longest thing said there is the one held to the rule.
-    const s = of.reduce((a, b) => (wordsIn(b.says?.line ?? "") > wordsIn(a.says?.line ?? "") ? b : a));
-    const g = s.glyph;
-    const forms = [...new Set(of.map((x) => x.form))].join(", ");
-    const finger = of.find((x) => x.form === "phone")?.says?.finger ?? (of.some((x) => x.form === "phone") ? "nothing" : "not on a phone's page");
-    return {
-      by: `${s.place}|${g ?? "~"}`,
-      row: `| ${[
-        g ?? (isNumber(s) ? "a number" : "a word"),
-        cell(s.text),
-        s.place,
-        g === null ? "" : (client.glyphs as Readonly<Record<string, { readonly title: string } | undefined>>)[g]?.title ?? "",
-        s.says === null ? "NOTHING" : `**${cell(s.says.title)}** ${cell(s.says.line)}`,
-        s.says === null ? "" : `${wordsIn(s.says.line)} / ${sentencesIn(s.says.line)}`,
-        finger,
-        s.says?.wiki ?? "",
-        g === null ? "" : few(titles(g).filter((t) => t !== n(s.says?.title ?? ""))),
-        s.says === null ? "" : few(glyphsOf(n(s.says.title)).filter((x) => x !== g)),
-        `${forms}: ${s.page}`,
-      ].join(" | ")} |`,
-    };
-  });
-  const head = ["picture", "with it", "where", "in the code", "said when pointed at", "words / sentences", "a finger", "wiki", "the same picture also says", "also said by", "seen on"];
-  return [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...out.sort((a, b) => a.by.localeCompare(b.by)).map((x) => x.row)].join("\n");
 }

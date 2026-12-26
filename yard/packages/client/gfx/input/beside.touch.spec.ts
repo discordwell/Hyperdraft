@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
-import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { hooks, PAGE, watchErrors } from "../../e2e/helpers.ts";
 import { AGAIN_MS } from "../../../shell/src/ui/again.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
@@ -17,8 +17,7 @@ type Y = { load(x: unknown): Promise<void>; observation(): Observation };
 
 async function open(page: Page): Promise<string[]> {
   const errors = watchErrors(page);
-  // YARD_FLAT=1: without the drawn stage, for a machine with no graphics card.
-  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
+  await page.goto(PAGE);
   await hooks(page, (h) => h.ready());
   await hooks(page, (h) => h.setSpeed("instant"));
   return errors;

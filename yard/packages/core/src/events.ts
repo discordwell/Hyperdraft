@@ -56,9 +56,9 @@ export type GameEvent =
   | { readonly e: "marked"; readonly card: CardUid; readonly miss: boolean; readonly dead: boolean }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
-  /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
-  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
-  | { readonly e: "cardRemoved"; readonly card: CardUid }
+  /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. `foes`: a foe's thing, no card of the player's (state.ts `CardInstance.foes`). */
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime; readonly foes?: true }
+  | { readonly e: "cardRemoved"; readonly card: CardUid; readonly foes?: true }
   /** Somebody owes you one now, or no longer: he did it, or you let him go for another. */
   | { readonly e: "favor"; readonly favor: FavorId; readonly how: "owed" | "used" | "letGo" }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
@@ -184,8 +184,8 @@ export type GameEvent =
    */
   | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null; readonly energy?: number; readonly drunk?: number }
   | { readonly e: "turnStarted"; readonly turn: number }
-  /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
-  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
+  /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. `onward`: the fight it leads on to with nothing paid (content CaseDef `leadsOn`), which begins at once, or where `asks` once he has said that he goes. */
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number; readonly onward?: CaseId; readonly asks?: true }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
@@ -264,6 +264,8 @@ export type EventBlock = {
   readonly block: BlockKind;
   /** A short label for logs, such as a card name. */
   readonly label: string;
+  /** Whose act an `enemyAct` is. Absent on every other block. */
+  readonly actor?: EnemyUid;
   readonly children: readonly (GameEvent | EventBlock)[];
 };
 

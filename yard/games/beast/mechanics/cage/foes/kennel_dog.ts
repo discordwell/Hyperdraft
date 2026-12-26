@@ -1,5 +1,6 @@
 // The Foxhound (2026-12-22): it barks along with his noise, so everything that hears him takes more of it while it is about,
 // and the last of a pack stays out for the night.
+// No room deals it since 2026-12-24 (SCP-3097 stands there with a rule of its own); it is here for the runs saved with it in them.
 
 import type { ThingView } from "../../types.ts";
 import type { Foe, FoeSelf } from "./foe.ts";
@@ -15,7 +16,7 @@ const dogs = ({ s, me }: Pick<FoeSelf, "s" | "me">): number => Object.values(s.f
 function last({ s, me, uid }: FoeSelf, row: readonly ThingView[]): boolean {
   const kind = row.find((th) => th.uid === uid)?.enemy;
   const others = row.filter((th) => th.uid !== uid && s.foes?.[th.uid]?.ask === me.ask);
-  const shut = s.cells.reduce((n, cell) => n + cell.heads, 0);
+  const shut = s.cells.reduce((n, cell) => n + cell.kinds.length, 0);
   return others.every((th) => s.inCage.includes(th.uid)) && (others.length > 0 || s.cells.some((cell) => cell.kinds.some((k) => k === kind))) && shut + row.length >= s.written;
 }
 const day = waitsADay(last);

@@ -57,7 +57,7 @@ function Pile(props: { readonly of: PileOf; readonly n: number | null; readonly 
 /** The three on a desk, each a thing of its own. */
 export const Piles = (props: { readonly r: { readonly [K in PileOf]: Rect }; readonly n: Holds; readonly opens: Opens }) => OF.map((of) => <Pile key={of} of={of} n={props.n[of]} r={props.r[of]} go={of === "exhausted" ? undefined : props.opens[of]} />);
 
-/** On a phone the three are one press, which lists them; the draw and the discard pile's cards are a press from there. */
+/** On a phone the three are one press, which lists them; the draw and the discard pile's cards are a press from there. Each is its own place still: cards fly from it and to it. */
 export function PhonePiles(props: { readonly r: Rect; readonly n: Holds; readonly opens: Opens }) {
   const { r, n, opens } = props, kind = useInputKind();
   const rows = OF.map((of): Listed => ({
@@ -68,7 +68,7 @@ export function PhonePiles(props: { readonly r: Rect; readonly n: Holds; readonl
   return (
     // A mouse on a phone's box opens the draw pile, as the desk's pile does; a finger's tap lists the three.
     <div {...tip} data-piles="" role="img" aria-label={OF.map((of) => `${SAYS[of].title} ${n[of] ?? ""}`).join(", ")} onClick={() => { if (kind !== "touch" && (n.draw ?? 0) > 0) opens.draw(); }} className="display" style={{ ...at(r), display: "flex", zIndex: "var(--z-live)" }}>
-      {OF.map((of) => <span key={of} style={{ ...ROW(true), width: PILES.phone.w }}><Stands of={of} n={n[of]} phone /></span>)}
+      {OF.map((of) => <span key={of} data-zone={ZONE[of]} style={{ ...ROW(true), width: PILES.phone.w }}><Stands of={of} n={n[of]} phone /></span>)}
     </div>
   );
 }

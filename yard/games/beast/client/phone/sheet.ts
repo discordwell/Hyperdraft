@@ -8,7 +8,7 @@
 import { useState } from "react";
 
 /** A sheet open over a page: what it shows, and the observation it was opened on. */
-export type SheetOpen<T> = { readonly what: T; readonly on: unknown };
+type SheetOpen<T> = { readonly what: T; readonly on: unknown };
 
 /** What an open sheet shows now: what it was opened on while the game stands where it stood, else nothing. */
 export function sheetNow<T>(open: SheetOpen<T> | null, now: unknown): T | null {

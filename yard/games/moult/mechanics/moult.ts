@@ -395,7 +395,7 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(es).flatMap((side) => side.splits ?? [])];
 /** The turn's own moults she has left, and what the next one costs her: energy, and health once those are gone. Without a
  *  price a turn need not end: Already Split beside Spare Shell (2026-12-23, test/endless.test.ts). */
-const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
+export const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 /** What another moult in the same turn asks in health, for its energy as well. */
 const agains = (es: EncSim): number[] => (oftens(es).length > 0 ? [] : [...rules(es, "again")]);
@@ -490,10 +490,17 @@ const willDo = (es: EncSim, s: Fight, card: CardUid, foe: EnemyUid): boolean => 
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
-/** Whether the first hit of this foe's move is one that nothing but her Shell stops (beasts/loy.ts `knows`). */
-export const findsHer = (es: EncSim, foe: EnemyUid): boolean => {
+/**
+ * Loy's hits of a turn that nothing but her Shell stops (beasts/loy.ts `knows`). On Hard three: with one, a good deck lived by misses, and neither
+ * more hits nor twice the health changed that: he ended 26 of 75 of them, with three 36, with all of them 55 (2026-12-25). With two, over the
+ * same 96 starts, the strongest player won 29 in place of 19, and whoever goes by habit 6 in place of 4.
+ */
+export const FINDS = { regular: 1, hard: 3 } as const;
+export const findsOf = (es: EncSim): number => (es.run.difficulty === "hard" ? FINDS.hard : FINDS.regular);
+/** How many hits of this foe's move are of that kind: the first so many. */
+export const findsHer = (es: EncSim, foe: EnemyUid): number => {
   const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string; readonly but?: readonly string[] }[] } | undefined);
-  return of?.rules?.some((r) => r.is === "knows" && (e?.intent == null || r.but?.includes(e.intent.action as string) !== true)) === true;
+  return of?.rules?.some((r) => r.is === "knows" && (e?.intent == null || r.but?.includes(e.intent.action as string) !== true)) === true ? findsOf(es) : 0;
 };
 /** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. `past`: without those that no cast in front of her stops. */
 function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies, past = false): number[] {
@@ -503,7 +510,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
     const shut = shutOf(s, e.uid) !== null, elsewhere = s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
     if (elsewhere || e.intent === null || !(aboutToAttack(es, e) || alsoNext(s, e))) return [];
     const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
-    const { pattern } = enemyDef(es.game.content, e.enemy), makes = [e.intent.action, ...(alsoNext(s, e) ? [ordered(pattern, e, 1) as ActionId] : [])];
+    const { pattern } = enemyDef(es.game.content, e.enemy), finds = findsHer(es, e.uid), makes = [e.intent.action, ...(alsoNext(s, e) ? [ordered(pattern, e, 1) as ActionId] : [])];
     return makes.flatMap((move) => attacksOf(es, actionDef(pattern, move, es.run.difficulty).effect, ctx)).flatMap((op) => {
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
@@ -511,7 +518,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
       // Whom she has shut in hits that shell and nothing else, as the card says, and Loy too: his first hit came out of it, more than
       // half of what the last fight cost a hand who had read the card (2026-12-24, by hand).
       if (shut) return false;
-      if (i === 0 && findsHer(es, e.uid)) return !past;
+      if (i < finds) return !past;
       const misses = slip > 0;
       slip = Math.max(0, slip - 1);
       return !misses;
@@ -758,7 +765,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   jabAll: (es, _s, n, ctx) => foes(es).forEach((uid) => blow(es, ctx, uid, n)),
   smell: (es, s) => turn(es, s, turners(es), "goes for you."),
   again: (_es, s, n) => void (s.again += n),
-  anyAgain: (_es, s) => void (s.anyAgain = 1),
+  anyAgain: (_es, s) => void (s.anyAgain += 1),
   size: (_es, s, n) => void (s.size = n),
   twice: (_es, s, n) => void (s.twice += n),
   mightGone: (es) => changeStacks(es, PLAYER, "grit", -es.enc.player.statuses.grit),
@@ -1178,7 +1185,7 @@ const mechanic: Mechanic<Fight & Json> = {
     // With nobody she can touch, none of them is asked: a card that needs one has the engine's word for it, and every other can be played.
     const all = foes(es), nobody = (will: typeof takesIt): boolean => all.length > 0 && !all.some((foe) => will(es, s, card, foe));
     if (nobody(takesIt)) return all.every((foe) => sated(s, foe)) ? (all.length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
-    if (nobody(willDo)) return atBlow === true ? "Nothing is about to hit you." : sideOf(es, card).moves === true ? "Nobody here has a move to make." : "First it must strike.";
+    if (nobody(willDo)) return atBlow === true ? (es.enc.enemies.some((e) => !all.includes(e.uid) && blowOf(es, e.uid) > 0) ? "You cannot reach whoever is about to hit you." : "Nothing is about to hit you.") : sideOf(es, card).moves === true ? "Nobody here has a move to make." : "First it must strike.";
     if (onlyShell(face.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
@@ -1498,13 +1505,6 @@ const mechanic: Mechanic<Fight & Json> = {
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}),
   } satisfies MoultView) as unknown as Json,
-  narrate: (view) => {
-    const v = view as unknown as MoultView;
-    return [
-      `Shell ${v.shell} of ${v.holds}${v.lost > 0 ? `, ${v.lost} ${v.lost === 1 ? "limb" : "limbs"} lost` : ""}${v.cast > 0 ? `, an old shell of ${v.cast} lies there` : ""}${v.stand === null ? "" : `, an old shell stands in front with ${v.stand.hp}`}${v.slip > 0 ? `, the next ${v.slip} hits miss` : ""}`,
-      v.moult.why ?? `A moult now: ${v.moult.might} Might for ${v.shell} Shell${v.moult.smells.length > 0 ? `; ${v.moult.smells.length} will smell it` : ""}`,
-    ];
-  },
   counts: [
     { id: "holds", name: "Shell", on: "fight", says: RULES[0].text, read: (es: EncSim) => es.enc.player.block, set: (es: EncSim, _s: Json, n: number) => void (es.enc.player.block = n), claims: { raisedBy: ["card"], loweredBy: ["turn", "card"], does: [{ move: "guards", when: "foes" }] } },
   ],

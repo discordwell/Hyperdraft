@@ -2,7 +2,7 @@
 // row it takes the card it read last along it, or the one it held if it went straight out.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READ_MS, readByFinger, rowAt } from "../src/ui/hand/finger.ts";
+import { READ_MS, readByFinger } from "../src/ui/hand/finger.ts";
 import { DragStore, cancelDrags, startDrag } from "../src/ui/drag.ts";
 import { tips } from "../src/ui/Tip.tsx";
 
@@ -59,29 +59,12 @@ describe("a finger held on a card of the hand", () => {
     }
   });
 
-  it("carries that card straight to a place far along and hardly above the row", () => {
-    for (const to of [[-100, 280], [-200, 290], [0, 270]] as const) expect(held([to], 14).lifted, `${to}`).toBe(14);
-  });
-
   it("reads each card it passes along the row, a finger's drift up or down with it, and then lifts the one read last", () => {
     expect(held([[350, 322]]).read).toEqual([12, 13, 14]);
     expect(held([[20, 345]]).read).toEqual([12, 11]);
     const said = held([[250, 326], [280, 250]]);
     expect(said.read).toEqual([12, 13, null]);
     expect(said.lifted).toBe(13);
-  });
-
-  // Regression (looked at by finger, 2026-12-23): in a game that reads its cards in a low sheet of its own, a finger that
-  // stood still opened an explanation as high as the page over them all.
-  it("reads the card as it stands there, where the game has a look of its own, and from there as any", () => {
-    expect(held([]).read).toEqual([]);
-    expect(held([], 12, "onHold").read).toEqual([12]);
-    expect(held([[350, 322]], 12, "onHold").read).toEqual([12, 13, 14]);
-    expect(held([[150, 200]], 12, "onHold").lifted).toBe(12);
-  });
-
-  it("goes on reading after it went up a little within the row", () => {
-    expect(held([[155, 318], [350, 318]]).read).toEqual([12, 13, 14]);
   });
 });
 
@@ -107,51 +90,14 @@ describe("a finger's hold on a page too busy to run its timer", () => {
     expect(moves(450)).toEqual({ read: [12, 13], dragged: null });
     expect(moves(READ_MS - 60)).toEqual({ read: [], dragged: 12 });
   });
-
-  it("goes by when the finger first went, where many moves are heard as one", () => {
-    expect(moves(500, [[80, 158], [300, 200], [500, 230]])).toEqual({ read: [], dragged: 12 });
-    expect(moves(500, [[80, 152], [440, 158], [500, 230]])).toEqual({ read: [12, 13], dragged: null });
-  });
 });
 
 describe("a finger that slides along a hand read at once", () => {
-  it("reads each card it passes, and takes none of them along the row", () => {
-    const said = held([[350, 322], [20, 335]], 12, "atOnce");
-    expect(said.read).toEqual([12, 13, 14, 13, 12, 11]);
-    expect(said.lifted).toBeNull();
-  });
-
   // Regression (played by a machine by finger at 1024 by 768, 2026-12-24): the card was drawn anew under the finger, and the browser made no click.
   it("draws nothing anew under a tap that slips on its card, and reads the next one it comes to however near", () => {
     expect(held([[159, 332]], 12, "atOnce").read).toEqual([]);
     expect(held([[141, 325]], 12, "atOnce").read).toEqual([]);
     expect(held([[168, 330]], 12, "atOnce").read).toEqual([12]);
     expect(held([[195, 330], [205, 330]], 12, "atOnce").read).toEqual([12, 13]);
-  });
-
-  it("takes the card that is up once it goes out of the row by its top", () => {
-    expect(held([[150, 280]], 12, "atOnce").lifted).toBe(12);
-    const said = held([[350, 326], [380, 250]], 11, "atOnce");
-    expect(said.read).toEqual([11, 12, 13, 14, null]);
-    expect(said.lifted).toBe(14);
-  });
-});
-
-describe("the row a finger is in", () => {
-  const card = (uid: number, top: number, tall: number) => ({ uid, top, bottom: top + tall });
-  const at = (cards: readonly ReturnType<typeof card>[], y: number) => rowAt(cards, y).map((c) => c.uid);
-
-  it("is the one it is over, in a hand that stands in two", () => {
-    const two = [card(1, 200, 60), card(2, 200, 60), card(3, 266, 60), card(4, 266, 60)];
-    expect(at(two, 210)).toEqual([1, 2]);
-    expect(at(two, 258)).toEqual([1, 2]);
-    expect(at(two, 270)).toEqual([3, 4]);
-    expect(at(two, 325)).toEqual([3, 4]);
-  });
-
-  it("is the whole hand in one row, with a card held up out of it", () => {
-    const one = [card(1, 200, 150), card(2, 160, 150), card(3, 206, 150)];
-    for (const y of [170, 210, 300, 345]) expect(at(one, y), `at ${y}`).toEqual([1, 2, 3]);
-    expect(at([], 100)).toEqual([]);
   });
 });

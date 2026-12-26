@@ -20,7 +20,6 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { LIES_ON, looksLike } from "../content/keys.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
@@ -76,7 +75,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 };
 
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
-export function finalIdOf(key: string): string | null {
+function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
   const id = figureId(looksLike(key));
   return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
@@ -93,28 +92,6 @@ export const canvasOf = (id: string): readonly [number, number] | null => {
   const fid = finalIdOf(id) ?? id;
   return SPANS[fid]?.canvas ?? null;
 };
-
-// ---- Scuff's poses ------------------------------------------------------------------------------------------------------
-
-/**
- * The pose her final draws for a card of each kind (the look's moves, client/skin/poses.ts; style/poses.json):
- * a flip her pop (the look renders no flip of the board alone), a spin her spin, a grind her grind, Hands her grab, a
- * trick of no kind her pop, a card that is no trick her roll.
- */
-export const KIND_POSE = { flip: "pop", spin: "spin", grind: "grind", hands: "grab", none: "pop", play: "roll" } as const;
-
-/**
- * The pose the 2D stage draws for a card she plays (its art slug's move on the 3D stage, `poses.json`): her final of its
- * kind's move, from the pack's own line data. The beats name a card's slug and fall back to `as`
- * (beats.tsx `AS`); a beat whose `as` is this pose shows the card's kind on the 2D stage.
- */
-export function poseOfCard(card: string): string {
-  const def = (game.content.cards as Readonly<Record<string, (typeof game.content.cards)[keyof typeof game.content.cards]>>)[card];
-  if (def === undefined) return KIND_POSE.play;
-  const line = cardLineOf(game, def);
-  if (line === null) return KIND_POSE.play;
-  return line.kind === null ? KIND_POSE.none : KIND_POSE[line.kind];
-}
 
 /** Her poses beside her finals' own: the 720 is her spin (the beats' `seven_twenty`, LN331). */
 const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
@@ -142,8 +119,8 @@ function figureUrl(key: string, pose: string): string | null {
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. On a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
 const SCENE_MIDDLE = [0.5, 0] as const;
-/** The pictures with air above the heads and the point of it low down: a board on a rail, an old woman's wheels, a name under a drawing. The two states of one picture have one middle. */
-const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5], "scene/a4-page": [0.5, 0.2] };
+/** The pictures with air above the heads and the point of it low down: a board on a rail or under her as a giant comes down, an old woman's wheels, a name under a drawing. The two states of one picture have one middle. */
+const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5], "scene/a4-page": [0.5, 0.2], "felled/giant": [0.5, 0.8], "felled/pay_wagon": [0.5, 0.5], "felled/brother": [0.5, 0.8], "felled/lord": [0.5, 0.2], "felled/lord_collection": [0.5, 0.2] };
 export const sceneMiddle = (key: string): readonly [number, number] => LOWER[key] ?? SCENE_MIDDLE;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
@@ -159,7 +136,7 @@ export const art: ArtTable = {
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   // A card says where its own is (middles.ts).
-  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
+  middle: (key) => (/^(scene|panel|felled)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
 };
 
 /**

@@ -10,8 +10,8 @@ import { copy, encounterObservation } from "./fixtures.ts";
 
 type Enc = Observation & { screen: EncounterView };
 
-const BOOK: KitPieceView = { kind: "book", name: "The Trust's books", picture: "piece/page_one", from: caseId("the_reading_room"), elite: false };
-const CHALK: KitPieceView = { kind: "chalk", name: "Tuesday's mark", picture: "piece/chalk", from: "carried", elite: false };
+const BOOK: KitPieceView = { kind: "book", name: "The Trust's books", picture: "piece/page_one", from: caseId("the_reading_room"), elite: false, says: "" };
+const CHALK: KitPieceView = { kind: "chalk", name: "Tuesday's mark", picture: "piece/chalk", from: "carried", elite: false, says: "" };
 
 describe("the text game's kit", () => {
   it("names the kit on the run line in the act that keeps it, empty or not, and says nothing of one before", () => {

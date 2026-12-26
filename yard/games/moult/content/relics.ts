@@ -43,7 +43,7 @@ export const relics: readonly RelicDef[] = [
   relic("steel", "Sharpening Steel", "common", "The first attack you play each turn counts Might once more.", [thing("steel", 1)]),
   relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
   relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
-  relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most.", [thing("hook")], { emptiedBy: ["belt"] }),
+  relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most just then, or the leftmost of several.", [thing("hook")], { emptiedBy: ["belt"] }),
   relic("aniseed", "Bag of Stones", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
@@ -57,7 +57,7 @@ export const relics: readonly RelicDef[] = [
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Grindstone", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
-  relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
+  relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost no energy deal 4 more damage.", [thing("gaff", 4)]),
   // The lead's words (2026-12-23).
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
 
@@ -73,7 +73,7 @@ export const relics: readonly RelicDef[] = [
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. The extra Shell gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 2 pearls.", [thing("full"), on("broken", [thingDoes("owner", 2)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Shell Soup Pot", "rare", "When your turn ends, an old shell still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Scarecrow Pole", "rare", "When you shed 20 Shell or more, the old shell stands up in front of you with all of it. You cannot attack past it or push it over this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
-  relic("sledge", "Sledgehammer", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
+  relic("sledge", "Sledgehammer", "rare", "Attacks with a printed cost of 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Brittle Varnish", "boss", "Every card you have is upgraded, and every card you get. You have 35 less max health.", [thing("awake"), thing("frail", 35)]),
@@ -84,7 +84,7 @@ export const relics: readonly RelicDef[] = [
   // and ended the fight on turn 1 (2026-12-23).
   relic("trap", "Gin Trap", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. You draw 1 card fewer each turn.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)], { ways: ["quick", "butter"] }),
-  relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you two relics, each your choice of three.", [thing("contract", 2), thing("creel")]),
+  relic("contract", "Dealer's Contract", "boss", "Fights leave you no card, but a jar if you have room. Hard ones leave you two relics, each your choice of three.", [thing("contract", 2), thing("creel")]),
   relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. You gain no Shell for the rest of that turn.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
   relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),

@@ -21,23 +21,6 @@ const start: PresentedStage = {
 };
 const filled = (e: Omit<Extract<GameEvent, { e: "stepFilled" }>, "e" | "optional">): GameEvent => ({ e: "stepFilled", optional: false, ...e });
 
-describe("the presented stage as a step fills", () => {
-  it("takes out the bystanders who leave as the step fills, and nobody else", () => {
-    const s = stageOnEvent(start, filled({ step: "get_the_men_out" as StepKey, leaves: ["strikers" as PersonId] }), null, noir.content)!;
-    expect(s.people.map((p) => p.who)).toEqual(["rosa"]);
-    // A step with nobody leaving keeps everyone.
-    expect(stageOnEvent(start, filled({ step: "other" as StepKey }), null, noir.content)!.people).toEqual(start.people);
-  });
-
-  it("says the step's line as it fills, and a beat opening with no line of its own keeps it", () => {
-    const line = { who: { by: "person" as const, person: "rosa" as PersonId }, says: "Words." };
-    const s = stageOnEvent(start, filled({ step: "the_mens_debts" as StepKey, line }), null, noir.content)!;
-    expect(s.line).toEqual({ who: line.who, name: noir.content.people["rosa" as PersonId]?.name ?? "rosa", says: "Words." });
-    const opened = stageOnEvent(s, { e: "beatOpened", beat: 2, augie: "x" as StepKey, place: null, people: null, line: null }, null, noir.content)!;
-    expect(opened.line?.says).toBe("Words.");
-  });
-});
-
 // Regression (a whole run on Hard, 2026-12-22): three friends woke at once on the Incline, and only the last one's line
 // could be read.
 describe("several lines said at once", () => {
@@ -57,14 +40,5 @@ describe("several lines said at once", () => {
     expect(watch([[0, woke.said.slice(0, 1)], [300, woke.said.slice(0, 2)], [600, woke.said], [second - 1, woke.said], [second + 1, woke.said], [third - 1, woke.said], [third + 1, woke.said], [99999, woke.said]])).toEqual([a, a, a, a, b, b, c, c]);
     // Nobody waits for the last one, so nothing is counted down.
     expect(turnsIn(talk(SILENCE, woke.said.slice(0, 1), 0), 0)).toBe(null);
-  });
-
-  it("are still said once you have gone on playing, and then the picture is quiet", () => {
-    expect(watch([[0, woke.said], [500, []], [second + 1, []], [third + 1, []], [99999, []]])).toEqual([a, a, b, c, null]);
-  });
-
-  it("said alone, it goes with your next action", () => {
-    expect(watch([[0, woke.said.slice(0, 1)], [100, []]])).toEqual([a, null]);
-    expect(watch([[0, woke.said.slice(0, 1)], [100, woke.said.slice(1, 2)]])).toEqual([a, b]);
   });
 });

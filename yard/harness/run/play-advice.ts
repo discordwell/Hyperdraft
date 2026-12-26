@@ -41,8 +41,8 @@ type Said = { readonly of: Reading; readonly line: string | null; readonly read:
 const pct = (x: number): string => `${Math.round(100 * x)}%`;
 
 /** The strongest test player's runs on Hard as the players' reading of the hosted build counts them, or null where there is none. */
-export function hostedWins(id: string, yard: string = YARD): Won | null {
-  const file = join(yard, "playtests/readings", `${id}.json`);
+function hostedWins(id: string): Won | null {
+  const file = join(YARD, "playtests/readings", `${id}.json`);
   if (!existsSync(file)) return null;
   const { players, built, commit } = JSON.parse(readFileSync(file, "utf8")) as Partial<Facts>;
   const p = players?.find((x) => x.who === "strongest");
@@ -61,14 +61,14 @@ export function bossLine(id: string, reads: readonly BossRead[]): string | null 
   return `${idle.map((r) => `${r.name} does nothing to the player on ${r.idle} of its ${r.turns} turns after its first ${LIMITS["boss.setup"].value} (${r.fights} fights)`).join("; ")}: more fights, pnpm discover:boss --game ${id}`;
 }
 
-export function waitLine(r: WaitReading): string | null {
+function waitLine(r: WaitReading): string | null {
   const need = TARGETS["wait.cost"].value * r.turns;
   const safe = r.tiers.filter((t) => t.fights >= LEAST.fights && t.median < need && t.cost - t.se < need);
   if (safe.length === 0) return null;
   return safe.map((t) => `a safe place to wait in ${t.tier} fights: holding back for ${r.turns} turns cost ${t.median.toFixed(0)} health in the middle one of ${t.fights}, playing ${t.line.slice(0, 3).map(([k]) => k).join(", ")}`).join("; ");
 }
 
-export function dudLine(game: Game, runs: readonly SeenRun[]): string | null {
+function dudLine(game: Game, runs: readonly SeenRun[]): string | null {
   const shown = new Map<string, number>();
   for (const r of runs) for (const o of r.cards) for (const id of o.ids) shown.set(id, (shown.get(id) ?? 0) + 1);
   const took = new Set(runs.flatMap((r) => r.took));
@@ -79,7 +79,7 @@ export function dudLine(game: Game, runs: readonly SeenRun[]): string | null {
   return `the plain test player never takes ${duds.length} of the ${often} cards it was offered ${LEAST.shown} times or more, so nobody wants them or it cannot judge them: ${duds.slice(0, 6).map(([id, n]) => `${cards[id]?.name ?? id} (${n})`).join(", ")}${duds.length > 6 ? ", ..." : ""}`;
 }
 
-export function seenLine(id: string, m: PoolSeenMeasured, judge: Pick<typeof import("../../packages/discover/src/pool-seen-report.ts"), "countedOn" | "sameAgain">): string | null {
+function seenLine(id: string, m: PoolSeenMeasured, judge: Pick<typeof import("../../packages/discover/src/pool-seen-report.ts"), "countedOn" | "sameAgain">): string | null {
   if (m.whole < LEAST.offers) return null;
   const line = LIMITS["pool.count-on-line"].value;
   const what = (kind: "card" | "relic", group: string): string => (kind === "card" ? `${group} card` : group === "boss" ? "boss relic" : "relic");

@@ -35,23 +35,21 @@ function from12(save: Raw): Raw {
   return next;
 }
 
-/** One step: a save of its schema taken one schema forward. */
-export type SaveStep = (save: Record<string, unknown>) => Record<string, unknown>;
-
-const STEPS: Readonly<Record<number, SaveStep>> = { 12: from12 };
+/** Each a save of its schema taken one schema forward. */
+const STEPS: Readonly<Record<number, (save: Raw) => Raw>> = { 12: from12 };
 
 /**
  * A save of this build's schema, or of an older one this build can read, as this build's state; an error naming the
  * schema otherwise. The save is not checked further: the caller's own checks (a content hash, a replay) still apply.
  * A step that leaves a save at a schema it does not raise is a fault of this build, and an error, never an endless
- * loop (X4b). `steps` is the build's own, unless a test gives others.
+ * loop (X4b).
  */
-export function migrateSave(save: unknown, steps: Readonly<Record<number, SaveStep>> = STEPS): GameState {
+export function migrateSave(save: unknown): GameState {
   if (!isObject(save) || typeof save["schema"] !== "number") throw new Error("not a save: it has no schema");
   let s: Raw = save;
   while (s["schema"] !== SCHEMA) {
     const from = s["schema"] as number;
-    const step = steps[from];
+    const step = STEPS[from];
     if (step === undefined) throw new Error(`a save of schema ${from} cannot be read by this build (schema ${SCHEMA})`);
     s = step(s);
     const to = s["schema"];

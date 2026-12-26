@@ -24,7 +24,7 @@ const DRINKS = {
 } as const;
 const GUARDED: Pose = { hips: { across: -20, up: -200 }, chest: { z: -0.3 }, head: { z: 0.15 } };
 
-export const GESTURES = {
+const GESTURES = {
   /** Down under it behind his forearms, and half up again. */
   ducks: { bodies: [[0, "guard"]], over: GUARDED, bends: [[0, 120, 1], [250, 280, 0.35]], goes: [[0, 120, -14]] },
   /** He folds up and sinks: it looks as if he had had enough. */
@@ -71,6 +71,13 @@ export const GESTURES = {
   /** Down, and the next. */
   drinksTwice: { bodies: [[0, "drink"]], ...DRINKS, bends: [[0, 50, -0.7], [50, 110, 1], [210, 100, -1], [320, 110, 1], [520, 240, 0.1]] },
 } as const satisfies Readonly<Record<string, Gesture>>;
+
+/** What the master of a house does as it strikes at his word (room-blow.ts `master`), one who faces left: his hand goes back, and out at the man. */
+export const GIVES_THE_WORD: Gesture = {
+  bodies: [],
+  under: { hips: { across: 10 }, chest: { z: -0.1, y: 0.1 }, head: { z: 0.06 }, upA: { z: 0.5 }, loA: { z: -0.7 }, coatA: { z: 0.08 }, coatB: { z: 0.08 } },
+  over: { hips: { across: -22, up: -8 }, chest: { z: 0.13, y: -0.1 }, head: { z: -0.05 }, upA: { z: -1.42 }, loA: { z: -0.12 }, handA: { z: -0.2 }, coatA: { z: -0.12 }, coatB: { z: -0.12 } },
+};
 
 /** The cards with a gesture of their own: the most played of those that shared one (his guard, or his book). */
 const OF: Readonly<Record<string, keyof typeof GESTURES>> = {

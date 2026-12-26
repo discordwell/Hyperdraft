@@ -1,10 +1,10 @@
-# Only Skating: whole runs on Hard with the gentler Pay Wagon (live from 19:38, e381be605), read by 20:03 UTC on 24 December 2026
+# Only Skating: whole runs on Hard (b34f8f3f6) and first runs on Regular (5a91c8ab3), read by 13:11 UTC on 25 December 2026
 
-- **A strong human should win more than half of the runs on Hard.** The player that chooses as people do won 11 of 20, our strongest 14 of 20 on the build before.
-- **Somebody new wins now and then,** 11 of 40 runs. Nine of the others ended in Act 1 and sixteen in Act 2.
-- **The Pay Wagon is no longer the last fight that hurts.** It takes 15 health from somebody new, where it took 22, and stands beside The Town Clock and The Giant at the Gate. From somebody good it takes 5.
-- **Old No stands alone among the hard fights of Act 1.** He takes 17 health from good players, and the other three 2 to 5. From somebody new he takes 25, and he ended four of the nine runs lost in that act.
-- **Private View is the dearest hard fight of all,** 25 health in Act 3. The Oathless takes 12.
-- **Good players lose late:** at Lord Alabaster and at The Last Park.
-- **What to change first:** the other hard fights of Act 1, The Unbending and The Provost, which take 2 health from a good player.
-- How: twenty runs by the player that chooses as people do and forty by the beginner on e381be605, twenty by the strongest on 4dd27c4238; the hard fights over all sixty runs of good players. The live build 95aa5a6da has the same foes and cards; at the last Rest a blessing costs 10 health now and no debt. The players see only what a player sees.
+- **On Hard a first run is won about once in eight.** Somebody who knows such games and has never seen this one won 5 of 40. One run ended in Act 1, seventeen in Act 2, eleven in Act 3 and six in the last fight, The Last Park. The aim was 2 to 8 of 100, so it is a little kinder than meant.
+- **Knowing the game helps less than one would think.** Our strongest player won 8 of 40 and the one that plays by habit 7 of 40.
+- **The Last Park decides the run.** Who gets there comes with 44 of 65 health on average and loses 49 in it; 30 of the 50 who came lost there.
+- **In Act 2 two ordinary fights cost as much as the bosses:** The Licensed takes 25 health and Gravy 22. The Prizefighter takes 22, Suet the Cook 19 and The Two Brothers 13.
+- **Act 1 is a walk, but for one door.** Old No takes 18 health. The other three hard fights take 1 to 4.
+- **A careful reader still wins it.** A language model that had never seen the game won three of three on Hard, with 15, 8 and 8 health left at the lowest. Its text did not say what each of the Receiver's four prices takes, as the page does; it does now.
+- **What to change first:** nothing. On Regular 22 of 40 first runs were won, and that rests too until the owner has said how easy it shall be.
+- How: forty runs each on Hard by the strongest player, by the one that plays by habit and by the one that knows such games, all from the same starts; what a fight takes is over all 120, and each named fight was met from at least twelve different starts. Forty first runs on Regular. The build that is live now, c49538ed4, turns no number. The players see only what a player sees.

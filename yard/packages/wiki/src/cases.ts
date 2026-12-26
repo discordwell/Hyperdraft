@@ -7,10 +7,10 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym, StepDef } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, hardFight, goesByName, goldRange, goldText, grantText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
-import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
+import { aboutPercent, describePattern, hardSaid, healthIn, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
 import { healsBetween } from "./heals.ts";
@@ -130,7 +130,7 @@ export function cycleTurns(opener: number, length: number, at: readonly number[]
  * (describePattern), so the simulator checks them like an enemy's: a Scene's
  * pattern starts on turn 1 and moves one action a turn.
  */
-export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behaviour {
+function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behaviour {
   const base = describePattern(game, pattern, "scene");
   const act = (id: string) => pattern.actions.find((a) => a.id === id)!;
   const sentences: Sentence[] = [];
@@ -207,6 +207,7 @@ export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): 
       for (const st of b.steps) said(`Once the step “${st.name}” has filled, `, st.onFill);
     });
   }
+  sentences.push(...hardSaid(game, pattern.actions, "scene"));
   return { ...base, sentences, swapsBack: [...base.swapsBack, ...caseSwaps], ...(caseSwaps.length === 0 ? {} : { caseSwaps }) };
 }
 
@@ -223,9 +224,11 @@ const turnOnHard = (game: Game, turn: number, { hardLate, enemies }: CaseDef["wa
 
 /**
  * Rules 176-182 as the case's own sentences: when each later wave comes in on
- * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has.
+ * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has. `nextLot`: when the
+ * game says a later lot comes, if not once the room is clear (own.ts).
  */
-export function describeWaves(game: Game, c: CaseDef): string[] {
+export function describeWaves(game: Game, c: CaseDef, nextLot: WikiOwn["nextLot"] = () => null): string[] {
+  const [soon, soonOnHard] = [nextLot(c.id, "regular"), nextLot(c.id, "hard")];
   const tc = { game, combat: null } as const;
   // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
   const callersOn = (hard: boolean): string => andList(caseSteps(c).filter((s) => opsIn((hard ? s.hardOnFill : undefined) ?? s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`));
@@ -241,7 +244,8 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const quiet = w.ifQuiet === true ? "; on Hard with your next turn, once nobody is left standing who would ever hit you" : "";
     // Content `WaveDef.hardFromTheStart`.
     const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : w.hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, w.hardTurn, w)}`;
-    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}${there}`;
+    const next = hard ? soonOnHard : soon, other = hard || soonOnHard === soon ? "" : `; on Hard ${soonOnHard ?? "when the room is cleared (rule 180)"}`;
+    const when = own === null ? `${next === null ? "When the room is cleared (rule 180)" : capitalize(next)}${after}${called}${other}` : `${own}, or sooner ${next ?? "if the room is cleared (rule 180)"}${after}${called}${other}${quiet}${there}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
@@ -260,6 +264,8 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
     const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
+    // One of Hard's own who is there from the start is no wave: nothing brings it in (run/difficulty.ts `onDifficulty`).
+    if (hard && w.hardFromTheStart === true) return `On Hard, ${who} ${n === 1 ? "is" : "are"} in the room from the start too${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.`;
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
     // What one of them does as he comes, on Hard (core `EnemySlot.hardOnIn`): the first who is there to do it.
@@ -303,7 +309,7 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
   const when = (w: CaseDef["waves"][number], onHard = false): string => {
     const { turn, hardFromTheStart, hardTurn } = w;
     const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, hardTurn, w)}`}`;
-    return onHard ? `On Hard, ${at}` : capitalize(at);
+    return onHard ? `On Hard, ${hardFromTheStart === true ? "from the start" : at}` : capitalize(at);
   };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
@@ -331,14 +337,14 @@ function enemyName(game: Game, id: string): string {
   return game.content.enemies[id as keyof typeof game.content.enemies]?.name ?? id;
 }
 
-function leadKindText(lead: LeadDef): string {
+function leadKindText(game: Game, lead: LeadDef): string {
   switch (lead.kind) {
     case "pool":
       return "a lead";
     case "midpoint":
       return "the act's midpoint lead, day 4's new lead";
     case "elite":
-      return "an elite lead";
+      return ((hard) => (hard === undefined ? "an elite lead" : `the lead to a ${hard}`))(hardFight(wordsOf(game)));
     case "followUp":
       return "a follow-up lead";
     case "street":
@@ -400,7 +406,8 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
     out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${dealt}`);
   }
-  const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
+  const gotOut = rules.meetsOnce?.out?.rooms ?? {};
+  const pooled = new Set([...Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])), ...Object.keys(gotOut)]);
   const through = rules.spacing?.through ?? {};
   const from = rules.spacing?.from ?? {};
   for (const [kind, k] of Object.entries(rules.kinds)) {
@@ -413,10 +420,10 @@ function mapReach(game: Game, c: CaseDef): string[] {
       spine !== undefined
         ? `the ${k.word} stop on row ${rowSaid(Number(spine[0]))} of Act ${c.act}'s map, which every path goes through`
         : `${article(k.word)} stop on Act ${c.act}'s map${from[kind] === undefined ? "" : `, from row ${rowSaid(from[kind]!)} on`}`;
-    const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you reach it` : "";
+    const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you ${k.dealt === "beside" ? "stand at a stop that leads to it" : "reach it"}` : "";
     // The fights of this act the kind deals from: one of several is said so, and when it is chosen.
     const pool = Object.values(game.content.cases).filter((x) => x.act === c.act && (d.cases === undefined ? x.tier === d.tier && !pooled.has(x.id) : d.cases.includes(x.id)));
-    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : "the map is made"}.` : "";
+    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : k.dealt === "beside" ? "you come to the stop before it" : "the map is made"}.` : "";
     // A case's own row is said only where it is later than the first row its kind stands on.
     const own = rules.caseRows?.[c.id];
     const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? null : `on row ${rowSaid(own)} or later`;
@@ -428,13 +435,25 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const never = act?.coldOpensHard !== undefined && act.coldOpens.includes(c.id) && !act.coldOpensHard.includes(c.id) ? " On Hard it is never this one." : "";
     out.push(`${capitalize(where)}${hidden}.${dealt}${comes}${never}`);
   }
+  // The room of somebody who got out (core `MapRules.meetsOnce` out), by the fight he was in.
+  const left = Object.entries(rules.passed ?? {}).find(([, x]) => x === gotOut[c.id])?.[0];
+  const plain = Object.values(rules.kinds).find((k) => k.does.does === "fight" && k.does.tier === "normal" && k.does.cases === undefined);
+  if (left !== undefined && plain !== undefined) out.push(`${capitalize(article(plain.word))} stop on Act ${c.act}'s map, once you have gone past ${game.content.cases[left as CaseId]!.name}, and for as long as you have not met who was in it.`);
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
   if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
+  // One that another leads on to (core `CaseDef.leadsOn`): once he says that he goes on, at the run's last dealt fight, else at once.
+  const [asked, atOnce] = [true, false].map((x) => [...new Set(Object.values(game.content.cases).filter((b) => b.leadsOn === c.id && isDealtBoss(game, b) === x).map((b) => b.name))]) as [string[], string[]];
+  const won = `once you have ${wordsOf(game).passed}`;
+  if (asked.length > 0) out.push(`No stop holds it: it begins ${won} ${orList(asked)}, if you go on.`);
+  if (atOnce.length > 0) out.push(`No stop holds it: it begins at once, ${won} ${orList(atOnce)}.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
+
+/** Whether a case is one an act ends on, as the plan deals it. */
+const isDealtBoss = (game: Game, c: CaseDef): boolean => game.content.acts.some((a) => drawnBossesOf(a).some((b) => casesOfBoss(b).includes(c.id)));
 
 /** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a late case, a boss slot. */
 function reachedBy(game: Game, c: CaseDef): string[] {
@@ -447,7 +466,7 @@ function reachedBy(game: Game, c: CaseDef): string[] {
       const via = route === null || lead.target.kind !== "split" ? "" : `, by its route “${lead.target.routes[route]!.name}” (the other route closes, rule 147)`;
       const from = Object.values(content.cases).filter((x) => x.followUps.includes(lead.id));
       const joins = lead.kind === "followUp" && from.length > 0 ? `, which joins the board when you close ${from.map((x) => x.name).join(" or ")}` : "";
-      out.push(`“${lead.title}”, ${leadKindText(lead)}${joins}${via}: open ${lead.lifespan} days on Regular, and ${coldText(game, lead)}.`);
+      out.push(`“${lead.title}”, ${leadKindText(game, lead)}${joins}${via}: open ${lead.lifespan} days on Regular, and ${coldText(game, lead)}.`);
     }
   }
   for (const act of content.acts) {
@@ -498,7 +517,7 @@ export function openingView(game: Game, c: CaseDef, difficulty: Difficulty = "re
 }
 
 /** openingView's flags: every flag but those that choose a boss case listed before this one (rule 107). */
-export function openingFlags(game: Game, c: CaseDef): FlagId[] {
+function openingFlags(game: Game, c: CaseDef): FlagId[] {
   const earlier = new Set<FlagId>();
   for (const act of game.content.acts) {
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
@@ -510,7 +529,7 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
 }
 
 /** What the step of a man any symbol goes on in the end says of it on its case's page (rule 197). */
-const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} of his health.` : "");
+const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} health.` : "");
 
 /** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
 const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
@@ -523,7 +542,7 @@ function opensSaid(c: CaseDef, beat: number): string {
   return waits === "" ? "" : `${nextTurn === "hard" ? "On Hard it" : "It"} ${waits}.`;
 }
 
-export function caseFacts(game: Game): CaseFacts[] {
+export function caseFacts(game: Game, own: Pick<WikiOwn, "nextLot"> = {}): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
@@ -560,7 +579,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       hint: caseHint(c),
       steps,
       enemies,
-      waves: describeWaves(game, c).map((w) => asCited(game, w)),
+      waves: describeWaves(game, c, own.nextLot).map((w) => asCited(game, w)),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern, c) },
       optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(c.optional.does ?? clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
@@ -713,8 +732,10 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
 export function paysText(game: Game, c: CaseDef): string {
   const eco = game.content.economy;
   const lastAct = Math.max(...game.content.acts.map((a) => a.act));
-  // The run's last fight, in the game's words for winning one (the first game closes a case).
-  if (c.tier === "boss" && c.act === lastAct) return wordsOf(game).pass === "close" ? "Nothing: closing it wins the run (rule 102)" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run (rule 102)`;
+  // The run's last fight, in the game's words for winning one (the first game closes a case); and one that leads on to another.
+  const next = c.leadsOn === undefined ? undefined : game.content.cases[c.leadsOn]?.name;
+  if (next !== undefined && !isDealtBoss(game, c)) return `Nothing: ${next} begins at once`;
+  if (c.tier === "boss" && c.act === lastAct) return `${wordsOf(game).pass === "close" ? "Nothing: closing it wins the run" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run`}${next === undefined ? "" : `, unless you go on to ${next}`} (rule 102)`;
   const pct = (bps: number) => `${bps / 100}%`;
   const w = wordsOf(game);
   // The hero's health and the money by the game's words for them (a foe's health word is not the hero's).
@@ -747,7 +768,12 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => {
+      const owes = way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`];
+      const gives = (way.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game, g));
+      const parts = [...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...owes, ...gives, ...(way.card ? [`1 of ${n} cards, ${skip}`] : [])];
+      return `${way.says}: ${parts.length === 0 ? "nothing" : andList(parts)}`;
+    });
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.
@@ -760,7 +786,7 @@ export function paysText(game: Game, c: CaseDef): string {
   const head = [...money(goldOf(c.tier)), ...heal, ...relicOffer];
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
-    return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
+    return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at ${hardFight(w) === undefined ? "elite" : `a ${hardFight(w)}'s`} odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
   return `${[...head, `1 of ${some} cards${rule}, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
@@ -772,7 +798,8 @@ export function paysText(game: Game, c: CaseDef): string {
  */
 export function tierSaid(game: Game, tier: CaseTier, street: boolean): string {
   const harder = tier === "elite" ? Object.values(game.content.map?.kinds ?? {}).find((k) => k.does.does === "fight" && k.does.tier === "elite") : undefined;
-  return harder?.word ?? tierText(tier, street, wordsOf(game).fight);
+  const hard = tier === "elite" ? hardFight(wordsOf(game)) : undefined;
+  return harder?.word ?? (hard === undefined ? tierText(tier, street, wordsOf(game).fight) : capitalize(hard));
 }
 
 /**
@@ -781,7 +808,7 @@ export function tierSaid(game: Game, tier: CaseTier, street: boolean): string {
  * setting, and "Hard · 29" read as the figure on Hard). Elsewhere the role itself.
  */
 export function roleSaid(game: Game, role: string): string {
-  if (role !== "elite" || !onMap(game)) return capitalize(role);
+  if (role !== "elite" || (!onMap(game) && hardFight(wordsOf(game)) === undefined)) return capitalize(role);
   return tierSaid(game, "elite", false);
 }
 

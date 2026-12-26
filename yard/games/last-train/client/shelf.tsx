@@ -34,7 +34,7 @@ const pc = (share: number): string => `${Math.round(share * 1e4) / 100}%`;
 export type Put = { readonly of: string; readonly x: number; readonly w: number; readonly foot?: number; readonly top?: number; readonly front?: number; readonly turned?: true; readonly light?: number };
 
 /** A painting's address and where on its sheet it is; null in a build without it. */
-export function paintingOf(of: string): { readonly url: string; readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] } | null {
+function paintingOf(of: string): { readonly url: string; readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] } | null {
   const whole = (s: { readonly w: number; readonly h: number }) => ({ w: s.w, h: s.h, box: [0, 0, s.w, s.h] as const });
   const sheet = of === ART.flat ? whole(FLAT_BOX) : of === ART.menu ? whole(MENU_CAR) : of.startsWith("relic/") ? (SIZES[of.replace("/", ".")] ?? null) : figureSheet(of, "idle");
   const url = of === ART.menu ? (pagePicture("menu_car") ?? null) : of.startsWith("relic/") ? art.picture(of) : figureUrl(of, "idle");
@@ -189,7 +189,7 @@ const CRATE: Cut = { card: "brace", at: [0.24, 0.3], near: 1.9 };
 const FIREBOX: Cut = { card: "bellows", at: [0.96, 0.4], near: 1.3 };
 const BELL = "relic/brass_bell", MAGNET = "relic/cow_magnet", CLOCK = "relic/company_time", LANTERN = "relic/cab_lantern", CLINKER = "stoker";
 
-export const SHELF: Readonly<Record<string, Vehicle>> = {
+const SHELF: Readonly<Record<string, Vehicle>> = {
   how: { load: ENGINE, coupled: { from: 60 } },
   cards: {
     load: [

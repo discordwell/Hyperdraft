@@ -18,6 +18,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { LANES } from "../../../packages/shell/src/art/ahead.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
+import { caseSlots } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -28,7 +29,8 @@ import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import type { Bosses } from "./chart.tsx";
 import { bossFight, waitingAt } from "./chart.tsx";
 import { ALL_LAND, HORSES, landOf, lineOf, mayStand, opensOn, ridesIn, scenePicture, stopOpens } from "./arrive.ts";
-import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
+import { FINAL_NAMES, art, figureUrl, finalUrl, flyUrl, stage } from "./art.tsx";
+import { thrownBy } from "./flung.ts";
 import { INTRO } from "./intro.ts";
 import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
@@ -62,7 +64,7 @@ function foesOf(act: number, bosses: Bosses, now?: string): { readonly first: re
   const at = { normal: 1, elite: 2, boss: 3 } as Readonly<Record<string, number>>;
   const order = (c: { readonly id: unknown; readonly tier: string }) => (first.includes(String(c.id)) ? 0 : (at[c.tier] ?? 1));
   const cases = Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || c === bossFight(act, bosses))).sort((a, b) => order(a) - order(b));
-  const foes = (cs: typeof cases): string[] => [...new Set(cs.flatMap((c) => c.enemies.map((e) => String(e.enemy))))];
+  const foes = (cs: typeof cases): string[] => [...new Set(cs.flatMap((c) => caseSlots(c).map((e) => String(e.enemy))))];
   const opening = foes(cases.filter((c) => order(c) === 0));
   return { first: opening, later: foes(cases).filter((f) => !opening.includes(f)) };
 }
@@ -103,8 +105,8 @@ const opening = (act: number, foes: readonly string[], deck: readonly string[]):
 
 /** Her train as it moves, and the herd that may come aboard it (rail/cows.ts). */
 const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.caboose, "herd"].flatMap(poses);
-/** All a fight is drawn with, and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
-const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
+/** All a fight is drawn with, what her cards throw at a foe soonest (flung.ts), and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
+const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...deck.flatMap(thrownBy).map(flyUrl), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
 
 /** The story's pictures over the page of an observation, one after the other, with the cards Buck holds out on the last. */
 const overPage = (o: LtObs): readonly Picture[] => [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card)];

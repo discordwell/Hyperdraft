@@ -35,6 +35,7 @@ import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture } from "./plate.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
 import { LookLayer } from "./look-layer.ts";
+import { RoomBlowLayer } from "./room-blow-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
@@ -199,6 +200,8 @@ export class StageApp {
   /** How much a shot lights the picture as last drawn. */
   private lit = 0;
   private readonly look: LookLayer;
+  /** What the room itself strikes with, behind and before whoever fights. */
+  private readonly room: RoomBlowLayer;
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
   private readonly ink = inkFill();
@@ -236,7 +239,7 @@ export class StageApp {
    */
   private readonly cast = new Sprite();
   /** The people standing in the 3D fight as their own paintings (standing.ts). */
-  private readonly standing = new Map<Who, Standing>();
+  private readonly standing = new Map<Who | `${Who} was`, Standing>();
   /** The plate's foreground cut in the 3D fight, as `occluder` is in the 2D one, and what it was cut for. */
   private front: { readonly key: string; readonly cut: Foreground } | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
@@ -296,6 +299,8 @@ export class StageApp {
     this.cast.visible = false;
     this.figures.addChild(this.occluder, this.occluderMask, this.cast);
     this.look = new LookLayer((p) => this.track(p), this.plate);
+    this.room = new RoomBlowLayer((p) => this.track(p));
+    this.figures.addChild(this.room.back, this.room.front);
     this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
     app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
     // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes. The
@@ -395,6 +400,7 @@ export class StageApp {
           this.fitPlate();
         });
     }
+    this.room.ready(scene.plateKey, scene.act);
     this.driver.place(scene);
     // A frozen page shows every placement at its end: a walk to a new spot, a figure coming in, at once.
     if (this.deps.frozen === true) this.driver.director.snap();
@@ -628,7 +634,7 @@ export class StageApp {
     this.hush.lost += Math.max(0, seconds - this.hush.read) * (1 - listening(t - d.heard));
     this.hush.read = seconds;
     // Everyone in the 3D picture, whichever way he is drawn: a body or a painting here, or an actor of the cast's.
-    const stood: { readonly who: Who; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
+    const stood: { readonly who: Who; /** How he stood before, still going out over him. */ readonly was?: true; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
       this.cutFront(city.actors, scene);
@@ -663,7 +669,11 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        const shown: Shown = { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) };
+        stood.push({ who: r.who, depth, as: { stance, shown } });
+        // As he comes down into the painting of him beaten, he who went down on his own legs goes out over it.
+        const was = v.leaves(r, s, (file) => bodyState(file) === "ready");
+        if (was !== null && s.from !== null) stood.push({ who: r.who, was: true, depth, as: { stance: was, shown: { ...shown, alpha: s.alpha * s.from.left, lamp: 0 } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
@@ -702,18 +712,19 @@ export class StageApp {
           p.as.actor.position.z = standsAt(rank);
           continue;
         }
-        let f = this.standing.get(p.who);
+        const key = p.was === true ? (`${p.who} was` as const) : p.who;
+        let f = this.standing.get(key);
         if (f === undefined) {
           f = new Standing();
           city.actors.add(f.root);
-          this.standing.set(p.who, f);
+          this.standing.set(key, f);
         }
         f.show(p.as.stance, p.as.shown, rank, unit, scene.width / 2, scene.height / 2);
         // The light coming up on a body that has just come is drawn frame by frame, as an idle is.
         idleKey += `${Math.round(f.lit * 100)};`;
       }
       for (const [who, f] of this.standing) {
-        if (stood.some((p) => p.who === who && "stance" in p.as)) continue;
+        if (stood.some((p) => (p.was === true ? `${p.who} was` : p.who) === who && "stance" in p.as)) continue;
         f.destroy();
         this.standing.delete(who);
       }
@@ -731,6 +742,9 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    this.room.back.zIndex = scene.floor - 0.6;
+    this.room.front.zIndex = scene.floor + 1;
+    this.room.draw(t, d.fx, spots, { key: this.plateKey, texture: this.plate.texture, picture: scene.picture }, scene.width / 1440, scene.reducedMotion);
     // By brightness, so what is dark stays dark: paper laid over the picture made a fog of it.
     const lit = litAt(t, d.fx);
     if (lit !== this.lit) this.app.canvas.style.filter = lit > 0 ? `brightness(${1 + lit})` : "";
@@ -836,14 +850,14 @@ export class StageApp {
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 
-  /** How long enemy `uid` steps out of the row to strike Augie from where it stands now (director.ts `stepOut`). */
-  stepOut(uid: number): number {
-    return this.destroyed ? 0 : this.driver.director.stepOut(uid);
+  /** How long enemy `uid` steps out of the row to strike Augie, or `on` of its own row, from where it stands now (director.ts `stepOut`). */
+  stepOut(uid: number, on?: number): number {
+    return this.destroyed ? 0 : this.driver.director.stepOut(uid, on);
   }
 
-  /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid` (director.ts `dash`). */
-  dash(uid: number): number {
-    return this.destroyed ? 0 : this.driver.director.dash(uid);
+  /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid`, or from his blow on `after` (director.ts `dash`). */
+  dash(uid: number, after?: number): number {
+    return this.destroyed ? 0 : this.driver.director.dash(uid, after);
   }
 
   /** Where Augie's leading hand is as drawn now, on the canvas: no lower than his belt and no higher than his chin. */
@@ -903,8 +917,12 @@ export class StageApp {
     this.invalidate();
   }
 
-  foot(uid: number): Foot | null {
-    return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
+  strolls(): number {
+    return this.destroyed ? 0 : this.driver.director.strolls(this.driver.time.now());
+  }
+
+  foot(who: "augie" | number): Foot | null {
+    return this.destroyed ? null : this.driver.director.foot(who, this.driver.time.now());
   }
 
   destroy(): void {

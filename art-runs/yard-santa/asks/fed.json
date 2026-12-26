@@ -1,0 +1,8 @@
+[
+  {
+    "prompt": "The very same dog, chain and kennel as in the reference picture, every part of them the same, at the same size, a few minutes later: the dog has been fed and lies down flat on its belly, facing left as before, its muzzle resting on its front paws beside the bowl, the bowl standing on the ground right in front of its nose and full to the rim with bones and scraps, its ears laid down, its eyes half shut. It is content and wants nothing more. The chain lies slack in one loop on the ground between the collar and the kennel. The snow is still on its back and on the roof. The dog fills the same width as before and is about half as high.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it: no letters for sleep, no steam, no stars, no puffs.\n\nNo colour in it that is not in the reference, but for the pale bones in the bowl.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round, also between the links of the chain; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+    "out": "../foes/watchdog-fed.png",
+    "key": false,
+    "refs": ["../foes/watchdog-rest.webp"]
+  }
+]

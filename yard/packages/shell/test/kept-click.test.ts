@@ -17,6 +17,10 @@ class Thing extends EventTarget {
   contains(other: unknown): boolean { return other === this; }
   closest(sel: string): Thing | null { return this.uid !== "" && sel.includes("[data-card-uid]") ? this : null; }
 }
+/** A card's own large picture, which is no card of the row. */
+class Picture extends Thing {
+  override closest(sel: string): Thing | null { return sel === "[data-raised]" ? this : null; }
+}
 
 beforeEach(() => {
   vi.stubGlobal("Element", Thing);
@@ -26,7 +30,7 @@ beforeEach(() => {
 afterEach(() => void vi.unstubAllGlobals());
 
 /** A finger comes down on `on` and lifts `ms` later, `moved` px on, where `then` stands by then. Which things were clicked. */
-function tap(on: Thing, then: Thing, { ms = 80, moved = 0, kept = false, kind = "touch" } = {}): string[] {
+function tap(on: Thing, then: Thing, { ms = 80, moved = 0, kept = false, kind = "touch", up = on } = {}): string[] {
   const win = new EventTarget(), clicked: string[] = [];
   for (const t of new Set([on, then])) t.addEventListener("click", () => clicked.push(t.uid || "page"));
   keepClicks(win as unknown as Window, { last: () => null, next: () => {} });
@@ -41,7 +45,7 @@ function tap(on: Thing, then: Thing, { ms = 80, moved = 0, kept = false, kind = 
   };
   tell("pointerdown", on, 100, 0);
   // A finger's lift is told to what it came down on.
-  tell("pointerup", on, 100 + moved, ms);
+  tell("pointerup", up, 100 + moved, ms);
   if (!tell("click", then, 100 + moved, 5).defaultPrevented) then.dispatchEvent(new Event("click"));
   return clicked;
 }
@@ -57,6 +61,16 @@ it("a tap on a card of the hand is that card's, though another stands there as t
   const gone = new Thing("2");
   gone.isConnected = false;
   expect(tap(gone, new Thing("4")), "and never its neighbour's, where it has gone meanwhile").toEqual([]);
+});
+
+// Regression (Mothlight at 1024 by 768, 2026-12-24): a press that came with the pointer went down on a card of a full hand and up on
+// that card's large picture, and the browser gave its click to the page round both.
+it("a mouse's press is the card's whose large picture has come up under it", () => {
+  const card = new Thing("2"), page = new Thing("");
+  expect(tap(card, page, { kind: "mouse", up: new Picture("2") })).toEqual(["2"]);
+  expect(tap(card, page, { kind: "mouse", up: new Picture("2"), ms: 900 }), "however long it is held").toEqual(["2"]);
+  expect(tap(card, page, { kind: "mouse", up: new Picture("3") }), "another card's is not").toEqual(["page"]);
+  expect(tap(card, page, { kind: "mouse", up: new Picture("2"), moved: 40 }), "nor a drag").toEqual(["page"]);
 });
 
 it("is the browser's where the finger moved or held, the page kept the press, or it was on no card", () => {

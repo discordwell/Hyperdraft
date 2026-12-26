@@ -22,7 +22,7 @@ export const FACTS_VERSION = 1;
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 /** What stands at a point of the page, described. */
-export type Hit = {
+type Hit = {
   readonly tag: string;
   /** The nearest `data-region` around it, or null. */
   readonly region: string | null;
@@ -42,7 +42,7 @@ export type Probe = { readonly at: readonly [number, number]; readonly by: Hit |
 /** Where a box is cut: by the window's edge, by an ancestor that clips its overflow, by both, or not at all. */
 export type Clip = "none" | "window" | "ancestor" | "both";
 
-export type ControlFact = {
+type ControlFact = {
   readonly i: number;
   /** Stable within a frame: `move-on:<name>`, `action:<key>`, `control:<name>`, `pile:<kind>`, a region, a label or its words. */
   readonly id: string;
@@ -94,7 +94,7 @@ export type ControlFact = {
   readonly font: number | null;
 };
 
-export type HandFact = {
+type HandFact = {
   readonly uid: number;
   /** `data-ghost-uid` rather than `data-hand-uid`. */
   readonly ghost: boolean;
@@ -107,7 +107,7 @@ export type HandFact = {
   readonly coveredBy: readonly Hit[];
 };
 
-export type TextRun = {
+type TextRun = {
   /** The text node's words, trimmed. */
   readonly text: string;
   /** The tokens with a letter in them (words.ts). */
@@ -738,7 +738,7 @@ export function wordsProblems(f: PageRead): string[] {
 }
 
 /** checks.ts `offScreen`: every control stands inside the window, but for those in a scroller or a gallery. */
-export function offScreenProblems(f: PageRead): string[] {
+function offScreenProblems(f: PageRead): string[] {
   const { w, h } = f.page.window;
   const out: string[] = [];
   for (const c of f.controls) {
@@ -772,7 +772,7 @@ export function moveOnProblems(f: PageRead): string[] {
 }
 
 /** The hand's part of checks.ts `choice`: during a pending choice every hand card is drawn and no overlay stands over its edge. */
-export function handProblems(f: PageRead): string[] {
+function handProblems(f: PageRead): string[] {
   const choice = f.engine.pending;
   if (choice === null || f.engine.view !== "encounter" || f.page.screen !== "encounter" || f.page.over !== null) return [];
   const out: string[] = [];
@@ -824,7 +824,3 @@ export function handCovers(f: PageRead): ReadonlyMap<number, readonly Hit[]> {
   return new Map(f.hand.filter((x) => x.coveredBy.length > 0).map((x) => [x.uid, x.coveredBy]));
 }
 
-/** Numbers the table knows whose shown value is not the engine's. */
-export function untrueNumbers(f: PageRead): readonly NumberFact[] {
-  return f.numbers.filter((n) => n.field !== null && n.engine !== null && n.shown !== n.engine);
-}

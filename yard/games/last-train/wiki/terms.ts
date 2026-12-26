@@ -17,6 +17,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { UNDER } from "../content/events/wreck.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES, PRESS } from "../content/foes.ts";
+import { EAR_TAG } from "../content/words.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
@@ -81,6 +82,8 @@ const LIGHTS = foesThat("light:");
 /** What a coupled Buckshot deals, once, and how many times. */
 const SHOT = { n: numberOn("buckshot", "coupled", "hit"), times: actOn("buckshot", "coupled", "hit").times ?? 1 };
 const PUNCH = numberOn("headbutt", "played", "hit");
+/** What a coupled Slingshot adds to a Cinder. */
+const SLUNG = (actOn("slingshot", "coupled", "while") as { readonly n?: number }).n;
 /** A hit on a Flagged foe: half again as much, the odd half lost (core's `takesMore`). */
 const flagged = (n: number): number => Math.floor(n * 1.5);
 /** A Rattled foe's hit: a quarter less, what is over a whole number lost (core's `dealsLess`). */
@@ -105,7 +108,7 @@ export const terms: GameTerms = {
       page: [
         `You start a run with ${START} empty carriages, and Buck brings one more at the first switch. Each Pick-up adds one, up to ${MOST}. Point at your train to see how many it has.`,
         "At the start of each turn, after you draw, the train makes its pass: every loaded carriage activates, from front to back, unless a foe stands on it or Drag holds it.",
-        `Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends, but for those ${card("carry_on")} keeps coupled.`,
+        `The cards you coupled go back into your deck when a fight ends, and the next one starts with empty carriages. Only a ${card("carry_on")}, with the top card of your draw pile ahead of it, and the card in a ${fit("first_class_berth")} start each fight coupled.`,
       ],
       rules: ["train.cars", "train.run", "train.coupled"],
     }),
@@ -132,7 +135,7 @@ export const terms: GameTerms = {
       name: "carriage",
       kind: "keyword",
       forms: ["carriages?"],
-      short: "A place on your train for one card. The card you couple there activates as you end your turn, then every turn.",
+      short: "A place on your train for one card. The card you couple there activates as you end your turn, then at the start of every turn.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and a rider brings ${t.pickUpAtCap} money instead.`,
         `${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
@@ -169,19 +172,51 @@ export const terms: GameTerms = {
       name: "Couple",
       kind: "keyword",
       forms: ["[Cc]ouple[sd]?", "(?<![Tt]he )[Cc]oupling"],
-      short: "What the card does as a carriage. Put it on an empty one, and it activates as you end your turn, then every turn.",
+      short: "What the card does once you put it on an empty carriage. It activates as you end your turn, then at the start of every turn.",
       page: [
         "Drag the card onto an empty carriage, or tap the card and then the carriage. Until you end your turn you can take it back, and its energy with it.",
         `Coupling costs the same as playing, but never less than ${t.layFloor} unless the card says so: a card that costs 0 to play costs ${t.layFloor} to couple. With ${fit("flying_switch")} the first card you couple each turn is free.`,
         "It activates once as you end your turn, before the foes act, then once in each pass. A card that another card couples in your turn activates there and then.",
         `With ${fit("swing_coupling")} you can also couple a card on a carriage that has one. The old card is back in your hand at once.`,
-        "A line that waits for something, such as one with a whenever in it, works all the time it is coupled and needs no activation. Only a foe standing on the carriage stops it, or Drag, for what happens in the pass it sits out.",
+        "A line that waits for something, such as one with a whenever in it, works all the time it is coupled and needs no activation. Only a foe standing on the carriage stops it, or Drag, for what happens in the pass it sits out. The cards you draw as your turn starts come before the pass, so a carriage that Drag holds still counts them.",
         `A line that changes a rule, such as ${card("dead_ringers")}' or ${card("cowpower")}'s, works for as long as it is coupled. Neither Drag nor a foe on its carriage stops it.`,
         "It rides until the fight ends or its carriage is destroyed. Then you can draw its card again, unless the hook holds it.",
       ],
       rules: ["train.lay", "train.whistle", "train.coupled", "train.run"],
     }),
+    row({
+      id: T.firstCoupled,
+      name: "the first cards you couple",
+      kind: "term",
+      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight(?= work)"],
+      short: "Cards you couple in the same turn count from front to back. One that starts the fight coupled counts too, and so does one that is already upgraded. A card you couple is still plain as you end that turn, and works as if upgraded from then on.",
+      page: [
+        `A card that starts the fight coupled, such as the one in a ${fit("first_class_berth")}, comes before any you couple yourself. It doesn't activate as it couples, so it works as if upgraded from its first pass.`,
+      ],
+      rules: ["train.lay"],
+    }),
     // ---- the carriages at work --------------------------------------------------------------------------------------
+    row({
+      id: T.freeCoupled,
+      name: "cards that cost nothing to couple",
+      kind: "term",
+      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight(?= cost)"],
+      short: "Only cards you couple yourself count. One that starts the fight coupled, or that another card couples, doesn't use one up.",
+      page: ["Take such a card back before you end your turn, and you have the free one back too."],
+      rules: ["train.lay"],
+    }),
+    row({
+      id: T.firstCard,
+      name: "the front card you coupled",
+      kind: "term",
+      forms: ["(?<=[Tt]he )front card you coupled this turn", "(?<=[Tt]he )front one(?= activates once more)"],
+      short: "Of the cards you couple in one turn, the one nearest the locomotive. It doesn't matter which you put down first.",
+      page: [
+        `${fit("salt_lick")}'s cows climb aboard that card, and ${fit("sand_dome")} has it activate once more.`,
+        `A card that starts the fight coupled comes before any you couple yourself. The card ${card("carry_on")} brings comes before ${card("carry_on")} itself, and the one in a ${fit("first_class_berth")} after both.`,
+      ],
+      rules: ["train.lay", "train.berth"],
+    }),
     row({
       id: T.pass,
       name: "pass",
@@ -270,7 +305,7 @@ export const terms: GameTerms = {
       page: [
         "Drag holds your back carriages, as many as your Drag. A Highball runs past it.",
         "A foe standing on a carriage holds it in a Highball too, until you beat the foe.",
-        "One that a card or a foe makes sit out misses one turn of its own, a Highball's if that pass comes first. Another card can still activate it.",
+        "One that a card or a foe makes sit out misses one turn of its own, a Highball's if that pass comes first. Another card can still activate it in that pass, and it misses no second turn for it.",
         "A carriage that sits out still rides: it can be hit, and it still counts as your front or back carriage.",
         `${card("dead_mans_switch")} and ${card("powder_car")} work even then: each goes off when its carriage is destroyed. So does a line that changes a rule, such as ${card("dead_ringers")}'. Point at the carriage, and it says what goes on.`,
       ],
@@ -296,7 +331,7 @@ export const terms: GameTerms = {
       name: "Drag",
       kind: "keyword",
       forms: ["Drag(?! (?:it|the card|a card|onto|up))"],
-      short: "Your back carriages, as many as your Drag, sit out until a Highball clears it.",
+      short: "Your back carriages, as many as your Drag, sit out until a Highball clears it. It is gone too once no foe stands ahead or alongside.",
       page: [
         "Foes put it on your train, and it adds up: with 2 Drag your last two carriages don't activate in the pass.",
         "It counts loaded carriages, a dead carriage too. It never counts an empty one.",
@@ -310,7 +345,7 @@ export const terms: GameTerms = {
       name: "Highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `Your train activates again as your turn ends, for ${t.highball} energy. It clears Drag, and each carriage that activates drops a Cinder into your ash pan.`,
+      short: `Your train activates again as your turn ends, for ${t.highball} energy. It clears Drag, and puts a Cinder in your discard pile for each carriage that activated.`,
       page: [
         `It costs ${LEVER.highball}.`,
         "It comes after the cards you coupled this turn have activated, and before the foes act.",
@@ -343,7 +378,7 @@ export const terms: GameTerms = {
       name: "alight",
       kind: "keyword",
       forms: ["[Aa]light", "(?<=every )fire(?= on your train)", "(?<=[Ii]ts )fire(?= goes out)", "(?<=[Tt]heir )fires(?= go out)"],
-      short: `The carriage activates twice, not once. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
+      short: `Each time your train activates, the carriage activates twice. Set off by a card or by another carriage, it activates once. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
       page: [
         "Its second time in a pass comes right after its first, and is a repeat.",
         `Wide open sets your whole train alight. ${cardsWith("light")} set carriages alight too, and so do some foes${LIGHTS.length === 0 ? "" : `, such as ${inside(LIGHTS[0]!)}`}.`,
@@ -362,12 +397,12 @@ export const terms: GameTerms = {
       name: "cows aboard",
       kind: "keyword",
       forms: ["[Cc]ows?(?: (?:(?:climbs? )?aboard|in the cab))?", "(?<=(?:in|to) the )cab"],
-      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line.",
+      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn.",
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
-        `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab for the next card you couple.`,
+        `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab. As your turn ends, it climbs aboard the front card you coupled this turn.`,
         `Cows change damage and Block only, not the Heat a carriage generates or the cards it draws. ${card("cowpower")} has them add to those too.`,
-        "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they wait in the cab, and climb aboard the next card you couple.",
+        "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they go to the cab.",
         "They leave when the fight ends.",
       ],
       rules: ["train.cows", "train.leaves"],
@@ -377,51 +412,35 @@ export const terms: GameTerms = {
       name: "Cinder",
       kind: "keyword",
       forms: ["Cinders?"],
-      // 2026-12-23: the second sentence is the owner's own.
-      short: `A dead card: it can't be played. If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone.`,
+      // 2026-12-23: the first sentence is the owner's own. 26 December 2026: so is the 1 energy.
+      short: `If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone. Play it for ${ash.costs} energy and it's gone too. The Cinders you have are those in your hand and those in your discard pile.`,
       page: [
-        `A Highball drops one into your ash pan for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your ash pan or your hand.`,
-        "Those in your ash pan come back when you shuffle. One you draw then is one of the cards of that draw.",
+        `A Highball puts one in your discard pile for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your discard pile or your hand.`,
+        "They are shuffled into your draw pile with the rest of your discard pile. One you draw is one of the cards of that draw.",
+        `One you play is gone for the rest of the fight, and it doesn't burn you. It counts as a card you played.`,
+        `By itself a Cinder you play does nothing else. With ${fit("asbestos_gloves")} it deals ${fittingNumber("asbestos_gloves", "playCinders")} damage, and with a coupled ${card("slingshot")} ${SLUNG} more.`,
+        `With ${fit("ash_pan")} Cinders cost nothing to play, and one you still hold burns away without hurting you.`,
         `One still in your hand as your turn ends burns before the foes act, and costs you ${ash.burn} health (${fittingNumber("asbestos_gloves", "softCinders")} with ${fit("asbestos_gloves")}).`,
         `You can couple one for ${t.layFloor}. It becomes a dead carriage and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and you can draw it again.`,
-        `${cardsWith("burn")} burn Cinders for something good, those in your hand first and then those in your ash pan. They cost you no health.`,
+        `${cardsWith("burn")} burn Cinders for something good, those in your hand first and then those in your discard pile. They cost you no health.`,
         `Coupled, ${card("ash_blanket")} gives you Block for every Cinder that burns.`,
+        "A card that couples cards from your discard pile passes over the Cinders in it.",
         "All of them are gone when the fight ends.",
       ],
-      rules: ["ash.throw", "ash.burn", "ash.gone"],
-    }),
-    row({
-      id: T.ashPan,
-      name: "ash pan",
-      kind: "term",
-      forms: ["[Aa]sh pan"],
-      // 2026-12-23, the owner's own words.
-      short: "A Highball drops Cinders into your ash pan. They come back when you shuffle.",
-      page: [
-        "Wide open drops them there too, and so do the cards that say so.",
-        "The Cinders in it are in no pile. You don't draw them, and they don't burn you.",
-        "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
-        "The pan tips when your next hand needs a shuffle.",
-        "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
-        `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
-        `${foe("bessemer")} has 1 Strength for each Cinder in it.`,
-        "It is empty when the fight ends.",
-      ],
-      rules: ["ash.throw", "ash.shuffle", "ash.hand", "ash.gone"],
+      rules: ["ash.throw", "ash.play", "ash.have", "ash.burn", "ash.gone"],
     }),
     row({
       id: T.dead,
       name: "dead carriage",
       kind: "term",
       forms: ["dead carriages?"],
-      short: "A Cinder, or any card that can't be played, riding on your train. It does nothing, but it takes up the place.",
+      short: `A Cinder, an ${EAR_TAG.name} or a boxcar riding on your train. It does nothing, but it takes up the place.`,
       page: [
         `It costs ${t.layFloor} to couple.`,
         "It counts as a carriage for everything done to your train: Drag, the hook, a foe climbing on, and a hit it can soak up.",
         "At the back of the train it stands in for a carriage you want to keep.",
         `While ${card("dead_ringers")} is coupled it does what the carriage ahead of it does.`,
         "A boxcar is one too, but no card of yours: once it's destroyed, it's gone for the fight.",
-        `${fit("ash_pan")} makes ${fittingNumber("ash_pan", "cinderHeat")} Heat each pass from every Cinder riding on your train.`,
       ],
       rules: ["train.cars", "train.sit-out", "train.car-hit"],
     }),
@@ -434,7 +453,7 @@ export const terms: GameTerms = {
       short: `Your Block goes, your energy fills up, you draw ${draws} cards, and your train activates.`,
       page: [
         "1. The Block you have left is gone.",
-        `2. Your energy goes back to ${eco.energy}, and any your train gave you as last turn ended is added.`,
+        `2. You get ${eco.energy} energy, on top of any you kept and any your train gave you as last turn ended.`,
         `3. You draw ${draws} cards, and any your train drew you as last turn ended.`,
         "4. The train makes its pass, so a carriage that draws or gives energy helps you this turn.",
       ],
@@ -452,7 +471,7 @@ export const terms: GameTerms = {
         `3. ${card("runaway_boiler")}'s damage lands, if you played it or it activated this turn.`,
         "4. Carriages set alight last turn burn up.",
         "5. The Cinders in your hand burn, and you lose health for them.",
-        "6. The rest of your hand goes to your discard pile, and energy you didn't use is gone.",
+        "6. The rest of your hand goes to your discard pile, and energy you didn't use is gone, unless something says you keep them.",
         "7. Each foe makes the move it showed.",
       ],
       rules: ["train.turn-end", "train.whistle", "train.highball"],
@@ -475,13 +494,12 @@ export const terms: GameTerms = {
       name: "energy",
       kind: "term",
       forms: ["[Ee]nergy"],
-      short: `What you spend to play cards, couple them and Highball. You get ${eco.energy} each turn, and what you don't use is gone.`,
+      short: `What you spend to play cards, couple them and Highball. You get ${eco.energy} each turn, and what you don't use is gone unless something says you keep it.`,
       page: [
-        `It goes back to ${eco.energy} at the start of each turn.`,
         `Playing a card costs the number on the card. Coupling it costs the same, and never less than ${t.layFloor} unless the card says so.`,
         `A Highball costs ${t.highball}, and Wide open ${WIDE}.`,
         "A carriage costs nothing once its card is coupled.",
-        "Energy a carriage gives as your turn ends is there next turn.",
+        `Energy a carriage gives as your turn ends is there next turn. With a coupled ${card("carry_on")}, so is what you don't use.`,
       ],
       rules: ["train.lay", "train.highball", "train.wide", "train.later"],
     }),
@@ -505,7 +523,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)", "(?<=you )shuffle"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
-      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "The Cinders in your ash pan are shuffled in with your discard pile.", "A card riding on your train is not in it."],
+      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "A card riding on your train is not in it."],
       rules: ["ash.shuffle", "train.berth", "train.coupled"],
     }),
     row({
@@ -717,10 +735,9 @@ export const terms: GameTerms = {
       name: "sight",
       kind: "term",
       forms: ["(?<=[Yy]our |[Tt]he )sight(?! of)", "your train aims at"],
-      short: "Your carriages hit the foe it is on. Press another foe to move it there, at any time in your turn, for nothing.",
+      short: "Your carriages hit the foe it is on. Press another foe to move it there, at any time in your turn, for nothing. Unless you set it, it goes to the foe with the least health.",
       page: [
         "It stays on that foe, turn after turn, until you move it or the foe falls.",
-        "Until you set it, your carriages hit the foe with the least health.",
         "Each hit looks for its foe as it lands. When a foe falls, the next hit goes to the next one.",
         "A card you play hits the foe you aim it at, wherever the sight is.",
         "A foe in the way takes your carriages' hits first. While one stands, you can't set the sight on a foe behind it.",
@@ -845,7 +862,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["(?:First-Class )?Berths?"],
       short: "A boss's fitting that starts every fight with one card of your deck coupled, free, on a carriage you chose.",
-      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand.", "Once that carriage is destroyed, the Berth does no more in that fight."],
+      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand. A Carry On and the card it brings couple before it, and take the cows in the cab.", "Once that carriage is destroyed, the Berth does no more in that fight."],
       rules: ["train.berth"],
     }),
     row({
@@ -878,11 +895,11 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.water,
-      name: "Station",
+      name: "CowTrain station",
       kind: "term",
-      forms: ["[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
+      forms: ["(CowTrain )?[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
       short: `A stop where you heal ${REST} of your full health, or upgrade a card. You choose one of the two.`,
-      page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", "There is always one just before an act's boss."],
+      page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", `There is always one just before an act's boss. When the act ends you heal once more: ${mended(eco.bossHealMissing.regular)}, or ${eco.bossHealMissing.hard / 100}% of it on Hard.`],
       rules: [],
     }),
     row({
@@ -890,8 +907,8 @@ export const terms: GameTerms = {
       name: "Shop",
       kind: "term",
       forms: ["[Ss]hop"],
-      short: `Sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings, and takes a card out of your deck for good, for a price.`,
-      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one a visit.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. One fitting is always a common one for ${eco.fence.cheapRelic}.`],
+      short: `Sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings, and takes one card a visit out of your deck for good, for a price.`,
+      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. One fitting is always a common one for ${eco.fence.cheapRelic}.`],
       rules: [],
     }),
     row({
@@ -950,7 +967,7 @@ export const terms: GameTerms = {
       forms: ["Hard(?! fight)", "HARD"],
       short: `The harder way to play: tougher foes, less healing, and an ${HARD_JUNK} in your deck, a card that does nothing.`,
       page: [
-        "Every foe has more health, and each of its hits does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it.",
+        "Nearly every hit does more, and in Acts 1 and 2 the foes have more health. From Act 2 on some fights bring more foes, and some foes have a rule of their own there, which a sign on them says.",
         `On Hard you heal ${eco.healAfterCase.hard} after a fight, not ${eco.healAfterCase.regular}.`,
         `Between the acts of a Hard run you heal ${mended(eco.bossHealMissing.hard)}, not ${mended(eco.bossHealMissing.regular).replace("the health you have lost", "of it")}.`,
       ],
@@ -973,7 +990,7 @@ export const terms: GameTerms = {
       name: "fight",
       kind: "term",
       forms: ["(?<=[Aa]fter (?:a|each) )fight", "(?<=[Aa] plain )fight"],
-      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health, get ${pays("normal")} money and pick a card.`,
+      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), get ${pays("normal")} money and pick a card.`,
       page: ["The map shows where a fight's foes will be before you choose it: ahead, alongside or aboard.", ...runLines("After a fight")],
       rules: ["train.end"],
     }),
@@ -982,12 +999,11 @@ export const terms: GameTerms = {
       name: "boss",
       kind: "term",
       forms: ["[Bb]oss(?:es)?"],
-      short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
+      short: `The foe at the end of an act. Beat it, and the train rolls on to the next act. On the way you heal ${mended(eco.bossHealMissing.regular)}, or ${eco.bossHealMissing.hard / 100}% of it on Hard.`,
       page: [
         `${either(bossNames(1))} waits at the end of Act 1, and ${inside(either(bossNames(2)))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
         ...ONE_WAITS,
         `A boss pays ${pays("boss")} money and offers you rare cards only. The last one pays nothing.`,
-        `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
       ],
       rules: [],
     }),
@@ -999,7 +1015,7 @@ export const terms: GameTerms = {
       short: "Yours lasts the whole run, and the run ends when it reaches 0. A foe falls when its own does.",
       page: [
         `You start a run with ${eco.maxHp}. A new fight doesn't fill it up.`,
-        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at a station, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after a fight (${eco.healAfterCase.hard} on Hard) and ${REST} of your full health at a station. Between two acts you heal ${mended(eco.bossHealMissing.regular)} (${eco.bossHealMissing.hard / 100}% of it on Hard).`,
         `Block takes a hit first. If the hit lands on a carriage, the carriage takes up to ${t.hold} of what is left, and you take the rest.`,
         `Each Cinder you still hold as your turn ends costs you ${ash.burn}.`,
       ],
@@ -1032,7 +1048,6 @@ export const terms: GameTerms = {
     [`t:${T.alight}`]: ["on fire", "burning", "burn up", "burns up", "burning carriage", "set on fire", "flames", "put out a fire", "burn", "put out fire"],
     [`t:${T.cows}`]: ["cow", "cows", "cow on my carriage", "cows on the train", "in the cab"],
     [`t:${T.cinder}`]: ["ash", "ashes", "junk", "junk card", "junk cards", "curse", "useless card", "unplayable", "clogged", "clogging", "poison", "get rid of cinders"],
-    [`t:${T.ashPan}`]: ["number by my draw pile"],
     [`t:${T.dead}`]: ["decoy"],
     [`t:${T.energy}`]: ["mana", "action points", "energy points"],
     [`t:${T.turnStart}`]: ["hand size", "how many cards", "draw each turn", "beginning of the turn"],

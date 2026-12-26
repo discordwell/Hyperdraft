@@ -47,6 +47,9 @@ export type Own = {
   /** For how many rounds it does not count, for a card of hers that crossed it out, or that would from where it is held; 0 while it counts. */
   readonly hushed: number;
 };
+/** It sleeps, and nothing of the plan wakes it: it sleeps through this turn. */
+export const sleepsOn = (own: Own): boolean => own.word === "sleeps" && own.until !== null && own.wakes === null && own.hushed === 0;
+
 /** A boss's rule in one line: pointing at it, or a tap, says all of it. */
 function shortRule(own: Own): string {
   switch (own.word) {
@@ -68,7 +71,7 @@ function shortRule(own: Own): string {
  * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing. Every other
  * hunter's rule is a sign (signs.ts).
  */
-export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null });
+export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:.]/)[0]! ?? null });
 /** The same on a phone, in one row: all of its line where that is short, or the first thing it says. */
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.

@@ -20,7 +20,7 @@ export const linesIn = (h: number): number => Math.floor((h - 12) / LINE);
 export const WORDS_PX = [17, 16.2, 15.6] as const;
 export const NAME_PX = [20, 18.5, 17, 15.6] as const;
 /** A name in a hand of ten in a small window, before a word of it is broken: none ever is. */
-export const NAME_SMALL = 15;
+const NAME_SMALL = 15;
 /** An initial with the name beside it stands on two lines; the miniature on as many as the words leave, within these. */
 export const HEAD = 2, MINI = { least: 2, most: 5 } as const;
 /** From an entry's left edge: where its words begin, clear of the penwork, and its name, clear of the initial. */
@@ -85,9 +85,9 @@ const UNDER = HEADS.filter((h) => !h.beside), SMALL: readonly Head[] = [3, 4].ma
 /** A card's place, with how it is written there and how large it is raised (packages/shell/src/ui/hand/raise.ts). */
 export type EntrySpot = HandSpot & { readonly as: Form };
 /** The hand, a place for each of its cards. `whole`: every word of it stands there. `tight`: what is left between two entries that go aside for a third. */
-export type HandLaid = { readonly whole: boolean; readonly tight: number; readonly at: readonly EntrySpot[] };
+type HandLaid = { readonly whole: boolean; readonly tight: number; readonly at: readonly EntrySpot[] };
 /** The row the hand stands in, and the highest one of its cards is raised to. */
-export type HandRoom = { readonly w: number; readonly h: number; readonly high: number };
+type HandRoom = { readonly w: number; readonly h: number; readonly high: number };
 
 /** What is left between two entries that go aside for a third: the penwork of the second stands there. In a hand too full for all its words it is no more than the points of that, or ten cards in a window 1440 px wide would stand in two rows. */
 export const TIGHT = 11, CROWDED = 4;
@@ -158,7 +158,7 @@ function inRow(wide: readonly number[], gap: number, room: number, h: number, y:
 }
 
 /** The hand in its row. Beside the raised one of them each shows as much as at rest: so much room is kept for that. */
-export function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoom, measure: Measure): HandLaid {
+function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoom, measure: Measure): HandLaid {
   const n = cards.length, on = linesIn(h);
   if (n === 0) return { whole: true, tight: TIGHT, at: [] };
   const wide = Math.min(WIDEST.long, Math.floor((room - GAP.long * (n - 1)) / n)), spare = room - n * wide - TIGHT * (n - 1);

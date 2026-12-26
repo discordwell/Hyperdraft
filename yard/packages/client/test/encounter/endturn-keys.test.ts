@@ -5,13 +5,13 @@
 // pressed, so a keyboard player could not end that turn. E now goes through
 // the button's path: the first press arms, the second sends.
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { encounterKey } from "../../src/encounter/keys.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, enc, render, tagsWith } from "./helpers.ts";
+import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
 
 /** What a player reads: the marked words in a sentence are elements of their own. */
 const textOf = (markup: string): string => markup.replace(/<[^>]+>/g, "");
@@ -26,14 +26,14 @@ function firstRun() {
   return t;
 }
 
+beforeAll(assets);
+
 describe("E on a guarded end of turn", () => {
-  it("asks first in the first encounter, and a second E is END ANYWAY", async () => {
-    await assets();
+  it("asks first in a player's first encounter while a card would place a symbol, and a second E is END ANYWAY", () => {
     const { store, clock } = firstRun();
     const turn = enc(store).turn;
     expect(press(store, "e")).toBe(true);
-    expect(enc(store).turn).toBe(turn);
-    expect(store.getSnapshot().endArmed).toBe("ask");
+    expect([enc(store).turn, store.getSnapshot().endArmed]).toEqual([turn, "ask"]);
     expect(textOf(render(store))).toContain("End without spending? Your hand is discarded.");
     // Esc is BACK.
     store.cancel();
@@ -43,12 +43,18 @@ describe("E on a guarded end of turn", () => {
     clock.advance(400);
     store.timeline.finish();
     expect(enc(store).turn).toBe(turn + 1);
+    // Not once a card is laid to be spent, nor in a later run.
+    const laid = firstRun().store;
+    laid.stage(uidOf(laid, "Shot of Rye"));
+    for (const at of [laid, s1().store]) {
+      press(at, "e");
+      expect([enc(at).turn, at.getSnapshot().endArmed]).toEqual([turn + 1, null]);
+    }
   });
 
   // Regression (2026-12-06, hub look): the arm lapsed after 3 seconds, so a player who read "THIS KILLS YOU. PRESS
   // AGAIN" before pressing again only armed it again, and at 5 HP facing 15 two presses never ended the turn.
-  it("arms on a turn that kills and sends on the second E however long the player reads; Esc takes it back", async () => {
-    await assets();
+  it("arms on a turn that kills and sends on the second E however long the player reads; Esc takes it back", () => {
     const { store, clock } = testStore();
     store.load(exampleSession(noir, "run-lost", "start"));
     clock.advance(400);

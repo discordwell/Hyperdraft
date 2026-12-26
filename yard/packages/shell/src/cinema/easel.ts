@@ -28,24 +28,37 @@ const TURNED = 1000;
  * all the graphics card has to do, so the page of a fight's end, where the stage is taller, leaves it in the `next` fight's
  * size, and it is given that while the page is idle. One whose graphics the browser has taken meanwhile is left for a new one.
  */
-export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Easel; back(one: Easel, small: boolean, next: Size): void } {
+export type Easels = {
+  /** Makes the one kept, where there is none yet: the browser opens its way to the graphics card for it, which takes a while. */
+  open(): void;
+  /** Whether a stage has it. */
+  lent(): boolean;
+  take(): Easel;
+  back(one: Easel, small: boolean, next: Size): void;
+};
+export function keptEasel(style: Pick<Cinema, "over" | "front">): Easels {
   let kept: Easel | null = null, lent = false, spare: (() => Promise<void>) | undefined;
   const fresh = (): Easel => {
     const canvas = document.createElement("canvas");
     canvas.style.cssText = "display:block;width:100%;height:100%";
     return easel(canvas, style);
   };
+  const opened = (): Easel => {
+    if (kept?.renderer.getContext().isContextLost()) {
+      kept.renderer.dispose();
+      kept = null;
+    }
+    return (kept ??= fresh());
+  };
   return {
+    open: () => void (lent || opened()),
+    lent: () => lent,
     take() {
       // A second stage beside the first has its own.
       if (lent) return fresh();
-      if (kept?.renderer.getContext().isContextLost()) {
-        kept.renderer.dispose();
-        kept = null;
-      }
-      kept ??= fresh();
+      const one = opened();
       lent = true;
-      return kept;
+      return one;
     },
     back(one, small, next) {
       one.canvas.remove();

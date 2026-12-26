@@ -10,6 +10,9 @@ import type { AudioProbe, ShellHooks } from "../../src/page.ts";
 
 type Win = { __yard: ShellHooks };
 
+/** What the page's first word of its sound begins with, in its console. */
+const FIRST = "sound at first: ";
+
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no sound");
 
 const probe = (page: Page): Promise<AudioProbe | null> => page.evaluate(() => (window as unknown as Win).__yard.audio());
@@ -36,10 +39,19 @@ async function stepWithSound(page: Page): Promise<AudioProbe> {
 test("the page makes no sound before a press, then plays its table's sounds and beds, and obeys sound off", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("index.html?hooks=1&motion=light");
-  await page.waitForFunction(() => "__yard" in window);
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
-  const first = await probe(page);
+  // The page says itself how its sound stands: whatever Playwright evaluates in a page counts there as a press of the
+  // player's, and one that comes before the script does starts the sound, as his own press on the early title would.
+  await page.addInitScript((mark) => {
+    const look = (): void => {
+      if (!("__yard" in window)) return void setTimeout(look, 20);
+      const { __yard: yard } = window as unknown as Win;
+      void yard.ready().then(() => console.log(mark + JSON.stringify(yard.audio())));
+    };
+    look();
+  }, FIRST);
+  const said = page.waitForEvent("console", (m) => m.text().startsWith(FIRST));
+  await page.goto("index.html?hooks=1&motion=light&nowebgl=1");
+  const first = JSON.parse((await said).text().slice(FIRST.length)) as AudioProbe | null;
   test.skip(first === null, "the game gives no sound table");
   expect(first!.context).toBe("none");
 

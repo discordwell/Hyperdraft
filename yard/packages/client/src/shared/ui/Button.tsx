@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
+import type { Needs } from "../app/hold.ts";
 import { inputKind } from "../app/input.ts";
 import type { TipProps } from "./Tip.tsx";
 
@@ -39,6 +40,8 @@ export function ActionButton(props: {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly onPressed?: () => void | undefined;
+  /** What the page it leads to needs, where his way there begins with the press itself: it does once that is here (app/hold.ts). */
+  readonly first?: (() => Needs) | undefined;
   readonly onFocus?: (() => void) | undefined;
   /** A tooltip's handlers (shared/ui/Tip.tsx), for a control drawn as a glyph whose words are its tooltip. */
   readonly tip?: TipProps | undefined;
@@ -76,9 +79,13 @@ export function ActionButton(props: {
       }}
       onClick={(event) => {
         if (key === null || (props.keyboardOnly === true && event.detail !== 0 && inputKind() !== "touch")) return;
-        props.onPressed?.();
-        if (look === null) store.press(key);
-        else look.press(key);
+        const does = () => {
+          props.onPressed?.();
+          if (look === null) store.press(key);
+          else look.press(key);
+        };
+        if (props.first === undefined) does();
+        else store.drawn.first(props.first(), does);
       }}
     >
       {props.children}

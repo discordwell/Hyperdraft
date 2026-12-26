@@ -13,7 +13,7 @@ import { DARK_K, SHADOW_ALPHA } from "./light.ts";
 import { ease } from "./motion.ts";
 
 /** How far a hit's flash turns a figure toward the flash colour, 0 to 1: lit, still itself, not a flat cut-out. */
-export const FLASH_K = 0.6;
+const FLASH_K = 0.6;
 /** How far a figure gone to stone is turned toward grey. */
 export const STONE_K = 0.75;
 
@@ -80,9 +80,30 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
  * `front`: its rest drawing's front edge. `skin`: where a blow meets it, the front edge of the drawing it is struck in
  * where that stands further back. Regression (played, 2026-12-21): a running dog's struck drawing sits up, half as long as
  * its stride, and the blow's star burst on the open ground before it. `across`: how far the drawing it shows reaches left
- * and right at the height `y`, null where nothing of it is; absent until that drawing is in.
+ * and right at the height `y`, null where nothing of it is; absent until that drawing is in. `laid`: how its drawing is
+ * laid about its feet just now, for a mark that goes with it.
  */
-export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null; readonly across?: (y: number) => readonly [left: number, right: number] | null };
+export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null; readonly across?: (y: number) => readonly [left: number, right: number] | null; readonly laid?: Laid };
+/** `x`, `y`: its feet; `turn` and `lean` radians (rig.ts `Sample` `rotation`, `skew`); `tall`: how high it is of what is drawn; `bows`: scenery.ts `Carry`. */
+type Laid = { readonly x: number; readonly y: number; readonly turn: number; readonly lean: number; readonly tall: number; readonly bows: number };
+type Point = { readonly x: number; readonly y: number };
+
+/** How far the scenery has a point of its drawing down, `x` px right of its feet: at its front all of `bows`, or, where its hind end goes down, at that. */
+const bowed = ({ width, side }: Spot, { bows }: Laid, x: number): number => Math.abs(bows) * Math.min(1, Math.max(0, 0.5 + (Math.sign(bows) * side * x) / Math.max(1, width)));
+
+/** The spot of a figure's drawing that is at `p` on the stage; and where that spot is, once the figure is laid another way. */
+function spotOn(sp: Spot, on: Laid, p: Point): Point {
+  const [dx, dy] = [p.x - on.x, p.y - on.y];
+  const x = Math.cos(on.turn) * dx + Math.sin(on.turn) * dy, y = Math.cos(on.turn) * dy - Math.sin(on.turn) * dx;
+  // Laid leaning, what is up over its feet is that much to the side and lower.
+  const up = y / Math.cos(on.lean), across = x + Math.sin(on.lean) * up;
+  return { x: across, y: (up - bowed(sp, on, across)) / on.tall };
+}
+function whereIs(sp: Spot, on: Laid, q: Point): Point {
+  const up = q.y * on.tall + bowed(sp, on, q.x);
+  const x = q.x - Math.sin(on.lean) * up, y = Math.cos(on.lean) * up;
+  return { x: on.x + Math.cos(on.turn) * x - Math.sin(on.turn) * y, y: on.y + Math.sin(on.turn) * x + Math.cos(on.turn) * y };
+}
 
 /** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
 const ON_BODY = 0.3;
@@ -92,7 +113,7 @@ const ON_BODY = 0.3;
  * drawing it is struck in is at that height. Regression (a player's look, 2026-12-24): a crane's arm is flung up and
  * back as it is hit, and the star burst in the air where the arm had been.
  */
-function landsOn(f: Extract<Fx, { kind: "impact" | "guard" }>, sp: Spot): { readonly x: number; readonly y: number } {
+export function landsOn(f: Pick<Extract<Fx, { kind: "impact" | "guard" }>, "high" | "over">, sp: Spot): { readonly x: number; readonly y: number } {
   const y = sp.feetY - sp.height * f.high;
   if (f.over !== true) return { x: sp.skin, y };
   const x = sp.x + (sp.skin - sp.x) * ON_BODY;
@@ -117,6 +138,8 @@ export class FxLayer {
    * A blow's mark struck with a contact pose stands where its weapon ended when first drawn, while the striker recoils.
    */
   private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
+  /** The spot of its victim's drawing that a mark which goes with him burst on. */
+  private readonly on = new WeakMap<Fx, Point>();
 
   constructor(tokens: StageTokens) {
     this.root.addChild(this.lines);
@@ -159,7 +182,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots, k) ?? landsOn(f, sp);
+          const { x, y } = this.goes(f, sp, this.at(f, sp, spots, k) ?? landsOn(f, sp));
           // A blow the game built up to bursts as much larger, as it does on a stage of models (cinema/marks.ts).
           const size = f.size * (1 + BUILT_UP * (f.force ?? 0));
           const r = f.starred === true ? 0 : size * k * grow;
@@ -275,6 +298,15 @@ export class FxLayer {
     const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
     this.struck.set(f, at);
     return at;
+  }
+
+  /** Where a mark that bursts at `p` is now, if it goes with its victim (`Fx` `goes`); any other stays at `p`. */
+  private goes(f: Extract<Fx, { kind: "impact" }>, victim: Spot, p: Point): Point {
+    if (f.goes !== true || victim.laid === undefined) return p;
+    const on = this.on.get(f);
+    if (on !== undefined) return whereIs(victim, victim.laid, on);
+    this.on.set(f, spotOn(victim, victim.laid, p));
+    return p;
   }
 
   /** Every mark drawn now, as boxes on the canvas, for the probe: none at rest. */

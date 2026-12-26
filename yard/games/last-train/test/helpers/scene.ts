@@ -1,5 +1,5 @@
-// A fight on the pack's own cards at either tier, set up in a line and read in names: what a build's test plays a card in
-// (test/cards/). "bull_bar+" is the upgraded card. Every card played and every turn ended is held to what the page said of it
+// A fight on the game's own cards at either tier, set up in a line and read in names, against foes of a test's own or in a
+// fight of the game's, on Hard. "bull_bar+" is the upgraded card. Every card played and every turn ended is held to what the page said of it
 // (`playsAsSaid`, `endsAsSaid`), so a test that reads what happened has read the forecast too.
 //
 //   const s = scene({ cars: ["brace", "bull_bar+"], foes: [hits(9)] }).end();   // the turn ended, the next one's pass made
@@ -7,16 +7,17 @@
 //   scene({ hand: ["cowcatcher"] }).end({ lay: { 1: "cowcatcher" }, lever: "highball" });
 
 import { expect } from "vitest";
-import { legalAction, step } from "../../../../packages/core/src/index.ts";
+import { legalAction, observe, step } from "../../../../packages/core/src/index.ts";
 import type { CardUid, Game, GameState } from "../../../../packages/core/src/index.ts";
-import type { CardKey, FittingKey } from "../../content/keys.ts";
+import { game as pack } from "../../content/index.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import type { Does, FoeRow, Move } from "../../content/foes/rows.ts";
 import { drag, hit, move, onCar } from "../../content/foes/rows.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { layAhead, liftAhead, moveAhead, turnAhead } from "../../mechanics/train/forecast.ts";
-import { KINDS } from "../../mechanics/train/cards.ts";
-import type { ActKind, FoeCar, FoeData, Lever } from "../../mechanics/types.ts";
-import { flatActs } from "../../mechanics/types.ts";
+import type { TrainView } from "../../mechanics/train/view.ts";
+import type { FoeCar, FoeData, Lever } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
 import { endsAsSaid, playsAsSaid } from "./ahead.ts";
 import { fightWith } from "./own-cards.ts";
@@ -43,7 +44,9 @@ export type Setting = {
   readonly cars?: readonly Held[];
   /** The top of the draw pile, over ten Braces. */
   readonly draw?: readonly Held[];
-  readonly foes?: readonly FoeRow[];
+  readonly foes?: readonly FoeRow[] | FightKey;
+  /** The health the first of them has left. */
+  readonly foeHp?: number;
   readonly fittings?: readonly FittingKey[];
   readonly energy?: number;
   readonly block?: number;
@@ -61,6 +64,8 @@ export type Scene = {
   readonly game: Game;
   /** What the page said of the turn just ended; null before any has. */
   readonly said: TurnAhead | null;
+  /** What the page shows of the train. */
+  readonly shown: TrainView;
   /** Each foe's health in the order they stood at first, 0 once it has fallen. */
   readonly foes: readonly number[];
   readonly health: number;
@@ -87,10 +92,10 @@ export type Scene = {
 
 /** A fight set so, on its first turn. */
 export function scene(o: Setting): Scene {
-  const rows = Object.fromEntries((o.foes ?? [idle()]).map((f, i) => [`own_${i}`, f]));
-  const game = gameOfFoes(rows);
+  const { foes = [idle()] } = o;
+  const game = typeof foes === "string" ? pack : gameOfFoes(Object.fromEntries(foes.map((f, i) => [`own_${i}`, f])));
   const { hand = [], cars = [], draw = [] } = o;
-  const stood = fightWith(game, { hand: hand.map(kindOf), cars: cars.map(kindOf) as CardKey[], draw: draw.map(kindOf), foes: "second", energy: o.energy ?? 9, ...(o.fittings === undefined ? {} : { fittings: o.fittings }) });
+  const stood = fightWith(game, { hand: hand.map(kindOf), cars: cars.map(kindOf) as CardKey[], draw: draw.map(kindOf), foes: typeof foes === "string" ? foes : "second", energy: o.energy ?? 9, ...(o.fittings === undefined ? {} : { fittings: o.fittings }) });
   const s = edit(
     stood.s,
     (es, t) => {
@@ -98,6 +103,7 @@ export function scene(o: Setting): Scene {
       better(hand, stood.hand);
       better(cars, stood.cars);
       better(draw, stood.draw);
+      if (o.foeHp !== undefined) es.enc.enemies[0]!.hp = o.foeHp;
       es.enc.player.block = o.block ?? 0;
       t.heat = o.heat ?? 0;
       t.drag = o.drag ?? 0;
@@ -139,6 +145,9 @@ function view(game: Game, s: GameState, room: readonly number[], said: TurnAhead
     s,
     game,
     said,
+    get shown() {
+      return (observe(game, s).screen as unknown as { readonly mech: Readonly<Record<typeof TRAIN, TrainView>> }).mech[TRAIN];
+    },
     foes: room.map((uid) => fight?.enc.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0),
     health: s.run.hp,
     block: fight?.enc.player.block ?? 0,
@@ -188,16 +197,4 @@ function view(game: Game, s: GameState, room: readonly number[], said: TurnAhead
         said,
       ),
   };
-}
-
-/** Both tiers of a card in turn: its key as the scene takes it, and the first number of a kind of act on one of its sides. */
-export function bothTiers(key: CardKey, test: (k: Held, n: (side: "played" | "coupled", kind: ActKind, nth?: number) => number, tier: 0 | 1) => void): void {
-  for (const tier of [0, 1] as const) {
-    const n = (side: "played" | "coupled", kind: ActKind, nth = 0): number => {
-      const a = flatActs(KINDS[key][side][tier]).filter((x) => x.do === kind)[nth] as { readonly n?: number } | undefined;
-      if (a === undefined || typeof a.n !== "number") throw new Error(`${key}'s ${side} side has no number for ${kind} ${nth}`);
-      return a.n;
-    };
-    test(tier === 1 ? `${key}+` : key, n, tier);
-  }
 }

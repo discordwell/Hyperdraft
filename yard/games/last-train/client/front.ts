@@ -14,8 +14,8 @@ import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import type { Rect, ShellState, Size } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 
-/** The boxes the build draws the page before the script at (the shell's node/early.ts `gridOf`; test/front.test.tsx holds the two together). */
-export const GRID: Readonly<Record<Form, { readonly w: readonly number[]; readonly h: readonly number[] }>> = {
+/** The boxes the build draws the page before the script at (the shell's node/early.ts `gridOf`). */
+const GRID: Readonly<Record<Form, { readonly w: readonly number[]; readonly h: readonly number[] }>> = {
   desk: { w: [1024, 1152, 1280, 1366, 1439, 1440, 1512, 1665, 1800], h: [768, 800, 860, 900] },
   phone: { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] },
 };
@@ -63,7 +63,7 @@ export const INK_OF = {
 /** The picture each is lettered on, as the stage names it (shape.tsx `ART`). */
 export const BOARD_ART = { continue: "car_menu", regular: "car_menu", hard: "car_menu_hard", tutorial: "car_menu_small" } as const satisfies Readonly<Record<BoardId, keyof typeof INK_OF>>;
 /** How wide each word is, in ems of its letters (`lettered`). */
-export const EMS: Readonly<Record<BoardId, number>> = { continue: 4.3, regular: 3.67, hard: 2.2, tutorial: 3.86 };
+const EMS: Readonly<Record<BoardId, number>> = { continue: 4.3, regular: 3.67, hard: 2.2, tutorial: 3.86 };
 
 /**
  * Her train by its sizes against its pictures, in the drawing's px: the engine's, and each car's. A new player's stands

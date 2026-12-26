@@ -1,0 +1,147 @@
+[
+ {
+  "prompt": "A vending machine stands alone, humming, on a snowed-in mountain pass at midnight, where nobody would put one: snow on its top, its big pane lit cold white-blue from inside, behind the pane four rows of steel spirals with small flat parcels in them, one of them hanging half off its spiral; a flap at the bottom. Santa Claude stands before it at the left with his hands behind his back and looks. One line of footprints leads to it, and one more: one foot, one hoof.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/shop-1.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "An empty customs hut on a mountain pass at midnight, a barrier that stands open with snow on it, inside behind the open front a wooden bench, a stove that is cold, and on the wall side by side two round clocks without numbers, one exactly an hour behind the other; a line painted across the floor under them goes on outside through the snow. Santa Claude has sat down on the bench at the left, boots stretched out, the sack beside him.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/rest-1.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A window sill inside a dark study at midnight, very near: on it a rubber duck, pale and plain, looks at us; behind the pane snow and far roofs; at the left edge Santa Claude's big clay face, near and large, has bent down to its height to talk to it, quite serious.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/duck.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A cellar wall of rough stone, on it one single big old lever switch in a grey iron box, taped over many times with strips of grey tape, cables from it into the dark in all directions; Santa Claude's lamp makes a round light on it and his clay hand is stretched out and has stopped a hand's width before it.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/switch.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Cut open from the side like a drawing in a book: a narrow stone chimney in a snowy roof, in it, stuck fast, Santa Claude, arms pressed up beside his head, the sack above him blocking the light, his boots treading the air over a cold fireplace; just under his boots something else is stuck there in the soot, a small old leather case.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/chimney.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "An advent calendar as large as a cupboard door leans against the wall of a dark hall: a house front with twenty-four small closed shutters, a dozen of them open and empty and one large one in the middle still shut; Santa Claude on his knees before it with one clay finger at a shutter.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/calendar.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Seen out of a cold fireplace into a dark living room: in an armchair, wide awake, wrapped in a blanket, sits a woman of about sixty with a laptop on her knees and looks straight at us, not frightened, only very tired; at the edges of the picture the black stones of the fireplace, at the top the hem of a red trouser leg with a white band and one boot.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/awake.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A vending machine stands alone, humming, beside a red earth road in the jungle at midnight, wet broad leaves hanging over it, a warm rain, its big pane lit cold white-blue from inside, behind it steel spirals with small flat parcels, one hanging half off; a tree frog sits on top. Santa Claude in his thick work suit stands before it, collar open, wiping his neck.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/shop-2.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A small customs hut on stilts at a river landing in the tropics at midnight, tin roof, mosquito net, on the wall side by side two round clocks without numbers, one exactly an hour behind the other; a line painted across the boards under them runs on out over the jetty. Santa Claude sits on the edge of the jetty, trouser legs rolled up, his clay feet in the water.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/rest-2.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A veranda at night between two houses with tin roofs; from the open window of the house next door a small white box with three antennas looks over, its little lamps the only light, big leaves, warm rain; Santa Claude stands on the railing on tiptoe and holds an ear to it.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/wireless.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "On a wet tin roof in the tropics stands, alone, a tall wicker basket out of which strong yellow light glows; warm rain runs down the roof; at the right far edge, turned away, with arms spread and face up, stands Krampus in the rain, drenched, his white goat's hair hanging in strings. Santa Claude's head with the lamp comes up over the edge of the roof at the left and sees the basket.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The upper middle is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/basket.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp",
+   "key/krampus.webp"
+  ]
+ },
+ {
+  "prompt": "A wall in a summer house at night, one single socket with two plugs beside it: one cable leads left to a small plastic fir tree sprayed with false snow, the other right to an old humming server on a chair with a fan before it; Santa Claude kneels between them with a plug in each clay hand and looks from one to the other.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The upper right is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/socket.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A vending machine stands alone, humming, at the end of a very long empty office corridor with glass walls at midnight, its big pane lit cold white-blue from inside, behind it steel spirals with small flat parcels, one hanging half off; outside the glass red brake lights standing in rows. Santa Claude comes down the corridor, small, dragging the sack.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/shop-3.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A small glass customs booth at the end of a long steel bridge at night, on its wall side by side two round clocks without numbers, one exactly an hour behind the other; a line painted across the road under them; far below water, red lamps on the pylons. Santa Claude stands exactly on the line with one boot on each side.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/rest-3.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "An empty open-plan office at night, chairs pushed in, on one table a big cardboard box with a round hole in its lid and a few wrapped parcels beside it; Santa Claude has his arm in it up to the shoulder and looks the other way, as one does.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/secret.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A desk in an empty office at night with one drawer so full that it stands open on its own, papers, cables, half-finished things made of wood and wire bulging out of it; Santa Claude stands before it, one hand flat on top, trying to push it shut, his boot against the floor.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, exactly one red thing, and yellow only where there is light: windows, the lamp, the seams of the parcel, the basket. No orange, no brown fog.\n\nOne wide picture, 16 by 9, to its edges, seen from the side like a stage. The right third is quiet and dark, with nothing in it that matters. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels. What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.",
+  "out": "../places/drawer.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ }
+]

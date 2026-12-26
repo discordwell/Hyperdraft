@@ -16,7 +16,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, HARD, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
 import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, FOE_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
@@ -24,20 +24,22 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import { traitsOf } from "../../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
-import { terms } from "../../wiki/terms.ts";
-import type { AshState, TrainRun } from "../../mechanics/types.ts";
+import type { TrainRun } from "../../mechanics/types.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { ASH, TRAIN } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
+import { couplesItself } from "../helpers/own-cards.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
+import { TRAIT_SIGNS } from "../../client/foe-signs.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import { edit, trainIn } from "../helpers/train-fixture.ts";
 import {
-  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
-  panIs, sits, spare, strength, strikes, turn,
+  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
+  lyingAre, sits, spare, strength, strikes, turn,
 } from "./moves.ts";
 
 const t = trainTuning(game);
@@ -61,14 +63,16 @@ const BRACE = actOf("brace", "played", "block").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
-/** What a Cinder deals with Slingshot coupled. */
+/** A coupled Ash Blanket's Block each time it activates, and for each Cinder that burns. */
+const BLANKET_CAR = actOf("ash_blanket", "coupled", "block").n;
+const BLANKET = KINDS.ash_blanket.coupled[0].flatMap((a) => (a.do === "on" ? a.then : [])).flatMap((a) => (a.do === "block" ? [a.n] : []))[0]!;
+/** What a Cinder deals with the Gloves, and what a coupled Slingshot adds. */
+const GLOVED = FITTINGS.asbestos_gloves.rules[1].n;
 const SLUNG = (actOf("slingshot", "coupled", "while") as { readonly n: number }).n;
 /** A Switchback's Block. */
 const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
-/** What a better Iron Hide does to the Block you have. */
-const HIDE = 3;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
@@ -78,8 +82,6 @@ const RAKE = actOf("clinkers_rake", "played", "hit").n;
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
 const POWDER = actOf("powder_car", "played", "hit").n;
-/** The Heat Brazier makes from each coupled Cinder. */
-const PAN = FITTINGS.ash_pan.rules[1].n;
 /** What Swing Coupling deals for each card coupled. */
 const SWING = FITTINGS.swing_coupling.rules[0].then[0].n;
 /** What a Runaway Boiler costs with this much Heat left. */
@@ -150,9 +152,11 @@ const COMMITTEE = { ManA: 1, ManB: 2 };
 const RUSTLERS = { Rustler: 1, Second: 2 };
 const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
 const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
+const RIDERS = { RiderA: 1, RiderB: 2, Herd: 3 };
+const HOUNDS = { HoundA: 1, HoundB: 2, HoundC: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
 const FURNACE = { Furnace: 1 };
-/** The Strength each move of Old Bessemer's gives it, with less than `PRESS` there yet, and the Cinders it drops into the ash pan on its first turn. */
+/** The Strength each move of Old Bessemer's gives it, with less than `PRESS` there yet, and the Cinders it puts in the discard pile on its first turn. */
 const GAINS = FOES.bessemer.cycle[0]!.grow!;
 const QUEEN = { Queen: 1 };
 /** What the Riverboat Queen bets first, and how much higher she starts after a bet that is not met. */
@@ -192,7 +196,6 @@ const MOONS = healthOf("devil_moon");
 const [BITE, KEPT] = [blow("devil_moon", 1), FOES.devil_moon.data.moon!.kept];
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
-const GANG = { Gang: 1 };
 const MODELS = { Town: 1, Model1: 2, Model2: 3 };
 /** The same with one model built when the Town throws its house. */
 const THROWN = { Town: 1, Model1: 2, House: 3 };
@@ -220,14 +223,14 @@ function stopAt(s: GameState, kind: StopKind): GameState {
   return state;
 }
 const legal = (s: GameState, key: string): boolean => legalAction(game, s, key as never) !== null;
-const inPan = (s: GameState): number => (s.screen.screen === "encounter" ? (s.screen.enc.mech![ASH] as unknown as AshState).pan : 0);
 const cardsOf = (s: GameState, key: string): CardUid[] => deckCards(s.run).filter((x) => x.card === key).map((x) => x.uid);
+const lyingIn = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.piles.discard.filter((uid) => cardsOf(s, CINDER).includes(uid)).length : 0);
 
 export const PROOFS: Proofs = {
   // ---- Cinders and the ash ----------------------------------------------------------------------------------------------
   "cinder-rid": {
     says: "fact",
-    shows: `With two Cinders in hand: Ash Hopper and Spark Shower burn both, Clinker's Rake one; both laid with ${2 * t.layFloor} energy cost no health; held, each costs ${ash.burn}.`,
+    shows: `With two Cinders in hand: Ash Hopper and Spark Shower burn both, Clinker's Rake one; both played with ${2 * ash.costs} energy cost no health; held, each costs ${ash.burn}. Each way they are gone.`,
     plays: [
       ...(
         [
@@ -243,16 +246,7 @@ export const PROOFS: Proofs = {
       ),
       {
         setup: fightOf("a3_drovers", DROVE, [...cinders(2), ...spare(8)]),
-        script: [
-          play("Spare1"),
-          now(energy(2 * t.layFloor), can("{Ash1}@1,{Ash2}@2", true)),
-          end("{Ash1}@1,{Ash2}@2"),
-          now(hp(HP - (blow("drover", 1) - BRACE)), deadOn(1), deadOn(2)),
-        ],
-      },
-      {
-        setup: fightOf("a3_drovers", DROVE, [...cinders(2), ...spare(8)]),
-        script: [play("Spare1"), play("Spare2"), now(energy(t.layFloor), can("{Ash1}@1", true), can("{Ash1}@1,{Ash2}@2", false))],
+        script: [play("Spare1"), now(energy(2 * ash.costs)), play("Ash1"), play("Ash2"), now(energy(0), cindersAre(0), pile("discard", "Spare1")), end(), now(hp(HP - (blow("drover", 1) - BRACE)))],
       },
       {
         setup: fightOf("a3_drovers", DROVE, [...cinders(2), ...spare(8)]),
@@ -298,7 +292,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-draw": {
     says: "yes",
-    shows: "Two carriages activate in a Highball. Its two Cinders are in the ash pan and turn 3 draws the five cards it draws with no Highball. Where turn 3's draw shuffles, a Cinder drawn is one of its five.",
+    shows: "Two carriages activate in a Highball. Its two Cinders are in the discard pile and turn 3 draws the five cards it draws with no Highball. Where turn 3's draw shuffles, a Cinder drawn is one of its five.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(13)]),
@@ -306,7 +300,7 @@ export const PROOFS: Proofs = {
           end("{Head1}@1,{Head2}@2"),
           now(pile("draw", "Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
           end(":hb"),
-          now(ashEvents("dropped:2"), panIs(2), cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
+          now(ashEvents("dropped:2"), lyingAre(2), cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
         ],
       },
       {
@@ -315,36 +309,39 @@ export const PROOFS: Proofs = {
       },
       {
         setup: { ...fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(8)]), shuffles: [["Head1", "Head2", ...spare(8).map((d) => d.label)], ["#11", ...spare(8).map((d) => d.label), "#12"]] },
-        script: [end("{Head1}@1,{Head2}@2"), end(":hb"), now(ashEvents("dropped:2", "tipped:2"), panIs(0), cindersAre(1), hand("#11", "Spare1", "Spare2", "Spare3", "Spare4"))],
+        script: [end("{Head1}@1,{Head2}@2"), end(":hb"), now(ashEvents("dropped:2"), lyingAre(0), cindersAre(1), hand("#11", "Spare1", "Spare2", "Spare3", "Spare4"))],
       },
     ],
   },
-  "pan-back": {
+  "cinder-back": {
     says: "fact",
-    shows: "A Highball's Cinder stays in the ash pan while the draw pile lasts, turn after turn, and goes in with the discard pile as that is shuffled.",
+    shows: "A Highball's Cinder stays in the discard pile while the draw pile lasts, turn after turn, burns nobody there, and is shuffled in with it.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(19)]),
-        script: [end("{Head}@1:hb"), now(ashEvents("dropped:1"), panIs(1)), end(), now(ashEvents(), panIs(1)), end(), now(ashEvents(), panIs(1)), end(), now(ashEvents("tipped:1"), panIs(0))],
+        script: [end("{Head}@1:hb"), now(ashEvents("dropped:1"), lyingAre(1), hp(HP - CLUB[0])), end(), now(ashEvents(), lyingAre(1), hp(HP - CLUB[0] - CLUB[1])), end(), now(ashEvents(), lyingAre(1)), end(), now(lyingAre(0))],
       },
     ],
   },
-  "pan-burn": {
-    says: "no",
-    shows: "With a Cinder in the ash pan and none in hand, the turn ends and only Model One's hits cost health.",
-    plays: [{ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(19)]), script: [end("{Head}@1:hb"), now(panIs(1), hp(HP - CLUB[0])), end(), now(ashEvents(), panIs(1), hp(HP - CLUB[0] - CLUB[1]))] }],
+  "cinder-play": {
+    says: "fact",
+    shows: `Played, a Cinder takes nothing of Model One. With the Gloves it takes ${GLOVED}, with a Slingshot coupled ${SLUNG}, and with both the two together.`,
+    plays: [
+      { setup: fightOf("a2_model", ONE, [...cinders(1), ...spare(9)]), script: [play("Ash1"), now(energy(eco.energy - ash.costs), cindersAre(0), foeHp("One", healthOf("model_one")))] },
+      { setup: fightOf("a2_model", ONE, [...cinders(1), ...spare(9)], bolted("asbestos_gloves")), script: [play("Ash1", "One"), now(energy(eco.energy - ash.costs), foeHp("One", healthOf("model_one") - GLOVED))] },
+      ...([[[], SLUNG], [["asbestos_gloves"], SLUNG + GLOVED]] as const).map(([with_, deals]): Play => ({
+        setup: fightOf("a2_model", ONE, [c("Sling", "slingshot"), ...spare(4), ...cinders(1), ...spare(9, 5)], bolted(...with_)),
+        script: [end("{Sling}@1"), play("Ash1", "One"), now(energy(eco.energy - ash.costs), foeHp("One", healthOf("model_one") - deals))],
+      })),
+    ],
   },
-  "pan-use": {
+  "cinder-use": {
     says: "yes",
-    shows: "Clinker's Rake with a Cinder in the hand and one in the ash pan burns the one in the hand, and a second Rake the one in the pan. With Slingshot coupled a Cinder is thrown out of the pan at Model One for its damage and no energy.",
+    shows: "Clinker's Rake with a Cinder in the hand and one in the discard pile burns the one in the hand, and a second Rake the other.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Rake1", "clinkers_rake"), c("Rake2", "clinkers_rake"), ...cinders(1), ...spare(12, 5)]),
-        script: [end("{Head}@1:hb"), now(panIs(1), cindersAre(1)), play("Rake1", "One"), now(panIs(1), cindersAre(0)), play("Rake2", "One"), now(panIs(0), cindersAre(0))],
-      },
-      {
-        setup: fightOf("a2_model", ONE, [c("Sling", "slingshot"), ...spare(19)]),
-        script: [end("{Sling}@1:hb"), now(panIs(1), energy(eco.energy), foeHp("One", healthOf("model_one"))), fling(1), now(panIs(0), energy(eco.energy), foeHp("One", healthOf("model_one") - SLUNG))],
+        script: [end("{Head}@1:hb"), now(lyingAre(1), cindersAre(1)), play("Rake1", "One"), now(lyingAre(1), cindersAre(0)), play("Rake2", "One"), now(lyingAre(0), cindersAre(0))],
       },
     ],
   },
@@ -352,34 +349,34 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one but Old Bessemer.`,
     plays: [
-      ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), panIs(1))] })),
-      { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), panIs(1))] },
-      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), now(ashEvents(`dropped:${BLOWS}`), panIs(BLOWS))] },
+      ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), lyingAre(1))] })),
+      { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), lyingAre(1))] },
+      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), now(ashEvents(`dropped:${BLOWS}`), lyingAre(BLOWS))] },
       ...(["open_her_up", "blowdown"] as const).map((k): Play => ({
         // One as it couples and one in the pass, then one in the next pass.
         setup: fightOf("a2_model", ONE, [c("Card", k), ...spare(14)]),
-        script: [end("{Card}@1"), now(ashEvents("dropped:1", "dropped:1")), end(), now(ashEvents("dropped:1"), panIs(3))],
+        script: [end("{Card}@1"), now(ashEvents("dropped:1", "dropped:1")), end(), now(ashEvents("dropped:1"), lyingAre(3))],
       })),
     ],
     run: () => {
       const throws = new Set<string>();
-      for (const key of Object.keys(KINDS) as CardKey[]) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => !couplesItself(k))) {
         const dealt = buildExampleState(game, fightOf("a2_model", ONE, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const mid = played === undefined ? null : take(dealt, played).state;
-        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0 || inPan(s) > 0) throws.add(key);
+        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
       }
       const { a } = QUESTIONS["t:cinder"]!.find((q) => q.id === "cinder-why")!;
       expect([...throws].sort()).toEqual((Object.keys(KINDS) as CardKey[]).filter((k) => a.includes(KINDS[k].name)).sort());
       for (const [room, foes] of Object.entries(ROOMS)) {
         let s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(15)));
         if (room === "a2_furnace") {
-          expect(inPan(take(s, "endTurn:").state)).toBeGreaterThan(0);
+          expect(lyingIn(take(s, "endTurn:").state)).toBeGreaterThan(0);
           continue;
         }
         for (let turn = 1; turn <= 6 && s.screen.screen === "encounter"; turn++) {
           s = take(s, turn === 1 ? "endTurn:1@1,2@2,3@3" : "endTurn:").state;
-          expect([cardsOf(s, CINDER), inPan(s)], room).toEqual([[], 0]);
+          expect(cardsOf(s, CINDER), room).toEqual([]);
         }
       }
     },
@@ -410,7 +407,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-hopper": {
     says: "yes",
-    shows: "Ash Hopper laid with two Cinders in hand burns both as it couples, one drawn next turn in the pass, and one drawn after the pass in a Highball. The one that Highball drops burns out of the ash pan in the next pass. No health goes to a burn.",
+    shows: "Ash Hopper laid with two Cinders in hand burns both as it couples, one drawn next turn in the pass, and one drawn after the pass in a Highball. The one that Highball drops burns out of the discard pile in the next pass. No health goes to a burn.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(2), ...cinders(1, 3), c("Mail", "mail_car"), ...spare(3, 3), ...cinders(1, 4), ...spare(8, 6)]),
@@ -418,11 +415,11 @@ export const PROOFS: Proofs = {
           end("{Hopper}@1"),
           // The first two as it couples, and the third, drawn as turn 2 starts.
           now(ashEvents(), hp(HP - CLUB[0]), cindersAre(0), foeHp("One", healthOf("model_one") - 3 * HOPPER)),
-          // Mail Car draws the fourth, and the Highball burns it; the one the Highball drops burns in the next pass, out of the pan. Your health is short only of Model One's hits.
+          // Mail Car draws the fourth, and the Highball burns it; the one the Highball drops burns in the next pass, out of the discard pile. Your health is short only of Model One's hits.
           play("Mail"),
           now(cindersAre(1)),
           end(":hb"),
-          now(ashEvents("dropped:1", "out:1/#20"), panIs(0), foeHp("One", healthOf("model_one") - 5 * HOPPER), hp(HP - CLUB[0] - CLUB[1]), cindersAre(0)),
+          now(ashEvents("dropped:1", "out:1/#20"), lyingAre(0), foeHp("One", healthOf("model_one") - 5 * HOPPER), hp(HP - CLUB[0] - CLUB[1]), cindersAre(0)),
         ],
       },
     ],
@@ -437,7 +434,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With Brazier two Cinders riding make ${2 * PAN} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With the Gloves, a coupled Slingshot and the Cinder Pan a Cinder deals ${GLOVED + SLUNG} with no energy left.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -448,10 +445,9 @@ export const PROOFS: Proofs = {
         script: [play("Rake", "Drovers"), now(foeHp("Drovers", healthOf("drover") - RAKE), cindersAre(1), seen("drawnPast", 1))],
       },
       {
-        setup: fightOf("a2_model", ONE, [...cinders(2), ...spare(13)], bolted("ash_pan")),
-        script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 2 * PAN)), end(), now(seen("heat", 4 * PAN))],
+        setup: fightOf("a2_model", ONE, [c("Sling", "slingshot"), ...spare(4), ...cinders(1), ...spare(9, 5)], bolted("asbestos_gloves", "ash_pan")),
+        script: [end("{Sling}@1"), play("Spare5"), play("Spare6"), play("Spare7"), now(energy(0)), play("Ash1", "One"), now(foeHp("One", healthOf("model_one") - GLOVED - SLUNG))],
       },
-      { setup: fightOf("a2_model", ONE, [...cinders(2), ...spare(13)]), script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 0))] },
     ],
   },
   // ---- a dead carriage ---------------------------------------------------------------------------------------------------
@@ -472,12 +468,14 @@ export const PROOFS: Proofs = {
       },
     ],
   },
-  "ash-pan-drag": {
+  "ash-pan-keep": {
     says: "yes",
-    shows: `Brazier's ${PAN} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
+    shows: "With the Cinder Pan and an Ash Blanket coupled, a Cinder held as the turn ends costs no health, gives the Blanket's Block, and is gone.",
     plays: [
-      { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", PAN))] },
-      { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
+      {
+        setup: fightOf("a2_model", ONE, [c("Blanket", "ash_blanket"), ...spare(4), ...cinders(1), ...spare(9, 5)], bolted("ash_pan")),
+        script: [end("{Blanket}@1"), end(), now(ashEvents(), cindersAre(0), lyingAre(0), hp(HP - Math.max(0, CLUB[0] - BLANKET_CAR) - Math.max(0, CLUB[1] - BLANKET_CAR - BLANKET)))],
+      },
     ],
   },
   "dead-work": {
@@ -608,8 +606,11 @@ export const PROOFS: Proofs = {
   },
   "energy-carries": {
     says: "no",
-    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}.`,
-    plays: [{ setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] }],
+    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}. With a Carry On coupled they are there next turn.`,
+    plays: [
+      { setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] },
+      { setup: fightOf("a2_model", ONE, [c("Top", "brace"), c("Carry", "carry_on"), ...spare(8)]), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), now(energy(2 * eco.energy - 1))] },
+    ],
   },
   "energy-coupled": {
     says: "yes",
@@ -1039,6 +1040,48 @@ export const PROOFS: Proofs = {
         return two.run.hp - felled.run.hp;
       };
       expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
+    },
+  },
+  "hound-more": {
+    says: "fact",
+    shows: "Three Hounds, each felled in its turn by a Headbutt. On Hard the paw beside them says how many wait. One falls: three stand, the one in its place with all its health, and the paw says one fewer. Once none waits there is no paw, and the next to fall leaves two. As the turn ends each that stands bites, the new ones too. On Regular there is no paw, and the first to fall leaves two.",
+    run: async () => {
+      const [behind, whole] = [HARD.hound.data.behind!, HARD.hound.hp];
+      const from = (difficulty: Difficulty): GameState => edit(buildExampleState(game, fightOf("a3_hounds", HOUNDS, [...many("Butt", "headbutt", 5), ...spare(5)], { difficulty })), (es) => { es.enc.player.energy = 9; for (const e of es.enc.enemies) e.hp = 1; }, game);
+      const room = (s: GameState) => (s.screen.screen !== "encounter" ? [] : s.screen.enc.enemies);
+      const packs = (s: GameState): readonly number[] => room(s).map((e) => e.hp);
+      /** The first of them felled by the nth Headbutt, whatever health it has. */
+      const fell = (s: GameState, nth: number): GameState => take(edit(s, (es) => void (es.enc.enemies[0]!.hp = 1), game), `play:${nth}:e${room(s)[0]!.uid}`).state;
+      const bites = (s: GameState): number => s.run.hp - take(s, "endTurn:").state.run.hp;
+      /** What the paw says, where one is drawn. */
+      const paw = async (s: GameState): Promise<number> => { const signs = await signsOf(s); return Array.from({ length: behind }, (_, i) => i + 1).find((n) => signs.says(`${TRAIT_SIGNS.behind.title}: ${n}`) !== null) ?? 0; };
+      /** The turn's first move bites this much for each that stands, by each that stands. */
+      const each = (n: number): number => n * n * HARD.hound.cycle[0]!.does.reduce((sum, d) => sum + ("train" in d && d.train === "pack" ? (d.n ?? 0) : 0), 0);
+      const hunt = [from("hard")];
+      for (let nth = 1; nth <= behind + 1; nth++) hunt.push(fell(hunt.at(-1)!, nth));
+      expect(hunt.map(packs)).toEqual(hunt.map((_, fallen) => (fallen === 0 ? [1, 1, 1] : fallen <= behind ? [whole, 1, 1] : [1, 1])));
+      expect(await Promise.all(hunt.map(paw))).toEqual(hunt.map((_, fallen) => Math.max(0, behind - fallen)));
+      expect(hunt.map(bites)).toEqual(hunt.map((_, fallen) => each(fallen <= behind ? 3 : 2)));
+      const plain = from("regular");
+      expect([await paw(plain), packs(fell(plain, 1))]).toEqual([0, [1, 1]]);
+    },
+  },
+  "rider-song": {
+    says: "fact",
+    shows: "On Hard a Night Rider is hit on turn 2 for all it has: it is left with 1 health, and has 71 again as the turn ends. The other, on 100, has 100. On turn 3 the same hit fells it. On Regular it falls on turn 2.",
+    run: () => {
+      const { sings, hp: most } = { sings: HARD.night_rider.data.sings!, hp: HARD.night_rider.hp };
+      /** The two riders on turn 2 of 5 cards a turn, the hand of the turn named one that fells any foe. */
+      const from = (difficulty: Difficulty, killer: 2 | 3): GameState => {
+        const whole = buildExampleState(game, fightOf("a3_herd", RIDERS, [...spare(5), ...(killer === 2 ? [...KILLER, ...spare(5, 6)] : [...spare(5, 6), ...KILLER]), ...spare(5, 11)], { difficulty }));
+        return edit(take(whole, "endTurn:").state, (es) => void ([20, 100].forEach((n, i) => (es.enc.enemies[i]!.hp = n))), game);
+      };
+      const riders = (s: GameState): number[] => (s.screen.screen !== "encounter" ? [] : [1, 2].map((uid) => (s.screen as { enc: { enemies: readonly { uid: number; hp: number }[] } }).enc.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0));
+      const strike = (s: GameState, first: number): GameState => ["", "", "", "", ":e1"].reduce((x, at, i) => take(x, `play:${first + i}${at}`).state, s);
+      const sung = strike(from("hard", 2), 6);
+      expect([most, riders(sung), riders(take(sung, "endTurn:").state)]).toEqual([2 * sings.health, [1, 100], [sings.health, 100]]);
+      expect(riders(strike(take(from("hard", 3), "endTurn:").state, 11))).toEqual([0, 100]);
+      expect(riders(strike(from("regular", 2), 6))).toEqual([0, 100]);
     },
   },
   "intent-two": {
@@ -1479,30 +1522,30 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With no Highball it drops its Cinders on turns 1 and 4, and has 1 Strength for each beside what it gains by its moves. A Highball drops one more, and it hits 1 harder that turn.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, spare(30), { hp: 900 }), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + GAINS)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
-      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + GAINS))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(30), { hp: 900 }), script: [end(), now(lyingAre(LUMPS), strength("Furnace", LUMPS + GAINS)), end(), now(lyingAre(LUMPS)), end(), now(lyingAre(LUMPS)), end(), now(lyingAre(2 * LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), lyingAre(LUMPS + 1), strength("Furnace", LUMPS + 1 + GAINS))] },
     ],
   },
   "furnace-cool": {
     says: "fact",
-    shows: "Clinker's Rake burns one out of the pan, and it has 1 Strength less at once. When the draw pile runs out and the pan is shuffled in, it has none for the pan.",
+    shows: "Clinker's Rake burns one out of the discard pile, and it has 1 Strength less at once. When the draw pile runs out and they are shuffled in, it has none for them.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + GAINS)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS - 1 + GAINS))] },
-      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 2 * GAINS + Math.floor((LUMPS + GAINS) / PRESS)))] },
+      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(lyingAre(LUMPS), strength("Furnace", LUMPS + GAINS)), play("Rake", "Furnace"), now(lyingAre(LUMPS - 1), strength("Furnace", LUMPS - 1 + GAINS))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(lyingAre(0), strength("Furnace", 2 * GAINS + Math.floor((LUMPS + GAINS) / PRESS)))] },
     ],
   },
   "furnace-burst": {
     says: "fact",
-    shows: "One Cinder short, it attacks. With enough it loses health for each, deals no damage, and the pan is empty. The next time it takes more.",
+    shows: "One Cinder short, it attacks. With enough it loses health for each, deals no damage, and they are gone. The next time it takes more.",
     run: () => {
       const { at, step, per } = FOES.bessemer.data.bursts!;
-      const fed = (s: GameState, n: number): GameState => edit(s, (es) => void ((es.enc.mech![ASH] as unknown as { pan: number }).pan = n), game);
+      const fed = (s: GameState, n: number): GameState => edit(s, (es) => dropCinders(es, n), game);
       const start = buildExampleState(game, fightOf("a2_furnace", FURNACE, spare(30)));
       const foeOn = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.hp : 0);
       const short = take(fed(start, at - 1), "endTurn:").state;
       expect([foeOn(short), short.run.hp]).toEqual([healthOf("bessemer"), HP - blow("bessemer", 1) - (at - 1)]);
       let s = take(fed(start, at), "endTurn:").state;
-      expect([foeOn(s), s.run.hp, inPan(s)]).toEqual([healthOf("bessemer") - at * per, HP, 0]);
+      expect([foeOn(s), s.run.hp, lyingIn(s)]).toEqual([healthOf("bessemer") - at * per, HP, 0]);
       const again = take(fed(s, at + step - 1), "endTurn:").state;
       expect(foeOn(again)).toBe(foeOn(s));
       s = take(fed(s, at + step), "endTurn:").state;
@@ -1554,7 +1597,7 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3:hb"), now(seen("beside", PLACES + 1), foeHp("Devil", healthOf("devil_table") - 3 * BUTTS))] },
       { setup: fightOf("a3_devil_table", TABLE, [c("Open", "open_her_up"), ...spare(29)]), script: [play("Open"), now(seen("beside", PLACES + 1))] },
-      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), end(), now(seen("beside", 1))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30), { hp: 900 }), script: [end(), end(), now(seen("beside", 1))] },
     ],
   },
   "table-dinner": {
@@ -1569,8 +1612,8 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With 3 places beside him as turn 2 starts, ending it loses her the Headbutt on carriage 2, and a Highball the one on carriage 3.",
     plays: [
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
     ],
   },
   "table-half": {
@@ -1600,7 +1643,7 @@ export const PROOFS: Proofs = {
           // 1 more for the one it holds, and 1 for the one the bird before it takes first this turn.
           now(car(1, null), car(2, "headbutt"), { check: "intent", actor: "VultureC", is: `Main Course: ${blow("vulture", 3, 2) + 2 * t.hangmanStep} damage and gains 2 Strength` }),
           ...kill("VultureC"),
-          now(foesAre("VultureA", "VultureB"), events("drop:1"), pile("discard", ...["Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"], "Steam", "Coal", "Boiler1", "Boiler2", "Spare1", "Firebox")),
+          now(foesAre("VultureA", "VultureB"), events("drop:1"), pile("discard", ...["Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"], "#21", "Steam", "Coal", "Boiler1", "Boiler2", "Spare1", "Firebox")),
         ],
       },
       { setup: fightOf("a3_birds", VULTURES, [c("Head", "headbutt"), c("Butt", "headbutt"), ...spare(14)]), script: [end("{Head}@1,{Butt}@2"), end(), now(car(1, "headbutt"), car(2, null))] },
@@ -1803,15 +1846,18 @@ export const PROOFS: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more; from Act 2 on some have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of Acts 1 and 2 the foes have more health on Hard, in none of Act 3 less, and each hit of the first turn does more; from Act 2 on some fights bring more foes, and some foes have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
-        const dealt = (difficulty: Difficulty): { readonly health: readonly number[]; readonly lost: number } => {
+        const dealt = (difficulty: Difficulty): { readonly health: number; readonly lost: number } => {
           const s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(10), { difficulty }));
-          return { health: s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => e.maxHp) : [], lost: s.run.hp - take(s, "endTurn:").state.run.hp };
+          const more = foes.map((k) => (difficulty === "hard" ? HARD : FOES)[k]).find((f) => f.data.behind !== undefined);
+          return { health: (s.screen.screen === "encounter" ? s.screen.enc.enemies : []).reduce((n, e) => n + e.maxHp, more === undefined ? 0 : more.data.behind! * more.hp), lost: s.run.hp - take(s, "endTurn:").state.run.hp };
         };
         const [plain, hard] = [dealt("regular"), dealt("hard")];
-        hard.health.forEach((n, i) => expect(n, `${room}: ${foes[i]}`).toBeGreaterThan(plain.health[i]!));
+        const { act, onHard } = FIGHTS[room as FightKey];
+        expect(hard.health, room).toBeGreaterThanOrEqual(plain.health + (act < 3 || onHard !== undefined ? 1 : 0));
+        expect(act === 1 && onHard !== undefined, room).toBe(false);
         // Every hit of the first turn, on an empty train: each foe's, from the move it starts on.
         const hits = foes.map((k, i) => {
           const f = FOES[k];

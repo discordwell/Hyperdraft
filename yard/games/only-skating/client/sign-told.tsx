@@ -1,14 +1,16 @@
-// A small sign under RIDE ON is said in words the first time it stands there and never again: beside it, as long as nobody
-// presses anything. That she has no Grip and falls for it, that they close in, that her next turn begins with less energy.
+// A small sign under RIDE ON is said in words the first time it stands there and never again: on the stage's floor beside
+// Scuff, as long as nobody presses anything. That she has no Grip and falls for it, that they close in, that her next turn
+// begins with less energy. Regression (played by thumb, 2026-12-25): beside the sign it lay over her last card's name and signs.
 // What the browser keeps of it (played.ts does as much for how a card is played) is which of them were read. In the
 // tutorial Scuff speaks, and names stand under the signs (named.tsx).
 // Regression (somebody's first won run, 2026-12-24): Grip was understood at the second boss of the first act.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { BillPart } from "./bill.ts";
 import { fallLine, partLine } from "./bill-words.ts";
+import { useLiesOnChalk } from "./chalked.ts";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
@@ -37,20 +39,22 @@ function reads(all: readonly Told[]): void {
   }
 }
 /** The next of them to be told, or null. `noGrip`: it is for want of any Grip that she would fall. */
-export function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
+function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
   const falls = parts.some((p) => p.why === "falls");
   return TOLD.find((w) => parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
 }
 /** What is said of it: one sentence, or two. */
-export const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
 
 /** So long it has stood there before a press says that it was read, in ms. */
 const READ_MS = 1500;
-const LOOK = { desk: { right: 238, bottom: 26, w: 244, f: 18, sign: 30, pad: "9px 14px 10px 10px", gap: 9 }, phone: { right: 124, bottom: 14, w: 152, f: 12.5, sign: 19, pad: "5px 9px 6px 6px", gap: 6 } } as const;
+const LOOK = { desk: { w: 360, f: 18, sign: 30, pad: "9px 14px 10px 10px", gap: 9 }, phone: { w: 240, f: 12.5, sign: 19, pad: "5px 9px 6px 6px", gap: 6 } } as const;
+/** The floor beside Scuff: from where, how wide, and its foot. */
+export type Floor = { readonly x: number; readonly w: number; readonly foot: number };
 
 /** `parts`: what a ride costs her now, null while it says nothing. */
-export function SignTold(props: { readonly form: "desk" | "phone"; readonly parts: readonly BillPart[] | null; readonly noGrip: boolean }) {
-  const store = useStore(), z = LOOK[props.form], [, again] = useState(0);
+export function SignTold(props: { readonly form: "desk" | "phone"; readonly on: Floor; readonly parts: readonly BillPart[] | null; readonly noGrip: boolean }) {
+  const store = useStore(), { on } = props, z = LOOK[props.form], [, again] = useState(0);
   const parts = props.parts ?? [], now = store.lesson() === null ? toTell(parts, props.noGrip) : null;
   useEffect(() => {
     if (now === null) return;
@@ -64,9 +68,11 @@ export function SignTold(props: { readonly form: "desk" | "phone"; readonly part
     return () => over.abort();
     // Which sign it is says all of what is listened for.
   }, [now]);
+  const el = useRef<HTMLSpanElement>(null);
+  useLiesOnChalk("told", el);
   if (now === null) return null;
   return (
-    <span data-sign-told={now} role="status" style={{ position: "absolute", right: u(z.right), bottom: u(z.bottom), width: u(z.w), boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, clipPath: `polygon(0 0, calc(100% - ${u(9)}) 2%, calc(100% - ${u(9)}) 42%, 100% 50%, calc(100% - ${u(9)}) 58%, calc(100% - ${u(9)}) 98%, 1% 100%)`, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+    <span ref={el} data-sign-told={now} role="status" style={{ position: "absolute", left: on.x, top: on.foot, translate: "0 -100%", width: "max-content", maxWidth: `min(${on.w}px, ${u(z.w)})`, boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
       <span style={{ flex: "none", display: "inline-flex", flexDirection: "column", alignItems: "center", padding: u(3), background: COSTS.ink, color: COSTS.bone, fontFamily: "var(--font-display)", fontSize: u(z.sign * 0.8), lineHeight: 1 }}>
         <Glyph name={SIGN[now]} style={{ width: u(z.sign), height: u(z.sign) }} />
         {now === "falls" && 0}

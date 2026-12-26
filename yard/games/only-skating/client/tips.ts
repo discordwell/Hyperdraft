@@ -13,3 +13,10 @@ export const TIPS = { down: 530, out: 420, apart: 330, falls: 230, along: 90 } a
 export const TIPPED: Readonly<Record<string, number>> = { pot: 1, pot2: 2, pot3: 3, pot4: 4 };
 /** How long it is until the last of so many is out of the picture. */
 export const tipsFor = (pots: number): number => TIPS.down + TIPS.apart * (pots - 1) + TIPS.out;
+
+/**
+ * The Cook dips whoever rode on under his pot in it, ms at Normal: `lid`: until he has the lid off, as a boss's blow leaves
+ * him (the shell's stage/weight.ts `ACT_LEAD`); `over`: from there until it is over her, and costs her; `ms`: until the pot
+ * stands on its fire again.
+ */
+export const DIPS = { lid: 220, over: 230, ms: 1050 } as const;

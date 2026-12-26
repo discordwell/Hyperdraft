@@ -6,6 +6,7 @@
 import type { DealOffer, Game, RunView } from "@yard/core";
 import { casesDealt, dealNamed, dealTable } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
+import type { MouseEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -13,13 +14,16 @@ import type { Snapshot } from "../shared/app/store.ts";
 import { freshFirst } from "../shared/session/called.ts";
 import type { ClientProfile } from "../shared/session/profile.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { Block } from "../shared/ui/His.tsx";
 import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { EndCount } from "./Streak.tsx";
+import { ToldFirst, useToldFirst } from "./ToldFirst.tsx";
 import { benchAfter, strandLine } from "./again.ts";
 import type { OnPage } from "./end/EndPage.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Begins, ToTitle } from "./end/WayOn.tsx";
+import { KeepRun } from "./kept/KeepRun.tsx";
 import { glad, standsBy } from "./end/who.ts";
 
 /** The cases of Harrow a player has never met, by name: two acts may hold one case. */
@@ -66,6 +70,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
   const kept = strandLine(profile, witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning));
   const wide = (w - PAPERS.from - PAPERS.to + PAPERS.apart) / Math.max(1, bench.witnesses.length);
   const says = PAPERS.from + wide + SAYS.from;
+  const { open, press } = useToldFirst((id) => store.callWitness(bench.witnesses.find((d) => d.id === id)!.tuning));
   const people = useMemo(() => {
     const strand = standsBy(content, "strand");
     const middle = (i: number): number => PAPERS.from + wide * (i + 0.5) - PAPERS.apart / 2;
@@ -108,7 +113,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
       </blockquote>
       <div className="end-bench" data-region="bench" style={{ left: PAPERS.from, right: PAPERS.to, gap: PAPERS.apart }}>
         {bench.witnesses.map((d) => (
-          <Called key={d.id} deal={d} first={d.id === bench.call?.id} />
+          <Called key={d.id} deal={d} first={d.id === bench.call?.id} told={d.id === open} press={press(d.id)} />
         ))}
       </div>
       <nav className="end-foot end-rows">
@@ -117,21 +122,26 @@ export function WonOnHard(props: { readonly run: RunView }) {
           <Begins difficulty="regular" />
           <ToTitle />
         </div>
+        <KeepRun />
       </nav>
     </EndPage>
   );
 }
 
 /** What is different the way somebody tells it, on a paper with their name: the whole of it is the button. */
-function Called(props: { readonly deal: DealOffer; readonly first: boolean }) {
-  const store = useStore();
-  const { deal } = props;
+function Called(props: { readonly deal: DealOffer; readonly first: boolean; /** A finger has pressed it once: it is said large over it (ToldFirst.tsx). */ readonly told: boolean; readonly press: (e: MouseEvent) => void }) {
+  const { deal, press } = props;
+  const w = witnessOf(deal.tuning);
+  const at = { "data-control": "witness", "data-witness": deal.id };
   return (
-    <button type="button" className="called" data-control="witness" data-witness={deal.id} data-first={props.first ? "true" : undefined} data-move-on="again" onClick={() => store.callWitness(deal.tuning)}>
-      <span className="called-name display">{witnessOf(deal.tuning)?.name}</span>
-      <span className="called-rule" data-words="rules">
-        {deal.face}
-      </span>
-    </button>
+    <div className="called-at">
+      <button type="button" className="called" {...at} data-move-on="again" data-first={props.first ? "true" : undefined} onClick={press}>
+        <span className="called-name display">{w?.name}</span>
+        <span className="called-rule" data-words="rules">
+          {deal.face}
+        </span>
+      </button>
+      {props.told && w !== null && <ToldFirst name={w.name} face={<Portrait art={w.face} act={NO_SPOT_ACT} />} line={deal.face} at={at} onClick={press} />}
+    </div>
   );
 }

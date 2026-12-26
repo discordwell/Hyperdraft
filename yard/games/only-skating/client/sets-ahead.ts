@@ -31,7 +31,7 @@ type Open = Readonly<Record<string, unknown>>;
 const fightsAhead = (stops: readonly Stop[], open: Open, act: number): readonly string[] => stops.filter((s) => s.id in open).flatMap((s) => fightsAt(s, act));
 
 /** Their spots, each once. */
-export function spotsAhead(stops: readonly Stop[], open: Open, act: number): readonly SpotId[] {
+function spotsAhead(stops: readonly Stop[], open: Open, act: number): readonly SpotId[] {
   const ids = fightsAhead(stops, open, act).map((c) => spotOfFight(c.replace(/_/g, "-")));
   return [...new Set(ids.filter((id) => id !== null))];
 }

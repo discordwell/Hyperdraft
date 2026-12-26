@@ -1,4 +1,4 @@
-// rock.js: one block of ice or stone, broken long ago, with flat faces and hard edges: what drifts far off (../her/sky.js) and what lies on the board as rubble (ridges.js) are the same thing.
+// rock.js: one block of ice or stone, broken long ago, with flat faces and hard edges: what lies on the board as rubble (ridges.js).
 import * as T from 'three'
 
 /** about one unit from its middle to its rim, longer than wide. seed: which one; cuts: how many flat faces it has at most; long, high, wide: how it is drawn out; rough: how much nearer to its middle a face may lie than another */

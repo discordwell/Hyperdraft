@@ -75,12 +75,15 @@ const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>("./pi
 /** The lanterns and the finds, each its body on the sea seen alone (skin/portraits.ts): pictures/find/<id>.webp. */
 const FOUND = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/find/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`relic/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
+/** The steps of How to play that are painted (../wiki/entries.ts `HOW`): pictures/how/<key>.webp. */
+const STEPS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/how/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`how/${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
+
 /** Cards that only a saved run still holds (content/cards.ts `GONE`), each with the painting of a card that shows the same. */
 const LENT: Readonly<Record<string, string>> = { "card/moth_cover": "card/moth_cupped", "card/moth_low": "card/moth_drift", "card/moth_flare": "card/moth_comet", "card/moth_swarm": "card/moth_openjar" };
 
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = STILLS[key] ?? PAINTED[LENT[key] ?? key] ?? FOUND[key] ?? drawnOnce.get(key);
+  const known = STILLS[key] ?? PAINTED[LENT[key] ?? key] ?? FOUND[key] ?? STEPS[key] ?? drawnOnce.get(key);
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);

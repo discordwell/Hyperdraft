@@ -24,7 +24,7 @@ import type { Raster } from "./skin/voxels.ts";
 const SLIDE = 110, NEXT = 28;
 
 /** How many of a groove's blocks are in: any sound at all is one. */
-export const blocksIn = (at: number): number => at <= 0 ? 0 : Math.max(1, Math.round(at*BLOCKS));
+const blocksIn = (at: number): number => at <= 0 ? 0 : Math.max(1, Math.round(at*BLOCKS));
 /** How many are in once block `i` is pressed (-1: the groove's near end): that one and all before it, but the last one in is pushed out. */
 export const pressed = (n: number, i: number): number => i+1 === n ? i : i+1;
 

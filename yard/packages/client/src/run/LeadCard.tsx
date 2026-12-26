@@ -17,12 +17,14 @@ import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
+import { roomAt, wholeRule } from "@yard/mechanics";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { ruleAhead } from "./rule-ahead.ts";
 import { SetWords } from "./SetWords.tsx";
 import { SET_WORDS, leadWords } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -32,9 +34,14 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
+import { Drawing } from "../shared/ui/Sym.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
+import { ruleDrawing } from "../encounter/rule-things.ts";
 import { useTextFactor } from "../shared/theme/text.ts";
+import type { Needs } from "../shared/app/hold.ts";
+import { fightNeeds } from "../shared/app/page-needs.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -54,16 +61,13 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
 };
 
-/** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
-export const PENCIL_PAD = 10;
-
 /**
  * The red pencil's ring around a title box `w` by `h` px (its left padding included), in that box's pixels: over the
  * text's top, round the right, under its foot, up the left padding, and a tail that crosses the start above the
  * text. Drawn in pixels, not stretched, so no width brings it over a letter. Regression (2026-12-03,
  * VERIFY-client-b): stretched to a long title, the stroke crossed its first letter ("TWELVE").
  */
-export function pencilPath(w: number, h: number): string {
+function pencilPath(w: number, h: number): string {
   const x0 = -8;
   const x1 = w + 8;
   const y0 = -7;
@@ -137,7 +141,7 @@ export function daysOf(l: LeadView, day: number): { readonly left: number; reado
   const left = l.lastDay - day + 1;
   const c = l.goesCold;
   const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, with 2 fewer cards to choose from. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
-  if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
+  if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: left <= 1 ? "It can't wait another day, so there's no day off today." : `It never goes cold, but you have to follow it by day ${l.lastDay}, and you can't take that day off.`, after };
   if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
 }
@@ -183,15 +187,16 @@ export function takeLine(slots: readonly OfferSlot[]): string {
 }
 
 /** One way a case pays: the coin and its gold, a card, a relic, a take, who owes you one for it, and what else comes with it. */
-function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
+function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean; /** On a button, which is what the keys reach. */ readonly onButton?: true }) {
   const p = props.pay;
-  const size = props.phone ? 17 : 20;
+  const focus = props.onButton === true ? { focusable: false } : {};
+  const size = props.phone || props.onButton === true ? 17 : 20;
   const nothing = p.says !== undefined && p.gold === 0 && !p.card && !p.relic && p.owes === undefined && p.gives === undefined;
   return (
     <span className="pay-gets">
-      <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
-      {p.card && <Fact size={size} {...pickFact(p.picks)} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
-      {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
+      <PayCoin pay={p} size={size} {...focus} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
+      {p.card && <Fact size={size} {...focus} {...pickFact(p.picks)} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
+      {p.relic && <Fact size={size} {...focus} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
       {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
           gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), the card taken up in a
           rare's gold (run/style.ts); its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
@@ -223,6 +228,20 @@ const WAYS_SHOWN = { desk: 4, phone: 2 } as const;
  * over the card's own words on a desk and off its foot on a phone.
  */
 function Pays(props: { readonly lead: LeadView; readonly phone: boolean }) {
+  const { routePays } = props.lead;
+  // A route that pays its own way stands on its button with it (RouteButton); with none to press, here.
+  return routePays !== undefined ? (
+    <span className="lead-pays" data-pays={props.lead.reward} data-ways="true">
+      {routePays.map((ways, i) => (
+        <WayLine key={i} pay={{ ...ways[0]!, says: props.lead.routes[i]! }} elite={props.lead.redPencil} phone={props.phone} />
+      ))}
+    </span>
+  ) : (
+    <WaysToPay {...props} />
+  );
+}
+
+function WaysToPay(props: { readonly lead: LeadView; readonly phone: boolean }) {
   const l = props.lead;
   const line = (p: LeadPay, i: number) => <WayLine key={i} pay={p} elite={l.redPencil} phone={props.phone} />;
   const shown = WAYS_SHOWN[props.phone ? "phone" : "desk"];
@@ -300,12 +319,12 @@ function Find(props: { readonly lead: LeadView; readonly act: number }) {
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. On a phone all but its pay stand beside FOLLOW. */
-function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly phone: boolean }) {
+function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly phone: boolean; /** What each route pays stands on its button. */ readonly onButtons: boolean }) {
   const l = props.lead;
   return (
     <div className="lead-facts" data-region="lead-facts">
       {!props.phone && <When lead={l} day={props.day} />}
-      <Pays lead={l} phone={props.phone} />
+      {!props.onButtons && <Pays lead={l} phone={props.phone} />}
       {!(props.phone && l.pays.length > 1) && <Find lead={l} act={props.act} />}
       {!props.phone && <Fate lead={l} day={props.day} phone={false} />}
     </div>
@@ -358,6 +377,19 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
   );
 }
 
+/** What the room it goes to asks of how you play your cards (rule-ahead.ts), in a few words, and the whole of it under the pointer. */
+function RuleAhead(props: { readonly content: Content; readonly caseId: CaseId; readonly difficulty: Observation["run"]["difficulty"]; readonly phone: boolean }) {
+  const says = ruleAhead(props.content, props.caseId, props.difficulty);
+  const tip = useTip({ page: pageOfCase(props.caseId), title: says?.short ?? "", line: says === null ? "" : wholeRule(says) }, { focusable: false });
+  if (says === null) return null;
+  return (
+    <div {...tip} className="lead-rule" data-lead-rule={props.caseId}>
+      <Drawing svg={ruleDrawing(says.sign.pic)} size={props.phone ? 16 : 22} name={says.sign.pic} />
+      <span>{says.ahead}</span>
+    </div>
+  );
+}
+
 /** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
 function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; /** The page of the one it is about. */ readonly page: string; readonly phone: boolean }) {
   const { people, blow, who } = props.ready;
@@ -393,24 +425,40 @@ function NewPin() {
 export const FOLLOW_SAYS = "The case begins now, and takes the day.";
 
 /** FOLLOW on a lead with one case. */
-function FollowButton(props: { readonly actionKey: string; readonly onPressed: () => void }) {
+function FollowButton(props: { readonly actionKey: string; readonly first: () => Needs; readonly onPressed: () => void }) {
   const tip = useTip({ page: "t:lead", title: "Follow", line: FOLLOW_SAYS, only: null });
   return (
-    <ActionButton actionKey={props.actionKey} moveOn="follow" onPressed={props.onPressed} tip={tip}>
+    <ActionButton actionKey={props.actionKey} moveOn="follow" first={props.first} onPressed={props.onPressed} tip={tip}>
       FOLLOW
     </ActionButton>
   );
 }
 
-/** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
-function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
+/**
+ * One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. `ways`: where the two
+ * don't pay alike, what this one does; then the button has the route's name and what it pays all the way but for what the
+ * other pays too in kind (`alike`), and the whole of it is under the pointer with its case's rule (`rule`), which is
+ * what it costs.
+ */
+function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly rule: string | null; readonly ways: readonly LeadPay[] | undefined; /** What every route gives, which decides nothing between them. */ readonly alike: readonly string[]; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
-  const other = props.other;
-  const tip = useTip({ page: "t:split-lead", title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
+  const { other, ways } = props;
+  const line = ways !== undefined && props.rule !== null ? `${props.rule} If you follow this one, “${other}” is gone.` : props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.`;
+  const extra = ways === undefined ? {} : { width: 380, extra: { key: `ways-${props.name}`, node: <span className="lead-pays" data-ways="true">{ways.map((p, i) => <WayLine key={i} pay={p} elite={props.elite} phone={props.phone} />)}</span> } };
+  const tip = useTip({ page: "t:split-lead", title: props.name, line, ...extra });
   return (
-    <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
-      {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
-      <span className="lead-word">FOLLOW</span>
+    <ActionButton actionKey={props.actionKey} first={props.first} onPressed={props.onPressed} tip={tip} moveOn="follow">
+      {ways !== undefined ? (
+        <>
+          <span className="lead-route">{props.name}</span>
+          <PayMarks pay={{ ...ways[0]!, gives: ways[0]!.gives?.filter((g) => !props.alike.includes(g)) ?? [] }} elite={props.elite} phone={props.phone} onButton />
+        </>
+      ) : (
+        <>
+          {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
+          <span className="lead-word">FOLLOW</span>
+        </>
+      )}
     </ActionButton>
   );
 }
@@ -473,11 +521,11 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
 
 const HARD_CASE = "Harder than the others, and it pays a relic as well.";
 
-/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is. */
+/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is, else what it pays. */
 export function jobSays(game: Game, l: LeadView, job: JobView): string {
   if (job.says !== "") return job.says;
   const ways = l.pays.filter((p) => p.says !== undefined);
-  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : "";
+  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : `Pays ${l.reward}.`;
 }
 
 export function LeadCard(props: LeadCardProps) {
@@ -486,6 +534,11 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
+  const best = (l.routePays ?? []).map((ways) => ways[0]?.gives ?? []);
+  const alike = (best[0] ?? []).filter((g) => best.every((x) => x.includes(g)));
+  // Two routes in one place are one picture.
+  const plateAt = (c: CaseId) => props.content.cases[c]?.place.plate;
+  const places = cases.filter((c, i) => i === cases.findIndex((x) => plateAt(x) === plateAt(c)));
   const { game } = useStore();
   const about = l.ready === undefined || cases[0] === undefined ? null : whoItIsAbout(game, cases[0]);
   const words = useCardWords(l.lead);
@@ -501,6 +554,8 @@ export function LeadCard(props: LeadCardProps) {
     : (split ? l.routes.map((route, i) => ({ route, i, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i) })) : [{ route: "", i: 0, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null) }]).filter(
         (g): g is { route: string; i: number; key: string } => g.key !== null,
       );
+  /** What the fight it goes to needs: his way there begins with the press, in the picture on this card. */
+  const fight = (i: number) => () => (cases[i] === undefined ? { parts: [], files: () => [] } : fightNeeds(props.content, act, cases[i], obs.run.deck.map((c) => c.card)));
   // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
   const own = leadPictures[l.lead];
   const picture = !split && own !== undefined && isReal(own) ? own : null;
@@ -526,7 +581,7 @@ export function LeadCard(props: LeadCardProps) {
                 <Art assetKey={picture} act={act} fit="cover" />
               </span>
             ) : (
-              cases.map((c) => (
+              places.map((c) => (
                 <span key={c} className="lead-pic" data-case={c}>
                   <CasePicture content={props.content} caseId={c} act={act} />
                 </span>
@@ -542,8 +597,9 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
+        {cases.map((c) => <RuleAhead key={c} content={props.content} caseId={c} difficulty={obs.run.difficulty} phone={phone} />)}
         {l.ready !== undefined && <Ready ready={l.ready} page={about === null ? "t:elite" : `e:${about.enemy}`} phone={phone} />}
-        <Facts lead={l} day={obs.run.day} act={act} phone={phone} />
+        <Facts lead={l} day={obs.run.day} act={act} phone={phone} onButtons={l.routePays !== undefined && go.length > 0} />
         <div className="lead-foot">
           {phone && (
             <span className="lead-when">
@@ -565,11 +621,11 @@ export function LeadCard(props: LeadCardProps) {
             </div>
           )}
           {go.length > 0 && (
-            <div className="lead-go" data-split={split ? "true" : undefined}>
+            <div className="lead-go" data-split={split ? (l.routePays === undefined ? "true" : "pays") : undefined}>
               {!split ? (
-                <FollowButton actionKey={go[0]!.key} onPressed={props.onFollow} />
+                <FollowButton actionKey={go[0]!.key} first={fight(0)} onPressed={props.onFollow} />
               ) : (
-                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
+                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} rule={cases[g.i] === undefined ? null : (roomAt(props.content, cases[g.i]!, obs.run.difficulty).says?.line ?? null)} ways={l.routePays?.[g.i]} alike={alike} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
               )}
             </div>
           )}

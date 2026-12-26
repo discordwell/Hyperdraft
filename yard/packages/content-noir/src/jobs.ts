@@ -26,7 +26,8 @@ const way = (says: string, gold: Gold, more: Partial<PayWay> = {}): PayWay => ({
 /** One way in every act, whatever the act. */
 const always = (w: PayWay): readonly (readonly PayWay[])[] => [[w], [w], [w]];
 
-const nobodyDown: Condition = { cond: "compare", of: { count: "beaten", only: "down" }, atMost: 0 };
+/** Whoever has got up again was put down all the same: the fee is gone for good. */
+const nobodyDown: Condition = { cond: "compare", of: { count: "beaten", only: "everDown" }, atMost: 0 };
 const byTurn = (atMost: number): Condition => ({ cond: "compare", of: { count: "turn" }, atMost });
 /** The turn a Rush Job has to be closed by: the later acts' cases ask for more. */
 const TRAIN = [3, 4, 4] as const;
@@ -66,8 +67,8 @@ const kinds: readonly JobDef[] = [
     pays: always(way("Today", 10, { card: true })),
   },
   {
-    id: LESSON, name: "A Lesson", says: "The card you close it with is upgraded: the last one you play or spend.", closer: true,
-    pays: always(way("For your time", { min: 8, max: 12 })),
+    id: LESSON, name: "A Lesson", says: "",
+    pays: always(way("For your time", { min: 8, max: 12 }, { gives: [{ grant: "deck", does: "upgrade", n: 1 }] })),
   },
   { id: GRUDGE, name: "Hard Case", says: "" },
 ];

@@ -34,7 +34,7 @@ export function useFontsIn(): number {
  * 2026-12-07: the picture diff's unsteady frames, greedy hard 1056836 action 51, careless hard 1056192 action 135).
  * A face that fails to load leaves the fallback, as before.
  */
-export const FACES: readonly string[] = ['400 20px "League Gothic"', '400 20px "Source Serif 4"', 'italic 400 20px "Source Serif 4"', '600 20px "Source Serif 4"', '400 20px "Courier Prime"'];
+const FACES: readonly string[] = ['400 20px "League Gothic"', '400 20px "Source Serif 4"', 'italic 400 20px "Source Serif 4"', '600 20px "Source Serif 4"', '400 20px "Courier Prime"'];
 
 export function loadFaces(fonts: FontFaceSet): Promise<void> {
   return Promise.all(FACES.map((f) => fonts.load(f, "Aa0").catch(() => []))).then(() => fonts.ready.then(() => undefined));

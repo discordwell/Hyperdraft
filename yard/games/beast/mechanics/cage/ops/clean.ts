@@ -21,6 +21,8 @@ import { famOf } from "./index.ts";
 export type CleanState = {
   /** The things that push half as hard this turn, each once however many cards say so. */
   halved: number[];
+  /** Those who push half as hard as long as they are in the cage (Group Photo's better face, 2026-12-24). Absent: nobody. */
+  soft?: number[];
   /** Cliffhanger down this turn: the bars each thing that stops puts up, every copy's added, and the things that have stopped. */
   edge?: { bars: number; stopped: number[] };
   /** The things the card being played comes back for if one runs in calm, and the cards it then draws first. */
@@ -38,8 +40,12 @@ const peek = (s: CageState): CleanState | undefined => s.fam?.clean;
 
 const says = (card: CardInfo | null, ev: PoolCardEv): boolean => card?.words?.includes(ev) === true;
 
-/** Whether a thing pushes half as hard this turn. */
-export const halvedNow = (s: CageState, uid: number): boolean => peek(s)?.halved.includes(uid) === true;
+/** Whether a thing pushes half as hard as long as it is in the cage. */
+export const softNow = (s: CageState, uid: number): boolean => peek(s)?.soft?.includes(uid) === true;
+/** Whether a thing pushes half as hard now, this turn or as long as it is in there. */
+export const halvedNow = (s: CageState, uid: number): boolean => softNow(s, uid) || peek(s)?.halved.includes(uid) === true;
+/** Things in the cage push half as hard as long as they are in there. */
+export const soften = (s: CageState, uids: readonly number[]): void => void (uids.length > 0 && (mine(s).soft = [...(peek(s)?.soft ?? []), ...uids]));
 /** Whether the card just done goes back to his hand: its thing ran in calm (`backIfCalm`). */
 export const comesBack = (s: CageState, card: number): boolean => peek(s)?.back === card;
 /** Whether a thing stands 1 short of its nerve under Cliffhanger, its next move lost. */
@@ -47,9 +53,12 @@ export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** The things in the cage with no panic, and how many they are. */
+/** The things in the cage with no panic, and how many they are to a card that counts them: each by its heads, as every count of the cage has it. */
 const calmOnes = (s: CageState): readonly number[] => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0);
-export const calmIn = (s: CageState): number => calmOnes(s).length;
+function calmHeads({ s, kit }: Pick<PointCtx, "s" | "kit">): number {
+  const calm = calmOnes(s);
+  return kit.inside().reduce((n, th) => n + (calm.includes(th.uid) ? kit.headsOf(th) : 0), 0);
+}
 
 /**
  * There, There: the thing in the cage that pushes hardest is calmed. What had no panic pushes half as hard this turn: that
@@ -76,7 +85,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "barsByClean":
       if (s.inCage.length === 0) kit.idle("emptyCage");
-      kit.addBars(n * calmIn(s));
+      kit.addBars(n * calmHeads(w));
       return;
     case "blockByCalm":
       kit.payByCalm(ev, n);
@@ -106,7 +115,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
  */
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   if (fight === null) return null;
-  if (ev === "barsByClean") return n * calmIn(fight.s);
+  if (ev === "barsByClean") return n * calmHeads(fight);
   return ev === "blockByCalm" ? n * (fight.s.calming?.taken ?? 0) : null;
 }
 
@@ -151,6 +160,10 @@ function calledBack({ s, port, kit }: PointCtx): void {
 
 const at: Points = {
   ranIn: calledBack,
+  out: ({ s, th }) => {
+    const st = peek(s);
+    if (st?.soft !== undefined) st.soft = st.soft.filter((uid) => uid !== th.uid);
+  },
   turnStart: ({ s }) => {
     const st = peek(s);
     if (st === undefined) return;

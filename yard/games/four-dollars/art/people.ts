@@ -946,7 +946,7 @@ const WORDS_FACES: Readonly<Record<string, Voice>> = {
  * face is the stage's (an enemy's painting is never a friend's). The client's plate draws a kind's face from its idle
  * today (Face.tsx EnemyFace); these wait for the wiring unit.
  */
-export const PLATE_FACES: Readonly<Record<string, Voice>> = {
+const PLATE_FACES: Readonly<Record<string, Voice>> = {
   jungle_buzzard: {
     name: "Jungle Buzzard",
     who: "a hobo camp's bully, an old tramp who preys on the other tramps at their fire, a man in his sixties, an adult",

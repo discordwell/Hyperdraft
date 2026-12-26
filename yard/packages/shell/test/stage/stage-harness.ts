@@ -3,7 +3,7 @@
 // a going runs (`setGoing`) and whether every figure stands in its place (`setPlaced`), and the scene is placed again
 // after every clock step, as React renders between frames. Tests read the director's rigs at any time.
 
-import type { CueTable, Delivered, FigureId, Log, MotionSetting, Replayer, Speed } from "../../src/game.ts";
+import type { CueTable, Delivered, FigureId, Log, MotionSetting, Replayer } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import type { DirectorEnv } from "../../src/stage/director.ts";
 import { StageDriver } from "../../src/stage/driver.ts";
@@ -28,23 +28,21 @@ export type Mounted = {
   /** A figure's look at stage time `t` (the idles left out). */
   look(who: FigureId, t: number): Sample | null;
   now(): number;
-  setMotion(m: MotionSetting): void;
 };
 
 /**
  * `prune`: forget what has ended after every frame, as the page's draw loop does; leave it off to read past times.
  * `gone`: figures of the cast not on the stage yet (they arrive later).
  */
-export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly reach?: boolean; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv>; readonly hero?: Cast; readonly closeUp?: boolean; readonly stays?: readonly FigureId[]; readonly cues?: CueTable<FxShape> } = {}): Mounted {
+export function mount(cast: readonly Cast[], opts: { readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv>; readonly hero?: Cast; readonly closeUp?: boolean; readonly stays?: readonly FigureId[]; readonly cues?: CueTable<FxShape> } = {}): Mounted {
   const clock = new ManualClock();
-  let motion: MotionSetting = opts.motion ?? "full";
+  const motion: MotionSetting = opts.motion ?? "full";
   let v: FxView = { ...view(cast), gone: opts.gone ?? [] };
   const replayer = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: opts.cues ?? fixtureCues, obs: () => v, motion: () => motion, strict: true });
   replayer.reset(v);
-  replayer.setSpeed(opts.speed ?? "normal");
   const driver = new StageDriver(clock, replayer, { ...tableEnv(), ...opts.env });
   driver.director.level = motion === "lively" ? "lively" : "light";
-  if (opts.reach !== false) replayer.setReach((who, at) => driver.director.reachMs(who, at));
+  replayer.setReach((who, at) => driver.director.reachMs(who, at));
   replayer.setGoing((who, how, kill) => driver.director.goingMs(who, how, kill));
   replayer.setPlaced(() => driver.director.placed(driver.time.now()));
   const cues: { d: Delivered<FxEvent>; t: number }[] = [];
@@ -84,10 +82,6 @@ export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; rea
       return r === undefined ? null : sample(r, t, { now: 0, reduced: reduced(), scale: 0, idles: false, level: motion === "lively" ? "lively" : reduced() ? "off" : "light" });
     },
     now: () => driver.time.now(),
-    setMotion(s) {
-      motion = s;
-      driver.director.level = s === "lively" ? "lively" : "light";
-    },
   };
   return m;
 }

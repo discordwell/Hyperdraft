@@ -54,7 +54,7 @@ export function OwnDoor(props: { readonly doors: DoorsDo; readonly faint: boolea
           <span style={{ position: "absolute", inset: 0, borderRadius: "50%", overflow: "hidden", background: PALETTE.deep, border: `3px dashed ${PALETTE.pink}`, boxSizing: "border-box" }}>
             <span style={{ position: "absolute", left: -face * 0.68, top: -face * 0.3 }}><ThingPicture enemy={d.as} size={face * 2.36} /></span>
           </span>
-          <span style={{ position: "absolute", left: -10 * u, bottom: -8 * u }}><Glyph name="key" size={38 * u} /></span>
+          <span style={{ position: "absolute", left: -10 * u, bottom: -8 * u }}><Glyph name="opensOwn" size={38 * u} /></span>
         </span>
       )}
     </span>

@@ -39,10 +39,10 @@ const groupBy = <T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> =
  * stands on the course at its start, a flat wall not counted as standing; the row builds nothing; no block is under
  * rime; no digging card is laid on the face.
  */
-export const budgetTurn = (t: TurnRecord): boolean => !t.standing && !t.builds && !t.rime && !t.faceDig;
+const budgetTurn = (t: TurnRecord): boolean => !t.standing && !t.builds && !t.rime && !t.faceDig;
 
 /** The chosen order beats an order of the same cards taken at random (the mean over every order) by GAP_HP or more. */
-export const orderBeatsRandom = (t: TurnRecord): boolean => t.order !== null && t.order.chosen - t.order.mean >= GAP_HP;
+const orderBeatsRandom = (t: TurnRecord): boolean => t.order !== null && t.order.chosen - t.order.mean >= GAP_HP;
 
 /** What a row took against what the turn offered: the blocks free and the row's, the cards the course could lay and those laid. */
 type RowCounts = Pick<TurnRecord, "free" | "widths" | "layable" | "laid">;
@@ -51,10 +51,10 @@ type RowCounts = Pick<TurnRecord, "free" | "widths" | "layable" | "laid">;
 export const blocksBind = (t: RowCounts): boolean => t.widths >= t.free && t.layable > t.laid;
 
 /** A free block left empty for want of a card: every card the course can lay was laid. */
-export const handShort = (t: RowCounts): boolean => t.widths < t.free && t.layable === t.laid;
+const handShort = (t: RowCounts): boolean => t.widths < t.free && t.layable === t.laid;
 
 /** The chosen row is within GAP_HP of the best row the wider beam finds. */
-export const beamWithin = (t: TurnRecord): boolean => t.beam !== null && t.beam.chosen >= t.beam.wide - GAP_HP;
+const beamWithin = (t: TurnRecord): boolean => t.beam !== null && t.beam.chosen >= t.beam.wide - GAP_HP;
 
 // ---- the counts of one fight and one act ---------------------------------------------------------------------------
 
@@ -250,7 +250,7 @@ function dealtBy(runs: readonly RunRecord[]): Map<string, number> {
 }
 
 /** Each card's share of the health runs took off foes, the largest first, and each road's ("other": a card of no road, or health no card's fire took). */
-export function damageShares(runs: readonly RunRecord[]) {
+function damageShares(runs: readonly RunRecord[]) {
   const by = dealtBy(runs);
   const total = [...by.values()].reduce((a, n) => a + n, 0);
   const roads = new Map<string, number>();

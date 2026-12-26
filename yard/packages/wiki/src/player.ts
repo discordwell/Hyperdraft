@@ -63,7 +63,7 @@ export const PROCESS_WORDS: readonly { readonly re: RegExp; readonly why: string
 
 export type ProcessHit = { readonly where: string; readonly word: string; readonly why: string };
 
-export function processWords(where: string, text: string): ProcessHit[] {
+function processWords(where: string, text: string): ProcessHit[] {
   const out: ProcessHit[] = [];
   for (const p of PROCESS_WORDS) {
     const m = p.re.exec(text);
@@ -123,7 +123,7 @@ export function textBlocks(html: string): string[] {
 }
 
 /** The glossary terms a block of card or relic text uses that it does not link. */
-export function unlinkedTerms(model: Model, block: string): string[] {
+function unlinkedTerms(model: Model, block: string): string[] {
   const outside = visibleText(block.replace(/<a\b[\s\S]*?<\/a>/g, " "));
   const out: string[] = [];
   for (const h of findTerms(model.terms, outside)) {

@@ -11,11 +11,12 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
 
 export const ACT2_FOES = {
   // ---- the openings ----
-  // 3 Strength with every move, and it does nothing but hit: the fight is as long as she lets it be, and each turn she waits
-  // makes the Highball that ends it dearer, for the hit comes before its pass. grown: 116; 10
+  // Strength with every move, and it does nothing but hit: the fight is as long as she lets it be, and each turn she waits
+  // makes the Highball that ends it dearer, for the hit comes before its pass. On Hard more of what it costs falls on the
+  // first two turns, where a strong train ends it, and less on the late ones of a long fight. grown: 116; 10
   model_one: {
-    name: "Model One", role: "regular", hp: 104, data: { at: "alongside", quick: true },
-    cycle: [move("Break In", "club", [hit(11)], 3)],
+    name: "Model One", role: "regular", hp: 96, regular: { hp: 88, cycle: [move("Break In", "club", [hit(10)], 3)] }, data: { at: "alongside", quick: true },
+    cycle: [move("Break In", "club", [hit(15)], 2)],
   },
   // The worked fight fells it on turn 4 with the Hammer (keys.ts `EXAMPLE`), so it lost a tenth of its health and not a
   // fifth. grown: 120; 10, 15 and 2 Strength. small: 116; 6, 9 and 1
@@ -135,7 +136,7 @@ export const ACT2_FOES = {
     name: "Company House", role: "regular", hp: 50, data: { at: "ahead", role: "house", inWay: true },
     cycle: [move("House Call", null, [word("crash")])],
   },
-  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
+  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the discard pile beside what it gains by its
   // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,
   // and one that fells it on turn 3. Left alone, the Cinders it drops itself make it burst on turn 5.
   // 2026-12-24, asked harder: it hits half as hard again as it did and gains 2 by each move, for a train that Highballs has
