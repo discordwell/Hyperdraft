@@ -1,7 +1,7 @@
 // The ring round a ship in ink: thin, and drawn behind the ship. A notch for each point of grip that catches it: a fine black line
 // while it is open, a broad blue one once a hand holds it, brick red where that grip is about to go. Caught, it is one whole ring.
 
-import { inked } from "../../look/dress.ts";
+import { inked, styleA } from "../../look/dress.ts";
 import type { Pieces } from "../../fight/types.ts";
 import type { Spot } from "../fight/arms-types.ts";
 import { type Ring, barred as barredBefore, hullRing as hullRingBefore, ringed as ringedBefore } from "../fight/ring.ts";
@@ -29,6 +29,16 @@ function ringedInk(g: G, at: Spot, r: number, z: number, { pull, lit, grip, will
   if (whole > 0) line(g, at, r, 0, held * step * whole, broad, INKS.blue);
   g.restore();
 }
+/** The same in the clear line: flat pieces with one even line round each. What is lost of the one at stake is bare paper. */
+function hullRingFlat(g: G, at: Spot, r: number, z: number, { many, gone, of, left }: Pieces): void {
+  const step = WHOLE / many, gap = 0.075, wide = Math.max(4, 7 * z), edge = Math.max(1.2, 1.5 * z), rim = edge / r;
+  g.save(); g.lineCap = "butt";
+  for (let i = gone; i < many; i++) {
+    const from = i * step + gap, to = (i + 1) * step - gap, at_ = i === gone && left > 0; line(g, at, r, from, to, wide, INKS.black);
+    arc(g, at, r, from + rim, to - rim, wide - 2 * edge, at_ ? INKS.paper : INKS.grey); if (at_) arc(g, at, r, from + rim + (to - from - 2 * rim) * (1 - left / of), to - rim, wide - 2 * edge, INKS.black);
+  }
+  g.restore();
+}
 /** Its hull, piece by piece: hatched strokes inside the ring, the one at stake whole, and as much of it as is left. */
 function hullRingInk(g: G, at: Spot, r: number, z: number, { many, gone, of, left }: Pieces): void {
   const step = WHOLE / many, gap = 0.075, wide = Math.max(3.4, 7 * z);
@@ -44,8 +54,10 @@ function barredInk(g: G, at: Spot, r: number, z: number, notches: number, open: 
   for (let i = 0; i < (open === 0 ? 1 : notches); i++) {
     const from = open === 0 ? 0 : i * step + gap, to = open === 0 ? WHOLE : (i + 1) * step - gap;
     arc(g, at, far, from, to, 2 * half + 4, INKS.paper); for (const way of [-1, 1]) arc(g, at, far + way * half, from, to, thin, INKS.black);
+    // In the clear line it is a flat band between its two lines.
+    if (styleA) { arc(g, at, far, from, to, 2 * half - thin, INKS.grey); continue; }
     const rung = 7 * z / far; for (let a = from + rung; a < to; a += 2 * rung) { const c = Math.cos(TOP + a), s = Math.sin(TOP + a); g.strokeStyle = INKS.black; g.lineWidth = Math.max(1, 1.4 * z); g.beginPath(); g.moveTo(at.x + c * (far - half), at.y + s * (far - half)); g.lineTo(at.x + Math.cos(TOP + a + rung) * (far + half), at.y + Math.sin(TOP + a + rung) * (far + half)); g.stroke(); }
   }
   g.restore();
 }
-export const ringed = inked ? ringedInk : ringedBefore, hullRing = inked ? hullRingInk : hullRingBefore, barred = inked ? barredInk : barredBefore;
+export const ringed = inked ? ringedInk : ringedBefore, hullRing = styleA ? hullRingFlat : inked ? hullRingInk : hullRingBefore, barred = inked ? barredInk : barredBefore;

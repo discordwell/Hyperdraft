@@ -1,5 +1,6 @@
 // What lay in a light before, in ink: a blot of bare paper behind it, or a line round it. Nothing glows here.
 
+import { styleA } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
 
 type G = CanvasRenderingContext2D;
@@ -22,4 +23,4 @@ export function rays(g: G, r: number, ink: string = INKS.blue): void {
 /** The way that was made last, ruled in ink over a rim of paper. */
 export function ruled(g: G, wide: number, ink: string = INKS.blue): void { g.save(); g.setLineDash([]); g.lineJoin = "round"; g.strokeStyle = INKS.paper; g.lineWidth = 2 * wide + 3; g.stroke(); g.strokeStyle = ink; g.lineWidth = 2 * wide; g.stroke(); g.restore(); }
 /** How a picture of the look before is shown when it is not meant now: washed out towards the paper, where it was darkened on the dark. */
-export const washed = (seen: number): string => (seen > 0.99 ? "" : ` contrast(${(0.4 + 0.6 * seen).toFixed(2)}) brightness(${(1 + 0.62 * (1 - seen)).toFixed(2)})`);
+export const washed = (seen: number): string => (seen > 0.99 ? "" : /* a flat colour turns grey by that: there it lets the page through */ styleA ? ` opacity(${(0.36 + 0.64 * seen).toFixed(2)})` : ` contrast(${(0.4 + 0.6 * seen).toFixed(2)}) brightness(${(1 + 0.62 * (1 - seen)).toFixed(2)})`);
