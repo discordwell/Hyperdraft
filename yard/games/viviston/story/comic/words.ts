@@ -17,7 +17,8 @@ export const SAID = {
   "4.3": "The Courts.",
   "4.4": "They want Viviston's doctors, its longevity spas, its bioengineered toys.",
   "4.5": ["They can't take it without the others wanting it.", "But they can put it under new, less troublesome management."],
-  "4.6": ["Not us, the Bitaxi.", "We're just the hired guns."],
+  // With a full stop (the owner, 2026-12-26): with a comma all five first readers took it for one name.
+  "4.6": ["Not us.", "The Bitaxi.", "We're just the hired guns."],
   "4.7": "No.",
   "5.2": "We got 'em, pants down. Your turn.",
   "5.3": "Alright, you heard the boss. Be ready for anything.",

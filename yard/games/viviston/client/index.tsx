@@ -2,10 +2,11 @@
 
 import "./keys.ts";
 import type { Fights, Rest } from "./behind.ts";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ahead } from "../../../packages/shell/src/art/ahead.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
@@ -89,6 +90,8 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
+    // What a finger opened on the last page and left open is over with that page: the words about the city lay over the map of act 2 (reported 2026-12-26).
+    useLayoutEffect(() => tips.clear(), []);
     speaksOf(props.model.obs?.deck ?? null);
     cameBy(props.model.shell);
     useFinished(props.model.shell.jump);

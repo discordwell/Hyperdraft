@@ -1,9 +1,10 @@
 // The settings in the new look: the black she lies in comes over the right of the page, without an edge; letters of bone, thin lines, and what is chosen filled (asked for so, 2026-12-23).
+import { INKS } from '../client/ink/inks.ts';
+import { inked } from './dress.ts';
+
 const D = '[data-look="new"] [data-region^="drawer-"]:not([data-spread])';
 /** The page of a run he kept: the same black over all of the page, and the buttons over it as those of an ending are (asked for so, 2026-12-24). */
 const K = '[data-look="new"] [data-region="drawer-kept"]';
-import { INKS } from '../client/ink/inks.ts';
-import { inked } from './dress.ts';
 export const LOOK_DRAWER_CSS = `
 ${K} { background: #0d0310; box-shadow: 0 0 0 60px #0d0310; } ${K} > div { --focus: #ffd98a; background: #0d0310 !important; border-color: transparent !important; color: #fbefe3 !important; }
 ${K} h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: normal; text-transform: none; } ${K} header button, ${K} header button span > span { text-transform: lowercase; } ${K} header button::first-letter, ${K} header button span > span::first-letter { text-transform: uppercase; } ${K} header button { background: none; color: #fbefe3; border: 1.5px solid #6d5560; box-shadow: none; font-family: var(--font-display); font-weight: 700; letter-spacing: normal; } ${K} header button:is(:hover, :focus-visible) { border-color: #fbefe3; background: #2a1328; } ${K} header button[data-asking] { border-color: #f2907f; color: #f2907f; }
