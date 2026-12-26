@@ -13,7 +13,7 @@ import type { Page } from "./page.ts";
 import { type Open, READER, album, closeAlbum, gone, hear, introRead, openAlbum, readIntro } from "./album.ts";
 
 export const COMIC_WORDS = {
-  intro: { title: "The comic", line: "How it began, in eight pages." },
+  intro: { title: "The comic", line: "How it began, in nine pages." },
   run: { title: "This run so far", line: "Its pages, one for each act that is over." },
   whole: { title: "Read this run", line: "Its comic, from the first act to how it ended. You can save it." },
   begins: "Begin", closes: "Close", goes: "Go on",

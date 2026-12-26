@@ -36,7 +36,7 @@ test("the number on a hand in the air is the grip it will have there, for every 
 // Reported 2026-12-22: a Cutter that was caught still had its red line to the strongest hand, and "Cuts the strongest hand".
 test("a caught ship leaves nothing on the board or its card of an act it will not do", async () => {
   const waits = (a: Act): boolean => (a.in ?? 0) > 0 || a.t === "load" || a.t === "none", quiet = new Set<string>(), { stage, shows, written } = await page(board({ hand: ["palm"], foes: ["picket", "picket"], turn: 2 }));
-  const says = (at: State): unknown => { shows(at); draw(10); return { words: written().map((q) => q.s).sort(), icons: stage.icons.map((q) => `${q.id}: ${q.says}`).sort(), cards: ["f1", "f2"].map((id) => rules.tell(seen(at), id)) }; };
+  const says = (at: State): unknown => { shows(at); draw(10); return { words: written().map((q) => q.s).filter((q) => /* the word of a demonstration comes and goes with it */ !/^((Hold|Take|Throw|Stow) it|Set it here|Move the hand)$/.test(q)).sort(), icons: stage.icons.map((q) => `${q.id}: ${q.says}`).sort(), cards: ["f1", "f2"].map((id) => rules.tell(seen(at), id)) }; };
   for (const kind of Object.keys(KINDS)) for (const turn of [2, 3]) {
     const free = board({ hand: [`palm:${KINDS[kind]!.pull + 3}`, "palm:4", "palm"], foes: [{ kind, hull: 400 }, { kind: "picket", hull: 400 }], crates: 3, turn, wounds: { 2: 3 }, on: { a1: "f2" } }); if (kind === "oyster" /* it is open to a hit while it means to shoot, caught or not */ || !keysOf(free).includes("grab:a0:f1")) continue;
     const s = step(K, free, "grab:a0:f1").state, bare: State = { ...s, foes: s.foes.map((f) => ({ ...f, acts: f.acts.filter((a) => (f.id === "f1" ? a.always === true || waits(a) : a.if !== "f1")) })) }, gone = s.foes.flatMap((f, i) => f.acts.filter((a) => !bare.foes[i]!.acts.includes(a)).map((a) => a.t)); if (gone.length === 0 || !rules.caught(seen(s), seen(s).foes[0]!)) continue;
@@ -70,7 +70,7 @@ test("no sentence stands on the board, and every icon says what it is when it is
   for (const kind of Object.keys(KINDS)) {
     let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm"], gone: ["palm"], foes: kind === "bumboat" || kind === "tagalong" ? [kind, "picket"] : kind === "properDistance" ? [kind, "cable"] : [kind], on: { a0: "c1", a1: "f1" }, crates: 4, turn: 2, things: [{ kind: "wreck", n: 5, of: "picket" }] });
     for (let turn = 2; turn < 4 && s.over === null; turn++, s = step(K, s, "end").state) {
-      shows(s); draw(10); for (const q of written()) if (/[a-z]{2}/i.test(q.s)) words.push(`${kind}, turn ${turn}: "${q.s}"`);
+      shows(s); draw(10); for (const q of written()) if (/[a-z]{2}/i.test(q.s) && /* four of five took the hands that come for those of this turn (2026-12-26) */ q.s !== "Next turn") words.push(`${kind}, turn ${turn}: "${q.s}"`);
       for (const q of [...stage.icons]) { const at = { x: q.x + q.w / 2, y: q.y + q.h / 2 }; stage.move(at); draw(1); said.add(q.says); if (!stage.icons.some((i) => Math.abs(at.x - i.x - i.w / 2) <= i.w / 2 + 8 && Math.abs(at.y - i.y - i.h / 2) <= i.h / 2 + 8 && told().startsWith(i.says))) dumb.push(`${kind}, turn ${turn}: "${q.says}" is answered with "${told()}"`); }
     }
   }

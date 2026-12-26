@@ -9,13 +9,12 @@ import type { Fight, Foe } from "./seam.ts";
 export const lateAs = (slot: number): string => `late${slot}`;
 /** The place of an outline; null: this is none. */
 export const lateSlot = (id: string): number | null => (/^late\d+$/.test(id) ? Number(id.slice(4)) : null);
-/** Where there are more of them than the row has places, they wait behind it in ranks of four, plate to plate, so that all of it is one great ship that comes apart (asked for so, 2026-12-23). */
+/** Where there are more of them than the row has places, they wait behind it in ranks, as they come, plate to plate, so that all of it is one great ship that comes apart (asked for so, 2026-12-23). */
 export const isBehind = (slot: number): boolean => slot >= RULES.row;
-export const ABREAST = 4;
-/** The outlines behind the row, by their places in it: `rank` 0 is the one that comes next, `file` counts across it. */
-export const ranks = (f: Fight): readonly { readonly id: string; readonly rank: number; readonly file: number; readonly in: number }[] => {
-  const all = (f.comes ?? []).filter((q) => isBehind(q.slot)), first = Math.min(...all.map((q) => Math.floor(q.slot / ABREAST)));
-  return all.map((q) => ({ id: lateAs(q.slot), rank: Math.floor(q.slot / ABREAST) - first, file: q.slot % ABREAST, in: q.in }));
+/** The outlines behind the row: `rank` 0 are all that come next, `file` counts across them, of so `many`. By fours, as they once came, the sign of the Muster said 1, 2 and 3 while three came every turn (2026-12-26). */
+export const ranks = (f: Fight): readonly { readonly id: string; readonly rank: number; readonly file: number; readonly many: number; readonly in: number }[] => {
+  const all = (f.comes ?? []).filter((q) => isBehind(q.slot)).toSorted((a, b) => a.in - b.in || a.slot - b.slot), turns = [...new Set(all.map((q) => q.in))];
+  return turns.flatMap((turn, rank) => all.filter((q) => q.in === turn).map((q, file, { length }) => ({ id: lateAs(q.slot), rank, file, many: length, in: turn })));
 };
 /** How large those of a rank are seen, as a part of how large they will be. */
 export const rankSize = (rank: number): number => [0.6, 0.53, 0.47, 0.42][rank] ?? 0.4;

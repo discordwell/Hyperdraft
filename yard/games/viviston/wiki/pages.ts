@@ -72,7 +72,7 @@ const { shows, eat, rules, port, graveyard } = numbers;
 const SOON = Math.min(...Object.values(signals).flatMap(({ back }) => (typeof back?.when === "number" ? [back.when] : [])));
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
   fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
-  lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
+  lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms, ACTS), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
   signal: STOP_LINES.signal(SOON, SOON + SPREAD), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights, ACTS.at(-1) ?? "", BERTH),
 };
 

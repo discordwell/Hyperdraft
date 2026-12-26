@@ -13,7 +13,7 @@ export default defineConfig({
   resolve: { alias: [{ find: /^(react|react-dom|pixi\.js)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
-    include: ["test/**/*.test.tsx"],
+    include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,
   },

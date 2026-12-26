@@ -32,6 +32,8 @@ import { Her, Tendon, placeOf, useSea, useTouch, within } from "./her-layer.tsx"
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
+import type { Rest } from "./mouse.ts";
+import { mouseAt, pointsAt } from "./mouse.ts";
 import { leaving } from "./move/leave.ts";
 import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
@@ -207,6 +209,9 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   // What cannot be had promises nothing: it only shows what it is.
   const over: Over = can?.open === false ? {} : props, picked = usePointed(el) && can?.open !== false && props.picks !== false;
   const { will } = over;
+  const rest = useRef<{ at: Rest; readonly k: string } | null>(null); if (rest.current?.k !== props.k) rest.current = { at: mouseAt(), k: props.k };
+  /** Of what came under a mouse that lay still nothing is picked before that points at it: the first press does that, and the next one takes it. */
+  const meant = (e: PointerEvent): boolean => { const is = pointsAt(rest.current!.at, e); if (is) rest.current!.at = null; return is; };
   const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined || props.says === true;
   const enter = (): void => {
     const near = props.alike === undefined || el.current === null ? null : nearest(props.alike, el.current);
@@ -218,9 +223,9 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   return (
     <span
       ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} data-short={props.short} style={props.style}
-      onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
+      onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch" && meant(e)) enter(); }}
       /* The browser does not say that a page came under a mouse that stood still. */
-      onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current) enter(); }}
+      onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current && meant(e)) enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       /* A button that is off hears no click. */
       onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
@@ -325,7 +330,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   const all = will?.racks ?? racks.length;
   const lost = new Set(racks.flatMap((r, i) => (r.holds === "nothing" ? [i] : [])).slice(0, Math.max(0, racks.length - all)));
   return (
-    <span className="hf-racks" {...tip} data-value-of="racks">
+    <span className="hf-racks" {...tip} data-value-of="racks" style={/* a container is broader than a narrow cubicle: the last one stood under the number (found 2026-12-26) */ small && wide !== undefined ? ({ "--over": `${Math.max(0, 15.5 - wide)}px` } as CSSProperties) : undefined}>
       {racks.map((r, i) => {
         // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
         if (r.holds === "part" && i !== freed && i !== will?.goes) return null;

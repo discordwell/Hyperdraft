@@ -5,6 +5,9 @@ export type Rest = { readonly x: number; readonly y: number } | null;
 /** Whether it has left the place where it lay. */
 export const moved = (rest: Rest, to: { readonly clientX: number; readonly clientY: number }): boolean => rest === null || Math.hypot(to.clientX - rest.x, to.clientY - rest.y) > 2;
 
+/** Whether it points at what has come under it as it lay there. A hand that has just pressed trembles by a few pixels, and one press after another took parts nobody had read (2026-12-26). */
+export const pointsAt = (rest: Rest, to: { readonly clientX: number; readonly clientY: number }): boolean => rest === null || Math.hypot(to.clientX - rest.x, to.clientY - rest.y) > 12;
+
 let mouse: Rest = null;
 if (typeof window !== "undefined") for (const what of ["pointermove", "pointerdown", "pointerup"] as const) addEventListener(what, (e) => { mouse = { x: e.clientX, y: e.clientY }; }, true);
 /** Where it is now. */
