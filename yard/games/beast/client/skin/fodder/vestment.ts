@@ -23,15 +23,15 @@ function vestment(it: Forge, waist: Bone[], chest: Bone, knees: Bone[], hem: Bon
     const i = v * rows, up = 82.4 - 76 * (1 - max(0, (i - 2) / (rows - 2))) ** 1.37;
     along(cut, up, profile);
     const a = u * TAU, c = cos(a), s = sin(a), fall = step(80, 8, up);
-    const t = a + .055 * sin(a * 4 + .9) + .052 * sin(a * 3 - .054 * up) + .072 * fall * sin(a * 2 + .3);
+    const t = a + .055 * sin(a * 4 + .9) + .113 * sin(.1 * up + s * 4) * step(33, 72, up) + .052 * sin(a * 3 - .054 * up) + .072 * fall * sin(a * 2 + .3);
     const pleats = sin(t * 12 + .8) * .73 + .38 * cos(t * 19 - fall * 2.1) + .23 * sin(6 * a + fall * 3);
     const valley = max(0, -pleats);
     const depth = (pleats - .31 * valley * valley) * (.28 + 1.5 * fall + .39 * step(82, 78, up));
-    const pull = (.33 * sin(.49 * up + s * 4.5 + c * 3) + .23 * cos(up * .8 - s * 5 + c * 5)) * step(42, 64, up) * step(82, 73, up);
+    const pull = (.28 * sin(.53 * up - 5 * s * s + c * 2) - .25 * cos(.26 * up + 6 * c)) * step(43, 61, up) * step(82, 73, up) * (.34 + .66 * abs(s));
     const corner = step(0, 1, i) * (1 - step(1, 2, i));
     const r = depth + pull - .65 * (1 - step(0, 2, i)) - .16 * corner;
     const wave = (.62 * sin(5 * a) + .43 * sin(9 * a + .33) + .55 * pleats + .8 * c) * fall;
-    creases.push(max(.14, 1 - .63 * valley + .27 * pull) * (.68 + .37 * step(0, 3, i)) * (1 - .42 * step(77, 82, up)));
+    creases.push(max(.16, 1 - (.38 + .31 * fall) * valley + .31 * pull) * (.68 + .37 * step(0, 3, i)) * (1 - .42 * step(77, 82, up)));
     lengths.push(up - 6.4);
     return [s * (profile[0]! + r), up + wave + .84 * (1 - step(0, 1, i)), c * (profile[1]! + r) + profile[2]!];
   });
@@ -72,15 +72,41 @@ function fist(it: Forge, on: Bone, side: number): void {
 }
 
 type Limb = readonly [Bone, Bone, Bone];
-function dress(it: Forge, [upper, fore, hand]: Limb, [, shin, foot]: Limb, side: number): void {
-  const bent = folds(side, .66, [.76, .24, .8]);
-  it.put(upper, LINEN, linen, loft([[4.6, 1, 1], [3.48, 4.17, 4.1], [.6, 5.92, 6.16], [-6, 5.15, 5.32], [-13, 5, 5.19], [-17.4, 5, 5], [-20.6, 2.03, 2.07]],
-    { fold: (a, t, h) => bent(a, t, h) + .35 * sin(6 * a + t * 1.45), round: 28, steps: 4 }));
-  it.put(fore, LINEN, linen, loft([[3.5, 2.64, 2.76], [1.14, 4.88, 4.99], [-4, 5.05, 5.12], [-9.8, 5.52, 5.6], [-11.65, 5.83, 5.92], [-11.93, 5.47, 5.65]],
-    { fold: (a, t, h) => bent(a, 1 - t, h) + .5 * t * sin(7 * a - .52 * t), round: 32, steps: 4 }), { tint: (_x, y) => y < -11.8 ? .57 : 1, at: () => [0, 5] });
-  it.put(fore, SUIT, grey, turned([[3.66, -10], [3.43, -14.47], [3.1, -14.79], [2.48, -14.7]], 22));
-  it.put(fore, SUIT, 0xe1ded8, turned([[2.76, -14], [2.62, -15.43], [2, -15.55]], 18));
-  it.put(fore, LEATHER, glove, turned([[2.19, -14.7], [2.26, -16.4], [1.82, -17.2], [0, -17.3]], 16));
+// Let the cloth slip round the elbow, with the top of the cap sewn into the shoulder.
+function sleeve(it: Forge, chest: Bone, upper: Bone, fore: Bone, side: number): void {
+  const line = [
+    [48, 5.6, 6.03, -.34, 0], [52, 5.44, 5.96, -.56, 0], [57, 5.24, 5.39, -.92, 0],
+    [60, 5.65, 5.77, -1.1, .05], [63, 5.37, 5.32, -.78, .15], [70, 5.35, 5.87, -.58, .31],
+    [75, 5.56, 6.25, -.24, -.24], [78, 5.8, 5.64, -.13, -.84], [80, 5.7, 4.58, -.04, -1.94],
+    [81.3, 4.17, 3.42, 0, -2.86], [82, .12, .16, 0, -3.89],
+  ];
+  const row: number[] = [], creases: number[] = [], lengths: number[] = [];
+  const bent = folds(side, .9, [.34, .18, 1.2], [.73, .12, .32]);
+  const rows = 57;
+  const sleeve = skin(40, rows, (u, v) => {
+    const i = v * rows, t = max(0, i - 5) / (rows - 5), y = 82 - 34 * (1 - t) ** 1.23;
+    along(line, y, row);
+    const a = u * TAU, s = sin(a), c = cos(a), hem = step(57, 48, y), cap = step(82, 73, y);
+    const ridge = .36 * sin(5 * a + 1.6 * t) + .13 * sin(8 * a - 3 * t + side);
+    const fold = (bent(a, t, y) * (1 - .72 * hem) + ridge + .26 * cos(a * 3 + t * 13)) * cap;
+    const r = fold - .58 * (1 - step(3, 5, i)) - 2.63 * (1 - step(0, 3, i));
+    const fall = (.47 * sin(3 * a + side) + .73 * c) * hem;
+    creases.push((1 + .47 * Math.min(0, fold)) * (.19 + .81 * step(3, 5, i)));
+    lengths.push(y - 48);
+    return [side * (12.4 + row[3]!) + s * (row[0]! + r), y + fall + .63 * (1 - step(2, 4, i)) + 3.2 * (1 - step(0, 3, i)), row[2]! + c * (row[1]! + r)];
+  });
+  let k = 0;
+  it.soft(LINEN, linen, sleeve, (x, y) => {
+    const top = step(69, 82, y) * step(18, 8, x * side), elbow = step(65, 55, y);
+    return [[chest, top], [upper, 1 - elbow - top], [fore, elbow]];
+  }, { tint: () => creases[k++]!, at: n => [0, lengths[n]!] });
+}
+
+function dress(it: Forge, chest: Bone, [upper, fore, hand]: Limb, [, shin, foot]: Limb, side: number): void {
+  sleeve(it, chest, upper, fore, side);
+  it.put(fore, SUIT, 0x80838f, turned([[3.69, -7], [3.31, -13.49], [3.28, -13.62], [3.43, -13.75], [3.31, -14.28], [2.62, -14.46]], 24), { bare: true, tint: (_x, y) => .61 + .39 * step(-10, -14, y) });
+  it.put(fore, SUIT, 0xf0efec, turned([[2.98, -14], [2.8, -15.54], [2.19, -15.65]], 22), { bare: true });
+  it.put(fore, LEATHER, glove, turned([[2.26, -14.7], [2.3, -16.4], [1.82, -17.2], [0, -17.3]], 16));
   fist(it, hand, side);
   it.put(shin, SUIT, 0x474a52, loft([[-.5, 3.5, 3.4], [-5, 3.94, 3.93], [-15, 3.45, 3.46], [-19.84, 3.71, 3.66], [-21.8, 3.52, 3.58]], { fold: folds(3 + side, .5, [.8, .15, .6]) }));
   const sole = [[-2.3, -4.17], [-2.94, -2], [-2.92, 3.8], [-3.43, 7.2], [-2.82, 10.75], [-1.5, 11.75], [1.11, 11.9], [2.98, 10.21], [3.27, 7.2], [2.95, 2], [2.8, -3], [1.5, -4.17]] as const;
@@ -103,7 +129,7 @@ export function robed(kit: Kit) {
     vestment(it, waist, chest, knees, hem);
     collar(it, chest);
     helmet(it, head);
-    for (let k = 0; k < 2; k++) dress(it, arms[k]!, legs[k]!, k ? 1 : -1);
+    for (let k = 0; k < 2; k++) dress(it, chest, arms[k]!, legs[k]!, k ? 1 : -1);
     sprinkler(it, arms[0]![2]);
     pail(it, can, bow);
   }

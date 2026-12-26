@@ -12,9 +12,9 @@ export const FINISH: Recipe = {
     float fine = lumps(p * 2.1, px * 2.1);
     if (kind == ${LINEN} || kind == ${SUIT}) {
       float slub = lumps(p * vec3(1.32, .26, 1.32), px * 1.32);
-      float weave = sin(p.y * 22.) * sin((p.x + p.z) * 18.) * (1. - smoothstep(.04, .25, px));
+      float weave = sin(p.y * 22.) * sin((p.x + p.z) * 18.) * (1. - smoothstep(.035, .135, px));
       m.c *= .74 + .22 * slub + .29 * fine + .12 * weave;
-      m.rough = .94; m.rim = .23; m.high = .14 * fine + .06 * slub + .04 * weave;
+      m.rough = .94; m.rim = .23; m.high = .14 * fine + .06 * slub + .023 * weave;
       if (kind == ${LINEN}) {
         float hem = 1. - smoothstep(.055, .085 + px, abs(w.y - 1.2));
         m.c *= (1. - hem * .23) * (.8 + .2 * smoothstep(6., 22., p.y));
