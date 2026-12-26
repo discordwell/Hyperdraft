@@ -1,14 +1,14 @@
 {
- "commit": "77f9776015a565f13e62f78f6f294721b32b10cd",
+ "commit": "3553f612bca7f854f7870b21bbddf1c05a53aef6",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-26T03:54:19Z",
+ "moved": "2026-12-26T05:04:14Z",
  "news": {
-  "said": "Daisy pays with her Clopper card: you see it tapped at every CowTrain station and lying on the shop's counter",
-  "at": "2026-12-26T03:54:19Z"
+  "said": "A card thrown from a full hand is drawn whole, and your hand keeps its order after a reload",
+  "at": "2026-12-26T05:04:14Z"
  }
 }
