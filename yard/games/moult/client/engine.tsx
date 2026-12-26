@@ -7,8 +7,8 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, CardUid, EncounterView, EnemyUid, EventBlock, GameEvent, GameState, HabitFace, LogEntry, Observation, PartView, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, actionId, contentHash, continueRetired, createLog, encSim, faceOf, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncounterView, EnemyUid, EventBlock, GameEvent, GameState, LogEntry, Observation, PartView, Profile, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, actionId, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
@@ -16,7 +16,8 @@ import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Instead } from "../mechanics/beasts.ts";
 import { beastsIn, insteadOf } from "../mechanics/beasts.ts";
-import { TUNING, viewOf } from "../mechanics/moult.ts";
+import { standsOtherwise } from "../mechanics/beasts/wood.ts";
+import { viewOf } from "../mechanics/moult.ts";
 import { wordsOver } from "../mechanics/words.ts";
 import { struckIn } from "../mechanics/tally.ts";
 import type { EndCost } from "../mechanics/ends.ts";
@@ -154,12 +155,7 @@ export type Otherwise = { readonly enc: EncounterView; readonly foes: readonly n
 function otherwiseOf(state: GameState, was: Observation["screen"]): Otherwise | null {
   const g = played(state);
   if (was.view !== "encounter" || was.enemies.every((e) => e.intent === null)) return null;
-  const copy = structuredClone(state), es = encSim({ game: g, state: copy, log: createLog(false) });
-  // Nothing of hers answers it: only who stands how is asked, and what then holds.
-  es.enc.piles.habits = es.enc.piles.habits.filter((uid) => (faceOf(g, copy.run, uid) as HabitFace).passives.triggers.length === 0);
-  es.enc.player.block = es.enc.player.block > 0 ? 0 : TUNING.wears;
-  for (const m of modulesOf(g)) m.hooks.blockGained?.(es, mechState(es, m), 0);
-  const now = observe(g, copy).screen;
+  const now = observe(g, standsOtherwise(encSim({ game: g, state, log: createLog(false) })).state).screen;
   if (now.view !== "encounter") return null;
   const foes = was.enemies.filter((e) => { const other = now.enemies.find((x) => x.uid === e.uid)?.intent ?? null; return other !== null && e.intent !== null && other.name !== e.intent.name; }).map((e) => e.uid as number);
   return foes.length === 0 ? null : { enc: now, foes };

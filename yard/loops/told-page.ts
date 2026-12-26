@@ -12,7 +12,7 @@ import { landed, loadSave } from "./touch-state.ts";
 import type { Page, Win } from "./whole.ts";
 
 /** An explanation that was opened. `on`: the words of the thing it is of, as drawn; `how`: what opened it. */
-export type Box = { readonly title: string; readonly text: string; readonly on: string; /** It is of a control of the page's own that opens a part of it: its name says no more than that. */ readonly opens: boolean; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box" | /** No note of its own opens: what the page draws anew while it is pointed at. */ "pointed at"; readonly thing: string | null };
+export type Box = { readonly title: string; readonly text: string; readonly on: string; /** It is of a control of the page's own that opens a part of it: its name says no more than that. */ readonly opens: boolean; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box" | /** No note of its own opens: what the page draws anew while it is pointed at. */ "pointed at"; readonly thing: string | null; /** The rows of pictures and numbers in it, each as the page tells it to whoever cannot see them; `text` leaves them out. */ readonly drawn?: readonly string[]; /** The title of the box whose word it is. */ readonly inside?: string };
 /** Something that explains itself and could not be opened. `line`: what it would have said, where the page has it on the thing. */
 export type Shut = { readonly title: string; readonly line: string; readonly stands: Stands };
 /** A part of the page behind a press: a drawer, or what a button of the game's lays out. */
@@ -23,7 +23,7 @@ export type PageRead = { readonly kind: string; readonly said: readonly Said[]; 
 
 /** A thing that explains itself, found on the page: where the pointer meets it, or null where nothing of it is met. */
 type Anchor = { readonly i: number; readonly title: string; readonly line: string; readonly on: string; readonly stands: Stands; readonly at: Point | null; readonly thing: string | null; readonly outer: boolean; readonly opens: boolean };
-type Opened = { readonly i: number; readonly title: string; readonly text: string; readonly words: readonly { readonly name: string; readonly n: number }[] };
+type Opened = { readonly i: number; readonly title: string; readonly text: string; readonly drawn?: readonly string[]; readonly words: readonly { readonly name: string; readonly n: number }[] };
 type Opener = { readonly id: string; readonly name: string; readonly words: string; readonly at: Point };
 
 type ToldPage = {
@@ -31,7 +31,7 @@ type ToldPage = {
   /** Opens each of these by a right click, one after the other; those that did not open are left out. */
   hold(which: readonly number[]): Promise<readonly Opened[]>;
   /** The explanation open at this depth, its controls left out. */
-  open(depth: number): { readonly title: string; readonly text: string } | null;
+  open(depth: number): Pick<Box, "title" | "text" | "drawn"> | null;
   word(n: number): Point | null;
   /** Where the pointer meets the i-th thing that explains itself now: a card in the hand rises under it. */
   meets(i: number): Point | null;
@@ -76,13 +76,27 @@ export function toldPage(): void {
   let anchors: Element[] = [];
   let inWords: Element[] = [];
   const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  /**
+   * The parts of a box that are pictures and numbers and have a sentence for whoever cannot see them, which says each number
+   * and what it is of: "8 1 39 3" in a foe's box is "Next: Block 8, Strength 1. Then Hit 39, Strength 3." Read as numbers
+   * alone, nobody was told of it (2026-12-26).
+   */
+  const spoken = (box: HTMLElement): readonly HTMLElement[] => {
+    const numbers = (t: string): readonly string[] => t.match(/\d+/g) ?? [], letters = (t: string): number => (t.match(/\p{L}/gu) ?? []).length;
+    const all = [...box.querySelectorAll<HTMLElement>("[aria-label]")].filter((e) => {
+      const [name, drawn] = [e.getAttribute("aria-label")!, e.innerText];
+      return /[.!?]$/.test(name) && numbers(drawn).length > 0 && numbers(drawn).every((n) => numbers(name).includes(n)) && letters(name) > letters(drawn);
+    });
+    return all.filter((e) => !all.some((o) => o !== e && o.contains(e)));
+  };
   /** The words of a box without its own controls (its pin, its close, its way to the wiki) and the chips that only name words. */
-  const wordsOf = (box: HTMLElement): string => {
-    const own = [...box.querySelectorAll<HTMLElement>("button, [data-tip-terms], [data-tip-hold-mouse], [data-tip-hold-key], [data-held-mark]")].map((e) => [e, e.style.display] as const);
-    for (const [e] of own) e.style.display = "none";
+  const wordsOf = (box: HTMLElement): Pick<Box, "text" | "drawn"> => {
+    const rows = spoken(box);
+    const out = [...rows, ...box.querySelectorAll<HTMLElement>("button, [data-tip-terms], [data-tip-hold-mouse], [data-tip-hold-key], [data-held-mark]")].map((e) => [e, e.style.display] as const);
+    for (const [e] of out) e.style.display = "none";
     const text = runs(box);
-    for (const [e, was] of own) e.style.display = was;
-    return text;
+    for (const [e, was] of out.reverse()) e.style.display = was;
+    return { text, ...(rows.length === 0 ? {} : { drawn: rows.map((e) => e.getAttribute("aria-label")!) }) };
   };
   const boxAt = (depth: number): HTMLElement | null => document.querySelector<HTMLElement>(`[data-explain="${depth}"]`);
 
@@ -113,14 +127,14 @@ export function toldPage(): void {
         const box = boxAt(1) ?? raised;
         if (box === null) continue;
         const words = [...box.querySelectorAll("[data-in-word]")].map((w) => ({ name: w.getAttribute("data-term") ?? w.getAttribute("data-keyword") ?? "", n: inWords.push(w) - 1 }));
-        out.push({ i, title: box.getAttribute("data-tip-open") ?? "", text: wordsOf(box), words });
+        out.push({ i, title: box.getAttribute("data-tip-open") ?? "", ...wordsOf(box), words });
         if (raised !== null) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       }
       return out;
     },
     open: (depth) => {
       const box = boxAt(depth);
-      return box === null ? null : { title: box.getAttribute("data-tip-open") ?? "", text: wordsOf(box) };
+      return box === null ? null : { title: box.getAttribute("data-tip-open") ?? "", ...wordsOf(box) };
     },
     word: (n) => {
       const el = inWords[n];
@@ -227,7 +241,7 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
   const goIn: { readonly i: number; readonly name: string }[] = [];
   for (const o of opened) {
     const a = all[o.i]!;
-    boxes.push({ title: o.title, text: o.text, on: a.on, opens: a.opens, stands: a.stands, how: "right click", thing: a.thing });
+    boxes.push({ title: o.title, text: o.text, ...(o.drawn === undefined ? {} : { drawn: o.drawn }), on: a.on, opens: a.opens, stands: a.stands, how: "right click", thing: a.thing });
     for (const w of o.words) if (!seen.words.has(w.name)) seen.words.add(w.name), goIn.push({ i: o.i, name: w.name });
   }
   await shut(page);
@@ -236,14 +250,14 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
     const [again] = await callWith(page, (t, i: number) => t.hold([i]), w.i);
     const n = again?.words.find((x) => x.name === w.name)?.n;
     const at = n === undefined ? null : await callWith(page, (t, k: number) => t.word(k), n);
-    let box: { readonly title: string; readonly text: string } | null = null;
+    let box: Pick<Box, "title" | "text" | "drawn"> | null = null;
     if (at !== null) {
       await page.mouse.move(at.x - 3, at.y);
       await page.mouse.move(at.x, at.y);
       await page.waitForSelector('[data-explain="2"]', { state: "attached", timeout: HOVER_MS }).catch(() => undefined);
       box = await call(page, (t) => t.open(2));
     }
-    if (box !== null) boxes.push({ ...box, on: w.name, opens: false, stands: all[w.i]!.stands, how: "in a box", thing: null });
+    if (box !== null) boxes.push({ ...box, on: w.name, opens: false, stands: all[w.i]!.stands, how: "in a box", thing: null, inside: again!.title });
     else closed.push({ title: w.name, line: "", stands: all[w.i]!.stands });
     await shut(page);
   }

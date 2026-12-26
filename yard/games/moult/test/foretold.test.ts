@@ -6,6 +6,7 @@
 //   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6)
 //   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty)
 //   what stands over the foes' heads is what hits her (23: the Tongue said 42 and 82 came)
+//   what a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp's Wedge said 9 and 11 came)
 //   the last page names the blow she died of, as hard as it was (23: it gave what was left of her health)
 //   the page's count of a foe's health is the engine's (23: the Queue's next suit and Loy in her cast changed it without a word)
 //   nothing is read out by its name in the code (24: "Moult: by:follows 0.")
@@ -18,6 +19,7 @@ import { createLog, enemyDef, foldEvents, legalActions, newRun, observe, project
 import { narrate } from "../../../packages/protocol/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import { beastsIn } from "../mechanics/beasts.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 import { endCost } from "../mechanics/ends.ts";
 import { tallyOf } from "../mechanics/tally.ts";
@@ -73,6 +75,10 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     if (count !== undefined && real !== undefined) off(`the count after ${action.t}`, on(count), on(real));
     const next = observe(game, went.state);
     for (const line of narrate(went.events, now, next)) if (/^moult: /i.test(line)) wrong.add(`${room}: read out: ${line}`);
+    const other = plain && now.screen.view === "encounter" ? (beastsIn(now.screen)?.otherwise ?? null) : null;
+    // How much Shell it pulls off her hangs on how much she has on by then: only its blows are held to the word.
+    const blow = other === null || next.screen.view !== "encounter" || next.screen.turn !== enc.turn || other.soft !== (next.screen.block === 0) ? null : (next.screen.enemies.find((f) => f.uid === other.foe && f.intent?.parts.some((p) => p.part === "hit"))?.intent ?? null);
+    if (blow !== null) off("ending the turn the other way", other!.says.replace(/ \(lands as \d+\)$/, ""), blow.text);
     [state, now] = [went.state, next];
     // From the middle on the foes are so low that they fall, climb, get up and change.
     if (i >= steps / 2 && i % 4 === 3 && state.screen.screen === "encounter") { for (const e of state.screen.enc.enemies) e.hp = Math.min(e.hp, 14); now = observe(game, state); }

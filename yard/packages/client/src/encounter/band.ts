@@ -14,7 +14,7 @@
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
 import { EVERYTHING, SYMBOLS, answerThing, capitalize, empties, openBeatIndex, orList } from "@yard/core";
-import { foundIn } from "@yard/content-noir";
+import { foundIn, noirWords } from "@yard/content-noir";
 import type { CaseView } from "@yard/mechanics";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
@@ -315,13 +315,6 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
 
-/** Why the way through by fighting is shut now (core's `fightWaits`). */
-const FIST_WAITS: Readonly<Record<NonNullable<EncounterView["fightWaits"]>, string>> = {
-  comes: "Somebody is still to come. Once they're all in, you can close the case by beating everybody.",
-  untouchable: "Somebody here can't be hit, so beating the others doesn't close the case.",
-  rises: "Somebody here gets up again, so beating everybody doesn't close the case.",
-};
-
 /**
  * The way through by fighting, in an ordinary case there from first to last: lit where beating
  * everybody who stands now closes the case, else struck, and its words say why. Regressions: with no fist beside the steps
@@ -339,7 +332,7 @@ function fistOf(enc: EncounterView): Band["fist"] {
     const extra = sets.length > 0 ? ` Closing it by fighting: ${sets.map(sentence).join(" ")}` : enc.ifCleared?.then === "cracked" ? "" : " Nothing extra for it.";
     return { waits: false, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes.${extra}` } };
   }
-  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: FIST_WAITS[enc.fightWaits] } };
+  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: noirWords.fightWaits![enc.fightWaits] } };
 }
 
 /** The case band of one snapshot. */
@@ -449,7 +442,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
           const who = face === null || enc.enemies.some((x) => x.enemy === face && x.untouchable === true) ? null : defeatWho(enc, face, null);
-          const stops = who === null ? "" : ` Beat ${who} and it stops.`;
+          const stops = who === null ? "" : ` ${noirWords.meterStops!.replace("{who}", who)}`;
           const end = m.resultParts.find((p) => p.part === "getOut" && p.paid) ?? m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
           // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
           if (m.page === true) return { face, filled, size: m.size, next: 0, end: "fist" as const, tip: { title: `${m.name} · you owe ${filled}`, line: m.result } };

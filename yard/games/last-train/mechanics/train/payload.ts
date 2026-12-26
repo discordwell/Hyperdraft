@@ -225,9 +225,9 @@ function whistleGrow(ctx: TrainCtx, payload: string): string[] {
 
 /**
  * What an end of the turn costs on a fight, as its name says it: the energy of its lays and its lever, and the Cinders
- * the lever's pass throws, null with the lever at `end`.
+ * the lever's pass throws off the train as it stands, null with the lever at `end`. `fewer`: what a fitting takes off them.
  */
-export type WhistlePrice = { readonly energy: number; readonly cinders: number | null };
+export type WhistlePrice = { readonly energy: number; readonly cinders: number | null; readonly fewer: number };
 
 /** The cars a highball after these lays runs: every coupled car and each laid one that does anything there (a dead carriage does among Dead Ringers), none a foe stands on and none told to sit the next pass out. */
 function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
@@ -247,15 +247,19 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 /** What `w` costs on this fight (`WhistlePrice`). */
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
   const laying = laysCost(ctx, w.lays);
-  if (w.lever === "end") return { energy: laying, cinders: null };
-  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), holding(ctx, "fewerCinders", 0)) };
+  if (w.lever === "end") return { energy: laying, cinders: null, fewer: 0 };
+  const fewer = holding(ctx, "fewerCinders", 0);
+  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), fewer), fewer };
 }
 
-/** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */
+/**
+ * A price as the name ends: " (2 energy, a Cinder for each carriage it activates)"; "" for an end that costs nothing and throws
+ * nothing. The Cinders by their rule and not counted: what is coupled first may take a carriage off the train or put one on it,
+ * and only the turn played through (forecast.ts) knows how many. Regression (three readers, 2026-12-26): it said 5, and 4 came.
+ */
 function priceWords(p: WhistlePrice | null): string {
   if (p === null || (p.energy === 0 && p.cinders === null)) return "";
-  const parts = [`${p.energy} energy`, ...(p.cinders === null ? [] : [p.cinders === 1 ? "1 Cinder" : `${p.cinders} Cinders`])];
-  return ` (${parts.join(", ")})`;
+  return ` (${p.energy} energy${p.cinders === null ? "" : `, a Cinder for each carriage it activates${p.fewer > 0 ? `, less ${p.fewer}` : ""}`})`;
 }
 
 /**
@@ -298,7 +302,7 @@ function leverTyped(typed: string): { readonly before: string; readonly lever: L
   return { before: typed, lever: "end" };
 }
 
-/** A name's price in brackets at its end, which `read` takes off: " (3 energy, 2 Cinders)". */
+/** A name's price in brackets at its end, which `read` takes off: " (3 energy, a Cinder for each carriage it activates)". */
 const PRICE = /\s*\([^()]*\)$/;
 
 /** One "<card> on flatcar <n>" of `name`'s list, after the separator before it. */

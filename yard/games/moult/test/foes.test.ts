@@ -3,8 +3,10 @@
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { DRAGS } from "../mechanics/beasts.ts";
-import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, seen, shell, shows, sum, until, wears } from "./helpers/fight.ts";
+import { legalActions } from "../../../packages/core/src/index.ts";
+import { nameActions } from "../../../packages/protocol/src/index.ts";
+import { DRAGS, beastsIn } from "../mechanics/beasts.ts";
+import { able, cardOf, costs, does, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, seen, shell, shows, sum, until, wears } from "./helpers/fight.ts";
 
 const ROOMS = Object.keys(game.content.cases).filter((id) => /^a[123]_/.test(id)), LOYS_NINE = "loy_number_nine";
 const foeAt = (s: GameState, uid: number) => page(s).enemies.find((e) => e.uid === uid);
@@ -222,4 +224,14 @@ it("a foe shows a move it has, whatever makes it move, before and after it is br
     }
   }
   expect([...wrong].slice(0, 20)).toEqual([]);
+});
+
+// 26: each of six relics The Porter owed her was called "moult: 0 Shell for 0 Might", since the moult's name was given to every act of its rule.
+it("a relic The Porter owes her is offered by its name, and that is the one she has back", () => {
+  const relics = ["wedge", "stone", "steel", "bud"], s = play(fight("a2_porter", "cut", { relics, might: 60 }), "cut");
+  const has = (x: GameState): readonly string[] => beastsIn(page(x))!.carried!.relics;
+  const offered = nameActions(game, s, legalActions(game, s)).filter(({ name }) => !/^(play|end turn|moult)/.test(name));
+  const back = offered.map(({ name, legal }) => ({ name, gave: has(s).filter((r) => !has(does(s, (l) => l.key === legal.key)).includes(r)) }));
+  expect(back.map(({ gave }) => gave)).toEqual(relics.map((r) => [r]));
+  for (const { name, gave } of back) expect(name).toContain(game.content.relics[gave[0] as never]!.name);
 });

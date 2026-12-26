@@ -22,6 +22,19 @@ function marksOf(v: EncounterView, uid: number): readonly Mark[] {
   });
 }
 
+/**
+ * How far a turn is to a wild for its different symbols, where a module's view has it ({ wild: { now, of, line } }, as the
+ * first game's case has), and the sentence that says how one comes. Regression (the page of Harrow beside its text,
+ * 2026-12-26): in 23 fights of 34 nothing said that four different symbols in one turn give a wild.
+ */
+export function wildIn(v: EncounterView): { readonly count: { readonly now: number; readonly of: number }; readonly line: string } | undefined {
+  for (const view of Object.values(v.mech ?? {})) {
+    const wild = isRecord(view) ? view["wild"] : undefined;
+    if (isRecord(wild) && typeof wild["now"] === "number" && typeof wild["of"] === "number" && typeof wild["line"] === "string") return { count: { now: wild["now"], of: wild["of"] }, line: wild["line"] };
+  }
+  return undefined;
+}
+
 const markName = (m: Mark): string => (m.n === null ? m.title : `${m.title} ${m.n}`);
 
 /** The lines a module has of its marks for the log's readers ("#2: Fears light"), which `rulesSaid` tells whole. */

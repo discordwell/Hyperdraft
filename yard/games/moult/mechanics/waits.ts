@@ -95,14 +95,22 @@ export const inItSays = (v: MoultView): string | null => (v.inIt === undefined ?
 /** What the limbs she lacks do to the cards she draws. */
 export const drawsSay = ({ fewer }: MoultView): string | null => (fewer === 0 ? null : `You draw ${Math.abs(fewer)} ${fewer > 0 ? "fewer" : "more"} now.`);
 
+/** Whether she has the Shell on that a foe has named for the end of this turn, and what it costs her as things stand (`off`). */
+export const namedSays = (n: number, off: number): string => `Have ${n} on as this turn ends: ${off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${off} health now`}.`;
+/** What a foe of two blows does if she ends the turn the other way is told under this. */
+export const otherwiseTitle = (soft: boolean): string => (soft ? "If you end the turn Soft" : "If you end the turn in Shell");
+
 /** The fight in lines, for whoever reads it as text. */
 function lines(v: Seen): string[] {
-  const { moult: { why, cost, after, smells }, lost, cast, stand, hung } = v;
+  const { moult: { why, cost, after, smells }, lost, cast, stand, hung } = v, { ball = null, measure = null } = v.beasts ?? {};
   const worn = [`Shell ${v.shell}${v.boundless ? "" : ` of ${v.holds}`}`, hung > 0 && `${hung} more off until your turn ends`, lost > 0 && `${lost} ${lost === 1 ? "limb" : "limbs"} lost`, cast > 0 && `an old shell of ${cast} lies there`, stand !== null && `an old shell stands in front with ${stand.hp} of ${stand.of}`].filter((x) => x !== false).join(", ");
   const moult = why !== null ? [] : [after > 0 && `You have ${after} Shell on after it.`, smells.length > 0 && `${smells.length} of them ${smells.length === 1 ? "smells" : "smell"} it.`];
   return [
     [`${worn}.`, drawsSay(v), inItSays(v)].filter((x) => x !== null).join(" "),
     `Moult${why === null ? `, ${cost} energy` : ""}: ${[...moultSays(v), ...moult].filter((x) => x !== false).join(" ")}`,
+    ...(measure === null ? [] : [namedSays(measure.n, Math.abs(v.shell - measure.n))]),
+    // Where it lies between the two is only drawn on the page.
+    ...(ball === null ? [] : [`The ball lies ${ball.far - ball.n} damage away from you.`]),
     ...(v.halved && v.soft ? [`Bit of Fence: ${FENCE}`] : []),
     ...onHer(v).map(({ title, says }) => `${title}: ${says}`),
   ];
@@ -114,7 +122,8 @@ export function withWaits(inner: Mechanic): Mechanic {
     ...inner,
     observe: (es: EncSim, s: Json): Json => {
       const v: Seen = { ...(inner.observe!(es, s) as unknown as Seen), finds: Math.max(0, ...es.enc.enemies.map((e) => findsHer(es, e.uid))) };
-      const foes = es.enc.enemies.flatMap(({ uid }) => { const on = onFoe(v, uid as number); return on.length === 0 ? [] : [[uid, on.map(({ id, title, says }) => ({ id: `hers:${id}`, title, n: null, says }))] as const]; });
+      const either = v.beasts?.otherwise ?? null;
+      const foes = es.enc.enemies.flatMap(({ uid }) => { const on = [...onFoe(v, uid as number), ...(either?.foe === uid ? [{ id: "otherwise", title: otherwiseTitle(either.soft), says: either.says }] : [])]; return on.length === 0 ? [] : [[uid, on.map(({ id, title, says }) => ({ id: `hers:${id}`, title, n: null, says }))] as const]; });
       return { ...v, ...(foes.length === 0 ? {} : { foes: Object.fromEntries(foes) }) } as unknown as Json;
     },
     narrate: (view) => lines(view as unknown as Seen),
