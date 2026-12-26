@@ -75,8 +75,8 @@ function onOne(wick: WickView | null, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (wick.lit + 1);
-  const win: Line = { on: "win", sums: [["win"], ...(beacon > 0 ? [["most", `+${most}`] as const] : starts(flameOf(now ? won.lit : wick.lit + 1)))], now };
+  const { beacon, wins } = wick, now = keeps(won), { gave, lit } = now ? won : (wins?.one ?? won);
+  const win: Line = { on: "win", sums: [["win"], ...(beacon > 0 ? [["most", `+${gave}`] as const] : starts(flameOf(lit)))], now };
   return [end, win];
 }
 
