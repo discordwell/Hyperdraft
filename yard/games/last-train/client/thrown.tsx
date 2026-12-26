@@ -11,7 +11,7 @@ import { Burning, Flying, MOST, TURNS } from "./coal.tsx";
 import { art } from "./art.tsx";
 import type { PileAir } from "./pile-air.ts";
 import { inTheAir } from "./pile-air.ts";
-import { FIG, ZONE } from "./shape.tsx";
+import { FIG, VALUE, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
 /** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the discard pile; one is taken out of it, to `who`, or where it burns for no blow, over the pile; all of them go into the furnace `who`; one she plays that hits nobody goes over the side. */
@@ -31,8 +31,8 @@ export const inTheOpen = (glyph: string): boolean => isThrownSign(glyph) || (Obj
  * it; one that is `fed` to a furnace; and one she is `rid` of.
  */
 export const COAL_MS = { falls: 520, each: 85, all: 425, gives: 130, out: 220, fed: 340, fedEach: 55, fedAll: 440, rid: 620 } as const;
-/** How long a sign of coal is drawn at the most. */
-export const COAL_STANDS = COAL_MS.falls + COAL_MS.all + COAL_MS.gives;
+/** How long a sign of coal is drawn at the most: all that falls, and what a furnace is fed until its cards are off the pile too. */
+export const COAL_STANDS = Math.max(COAL_MS.falls + COAL_MS.all + COAL_MS.gives, COAL_MS.fed + COAL_MS.fedAll + 700);
 
 const gapOf = (lumps: number, each: number, all: number): number => Math.min(each, all / Math.max(1, lumps - 1));
 /** How long a furnace takes to be fed `n`. */
@@ -119,12 +119,12 @@ function Falls({ delta, age }: Pick<StampDrawn, "delta" | "age">) {
 /** The mouth of Old Bessemer's pot, as shares of its picture's length and height. */
 const MOUTH = { x: 0.31, y: 0.07 } as const;
 
-/** The pile's lumps go to a furnace alight, one behind another. They are gone from its count by then, and those still there are shown in it (`falling` under 0). */
+/** The pile's lumps go to a furnace alight, one behind another, and its count falls with each that leaves it. */
 function Fed({ who, delta, age }: Pick<StampDrawn, "who" | "delta" | "age">) {
   const lumps = Math.min(MOST, delta), each = gapOf(lumps, COAL_MS.fedEach, COAL_MS.fedAll);
   const since = Array.from({ length: lumps }, (_, i) => age - each * i);
-  const left = delta - Math.ceil((delta * since.filter((t) => t >= 0).length) / lumps);
-  useFlight(left > 0 ? { falling: -left } : null);
+  const [held] = useState(() => Number(document.querySelector(`[data-value-of="${VALUE.discard}"]`)?.textContent ?? 0));
+  useFlight({ most: held - Math.ceil((delta * since.filter((t) => t >= 0).length) / lumps) });
   const from = pileOnPage(), to = boxOf(`[data-over="${CSS.escape(who)}"]`), k = scaleOf();
   if (age >= fedFor(delta) || from === null || to === null) return null;
   const into = { x: to.x + MOUTH.x * to.w, y: to.y + MOUTH.y * to.h };

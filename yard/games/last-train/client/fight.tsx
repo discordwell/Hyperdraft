@@ -1638,10 +1638,10 @@ const GIVES_PX = 3;
 /** The discard pile's count: as a Highball's Cinders fall into it (thrown.tsx) it grows with each lump that lands. */
 function DiscardPile(props: { readonly n: number | null; readonly holds: string; readonly style?: CSSProperties; readonly room?: number }) {
   const { n, holds, style, room } = props;
-  const { falling, dip } = usePileAir();
+  const { falling, dip, most } = usePileAir();
   return (
     <span style={{ display: "inline-flex", transform: dip === 0 ? undefined : `translateY(${(dip * GIVES_PX).toFixed(1)}px)`, ...(room === undefined ? {} : { width: "100%", height: "100%" }) }}>
-      <Counter glyph="discard" n={n === null ? null : Math.max(0, n - falling)} title="Discard pile" name={PILE_NAMES.discard} line={["Played and spent cards.", ...(holds === "" ? [] : [holds])].join("\n")} valueOf={VALUE.discard} zone={ZONE.discard} {...(style === undefined ? {} : { style })} {...(room === undefined ? {} : { room })} />
+      <Counter glyph="discard" n={n === null ? null : Math.max(0, Math.min(most ?? Infinity, n - falling))} title="Discard pile" name={PILE_NAMES.discard} line={["Played and spent cards.", ...(holds === "" ? [] : [holds])].join("\n")} valueOf={VALUE.discard} zone={ZONE.discard} {...(style === undefined ? {} : { style })} {...(room === undefined ? {} : { room })} />
     </span>
   );
 }
