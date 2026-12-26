@@ -7,6 +7,7 @@
 import { has, url } from "../../../look/art.ts";
 import { FLANK } from "../../../look/flank.ts";
 import { gripPicture } from "../../../look/grips.ts";
+import { painted } from "../../art.ts";
 import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { SKIES } from "../../ink/skies.ts";
 import { type Art, INK, shaken } from "../draw.ts";
@@ -29,6 +30,8 @@ export type Thing =
   /** Her blood, that goes off in drops. */
   | { readonly t: "blood"; readonly at: Point; readonly n: number; readonly far: number; readonly size: number; readonly seed: number; readonly way?: Point }
   | { readonly t: "box"; readonly n: number; readonly at: Point; readonly size: number; readonly turn?: number }
+  /** Somebody aboard, standing with their feet there, so many dots high. */
+  | { readonly t: "person"; readonly id: string; readonly at: Point; readonly high: number; readonly flip?: true }
   /** A flat field of colour behind, or a band. */
   | { readonly t: "field"; readonly points: readonly Point[]; readonly fill: string; readonly line?: true }
   /** Something moved fast from here to there: a few thin lines. */
@@ -60,6 +63,10 @@ type Draws = { readonly size: Size; /** Units of the page to a dot, where this i
 const poly = (points: readonly Point[], fill: string, k: number, line = 1): string => `<path d="M${points.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}Z" fill="${fill}"${line === 0 ? "" : ` stroke="${INK}" stroke-width="${n((PEN * line) / k)}" stroke-linejoin="round"`}/>`;
 const image = (src: string, x: number, y: number, w: number, h: number): string => `<image href="${src}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="none"/>`;
 
+/** Where the picture of a ship has what it strikes with, from its middle, as a share of its length; and how high it is for its length. */
+export function shapeOf(kind: string): { readonly bow: Point; readonly high: number } | null {
+  const s = FLEET[kind], it = hullOf(kind, undefined); return s === undefined || it === null ? null : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
+}
 /** The picture of a ship that is asked for: its name and its measure, and where its middle is in it. */
 function hullOf(kind: string, as: "strikes" | "bow" | "stern" | undefined): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
   const s = FLEET[kind]; if (s === undefined) return null;
@@ -79,6 +86,7 @@ export function filesOfShot({ sky, things }: Shot): readonly string[] {
   return [...new Set([...(act === undefined ? [] : [act]), ...things.flatMap((q): readonly string[] => {
     if (q.t === "her") return [...(q.arms ?? []).flatMap((a) => { const name = handPicture(a.part); return name === null ? [] : [url(name)]; }), ...(FLANK.inside === undefined ? [] : [url(FLANK.inside)]), url(FLANK.picture), url(FLANK.moments![q.shut === true ? 0 : 3]!)];
     if (q.t === "ship") { const it = hullOf(q.kind, q.as); return it === null ? [] : [url(it.name)]; }
+    if (q.t === "person") { const src = painted(`whole/${q.id}`); return src === null ? [] : [src]; }
     if (q.t === "hand") { const name = handPicture(q.part); return name === null ? [] : [url(name)]; }
     return [];
   })])];
@@ -123,6 +131,11 @@ function ship({ kind, at: [x, y], long, turn = 0, flip, as, dark }: Extract<Thin
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${flip === true ? -s : s} ${s})"${dark === true ? ' filter="url(#hf-dark)"' : ""}>${image(url(it.name), -it.mid[0], -it.mid[1], it.w, it.h)}</g>`;
 }
 
+function person({ id, at: [x, y], high, flip }: Extract<Thing, { t: "person" }>, d: Draws): string {
+  const src = painted(`whole/${id}`), own = src === null ? null : d.size(src); if (src === null || own === null) return "";
+  const s = high / own.h; return `<g transform="translate(${n(x)} ${n(y)}) scale(${flip === true ? -1 : 1} 1)">${image(src, (-own.w * s) / 2, -high, own.w * s, high)}</g>`;
+}
+
 /** A length of her arm: two edges, a flat shade along the one that is away from the light. */
 function beam(a: Point, b: Point, wa: number, wb: number, k: number): string {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], side = (p: Point, w: number, q: number): Point => [p[0] - uy * w * q, p[1] + ux * w * q], low = -uy * 0.55 + ux * 0.835 > 0 ? 1 : -1;
@@ -164,6 +177,6 @@ export function shotArt(shot: Shot, size: Size): Art | null {
   const uid = `sh${[...JSON.stringify(shot)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)}`, d: Draws = { size, k, uid }, flat = FLAT[sky], act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   // The painted sky fills the panel, and what lies below in it stays below.
   const wide = Math.max(w, (h * 1672) / 941), high = (wide * 941) / 1672, ground = flat !== undefined ? `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${flat[0]}"/><stop offset="1" stop-color="${flat[1]}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${uid}g)"/>` : act === undefined ? "" : `<image href="${act}" x="${n(w - wide)}" y="${n(h - high)}" width="${n(wide)}" height="${n(high)}" preserveAspectRatio="none"/>`;
-  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
+  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
   return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
 }
