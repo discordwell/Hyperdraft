@@ -8,6 +8,14 @@ import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.t
 import sky1 from "./art/sky1.webp?url&no-inline";
 import sky2 from "./art/sky2.webp?url&no-inline";
 import sky3 from "./art/sky3.webp?url&no-inline";
+import soft1 from "./art/sky1-small.webp?inline";
+import soft2 from "./art/sky2-small.webp?inline";
+import soft3 from "./art/sky3-small.webp?inline";
+
+/** The painted sky of each act. */
+export const SKIES = [sky1, sky2, sky3] as const;
+/** Under it lies its own very small copy, soft: until it has come nobody sees plain paper there (reported 2026-12-26, of the title). */
+const SKY = [soft1, soft2, soft3].map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
 
 const { black, red, blue, paper } = INKS;
 export const IN = ':root[data-dress="ink"]';
@@ -17,7 +25,7 @@ ${IN} :is(b, strong, h1, h2, h3, button) { -webkit-text-stroke: .022em currentCo
 ${IN} body { background: ${paper}; }
 /* The sky of the act: painted, still, and all of the window. */
 ${IN} #hf-under { background: ${paper}; } ${IN} #hf-under .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; } ${IN} #hf-under .hf-water.hf-water > * { display: none !important; }
-${[sky1, sky2, sky3].map((sky, i) => `${IN} #hf-under .hf-water.hf-water[data-act="${i + 1}"] { background-image: url("${sky}") !important; }`).join("\n")}
+${SKY.map((sky, i) => `${IN} #hf-under .hf-water.hf-water[data-act="${i + 1}"] { background-image: ${sky} !important; }`).join("\n")}
 ${IN} .hf-dark { background: ${paper}; }
 
 /* The bar is a strip of paper with a line ruled under it. */
@@ -114,7 +122,7 @@ ${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)
 ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: brightness(1.7) contrast(.58) saturate(.8); }
 
 /* What lies open over a page lies on its own sky. */
-${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} url("${sky1}") center / cover no-repeat !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
+${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; background-image: ${SKY[0]} !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
 /* The shell's own small boxes: ruled, and square. */
 ${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
 

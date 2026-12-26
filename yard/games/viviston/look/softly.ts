@@ -39,11 +39,11 @@ export const whenSharp = (im: Painting, f: () => void): void => { const src = wh
 /** Settles once all of these are sharp; null: none of them stands softly. */
 export function sharpened(all: readonly Painting[]): Promise<unknown> | null { const of = all.flatMap((im) => { const src = whose.get(im); return src !== undefined && soft.has(src) ? [src] : []; }); return of.length === 0 ? null : Promise.all(of.map((src) => new Promise<void>((done) => void onSharp(src, done)))); }
 
-/** These are to be seen now, in the order in which they are to grow sharp, all of a group at once: what is not here yet stands there softly. */
-export function soften(groups: readonly (readonly string[])[]): void {
+/** These are to be seen now, in the order in which they are to grow sharp, all of a group at once: what is not here yet stands there softly. `before`: what has the line first. */
+export function soften(groups: readonly (readonly string[])[], before: Promise<unknown> | null = null): void {
   const late = groups.map((all) => all.filter((src) => seen(src) === null)).filter((all) => all.length > 0);
   for (const src of late.flat()) { soft.set(src, new Set()); void smallComes(src).then((is) => { const its = wait.get(src); /* its canvas is made for whoever wants it now; the rest when it is drawn */ if (is === null || its === undefined || its.size === 0) return; const im = seen(src)!; for (const f of its) f(im); wait.delete(src); }); }
-  void (async () => { for (const all of late) { await Promise.allSettled(all.map((src) => fetched(src, 'now'))); sharpens(all.filter((src) => isHere(src) !== null)); for (const src of all) if (isHere(src) === null) onHere(src, () => sharpens([src])); } })();
+  void (async () => { if (before !== null && late.length > 0) await before; for (const all of late) { await Promise.allSettled(all.map((src) => fetched(src, 'now'))); sharpens(all.filter((src) => isHere(src) !== null)); for (const src of all) if (isHere(src) === null) onHere(src, () => sharpens([src])); } })();
 }
 /** What is here and is to grow sharp: all that has gathered does so together. */
 let ready: string[] = [], runs = false;

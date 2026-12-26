@@ -12,7 +12,8 @@ import { lies } from "../../look/flank.ts";
 import { inked } from "../../look/dress.ts";
 import { wanted } from "../../look/wanted.ts";
 import { cloth } from "../ink/cloth.ts";
-import { IN, INK_SHEET } from "../ink/sheet.ts";
+import { IN, INK_SHEET, SKIES } from "../ink/sheet.ts";
+import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
 import plumHer from "./her.webp?inline";
 import plumLoad from "./load.webp?inline";
 import plumWork from "./work.webp?inline";
@@ -50,9 +51,9 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] .hf button small { visibility: hidden; } [data-early] .hf .hf-open { opacity: .86; }
 /* Nothing is drawn in these before the script. */ [data-early] :is(.hf-sheet, .hf-hold, .hf-front) { display: none; }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
-/** In ink: the same sheets as the game wears them, its own after them, and for the sky its colours alone, from the top to the foot, until it is painted. The page has no `data-dress` yet: what stands for it weighs as much. */
+/** In ink: the same sheets as the game wears them, its own after them, and for the sky its very small copy, which the page has in itself; the painting is asked for with the page, before its script, and comes over that (`Sky`; reported 2026-12-26: the title stood for seconds without it). The page has no `data-dress` yet: what stands for it weighs as much. */
 const SKY = "linear-gradient(180deg, #c4acc3, #cfb0bf 25%, #e2b7be 50%, #f1c2ba 75%, #fad3b9)", FIRST_INK = `
-html, body { background: ${SKY} fixed; } #hf-under { background: none; } :root:root #hf-under .hf-water.hf-water[data-place="title"] { background: ${SKY} !important; }
+html, body { background: ${SKY} fixed; } #hf-under { background: none; } :root:root #hf-under .hf-water.hf-water[data-place="title"] { background: ${SKY} !important; } :root:root #hf-under .hf-water.hf-water > .hf-sky1.hf-sky1 { display: block !important; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
 [data-early] { --font-display: "Hold Fast Caps", sans-serif; --font-body: "Hold Fast Hand", sans-serif; }`;
 const inInk = (): readonly string[] => [...rules(INK_SHEET ?? "")].filter((rule) => worn(rule.replaceAll(IN, "")) || /--rim-of:|-webkit-text-stroke/.test(rule)).map((rule) => rule.replaceAll(IN, ":root:root"));
 let sheet = "";
@@ -67,13 +68,16 @@ function lay(of: Picture, place: { readonly x: number; readonly y: number }, lon
   return { left: x + cut.x * k, top: y + cut.y * k, width: cut.w * k, height: cut.h * k };
 }
 
+/** The first act's sky: the page before the script asks for a picture whose small copy it shows (the shell's `app/early.ts`, `comingPictures`). So broad is it drawn as its copy is measured by, px. */
+const BROAD = 300;
+function Sky(): ReactNode { const still = stillOf(SKIES[0], BROAD); return still === null ? null : <img alt="" className="hf-sky1" style={{ backgroundImage: `url("${still}")` }} />; }
 /** `other`: the run that goes on has made another of her. What she carries there comes with her, and nothing that stood here goes away for it. */
 export function First({ stand, other }: { readonly stand: Stand; readonly other: boolean }): ReactNode {
   return (
     <>
       <style>{css()}</style>
       <div id="hf-under" data-first="">
-        <div className="hf-water" data-place="title" /><div className="hf-sheet" /><div className="hf-hold" />
+        <div className="hf-water" data-place="title">{inked && <Sky />}</div><div className="hf-sheet" /><div className="hf-hold" />
         <div className="hf-her">
           <i className="hf-first" data-of="her" style={{ ...lay("her", stand, stand.w), backgroundImage: `url("${her}")` }} />
           {!other && <><i className="hf-first" data-of="work" style={{ ...lay("work", stand, stand.w), backgroundImage: `url("${work}")` }} /><i className="hf-first" data-of="load" hidden style={{ ...lay("load", stand, stand.w), backgroundImage: `url("${load}")` }} /></>}
