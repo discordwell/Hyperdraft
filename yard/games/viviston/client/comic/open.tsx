@@ -41,7 +41,8 @@ async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise
 /** The pages of this run, to be read again; with the last one, and to be saved, where it is over. */
 export const readsRun = (obs: Observation | null = null): void => void READER.want().then((came) => { if (came) void opens(READER.now().it!.runPages(kept(), obs), { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
 /** She comes to the city: two pages before the last battle. */
-export function tellsArrival(came: Arrival): void {
+export function tellsArrival({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
+  const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }) };
   comesTo(came);
   void READER.want().then((is) => { if (is) void opens(READER.now().it!.arrival(came), { why: "tells", on: COMIC_WORDS.goes }); });
 }

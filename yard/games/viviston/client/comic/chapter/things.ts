@@ -3,23 +3,24 @@
 // ink line here.
 
 import { tongue } from "../../../content/game.ts";
-import { PEOPLE } from "../../../content/people.ts";
 import { looseOf, partIn, pieceIn } from "../../../look/parts.ts";
 import { smallShip } from "../../../look/ships.ts";
 import { type Art, INK, shaken } from "../draw.ts";
 import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
 import { somebody } from "../stand/pieces.ts";
+import { painted } from "../../art.ts";
+import { FIGURE, INHAND, fitted, isSomebody } from "./figures.ts";
 
 const cut = (name: string): readonly [what: string, id: string] => { const i = name.indexOf(":"); return i < 0 ? [name, ""] : [name.slice(0, i), name.slice(i + 1)]; };
-const isPerson = (id: string): boolean => Object.hasOwn(PEOPLE, id);
 const partSrc = (id: string): string | null => looseOf(id) ?? partIn(id)?.src ?? pieceIn(id);
 
 /** The pictures a thing is made of, the lowest first; none for one that is drawn. */
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
   if (what === "paper") return madeOf(id);
+  if (what === "person" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
   if (what === "ship") return smallShip(id, 0, true)?.toReversed() ?? [];
-  if (what === "part" || (what === "any" && !isPerson(id))) { const src = partSrc(id); return src === null ? [] : [src]; }
+  if (what === "part" || what === "any") { const src = partSrc(id); return src === null ? [] : [src]; }
   return [];
 }
 
@@ -35,7 +36,12 @@ const label = (text: string, x: number, y: number, size: number): string => `<te
 /** The thing itself; `size` gives a loaded picture's own measure, or null while it is not here. */
 export function thing(name: string, size: (src: string) => { readonly w: number; readonly h: number } | null): Art | null {
   const [what, id] = cut(name);
-  if (what === "person" || (what === "any" && isPerson(id))) return { w: 150, h: 190, svg: somebody(id) };
+  if (what === "person" || (what === "any" && isSomebody(id))) {
+    const [src] = madeOf(name), own = src === undefined ? null : size(src);
+    if (own === null || src === undefined) return { w: 150, h: 190, svg: somebody(id) };
+    const f = fitted(own.w, own.h);
+    return { w: FIGURE.w, h: FIGURE.h, svg: `<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"${INHAND.has(id) ? "" : ' filter="url(#hf-inked)"'}/>` };
+  }
   if (what === "paper") { const it = thing(id, size); if (it === null || !("svg" in it)) return null; const k = Math.min(170 / it.w, 150 / it.h); return { w: 210, h: 230, svg: `${box(5, 5, 200, 220, "#fbf6ea")}<g transform="translate(105 96) scale(${k.toFixed(3)}) translate(${-it.w / 2} ${-it.h / 2})">${it.svg}</g>${label(tongue.name(cut(id)[1]), 105, 210, Math.min(25, 330 / tongue.name(cut(id)[1]).length))}` }; }
   if (what === "list") return { w: 210, h: 170, svg: `${box(5, 5, 200, 160, "#fbf6ea")}${times(5, (i) => line([[26, 34 + i * 26], [140 + ((i * 37) % 40), 34 + i * 26]], 0.8))}${times(Math.min(5, Number(id)), (i) => line([[172, 30 + i * 26], [178, 38 + i * 26], [192, 22 + i * 26]], 1.4, "#b5402f"))}` };
   if (what === "box") return { w: 110, h: 74, svg: `${box(3, 3, 104, 68, CARGO[Number(id) % 7]!)}${times(3, (i) => line([[28 + i * 27, 8], [28 + i * 27, 66]], 0.8))}` };

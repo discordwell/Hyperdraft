@@ -8,8 +8,8 @@
 /** `C` the captain, `F` the first officer, `S` the second mate, `T` the third mate; `all` the four with one voice; `she` with her own; `who` whoever the panel is about; `tells` the narrator, in a box of his own, where nobody could guess who it is otherwise. */
 export type Voice = "C" | "F" | "S" | "T" | "all" | "she" | "who" | "court" | "talok" | "tells";
 export type Saying = readonly [who: Voice, says: string];
-/** One way to say it. `if`: only where this is known of the run (when.ts `Slots`). `not`: only where it is not. */
-export type Form = { readonly says: readonly Saying[]; readonly if?: string; readonly not?: string };
+/** One way to say it. `if`: only where this is known of the run (when.ts `Slots`). `not`: only where it is not. `sees`: what is seen, where that is another picture then. */
+export type Form = { readonly says: readonly Saying[]; readonly sees?: string; readonly if?: string; readonly not?: string };
 /** Never two of a group on one page, unless there is not enough. */
 export type Group = "fight" | "choice" | "people" | "body" | "time" | "signal" | "boss";
 export type Beat = {
@@ -48,11 +48,13 @@ export const BEATS = {
 
   // Choices, from the time they took and what was taken back.
   longChoice: beat("choice", "The four officers bend over two sheets of paper: {a} and {b}.", [
-    [["C", "The {a}."], ["F", "The {b}."], ["T", "How can we disagree? We're one person."]],
-    [["S", "It's been an hour."], ["F", "It's an important {a}."]],
+    { not: "people", says: [["C", "The {a}."], ["F", "The {b}."], ["T", "How can we disagree? We're one person."]] },
+    { not: "people", says: [["S", "It's been an hour."], ["F", "It's an important {a}."]] },
+    { if: "people", says: [["C", "{a}."], ["F", "{b}."], ["T", "How can we disagree? We're one person."]] },
+    { if: "people", says: [["S", "It's been an hour."], ["F", "They can hear us."]] },
     [["T", "What if we took neither?"], ["all", "No."]],
   ]),
-  tookBack: beat("choice", "Her hand holds {a}. In the next picture it holds {b}.", [[["C", "This one."], ["C", "No. This one."]], [["F", "Put it back."], ["T", "We'd only just got used to it."]]]),
+  tookBack: beat("choice", "Her hand holds {b}. Before that it held {a}.", [[["C", "This one."], ["C", "No. This one."]], { not: "people", says: [["F", "Put it back."], ["T", "We'd only just got used to it."]] }]),
   justLooking: beat("choice", "A small trader has spread out everything he has in front of her enormous eye.", [[["who", "Anything?"], ["she", "We're just looking."]]]),
   oneThing: beat("choice", "A trader sits on a heap of our containers and waves.", [[["S", "We went in for one thing."]]]),
   ateIt: beat("choice", "Her mouth is shut, and one end of {a} still sticks out.", [[["T", "That was {an} {a}."], ["C", "It was lunch."]]]),
@@ -61,14 +63,14 @@ export const BEATS = {
   // People.
   tookIn: beat("people", "{who} stands in a round hatch with a bag, very small.", [[["who", "Where do I sleep?"], ["she", "Where would you like to?"]], [["who", "Is it always this warm?"]]]),
   turnedAway: beat("people", "A pod flies off with a hand at its window. One of her fingers waves.", [[["T", "They waved."], ["C", "We waved back."]], [["S", "Air for a month, and a good radio."], ["F", "We checked."]]]),
-  wentHome: beat("people", "{who} stands on the quay in an ordinary body, one trouser leg rolled up, and looks at a knee.", [[["tells", "{who} went home."], ["who", "How do these work?"]], [["tells", "{who} went home."], ["T", "Waved with the wrong arm."]]]),
+  wentHome: beat("people", "A pair of quite ordinary legs on the quay, one trouser leg rolled up, and a hand feeling its way round the knee.", [[["tells", "{who} went home."], ["who", "How do these work?"]], [["tells", "{who} went home."], ["T", "Waved with the wrong arm."]]]),
   fullHouse: beat("people", "A long passage with somebody in every door.", [[["F", "There's a queue for the window."]], [["C", "Who are all these people?"]]]),
   justUs: beat("people", "A long passage with a lamp in it and nobody else.", [[["T", "It's quiet in here."], ["F", "There are four hundred of us."]]], { after: 2 }),
   claireFound: beat("people", "Claire, a princess of the Court, stands in an open container, very upright, with a mop.", [[["she", "That's our mop."], ["who", "I know. I'm using it."]], [["who", "I can explain. I can't lie, so it will take a while."]]], { after: 1, own: true }),
-  claireAsked: beat("people", "Claire stands on a long gangway, tiny, in front of a huge white door.", [{ if: "stayed", says: [["who", "No, thank you."]] }, { not: "stayed", says: [["T", "She left the mop."]] }], { after: 2, own: true }),
+  claireAsked: beat("people", "Claire stands on a long gangway, tiny, in front of a huge white door.", [{ if: "stayed", says: [["who", "No, thank you."]] }, { not: "stayed", sees: "The huge white door is shut. A mop leans at our end of the gangway.", says: [["T", "She left the mop."]] }], { after: 2, own: true }),
   dhan: beat("people", "D'han, a Melk in a hardsuit, lies flat between two containers on her back, with a cargo strap across him and {n} strokes scratched beside him. One of her fingers has stopped just above his shoulder.", [[["who", "All this time, and you never noticed."], ["she", "We noticed on the second day."]]], { after: 1, own: true }),
-  janeFreed: beat("people", "Jane Novak stands in a cell door with all four tentacles round its frame.", [[["who", "Is Talok still alive?"], ["she", "So far."], ["who", "Good. Give me a container."]]], { after: 1, own: true }),
-  weightBack: beat("people", "Doctor Weight kneels on her hide and lifts a stitch with one long finger.", [[["who", "Who's been sewing you up?"], ["she", "We have."], ["who", "It shows."]]], { after: 2, own: true }),
+  janeFreed: beat("people", "Jane Novak hangs by one tentacle out of the round hatch she was locked behind. Another has hold of a container already.", [[["who", "Is Talok still alive?"], ["she", "So far."], ["who", "Good. Give me another container."]], [["who", "Whose is this?"], ["she", "Not Talok's."], ["who", "Then I'm staying."]]], { after: 1, own: true }),
+  weightBack: beat("people", "Doctor Weight stands on her hide beside a long, crooked seam, both hands with their long fingers held up.", [[["who", "Who's been sewing you up?"], ["she", "We have."], ["who", "It shows."]], [["who", "You've grown."], ["she", "You said we would."]]], { after: 2, own: true }),
 
   // Her body and her cargo.
   firstGraft: beat("body", "{a}, off a {foe}, has grown on to her.", [[["S", "It's still moving."], ["F", "It's supposed to."]], [["T", "It was theirs this morning."]]]),
@@ -83,7 +85,7 @@ export const BEATS = {
   lightsBack: beat("time", "A quarter of Viviston comes on, and there are people at a window.", [[["S", "Who did that?"], ["T", "We did."]]], { after: 2 }),
 
   // Signals.
-  bait: beat("signal", "The last of four stacks of cargo is left alone.", [{ not: "blown", says: [["C", "He'd be so disappointed."]] }, { if: "blown", says: [["F", "He knows us."]] }], { after: 1, own: true }),
+  bait: beat("signal", "The last of four stacks of cargo is left alone.", [{ not: "blown", says: [["C", "He'd be so disappointed."]] }, { if: "blown", sees: "Her open hand, black with soot and still smoking.", says: [["F", "He knows us."]] }], { after: 1, own: true }),
   whoseHand: beat("signal", "The four officers stand round a heap of other people's things and hide their hands behind their backs.", [[["C", "Whose hand was that?"]]], { after: 1 }),
   nest: beat("signal", "Her hand is a little open, and twelve small beaks look out of it.", [[["T", "They think we're their mother."], ["S", "Are we?"]]], { after: 2, own: true }),
 } as const satisfies Readonly<Record<string, Beat>>;

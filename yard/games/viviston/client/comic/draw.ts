@@ -154,10 +154,10 @@ const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)
 /** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
 const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
 /** Something set into a picture that is `w` by `h`. */
-function laid({ put, at = [0.5, 0.5], w: wide = 1, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
+function laid({ put, at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
   const it = art(put);
   if (it === null) return "";
-  const k = (wide * w) / it.w, edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
+  const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h), edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
   const all = `${edge}<g${half === undefined ? "" : ` clip-path="url(#${id})"`}${dark === true ? ' style="filter:brightness(.28) saturate(.6)"' : ""}>${body(it)}</g>`;
   return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
 }

@@ -24,6 +24,7 @@ const cost = (f: Facts): readonly (readonly [string, number])[] => (f.began === 
 /** So many times as long as this player usually takes, and long enough to be noticed. */
 const LONG = 4, NOTICED = 20_000;
 const slow = (f: Facts, c: Choice): number => { const usual = f.usual(c.asks); return usual === null || c.ms === undefined || c.ms < NOTICED ? 0 : c.ms / Math.max(1500, usual); };
+const people = (id: string): 0 | 1 => (Object.hasOwn(book.people, id) ? 1 : 0);
 /** The two things a choice was between: the one taken and the best of the others. */
 function torn(c: Choice): readonly [string, string] | null {
   const others = c.of.filter((x) => x !== c.took).sort((a, b) => rarity(b) - rarity(a)), a = c.took ?? others.shift(), b = others[0];
@@ -31,6 +32,8 @@ function torn(c: Choice): readonly [string, string] | null {
 }
 const THINGS: ReadonlySet<string> = new Set(["wreck", "part", "goods", "lift", "person"]);
 
+/** Whose coming aboard is told by a beat of their own, and after which act. */
+const OWN: Readonly<Record<string, number>> = { pim: 1, obuya: 2 };
 const met = (f: Facts, signal: string, ...choices: readonly string[]): boolean => f.end.chosen.some((c) => c.signal === signal && (choices.length === 0 || choices.includes(c.choice ?? "")));
 
 export const WHEN: Readonly<Record<BeatId, When>> = {
@@ -51,16 +54,16 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
   cargoThrown(f) { const n = f.fights.reduce((sum, x) => sum + x.boxes, 0), hit = most([...count(f.fights.flatMap((x) => x.hit))]); return n < 4 || hit === null ? null : { day: f.fights.findLast((x) => x.boxes > 0)?.day ?? f.day, n, foes: plural(name(hit[0])) }; },
   robbed(f) { const it = f.fights.findLast((x) => x.robbed.length > 0), kind = it?.robbed[0]; return it === undefined || kind === undefined ? null : { day: it.day, foe: name(kind), kind }; },
   wentRound(f) { const it = f.end.chart.stops.find((s) => s.kind === "hard" && !s.been && s.group !== null); return it === undefined ? null : { day: f.day, foe: name(it.group!), kind: it.foes[0]?.id ?? it.group! }; },
-  freed(f) { const it = lines(f, "aboard").findLast((x) => x.from === "hard" || x.from === "boss"); return it === undefined ? null : { day: it.day, who: name(it.id), id: it.id }; },
+  freed(f) { const it = lines(f, "aboard").findLast((x) => (x.from === "hard" || x.from === "boss") && OWN[x.id] !== f.act); return it === undefined ? null : { day: it.day, who: name(it.id), id: it.id }; },
   bossCrushed(f) { const b = bossOf(f); return b !== null && b.lost <= 0.06 * b.max ? { day: f.day + 0.5, foe: name(b.group), kind: b.group } : null; },
   bossHard(f) { const b = bossOf(f); return b !== null && b.lost >= 0.5 * b.max ? { day: f.day + 0.5, foe: name(b.group), kind: b.group } : null; },
   bossFair(f) { const b = lines(f, "won").findLast((x) => book.groups[x.id]?.rank === "boss"); return b === undefined ? null : { day: f.day + 0.5, foe: name(b.id), kind: b.id, down: f.act === 1 ? "One" : "Two" }; },
 
   longChoice(f) {
     const it = most(f.choices.filter((c) => THINGS.has(c.asks)).map((c) => [c, slow(f, c)] as const)); if (it === null || it[1] < LONG) return null;
-    const two = torn(it[0]); return two === null ? null : { day: it[0].day, a: name(two[0]), b: name(two[1]), idA: two[0], idB: two[1] };
+    const two = torn(it[0]); return two === null ? null : { day: it[0].day, a: name(two[0]), b: name(two[1]), idA: two[0], idB: two[1], people: people(two[0]) };
   },
-  tookBack(f) { const it = f.back.findLast((b) => THINGS.has(b.was.asks) && b.was.took !== null && b.now.took !== null && name(b.was.took) !== name(b.now.took)); return it === undefined ? null : { day: it.day, a: name(it.was.took!), b: name(it.now.took!), idA: it.was.took!, idB: it.now.took! }; },
+  tookBack(f) { const it = f.back.findLast((b) => THINGS.has(b.was.asks) && b.was.took !== null && b.now.took !== null && name(b.was.took) !== name(b.now.took)); return it === undefined ? null : { day: it.day, a: name(it.was.took!), b: name(it.now.took!), idA: it.was.took!, idB: it.now.took!, people: people(it.now.took!) }; },
   justLooking(f) { const it = f.docks.find((d) => !d.took && d.paid === 0); return it === undefined ? null : { day: it.day }; },
   oneThing(f) { const it = most(f.docks.map((d) => [d, d.paid] as const)); return it === null || it[1] < 4 ? null : { day: it[0].day, n: it[1] }; },
   ateIt(f) { const it = most(f.choices.filter((c) => c.asks === "wreck" && c.how?.startsWith("eat ") === true && c.of.some((x) => rarity(x) > 0)).map((c) => [c, Math.max(...c.of.map(rarity))] as const)), id = it?.[0].of.toSorted((a, b) => rarity(b) - rarity(a))[0]; return it === null || it === undefined || id === undefined ? null : { day: it[0].day, a: name(id), an: /^[AEIOU]/.test(name(id)) ? "an" : "a", idA: id }; },
@@ -71,12 +74,12 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
   wentHome(f) { const it = lines(f, "off").at(-1); return it === undefined ? null : { day: it.day, who: name(it.id), id: it.id }; },
   fullHouse(f) { return f.end.people.length < 6 ? null : { day: f.day, n: f.end.people.length, ...Object.fromEntries(f.end.people.slice(0, 6).map((p, i) => [`id${i}`, p.id])) }; },
   justUs(f) { return f.act === 2 && f.end.people.length === 0 ? { day: f.day } : null; },
-  // Claire, D'han, Jane and Weight are met by signals that are still being written; each beat waits for its own.
-  claireFound: (f) => (met(f, "stowaway", "keep") ? { day: f.day } : null),
-  claireAsked: (f) => (met(f, "hisDaughter") ? { day: f.day, stayed: met(f, "hisDaughter", "no") ? 1 : 0 } : null),
+  claireFound(f) { const it = f.choices.find((c) => c.asks === "signal" && c.how === "knocking" && c.took === "open"); return it === undefined ? null : { day: it.day, who: name("claire") }; },
+  // Where she was only said not to be here, neither is true: she did not speak, and she did not go.
+  claireAsked(f) { const it = f.choices.find((c) => c.asks === "signal" && c.how === "claireAsked" && (c.took === "over" || c.took === "speak")); return it === undefined ? null : { day: it.day, who: name("claire"), stayed: it.took === "speak" ? 1 : 0 }; },
   dhan(f) { const it = f.choices.find((c) => c.asks === "signal" && c.how === "onYourBack"); return it === undefined ? null : { day: it.day, n: it.day }; },
-  janeFreed(f) { const it = lines(f, "aboard").find((x) => x.id === "jane"); return it === undefined ? null : { day: it.day }; },
-  weightBack(f) { const it = lines(f, "aboard").find((x) => x.id === "weight"); return it === undefined ? null : { day: it.day }; },
+  janeFreed(f) { const it = lines(f, "aboard").find((x) => x.id === "pim"); return it === undefined ? null : { day: it.day, who: name(it.id) }; },
+  weightBack(f) { const it = lines(f, "aboard").find((x) => x.id === "obuya"); return it === undefined ? null : { day: it.day, who: name(it.id) }; },
 
   firstGraft(f) { const all = f.end.story.filter((x) => x.what === "joined" && x.from in book.foes) as readonly { readonly act: number; readonly day: number; readonly id: string; readonly from: string }[], it = all[0]; return it === undefined || it.act !== f.act ? null : { day: it.day, a: name(it.id), idA: it.id, foe: name(it.from) }; },
   isThatUs(f) { const n = f.end.deck.filter((c) => c.from in book.foes).length; return n < 7 ? null : { day: f.day, n }; },

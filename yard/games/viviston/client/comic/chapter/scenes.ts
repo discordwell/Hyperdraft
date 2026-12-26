@@ -4,6 +4,7 @@
 
 import type { BeatId, Voice } from "../../../story/comic/beats.ts";
 import type { Box, Lay, Point } from "../page.ts";
+import { isSomebody, stands } from "./figures.ts";
 
 export type Scene = {
   readonly of: string;
@@ -28,23 +29,31 @@ const LEANING = { size: TABLE, mouths: { C: [0.29, 0.44], F: [0.425, 0.37], S: [
 const HURT = { size: TABLE, mouths: { C: [0.2, 0.41], F: [0.393, 0.36], S: [0.625, 0.35], T: [0.8, 0.42] }, keep: [[0.14, 0.26, 0.09, 0.22], [0.34, 0.18, 0.09, 0.23], [0.555, 0.14, 0.13, 0.28], [0.74, 0.26, 0.115, 0.22]], wants: 1.9 } as const satisfies Partial<Scene>;
 const ASLEEP = { size: TABLE, mouths: { C: [0.257, 0.63], F: [0.42, 0.58], S: [0.56, 0.58], T: [0.75, 0.63] }, keep: [[0.21, 0.47, 0.1, 0.22], [0.37, 0.44, 0.11, 0.22], [0.51, 0.41, 0.1, 0.24], [0.68, 0.48, 0.13, 0.22], [0.8, 0.07, 0.17, 0.37]], wants: 2 } as const satisfies Partial<Scene>;
 const paper = (what: string, x: number, turn: number): Lay => ({ put: `paper:${what}`, at: [x, 0.825], w: 0.125, turn, lies: 0.5 });
-const held = (what: string, w = 0.44): readonly Lay[] => [{ put: what, at: [0.5, 0.6], w }, { put: "holding-fingers" }];
+const held = (what: string, w = 0.44): readonly Lay[] => [isSomebody(what.slice(what.indexOf(":") + 1)) ? stands(what.slice(what.indexOf(":") + 1), [0.5, 0.9], 0.62).lay : { put: what, at: [0.5, 0.6], w, tall: 0.62 }, { put: "holding-fingers" }];
+/** Six doors of the passage, the nearest first: where somebody stands in each, and how large. */
+const DOORS: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], [[0.335, 0.73], 0.29], [[0.665, 0.73], 0.29]];
 const she: Point = [0.96, 0.9];
 /** Two halves, a little apart. */
-const halves = (what: string, x: number, y: number, w: number, gap = 0.05): readonly Lay[] => [{ put: what, at: [x - gap, y], w, turn: -7, half: "left" }, { put: what, at: [x + gap, y + 0.03], w, turn: 9, half: "right" }];
+const halves = (what: string, x: number, y: number, w: number, gap = 0.05): readonly Lay[] => [{ put: what, at: [x - gap, y], w, tall: 0.5, turn: -7, half: "left" }, { put: what, at: [x + gap, y + 0.03], w, tall: 0.5, turn: 9, half: "right" }];
+
+/** Somebody stands in a door of hers or of theirs, and she answers from outside the picture. */
+function inDoor(of: string, id: string, foot: Point, high: number): Scene {
+  const { lay, mouth } = stands(id, foot, high);
+  return { of, lays: [lay], mouths: { who: mouth, she }, keep: [[foot[0] - 0.16, foot[1] - high, 0.32, high * 0.55]], spare: [[foot[0] - 0.12, foot[1] - high * 0.45, 0.24, high * 0.45]] };
+}
 
 export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scene[]>>> = {
   foeHurt: (s) => [{ of: "bandaged", lays: held(`ship:${s["kind"]}`, 0.74), keep: [[0.12, 0.48, 0.76, 0.24]] }],
   foeEasy: (s) => [{ of: "palm", lays: halves(`ship:${s["kind"]}`, 0.5, 0.56, 0.6), keep: [[0.2, 0.42, 0.6, 0.3]] }],
-  noScratch: (s) => [{ of: "eye", lays: [{ put: `ship:${s["kind"]}`, at: [0.2, 0.84], w: 0.26, turn: -16, half: "left" }, { put: `ship:${s["other"]}`, at: [0.84, 0.82], w: 0.24, turn: 12, half: "right" }], keep: [[0.16, 0.26, 0.68, 0.48]] }],
-  longFight: (s) => [{ of: "table-asleep", lays: [{ put: `ship:${s["kind"]}`, at: [0.886, 0.25], w: 0.112 }], ...ASLEEP }],
+  noScratch: (s) => [{ of: "eye", lays: [{ put: `ship:${s["kind"]}`, at: [0.2, 0.84], w: 0.26, tall: 0.5, turn: -16, half: "left" }, { put: `ship:${s["other"]}`, at: [0.84, 0.82], w: 0.24, tall: 0.5, turn: 12, half: "right" }], keep: [[0.16, 0.26, 0.68, 0.48]] }],
+  longFight: (s) => [{ of: "table-asleep", lays: [{ put: `ship:${s["kind"]}`, at: [0.886, 0.25], w: 0.112, tall: 0.5 }], ...ASLEEP }],
   close: () => [{ of: "table-hurt", ...HURT }],
-  theyMet: (s) => [{ of: "palm-none", lays: [{ put: `ship:${s["other"]}`, at: [0.56, 0.62], w: 0.62, turn: 6 }, { put: `ship:${s["kind"]}`, at: [0.38, 0.44], w: 0.54, turn: 52 }], keep: [[0.16, 0.3, 0.7, 0.44]] }],
+  theyMet: (s) => [{ of: "palm-none", lays: [{ put: `ship:${s["other"]}`, at: [0.56, 0.62], w: 0.62, tall: 0.5, turn: 6 }, { put: `ship:${s["kind"]}`, at: [0.38, 0.44], w: 0.54, tall: 0.5, turn: 52 }], keep: [[0.16, 0.3, 0.7, 0.44]] }],
   cargoThrown: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: -4, lies: 0.55 }], ...LEANING }],
-  robbed: (s) => [{ of: "whole-none", lays: [{ put: `ship:${s["kind"]}`, at: [0.56, 0.46], w: 0.34, turn: -8, flip: true }, { put: "box:1", at: [0.38, 0.52], w: 0.09, turn: 14 }], keep: [[0.3, 0.32, 0.5, 0.3]] }],
-  wentRound: (s) => [{ of: "whole", lays: [{ put: `ship:${s["kind"]}`, at: [0.5, 0.16], w: 0.8, dark: true }], mouths: { T: [0.72, 0.62], C: [0.6, 0.64] }, keep: [[0.16, 0.42, 0.7, 0.34]], wants: 1.2 }],
-  freed: (s) => [{ of: "cell", lays: [{ put: `person:${s["id"]}`, at: [0.5, 0.62], w: 0.22 }], mouths: { who: [0.52, 0.5], she }, keep: [[0.38, 0.38, 0.24, 0.46]] }],
-  bossCrushed: (s) => [{ of: "two-hands", lays: [{ put: `ship:${s["kind"]}`, at: [0.36, 0.42], w: 0.84, turn: -12, half: "left" }, { put: `ship:${s["kind"]}`, at: [0.66, 0.3], w: 0.84, turn: 10, half: "right" }], keep: [[0.02, 0.24, 0.5, 0.36], [0.5, 0.1, 0.5, 0.36]] }],
+  robbed: (s) => [{ of: "whole-none", lays: [{ put: `ship:${s["kind"]}`, at: [0.56, 0.46], w: 0.34, tall: 0.5, turn: -8, flip: true }, { put: "box:1", at: [0.38, 0.52], w: 0.09, turn: 14 }], keep: [[0.3, 0.32, 0.5, 0.3]] }],
+  wentRound: (s) => [{ of: "whole", lays: [{ put: `ship:${s["kind"]}`, at: [0.5, 0.16], w: 0.8, tall: 0.5, dark: true }], mouths: { T: [0.72, 0.62], C: [0.6, 0.64] }, keep: [[0.16, 0.42, 0.7, 0.34]], wants: 1.2 }],
+  freed: (s) => [inDoor("cell", String(s["id"]), [0.5, 0.85], 0.56)],
+  bossCrushed: (s) => [{ of: "two-hands", lays: [{ put: `ship:${s["kind"]}`, at: [0.36, 0.42], w: 0.84, tall: 0.5, turn: -12, half: "left" }, { put: `ship:${s["kind"]}`, at: [0.66, 0.3], w: 0.84, tall: 0.5, turn: 10, half: "right" }], keep: [[0.02, 0.24, 0.5, 0.36], [0.5, 0.1, 0.5, 0.36]] }],
   bossFair: (s) => [{ of: "head-shut", lays: halves(`ship:${s["kind"]}`, 0.76, 0.34, 0.5, 0.03), mouths: { C: [0.42, 0.62], F: [0.42, 0.62] }, keep: [[0.02, 0.3, 0.5, 0.4], [0.52, 0.18, 0.46, 0.34]] }],
   bossHard: (s) => [{ of: "two-hands-none", lays: halves(`ship:${s["kind"]}`, 0.5, 0.55, 0.8, 0.05), keep: [[0.1, 0.36, 0.8, 0.4]], lines: 0 }, { of: "table-hurt", ...HURT }],
 
@@ -55,11 +64,15 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   ateIt: (s) => [{ of: "head-shut", lays: [{ put: `any:${s["idA"]}`, at: [0.56, 0.68], w: 0.34, turn: -24 }], mouths: { C: [0.4, 0.64] }, keep: [[0.2, 0.3, 0.6, 0.5]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
-  tookIn: (s) => [{ of: "hatch", lays: [{ put: `person:${s["id"]}`, at: [0.5, 0.6], w: 0.2 }], mouths: { who: [0.52, 0.47], she }, keep: [[0.38, 0.36, 0.26, 0.44]] }],
+  tookIn: (s) => [inDoor("hatch", String(s["id"]), [0.5, 0.775], 0.5)],
   turnedAway: () => [{ of: "pod", keep: [[0.1, 0.24, 0.5, 0.32], [0.74, 0.44, 0.18, 0.3]] }],
-  wentHome: () => [{ of: "knee", mouths: { who: [0.52, 0.37] }, keep: [[0.32, 0.18, 0.28, 0.66]], wants: 1 }],
-  fullHouse: () => [{ of: "passage-full", keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
+  wentHome: () => [{ of: "knee", mouths: { who: [0.63, 0.0] }, keep: [[0.26, 0.3, 0.42, 0.66]], wants: 1 }],
+  fullHouse: (s) => [{ of: "passage-lit", lays: DOORS.map(([foot, high], i) => stands(String(s[`id${i}`]), foot, high).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
+  claireFound: () => [inDoor("container", "claire", [0.5, 0.84], 0.62)],
+  claireAsked: (s) => [s["stayed"] === 1 ? { of: "white-door", lays: [stands("claire", [0.5, 0.78], 0.24).lay], mouths: { who: [0.525, 0.58] }, keep: [[0.4, 0.5, 0.2, 0.3]] } : { of: "white-door-shut", keep: [[0.36, 0.5, 0.28, 0.4]] }],
+  janeFreed: () => [{ of: "jane-hatch", size: { w: 1024, h: 1536 }, mouths: { who: [0.47, 0.37], she: [0.93, 0.7] }, keep: [[0.16, 0.22, 0.4, 0.18], [0.62, 0.35, 0.38, 0.19]], spare: [[0.02, 0.02, 0.4, 0.2], [0.1, 0.4, 0.36, 0.12]], wants: 1.1 }],
+  weightBack: () => { const { lay, mouth } = stands("obuya", [0.36, 0.9], 0.72); return [{ of: "stitches", lays: [lay], mouths: { who: mouth, she: [0.96, 0.7] }, keep: [[0.22, 0.16, 0.28, 0.5]] }]; },
   dhan: (s) => [{ of: "dhan-back", size: { w: 1536, h: 1024 }, lays: [{ put: `strokes:${s["n"]}`, at: [0.83, 0.5], w: 0.11, turn: -32 }], mouths: { who: [0.7, 0.23], she: [0.56, 0.62] }, keep: [[0.16, 0.12, 0.54, 0.62]], wants: 1.5 }],
 
   firstGraft: (s) => [{ of: "palm-hide", lays: [{ put: `any:${s["idA"]}`, at: [0.5, 0.54], w: 0.46 }], keep: [[0.26, 0.28, 0.48, 0.5]] }],

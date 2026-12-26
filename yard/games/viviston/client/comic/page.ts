@@ -43,6 +43,8 @@ export type Lay = {
   readonly put: string;
   readonly at?: Point;
   readonly w?: number;
+  /** No taller than this, in shares of the picture's height, however wide it was meant to be: some ships stand on end. */
+  readonly tall?: number;
   readonly turn?: number;
   readonly flip?: true;
   /** One half of it, torn along a jagged line. */

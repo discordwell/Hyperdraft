@@ -47,14 +47,16 @@ function edgeBy([x, y, w, h]: Box, [bx, by, bw, bh]: Box): Point {
   if (down < Math.min(left, right) + 30) return [cx + (cx < x + w / 2 ? -1 : 1) * bw * 0.12, y + h - 3];
   return left <= right ? [x + 3, Math.min(y + h - 8, cy + bh * 0.62)] : [x + w - 3, Math.min(y + h - 8, cy + bh * 0.62)];
 }
+/** No picture is narrower or lower than this. */
+const LEAST = 230;
 /** What is said in a panel, laid so that it is read in its order: each balloon after the one before it, off the faces, near its mouth. `taken`: parts of the panel that something else lies on. */
 export function placed(box: Box, says: readonly { readonly who: string; readonly text: string; readonly voice: string }[], scene: Scene, taken: readonly Box[] = []): readonly Balloon[] {
   const [x, y, w, h] = box, edge = 13, there = (k: Box): Box => { const [a, b] = spotIn(box, [k[0], k[1]], scene.size), [c, d] = spotIn(box, [k[0] + k[2], k[1] + k[3]], scene.size); return [a, b, c - a, d - b]; }, keep = (scene.keep ?? []).map(there), spare = (scene.spare ?? []).map(there);
   // Smaller letters only where the words find no room else: nothing that is said is ever left out.
   for (const size of [1, 0.9, 0.8, 0.7]) for (const strict of [true, false]) {
-    const out: Balloon[] = [], on: Box[] = [...taken]; let last: Box | null = null, lost = false;
+    const out: Balloon[] = [], on: Box[] = [...taken], told: Box[] = []; let last: Box | null = null, lost = false;
     says.forEach(({ who, text, voice }, i) => {
-      if (voice === "tells") { const it: Balloon = { who, text, kind: "tell", at: [0, 0], wide: Math.min(0.8 * w, 420), ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it)), bx: Box = [x + 11, y + 11, bw, bh]; out.push({ ...it, at: [bx[0] + bw / 2, bx[1] + bh / 2] }); on.push(bx); last = bx; return; }
+      if (voice === "tells") { const it: Balloon = { who, text, kind: "tell", at: [0, 0], wide: Math.min(0.8 * w, 420), ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it)), bx: Box = [x + 11, y + 11, bw, bh]; out.push({ ...it, at: [bx[0] + bw / 2, bx[1] + bh / 2] }); told.push(bx); last = bx; return; }
       const at = scene.mouths?.[voice as "C"], mouth = at === undefined ? null : spotIn(box, at, scene.size), rest = says.length - 1 - i;
       let best: { readonly it: Balloon; readonly box: Box; readonly bad: number } | null = null;
       for (const wide of [Math.min(0.62 * w, 420), Math.min(0.46 * w, 300), Math.min(0.36 * w, 230), Math.min(0.28 * w, 180)]) {
@@ -63,6 +65,7 @@ export function placed(box: Box, says: readonly { readonly who: string; readonly
         for (let gy = 0; gy <= 14; gy++) for (let gx = 0; gx <= 12; gx++) {
           const bx: Box = [x + edge + ((w - 2 * edge - bw) * gx) / 12, y + edge + ((h - 2 * edge - bh) * gy) / 14, bw, bh], cx = bx[0] + bw / 2, cy = bx[1] + bh / 2;
           if (last !== null && !(bx[1] >= last[1] + last[3] * 0.75 || (bx[0] >= last[0] + last[2] - 8 && bx[1] >= last[1] - 8))) continue;
+          if (told.some((b) => meet(bx, b) > 0)) continue;
           const over = on.reduce((n, b) => n + meet(bx, b), 0); if (over > (strict ? 60 : 900)) continue;
           const to: Point = mouth === null ? edgeBy(box, bx) : [Math.max(x + 6, Math.min(x + w - 6, mouth[0])), Math.max(y + 6, Math.min(y + h - 6, mouth[1]))], own = keep.find((k) => inside(k, to)), hides = (keep.reduce((n, b) => n + meet(bx, b), 0) + 0.3 * spare.reduce((n, b) => n + meet(bx, b), 0)) / (bw * bh);
           const through = [0.35, 0.5, 0.65, 0.8].filter((t) => { const p: Point = [cx + (to[0] - cx) * t, cy + (to[1] - cy) * t]; return !inside(bx, p) && keep.some((k) => k !== own && inside(k, p)); }).length;
@@ -101,7 +104,9 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   const told_ = [...tells, ...(boss === undefined ? [] : [boss])];
   // The boss has the last and largest cell, whatever was told before it.
   told_.forEach((b, i) => {
-    const beat: Beat | undefined = BEATS[b.id as keyof typeof BEATS], scenes = SCENES[b.id as keyof typeof SCENES]?.(b.slots), whole = b === boss ? cells.at(-1)! : cells[i + 1]!;
+    const beat: Beat | undefined = BEATS[b.id as keyof typeof BEATS], every = SCENES[b.id as keyof typeof SCENES]?.(b.slots), whole = b === boss ? cells.at(-1)! : cells[i + 1]!;
+    // Two pictures want room for two: in a small cell the second has all the words.
+    const scenes = every === undefined || every.length === 1 || Math.min(whole[2], whole[3], (Math.max(whole[2], whole[3]) - GAP) / every.length) >= LEAST ? every : [{ ...every.at(-1)!, lines: Infinity }];
     if (beat === undefined || scenes === undefined) return;
     const lines = say(beat.forms[b.form]?.says ?? beat.forms[0]!.says, b.slots), side = whole[2] / whole[3] > 1.15, many = scenes.length; let from = 0;
     const [wx, wy, ww, wh] = whole, high = b === boss && many > 1 && waits !== null ? Math.round(wh * 0.6) : wh, under = high < wh ? foot(whole) : null;
@@ -110,7 +115,7 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
       const box: Box = many === 1 ? whole : side ? [wx + Math.round((k * (ww + GAP)) / many), wy, Math.round((ww + GAP) / many) - GAP, high] : [wx, wy + Math.round((k * (wh + GAP)) / many), ww, Math.round((wh + GAP) / many) - GAP];
       off += Math.abs(Math.log(box[2] / box[3] / (scene.wants ?? 1.3)));
       const now = scene.lines === undefined ? lines.slice(from) : lines.slice(from, from + scene.lines); from += now.length;
-      panels.push({ id: `${id}-${i + 1}${"abc"[k] ?? ""}`, box, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: k === 0 ? upper(filled(beat.sees, b.slots)) : "", says: placed(box, now, scene, cut) });
+      panels.push({ id: `${id}-${i + 1}${"abc"[k] ?? ""}`, box, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: k === 0 ? upper(filled(beat.forms[b.form]?.sees ?? beat.sees, b.slots)) : "", says: placed(box, now, scene, cut) });
     });
   });
   if (waits !== null && WAITS[waits.id] !== undefined && WAITING[waits.id] !== undefined) {

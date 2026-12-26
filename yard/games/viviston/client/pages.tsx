@@ -341,7 +341,7 @@ export function SeamPage(props: Props) {
     </StoryPage>
   );
 }
-/** The last stop: she has unloaded outside the city, and the flagship comes. The comic's two pages will hang here; what they need is in `page` (rules/types.ts, `arrival`) and in what the run is. */
+/** The last stop: she has unloaded outside the city, and the flagship comes. The comic's two pages lie over it first (client/comic/open.tsx, `tellsArrival`); under them it says in words what that means for the fight. */
 export function ArrivalPage(props: Props) {
   const page = placeOf(props, "arrival");
   const { obs } = props.model;
