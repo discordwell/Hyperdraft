@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { ranks } from "../client/fight/late.ts";
 import { relief } from "../client/fight/teach.ts";
 import { rules } from "../client/fight/rules.ts";
+import { pointsAt } from "../client/mouse.ts";
 import { GROUPS } from "../content/groups.ts";
 import { door as makeDoor, type Since } from "../fight/door.ts";
 import type { State } from "../fight/types.ts";
@@ -54,4 +55,9 @@ test("the sign of ships that wait behind the row says how many come next", () =>
 test("with every hand full and a blow due it is known what one of them would stop, pulled over to a container", () => {
   const foes = [{ kind: "picket", hull: 60 }, { kind: "cutter", acts: [{ t: "shot", rib: 2, n: 7 }] }] as const, full = board({ hand: ["palm:1", "palm:1"], foes, crates: 4, on: { a0: "f1", a1: "f1" }, turn: 3 }), free = board({ hand: ["palm:1", "palm:1"], foes, crates: 4, on: { a0: "f1" }, turn: 3 });
   expect(relief(seen(full), rules)).toEqual({ rib: 2, takes: 7 }); expect(relief(seen(free), rules), "a hand is free").toBeNull();
+});
+
+// A part or a wreck was taken unread by one press after another: the next page opened under the mouse with its part already picked.
+test("what comes under a mouse that lies still is not picked before the mouse goes to it", () => {
+  const lay = { x: 500, y: 300 }; expect(pointsAt(lay, { clientX: 503, clientY: 302 }), "it trembles").toBe(false); expect(pointsAt(lay, { clientX: 560, clientY: 300 })).toBe(true);
 });
