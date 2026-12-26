@@ -120,7 +120,7 @@ const COALS: Record<string, Build> = (() => {
   return {
     "ash": on(ash.act3.deck), "ash gloves": on(ash.act3.deck, "asbestos_gloves"), "ash pan": on(ash.act3.deck, "ash_pan"), "ash both": on(ash.act3.deck, "asbestos_gloves", "ash_pan"),
     "sling": on(slung), "sling gloves": on(slung, "asbestos_gloves"), "sling pan": on(slung, "ash_pan"), "sling both": on(slung, "asbestos_gloves", "ash_pan"),
-    "plain": on(plain.act3.deck), "plain gloves": on(plain.act3.deck, "asbestos_gloves"), "plain pan": on(plain.act3.deck, "ash_pan"), "plain both": on(plain.act3.deck, "asbestos_gloves", "ash_pan"),
+    "plain": on(plain.act3.deck), "plain sling": on(plain.act3.deck.map((k) => (k === "semaphore" ? "slingshot+" : k))), "plain sling both": on(plain.act3.deck.map((k) => (k === "semaphore" ? "slingshot+" : k)), "asbestos_gloves", "ash_pan"), "plain gloves": on(plain.act3.deck, "asbestos_gloves"), "plain pan": on(plain.act3.deck, "ash_pan"), "plain both": on(plain.act3.deck, "asbestos_gloves", "ash_pan"),
     "ash other": on(ash.act3.deck, "salt_lick", "mailbag"), "plain other": on(plain.act3.deck, "salt_lick", "mailbag"), "firebox other": on(firebox.act3.deck, "salt_lick", "mailbag"), "works other": on(works.act3.deck, "salt_lick", "mailbag"), "herd other": on(herd.act3.deck, "salt_lick", "mailbag"), "wreckers other": on(wreckers.act3.deck, "salt_lick", "mailbag"),
     "made both": on(made, "asbestos_gloves", "ash_pan", "bigger_whistle"), "made other": on(made, "salt_lick", "mailbag", "bigger_whistle"),
   };
