@@ -161,11 +161,11 @@ export const SIGNALS = {
   dinner: {
     acts: [2],
     picture: "Your hand with a letter, and a ship with one small window lit.",
-    says: ["Poy Ty Ruy, who signed for the siege, would rather talk to you than fight."],
+    says: ["Poy Ty Ruy, who leads the Bitaxi in this siege, would rather talk to you than fight."],
     choices: [
       { id: "pudding", label: "Talk a day about what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "silver", label: "Steal her escort's shears; they warn the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "tinOpener" }] },
-      { id: "maps", label: "Buy her old maps of a shorter way", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 3 }] },
+      { id: "maps", label: "Buy her maps of a shorter way", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 3 }] },
     ],
   },
   fairExchange: {
@@ -236,7 +236,7 @@ export const SIGNALS = {
     says: ["The Court asks for its princess Claire back.", "It has named a price, and it will pay it."],
     choices: [
       { id: "over", label: "Hand her over", price: [{ v: "off", id: "claire" }], gain: [{ v: "containers", n: 5 }, { v: "next", how: "unseen" }] },
-      { id: "deny", label: "Say she is not here; she hates it", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "deny", label: "Say she is not here; she hates lying", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
       { id: "speak", label: "Let her answer them herself", price: [{ v: "next", how: "seen" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
