@@ -207,7 +207,7 @@ export function tellsOf(es: EncSim, c: CourseState, v: CourseView): Tells | null
   // One who is not in yet is named by nothing, as on the page. What her Work makes is in no deck but its own, and what is in none
   // falls off the King's house after it.
   const deck = { ...bare.work?.after.run.deck, ...es.run.deck };
-  const names: Names = { foe: (uid) => foeListed(es.game, es.enc, uid) ?? "a foe", thing: (uid) => (c.pieces?.[uid] !== undefined || deck[uid as CardUid] === undefined ? PIECE : ownName(es.game, deck, uid)) };
+  const names: Names = { foe: (uid) => foeListed(es.game, es.enc, uid) ?? "a foe", thing: (uid) => (deck[uid as CardUid] === undefined ? PIECE : ownName(es.game, deck, uid)) };
   const told: readonly Sign[] = counted(marksOf(signsNow(v), signs, new Set(standsOn(v)))).filter((s) => !IN_ITS_LINE.has(s.kind));
   const blocks = inLine(told, names);
   const lines = [
