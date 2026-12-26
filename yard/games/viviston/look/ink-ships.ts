@@ -13,7 +13,7 @@ const BITAXI = { turn: -0.15, flame: 'fire-blue' } as const;
 
 /** One of the Court: its body, and in a second picture of the same size what moves on it. `body` is where her hands lie on it, and `mid` the middle of that: her grip is counted in the ring round there. */
 const court = (name: string, [w, h]: P, made: Omit<Stone, 't' | 'rest' | 'over' | 'dark' | 'at' | 'lights' | 'door'>, long: number, [x, front, back]: readonly [number, Box, Box], more: Pick<Ship, 'way'> & Partial<Ship>): Ship => ({
-  made: { t: 'stone', rest: `${name}-ink`, over: made.pieces.length === 0 ? null : `${name}-ink-over`, dark: null, at: [0, 0], lights: [], door: null, ...(made.pieces.length === 0 ? {} : { page: `${name}-ink-page` }), ...made }, stiff: true, level: true, turn: 0, w, mid: [w / 2, h / 2], bow: [w / 2, h - 3], fires: [], thick: h - 5, long: { far: long, held: long }, left: torn(`${name}-ink`, x, front, back, 0.9), ...more,
+  made: { t: 'stone', rest: `${name}-ink`, over: made.pieces.length === 0 ? null : `${name}-ink-over`, dark: null, at: [0, 0], lights: [], door: null, page: `${name}-ink-page`, ...made }, stiff: true, level: true, turn: 0, w, mid: [w / 2, h / 2], bow: [w / 2, h - 3], fires: [], thick: h - 5, long: { far: long, held: long }, left: torn(`${name}-ink`, x, front, back, 0.9), ...more,
 });
 /** One of a family, that stand in a row. */
 const family = (name: string, w: number, high: number, mid: P, bow: P, fires: Ship['fires'], [front, back]: readonly [Box, Box], x: number, long: number): Ship => ({ made: { t: 'whole', rest: name, strikes: null }, way: RAMS, turn: -0.1, w, high, mid, bow, fires, thick: 0.7 * high, left: torn(name, x, front, back, 0.8), long: { far: long, held: 1.12 * long } });

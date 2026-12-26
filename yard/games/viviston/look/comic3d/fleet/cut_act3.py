@@ -32,8 +32,9 @@ def ship(name, body, pieces=(), x=.45, edge=6, behind=False):
     if pieces:
         o = Image.new('RGBA', w.size, (0, 0, 0, 0)); [o.alpha_composite(cut(p)) for p in pieces]; save(o, f'{name}-ink-over', ART); page = cut(both)
         if behind: page = o.copy(); page.alpha_composite(w)
-        save(page, f'{name}-ink-page', ART)
+        save(lined(page, 5), f'{name}-ink-page', ART)                                           # on the chart it lies small over a pale city: there it needs a firmer line round it
         for p in pieces: q = box(cut(p)); out.append([q[0], q[1], q[2]-q[0], q[3]-q[1]])
+    else: save(lined(w, 5), f'{name}-ink-page', ART)
     bb = box(w); print('  size', w.size, 'body', [bb[0], bb[1], bb[2]-bb[0], bb[3]-bb[1]], 'pieces', out)
     for q, n in zip(torn(w, bb[0]+x*(bb[2]-bb[0]), 7, 14, **STONE), ('bow', 'stern')): e = box(q); save(q.crop(e), f'{name}-ink-{n}', ART); print(f"    {n} [{e[0]}, {e[1]}, {e[2]-e[0]}, {e[3]-e[1]}]")
     return b
