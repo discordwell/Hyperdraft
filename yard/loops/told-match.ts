@@ -81,9 +81,9 @@ const NOBODY: Called = { foes: [], things: new Set() };
 
 /** `of`: what the line is of, where whoever has it knows. */
 export function unitOf(line: string, section: Section, same?: ReadonlyMap<string, string>, names: Called = NOBODY, of?: string): Unit {
-  // Which of several cards of one name it is, is no number of anything.
+  // Which of several cards of one name it is, is no number of anything, nor is an act's place in the list.
   // A blow is a number after what a foe intends: that it is damage, every page says.
-  const plain = line.trim().replace(/#\d+/g, "").replace(/\bintends [^;,(]*?\d+(?:x\d+)?(?! next| damage|x?\d)/, "$& damage");
+  const plain = line.trim().replace(/^\d+\. /, "").replace(/#\d+/g, "").replace(/\bintends [^;,(]*?\d+(?:x\d+)?(?! next| damage|x?\d)/, "$& damage");
   const head = /^([^:.;()]{1,60}): /.exec(plain)?.[1] ?? "";
   const parts = plain.slice(head.length).split(NEXT).flatMap((x) => x.split(/;\s|\s?[()\[\]]\s?|,\s/u)).map((x) => tokensOf(x, same)).filter((x) => x.length > 0);
   const card = section === "acts" ? undefined : CARD_LINE.exec(line)?.[1];
@@ -127,13 +127,15 @@ export function weigher(lines: Iterable<readonly Token[]>): (t: Token) => number
  * that name. `under`: what it stands under, whose words count where they are found and are not missed where they are not.
  * `sign`: a number drawn beside a picture, for which the text has a word of its own: any place in the line of its foe tells it.
  * `explains`: it stands on a page that explains every word it uses, so a line of any word may tell it.
+ * `counted`: what is counted at this moment, and the number ("Repeats this turn: 3."). The number says all of it, a 1 too,
+ * and what another thing says of repeats and turns, with a 3 in it, is no count.
  */
-export type Fact = { readonly text: string; readonly when: "now" | "rule" | "any"; readonly of: string | null; readonly under?: string; readonly sign?: true; readonly explains?: true };
+export type Fact = { readonly text: string; readonly when: "now" | "rule" | "any"; readonly of: string | null; readonly under?: string; readonly sign?: true; readonly explains?: true; readonly counted?: true };
 export type Answer = { readonly told: boolean; readonly score: number; /** The numbers of it that the nearest place has not. */ readonly missing: readonly string[]; readonly near: string | null };
 const WHERE: Readonly<Record<Fact["when"], ReadonlySet<Section>>> = { now: new Set<Section>(["now", "acts"]), rule: new Set<Section>(["now", "acts", "own", "words"]), any: new Set<Section>(["now", "acts", "own", "words", "things"]) };
 
-/** The most words of a place in which a fact stands together, where it is more than a clause: more than its own, for the text may say it at more length. */
-const room = (n: number): number => Math.max(10, Math.ceil(2.2 * n));
+/** The most words of a place in which a fact stands together, where it is more than a clause: more than its own, for the text may say it at more length. Numbers alone (a row beside pictures) have words between them there: "Crush 12; Grind 8; Settle: gains 6 Guard and 2 Rise". */
+const room = (n: number, words: number): number => Math.max(10, Math.ceil((words === 0 ? 5 : 2.2) * n));
 /** From how much of a fact it is told: less where its numbers are all there, but not without words that it has. Two numbers side by side are rarely another fact's, and those of one foe are never. A line that is another thing's own has to say nearly all of it (`itsOwn`), and one that tells what a word means most of it (`aWords`). */
 const ENOUGH = { numbers: 0.5, words: 0.6, ofItsWords: 0.38, ofItsWordsByTwo: 0.25, itsOwn: 0.9, aWords: 0.75 } as const;
 
@@ -143,8 +145,7 @@ const slight = (t: Token): boolean => t.n && t.t === "1";
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((x) => b.has(x));
 /**
  * Whether each number of `fact` counts in the line what it counts in the fact, by the word after it or the one before:
- * "up to 3 cards out of your deck" is not told by a shop that sells three fittings and takes one card out of it. What is
- * counted now ("Repeats this turn: 3.") no other thing's line tells, whatever numbers and words it has.
+ * "up to 3 cards out of your deck" is not told by a shop that sells three fittings and takes one card out of it.
  */
 function counts(fact: readonly Token[], line: readonly Token[]): boolean {
   const beside = (ts: readonly Token[], i: number, by: number): string | null => (ts[i + by] === undefined ? null : idOf(ts[i + by]!));
@@ -171,17 +172,15 @@ export function lookFor(fact: Fact, units: readonly Unit[], weight: (t: Token) =
   const its = new Set(of === null ? [] : tokensOf(of, same).map(idOf));
   const all = [...new Map(tokensOf(fact.text, same).map((t) => [idOf(t), t])).values()];
   const ofIts = all.filter((t) => t.n && !its.has(idOf(t)));
-  // What is counted now, and the number: of it the number says all, a 1 too, and the words before it are not there a second time as what it stands under.
-  const tally = /^[^:]{1,40}: [^\p{L}]*$/u.test(fact.text);
-  const numbers = ofIts.length > 1 || tally ? ofIts : ofIts.filter((t) => !slight(t));
+  const numbers = ofIts.length > 1 || fact.counted === true ? ofIts : ofIts.filter((t) => !slight(t));
   // The name of what a number is said of is asked of the line, and is no word that is missed.
   const want = numbers.length > 0 && of !== null && all.some((t) => !its.has(idOf(t))) ? all.filter((t) => !its.has(idOf(t))) : all;
-  const under = new Set(tokensOf(fact.under ?? "", same).filter((t) => !t.n).map(idOf)), asked = new Set(tally ? want.map(idOf) : []);
+  const under = new Set(tokensOf(fact.under ?? "", same).filter((t) => !t.n).map(idOf)), asked = new Set(fact.counted === true ? want.map(idOf) : []);
   const words = want.filter((t) => !t.n);
   const sum = (ts: readonly Token[]): number => ts.reduce((n, t) => n + weight(t), 0);
   const [total, ofWords] = [sum(want), sum(words)];
   if (total === 0) return { told: true, score: 1, missing: [], near: null };
-  const size = room(want.length);
+  const size = room(want.length, words.length);
   const least = tokensOf(fact.text, same).filter((t) => t.n).length < 2 ? ENOUGH.ofItsWords : of === null ? ENOUGH.ofItsWordsByTwo : 0;
   // What a word means, said on a card of the hand or under a foe as the words have it, is told there: it is a rule, whoever has it.
   const sentence = fact.text.split(" ").length >= 3 && /[.!?]$/.test(fact.text) ? flat(fact.text) : null;
@@ -200,7 +199,7 @@ export function lookFor(fact: Fact, units: readonly Unit[], weight: (t: Token) =
     // A line of the fight that names no foe may be of this one, where its words say so: "The bet: 7 of 18 damage dealt" stands under the train (2026-12-26).
     const maybe = nameless && u.nobodys && fact.sign !== true;
     if (!word && numbers.length > 0 && !itself && !maybe) continue;
-    const enough = maybe ? ENOUGH.ofItsWords : least, strange = others(u), sure = word || (strange && u.section !== "words") ? ENOUGH.itsOwn : strange ? ENOUGH.aWords : 0, can = !strange || (!tally && counts(own, u.parts.flat()));
+    const enough = maybe ? ENOUGH.ofItsWords : least, strange = others(u), sure = word || (strange && u.section !== "words") ? ENOUGH.itsOwn : strange ? ENOUGH.aWords : 0, can = !strange || (fact.counted !== true && counts(own, u.parts.flat()));
     for (const here of placesIn(u, size)) {
       const had = want.filter((t) => here.has(idOf(t)));
       const missing = numbers.filter((t) => !here.has(idOf(t))).map((t) => t.t);

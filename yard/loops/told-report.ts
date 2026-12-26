@@ -36,7 +36,7 @@ const HEADS: Readonly<Record<Kind, string>> = {
   book: "A foe's own page, a press on it away",
 };
 
-type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true; /** A number the page draws for what will be: told wherever it stands in what `try` says. */ readonly alone?: string; /** Numbers beside signs, and no sentence. */ readonly row?: true; /** The card by its name with its plus. */ readonly card?: string };
+type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true; /** A number the page draws for what will be: told wherever it stands in what `try` says. */ readonly alone?: string; /** Numbers beside signs, and no sentence. */ readonly row?: true; /** Numbers that a foe's box has without a word: any of its lines may tell each. */ readonly figures?: true; /** The card by its name with its plus. */ readonly card?: string };
 /** One sentence that is lacking, whatever its numbers and names are, with all it was said of. */
 type Gap = { readonly kind: Kind; readonly mask: string; readonly row: boolean; /** By the sentence and what it is said of, for one sentence with other numbers is said of two things at once: of a Highball, and of going Wide open. */ readonly said: Map<string, Quote>; readonly near: string | null; readonly missing: readonly string[]; readonly states: Set<number> };
 type Quote = { readonly title: string; readonly text: string; readonly state: number; /** The name by which the interface's wiki tells it. */ readonly wiki: string | null };
@@ -115,7 +115,9 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     out.push({ kind, title, text, state, part: behind, when: "any", of: null, under: title, ...o });
   };
   const kindOf = (figure: string | null, title: string, part: string | null): readonly [Kind, string | null] => {
-    const foe = foeOf(figure) ?? (figure === null ? (Object.values(r.foes).find((n) => plainName(n) === plainName(title)) ?? null) : null);
+    // "Stone Hound: 91 of 91 health" is the title over his health, and "Crawler 2" the second of them.
+    const name = plainName(title.split(": ")[0]!).replace(/ \d$/, "");
+    const foe = foeOf(figure) ?? (figure === null ? (Object.values(r.foes).find((n) => plainName(n) === name || plainName(n) === plainName(title)) ?? null) : null);
     return [part !== null || !fight ? "page" : foe !== null ? "foe" : figure !== null ? "hero" : "fight", foe];
   };
 
@@ -157,7 +159,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     }
     for (const f of b.drawn === undefined || b.drawn.length === 0 ? figuresOf(lines) : b.drawn.map((text) => ({ text, what: "row" as const }))) {
       const its = f.what === "its";
-      put(kind, b.title, its && !/\d/.test(b.title) ? `${b.title}: ${f.text}` : f.text, { when: fight ? "now" : "any", of: foe, ...(f.what === "row" ? { row: true as const } : its && foe !== null ? { sign: true as const } : {}) });
+      put(kind, b.title, its && !/\d/.test(b.title) ? `${b.title}: ${f.text}` : f.text, { when: fight ? "now" : "any", of: foe, ...(f.what === "row" ? { row: true as const } : {}), ...(foe !== null && f.what !== "said" ? { figures: true as const } : {}) });
     }
   };
   const drawn = (s: Said, boxes: readonly Box[], part: string | null): void => {
@@ -326,6 +328,19 @@ function costTold(x: Item, units: readonly Unit[]): Answer {
   return { told, score: 1, missing: told ? [] : [x.cost!], near: those[0]?.line ?? null };
 }
 
+/**
+ * The numbers in a foe's box are told by all its lines together: Delve! has the blow that comes now in the foe's own line, and
+ * the others in the line of its moves under it.
+ */
+function figuresTold(x: Item, units: readonly Unit[]): Answer {
+  const its = units.filter((u, i) => u.section === "now" && (u.line.toLowerCase().includes(x.of!.toLowerCase()) || (u.nobodys && ownerAbove(units, i)?.line.toLowerCase().includes(x.of!.toLowerCase()) === true)));
+  const has = new Set(its.flatMap((u) => tokensIn(u)).filter((t) => t.n).map((t) => t.t));
+  const missing = [...new Set(tokensOf(x.text.startsWith(`${x.title}: `) ? x.text.slice(x.title.length) : x.text).filter((t) => t.n && !has.has(t.t)).map((t) => t.t))];
+  return { told: missing.length === 0, score: 1, missing, near: (its.find((u) => u.nobodys) ?? its.find((u) => u.line.startsWith(`${x.of!}: `)) ?? its[0])?.line ?? null };
+}
+/** The line that one in from the margin, which names nobody, stands under. */
+const ownerAbove = (units: readonly Unit[], i: number): Unit | undefined => units.slice(0, i).findLast((u) => !u.nobodys);
+
 /** From how many of its sentences, and from what share of them, a part of the page that the text has not is lacking whole. */
 const WHOLE = { least: 8, share: 0.6 } as const;
 /** A finding's lines: sentences that begin alike are one, with how many there are. */
@@ -417,7 +432,16 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       if (x.part != null) says.set(partOf(x), (says.get(partOf(x)) ?? 0) + 1);
       // In the hand a card has its numbers of this moment; one that lies on the table does if played what the deck's own line says.
       const onTable = x.card !== undefined && x.when === "now" && !those.some((u) => u.section === "now" && u.owner !== null && [" #", " ("].some((after) => u.line.toLowerCase().startsWith(`${x.card!}${after}`)));
-      const a = x.cost !== undefined ? costTold(x, those) : x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told ? { told: true, score: 0.5, missing: [], near: "what `try` says" } : lookFor({ ...x, ...(lasting(x) ? { when: "rule" } : onTable ? { when: "any" } : {}), ...(x.kind === "book" ? { explains: true } : {}) }, those, weight, same);
+      const look = (): Answer => {
+        if (x.cost !== undefined) return costTold(x, those);
+        if (x.figures === true) return figuresTold(x, those);
+        if (x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told) return { told: true, score: 0.5, missing: [], near: "what `try` says" };
+        const said = lookFor({ ...x, ...(lasting(x) ? { when: "rule" } : onTable ? { when: "any" } : {}), ...(x.kind === "book" ? { explains: true } : {}) }, those, weight, same);
+        // "7/18" over the Queen's head is the bet, which stands in a line of its own under hers.
+        const under = !said.told && x.sign === true && x.of !== null ? figuresTold(x, those) : said;
+        return under.told ? under : said;
+      };
+      const a = look();
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
       else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a: { near: a.near, missing: a.missing, wiki: askedFor(x, i) } });
     };
@@ -504,7 +528,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
         const key = masked(part);
         // What somebody says is cut in two by its own full stops, and stands on the page whole.
         if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), pageSays, pairs.text)) continue;
-        const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]! };
+        const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]!, ...(/^[^:]{1,40}: [^\p{L}]*$/u.test(part) ? { counted: true as const } : {}) };
         const all = wide.get(part) ?? lookFor(fact, anywhere, weight, same);
         const by = all.told ? (all.near ?? "") : key.split(" ").length >= 3 && drawers.includes(key) ? "a drawer that was opened" : move >= 0 && u.line.indexOf(part) >= move && drawsMove(part, i) ? "the signs of the move" : null;
         if (by !== null && !wide.has(part)) told.push({ score: all.score, line: `${all.score.toFixed(2)} ${r.name} | the text, looked for on the page | ${part} | ${by}` });
