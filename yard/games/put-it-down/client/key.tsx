@@ -66,15 +66,15 @@ export type KeyProps = {
 };
 
 /** What a key that counts the keys of the deck comes to with the deck of this run: said behind its words, wherever it lies. */
-function useComesTo(id: string | undefined, level: number): string {
+function useComesTo(id: string | undefined, level: number, zone: string): string {
   const run = useStore().currentSession();
   const deck = (run?.obs() as Observation<Mine> | undefined)?.deck;
-  const n = id === undefined || deck === undefined ? null : comesTo(id, level, deck);
+  const n = id === undefined || deck === undefined ? null : comesTo(id, level, deck, zone === "shop" || zone === "reward");
   return n === null ? "" : ` That is ${n} now.`;
 }
 
 export function Key({ face: said0, w, h, zone, playable = true, selected = false, tips = false, sight, now, front, style }: KeyProps) {
-  const deck = useComesTo(said0.id, said0.tier ?? 0), comes = now === undefined ? deck : zone === "hand" ? "" : ` ${now.says}`, face = comes === "" ? said0 : { ...said0, text: `${said0.text}${comes}` };
+  const deck = useComesTo(said0.id, said0.tier ?? 0, zone), comes = now === undefined ? deck : zone === "hand" ? "" : ` ${now.says}`, face = comes === "" ? said0 : { ...said0, text: `${said0.text}${comes}` };
   const flying = useFlying(face.uid);
   const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);

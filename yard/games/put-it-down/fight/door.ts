@@ -114,9 +114,9 @@ const keysWith = (deck: readonly { readonly id: string; readonly level: number }
 /** Those that are paid for: every one after the first. */
 export const furtherWith = (deck: Parameters<typeof keysWith>[0], what: Count): number => Math.max(0, keysWith(deck, what) - 1);
 
-/** What a key that counts the deck comes to with these keys in it, itself among them; null for any other. */
-export function comesTo(id: string, level: number, deck: readonly { readonly id: string; readonly level: number }[]): number | null {
-  const all = deck.some((c) => c.id === id) ? deck : [...deck, { id, level }];
+/** What a key that counts the deck comes to with these keys in it, itself among them; null for any other. `offered`: it is not in the deck yet, whatever else of its name is. */
+export function comesTo(id: string, level: number, deck: readonly { readonly id: string; readonly level: number }[], offered = false): number | null {
+  const all = !offered && deck.some((c) => c.id === id) ? deck : [...deck, { id, level }];
   for (const u of words.face(id, level).does as readonly { readonly v: string; readonly n: number; readonly each?: number; readonly more?: number }[]) {
     const of = ({ fro: "swing", hit: "crate", tune: "music", worn: "rung" } as const)[u.v];
     if (of !== undefined) return u.n + (u.each ?? u.more ?? 0) * furtherWith(all, of);
