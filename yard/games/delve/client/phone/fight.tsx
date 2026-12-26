@@ -47,8 +47,8 @@ export const WORK_W = { narrow: 84, wide: 104 } as const;
  * three lines and the card's sign under them, for a name on one block of a full hand.
  */
 export const TAB_H = { short: TAP, tall: 64 } as const;
-/** The gap between two tabs, and the least a tab is wide (a finger's). */
-const TAB_GAP = 4;
+/** The gap between two tabs; and in a hand so full that its row would scroll with it: 2026-12-26, fourteen cards with every keepsake held, and the last was cut at the page's edge (BRIEF 5.193). */
+const TAB_GAP = 4, TAB_CLOSE = 1;
 /**
  * A plate's height: the shell's phone plate (ui/plate/Plate.tsx: health and its bar in one row, a tap's height at least),
  * the foe's line under them (fight.tsx `FoeLine`); what they cannot hold is in the figure's words, a tap on its column away.
@@ -428,28 +428,32 @@ const nameNeed = (name: string, t: Pick<Setting, "px" | "pad">): number => Math.
  * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, on one
  * line, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): at the largest
  * size at which the row has room for them all. In a full hand a tab whose name needs more than its blocks has it from the
- * others; where even that has no room the row scrolls (`scrolls`): no name is ever cut. For a player who has the text
- * `larger` its names stand as much larger as the row holds them all, and what is under them stands no smaller than at normal.
+ * others; where even that has no room the tabs stand close, and only then the row scrolls (`scrolls`): no name is ever cut. For a player
+ * who has the text `larger` its names stand as much larger as the row holds them all, and what is under them stands no smaller than at normal.
  */
 export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[], larger = 1): HandTabs {
-  const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * TAB_GAP;
+  const tabs = tabsApart(TAB_GAP, l, names, takes, larger);
+  return tabs.scrolls ? tabsApart(TAB_CLOSE, l, names, takes, larger) : tabs;
+}
+function tabsApart(gap: number, l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[], larger: number): HandTabs {
+  const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * gap;
   const set = (px: number, pad: number): Setting => ({ px, pad, lh: Math.ceil(px * TAB_NAME.line), first: Math.min(Math.floor(TAB_FIRST.most * larger), high - Math.ceil(px * TAB_NAME.line)) });
   if (names.length === 0) return { slots: [], ...set(TAB_NAME.most, TAB_PAD), scrolls: false, span: 0 };
   const all: Setting[] = [];
   const least = Math.min(TAB_FIRST.most, set(TAB_NAME.most, TAB_PAD).first);
   for (let px = Math.floor(2 * TAB_NAME.most * larger) / 2; px >= TAB_NAME.least; px -= 0.5) if (px <= TAB_NAME.most || set(px, TAB_PAD).first >= least) all.push(set(px, px > 12 ? TAB_PAD : TAB_PAD / 2));
-  const wide = (n: number, one: number): number => n * (one + TAB_GAP) - TAB_GAP;
+  const wide = (n: number, one: number): number => n * (one + gap) - gap;
   const widths = (t: Setting, one: number): readonly number[] => takes.map((n, i) => Math.max(wide(n, one), nameNeed(names[i]!, t)));
   const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);
   const t = all.find((t) => sum(widths(t, TAP)) <= room) ?? all.at(-1)!;
   // The blocks as wide as a row set so leaves them.
-  let one = Math.max(TAP, Math.min(TAB_BLOCK_MOST, (l.hand.w + TAB_GAP) / blocks - TAB_GAP));
+  let one = Math.max(TAP, Math.min(TAB_BLOCK_MOST, (l.hand.w + gap) / blocks - gap));
   while (one > TAP && sum(widths(t, one)) > room) one = Math.max(TAP, one - 0.5);
-  const own = widths(t, one), span = sum(own) + (names.length - 1) * TAB_GAP, scrolls = span > l.hand.w + 0.5;
+  const own = widths(t, one), span = sum(own) + (names.length - 1) * gap, scrolls = span > l.hand.w + 0.5;
   let x = scrolls ? 0 : (l.hand.w - span) / 2;
   const slots = own.map((w) => {
     const r = { x: Math.round(x), y: 0, w: Math.floor(w), h: l.hand.h };
-    x += w + TAB_GAP;
+    x += w + gap;
     return r;
   });
   return { slots, ...t, scrolls, span };

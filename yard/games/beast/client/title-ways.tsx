@@ -63,7 +63,7 @@ export function Ways({ starts, joke = "whole" }: { readonly starts: Starts; read
             <Video way={way} />
             <SubscribeJoke beside={way.id === "continue"} />
             {way.id === "continue" && <StartLine way={way} className="beast-way-stands" />}
-            {/* How far back UNDO goes on Regular, and what Hard does, in the same letters at the same height (as asked, 2026-12-24). */}
+            {/* What Hard does (as asked, 2026-12-24). Under Regular nothing stands: how far UNDO goes is told in the wiki (BRIEF 5.196). */}
             {(way.id === "regular" || way.id === "hard") && <p className="beast-way-says">{way.rests}</p>}
           </div>
         ),

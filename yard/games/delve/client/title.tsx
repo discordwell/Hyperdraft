@@ -83,7 +83,7 @@ export function TitlePage(props: { readonly box: DesignBox }) {
       <Block way={regular} />
       <Block way={hard} />
       {tutorial !== null && <Block way={tutorial} />}
-      {/* As asked, 2026-12-24, word for word, each under its own button: how far back UNDO goes on Regular, and what Hard does (words.starts). */}
+      {/* As asked, 2026-12-24, word for word: what Hard does (words.starts). Under Regular nothing stands: how far UNDO goes is told in the wiki (BRIEF 5.196). */}
       {[regular, hard].map((way) => (
         <p key={way.id} data-does={way.id}>
           {way.rests}
