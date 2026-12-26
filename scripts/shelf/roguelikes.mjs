@@ -45,7 +45,7 @@ const figures = (page, old) => (old ? 0 : page.evaluate(() => window.__yard.stag
 
 /** A game that brings no moments of its own is played: `start` is the button that begins, or the buttons one after another, `play` the moves, each the
  * first that may be made whose name matches. */
-async function played(page, id, { start, play, trim = 0 }) {
+async function played(page, id, { start, play, trim = 0, whole = false }) {
   // A title begins a run in one press since 2026-12-24; one that has not come round to it yet has its page behind NEW RUN.
   const once = page.getByRole('button', { name: /^regular$/i }).first();
   if (await once.isVisible().catch(() => false)) await once.click();
@@ -56,7 +56,7 @@ async function played(page, id, { start, play, trim = 0 }) {
     if (!move) console.log(`${id}: no move like ${wanted} any more`);
     else await page.evaluate((key) => window.__yard.act(key), move.key);
   }
-  return [{ name: 'played', ...(await photograph(page, trim, false)) }];
+  return [{ name: 'played', ...(await photograph(page, trim, false, whole)) }];
 }
 
 export async function roguelike(page, { id, recipe, site, all }) {
