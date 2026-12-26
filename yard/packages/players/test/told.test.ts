@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
 import { createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
-import { actionNames, narrate, parseCommand, tell } from "@yard/protocol";
+import type { Fight } from "@yard/protocol";
+import { actionNames, aheadOf, narrate, parseCommand, tell } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
 import { STRENGTH } from "../../../games/last-train/content/foes.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
@@ -21,7 +22,7 @@ import { game as beast } from "../../../games/beast/content/index.ts";
 import { terms as beastTerms } from "../../../games/beast/wiki/terms.ts";
 import type { Entries } from "../../wiki/src/entries.ts";
 import { noEntries } from "../../wiki/src/entries.ts";
-import { NOTHING_SHOWN, foeBookOf, pageWords, sessionScreen, splitCommands, wikiOf } from "../src/index.ts";
+import { NOTHING_SHOWN, foeBookOf, pageNow, pageWords, sessionScreen, splitCommands, wikiOf } from "../src/index.ts";
 
 const page = pageWords(moult, "Moult", { terms });
 
@@ -295,8 +296,18 @@ describe("a run played by chance", () => {
           if (JSON.stringify(whole(publicSample(game, state, seed(x)))) !== JSON.stringify(data)) wrong.add(`tells what is hidden: step ${i}`);
         }
         x = (x * 48271) % 2147483647;
-        const r = step(game, state, named[x % named.length]!.legal.action);
+        const { action } = named[x % named.length]!.legal, r = step(game, state, action);
         if (!r.ok) throw new Error("a listed action was not taken");
+        // Careful runs of Santa Claude, 2026-12-25: `try` said "Nothing would change." of some fifteen cards that change every
+        // later blow, send somebody away or set an alarm, and nothing of a blow to come that a play took from 12 to 9.
+        if (action.t !== "endTurn" && screen.page.at.place === "fight" && r.state.screen.screen === "encounter") {
+          const at = pageNow(game, page), would = aheadOf(game, state, obs, action, at), other = step(game, publicSample(game, state, seed(x)), action);
+          const [was, ...after] = [state, r.state, ...(other.ok ? [other.state] : [])].map((s) => at(s, observe(game, s)).at) as Fight[];
+          const same = (of: (f: Fight) => unknown): boolean => after.some((f) => JSON.stringify(of(f)) === JSON.stringify(of(was!))) || new Set(after.map((f) => JSON.stringify(of(f)))).size > 1;
+          if (Array.isArray(would) && would.includes("Nothing would change.") && !same(({ foes, incoming, you, own }) => [foes, incoming, you.block, you.statuses, own])) wrong.add(`said to change nothing: ${named[x % named.length]!.name}`);
+          const hits = (f: Fight): number | undefined => (f.incoming !== undefined && "past" in f.incoming ? f.incoming.past : undefined);
+          if (Array.isArray(would) && !same(hits) && !would.some((l) => new RegExp(`\\b${hits(after[0]!) || "(?:0|nothing)"}\\b`).test(l))) wrong.add(`the blow to come not told: ${named[x % named.length]!.name}`);
+        }
         above = narrate(r.events, obs, observe(game, r.state), { content: game.content, asListed: true });
         // A module counts the foes of a name in its own way; the list and the commands go by the foe.
         for (const e of eventsOf(r.events)) {

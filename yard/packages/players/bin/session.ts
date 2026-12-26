@@ -322,7 +322,7 @@ function cmdTry(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  for (const l of tryText(game, loaded.state, typed)) out(l);
+  for (const l of tryText(game, loaded.state, typed, p.page)) out(l);
 }
 
 function withTools(meta: SessionMeta): void {

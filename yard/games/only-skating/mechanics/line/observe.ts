@@ -728,7 +728,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   }
   const bar = barWords(v.bar);
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
-  if (v.times.parts.length > 0) out.push(`  The multiplier, ×${large(v.times.n)}: ${partsSaid(v.times.parts)}.`);
+  if (v.times.parts.length > 0) out.push(`  The multiplier: ×${large(v.times.n)}, made of ${partsSaid(v.times.parts)}.`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
   const { meals, goes, feeds } = v.company;
   if (meals.length > 0) out.push(`  The worms' meals, the oldest first: ${meals.map((m) => `${m.name === null ? "" : `${m.name}, `}${barWords(m.bar) || "nothing"}`).join("; ")}.${goes ? " The first of them goes with the first card you play." : feeds ? " They eat the first card you play." : ""}`);

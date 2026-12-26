@@ -8,8 +8,8 @@
 import * as core from "@yard/core";
 import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
 import type { Game, GameState, Observation, ThingsNow, TurnLeaves } from "@yard/core";
-import type { Page, Unlisted } from "@yard/protocol";
-import { actionNames, aheadOf, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
+import type { Page, PageAt, PageOptions, Unlisted } from "@yard/protocol";
+import { actionNames, aheadIn, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
@@ -99,8 +99,8 @@ function endsLeave(game: Game, state: GameState, { screen, legal }: Observation,
  * the turn what it leaves when the player next acts. Regression (told.ts beside Last Train's page, 2026-12-26): a carriage
  * works as the turn ends and again as the next one starts, and `try` told half of it, of a Highball that wins the fight.
  */
-export function tryText(game: Game, state: GameState, typed: string): readonly string[] {
-  const obs = observe(game, state), said = aheadText(game, state, typed), { screen } = obs;
+export function tryText(game: Game, state: GameState, typed: string, book: PageWords | null): readonly string[] {
+  const obs = observe(game, state), said = aheadText(game, state, typed, pageNow(game, book)), { screen } = obs;
   const parsed = screen.view === "encounter" ? parseCommand(typed, actionNames(obs), obs, game) : null;
   if (parsed?.ok !== true || parsed.legal.action.t !== "endTurn") return said;
   const left = game.rules.mechanics.defining.endTurn?.leaves?.(simOf(game, state), parsed.legal.action.payload) ?? null, { at, calls } = pageOf(obs);
@@ -152,10 +152,27 @@ function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[]
 }
 
 /** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
-function doesOf(game: Game, state: GameState, obs: Observation): ReadonlyMap<string, readonly string[]> {
+function doesOf(game: Game, state: GameState, obs: Observation, book: PageWords | null): ReadonlyMap<string, readonly string[]> {
   if (obs.screen.view !== "encounter") return new Map();
-  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
+  const ahead = aheadIn(game, state, obs, pageNow(game, book));
+  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(ahead(action))]));
 }
+
+/** What a page has of a state beside the observation: each game's own lines and rules. */
+const besideOf = (game: Game, state: GameState, obs: Observation, book: PageWords | null): PageOptions => ({
+  viewsSaid: true,
+  wordsTold: book !== null,
+  hides: hidesOf(game, obs, book),
+  lines: linesOf(game, state, obs),
+  things: thingsOf(game, state, obs),
+  struck: struckOf(game, state, obs),
+  ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state, obs)].map(([uid, x]) => [uid, x.now])) }),
+  ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
+  clearedOtherwise: clearedOtherwise?.(game, state),
+});
+
+/** The page that `try` compares before an act and after it: as the screen tells it, with nothing left out for having been told. */
+export const pageNow = (game: Game, book: PageWords | null): PageAt => (state, obs) => pageOf(obs, besideOf(game, state, obs, book));
 
 /**
  * The cards that may still be drawn. Whoever saw the others leave the deck knows which these are, and every page shows them
@@ -174,29 +191,21 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
   const holds = heldOf?.(game, state.run, obs.screen.view === "encounter" ? simOf(game, state) : undefined) ?? [];
   // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
-  const things = thingsOf(game, state, obs), here = things.flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
+  const beside = besideOf(game, state, obs, book), here = (beside.things ?? []).flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
   const held = book === null || all ? [] : [...holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })), ...here].filter((x) => !was.includes(x.id));
   const stops = thereOf(game, state, obs, all, was);
   const made = pageOf(obs, {
     line,
     all,
-    viewsSaid: true,
-    wordsTold: book !== null,
-    hides: hidesOf(game, obs, book),
+    ...beside,
     ...(draw === undefined ? {} : { toDraw: draw }),
     more: unlistedIn(game, obs),
-    lines: linesOf(game, state, obs),
-    things,
-    struck: struckOf(game, state, obs),
     holds,
     there: stops.there,
     leaves: endsLeave(game, state, obs, all),
-    ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
-    ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
-    clearedOtherwise: clearedOtherwise?.(game, state),
     ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
   });
-  const does = o.does === true ? doesOf(game, state, obs) : null;
+  const does = o.does === true ? doesOf(game, state, obs, book) : null;
   const bare: Page = {
     ...made,
     ...(does === null ? {} : { acts: made.acts.map((a) => ((would) => (would === undefined ? a : { ...a, does: would }))(does.get(a.id))) }),

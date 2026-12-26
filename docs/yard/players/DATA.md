@@ -56,9 +56,10 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   whether it was refused, what was not done) and then `page`, the page after it.
 - **What the page hides** is left out or stands as hidden, with why: a foe's move (`"is":"hidden"`, and `hides`), a stop
   of the map. The piles are sorted by name; how they lie is not in it, and neither is the seed.
-- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are. It is
-  asked for because it takes time: in the middle 0.03 to 0.5 seconds for a page, by game, and 8 seconds for the longest
-  hand we met (202 acts, Harrow).
+- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are: first
+  what happens, line by line, and then what is otherwise on the page after it, with what it was before ("(was 12)"). It
+  is asked for because it takes time: in the middle 0.1 to 1 second for a page, by game, and 12 seconds for the longest
+  hand we met (199 acts, Harrow).
 - **What an end of the turn leaves** when you next act has `leaves` of that act, for a game whose page foretells it (Last Train,
   whose carriages work once more as your next turn starts).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.

@@ -74,13 +74,15 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
     } satisfies AtStop;
     case "event": {
       const story = p.events[page.id]!;
+      /** The page has all its words, and not what it comes to now. */
+      const given = (c: InDeck): Key => { const { comes: _, ...key } = keyOf(p, c, o.deck, false); return key; };
       return {
         place: "stop", page: "event", name: w.words.name(page.id), says: story.says,
         offers: [
           ...page.choices.map((c) => {
             const named = [...c.pays, ...c.gives].flatMap((u): NonNullable<Offer["named"]>[number][] => {
               const id = String(u["id"]);
-              return u.v === "gain" ? [{ thing: thingOf(p, id) }] : u.v === "card" ? [{ card: keyOf(p, { id, level: Number(u["up"] ?? 0) }, [...o.deck, { id, level: 0 }], false) }] : [];
+              return u.v === "gain" ? [{ thing: thingOf(p, id) }] : u.v === "card" ? [{ card: given({ id, level: Number(u["up"] ?? 0) }) }] : [];
             });
             return only<Offer>({ name: story.named[c.id]!, act: act((a) => a.do === "choose" && a.id === c.id), costs: c.price === "" ? undefined : c.price, gains: c.gain === "" ? undefined : c.gain, named: some(named), cannot: shut(c.shut) });
           }),
