@@ -35,7 +35,7 @@ import { Pocket } from "./pocket.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { bedrockOf, type Ground } from "./plan.ts";
-import { grown, largerBy, shared, titleOn } from "./reckon.ts";
+import { drawnAs, grown, largerBy, pinsClear, titleOn } from "./reckon.ts";
 import type { Reads } from "./reads.ts";
 import { firstAt, readsAt } from "./reads.ts";
 import { useMoves } from "./refused.tsx";
@@ -129,11 +129,11 @@ const WIDENS = { by: 2, most: 2 } as const;
 const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(place).w) * HAND_RAISES;
 
 /** The narrowest a raised card may be laid out for its words and its name: no wider than its place where that is enough, and both stand as large at every width from there to its own. Without `gives`, as wide as its own or wider. */
-export function raisedWidth(face: Pick<CardFace, "title" | "upgraded" | "plus" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">, gives = true, reads?: Reads): number {
-  const full = handFull(place), k = raisedBy(place), says = { title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
+export function raisedWidth(face: Pick<CardFace, "title" | "upgraded" | "plus" | "rarity" | "first" | "text" | "pinned">, place: Pick<Rect, "w" | "h">, gives = true, reads?: Reads): number {
+  const full = handFull(place), k = raisedBy(place), says = { title: face.title, plus: plusesOf(face), rarity: face.rarity };
   const least = Math.round(raisedWords(place) * 10) / 10;
   const stands = (w: number): boolean => {
-    const at = shared(says, { w, h: full.h }, undefined, reads);
+    const at = drawnAs({ face, w, h: full.h }, reads ?? readsAt(w, full.h), false);
     return Math.round(Math.min(at.px, at.first) * k * 10) / 10 >= least;
   };
   let w = full.w;
@@ -258,13 +258,13 @@ export const upAnew = (stand: Stand, wide: number, larger = 1): boolean => stand
 /** How a card of the hand is drawn from its place there: as it stands in the row, and once it has come up `wide` px wide, its letters at what its hand is read at (`turnReads`), and up at `raised`. The page before a fight sets its first hand's faces by the same (faces.ts). */
 export function handFace(face: CardFace, stand: Stand, wide: number, reads: Reads, raised = reads): { readonly rest: FaceAhead; readonly up: FaceAhead } {
   const full = handFull(stand.place), h = full.h, kindWord = false, strip = drawnAt(stand);
-  // Where cards lie one over another, their words keep clear of the notches.
-  const wordsClear = stand.seen < stand.place.w ? ([NOTCHED.own, NOTCHED.over] as const) : undefined;
+  // Where cards lie one over another, their words keep clear of the notches, the next one's and their own.
+  const clear = (w: number): FaceAhead["wordsClear"] => (stand.seen < stand.place.w ? [NOTCHED.own, NOTCHED.over, 0, Math.max(NOTCHED.own, pinsClear(face.pinned, { w, h }, false)?.[3] ?? 0)] : undefined);
   const up: FaceAhead = { face, w: wide, h, kindWord, reads: raised, tips: "learned" };
-  if (!isCovered(stand)) return { rest: { ...up, reads, w: full.w, wordsClear }, up };
+  if (!isCovered(stand)) return { rest: { ...up, reads, w: full.w, wordsClear: clear(full.w) }, up };
   // All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them.
   const alone = strip < WORDED;
-  return { rest: { face: alone ? { ...face, text: "", ...(face.first === undefined ? {} : { first: stacked(face.first) }) } : face, w: strip, h, kindWord, reads, short: "first", windowMost: alone ? strip : undefined, wordsClear }, up };
+  return { rest: { face: alone ? { ...face, text: "", ...(face.first === undefined ? {} : { first: stacked(face.first) }) } : face, w: strip, h, kindWord, reads, short: "first", windowMost: alone ? strip : undefined, wordsClear: clear(strip) }, up };
 }
 
 /**
