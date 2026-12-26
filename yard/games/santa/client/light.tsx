@@ -10,10 +10,11 @@ const c = (name: string): string => `var(--game-${name})`;
 type Lit = "on" | "off" | "going";
 
 /** One token (the owner, 2026-12-25: tokens, not lights): a plain round chip with a ring in it. `going`: it would go for the card pointed at, so half of it is dark already. */
-function Chip({ is, h, late }: { readonly is: Lit; readonly h: number; readonly late: number }) {
+function Chip({ is, h, late, shrinks }: { readonly is: Lit; readonly h: number; readonly late: number; readonly shrinks: boolean }) {
   const w = Math.round(h * 0.82), line = Math.max(1, Math.round(h / 14)), ring = h > 14 ? { boxShadow: `inset 0 0 0 ${line * 2}px ${c("light")}, inset 0 0 0 ${line * 3}px ${c("light-dark")}` } : {};
+  const size: CSSProperties = shrinks ? { flex: "0 1 auto", minWidth: 0, aspectRatio: "1" } : { flex: "none", height: w };
   return (
-    <span className="santa-pane" data-on={is !== "off"} data-going={is === "going" ? "" : undefined} style={{ position: "relative", flex: "none", alignSelf: "center", width: w, height: w, borderRadius: "50%", background: c("room"), outline: is === "going" ? `${line + 0.5}px solid ${c("snow")}` : undefined, "--late": `${late}ms` } as CSSProperties}>
+    <span className="santa-pane" data-on={is !== "off"} data-going={is === "going" ? "" : undefined} style={{ position: "relative", ...size, alignSelf: "center", width: w, borderRadius: "50%", background: c("room"), outline: is === "going" ? `${line + 0.5}px solid ${c("snow")}` : undefined, "--late": `${late}ms` } as CSSProperties}>
       <i style={{ position: "absolute", inset: 0, borderRadius: "50%", background: c("light"), ...ring, opacity: is === "off" ? 0 : 1, clipPath: is === "going" ? "polygon(0 0, 100% 0, 0 100%)" : undefined }} />
     </span>
   );
@@ -22,9 +23,9 @@ function Chip({ is, h, late }: { readonly is: Lit; readonly h: number; readonly 
 /**
  * The strip: `left` tokens of `of`, in a row `h` px high. `cost`: what the card pointed at would use, whose tokens are half gone. What
  * changes goes out from the right and comes on from the left, one after another. Nothing in it is told but the number: a page that shows it
- * alone names it by `label`.
+ * alone names it by `label`. `shrinks`: in a row with no room for all of it the tokens are smaller.
  */
-export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, style }: { readonly left: number; readonly of?: number; readonly h?: number; readonly cost?: number; readonly label?: string; readonly style?: CSSProperties }) {
+export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, shrinks = false, style }: { readonly left: number; readonly of?: number; readonly h?: number; readonly cost?: number; readonly label?: string; readonly shrinks?: boolean; readonly style?: CSSProperties }) {
   // What stood before the last change, for as long as nothing else changes: a delay that changed under a light just lit put it out again.
   const was = useRef({ left, before: left });
   if (was.current.left !== left) was.current = { left, before: was.current.left };
@@ -33,8 +34,8 @@ export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, style }:
   // As they are heard (music/heard.ts `lights`).
   const late = (i: number): number => (left > before ? Math.max(0, i - before) * 38 : Math.max(0, before - 1 - i) * 62);
   return (
-    <span {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })} style={{ display: "inline-flex", gap, padding: pad, background: c("ink"), ...style }}>
-      {Array.from({ length: n }, (_, i) => <Chip key={i} h={h} late={late(i)} is={i >= left ? "off" : i >= left - cost ? "going" : "on"} />)}
+    <span {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })} style={{ display: "inline-flex", gap, padding: pad, background: c("ink"), ...(shrinks ? { flex: "0 1 auto", minWidth: 0 } : {}), ...style }}>
+      {Array.from({ length: n }, (_, i) => <Chip key={i} h={h} shrinks={shrinks} late={late(i)} is={i >= left ? "off" : i >= left - cost ? "going" : "on"} />)}
     </span>
   );
 }

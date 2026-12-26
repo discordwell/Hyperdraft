@@ -39,10 +39,10 @@ export function LimitRow(props: { readonly left: number | null; readonly full: n
   const over = Math.max(0, n - full), room = (props.clock === undefined ? 12 : 10) - (props.phone ? 2 * Math.max(0, props.marks.length - 1) : 0), each = h * 0.72 * Math.min(1, over > 0 ? room / (full + 5.5) : room / full);
   const num = { fontSize: h * 0.98, lineHeight: 0.8, minWidth: h * 0.86, textAlign: "center" } as const;
   return (
-    <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
-      <span {...lights} role="img" aria-label={`${n} of ${full} tokens`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center" }}>
+    <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, ...(props.phone ? { flex: "0 1 auto", minWidth: 0 } : {}), padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
+      <span {...lights} role="img" aria-label={`${n} of ${full} tokens`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center", ...(props.phone ? { flex: "0 1 auto", minWidth: 0 } : {}) }}>
         <span className="display" style={{ ...num, color: n === 0 ? "var(--snow)" : "var(--limit)" }}>{left === null ? "" : <span data-value-of="energy">{n}</span>}</span>
-        <LimitStrip left={Math.min(n, full)} of={full} cost={Math.max(0, cost - over)} h={each} />
+        <LimitStrip left={Math.min(n, full)} of={full} cost={Math.max(0, cost - over)} h={each} shrinks={props.phone} />
         {over > 0 && <Over n={over} cost={Math.min(over, cost)} h={each} wide={each * 3.2} />}
       </span>
       {props.marks.map((m) => <Marks key={m.by} of={m} next={m.by === props.by} h={h} />)}

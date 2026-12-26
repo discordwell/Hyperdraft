@@ -35,6 +35,14 @@ it("is as wide as the owner's window in a game that fills it", () => {
   expect(r.ok && [r.box.size.w * r.box.scale, r.box.offset.x]).toEqual([expect.closeTo(1728, 5), expect.closeTo(0, 5)]);
 });
 
+// 2026-12-26, a player's look at a small phone: the page was drawn smaller than its window is high, with a plain band over and under it, and its rows lay on each other.
+it("is as high as the window of a phone narrower than any page", () => {
+  for (const [w, h] of [[640, 360], [667, 375]] as const) {
+    const r = boxOf({ w, h }, BOTH);
+    expect(r.ok && [r.box.form, r.box.size.h * r.box.scale, r.box.offset.y]).toEqual(["phone", expect.closeTo(h, 5), expect.closeTo(0, 5)]);
+  }
+});
+
 // 2026-12-20: a game with no page for phones told one already held on its side to "turn the device to landscape".
 it("asks a phone to turn only where it stands upright and turning helps", () => {
   const asks = (w: number, h: number, forms: readonly Form[]) => ((r) => (r.ok ? r.box.form : r.reason))(boxOf({ w, h }, forms));

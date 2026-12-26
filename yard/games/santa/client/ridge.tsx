@@ -23,6 +23,7 @@ import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { LINES } from "../content/levels.ts";
+import { useFits } from "./fits.ts";
 import { Page, Snow, moves } from "./ink.tsx";
 import { painted } from "./painted.ts";
 
@@ -82,21 +83,22 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, hard = store.hard(), starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save;
   // With a night to go on with the four stand two by two: what Regular and Hard ask before they give it up needs its room. Regular and Hard are as large as each other always, though only Hard has a line.
   const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
+  const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
       <Cover w={w} h={h} phone={phone} />
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
-      <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36) }}>
+      <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36), ...(phone ? { bottom: foot + 8 } : {}) }} ref={fits}><div>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
         {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? 372 : 330) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
         <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? 372 : Math.min(w * 0.36, 520) } : { display: "grid", gridTemplateColumns: phone ? "1fr 1fr" : "1fr 1fr auto", width: phone ? 372 : Math.min(w * 0.36, 540) }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}
           {/* Under the button of Hard, how much harder it is; the list at the right says what by. */}
           <HardSteps style={{ gridColumn: 2, marginTop: phone ? -2 : -4 }} each={{ minWidth: 0 }} />
         </div>
-      </div>
+      </div></div>
       {/* What is no part of the picture lies in a strip under it, as the run bar lies over the other pages. */}
-      <div className="r-small" style={{ padding: `0 18px 0 ${w * 0.045 - 12}px`, minHeight: phone ? 42 : 46, gap: 4 }}>
+      <div className="r-small" style={{ padding: `0 18px 0 ${w * 0.045 - 12}px`, minHeight: foot, gap: 4 }}>
         {starts.ending !== null && <StartButton way={starts.ending} />}
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>Settings</TipButton>
         {words.terms !== undefined && <TipButton words={rules} data-control="rules" onClick={() => openWiki()}>{sentence(rulesWord(store.game))}</TipButton>}

@@ -182,6 +182,27 @@ export function Held(props: { readonly o: Observation }) {
   );
 }
 
+/** Where a phone's bar has room for the tokens: right of the cookies, which take a finger's width, up to the signs at the right. */
+const COOKIES = 66, TO_SIGNS = 4;
+/** Three lines of a hint on a phone: with less than that over the sack it lies wider and right under the bar, or it would lie on the tokens it speaks of. */
+const HINT_H = 58;
+/**
+ * The tokens' row. On a phone it is in the bar, its middle where the page wants it (`middle`) or from the cookies on, and it never lies on them or on
+ * the signs at the right: where it would, it moves, and then its tokens are smaller. Regression (a player's look at a small phone, 2026-12-26):
+ * the number of tokens lay on the cookies, and the clock's words went under the deck.
+ */
+function LimitAt({ phone, at, from, middle, children }: { readonly phone: boolean; readonly at: Layout["limit"]; readonly from: number; readonly middle: boolean; readonly children: ReactNode }) {
+  if (!phone) return <div style={{ position: "absolute", left: at.x, transform: "translateX(-50%)", top: at.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>{children}</div>;
+  return (
+    <div style={{ position: "absolute", left: from, right: `calc(var(--corner-w, 0px) + ${TO_SIGNS}px)`, top: at.y, zIndex: "var(--z-live)", display: "flex", pointerEvents: "none", ...NIGHT } as CSSProperties}>
+      {/* The room right of what lies evenly round the middle goes first, then the tokens' own. */}
+      {middle && <i style={{ flex: "1 1 0" }} />}
+      <div style={{ flex: "0 1 auto", minWidth: 0, display: "flex", pointerEvents: "auto" }}>{children}</div>
+      {middle && <><i style={{ flex: "1 1 0" }} /><i style={{ flex: `0 9999 calc(100% - ${2 * (at.x - from)}px)` }} /></>}
+    </div>
+  );
+}
+
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const o = props.model.shown ?? props.model.obs, enc = encounterOf(o);
   return o === null || enc === null ? null : <Table {...props} o={o} enc={enc} />;
@@ -248,7 +269,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // (the owner, 2026-12-25) As the last fight opens everybody who got a present sends a token: they come in one after another, and the number runs up.
   const last = lastIn(o), sack = countOf(o, "sack") ?? 0, sent = last?.gave.length ?? 0;
   const coming = useComing(sent, last !== null && enc.turn === 1 && enc.energy >= ((o as Tried).told?.full ?? LIMIT) + sent && moves(levelOf(m.shell.settings.motion)), dealt), left = all === null ? null : Math.max(0, all - (sent - coming));
-  const open = choice === null ? mech("open") : null;
+  const open = choice === null ? mech("open") : null, marks = dealt ? (told?.marks ?? []) : [];
   const [up, setUp] = useTaken(open);
   const dry = end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)));
   // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
@@ -327,13 +348,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {coming < sent && dealt && <Tokens n={sent} from={{ x: l.window.x, y: hero.feet.y - (phone ? 96 : 300), w: enemies[0] === undefined ? l.window.w / 2 : placed(enemyId(enemies[0].uid)).left - l.window.x, h: phone ? 50 : 130 }} to={{ x: l.limit.x, y: l.limit.y + l.limit.h / 2 }} size={phone ? 13 : 22} />}
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
       {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
-      <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} fills={told?.sack.fills ?? LIMIT} over={(o as Tried).told?.over ?? "lost"} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} phone={phone} h={l.limit.h} clock={last === null ? undefined : <LastClock over={(o as Tried).told?.over ?? "lost"} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
-      </div>
+      <LimitAt phone={phone} at={l.limit} from={last !== null && marks.length === 0 ? 8 : COOKIES} middle={marks.length === 0}>
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} fills={told?.sack.fills ?? LIMIT} over={(o as Tried).told?.over ?? "lost"} marks={marks} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} phone={phone} h={l.limit.h} clock={last === null ? undefined : <LastClock over={(o as Tried).told?.over ?? "lost"} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
+      </LimitAt>
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" full={told?.back} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
       <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /token|reset|dry turn|cached|fault|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
-      <Hint id="dry" full={told?.sack.gives} cards={told?.sack.cards} now={dry} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
+      <Hint id="dry" full={told?.sack.gives} cards={told?.sack.cards} now={dry} phone={phone} style={{ left: l.sack.x, ...(phone && l.sack.foot - l.sack.w * 0.9 < l.bar.h + HINT_H ? { top: l.bar.h + 2, width: 252 } : { bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }) }} />
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : over ? { left: l.window.x + 16, top: l.hand.y, width: BESIDE.from - 6, height: l.hand.h - 2 * l.pile - 30 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
