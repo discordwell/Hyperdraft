@@ -20,23 +20,21 @@ export const lights = (n: number): string => s(n, "light");
 /** The city's lights as one number (rules/siege.ts): so many are lit, or, less than 0, so many are black. */
 export const litOr = (n: number): string => (n < 0 ? `${-n} black` : `${lights(n)} lit`);
 
-/** On Regular, in the owner's words, the same in every game (asked for so, 2026-12-24). */
-export const UNDOES = "Undo as far back as the last boss.";
-
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
   /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
-  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: `A new run. Ships strike for less in act 1. ${UNDOES}` } },
+  /* nothing is said here of how far Undo goes (asked for so, 2026-12-26) */
+  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: "A new run. Ships strike for less in act 1." } },
   /** Its name on every page (asked for so, 2026-12-24). */
   tutorial: { title: "Tutorial", line: "Learn to fight in six short steps. No run begins, and you can leave at any time." },
-  regular: { title: "Regular", line: `Ships strike for less in act 1. ${UNDOES}` },
+  regular: { title: "Regular", line: "Ships strike for less in act 1." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
   /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
-  lost: { title: "Go back into the run you lost", line: `You stand one step before the end of it. ${UNDOES}`, where: (act: number, day: number): string => `act ${act}, day ${day}` },
+  lost: { title: "Go back into the run you lost", line: "You stand one step before the end of it.", where: (act: number, day: number): string => `act ${act}, day ${day}` },
   /** `start`: the way it set out, unless it is the usual one. */
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -83,7 +81,7 @@ export const WAY_BACK = {
   chart: "The map", wrecks: "The wrecks", arm: "A new arm", aboard: "Who comes aboard",
   seam: (act: number): string => `The way to ${CHART.act[act] ?? "Viviston"}`,
 } as const;
-export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", changed: "The game has changed since", end: "This is as far back as you can go", can: { title: "Undo", line: "Takes back the last thing you did." }, hold: "Hold it for the whole way back.", names: (last: string): string => `Takes back: ${last}.` } as const;
+export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", came: "This is where you came in", changed: "The game has changed since", end: "This is as far back as you can go", can: { title: "Undo", line: "Takes back the last thing you did." }, hold: "Hold it for the whole way back.", names: (last: string): string => `Takes back: ${last}.` } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
   racks: "No cubicle is free.",
