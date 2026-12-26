@@ -19,6 +19,7 @@
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import { foeHeight, isHeavy, type FoeRoom } from "../foe-heights.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
+import { POCKET, pocketed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { nameEms } from "../type.ts";
 import { DEN, denW } from "../skin/den.ts";
@@ -452,6 +453,12 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     return r;
   });
   return { slots, ...t, scrolls, span };
+}
+/** `phoneHandSlots` with the first `kept` cards in the pocket (table.tsx `pocketed`); null: there is none. */
+export function phoneHandPlaces(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[], kept: number | null, larger = 1): HandTabs & { readonly pocket: Rect | null } {
+  let tabs = phoneHandSlots(l, names, takes, larger);
+  const { spots, pocket } = pocketed(takes, kept, POCKET.phone, (of, less) => (tabs = phoneHandSlots({ hand: { ...l.hand, w: l.hand.w - less } }, of.length > names.length ? ["", ...names] : names, of, larger)).slots);
+  return { ...tabs, slots: spots, pocket };
 }
 /** The most a block of the hand is wide on a phone. */
 const TAB_BLOCK_MOST = 96;

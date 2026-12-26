@@ -20,7 +20,6 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 **The hand in the player's own order, where a game draws its hand itself** (the owner, 2026-12-25, BRIEF.md 5.182; who is seen where, over a draw, UNDO and a reload, is `src/ui/hand/order.ts`)
 - Everybody Back In: two of its rules read the order (Sticky Note keeps the leftmost card, SCP-106 stands behind the first and goes on along the hand). Those would have to mean a card by something else than its place first; then `inSlot` in `client/fight.tsx`, from which the desk's row, the phone's tabs and the keys take their cards, is sorted by `useOwnOrder`, and a card let go over the row goes to the place it is over.
 - Only Skating: two of its rules read the order as well (Lost Property eats the last card of her hand, and the last boss hits her with her hand from the left), so the same first; then the list `handRowOf` lays (`client/hand-row.ts`) is sorted, and a card let go over its row stays there and does not fly back.
-- Delve!: no rule reads it. Its row and its tabs are laid from a list of the cards and the blocks each takes (`keptHand` in `client/hand.tsx`, `client/phone/hand.tsx`): that list is sorted, and a card let go over the row, and not over the course, goes to the place it is over.
 - PONDEROUS: no rule reads it. Its page is a script in a window of its own: it would carry over `goneOn`, `movedTo` and `laidAs`, the lifts that stand by their number (`play/grid/board/hand.js`) would change places, and `client/kept.ts` would keep the order.
 
 **The wiki**
