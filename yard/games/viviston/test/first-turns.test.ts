@@ -6,7 +6,8 @@ import { relief } from "../client/fight/teach.ts";
 import { rules } from "../client/fight/rules.ts";
 import { pointsAt } from "../client/mouse.ts";
 import { GROUPS } from "../content/groups.ts";
-import { door as makeDoor, type Since } from "../fight/door.ts";
+import { door as makeDoor } from "../fight/door.ts";
+import type { Since } from "../rules/fight-door.ts";
 import type { State } from "../fight/types.ts";
 import { allowed, board, BOOK, end, press } from "./board.ts";
 import { browser, draw, goes, page, phones, seen, spot } from "./page.ts";
@@ -98,13 +99,13 @@ test.each(phones)("a container that is pulled out of its cubicle on to a ship is
 // Hard, on a phone: a wreck that drifted, a hand that was spent and a container with no hand free were pulled at, and nothing said why nothing came of it (2026-12-26).
 test.each(phones)("no pull at a thing or a ship ends without a word, on %s", async (_, phone) => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }, "bumboat"], things: [{ kind: "wreck" }], on: { a1: "f2" }, crates: 4, turn: 2 }), full = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], on: { a0: "f1" }, crates: 4, turn: 2 }), k = s.things.find((x) => x.kind === "wreck")!.id, silent: string[] = [];
-  for (const [of, ids] of [[s, [k, "f1", "f2"]], [full, ["c0", "f1"]]] as const) for (const id of ids) for (const to of ["f1", "c2", "c3"]) { if (to === id) continue; const { stage, written } = await page(of, { phone }); draw(20); const before = new Set(written().map((q) => q.s)); goes(stage, spot(stage.p(id)), spot(stage.p(to))); draw(8); if (stage.over() === null && !written().some((q) => !before.has(q.s) && /[a-z]{3}/i.test(q.s)) && stage.refusal === null) silent.push(`${id} to ${to}`); stage.dispose(); }
+  for (const [of, ids] of [[s, [k, "f1", "f2"]], [full, ["c0", "f1"]]] as const) for (const id of ids) for (const to of ["f1", "c2", "c3"]) { if (to === id) continue; const { stage, written } = await page(of, { phone }); draw(20); const before = new Set(written().map((q) => q.s)); goes(stage, spot(stage.p(id)), spot(stage.p(to))); draw(8); if (stage.over() === null && !written().some((q) => !before.has(q.s) && /[a-z]{3}/i.test(q.s)) && (stage as unknown as { readonly refusal: unknown }).refusal === null) silent.push(`${id} to ${to}`); stage.dispose(); }
   expect(silent).toEqual([]);
 });
 
 // A Strongarm that had taken a hand said "Strikes for 32" and under it "Does nothing", and once a piece of it had gone it stood pale, without a number, and still struck (Hard, 2026-12-26).
 test("a ship that strikes is not said to do nothing, and one that lost a piece this turn shows the hull of the next", async () => {
-  const took = end(board({ hand: ["greatArm"], deck: ["palm", "palm", "palm", "palm", "palm"], foes: ["pressBoat"], hard: true, crates: 4, turn: 2 })); expect(took.foes[0]!.acts.map((a) => a.t)).toContain("none"); expect(rules.tell(seen(took), "f1").now).not.toMatch(/does nothing/i);
+  const took = end(board({ hand: ["greatArm"], deck: ["palm", "palm", "palm", "palm", "palm"], foes: ["pressBoat"], hard: true, crates: 4, turn: 2 })); expect(took.foes[0]!.acts.map((a) => a.t)).toContain("none"); expect(rules.tell(seen(took), "f1")!.now).not.toMatch(/does nothing/i);
   const f = took.foes[0]!, half = f.max / 2, lost = { ...took, foes: [{ ...f, hull: half, lost: half }] } as State, { stage, written } = await page(lost, { phone: false }); draw(20); expect(written().map((q) => q.s)).toContain(`${half}`); stage.dispose();
 });
 
