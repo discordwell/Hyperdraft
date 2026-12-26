@@ -5,7 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
-import { nameOf, NAMES } from "../../look/art.ts";
+import { nameOf, NAMES, url } from "../../look/art.ts";
+import { newBody } from "../../look/dress.ts";
 import { handNames } from "../../look/plain-hands.ts";
 import { isPainted, wholeOf } from "../../look/ships.ts";
 import type { Observation } from "../../rules/observe.ts";
@@ -20,6 +21,8 @@ vi.mock("../../look/fetched.ts", () => ({
 }));
 vi.mock("../../../../packages/shell/src/art/small.ts", () => ({ hasSmall: () => true, smallComes: () => Promise.resolve({}), smallOf: () => ({}), sizeOf: () => ({ w: 4, h: 4 }) }));
 vi.mock("../fights.tsx", () => ({}));
+/** She herself, in either dress. */
+const HERS = newBody ? ["ship-her", "ship-holds"] : ["bays-sperm", "bays-sperm-doors", "jib-1"];
 /** A few KB each. */
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
@@ -41,7 +44,7 @@ describe("the list of a page", () => {
   it("has for a fight every ship in it, all her hands, her containers and her doors", () => {
     for (const kind of new Set(begun(3).chart.stops.flatMap((s) => s.foes.map((f) => f.id)))) if (isPainted(kind)) {
       const all = names(needsAt(fights([kind])));
-      for (const name of [...wholeOf(kind), ...handNames(), "bays-sperm", "bays-sperm-doors", "box-0", "jib-1"]) expect(all, `${name} for ${kind}`).toContain(name);
+      for (const name of [...wholeOf(kind), ...handNames(), "box-0", ...HERS]) /* in ink another picture may stand for it */ expect(all, `${name} for ${kind}`).toContain(nameOf(url(name)));
       expect(names(needsFirst(fights([kind]))).toSorted()).toEqual(all.toSorted());
     }
   });

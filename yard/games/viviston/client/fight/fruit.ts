@@ -4,6 +4,7 @@
 
 import type { Painting } from "../../look/softly.ts";
 import { picture } from "../../look/art.ts";
+import { inked } from "../../look/dress.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Thing } from "./seam.ts";
 
@@ -88,7 +89,7 @@ export class Fruits {
     const it = this.all.get(q.id), of = q.of ?? "box"; if (it === undefined || it.seen <= 0) return;
     const { r } = this.size(it, z), ripe = soft(it.grown - RIPE + 1), im = this.art.get(of), dim = this.dim.get(of);
     this.stalk(g, it.from, at, r, z);
-    const glows = Math.max(ripe, lit ? 0.5 : 0); if (glows > 0.02) { const far = 1.75 * r, c = g.createRadialGradient(at.x, at.y, 0.7 * r, at.x, at.y, far), on = glows * (calm ? 0.42 : 0.42 + 0.07 * Math.sin(now * 1.7)) * (lit ? 1.5 : 1); c.addColorStop(0, `rgba(214,240,160,${Math.min(1, on)})`); c.addColorStop(1, "rgba(160,220,120,0)"); g.fillStyle = c; g.beginPath(); g.arc(at.x, at.y, far, 0, 7); g.fill(); }
+    const glows = Math.max(ripe, lit ? 0.5 : 0); if (glows > 0.02 && !inked) { const far = 1.75 * r, c = g.createRadialGradient(at.x, at.y, 0.7 * r, at.x, at.y, far), on = glows * (calm ? 0.42 : 0.42 + 0.07 * Math.sin(now * 1.7)) * (lit ? 1.5 : 1); c.addColorStop(0, `rgba(214,240,160,${Math.min(1, on)})`); c.addColorStop(1, "rgba(160,220,120,0)"); g.fillStyle = c; g.beginPath(); g.arc(at.x, at.y, far, 0, 7); g.fill(); }
     if (im === undefined || dim === undefined) return;
     g.save(); const had = g.globalAlpha; this.bulb(g, dim, at, r); if (ripe > 0.01) { g.globalAlpha = had * ripe; this.bulb(g, im, at, r); } g.restore();
   }
@@ -98,6 +99,7 @@ export class Fruits {
   private stalk(g: CanvasRenderingContext2D, from: Spot, at: Spot, r: number, z: number): void {
     const top = { x: at.x + (from.x - at.x) * 0.1, y: at.y - (NECK - 0.05) * r }, bend = { x: from.x, y: (from.y + top.y) / 2 };
     g.save(); g.lineCap = "round";
+    if (inked) { /* a chain, link after link, up to the hook */ for (const [wide, tone, dash] of [[6, "#26212c", []], [3.2, "#a1846c", [6 * z, 5 * z]]] as const) { g.strokeStyle = tone; g.lineWidth = wide * z; g.setLineDash([...dash]); g.beginPath(); g.moveTo(from.x, from.y - 5 * z); g.quadraticCurveTo(bend.x, bend.y, top.x, top.y + 3 * z); g.stroke(); } g.restore(); return; }
     for (const [w0, w1, tone, dx] of [[7, 5, "#8d7d6f", 0], [4.6, 3, "#e4d5c4", -0.8]] as const) { g.strokeStyle = tone; g.lineWidth = w1 * z; g.beginPath(); g.moveTo(from.x + dx * z, from.y - 5 * z); g.quadraticCurveTo(bend.x + dx * z, bend.y, top.x + dx * z, top.y); g.stroke(); g.lineWidth = w0 * z; g.beginPath(); g.moveTo(from.x + dx * z, from.y - 5 * z); g.lineTo(from.x + dx * z, from.y + 1.5 * z); g.stroke(); }
     g.restore();
   }

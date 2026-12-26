@@ -122,7 +122,7 @@ const aimedAt = (c: C, rib: number): number => {
 /** All that is aimed at this bay, and with `wide` at the one on each side. */
 const grown = (c: C, rib: number, wide: number): number => c.s.wounds.reduce((n, _, r) => (Math.abs(r - rib) <= wide ? n + aimedAt(c, r) : n), 0);
 export const thickSkin = part({
-  id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { wide: 0 },
+  id: "thickSkin", name: "Armor Gland", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { wide: 0 },
   // As large as what comes, and nothing where nothing comes (asked for so, 2026-12-24).
   text: "Can grab an unguarded bay: a plate grows there, as large as all blows aimed at that bay.",
   job: "makes a plate, or a throw, out of what is aimed at you",
@@ -263,7 +263,7 @@ export const goodRiddance = part({
 });
 
 export const softSpot = part({
-  id: "softSpot", name: "Thin Skin", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { more: 1 },
+  id: "softSpot", name: "Soft Hull", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { more: 1 },
   text: "While it holds, a blunt blow takes no blood: it opens a wound of half its size.",
   job: "makes of a hammer's blow what your hands can still close, throw or use",
   // What it holds as the first of a turn's blows comes may break by that one: the others are halved too, or their order would decide, which nobody sees.
@@ -345,12 +345,12 @@ export const hug = part({
 });
 
 const MIDDLE = 2;
-/** The hand whose Breastbone halves the pull of this ship, the first where there are several, so that it is halved once; undefined: none does. A pull of `NEVER` is no number, and has no half. */
+/** The hand whose Keel Clamp halves the pull of this ship, the first where there are several, so that it is halved once; undefined: none does. A pull of `NEVER` is no number, and has no half. */
 const halver = (c: C, f: SeenFoe): Hand | undefined => (f.rib === null || f.pull >= NEVER ? undefined : c.s.arms.find((a) => a.on !== null && [a, ...a.learned].some((l) => l.card === "breastbone" && Math.abs(f.rib! - MIDDLE) <= (l.way === "own" || l.way === "both" ? 1 : 0))));
 /** By the ship's own pull and not as it is asked for, which would ask this again. */
 const halved = (pull: number): number => Math.ceil(pull / 2);
 export const breastbone = part({
-  id: "breastbone", name: "Breastbone", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { wide: 0 },
+  id: "breastbone", name: "Keel Clamp", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { wide: 0 },
   text: "While it holds, a ship in front of your middle bay has half its pull.",
   job: "keeps a ship cheaply, in one bay",
   seat: {
@@ -363,7 +363,7 @@ export const breastbone = part({
     stands: (c, _a, n, id, rib) => Math.abs(rib - MIDDLE) <= n.wide && c.foe(id) !== undefined,
     stop: (c, _a, _n, h) => { if (passes(c, h)) { h.loss = 0; h.through = h.n; } },
   },
-  own: { name: "Rib Cage", grip: 4, n: { wide: 1 }, text: "So have ships in front of the bays on both sides." },
+  own: { name: "Wide Clamp", grip: 4, n: { wide: 1 }, text: "So have ships in front of the bays on both sides." },
   metal: {
     name: "Deep Keel", grip: 4, text: "This hand gains as grip what that ship loses in pull.",
     now: { text: "+{sum} now.", n: (c, a) => ({ sum: a.on === null ? 0 : c.s.foes.reduce((sum, f) => sum + (halver(c, f) === undefined ? 0 : f.pull - halved(f.pull)), 0) }) },
@@ -559,7 +559,7 @@ const meets = (c: C, a: Hand, n: { readonly ships: number; readonly wide: number
   return shipsIn(c, [...landsAt(c, bays), ...strikesAt(c, bays)]).length >= n.ships;
 };
 export const falseRib = part({
-  id: "falseRib", name: "False Rib", family: "grown", rarity: "common", looks: "rib", grip: 3, places: 1, n: { ships: 2, wide: 0, still: 0 },
+  id: "falseRib", name: "Swing Gate", family: "grown", rarity: "common", looks: "rib", grip: 3, places: 1, n: { ships: 2, wide: 0, still: 0 },
   // For a bay that is struck twice, where every other answer is for one blow (asked for so, 2026-12-24).
   text: "Can grab an unguarded bay that {ships:word} or more ships strike: they strike each other instead.",
   job: "two blows at one place meet there",

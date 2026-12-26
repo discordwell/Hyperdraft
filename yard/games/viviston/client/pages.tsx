@@ -351,10 +351,11 @@ export function ArrivalPage(props: Props) {
   // Its music comes with it, in the fight: on this page there is only the one tone it is met by, and that ends with the page (asked for so, 2026-12-23).
   useEffect(() => { sound.still(0); sound.absolute(); return () => sound.hush(); }, []);
   if (page === null || obs === null) return null;
-  const { cargo, lights, flagship } = page;
+  const { cargo, lights, flagship, again } = page;
   return (
     <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<Go k="on">{ARRIVAL.fight}</Go>}>
       <h1>{ARRIVAL.title}</h1>
+      {again === true && <p>{ARRIVAL.again}</p>}
       <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
       <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p>
     </StoryPage>

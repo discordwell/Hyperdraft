@@ -170,8 +170,15 @@ def muster_b():
     muster_a(.55)
 def darts():
     for n in range(3): had = there(); dart((-n*62, 0, 0), 1, n); part('d%d' % n, had)
-ALL = {f.__name__: f for f in (forty_a, forty_b, winch_a, muster_a, muster_b, darts, lurker_a, lurker_b, catcher_a, scavenger_a, scavenger_b, boarder_a, fuse_a, ambush_a, ambush_open, mocker_a, flayer_a)}
-VIEW = {'forty_a': dict(yaw=34, tip=-8, up=8), 'forty_b': dict(yaw=38, tip=-4, up=6), 'winch_a': dict(yaw=24, tip=-6), 'muster_a': dict(yaw=20, tip=-6), 'muster_b': dict(yaw=20, tip=-6), 'darts': dict(yaw=20, tip=-8), 'boarder_a': dict(yaw=48, tip=-6), 'catcher_a': dict(yaw=20, tip=-4), 'ambush_a': dict(yaw=20, tip=-4), 'ambush_open': dict(yaw=20, tip=-4), 'flayer_a': dict(yaw=22, tip=-6), 'mocker_a': dict(yaw=24, tip=-6)}
+def runner_a():
+    """the Forty's: one of its bows that has torn itself loose, a long wedge in its old paint, with the torn end behind it, and one engine that is too large for it"""
+    red = mat('own', '#b9472f'); h = loft('bow', [[Vector((x, y*w, z*t+up)) for y, z in ((-1, -.55), (-1, .55), (-.45, 1), (.45, 1), (1, .55), (1, -.55), (.45, -1), (-.45, -1))] for x, w, t, up in ((46, .8, 1.0, -2.2), (38, 4.2, 3.4, -1.6), (18, 8.4, 6.6, 0), (-6, 9.6, 7.8, 0), (-16, 9.4, 7.6, 0))], red); bev(h, .3, 1)
+    r = random.Random(7)
+    for i in range(16): a = i*2*math.pi/16; c, z = math.cos(a)*9.2, math.sin(a)*7.4; L = r.uniform(3, 11); bev(obj('torn', [Vector((-13, c-1.7, z)), Vector((-13, c+1.7, z)), Vector((-16-L, c+r.uniform(-1, 1), z*1.12)), Vector((-13, c-1.7, z*.93)), Vector((-13, c+1.7, z*.93)), Vector((-16-L, c+r.uniform(-1, 1), z*1.04))], [(0, 1, 2), (5, 4, 3), (0, 2, 5, 3), (2, 1, 4, 5), (1, 0, 3, 4)], r.choice([red, red, iron()])), .08, 1)
+    box('keel', (-19, 0, 0), (18, 6, 5), dark()); [box('strut', (-20, y, z), (16, 1.3, 1.3), iron(), rot('Y', .1*(1 if z > 0 else -1))) for y in (-5, 5) for z in (-4, 4)]; box('band', (4, 0, 0), (3.2, 20.6, 16.6), iron())
+    patch([h], 7, (4, 8), 5, PAINT, where=lambda p, n: abs(n.x) < .7 and p.x < 26, thick=.7, turn=.2); bell((-26, 0, 0), 8.6, 24)
+ALL = {f.__name__: f for f in (runner_a, forty_a, forty_b, winch_a, muster_a, muster_b, darts, lurker_a, lurker_b, catcher_a, scavenger_a, scavenger_b, boarder_a, fuse_a, ambush_a, ambush_open, mocker_a, flayer_a)}
+VIEW = {'runner_a': dict(yaw=24, tip=-7), 'forty_a': dict(yaw=34, tip=-8, up=8), 'forty_b': dict(yaw=38, tip=-4, up=6), 'winch_a': dict(yaw=24, tip=-6), 'muster_a': dict(yaw=20, tip=-6), 'muster_b': dict(yaw=20, tip=-6), 'darts': dict(yaw=20, tip=-8), 'boarder_a': dict(yaw=48, tip=-6), 'catcher_a': dict(yaw=20, tip=-4), 'ambush_a': dict(yaw=20, tip=-4), 'ambush_open': dict(yaw=20, tip=-4), 'flayer_a': dict(yaw=22, tip=-6), 'mocker_a': dict(yaw=24, tip=-6)}
 if __name__ == '__main__':
     out, *names = sys.argv[sys.argv.index('--')+1:]
     for n in names or ALL: clear(); MATS.clear(); ALL[n](); view(**VIEW.get(n, {})); shoot_parts(f'{out}/{n}', 1500, 900)

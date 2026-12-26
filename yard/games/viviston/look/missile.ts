@@ -22,7 +22,7 @@ function soon(name: string): Painting | null { if (!fetched.has(name)) { fetched
 /** How high a planter is against how long it is said to be, and where its middle is in that. */
 const POT = { high: 1.02, middle: 0.55 } as const;
 /**
- * What the Glasshouse throws (asked for so, 2026-12-24): a piece of its floor with what grows there, a smooth half shell of its ivory, longer than deep, seamless, with no rim and no grooves,
+ * What the Shieldwall throws: in ink plates of armour, strapped together. In the old dress it is the Glasshouse, and throws this (asked for so, 2026-12-24): a piece of its floor with what grows there, a smooth half shell of its ivory, longer than deep, seamless, with no rim and no grooves,
  * and the root ball and its earth stand out of it. Its open side is turned to the hand that throws it back. Its middle here, its foot where a missile has its nose, so long. False: its picture is not there yet.
  */
 export function planter(g: CanvasRenderingContext2D, long: number): boolean {
@@ -39,7 +39,7 @@ const BROKEN: { readonly name: string; readonly high: number; readonly behind: r
 /** It breaks: the four pieces of its shell fly apart one by one, and what grew in it drifts on, its earth on its roots (asked for so, 2026-12-24). `t`: seconds since then, `drifts`: where the plant is by now, on the page. Its middle where it struck, turned as it lay. */
 export function breaksApart(g: CanvasRenderingContext2D, long: number, t: number, drifts: { readonly x: number; readonly y: number }, turn: number): void {
   const im = soon(BROKEN.name); if (im === null) return; const k = (POT.high * long) / BROKEN.high;
-  const lay = ({ box: [x, y, w, h], at: [a, b], goes: [c, e], spins, from }: Bit, along: { readonly x: number; readonly y: number }): void => { const u = Math.max(0, t - from), far = 0.35 * (1 - Math.exp(-6 * u)) + 0.65 * u; g.save(); g.translate(along.x, along.y); g.rotate(turn); g.scale(k, k); g.translate(a + c * far, b + e * far); g.rotate(spins * u); g.drawImage(im, x, y, w, h, -w / 2, -h / 2, w, h); g.restore(); };
+  const lay = ({ box: [x, y, w, h], at: [a, b], goes: [c, e], spins, from }: Bit, along: { readonly x: number; readonly y: number }): void => { const u = Math.max(0, t - from), far = 0.35 * (1 - Math.exp(-6 * u)) + 0.65 * u; g.save(); g.translate(along.x, along.y); g.rotate(turn); g.scale(k, k); g.translate(a + c * far, b + e * far); g.rotate(spins * u); /* the ink dress has them finer */ const f = im.width / 834; g.drawImage(im, x * f, y * f, w * f, h * f, -w / 2, -h / 2, w, h); g.restore(); };
   // Until it comes off, a piece goes with the plant.
   const with_ = (b: Bit): { x: number; y: number } => { const u = Math.min(1, b.from / Math.max(t, 1e-3)); return { x: drifts.x * u, y: drifts.y * u }; };
   for (const b of BROKEN.behind) lay(b, with_(b)); lay(BROKEN.plant, drifts); for (const b of BROKEN.before) lay(b, with_(b));

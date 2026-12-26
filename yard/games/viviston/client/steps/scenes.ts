@@ -164,7 +164,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { f: [40, 3], w: 0 }, steps: [
       { says: "Catch a ship", acts: ["grab:me:f"], caught: ["f"] },
       { says: "To an empty bay", acts: ["put:f:w"], caught: ["f"] },
-      { says: "Two turns: swallowed", acts: ["end", "end"], arrow: null, now: { f: "gone", box: "here", s: "here" } },
+      { says: "Two turns: digested", acts: ["end", "end"], arrow: null, now: { f: "gone", box: "here", s: "here" } },
     ] },
   },
   hush: {

@@ -1,11 +1,14 @@
 // What a ship of the Bitaxi breaks into, all of it on the painter's one sheet of their torn side (torn-bitaxi.webp): splinters of its pale spars, panes of its glass with the leaves still on them, the open end of a gallery, and that of a bare spar (asked for so, 2026-12-23).
+import { inked } from './dress.ts';
 import type { Painting } from './softly.ts';
 type G = CanvasRenderingContext2D;
 type Box = readonly [number, number, number, number];
+/** One place of a sheet that was `wide` dots wide as its places were read off; the ink dress may have it finer. */
+const off = (g: G, from: Painting, wide: number, [x, y, w, h]: Box, tx: number, ty: number, tw: number, th: number): void => { const f = from.width / wide; g.drawImage(from, x * f, y * f, w * f, h * f, tx, ty, tw, th); };
 /** The sheet, and the crushed side that lies over any of their hulls. */
 /** And what comes loose out of them, on another sheet of the painter's. */
 export const LOOSE = 'pieces-bitaxi';
-export const SHEET = 'torn-bitaxi', CRUSHED = { name: 'burst-bitaxi', at: [254, 190], thick: 350 } as const;
+export const SHEET = 'torn-bitaxi', CRUSHED = { name: 'burst-bitaxi', at: [254, 190], w: 480, h: 400, thick: 350 } as const;
 /** Each lies along x there. */
 const SPARS: readonly Box[] = [[0, 463, 160, 52], [164, 463, 173, 54], [341, 463, 195, 51], [540, 463, 167, 35], [0, 521, 128, 55], [132, 521, 113, 47]];
 const PANES: readonly Box[] = [[447, 390, 83, 37], [534, 390, 171, 40], [249, 521, 163, 46], [416, 521, 125, 30], [545, 521, 145, 60]];
@@ -18,7 +21,7 @@ const BARE = [{ box: [0, 390, 218, 67], at: [150, 38], thick: 44 }, { box: [222,
 const PIECES = { rib: [0, 0, 400, 57], pane: [406, 0, 280, 72], engine: [0, 78, 230, 217], plants: [236, 78, 210, 244], leaf: [452, 78, 110, 160], tree: [568, 78, 170, 133], drop: [692, 0, 60, 60] } as const satisfies Readonly<Record<string, Box>>;
 export type Piece = keyof typeof PIECES;
 /** One of them, its middle at 0,0 and so long on its longer side. */
-export function piece(g: G, from: Painting, name: Piece, long: number): void { const [x, y, w, h] = PIECES[name], k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
+export function piece(g: G, from: Painting, name: Piece, long: number): void { const at = PIECES[name], [, , w, h] = at, k = long / Math.max(w, h); off(g, from, 758, at, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
 
 /** What comes out of the Glasshouse, on a sheet of its own: thick splinters of its panes, corners of its frame, and its trees with the earth they stood in (asked for so, 2026-12-24). */
 export const HOUSE = 'pieces-glass';
@@ -30,11 +33,11 @@ export function ofHouse(g: G, from: Painting, what: OfHouse, n: number, long: nu
 
 /** The `n`th of them, its middle at 0,0 and so long: every third one is a pane, and shorter. */
 export function splinter(g: G, from: Painting, n: number, long: number): void {
-  const pane = n % 3 === 2, all = pane ? PANES : SPARS, [x, y, w, h] = all[(pane ? (n - 2) / 3 : n) % all.length]!, size = pane ? 0.7 * long : long, high = ((pane ? 1 : 0.6) * size * h) / w; g.drawImage(from, x, y, w, h, -size / 2, -high / 2, size, high);
+  const pane = n % 3 === 2, all = pane ? PANES : SPARS, at = all[(pane ? (n - 2) / 3 : n) % all.length]!, [, , w, h] = at, size = pane ? 0.7 * long : long, high = ((pane || inked ? 1 : 0.6) * size * h) / w; off(g, from, 711, at, -size / 2, -high / 2, size, high);
 }
 /** The open end of a hull of theirs that is so thick there, its middle at 0,0; `spar`: it is no more than that, and lies so there, in radians. */
 export function tornEnd(g: G, from: Painting, side: 'bow' | 'stern', one: number, spar: { readonly n: number; readonly lies: number } | null): void {
-  const { box: [x, y, w, h], at, thick } = spar === null ? GALLERY[side] : BARE[spar.n % BARE.length]!, k = one / thick; g.save(); if (spar !== null) { g.rotate(spar.lies); if (side === 'bow') g.scale(-1, 1); } g.drawImage(from, x, y, w, h, -at[0] * k, -at[1] * k, w * k, h * k); g.restore();
+  const { box, at, thick } = spar === null ? GALLERY[side] : BARE[spar.n % BARE.length]!, k = one / thick; g.save(); if (spar !== null) { g.rotate(spar.lies); if (side === 'bow') g.scale(-1, 1); } off(g, from, 711, box, -at[0] * k, -at[1] * k, box[2] * k, box[3] * k); g.restore();
 }
 
 /** What comes off stone: chips of it, cut out of the front of the Adjutant, each with the side it broke along in the shade. In shares of its length, from the upper left on round it, and then that side (asked for so, 2026-12-24). */

@@ -23,7 +23,7 @@ export const sentence = foe({
   // Who knows the game broke it before it had fallen once, and never met what it asks (counted 2026-12-24; asked for so).
   // Two blocks to a piece, and as much stone in all as on Regular.
   hard: {
-    pieces: 4, n: { blocks: 12, block: 16 },
+    hull: 384, pieces: 4, n: { blocks: 12, block: 20 },
     // These words (asked for so, 2026-12-24).
     text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then a turn breaks at most one of the {pieces:word} pieces of its hull. Blocks come loose that you can throw back.",
   },
@@ -37,7 +37,7 @@ export const sentence = foe({
     falls: { text: "", run: (c, f) => { c.memo(f, "falls", 1); c.memo(f, "bled", c.bleeding()); } },
     // It draws itself up again. Hands that are on it stay there.
     rises: { text: "", run: (c, f) => { c.memo(f, "falls", 0); c.memo(f, "fell", c.s.turn); } },
-    // The fight ends with it, and every wound with the fight: what this fall has opened under a Thin Skin bleeds once all the same, or its last blow would cost nothing (2026-12-24).
+    // The fight ends with it, and every wound with the fight: what this fall has opened under a Soft Hull bleeds once all the same, or its last blow would cost nothing (2026-12-24).
     ends: { text: "", run: (c, f) => { c.lose(c.bleeding() - Number(f.memo["bled"] ?? 0)); c.breakFoe(f, f.id); } },
   },
   on: {

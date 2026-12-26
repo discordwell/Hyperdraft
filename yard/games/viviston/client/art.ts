@@ -4,6 +4,7 @@
 // <folder of paintings>` makes the files). A painted part stands for all of `part/<id>`, both its ways too.
 
 import type { CardOffer } from "../rules/types.ts";
+import { inked } from "../look/dress.ts";
 import { NEW_LOOK } from "./weapons.ts";
 
 const FILES = {
@@ -15,7 +16,7 @@ const organ = (slot: string): string | undefined => (slot.startsWith("part/") ? 
 /** Each look has its own six containers. */
 const ofLook = (slot: string): string => (NEW_LOOK && /^box\/\d$/.test(slot) ? slot.replace("/", "/look-") : slot);
 /** The address of a picture, as `foe/picket`; null when it is not there. */
-export const painted = (slot: string): string | null => organ(slot) ?? PAINTED[ofLook(slot)] ?? null;
+export const painted = (slot: string): string | null => organ(slot) ?? /* in the ink dress NAME.ink.webp stands for NAME.webp, as in look/art.ts */ (inked ? PAINTED[`${ofLook(slot)}.ink`] : undefined) ?? PAINTED[ofLook(slot)] ?? null;
 
 /**
  * Fetches the pictures no page has asked for yet, a few at a time and behind everything else: what is met first comes

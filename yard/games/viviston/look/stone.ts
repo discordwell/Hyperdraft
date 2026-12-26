@@ -12,6 +12,7 @@
 import type { Art } from './hull.ts';
 import type { Painting } from './softly.ts';
 import { clamp } from './art.ts';
+import { inked } from './dress.ts';
 import { fall, up } from './moves.ts';
 
 type P = readonly [number, number];
@@ -29,6 +30,8 @@ export type Piece = {
   readonly into?: readonly P[];
   /** It wipes its light out as it goes over it: what is behind it is dark, what is before it is lit, and at its place all of it is out. */
   readonly wipes?: true;
+  /** On its way to its first place it turns by so much, in radians (ink dress). */
+  readonly turns?: number;
 };
 export type Stone = {
   readonly t: 'stone';
@@ -45,6 +48,8 @@ export type Stone = {
   readonly always?: true;
   /** The middle of each hollow for a hand: those that hold it lie in these, each in its own, as long as there is one for each. Without them they stand side by side along its body. */
   readonly holds?: readonly P[];
+  /** Its pieces run behind its body, and not before it (ink dress). */
+  readonly behind?: true; /** All of it in one picture, where nothing moves. */ readonly page?: string;
 };
 
 /** Where a piece is that the board says is so far: 0 where it hangs, 1 at its first place, 2 at its second; less than 1 on the way to the first. */
@@ -98,8 +103,10 @@ export function unlit(g: G, art: Art, { dark, at: [x, y], lights }: Stone, j: nu
   const was = g.globalAlpha; g.globalAlpha = was * Math.min(1, how); g.drawImage(im, left, top, right - left, foot - top, x + left, y + top, right - left, foot - top); g.globalAlpha = was;
 }
 /** One of its pieces, so far from where it hangs. */
-function piece(g: G, im: Painting, { cut: [x, y, w, h], into }: Piece, [dx, dy]: P): void {
-  const draws = (): void => g.drawImage(im, x, y, w, h, x + dx, y + dy, w, h);
+function piece(g: G, im: Painting, { cut: [x, y, w, h], into, goes, turns = 0 }: Piece, [dx, dy]: P): void {
+  const draws = (): void => { if (turns === 0) { g.drawImage(im, x, y, w, h, x + dx, y + dy, w, h); return; } const all = Math.hypot(...goes[0]!); g.save(); g.translate(x + dx + w / 2, y + dy + h / 2); g.rotate(turns * Math.min(1, Math.hypot(dx, dy) / all)); g.drawImage(im, x, y, w, h, -w / 2, -h / 2, w, h); g.restore(); };
+  // In a drawing its own line tells it from what lies behind it.
+  if (inked) return draws();
   if (into === undefined || y + h - 4 + dy <= Math.min(...into.map(([, b]) => b))) {
     // Before the stone it is told from that by the shade it throws: they are of one tone.
     if (into === undefined && Math.abs(dx) + Math.abs(dy) > 1) { const { a } = g.getTransform(); g.save(); g.shadowColor = 'rgba(12,6,16,.7)'; g.shadowBlur = 16 * Math.abs(a); g.shadowOffsetX = 5 * a; g.shadowOffsetY = 6 * a; draws(); g.restore(); return; }
@@ -111,10 +118,11 @@ function piece(g: G, im: Painting, { cut: [x, y, w, h], into }: Piece, [dx, dy]:
 }
 /** All of it, its pieces so far from where they hang; null: they hang there. `lit`: how much of its light is on. */
 export function paintStone(g: G, art: Art, made: Stone, where: readonly P[] | null, lit: number): void {
-  g.drawImage(art(made.rest), 0, 0);
+  const moves = (): void => { if (made.over !== null) for (const [i, it] of made.pieces.entries()) piece(g, art(made.over), it, where?.[i] ?? [0, 0]); };
+  if (made.behind === true) moves(); g.drawImage(art(made.rest), 0, 0);
   for (const j of made.lights.keys()) {
     unlit(g, art, made, j, 1 - lit * (1 - shut(made, j, where)));
     if (lit > 0.01 && where !== null) for (const [i, it] of made.pieces.entries()) if (it.wipes === true && it.puts.includes(j) && Math.abs(where[i]![0]) > 1) unlit(g, art, made, j, 1, it.cut[0] + it.cut[2] / 2 + where[i]![0]);
   }
-  if (made.over !== null) for (const [i, it] of made.pieces.entries()) piece(g, art(made.over), it, where?.[i] ?? [0, 0]);
+  if (made.behind !== true) moves();
 }

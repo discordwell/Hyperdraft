@@ -1,12 +1,15 @@
 # The ship D from any side. blender -b -P ship_d.py -- out.png WxH view [json: doors, arms, crates]
 import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import her; from her import *; SHAPE = os.environ.get('SHAPE', 'boxy'); J = json.load(open(f'{HERE}/mesh/d-{SHAPE}.json'))
+import her; from her import *; SHAPE = os.environ.get('SHAPE', 'segments'); J = json.load(open(f'{HERE}/mesh/d-{SHAPE}.json'))
 VIEWS = {'game': ((-2.2, -300, 2.5), (-2.2, 0, 2.5), 0, 119), 'side': ((-2.5, -300, 3), (-2.5, 0, 3), 0, 126), 'wide': ((-2.5, -300, 8.5), (-2.5, 0, 8.5), 0, 132), 'three': ((150, -175, 60), (-4, 0, 2), 70, None), 'high': ((60, -120, 120), (-4, 0, 0), 55, None), 'rear': ((-150, -150, 50), (-4, 0, 2), 58, None), 'near': ((40, -90, 34), (4, -6, 3), 60, None)}
 LINE = lambda x: -1.9+np.where(x > 24, .05*(x-24), 0)+np.where(x < -30, .22*(-30-x), 0)+.25*np.sin(x*.21)          # slate over rose
 def rod(name, a, b, r, m, **k): return tube(name, [a, b], r, m, 8, **k)
 def turn(v, o, axis, deg):
     a = math.radians(deg); u = np.asarray(axis, float); q = np.asarray(v, float)-np.asarray(o, float); return np.asarray(o)+q*math.cos(a)+np.cross(u, q)*math.sin(a)+np.outer(q@u, u)*(1-math.cos(a))
 def angles(state):
+    if state == 'nap': A, B = angles('shut'), angles('roll'); return {n: (A if n[0] in 'wuv' and n[1] in '124' else B)[n] for n in A}      # the title: three roofs are shut, an arm asleep on each
+    if state == 'two': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '23' else A)[n] for n in A}
+    if state == 'last': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '34' else A)[n] for n in A}        # the two holds nearest her stern stand open
     low = {'roll': 'tall', 'some': 'part'}.get(state, state)
     """how far each leaf is open, in degrees"""
     A = {}
@@ -19,7 +22,7 @@ def angles(state):
     if state == 'roll':
         for i in range(5): A.update({f'v{i}{s}': [122, 116, 126, 119, 124][i] for s in (0, 1)}, **{f'l{i}{s}{q}': [[106, 132], [98, 138], [110, 126], [96, 140], [104, 130]][i][q] for s in (0, 1) for q in (0, 1)})
     return A
-def ship(which='open', asleep=False, doors='roll', arms=(), boxes=None, scale=1., both=False):
+def ship(which='open', arms_at=1., asleep=False, doors='roll', arms=(), boxes=None, scale=1., both=False):
     """both: her far side stands open too; else it is shut, and the holds have a back wall"""
     P = empty('her'); A = np.load(f'{HERE}/mesh/d-{SHAPE}-body.npz'); slate, rose, inn, metal = mat('slate', '#6d7a94'), mat('rose', '#c99a94'), mat('inn', '#cfc3b0'), mat('metal', '#8d8f93'); eyem = mat('eye', '#23222c')
     X = np.linspace(*J['x'], 400); T, BB, WW, N, NB = np.load(f'{HERE}/mesh/d-{SHAPE}-keys.npy')
@@ -41,7 +44,7 @@ def ship(which='open', asleep=False, doors='roll', arms=(), boxes=None, scale=1.
         for i, x in enumerate(J['bays']):
             for z0, z1, y, n in ((J['floor']-.1, 9.3, 7.6, f'v{i}0'), (J['low'][i]-.2, J['sill']+.2, 7.0, f'l{i}00')):
                 D_ = angles(doors) if isinstance(doors, str) else doors; box('wall', (x, y, (z0+z1)/2), (10.5, .3, z1-z0), inn if D_.get(n, 0) else mat('dark', '#3a3a48'), parent=P)
-    for s in '01': mesh('lid', A[('shut' if asleep else 'lid')+s+'_v'], A[('shut' if asleep else 'lid')+s+'_f'], [slate], None, P, bend=False)
+    for s in '01': mesh('lid', A[(asleep if isinstance(asleep, str) else 'shut' if asleep else 'lid')+s+'_v'], A[(asleep if isinstance(asleep, str) else 'shut' if asleep else 'lid')+s+'_f'], [slate], None, P, bend=False)
     rail, dark, pale = mat('rail', '#e6dcc6'), mat('dark', '#3a3a48'), mat('pale', '#d8cfbd')
     for p, r in J['eyes']: eyeball_(p, r, eyem, P)
     for p, r in J['windows']: ball('win', tuple(p), r, eyem, 10, (1, .5, 1), parent=P)
@@ -51,12 +54,20 @@ def ship(which='open', asleep=False, doors='roll', arms=(), boxes=None, scale=1.
         for s in (1, -1):
             for q in np.arange(x0, x1, .9): rod('post', (q, s*2.6, deck(q)-.3), (q, s*2.6, deck(q)+.55), .045, rail, parent=P)
             for z in (.28, .55): tube('rail', [(q, s*2.6, deck(q)+z) for q in np.linspace(x0, x1, 14)], .04, rail, 6, parent=P)
-    for x, l in ((29.5, 5.2), (31.0, 3.4), (-43.5, 4.2)): rod('mast', (x, -1.2, deck(x)-.3), (x, -1.2, deck(x)+l), .11, pale, parent=P); rod('yard', (x-.9, -1.2, deck(x)+l*.78), (x+.9, -1.2, deck(x)+l*.78), .06, pale, parent=P)
+    for x, l, y in ((29.5, 5.2, -1.2), (31.4, 3.2, .8), (-43.5, 4.0, -1.0)):      # masts: three yards of unequal length, a ring on top, two stays; never one bar near the top, that is a cross
+        z = deck(x); rod('mast', (x, y, z-.3), (x, y, z+l), .11, pale, parent=P)
+        for at_, half, off in ((.46, 1.15, .25), (.63, .8, -.2), (.80, .45, .1)): rod('yard', (x-half+off, y, z+l*at_), (x+half+off, y, z+l*at_), .06, pale, parent=P)
+        tube('ring', [(x+.34*math.cos(t), y, z+l+.34+.34*math.sin(t)) for t in np.linspace(0, 2*math.pi, 17)], .07, pale, 8, parent=P)
+        for q in (-1, 1): rod('stay', (x, y, z+l*.9), (x+q*l*.42, y, z-.1), .035, pale, parent=P)
     ball('dish', (33.8, -1.0, deck(33.8)+1.7), 1.0, pale, 20, (1, 1, .42), parent=P) if False else None; ball('dish', (33.8, -1.0, deck(33.8)+1.2), .62, pale, 20, (1, 1, .42), parent=P); rod('foot', (33.8, -1.0, deck(33.8)-.3), (33.8, -1.0, deck(33.8)+1.1), .12, dark, parent=P)
     for n, (i, q, low) in enumerate(boxes if boxes is not None else [(0, 0, 0), (0, 1, 0), (1, 0, 0), (1, 1, 0), (3, 1, 0), (0, 0, 1), (0, 1, 1), (1, 1, 1), (2, 0, 1)]):
         c = (J['bays'][i]+(.5-q)*5.1, 0, (J['low'][i]+.25 if low else J['floor']+.1)+2.5); crate(c, tuple(J['crate']), CR[n % 9], P)
     AR = np.load(f'{HERE}/mesh/d-{SHAPE}-arms.npz')
-    for a in arms: z = AR[a+'_v']; r = J['turret'][int(a[-1])]; mesh('arm', z, AR[a+'_f'], [slate, rose, mat('mid', '#9a8894')], lambda c: np.where(c[:, 2] > r[1]+3.5, 0, 0), P, bend=False)
+    for a in arms:
+        if a in J.get('held', {}): r_ = np.array([J['turret'][int(a[-1])][0], 0, J['turret'][int(a[-1])][1]]); crate(tuple(r_+(np.array(J['held'][a])-r_)*arms_at), tuple(q*arms_at for q in J['crate']), her.CR[0], P)
+        z = AR[a+'_v']; i_ = int(a[-1]) if a[-1].isdigit() else None
+        if arms_at != 1. and i_ is not None: r_ = np.array([J['turret'][i_][0], 0, J['turret'][i_][1]]); z = r_+(z-r_)*arms_at
+        mesh('arm', z, AR[a+'_f'], [slate], None, P, bend=False)
     P.scale = (scale,)*3; return P
 def eyeball_(c, r, m, P): ball('eye', tuple(c), r*1.02, m, 32, (1, .72, 1), parent=P)
 def flat(path, w, h, white, names=()):
@@ -74,8 +85,11 @@ def between(t):
     e = lambda u: (lambda u: u*u*(3-2*u))(min(1, max(0, u))); A, B = angles('shut'), angles('roll'); run, up, side = e(t/.6), e((t-.4)/.6), e((t-.15)/.85)
     return {n: (tuple([run]+[a*up for a in B[n][1:]]) if n[0] == 'w' else side*B[n]) for n in A}
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
+    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); only = how.pop('only', None); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
     if 't' in how: how['doors'] = between(how.pop('t'))
     ship(**how); camera(at, to, lens or 50, ortho=o)
+    if only:
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and o.name.split('.')[0] not in only: o.hide_render = True
     if mask is not None: flat(out, w, h, mask, names)
     else: render(out, w, h, sky='#ffffff' if clean else '#e9e2d2', transparent=clean)

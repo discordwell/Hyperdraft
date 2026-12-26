@@ -349,7 +349,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; readonly obs: Observation; readonly will: Will | null; readonly small: boolean; readonly shown: number }) {
   const to = will?.lights ?? purse.lights;
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const said = useSaid(), battle = inked && "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined, card = lightsCard(purse.lights);
+  const said = useSaid(), battle = "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined, card = lightsCard(purse.lights);
   const tip = useTip(battle && said !== null ? { ...card, line: said.line, math: "" } : card), why = useTip(harderCard(now > 0 ? purse.lights : to));
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">

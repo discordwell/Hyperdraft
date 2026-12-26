@@ -68,3 +68,11 @@ test("in the black they are theirs: X blood and a wound of X at a bay that nobod
   expect(bays.size).toBe(5);
   expect([night(all).blood, events(all, "end").find((e) => (e as { t: string }).t === "boards")]).toEqual([64, expect.objectContaining({ n: 6 })]);
 });
+
+// Of five who had not played this game, four took the number at a ship in pieces for all of its hull, and did not see why another was "the ship with the least hull" (found 2026-12-26).
+test("the ship with the least hull is the one with the least number at it: of a ship in pieces, what is left of the piece this turn can break; with that piece gone it comes last", () => {
+  const s = board({ hand: ["palm"], hard: true, foes: [{ kind: "ram", hull: 120 }, { hull: 70, acts: [] }], battle: "f2", lights: 0 });
+  expect(ask(s).weakest()?.id).toBe("f1");
+  const half = { ...s, foes: s.foes.map((f) => (f.id === "f1" ? { ...f, hull: 60, lost: 60 } : f)) };
+  expect(ask(half).weakest()?.id).toBe("f2");
+});
