@@ -6365,7 +6365,7 @@ the private copy of his words and in no file of this repository.)
 
 > Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
 
-- The naughty list is his three lines, also after a win; nothing gets harder by itself after one.
+- The naughty list is his three lines, also after a win. (What a win adds: 5.198.)
 - **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
 
 ### 5.197 How far UNDO goes on Regular (2026-12-26)
@@ -6374,3 +6374,10 @@ the private copy of his words and in no file of this repository.)
 
 - **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
   further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
+
+### 5.198 What each win on Hard adds is said openly (2026-12-26)
+
+> Okay, that's actually fine if each hard win is adding an additional rule, but it needs to be revealed to the player that they're doing ascension runs!
+
+- **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
+  adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
