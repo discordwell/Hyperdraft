@@ -1185,6 +1185,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     if (dropped) return laid(0);
     return [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...laid(at.level === "off" ? 0 : LANDS), ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   }
+  // What a foe set there is none of her cards: its own sign has its beat (house-beats.ts).
+  if ((e.e === "cardGained" || e.e === "cardRemoved") && e.foes === true) return [];
   switch (e.e) {
     case "walk":
       return walkBeats(at.level ?? "light");
@@ -1253,8 +1255,6 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
-    case "cardRemoved":
-      return [{ beat: "sound", sound: "card.remove" }];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }, ...houseLifts(at), ...callsAnew(at)];
     case "encounterStarted":

@@ -13,7 +13,7 @@ import type { GateWay } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { look } from "./art.tsx";
 import { lastActOf, lastCaseOf } from "./behind.ts";
-import { comesTip, wayIn } from "./boss-says.ts";
+import { comesTip, wayIn } from "../mechanics/cage/last-fight.ts";
 import { corners, underCorners } from "./corners.ts";
 import { layerOf } from "./grid.tsx";
 import type { PlanGeometry } from "./plan-lies.ts";

@@ -6,16 +6,19 @@
 import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
-import { isCairn } from "../mechanics/course/ops/counts.ts";
+import { keptData } from "../mechanics/course/keepsakes.ts";
+import { isCairn, isLight, isOtherWall, isWall } from "../mechanics/course/ops/counts.ts";
+import { digsAnywhere } from "../mechanics/course/ops/dig.ts";
 import { idleAt } from "../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseOp, Count, Laid } from "../mechanics/types.ts";
 import type { DelveObs } from "./shape.tsx";
+import { heldBy } from "./named.tsx";
 import { ZONE } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { playedGame } from "./table.tsx";
 
 /** The cards a card may name by what they are. */
-type Kind = "wall" | "cairn" | "light" | "tool" | "digger" | "rubble" | "hand";
+type Kind = "wall" | "thrown" | "cairn" | "light" | "tool" | "digger" | "rubble" | "hand";
 /** What an op reads: every card of a kind; and from where its card lies, the next one, all to its right, or all to its left, of a kind or any. */
 type Reads = { readonly kind?: Kind; readonly reach?: "next" | "right" | "left" };
 
@@ -33,7 +36,7 @@ function opReads(op: CourseOp): readonly Reads[] {
     case "fireHand":
       return [{ kind: "hand" }];
     case "topple":
-      return [{ kind: "wall", reach: "left" }];
+      return [{ kind: "thrown", reach: "left" }];
     case "mendWalls":
       return [op.at === "all" ? { kind: "wall" } : { kind: "wall", reach: op.at }];
     case "foldMend":
@@ -63,11 +66,12 @@ function opReads(op: CourseOp): readonly Reads[] {
 function isA(kind: Kind, data: CourseCardData | null, inHand: boolean): boolean {
   if (kind === "hand") return inHand;
   if (data === null) return kind === "rubble";
-  if (kind === "wall") return data.wall !== undefined || data.feeds === "wall";
+  if (kind === "wall") return isWall(data);
+  if (kind === "thrown") return isOtherWall(data);
   if (kind === "cairn") return isCairn(data);
-  if (kind === "light") return data.ops.some((op) => op.op === "light");
+  if (kind === "light") return isLight(data);
   if (kind === "tool") return data.kind === "edge";
-  return kind === "digger" && data.digs !== undefined;
+  return kind === "digger" && (data.digs !== undefined || data.ops.some(digsAnywhere));
 }
 
 /** The cards the card `uid` reads or changes as the row lies: those it names, wherever they are, and those its words reach from where it lies. */
@@ -75,7 +79,11 @@ function cardsRead(o: DelveObs, uid: number): readonly number[] {
   const { course, widths } = o.turn ?? {}, game = playedGame(o.inner);
   if (course === undefined || widths === undefined) return [];
   const deck = new Map(o.inner.run.deck.map((c) => [c.uid as unknown as number, c.card as string]));
-  const dataOf = (x: number) => cardData(game, deck.get(x) ?? "");
+  // As her keepsakes leave it: under Cairn Mortar a wall is a Cairn, under Mossy Cairn a Cairn digs (2026-12-26, BRIEF 5.180).
+  const dataOf = (x: number): CourseCardData | null => {
+    const card = deck.get(x) ?? "", data = cardData(game, card);
+    return data === null ? null : keptData(heldBy(o), data, card);
+  };
   const own = dataOf(uid), metal = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.tier ?? 0;
   if (own === null) return [];
   // What stands on more than one block is told on each of them: it lies from its first on.

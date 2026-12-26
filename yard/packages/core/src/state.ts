@@ -53,6 +53,11 @@ export type CardInstance = {
   readonly lifetime: CardLifetime;
   /** Rule 129: the card's name in every shuffle (engine/lookup.ts createCard). An upgrade keeps it. */
   readonly origin: CardOrigin;
+  /**
+   * It stands in the fight as a card does and is a foe's: no card of the player's, so nothing counts it among them or says
+   * that it joins or leaves the deck (a piece of Delve!'s walking house). Absent: a card of the player's.
+   */
+  readonly foes?: true;
 };
 
 // ---------------------------------------------------------------------------

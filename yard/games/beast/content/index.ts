@@ -13,6 +13,7 @@ import { rules } from "../../../packages/mechanics/src/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
+import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
 import { HAND_CAP } from "../mechanics/cage/kind.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
@@ -251,7 +252,7 @@ const words: Partial<Words> = {
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "D-Class 1 mends 4, to 4." as healing.
   foeRecovers: "gets back",
   // Promise 14 (T5 r5, LN255): the shop never takes the last of each kept card, and its page says why.
-  keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
+  keptWhy: `one of each stays in every deck. ${Object.values(KEPT_WHY).join(" ").replace(/\.$/, "")}`,
   // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
   unknownHolds: "one hand to win something with, or a fight",
   unknownUntil: "until you come to the stop before",
