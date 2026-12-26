@@ -2,7 +2,8 @@
 import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Colour, Tones } from './hide.ts';
-import { inked } from './dress.ts';
+import { inked, newBody } from './dress.ts';
+import { inkJib } from './ink-jib.ts';
 
 /** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
 export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
@@ -18,6 +19,7 @@ const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 /** The line of an arm, told at even steps, and at which of them its bend is. Like the jib of a crane it has two nearly straight lengths and one small round bend: the first length leaves her along `out` and soon goes straight to the bend, the second, `last` long, goes straight along `into` to the hand (asked for so, 2026-12-23). `unit`: a dot of that page. */
 export function boom(foot: Spot, out: Spot, end: Spot, into: Spot, last: number, unit: number): { readonly line: readonly Spot[]; readonly bend: number } {
   const knee = { x: end.x - into.x * last, y: end.y - into.y * last };
+  /* a crane's boom goes straight to its joint */ if (newBody) { const l = away(foot, knee) || 1; out = { x: (knee.x - foot.x) / l, y: (knee.y - foot.y) / l }; }
   // Where it would have to turn right back on itself it goes round in a bow, on the side away from her: bent flat it had no elbow, and was a cut end (asked for so, 2026-12-23).
   const goes = away(foot, knee) || 1, flat = smooth((-((knee.x - foot.x) * into.x + (knee.y - foot.y) * into.y) / goes - 0.75) / 0.2), across = { x: -into.y, y: into.x }, off = across.x * out.x + across.y * out.y, side = (Math.abs(off) > 0.35 ? off : across.x * (foot.x - knee.x) + across.y * (foot.y - knee.y)) < 0 ? -1 : 1, bow = 1.25 * BEND * unit * flat;
   const top = { x: knee.x + side * across.x * 2 * bow, y: knee.y + side * across.y * 2 * bow }, first = away(foot, top) || 1, a = { x: foot.x + out.x * 0.36 * first, y: foot.y + out.y * 0.36 * first }, b = { x: mix(a.x, top.x, 0.4), y: mix(a.y, top.y, 0.4) };
@@ -44,7 +46,8 @@ export type Drawn = {
   /** 1 as it is, and how much of its strength is gone. */ readonly light: number; readonly spent: number;
 };
 /** Draws the places `from` to `to` of it. */
-export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, post, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
+export function jib(g: CanvasRenderingContext2D, d: number, arm: Drawn, from = 0, to = arm.line.length - 1): void {
+  if (newBody) return inkJib(g, d, arm, from, to); const { line, bend, from: leaves, unit, post, her, tones, hand, light, spent } = arm;
   if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves), /* on a short one the dark of its foot is as soft as on others */ fades = Math.max(first, Math.min((56 * unit) / step, 0.95 * (n - leaves)));
   const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
   const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(post ? THICK.wrist : THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));

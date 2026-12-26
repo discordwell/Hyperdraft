@@ -232,6 +232,7 @@ function told(e: PageEvent): string | null {
     case "behind": return SAID.behind(e.n);
     // Lights that come on or go without a day are seen in the city.
     case "days": return e.n === 0 ? null : SAID.days(e.n);
+    case "stronger": return SAID.stronger(e.n, cardName(e));
     case "relit": return SAID.relit(e.n);
     case "part": return SAID[e.what](cardName(e));
     case "person": return SAID[e.what](nameOf(e.id));

@@ -8,6 +8,7 @@ import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
 import { EACH, WHOLE, swarmersAt } from "../rules/siege.ts";
+import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
 export const TITLE = "HOLD FAST";
@@ -206,13 +207,15 @@ export const PICKS = {
 /** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
 export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
+/** What time does for a part that was made better. */
+const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",
   /** Where one is used up for another. */
   both: "Both ways", fuses: "It gets better in both ways. Then you use up another part.",
   /** Before the names of the two ways, under a part that is pointed at. */
   can: ["Can get better as", "or as"],
-  pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
+  pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? ". " : "") + ON,
 } as const;
 export const HOME = { title: "Which part do you leave here?", asks: "You leave one part here.", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a cubicle free.", none: "It has no cubicle.", bye: "Stays here", does: "home" } as const;
 /** One of hers goes: for good, or `days` and she has it back, or it is used up for the part that is called `into`. */
@@ -233,7 +236,7 @@ export const PORT = {
 } as const;
 export const QUIET = {
   title: "The drift", costs: (d: number): string => `takes ${days(d)}`,
-  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: "One part, in one of two ways." }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} of your own, better already. You see them once the time is spent.` }, leave: "Go on",
+  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: `One part, in one of two ways. ${ON}` }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} of your own, better already. You see them once the time is spent.` }, leave: "Go on",
 } as const;
 export const GRAVES = {
   title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", /** What is taken hangs in her hands already (asked for so, 2026-12-23). */ on: "Go on", nothing: "Take nothing", lift: "Lift", down: "Put down",
@@ -313,7 +316,7 @@ export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   behind: (n: number): string => `${boxes(n)} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`,
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
-  days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on for what you brought`,
+  days: (n: number): string => `${days(n)} went by`, stronger: (n: number, name: string): string => (n === 1 ? `${name} got stronger` : `${n} parts got stronger`), relit: (n: number): string => `${lights(n)} came on for what you brought`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} was left there`, overboard: (name: string): string => `${name} was cut loose`, furthered: (name: string): string => `${name} got better`,
   out: (name: string): string => `${name} went off`, back: (name: string): string => `${name} is back`,
   aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, off: (name: string): string => `${name} got off`, arm: (name: string): string => `Another arm: ${name}`,

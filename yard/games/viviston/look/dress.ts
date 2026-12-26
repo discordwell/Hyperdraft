@@ -6,5 +6,5 @@
 const OWN: string = import.meta.env?.VITE_HOLDFAST_DRESS ?? "plum";
 export const inked: boolean = (new URLSearchParams(globalThis.location?.search ?? "").get("dress") ?? OWN) === "ink";
 /** Whether she has her new body in the ink dress. Off: the owner did not want the ribs of the first one ("reads too much like whale bones", 2026-12-26); whoever puts in the next one turns this on, and everything that goes by her shape follows: her places, where she stands, the title. */
-export const newBody: boolean = inked && false;
+export const newBody: boolean = inked;
 if (inked && typeof document !== "undefined" && "documentElement" in document) document.documentElement.dataset["dress"] = "ink";
