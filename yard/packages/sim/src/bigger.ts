@@ -12,8 +12,7 @@ const harder = (effect: Effect, by: number): Effect => effect.map((op): Op => (o
 /** The game with everybody's health and blows so much bigger. */
 export function madeBigger(game: Game, { health, blows }: Bigger): Game {
   if (health === 1 && blows === 1) return game;
-  // Whoever has health keeps 1. Regression (weighing in Pelagic, 2026-12-26): a foe of 4 at a tenth had none, and who waited for two such foes to stand waited for ever.
-  const hp = (n: number): number => (n > 0 ? Math.max(1, Math.round(n * health)) : n);
+  const hp = (n: number): number => Math.round(n * health);
   const enemies = Object.fromEntries(Object.values(game.content.enemies).map((def): [string, EnemyDef] => {
     const [first, ...rest] = def.pattern.actions.map((a) => ({ ...a, effect: harder(a.effect, blows), ...(a.hardEffect === undefined ? {} : { hardEffect: harder(a.hardEffect, blows) }) }));
     return [def.id, { ...def, hp: hp(def.hp), ...(def.hardBaseHp === undefined ? {} : { hardBaseHp: hp(def.hardBaseHp) }), pattern: { ...def.pattern, actions: [first!, ...rest] } }];

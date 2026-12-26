@@ -178,12 +178,8 @@ function triedOf({ answers, roles, roleAt }: Table, its: readonly Weighed[], see
   });
 }
 
-/** Whether two answers on a run's screen leave the deck or the relics otherwise: a map has none, and is not to wait for fights to be made ready. */
-export const canWeigh = (game: Game, state: GameState): boolean => answersOn(game, state).length > 1;
-
-/** Every answer on a run's screen, tried against what is to come; none where there is nothing to weigh. */
+/** Every answer on a run's screen, tried against what is to come. */
 export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing> = {}, pilot: Partial<T2Params> = {}, by?: readonly Trial[]): readonly Tried[] {
-  if (!canWeigh(game, state)) return [];
   const table = tableOf(game, state, pilot, evenFights(game, state, by, pilot)), seen: TrialResult[][] = table.answers.map(() => []);
   const its = weigh(table.answers.length, (which, round) => trialScore((seen[which]![round] = table.fight(which, round))), { least: table.least, ...ask });
   return triedOf(table, its, seen);
