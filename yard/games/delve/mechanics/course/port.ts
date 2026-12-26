@@ -61,6 +61,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
     ...(about.relic === undefined ? {} : { relic: about.relic }),
+    ...(about.right === undefined ? {} : { own: { right: about.right } }),
   };
   emitMech(
     es,
@@ -74,6 +75,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
         ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
+        ...(about.right === undefined ? {} : { right: about.right }),
       }),
     Object.keys(data).length === 0 ? undefined : data,
   );

@@ -32,7 +32,7 @@ import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, levelName, timesWord } from "../mechanics/course/words.ts";
-import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lightsSaid, lostSoFar, readsLights, riseAdds } from "../mechanics/course/cards-now.ts";
+import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lightsSaid, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
@@ -2540,24 +2540,17 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
         line: s.count === 0 ? `No Cairn stands on the blocks when it activates, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it activates, so it hits for ${size * s.times}.`,
       };
-    case "balance": {
-      const lie = `${s.left === 0 ? "No card" : s.left === 1 ? "One card" : `${s.left} cards`} on its left, ${s.right === 0 ? "none" : s.right === 1 ? "one" : s.right} on its right.`;
-      return { title: `${name}: ${s.left} and ${s.right}`, line: s.counts ? `${lie} It is the middle card, so it hits every foe for ${size}.` : `${lie} It is not the middle card, so it hits nobody.` };
-    }
+    case "balance":
+      return { title: `${name}: ${s.left} and ${s.right}`, line: sidesSaid(s.left, s.right, size) };
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Swinging Gate and Rampart among them. A4 r2
       // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
       // "drystone walls" over Turf Walls, and "one wall" with none standing.
-      // Regression (a fresh player, 2026-12-23): with a second Fold standing the line said "One other wall stands" over two
-      // others, which reads as a wrong count. A Fold never counts another, so the line says which walls it counted.
       const beside = s.folds !== undefined;
       const title = `${name}: ${beside ? `${plural(s.count, "wall", "walls")} besides the Ring Walls` : plural(s.count, "other wall", "other walls")}`;
-      const stand = beside
-        ? `${s.count === 0 ? "No wall stands" : s.count === 1 ? "One wall stands" : `${s.count} walls stand`} besides the Ring Walls`
-        : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
       const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Ring Wall gives its own on top." : " The other Ring Walls give their own on top.";
-      return { title, line: `${stand}: ${besideWalls(s.gives * size, s.hitsNone === true)}.${more}` };
+      return { title, line: `${wallsCounted(s.count, beside)}: ${besideWalls(s.gives * size, s.hitsNone === true)}.${more}` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.tiers, "level", "levels")}`;

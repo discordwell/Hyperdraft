@@ -7,6 +7,9 @@
 
 import type { EncounterState, Game } from "../../../../packages/core/src/index.ts";
 
+/** A wall that fell off the King's house (foes/kinghouse.ts). */
+export const PIECE = "Piece of the House";
+
 /** A foe that came into a fight: its uid (its place in the order the foes came, from 1), its kind and its cast name. */
 export type Came = { readonly uid: number; readonly enemy: string; readonly cast: string | null };
 

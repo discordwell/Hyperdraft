@@ -11,7 +11,7 @@ import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTu
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
-import { lightsSaid } from "./cards-now.ts";
+import { lightsSaid, sidesSaid } from "./cards-now.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
@@ -777,6 +777,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A block is drilled: each hit from it also gives ${n} Cracks, all fight.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
+    case "tilts":
+      return "A card that hits as the middle card is not the middle one, so it hits nobody.";
     case "stayed":
       return n === 1 ? "A card stays in your hand for next turn." : `${n} cards stay in your hand for next turn.`;
     case "drew":
@@ -821,9 +823,9 @@ export function tell(ev: MechEvent, _words: Words): string | null {
 
 /**
  * What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does), and
- * for the words that need them: the cards an edge is (Temper's) and the noise one ring makes.
+ * for the words that need them: the cards an edge is (Temper's), the noise one ring makes and the cards on a card's right.
  */
-export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number };
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number };
 
 /**
  * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
@@ -932,6 +934,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} counts ${n === 1 ? "an empty block" : `${n} empty blocks`} to its right: the card past ${n === 1 ? "it" : "them"} activates ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} more.`;
     case "nothing":
       return `${card}${at}: nothing is in the next block for it to change.`;
+    case "tilts":
+      return `${card}${at}: ${((said) => said.charAt(0).toLowerCase() + said.slice(1))(sidesSaid(n, a.right ?? 0))}`;
     case "short":
       return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its

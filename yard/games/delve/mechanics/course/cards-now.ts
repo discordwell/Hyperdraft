@@ -75,5 +75,14 @@ export const LAMP_WORDS = (name: string, flat: boolean): { readonly title: strin
 /** What a Lamp Cairn says while a foe holds its light (2026-12-22, `Built.dark`). */
 export const TAKEN_LIGHT = "A foe has its light. It burns again when that foe falls.";
 
+/** The walls a Ring Wall counts. With a second one there (`beside`) it says which, for neither counts the other. Regression (a fresh player, 2026-12-23): "One other wall stands" over two others read as a wrong count. */
+export const wallsCounted = (n: number, beside: boolean): string => `${n === 0 ? "No" : n === 1 ? "One" : n} ${beside ? "" : "other "}${n > 1 ? "walls stand" : "wall stands"}${beside ? " besides the Ring Walls" : ""}`;
 /** What the Ring Walls standing give a card laid beside a wall. */
-export const besideWalls = (gives: number, hitsNone: boolean): string => `a card you lay just left of a wall heals it ${gives}${hitsNone ? "" : `, and one just right of it makes that wall hit for ${gives}`}`;
+export const besideWalls = (gives: number | string, hitsNone: boolean): string => `a card you lay just left of a wall heals it ${gives}${hitsNone ? "" : `, and one just right of it makes that wall hit for ${gives}`}`;
+/** How that number moves with the walls, for whoever has no page on which it moves with the row as laid. `fewer`: null with none to lose. `changes`: so do the Ring Walls in this Work. */
+export const wallsMove = (fewer: string | null, more: string, changes: boolean): string =>
+  `The number goes by the walls that stand as the card activates: ${fewer === null ? "" : `${fewer} with one fewer, `}${more} with one more.${changes ? " Each Ring Wall gives while it stands, by the level it last activated at." : ""}`;
+
+/** The cards on each side of one that hits only as the middle card (Rocking Stone), and what comes of it. `size`: what it hits for as that. */
+export const sidesSaid = (left: number, right: number, size = 0): string =>
+  `${left === 0 ? "No card" : left === 1 ? "One card" : `${left} cards`} on its left, ${right === 0 ? "none" : right === 1 ? "one" : right} on its right. ${left === right ? `It is the middle card, so it hits every foe for ${size}.` : "It is not the middle card, so it hits nobody."}`;

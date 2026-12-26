@@ -25,6 +25,7 @@ import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree
 import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { flawsShow } from "./lies.ts";
+import { PIECE } from "./names.ts";
 import { keepsakeSuits, offersCard, offersKeepsake } from "./offers.ts";
 import { countsAs, heapOn, isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { flawsLeft, thawGives } from "./ops/blocks.ts";
@@ -415,8 +416,6 @@ function observe(es: EncSim, s: Json): Json {
     const by = shutBy(c, i);
     return by === null ? null : foeNow(es, by);
   };
-  /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
-  const PIECE = "Piece of the House";
   const thaws = thawGives(c, r.data, r.t), shine = flawsLeft(c, r.data)[0]?.hits;
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,

@@ -56,18 +56,50 @@ export const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "cracked" && x.
 export const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
 /**
- * Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said.
- * A blow (`lands`) is kept each time it lands, as each one costs her health (2026-12-22).
+ * The kinds told each time they happen, as each does something of its own: a blow costs her health again (2026-12-22), and a
+ * lode that goes twice takes its number off the King's twice. Regression (2026-12-25): the text had a list of its own without
+ * the last four, and said 24 of a card that took 45 off.
  */
-export function each(signs: readonly Sign[], lands: (s: Sign) => boolean): readonly Sign[] {
+export const LANDS: ReadonlySet<SignKind> = new Set<SignKind>(["pick", "rolls", "treads", "bite", "snaps", "spear", "jumps", "stretch", "opens", "topples", "chips", "knocks"]);
+
+/** Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said. One that `LANDS` is kept each time. */
+function each(signs: readonly Sign[]): readonly Sign[] {
   const out: Sign[] = [];
   for (const s of signs) {
-    const i = lands(s) ? -1 : out.findIndex((x) => x.foe === s.foe && x.kind === s.kind && sameThing(x.on, s.on));
+    const i = LANDS.has(s.kind) ? -1 : out.findIndex((x) => x.foe === s.foe && x.kind === s.kind && sameThing(x.on, s.on));
     if (i < 0) out.push(s);
     else out[i] = s;
   }
   return out.filter((s) => !out.some((x) => saidThere(s, x)));
 }
+
+/** Whether a Hall Miner who steps onto a block costs her anything there: one felled before the Work comes to it does not, and is no mark (2026-12-23, as asked: "said before the press: which blocks each notch of this Work will cost her"). */
+const staysOn = (s: FoeSign, then: readonly FoeSign[]): boolean => {
+  const falls = then.findIndex((x) => x.foe === s.foe && x.kind === "topples");
+  return falls < 0 || then.slice(0, falls).some((x) => x.foe === s.foe && x.kind === "stops");
+};
+
+/** The things that stand, on the blocks and beside them, by uid. */
+export const standsOn = (course: Pick<CourseView, "blocks" | "beside">): readonly number[] => [...course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands.uid])), ...course.beside.map((b) => b.uid)];
+
+/**
+ * The signs with those on a light a foe still has marked `away`, as its head wears them: a light shaken loose was taken
+ * again in the same turn, and the page showed only that it fell out (2026-12-22, seen with the Lamp-thief). The card
+ * that shakes one loose says so itself, and those that come back as a foe falls are said once.
+ */
+function awayOf(signs: readonly FoeSign[], here: ReadonlySet<number>): readonly Sign[] {
+  const isAway = (s: FoeSign) => "light" in s.on && !here.has(s.on.light);
+  const count = (foe: number, kind: FoeSign["kind"]) => signs.filter((s) => s.foe === foe && s.kind === kind).length;
+  return signs.flatMap((s, i): readonly Sign[] => {
+    if (!isAway(s)) return [s];
+    if (s.kind === "gives" && (count(s.foe, "gives") <= count(s.foe, "shakes") || signs.findIndex((x) => x.foe === s.foe && x.kind === "gives" && isAway(x)) !== i)) return [];
+    return [{ ...s, away: true }];
+  });
+}
+
+/** The marks there are, for the page and for the text: what the foes are doing `now`, and what they will do in the turn (`signs`). `here`: the cards laid and the things that stand, by uid. */
+export const marksOf = (now: readonly Sign[], signs: readonly FoeSign[], here: ReadonlySet<number>): readonly Sign[] =>
+  each([...now, ...awayOf(signs.filter((s, i) => s.kind !== "steps" || staysOn(s, signs.slice(i + 1))), here)]);
 
 /** The names in a sign's words, by uid, as the page writes them: a foe's, and a card's or a light's. */
 export type Names = { readonly foe: (uid: number) => string; readonly thing: (uid: number) => string };
@@ -89,7 +121,7 @@ export const counted = (signs: readonly Sign[]): readonly Sign[] =>
 /** What a stone on a block does. */
 export const STONE_LINE = "Any card can be laid here to break it. One that digs still activates. Any other does nothing.";
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
-const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
+const NOW_WORDS: { readonly [K in Now]: (foe: string, n?: number) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has activated.`,
   hangs: (foe) => `${foe} hangs over this block. Only cards under it or hitting every foe can hit it.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
@@ -101,7 +133,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   staffed: (foe) => `${foe}'s staff has broken this block open. Nothing comes up through it this turn.`,
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
-  "foot-next": (foe) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block.`,
+  "foot-next": (foe, n) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block${n === undefined ? "" : ` for ${n}`}.`,
   gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it, and no wall stops that.`,
   lies: () => STONE_LINE,
 };
@@ -128,7 +160,7 @@ export const answerTo = (kind: SignKind): string => ANSWER[kind] ?? "";
 
 /** A sign in words: what it is doing now, or the line the log will say of what it does. */
 export const signLine = (s: Sign, names: Names): string =>
-  (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe));
+  (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe), s.n) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe));
 /** The same, and what she can do about it. */
 export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + answerTo(s.kind);
 

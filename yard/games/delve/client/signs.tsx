@@ -16,7 +16,7 @@ import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import type { Names, Now, Sign, SignKind } from "../mechanics/course/foes/said.ts";
-import { counted, each, saidBy, saidThere, signSaid, signsNow } from "../mechanics/course/foes/said.ts";
+import { LANDS, counted, marksOf, saidBy, saidThere, signSaid, signsNow, standsOn } from "../mechanics/course/foes/said.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
@@ -47,32 +47,7 @@ export function signsOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Sign
   if (o === null || o.turn === null) return [];
   const done = foesDid(m).length;
   const { signs } = o.turn.after;
-  return each([...nowAfter(o.turn.course, signs.slice(0, done)), ...awayOf(signs.slice(done).filter((s, i, left) => s.kind !== "steps" || staysOn(s, left.slice(i + 1))), thingsOn(o))], (s) => lookOf(s).blow === true);
-}
-
-/** Whether a Hall Miner who steps onto a block costs her anything there: one felled before the Work comes to it does not, and is no mark (2026-12-23, as asked: "said before the press: which blocks each notch of this Work will cost her"). */
-const staysOn = (s: FoeSign, then: readonly FoeSign[]): boolean => {
-  const falls = then.findIndex((x) => x.foe === s.foe && x.kind === "topples");
-  return falls < 0 || then.slice(0, falls).some((x) => x.foe === s.foe && x.kind === "stops");
-};
-
-/** The cards laid and the things that stand on the page, by uid. */
-const thingsOn = (o: DelveObs): ReadonlySet<number> =>
-  new Set([...o.row.map((l) => l.uid), ...(o.turn?.course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands.uid])) ?? []), ...(o.turn?.course.beside.map((b) => b.uid) ?? [])]);
-
-/**
- * The signs with those on a light a foe still has marked `away`, as its head wears them: a light shaken loose was taken
- * again in the same turn, and the page showed only that it fell out (2026-12-22, seen with the Lamp-thief). The card
- * that shakes one loose says so itself, and those that come back as a foe falls are said once.
- */
-function awayOf(signs: readonly FoeSign[], here: ReadonlySet<number>): readonly Sign[] {
-  const isAway = (s: FoeSign) => "light" in s.on && !here.has(s.on.light);
-  const count = (foe: number, kind: FoeSign["kind"]) => signs.filter((s) => s.foe === foe && s.kind === kind).length;
-  return signs.flatMap((s, i): readonly Sign[] => {
-    if (!isAway(s)) return [s];
-    if (s.kind === "gives" && (count(s.foe, "gives") <= count(s.foe, "shakes") || signs.findIndex((x) => x.foe === s.foe && x.kind === "gives" && isAway(x)) !== i)) return [];
-    return [{ ...s, away: true }];
-  });
+  return marksOf(nowAfter(o.turn.course, signs.slice(0, done)), signs.slice(done), new Set([...o.row.map((l) => l.uid), ...standsOn(o.turn.course)]));
 }
 
 export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
@@ -93,7 +68,7 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
  * alone (foe-things.tsx). `tag`: a glyph and its number on the thing. `range`: along the blocks from `block` to `to`.
  * `seam`: on the seam's own chip (`SeamTaken`).
  * `rank`: which mark a thing with two wears, the highest. `good`: it is to her gain, so its tag is in her own green,
- * never the foes' rose. `blow`: each one lands by itself, so a thing two land on shows both.
+ * never the foes' rose. Each one that `LANDS` (foes/said.ts) does so by itself, so a thing two land on shows both.
  * As asked, 2026-12-24: "What hurts her THIS turn is the only thing in the colour of harm. Everything that comes later, sleeps,
  * waits or belongs to a rule is quiet: no filled red, no filled tile." `later`: it comes next turn, so its tag is broken all
  * round and in the plate's ink; `quiet`: it takes nothing of hers, so its tag is the plate's own.
@@ -102,7 +77,7 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
  * card as harm: "red is what hurts the player, in every game"). A blow says what of it she loses, and one her Guard or a
  * wall takes whole wears no mark (`metWhole`); any other number of a foe's stands on iron (`enamelOf`).
  */
-type SignLook = { readonly as: "ground" | "tag" | "range" | "seam"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true; readonly later?: true; readonly quiet?: true };
+type SignLook = { readonly as: "ground" | "tag" | "range" | "seam"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly later?: true; readonly quiet?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
   takes: { as: "tag", glyph: "claim", title: "Will be taken", rank: 90 },
   eats: { as: "tag", glyph: "eats-light", title: "Will be eaten", rank: 90 },
@@ -142,16 +117,16 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   cracked: { as: "ground", glyph: "broken", title: "Under this block", rank: 28 },
   // On the card laid there: a Cairn on that block has one Work, and only this says so in time.
   cracks: { as: "tag", glyph: "broken", title: "Breaks open next", rank: 27, later: true },
-  pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
-  rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
+  pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60 },
+  rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57 },
   // 2026-12-23: his step is trodden unless a card lies on it.
-  treads: { as: "tag", glyph: "boulder", title: "Treads here", rank: 57, blow: true },
-  bite: { as: "tag", glyph: "bitten", title: "Bite", rank: 59, blow: true },
+  treads: { as: "tag", glyph: "boulder", title: "Treads here", rank: 57 },
+  bite: { as: "tag", glyph: "bitten", title: "Bite", rank: 59 },
   // The Den Mother's alone, which no wall meets: a wolf's stands beside his blow (table.tsx `withSnaps`).
-  snaps: { as: "tag", glyph: "snap-past", title: "Snaps back", rank: 58, blow: true },
-  spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
+  snaps: { as: "tag", glyph: "snap-past", title: "Snaps back", rank: 58 },
+  spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58 },
   // The Climber off the Shell-Beast's back (2026-12-24), on the card that fells that: his own rule's sign, for he was not hit first.
-  jumps: { as: "tag", glyph: "must-hit", title: "Jumps at you", rank: 89, blow: true },
+  jumps: { as: "tag", glyph: "must-hit", title: "Jumps at you", rank: 89 },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "arrive", title: "Calls", rank: 40, quiet: true },
@@ -186,9 +161,9 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   steps: { as: "ground", glyph: "stopped", title: "A man steps here", rank: 61 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
-  stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
+  stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55 },
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
-  opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
+  opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true },
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the card that wakes him: what his Claw gains for good.
   wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
@@ -201,14 +176,14 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // His head says before the press that he comes and for how much; the block is as it was.
   tunnels: { as: "ground", glyph: "reach", title: "Comes up here", rank: 2 },
   // On the King, a number for each Miner this Work fells.
-  topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
+  topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true },
   // The King in gold (2026-12-24): what the card takes off his number. The number he has then is on his breastplate (gold.tsx), and what is hung on him is seen there.
-  chips: { as: "tag", glyph: "gold-off", title: "Off his number", rank: 70, good: true, blow: true },
+  chips: { as: "tag", glyph: "gold-off", title: "Off his number", rank: 70, good: true },
   // The part of its hit that is lost at a notch, struck through (2026-12-24, as asked).
   closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
   // The Geode (2026-12-24, as asked: a hit on the shut stone "shows its harm struck through in rose, as everywhere, and beside
   // it the ore it knocks out"; what that ore takes of its health is counted on its bar), and the card that has the last ore out: "she sees WHERE in her row it opens".
-  knocks: { as: "tag", glyph: "ore-out", title: "Knocks ore out", rank: 70, good: true, blow: true },
+  knocks: { as: "tag", glyph: "ore-out", title: "Knocks ore out", rank: 70, good: true },
   empties: { as: "tag", glyph: "stone-open", title: "It opens here", rank: 72, good: true },
   fills: { as: "ground", glyph: "ore", title: "It is full again", rank: 12 },
   patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
@@ -288,7 +263,7 @@ export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1):
 /** What of a blow Wren loses, past her Guard and her walls: the forecast says it (`FoeSign.takes`), or the sign's own number is that. */
 const lostBy = (s: Sign): number | undefined => s.takes ?? s.n;
 /** Whether a blow takes nothing from her. */
-export const metWhole = (s: Sign): boolean => lookOf(s).blow === true && lookOf(s).good !== true && lostBy(s) === 0;
+export const metWhole = (s: Sign): boolean => LANDS.has(s.kind) && lookOf(s).good !== true && lostBy(s) === 0;
 
 /** The mark a thing wears: its worst that is drawn as a tag. */
 export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => lookOf(s).as === "tag" && !metWhole(s)) ?? null;
@@ -323,10 +298,10 @@ const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === u
 /** The other marks whose number comes off her health, drawn on their block and not as a blow's tag. */
 const HER_LOSS: ReadonlySet<SignKind> = new Set<SignKind>(["erupts", "heaves", "stomps", "kicks", "sparks", "looms", "blows"]);
 /** What a mark is fired in: her green for her gain, iron for what takes nothing of hers (`quiet`), the foes' rose for a blow and for what has no number, iron for any other number. */
-const enamelOf = (s: Sign, n: number | string | null): CSSProperties => enamel(lookOf(s).good === true ? "moss" : lookOf(s).quiet === true ? "iron" : n === null || lookOf(s).blow === true || HER_LOSS.has(s.kind) ? "rose" : "iron");
+const enamelOf = (s: Sign, n: number | string | null): CSSProperties => enamel(lookOf(s).good === true ? "moss" : lookOf(s).quiet === true ? "iron" : n === null || LANDS.has(s.kind) || HER_LOSS.has(s.kind) ? "rose" : "iron");
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined && !metWhole(s) ? [lostBy(s)!] : [])) : [];
+  const ns = LANDS.has(sign.kind) ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined && !metWhole(s) ? [lostBy(s)!] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
