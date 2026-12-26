@@ -131,7 +131,7 @@ The button:
 
 > Dawn. Limit reached. Resets next December.
 
-**When it has been won on Hard**, the list gets a line longer there each time (Regular stays as it is), and each line is one rule harder. The list says so on the title, under a
+**When it has been won on Hard**, the list gets a line longer there, and one more each time it is won with every line it has (Regular stays as it is), and each line is one rule harder. The list says so on the title, under a
 heading of its own, Hard +1, Hard +2 and so on, with what each line does beside it (`content/levels.ts`):
 
 > 4. The cookies.
