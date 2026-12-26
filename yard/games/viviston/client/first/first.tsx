@@ -13,10 +13,14 @@ import { inked } from "../../look/dress.ts";
 import { wanted } from "../../look/wanted.ts";
 import { cloth } from "../ink/cloth.ts";
 import { IN, INK_SHEET } from "../ink/sheet.ts";
-import her from "./her.webp?inline";
-import load from "./load.webp?inline";
-import work from "./work.webp?inline";
-import baked from "./her.json";
+import plumHer from "./her.webp?inline";
+import plumLoad from "./load.webp?inline";
+import plumWork from "./work.webp?inline";
+import plumBaked from "./her.json";
+import inkHer from "./ink/her.webp?inline";
+import inkLoad from "./ink/load.webp?inline";
+import inkWork from "./ink/work.webp?inline";
+import inkBaked from "./ink/her.json";
 
 /** What of the game's style sheets the title is drawn with. */
 const WORN = /\.hf-(?:title|name|hook|ways|start|steel|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
@@ -55,7 +59,7 @@ let sheet = "";
 const css = (): string => (sheet ||= [...[CSS, MOVE_CSS, ...(wanted ? [LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(cloth(all))]).filter(worn), ...(inked ? inInk() : [])].join("\n") + FIRST + (inked ? FIRST_INK : ""));
 
 /** Her body with its doors open, as it is at the start of every run; what is about her on the title besides, her containers and her hands at work with two of them; and her containers on the first page of a run (`bake.mjs`). Where each lies in her painting (`look/flank.ts`), in dots of that. */
-const { cuts } = baked;
+const [her, load, work, { cuts }] = inked ? [inkHer, inkLoad, inkWork, inkBaked] : [plumHer, plumLoad, plumWork, plumBaked];
 type Picture = keyof typeof cuts;
 /** Where it lies for the middle of her place and her length, in the same measure. */
 function lay(of: Picture, place: { readonly x: number; readonly y: number }, long: number): Record<"left" | "top" | "width" | "height", number> {

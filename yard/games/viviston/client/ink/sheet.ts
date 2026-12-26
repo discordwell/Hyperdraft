@@ -126,5 +126,8 @@ ${IN} :is(.hb, .hb-tip) { ${Object.entries({ stock: paper, "game-ink": black, "g
 ${IN} .hb .hb-top { background: ${paper}; border-bottom: 1.8px solid ${black}; } ${IN} .hb .hb-top nav button[aria-pressed="true"] { color: ${blue}; box-shadow: inset 0 -3px 0 ${blue}; } ${IN} .hb .hb-top input { background: #fffaf0; box-shadow: inset 0 0 0 1.6px ${black}; border-radius: 0; color: ${black}; }
 ${IN} .hb :is(.hb-press, .hb-views button, .hb-sift button, .hb-edit select, .hb-sift select, .hb-kinds button, .hb-way ol button, .hb-edit .hb-step) { background: ${paper}; box-shadow: inset 0 0 0 1.4px ${black}; border-radius: 0; color: ${black}; } ${IN} .hb :is(.hb-views button, .hb-sift button, .hb-kinds button, .hb-way ol button)[aria-pressed="true"] { box-shadow: inset 0 0 0 2.4px ${blue}; color: ${blue}; background: #fffaf0; }
 ${IN} .hb :is(.hb-chance > i > i, .hb-far i) { background: ${blue}; border-radius: 0; } ${IN} .hb-tip { ${framed(FRAME)}; background: ${paper} padding-box; border-radius: 0; box-shadow: none; }
+
+/* At the end the strip has nothing to say and only its buttons: there is no paper, for the words of the end begin where it was. */
+${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-bar::after { display: none; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

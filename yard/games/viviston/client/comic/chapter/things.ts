@@ -4,6 +4,8 @@
 
 import { tongue } from "../../../content/game.ts";
 import { looseOf, partIn, pieceIn } from "../../../look/parts.ts";
+import { url } from "../../../look/art.ts";
+import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { smallShip } from "../../../look/ships.ts";
 import { type Art, INK, shaken } from "../draw.ts";
 import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
@@ -15,11 +17,17 @@ import { FIGURE, INHAND, fitted, isSomebody } from "./figures.ts";
 const cut = (name: string): readonly [what: string, id: string] => { const i = name.indexOf(":"); return i < 0 ? [name, ""] : [name.slice(0, i), name.slice(i + 1)]; };
 const partSrc = (id: string): string | null => looseOf(id) ?? partIn(id)?.src ?? pieceIn(id);
 
+/** A ship that is painted in the comic's hand already: all of it in one picture. */
+function shipInHand(kind: string): string | null {
+  const made = FLEET[kind]?.made, name = made === undefined ? undefined : "page" in made && made.page !== undefined ? made.page : "rest" in made && typeof made.rest === "string" ? made.rest : undefined;
+  return name === undefined ? null : url(name);
+}
 /** The pictures a thing is made of, the lowest first; none for one that is drawn. */
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
   if (what === "paper") return madeOf(id);
   if (what === "person" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
+  if (what === "ship") { const own = shipInHand(id); if (own !== null) return [own]; }
   if (what === "ship") return smallShip(id, 0, true)?.toReversed() ?? [];
   if (what === "part" || what === "any") { const src = partSrc(id); return src === null ? [] : [src]; }
   return [];
@@ -52,5 +60,5 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
   if (what === "loot") return { w: 260, h: 130, svg: `${box(20, 60, 70, 60, "#b89468")}${soft([[96, 122], [100, 40], [128, 26], [150, 44], [150, 122]], "#6e6a78")}${oval(186, 92, 34, 30, "#f4efe2")}${line([[186, 92], [186, 70]], 1)}${line([[186, 92], [202, 96]], 1)}${path("M60 60L60 14L104 14L104 60Z", "#8d6aa8")}${oval(92, 38, 4, 4, "#e0b13e", 0.6)}` };
   const all = madeOf(name), first = all[0] === undefined ? null : size(all[0]);
   if (first === null) return null;
-  return { ...first, svg: `<g filter="url(#hf-inked)">${all.map((src) => `<image href="${src}" width="${first.w}" height="${first.h}"/>`).join("")}</g>` };
+  return { ...first, svg: `<g${what === "ship" && shipInHand(id) !== null ? "" : ' filter="url(#hf-inked)"'}>${all.map((src) => `<image href="${src}" width="${first.w}" height="${first.h}"/>`).join("")}</g>` };
 }

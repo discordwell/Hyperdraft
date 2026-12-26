@@ -2,11 +2,13 @@
 // after that. Nobody scolds her. With nothing aboard and a black city it is as good a page as with a full rack, only
 // quieter and funnier.
 
+import { swarmersAt } from "../../rules/siege.ts";
+
 export type Cargo = "lot" | "little" | "none";
 export const cargoOf = (n: number): Cargo => (n >= 6 ? "lot" : n >= 1 ? "little" : "none");
-/** The six bands of the lights, from 40 lit to 40 black (-40). */
+/** The six bands of the lights, from 40 lit to 40 black (-40). `level`: too few either way for a single Swarmer. */
 export type Band = "bright" | "lit" | "few" | "level" | "dark" | "black";
-export const bandOf = (lights: number): Band => (lights > 20 ? "bright" : lights >= 10 ? "lit" : lights >= 2 ? "few" : lights >= -1 ? "level" : lights >= -9 ? "dark" : "black");
+export const bandOf = (lights: number): Band => (lights > 20 ? "bright" : lights >= 10 ? "lit" : swarmersAt(lights) > 0 ? "few" : swarmersAt(lights) === 0 ? "level" : lights >= -9 ? "dark" : "black");
 
 export const ARRIVED = {
   asks: "What did you bring us?",
@@ -15,7 +17,7 @@ export const ARRIVED = {
   rage: "That's Jennifer. Give her a minute.",
   stands: {
     bright: "More than half the city's lit. Try and stop them from coming out.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few quarters still have light. They're the stubborn ones.",
-    level: "No lights, and no Melk in the streets either. So it's between you and them.", dark: "There are Melk in the harbor. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
+    level: "Hardly a light on, and hardly a Melk in the streets. So it's between you and them.", dark: "There are Melk in the harbor. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
   },
   // That the empty containers stay aboard is the owner's (2026-12-26): "Jennifer says to keep the empty containers".
   keep: {
