@@ -1,0 +1,23 @@
+[
+ {
+  "out": "../in/look/part-keelhaul.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. What one sees: her hand drags a small camouflaged corvette hard along a long level wall of five broad square steel ribs, the way one drags a boat over a row of thresholds. The ship lies on its side, bow first, in one wide square steel shackle, and three thick square links go from the shackle to her fist. It is just being pulled over the third rib: its flank is torn open there in one straight furrow, a broad sheet of sparks flies back from it, and on the two ribs behind it lie the plates it has lost. The two ribs before it are still clean. From where one looks: from the front and low, close to the wall, so that the fist comes towards us large and the ship behind it is seen shortened. The light: only from the sparks, orange, from the left and behind. The forearm leaves over the right edge, level.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-keelhaul.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. The piece: one very wide square shackle of bare grey steel, open in the middle like a gate, with one straight thick bolt across its far end; two thick square links, one behind the other, join it to the fist. One sees through the shackle, and nothing hangs in it.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-keelhaul.png"
+  ]
+ }
+]

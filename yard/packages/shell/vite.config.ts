@@ -48,7 +48,9 @@ async function iconInks(m: Manifest): Promise<FromClient> {
   const { loadShellClient } = await import("./node/load.ts");
   const { skin, art } = (await loadShellClient(m)) as unknown as { readonly skin: SkinSet; readonly art: ArtTable };
   const { tokens: t, fonts } = skin.skins[0];
-  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill, letters: fonts.faces.display, hero: art.figure("hero", "idle") };
+  // A game whose pages are paper writes on them in its ink: its name in its paper's own colour was not to be seen.
+  const paged = t.paper === t.ground;
+  return { ground: t.ground, paper: paged ? t.onPaper : t.paper, onPaper: paged ? t.paper : t.onPaper, hot: paged ? t.focus : t.hot.fill, letters: fonts.faces.display, hero: art.figure("hero", "idle") };
 }
 
 /**

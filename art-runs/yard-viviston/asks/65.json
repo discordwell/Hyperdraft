@@ -1,0 +1,41 @@
+[
+ {
+  "out": "../in/look/two-gangs.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Two warships of the same poor yard, the ship of the second reference and the ship of the third, have run into each other and are wedged into one knot. The blunt short one has its open ring of wedge-shaped cutters shut on the flank of the long one, just behind the long one's bow, and has bent it: the long hull is kinked upward at that place like a tin that was stepped on, its plates standing open along the kink. Each ship keeps exactly the build, the plates and the colours of its reference, olive, slate, bone white and bare grey. The long one lies from the lower left to the upper right, the short one hangs on it steeply from above. Seen from a little above and to one side, both whole. Around the kink a few torn plates drift, not far. A dozen tiny people in plain pale suits, each no larger than a cutter's tip, climb over the hulls from one ship to the other, in both directions, some of them holding each other by the feet. Engines cold and dark, no flames, no fire, no lights, no guns, no claws, no hands.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/slick.png",
+   "../in/look/boarder.png"
+  ]
+ },
+ {
+  "out": "../in/look/sprout.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One single cargo container of exactly the build of those in the second reference, brick red, in three-quarter view, one long side towards us. It has been far too cold for a long time: hard white frost lies thick on its left end and over half of its roof. On the right it has become warm, and there it has burst from inside along its seams, the steel folded outward in broad clean tongues. Out of the opening grows one young arm, far too thin for its hand. The arm is whale's hide, smooth, wet and rose like the arm of the third reference, one single long bend without an elbow, nothing human about it before the wrist; only from the wrist on is it a hand, large, soft, with five complete fingers, and new: the skin is pale and a little transparent, so that one sees a warm rose light through the thin parts between the fingers. The hand has bent down and round and holds on to the lower edge of its own container, tightly, as a small child holds on to a finger. The arm is whole from the opening to the finger tips. No blood, no eggshell, no slime, no plants, no face, no second arm.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/containers.png",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/captain-beaten.png",
+  "size": "1536x1024",
+  "prompt": "A drypoint print by a great etcher: every line scratched into the plate with a needle, black, with the soft furry burr that drypoint has, wiped nearly clean, a little grey tone left in the darks. Black ink on warm white paper, no other colour. Cut out along the outline of the figure and its craft: inside the outline the bare white paper, outside it a fully transparent background with clean real alpha, no paper edge, no frame, no plate mark, no signature, no lettering. A man of about sixty, broad, tired and stubborn, sits astride a pusher of the far future as one sits on a mule: a bare thrust frame hardly longer than he is, two round tanks, one short nozzle at the back, no cabin, no saddle, no wheels, no handlebar. He wears a worn hard vacuum suit with the helmet off his head and hanging at his hip; on its shoulder a square darker patch where a badge has been cut away. Seen exactly from the side, whole from head to boots, facing left. His left arm is stretched out as far as it goes, straight ahead and a little upward, and one finger points at something of his that somebody else is wearing: arm and finger are the longest line in the picture. His mouth is shut. He is not a beggar and not a pirate: no beard to the chest, no eye patch, no weapon, no hat. Grave and a little funny at once.",
+  "transparent": true,
+  "refs": []
+ },
+ {
+  "out": "../in/look/hand-burnt.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and forearm of the second reference, the same size and in the same place, seen from the back of the hand, a second after an explosion right in front of it: the fingers spread as wide as they go and bent back a little, flung open, all five complete. The finger tips are black as coal down to the second joint and there break into the calm rose skin with a jagged, ashen edge; along the edge of the palm the hide has a deep red scorch. The forearm is whole and untouched. No blood, no bones, no open flesh, no flame, no smoke, nothing flying about.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png"
+  ]
+ }
+]

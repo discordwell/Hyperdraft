@@ -78,6 +78,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
   return {
     "--ink": t.ink,
     "--paper": t.paper,
+    // What is written on the ground itself: in a game whose pages are paper that is its ink.
+    "--on-ground": t.paper === t.ground ? t.onPaper : t.paper,
     "--on-paper": t.onPaper,
     "--ground": t.ground,
     "--line": t.line,

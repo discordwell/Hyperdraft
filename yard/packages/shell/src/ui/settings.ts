@@ -41,7 +41,7 @@ export type SettingRow = {
 
 /** A way out of the settings, which is no setting. Its control on the page is `data-control="<id>"`. */
 export type SettingWay = {
-  readonly id: "rules" | "lesson" | "story" | "credits" | "to-title";
+  readonly id: "rules" | "lesson" | "story" | "reads" | "credits" | "to-title";
   readonly title: string;
   readonly line: string;
   readonly note?: string;
@@ -118,6 +118,7 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...says, go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...tutorialTip(store), go: () => void store.openTutorial() }]),
     ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
+    ...(game.reads?.() ?? []).map((r) => ({ id: "reads" as const, ...r })),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),
     ...(obs === null ? [] : [{ id: "to-title" as const, title: "Back to the title", line: run ? "Stop here. Your run is saved." : "Leave this and go to the title.", ...(run ? { note: "The run is saved after every action. Continue on the title returns to this moment." } : {}), go: () => store.send({ kind: "title" }) }]),
   ];
