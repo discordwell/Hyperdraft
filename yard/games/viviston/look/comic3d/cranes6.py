@@ -16,6 +16,7 @@ def arm(r, b, J, H, kind, s=1.5, d=(0, 0, -1), up=(0, -1, 0), box=None, h=.17, t
     foot = r+unit(T-b)*1.7*t+e1*L1*.06; F.tube(spline([T-e2*.1, T*.5+foot*.5, foot], 6), np.array([.5, .27, .7])*t, .55); F.tube(spline([r+e1*L1*.42+e2*.9*t, b*.62+r*.38+e2*1.9*t, b+e2*L2*.27-n*.5*t], 6), np.array([.5, .3, .42])*t, .4)
     F.tube(spline([J, J*.6+H*.4, H], 6), np.array([.66*t, .5*t, .62*s]), .5)       # the wrist, long and slack like a rope
     if kind == 'shut': shut(F, H, d, up, s)
+    elif kind == 'none': F.tube([H-V(*d)*.6*s, H+V(*d)*.5*s], [.62*s, 1.05*s], .5)      # a cuff of hide; what grows on there is hard and built beside it
     elif kind == 'box': round_box(F, box[0], box[1], s)
     else: fingers(F, H, d, up, s, curl, spread, thumb=thumb, bends=bends)
     return F.mesh(.45)
@@ -33,13 +34,16 @@ def work(n, s=1.9):
     if 'box' in w: c = loc(w['box']); top = c+V(0, 0, BOX[2]/2); return arm(r, b, J, top+V(0, 0, 2.6*1.5), 'box', 1.5, box=(c, BOX), thin=.95)
     return arm(r, b, J, loc(w['H']), w.get('kind', 'shut'), s if 'kind' in w else 1.35, w.get('d', (0, 0, -1)), w.get('up', (0, -1, 0)), thin=.95, curl=w.get('curl', .2), spread=w.get('spread', 1.3))
 KEEL = json.load(open(f'{HERE}/mesh/b.json'))['keel']            # from her tail on
-def wait(i):
+def wait(i, kind='open'):
     """in a fight, below her: the same crane turned over, as cranes run under a bridge: a short pillar from the keel, a level jib with its heel and free sinew, and a hand that hangs from it, quiet"""
     from body_b import off; z = KEEL[4-i]; r = V(RIBS[i]+float(off(z)), 0, z-.3); L = [4.4, 4.9, 4.5, 5.0, 4.6][i]; b = r+V(-.35, -1.6, -L); J = b+V(6.4, -1.5, .25); H = J+V(.15, -.1, -[2.1, 1.7, 2.3, 1.8, 2.2][i])
-    return arm(r, b, J, H, 'open', 1.32, (.03, -.04, -1), (.34, -1, .08), thin=.86, heel=3.4, curl=[.20, .30, .16, .36, .24][i], spread=[1.15, .8, 1.3, .7, 1.0][i], thumb=1)
+    return arm(r, b, J, H, kind, 1.32, (.03, -.04, -1), (.34, -1, .08), thin=.86, heel=3.4, curl=[.20, .30, .16, .36, .24][i], spread=[1.15, .8, 1.3, .7, 1.0][i], thumb=1)
 if __name__ == '__main__':
     out = {f'work{n}': work(n) for n in W_} | {f'rest{i}': rest(i, a) for i, a in ((0, (.85, -.4)), (1, (.6, -.7)), (3, (-.75, -.5)), (4, (-.9, -.3)), (2, (.7, -.6)))}
-    out |= {f'wait{i}': wait(i) for i in range(5)}
+    out |= {f'wait{i}': wait(i) for i in range(5)} | {f'cuff{i}': wait(i, 'none') for i in range(5)}
+    # above her: one hand that has hold of a ship, one held flat over a bay
+    r = root(2); b = r+V(-2.6, -1.4, 8.6); J = b+V(3.6, -2.0, 6.4); out['hold2'] = arm(r, b, J, J+V(.5, -.2, 1.4), 'open', 1.35, (.10, -.05, 1), (.1, 1, .05), thin=.84, heel=3.2, curl=.95, spread=.9, thumb=-1)
+    r = root(1); b = r+V(-1.0, -1.4, 6.6); J = b+V(4.4, -1.8, .9); out['guard1'] = arm(r, b, J, J+V(1.2, -.2, .25), 'open', 1.5, (1, -.05, .10), (.08, .30, -1), thin=.84, heel=3.2, curl=.12, spread=1.25, thumb=1)
     # page 2: the first arm takes the red box off the quay, from behind; page 1: one arm up with a box
     r = root(0); c = V(22.5, -20.5, -2.2); J = V(20.5, -17.0, 22.0); b = up_to(r, J, 12.); out['take0'] = arm(r, b, J, c+V(0, 0, BOX[2]/2+2.6*1.3), 'box', 1.3, box=(c, BOX), thin=.95)
     r = root(1); J = r+V(13.5, -3, 14.5); b = up_to(r, J, 12.); c = J+V(.5, 0, -10.5); out['lift1'] = arm(r, b, J, c+V(0, 0, BOX[2]/2+2.6*1.3), 'box', 1.3, box=(c, BOX), thin=.95)

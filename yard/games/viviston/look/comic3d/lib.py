@@ -47,7 +47,8 @@ def smoothline(pts, n=6):
 def tube(name, pts, r, m, seg=14, cap=True, smooth=True, flat=1.0, up=None, **k):
     """pts: list of points; r: number or list of radii; flat: the ratio of height to width of the section."""
     P = [Vector(p) for p in pts]; R = r if isinstance(r, (list, tuple)) else [r] * len(P)
-    if len(R) != len(P): R = [R[min(int(i * (len(R)-1) / (len(P)-1)), len(R)-2)] * (1 - (i*(len(R)-1)/(len(P)-1)) % 1) + R[min(int(i * (len(R)-1) / (len(P)-1)) + 1, len(R)-1)] * ((i*(len(R)-1)/(len(P)-1)) % 1) for i in range(len(P))]
+    if len(R) != len(P):
+        q = [i*(len(R)-1)/(len(P)-1) for i in range(len(P))]; R = [R[min(int(x), len(R)-2)]+(R[min(int(x), len(R)-2)+1]-R[min(int(x), len(R)-2)])*(x-min(int(x), len(R)-2)) for x in q]
     V, F = [], []; s0 = None
     for i, p in enumerate(P):
         d = (P[min(i+1, len(P)-1)] - P[max(i-1, 0)]).normalized()
