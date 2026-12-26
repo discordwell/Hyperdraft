@@ -52,6 +52,8 @@ describe("what is laid into a build", () => {
       "weigh-draft.ts": ["step"],
       // Loaded only where a player looks ahead. Every build hosted on 2026-12-25 has them; that is read off the build named on play-build.ts.
       "doors/core.ts": ["actionDef", "actionKey", "actionText", "blowsToCome", "cardUid", "caseDef", "clearLine", "createLog", "dealBeside", "effectiveAction", "encSim", "endTurn", "enemyUid", "finishEndedEncounters", "hash32", "intentHidden", "isLastAct", "legalActions", "mechFoeMove", "mechFoeTraits", "newRun", "opensWithOf", "passRowScenes", "payloadsOf", "redrawPiles", "rngKeys", "rollBelow", "seed", "settle", "shuffled", "step", "stepKey", "uncompared"],
+      // Loaded by doors/core.ts alone.
+      "saved.ts": ["caseDef", "isLastAct"],
       "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
       "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
     };
