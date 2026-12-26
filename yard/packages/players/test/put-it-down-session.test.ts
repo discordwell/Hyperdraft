@@ -79,7 +79,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     let fights = 0, n = 0;
     for (const from of ["the street", "lift", "step"]) for await (const way of walk(p, from, 8)) {
       if (n++ % 3 !== 0) continue;
-      const s = twin(stateOf(way)), { fight } = s.place as unknown as { fight?: { stay: { third: number; half: number }; waits: { want: number }[] } }, other: Way = { ...way, start: s, steps: [] }, here: Way = { ...way, start: stateOf(way), steps: [] }, page = pidPage(p, here, { all: true }), { at, run } = page;
+      const s = twin(stateOf(way)), { fight } = s.place as unknown as { fight?: { stay: { third: number; half: number }; waits: { want: number }[] } }, other: Way = { difficulty: way.difficulty, start: s, steps: [] }, here: Way = { difficulty: way.difficulty, start: stateOf(way), steps: [] }, page = pidPage(p, here, { all: true }), { at, run } = page;
       // Where two come out in one turn the page draws where the second one gets on, so that is left as it is; and with If He Goes, I Go it tells what each wants.
       if (fight !== undefined && fight.stay.third + fight.stay.half === 0) for (const w of fight.waits.slice(1)) w.want += 50;
       if (JSON.stringify(pidPage(p, other, { all: true })) !== JSON.stringify(page)) wrong.push(`the data of ${at.place} hangs on what is hidden`);
@@ -112,11 +112,11 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
       if (comes.length > 1) together++;
       if (at.behind?.after === undefined || guessed > 20) continue;
       // Everybody is gone and two come out at once, to music. --does said what the second one wants then, by a reckoning, and was wrong: with a number of his own he is held against it.
-      const start = structuredClone(stateOf(way)), { fight } = start.place as unknown as { fight: { stay: { tune: number }; who: unknown[]; waits: { want: number }[] } }, other: Way = { ...way, start, steps: [] };
+      const start = structuredClone(stateOf(way)), { fight } = start.place as unknown as { fight: { stay: { tune: number }; who: unknown[]; waits: { want: number }[] } }, other: Way = { difficulty: way.difficulty, start, steps: [] };
       Object.assign(fight, { who: [] });
       fight.stay.tune = 3;
       fight.waits[1]!.want += 50;
-      const page = pidPage(p, other), does = (await withDoes(p, other, page)).acts.find((a) => a.ends === true)!.does!, truly = play(p, other, ["End the turn"], 1).lines.flatMap((l) => l.happened);
+      const page = pidPage(p, other), end = (await withDoes(p, other, page)).acts.find((a) => a.ends === true)!, does = end.does!, truly = play(p, other, [end.says], 1).lines.flatMap((l) => l.happened);
       for (const x of does) if (!x.startsWith("What else comes") && !truly.includes(x)) wrong.push(`--does said "${x}", and it was ${truly.join("; ")}`);
       const two = page.at.place === "fight" ? (page.at.endNow.comes ?? []) : [];
       for (const x of two) if (!x.name.startsWith("the crate") && !does.join("\n").toLowerCase().includes(`${x.name.toLowerCase()} gets on, at`)) wrong.push(`--does leaves out where ${x.name} gets on: ${does.join("; ")}`);
@@ -127,11 +127,11 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(guessed).toBeGreaterThan(0);
   }, 120_000);
 
-  // Found 2026-12-26: with one rung broken an offer said "Get 4 rungs back", and gave 1; only a rest told how many it is now.
-  it("tells how many rungs an offer mends now, at a rest and at an event", async () => {
+  // Found 2026-12-26: with one rung broken an offer said "Get 4 rungs back", and gave 1. The game says what it comes to now.
+  it("says of every offer as many rungs as it mends now, at a rest and at an event", async () => {
     const p = await openPid(), fresh = newRun(p, { seed: 11, difficulty: "hard" }), path = [fresh.chart.stops.find((x) => x.row === 0)!.id];
     const wrong: string[] = [];
-    let less = 0;
+    const told = new Set<string>();
     for (const place of [{ at: "rest" }, ...Object.keys(p.events).map((id) => ({ at: "event", id }))]) for (const health of [2, 15, 16]) {
       const way: Way = { difficulty: "hard", start: { ...fresh, path, place, health } as unknown as RunState, steps: [] }, { at } = pidPage(p, way);
       if (at.place !== "stop") throw new Error(at.place);
@@ -139,12 +139,13 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
         const says = /(\d+) rungs? back/.exec(`${"thing" in o ? o.thing.says : ""} ${o.gains ?? ""}`)?.[1];
         if (says === undefined || o.act === undefined) continue;
         const now = pidPage(p, play(p, way, [o.act], 1).way).run.health.now - health;
-        if (now !== (o.mends ?? Number(says))) wrong.push(`${o.act} at ${health}: ${o.mends ?? says} told, ${now} mended`);
-        if (o.mends !== undefined) less++;
+        if (now !== Number(says)) wrong.push(`${o.act} at ${health}: ${says} told, ${now} mended`);
+        told.add(`${place.at} ${says}`);
       }
     }
     expect(wrong).toEqual([]);
-    expect(less).toBeGreaterThan(1);
+    expect([...told]).toEqual(expect.arrayContaining(["rest 1", "event 1"]));
+    expect(told.size).toBeGreaterThan(3);
   });
 
   // Promise: an id in the data is one command, and is done as that act or refused, whatever was done before it in the same call (2026-12-26).
@@ -185,6 +186,25 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(screen(pid("act", "back", "her end to 3; undo").said)).toBe(before);
     expect(pid("act", "back", "end the turn; undo").said).toContain('Stopped after "end the turn"');
     expect(pid("act", "back", "undo").said).toContain('Not done, "undo"');
+  }, 60_000);
+
+  // The owner's rule of 2026-12-26: on Regular UNDO goes back to where the fight began, over ended turns, what the fight paid and a lost run, or to
+  // where they came to the stop they are at, and further only over what showed nothing hidden, as on Hard. The session went back to the street.
+  it("goes back on Regular to where the fight or the stop began", async () => {
+    const p = await openPid(), { crew } = (await import(new URL("players/run.ts", GAME).href)) as { crew: { looks(seed: number): (s: RunState) => string } };
+    const choose = crew.looks(8), back = (way: Way): Way => { for (let at = way; ; ) { const said = play(p, at, ["undo"], 1); if (said.stop?.refused === true) { expect(said.stop.why).toMatch(/^(this is where you came in|this is as far back as you can go|nothing to take back yet)$/i); return at; } at = said.way; } };
+    let way: Way = { difficulty: "regular", start: newRun(p, { seed: 8, difficulty: "regular" }), steps: [] }, from = way, turns = 0, stops = 0, fights = 0;
+    while (p.run.ended(stateOf(way)) !== "won" && stops < 12) {
+      const s = stateOf(way), key = choose(s), next = play(p, way, [offersOn(p, way).find((o) => o.key === key)!.id], 1).way, begun = inFight(p, s) === null && inFight(p, stateOf(next)) !== null;
+      const at = (w: Way): string | null => p.client.engine.observe(stateOf(w)).chart.at, came = begun || (inFight(p, stateOf(next)) === null && at(next) !== null && at(next) !== at(way));
+      if (came) { from = next; stops++; if (begun) fights++; }
+      if (key === "f:end" && !came) turns++;
+      way = next;
+      const { length } = back(way).steps, over = way.steps.slice(length);
+      expect(length <= from.steps.length && (length === from.steps.length || over.every((x) => !x.done.reveals)), `after ${key}: ${length} steps stand, the stop began at ${from.steps.length}`).toBe(true);
+      if (p.run.ended(stateOf(way)) === "lost") break;
+    }
+    expect(Math.min(turns, fights, stops - fights)).toBeGreaterThan(0);
   }, 60_000);
 
   // Promise: the text says beforehand what the page's signs say (2026-12-25). Three players in a row were surprised by what it left out: who is in

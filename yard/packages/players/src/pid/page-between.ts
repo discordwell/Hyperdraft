@@ -36,9 +36,6 @@ export function buildingOf(p: Pid, o: Seen): Building {
   };
 }
 
-/** What it mends now where that is less than it `says`, for nobody has more rungs than whole ladders; none where that is why it can't be done. */
-const mendsNow = (o: Seen, says: number | undefined, can: boolean): number | undefined => ((now) => (says === undefined || now >= says || (now === 0 && !can) ? undefined : now))(o.healthMax - o.health);
-
 /** Any page but that of a fight. */
 export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
   const { page } = o, { says, words: w } = p;
@@ -72,7 +69,7 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
         // As the page counts it: as often as there is time for it, and something left to mend.
         const does = p.book.rest?.find((r) => r.id === x.id)?.does ?? [], takes = does.find((u) => u.v === "pay")?.n, mends = does.find((u) => u.v === "heal")?.n;
         const times = takes === undefined || !x.open ? 0 : Math.min(Math.floor(o.gold / takes), mends === undefined ? Infinity : Math.ceil((o.healthMax - o.health) / mends));
-        return only<Offer>({ thing: { name: says.RESTS[x.id] ?? x.id, says: x.words }, act: act((a) => a.do === "rest" && a.id === x.id), mends: mendsNow(o, mends, x.shut === null), times: times > 1 ? times : undefined, cannot: shut(x.shut) });
+        return only<Offer>({ thing: { name: says.RESTS[x.id] ?? x.id, says: x.words }, act: act((a) => a.do === "rest" && a.id === x.id), times: times > 1 ? times : undefined, cannot: shut(x.shut) });
       }),
     } satisfies AtStop;
     case "event": {
@@ -85,7 +82,7 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
               const id = String(u["id"]);
               return u.v === "gain" ? [{ thing: thingOf(p, id) }] : u.v === "card" ? [{ card: keyOf(p, { id, level: Number(u["up"] ?? 0) }, [...o.deck, { id, level: 0 }], false) }] : [];
             });
-            return only<Offer>({ name: story.named[c.id]!, act: act((a) => a.do === "choose" && a.id === c.id), costs: c.price === "" ? undefined : c.price, gains: c.gain === "" ? undefined : c.gain, named: some(named), mends: mendsNow(o, c.gives.find((u) => u.v === "heal")?.["n"] as number | undefined, c.shut === null), cannot: shut(c.shut) });
+            return only<Offer>({ name: story.named[c.id]!, act: act((a) => a.do === "choose" && a.id === c.id), costs: c.price === "" ? undefined : c.price, gains: c.gain === "" ? undefined : c.gain, named: some(named), cannot: shut(c.shut) });
           }),
           only<Offer>({ thing: { name: says.KEYS.walk, says: says.TELLS.walk }, act: act((a) => a.do === "leave") }),
         ],

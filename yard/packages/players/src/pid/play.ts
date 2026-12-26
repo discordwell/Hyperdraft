@@ -28,9 +28,9 @@ export function play(p: Pid, from: Way, commands: readonly string[], first: numb
     if (!r.ok) return refuse(whyNot(p, way, command, r.why));
     const { key, words } = r.offer, was = stateOf(way), log = (said: string, what: readonly string[]): void => void lines.push({ line: first + lines.length, key, words: said, happened: what, after: hashOf(stateOf(way)) });
     if (key === UNDO) {
-      const { to, named } = undoOn(p, way)!;
-      way = { ...way, steps: way.steps.slice(0, to) };
-      log(words, [`Taken back: ${named.words}`]);
+      const back = undoOn(p, way)!;
+      way = back.way;
+      log(words, [`Taken back: ${back.named.words}`]);
       continue;
     }
     const next = stepOn(p, way, key, words);

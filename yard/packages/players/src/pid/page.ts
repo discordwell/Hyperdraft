@@ -274,8 +274,6 @@ export type Offer = ({ readonly card: Key } | { readonly thing: Thing } | { read
   readonly costs?: string;
   readonly gains?: string;
   readonly named?: readonly ({ readonly card: Key } | { readonly thing: Thing })[];
-  /** Rungs that it mends now, where that is less than it says. */
-  readonly mends?: number;
   /** It can be done so many times. */
   readonly times?: number;
 };

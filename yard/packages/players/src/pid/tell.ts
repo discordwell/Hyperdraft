@@ -130,7 +130,7 @@ function offer(o: Offer, minutes: boolean): string {
   if (minutes) return `  ${about(o)} It takes ${s(o.price!, "minute")}${o.cannot === undefined ? "" : `, and ${o.cannot}`}${o.sale === true ? ", on sale" : ""}.`;
   return line(
     `  ${about(o)}`, o.costs, o.gains, ...of(o.named).map((x) => `(${"card" in x ? keyLine(x.card) : thingLine(x.thing)})`),
-    o.mends === undefined ? "" : `${s(o.mends, "rung")} now.`, o.times === undefined ? "" : `Up to ${o.times} times.`, o.cannot === undefined ? "" : `Not now: ${o.cannot}`,
+    o.times === undefined ? "" : `Up to ${o.times} times.`, o.cannot === undefined ? "" : `Not now: ${o.cannot}`,
   );
 }
 function place(at: Exclude<PidPlace, PidFight>, map: Building | undefined): string[] {
