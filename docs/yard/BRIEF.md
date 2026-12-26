@@ -6571,3 +6571,28 @@ the private copy of his words and in no file of this repository.)
   one, which keeps small ships clear. The whole game is drawn so: the pages, the fights, the map, the ships.
 - **All games:** a look for a whole game is tried on one and the same scene in three ways before anything else is drawn, and
   he picks.
+
+### 5.211 HOLD FAST: a hand that hides in an establishing shot (2026-12-26)
+
+> the comic. I want it so that the cargo crane & ship is sort of in the background; the shot looks like it's just establishing the size of the ship vs. the boarding party, then you notice that oh it's a hand and that hand is going to smack them like flies
+
+> I think they can look like hands, but we shouldn't show like a super close up shot--visually it's a bit of misdirection because in comic book aesthetics it looks like the purpose of this scene is to establish the sheer scope of the ship. And it is, but also as a hand setup.
+>
+> is a 9-panel the correct style for this? You're an AI with approximate knowledge of many things I have an artistic vision but I want it to be implemented like an actual comic book
+
+- One huge picture that says how large she is, below it a strip of four quick ones; the hands are scenery far back until one hangs over the men. Nine equal panels make everything small and are for rhythm.
+- **All games:** he gives the vision, we bring the craft. Where he asks whether a form is right, he wants an answer from the trade with its reason, and both forms to look at.
+
+### 5.212 HOLD FAST: her body (2026-12-26)
+
+> okay I feel like this reads too much like whale bones. I like the new coloring and "evokes a whale without literally being a whale" plus the folding doors on top and sides somewhat open
+
+> yeah it needs to be more of a SF feeling
+
+- No ribs, no jaw, no flukes. Slate over rose stays. A spaceship first (engine bells, ports, seams, a docking ring), with folding doors on top and on the sides that stand partly open; that she lives one sees at the second look: hands on the cranes, an eye in a port with a shutter.
+- **All games:** a creature that is also a machine is drawn as the machine, and the animal is only in the outline and in one or two places one finds later.
+
+### 5.213 HOLD FAST: how many Swarmers (2026-12-26)
+
+- His guess was one for every two lights ("you'll want to find the right balance"). Counted on Hard for the strong player, thin / in between / late: with two 90 / 79 / 63 of 100, with three 80 / 78 / 71. So it is one for every three, for both sides, and he has been told.
+- The last ships do not get stronger with the city's lights: what a player wins by going forward is never turned against him.
