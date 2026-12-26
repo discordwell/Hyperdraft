@@ -57,7 +57,7 @@ export const BEATS = {
   tookBack: beat("choice", "Her hand holds {b}. Before that it held {a}.", [[["C", "This one."], ["C", "No. This one."]], { not: "people", says: [["F", "Put it back."], ["T", "We'd only just gotten used to it."]] }]),
   justLooking: beat("choice", "A small trader has spread out everything he has in front of her enormous eye.", [[["who", "Anything?"], ["she", "We're just looking."]], [["who", "Are you going to buy anything?"], ["she", "We don't have pockets."]]]),
   oneThing: beat("choice", "A trader sits on a heap of our containers and waves.", [[["S", "We went in for one thing."]]]),
-  ateIt: beat("choice", "Her mouth is shut, and one end of {a} still sticks out.", [[["T", "That was {an} {a}."], ["C", "It was lunch."]], [["S", "What does {an} {a} taste like?"], ["C", "Paint."]]]),
+  ateIt: beat("choice", "The round hatch at her bow is shut, and one end of {a} still sticks out of it.", [[["T", "That was {an} {a}."], ["C", "It was lunch."]], [["S", "What does {an} {a} taste like?"], ["C", "Paint."]]]),
   overTheMap: beat("choice", "One of her fingers hangs over the chart and does not touch it.", [[["C", "Left."], ["F", "Right."], ["S", "There's no left out here."]], [["F", "We said we'd decide tonight."], ["T", "It's morning."]]]),
 
   // People.
@@ -76,11 +76,11 @@ export const BEATS = {
   firstGraft: beat("body", "{a}, off a {foe}, has grown onto her.", [[["S", "It's still moving."], ["F", "It's supposed to."]], [["T", "It was theirs this morning."]]]),
   isThatUs: beat("body", "Her large eye looks into a broken piece of mirror.", [[["T", "Is that us?"], ["C", "Mostly."]], [["S", "That wasn't there yesterday."]]], { after: 2 }),
   allAboard: beat("body", "The four officers count containers on a list.", [[["S", "{n}. All of them."], ["C", "Don't say it out loud."]]]),
-  nothingLeft: beat("body", "Five empty bays, one behind the other, and the sky behind them.", [[["T", "What are we delivering?"], ["C", "Us."]]]),
+  nothingLeft: beat("body", "Five of her holds from the side, all their roofs and doors open, all of them empty.", [[["T", "What are we delivering?"], ["C", "Us."]]]),
 
   // Time and the city.
   stillLit: beat("time", "Viviston, small and far off, with {n} lights on.", [[["S", "{n} lights still on."], ["C", "Then we don't stop."]], [["F", "They're waiting up."], ["C", "Then let's not be late."]]]),
-  slept: beat("time", "She is asleep, all her arms folded in, and somebody has put up a tent on her back.", [[["F", "One more day."]], [["T", "Five more minutes."]]]),
+  slept: beat("time", "She is asleep, everything shut, the shutter of her round port down, and somebody has put up a tent on her back.", [[["F", "One more day."]], [["T", "Five more minutes."]]]),
   goneDark: beat("time", "Viviston lies dark in front of her.", [[["T", "They've gone dark."], ["C", "They know we're coming."]]], { after: 2 }),
   lightsBack: beat("time", "A quarter of Viviston comes on, and there are people at a window.", [[["S", "Who did that?"], ["T", "We did."]]], { after: 2 }),
 
