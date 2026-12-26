@@ -328,6 +328,8 @@ export type How = {
   readonly hard?: readonly Step[];
   /** How a run goes. */
   readonly run?: readonly Step[];
+  /** What each run won on Hard adds to the next one there, in its order (the shell's `GameClient.harder`): the page says of each which one it is, "Hard +2". */
+  readonly harder?: readonly Step[];
 };
 
 /**
@@ -602,7 +604,7 @@ export function entryFaults(e: Entries): string[] {
     leads(`question ${a.id}`, [a.on]);
     texts(`question ${a.id}`, a.a);
   }
-  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
+  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? []), ...(e.how?.harder ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
   for (const p of e.plans) { texts(`plan ${p.name}`, ...p.text); leads(`plan ${p.name}`, p.begins ?? []); if (p.group !== undefined && !groups.has(p.group)) out.push(`plan ${p.name}: no group has the id ${p.group}`); }
   for (const m of e.mistakes) texts(`mistake, ${m.head}`, m.text);
   return out;

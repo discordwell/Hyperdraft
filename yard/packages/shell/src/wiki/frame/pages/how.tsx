@@ -7,6 +7,7 @@ import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, Wide, cls } from "../bi
 import type { Wiki } from "../made.ts";
 import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
+import { levelName } from "../../../session/past.ts";
 
 /** How high the panel of a step is within its edges, and how large a thing stands in it that has it for itself. */
 const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 }, tall: { high: 146, sign: 84, foe: 142 } } as const;
@@ -124,6 +125,24 @@ export function HowPage() {
               <div className="wk-steps">
                 {how.run!.map((s) => (
                   <StepOf key={s.head} s={s} n={null} />
+                ))}
+              </div>
+            </>
+          )}
+          {(how.harder ?? []).length > 0 && (
+            <>
+              <h2>After a win on Hard</h2>
+              <p>Each run you win on Hard adds one more rule to Hard, in this order, and the ones before it stay. The minus and the plus under Hard on the title take them off and put them back.</p>
+              <div className="wk-hards" data-region="harder">
+                {how.harder!.map((s, i) => (
+                  <div key={s.head} style={{ alignItems: "flex-start" }}>
+                    <span>
+                      <b>{levelName("hard", i + 1)}</b>
+                      <p>
+                        {s.head} <Txt text={s.text} />
+                      </p>
+                    </span>
+                  </div>
                 ))}
               </div>
             </>

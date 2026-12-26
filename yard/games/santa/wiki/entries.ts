@@ -8,6 +8,7 @@ import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.
 import { DEVELOPERS } from "../content/developers.ts";
 import { isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
+import { RULES } from "../content/levels.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
 
@@ -40,6 +41,7 @@ const HOW: OwnEntries["how"] = {
     { head: "On the way", text: "At an [s:rest] you get health back or improve a card. A [s:shop] sells cards and artifacts for cookies. Under a [s:event] there is something to choose.", shows: ["glyph:rest", "glyph:gold", "glyph:event"] },
     { head: "The last house of the act", text: `The map shows who waits there. Afterwards your sack holds ${SACK} presents again, and one more reindeer goes in front.`, shows: ["glyph:last"] },
   ],
+  harder: RULES.map((r) => ({ head: r.name, text: r.says })),
 };
 
 /** The families of the cards, as they were made. */
