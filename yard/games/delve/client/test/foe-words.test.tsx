@@ -15,6 +15,7 @@ import { movesRow } from "../foe-moves.tsx";
 import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
+import { calledOf } from "../../mechanics/course/foes/called.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { courseLines } from "../../mechanics/course/words.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
@@ -39,7 +40,7 @@ describe("what a foe does next", () => {
     let blows = 0, past = 0, often = 0;
     for (const key of FOE_KEYS) for (const hard of [false, true]) for (const a of movesOf(key)) {
       const { o, e, f } = on(key, a.name, hard), where = `${key}${hard ? " on Hard" : ""}, ${a.name}`, intent = bothSides(e.intent, courseOf(o));
-      const line = intentLine(intent, false) ?? "", chips = (figuresOf(o)[1]!.intent?.chips ?? []).filter((c) => ["hit", "reach", "behind"].includes(c.glyph) && c.n !== null);
+      const line = intentLine(intent, calledOf(e.enemy), false) ?? "", chips = (figuresOf(o)[1]!.intent?.chips ?? []).filter((c) => ["hit", "reach", "behind"].includes(c.glyph) && c.n !== null);
       for (const c of chips) {
         blows++;
         expect(line, where).toMatch(c.n === 0 ? /\b0\b|do nothing now/ : new RegExp(`\\b${c.n}\\b`));
@@ -176,6 +177,34 @@ describe("a foe's own rule", () => {
     }
     expect(drawn).toBeGreaterThan(15);
   });
+});
+
+// Regression (a reader, 2026-12-26): The King's hover said "Call the Rows: it heals 5." beside "Each turn he takes the card that hurt
+// most": what is written once for every foe called him an it, and the Den Mother and fourteen others with him.
+it("whoever is a he or a she in his own rule is one in every other sentence about him", () => {
+  const sentences = (text: string): string[] => words(text).split(/(?<=[.!?])\s+/), wrong = new Set<string>(), whom = new Set<string>();
+  /** He stands in the light; in the dark; his move is stilled; he has one left; he has only just come in. */
+  const SO: readonly (readonly [Partial<FoePut>, NonNullable<Parameters<typeof foeFight>[2]>])[] = [[{}, { lit: true }], [{}, {}], [{ stilled: true }, { lit: true }], [{ hp: 1 }, { lit: true }], [{}, { lit: true, before: (es) => void (es.enc.enemies[0]!.justIn = true) }]];
+  let read = 0;
+  for (const key of FOE_KEYS) {
+    const { he } = calledOf(`delve_${key}`);
+    if (he === "it") continue;
+    whom.add(he);
+    // Each of his moves in the light, and each of the rest on one of them: on Regular and on Hard by turns.
+    const moves = movesOf(key), rows = [...moves.map((a) => [a, SO[0]!] as const), ...SO.slice(1).map((x, i) => [moves[i % moves.length]!, x] as const)];
+    for (const [i, [a, [put, opts]]] of rows.entries()) {
+      const f = foeFight([{ key, move: a.name, ...put } as FoePut], ["pick", null], { hard: i % 2 === 1, ...opts }), s: DelveState = { inner: f.s, row: rowOf(f.payload)! }, figure = foeFigure(f.foes[0]!), page = draw(s, FORMS[i % FORMS.length]!);
+      const rule = courseOf(engine.observe(s))!.foes[0]!, own = new Set(sentences(`${rule.brief ?? ""} ${rule.says ?? ""}`));
+      // His figure, his plate, the sign over his head and his marks.
+      const his = [...[...page.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((tag) => ["data-figure-tip", "data-plate-of", "data-plate-tip"].some((x) => tag.includes(`${x}="${figure}"`))), partOf(page, "data-intent-of", f.foes[0]!), partOf(page, "data-marks-of", f.foes[0]!)];
+      for (const part of his) for (const [, line] of part.matchAll(/data-tip-line="([^"]*)"/g)) for (const one of sentences(line!)) {
+        read++;
+        if (!own.has(one) && /(?:^|[:;,] (?:and |but )?)its?\b/i.test(one)) wrong.add(`${key}: ${one}`);
+      }
+    }
+  }
+  expect([...wrong]).toEqual([]);
+  expect([[...whom].sort(), read > 150]).toEqual([["he", "she"], true]);
 });
 
 // 2026-12-20: "Starving Wolf takes 5. Starving Wolf 2 snaps back at you.", of one wolf. As asked, 2026-12-23: "A foe has

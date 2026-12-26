@@ -17,6 +17,7 @@ import { stepsInWords } from "../noise/waits.ts";
 import { getWord, hpOf } from "./changes.ts";
 import type { Dig, Shown } from "./digsite.ts";
 import { awake, blockWords, eyes, nextRoom, openAt, reach, shows } from "./digsite.ts";
+import { calledOf } from "./foes/called.ts";
 import { kingAhead } from "./hard-rooms.ts";
 import { numberWord } from "./words.ts";
 
@@ -51,15 +52,21 @@ export const goesWords = (who: ArrivalView, next: ArrivalView | null): string =>
 export function sleeperWords(v: { readonly woken: Woken; readonly hears: Hears }, s: { readonly heard: number; readonly of: number; readonly awake: boolean }): Titled {
   const left = s.of - s.heard;
   const more = left === 1 ? "one more swing" : `${left} more swings`;
-  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes after ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
+  if (v.woken.k === "waits") {
+    const { name, kind } = v.woken.who, { He, him } = calledOf(kind);
+    return { title: name, line: `${He} sleeps. ${He} wakes after ${more}${v.hears === "touching" ? ` beside ${him}` : ""}, and goes on to your next fight.` };
+  }
   return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes after ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
 }
 
 const weight = (who: ArrivalView): string => `${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}`;
 /** He who waits with a boss: the turn he comes in, and how heavy. */
-export const waitWords = (boss: string, who: ArrivalView, t: Pick<NoiseTuning, "waitTurn" | "waitPart">): Titled => ({ title: `${who.name} joins ${boss}`, line: `It steps in front of him ${stepsInWords(t)}. It has ${weight(who)}.` });
+export function waitWords(boss: string, who: ArrivalView, t: Pick<NoiseTuning, "waitTurn" | "waitPart">): Titled {
+  const { He } = calledOf(who.kind);
+  return { title: `${who.name} joins ${boss}`, line: `${He} steps in front of the boss ${stepsInWords(t)}. ${He} has ${weight(who)}.` };
+}
 /** He who waits in the next fight. */
-export const nextWords = (who: ArrivalView): Titled => ({ title: `${who.name} in your next fight`, line: `It stands there from the first turn, with ${weight(who)}.` });
+export const nextWords = (who: ArrivalView): Titled => ({ title: `${who.name} in your next fight`, line: `${calledOf(who.kind).He} stands there from the first turn, with ${weight(who)}.` });
 
 /** Each thing she took for The King, and what it does as he comes at the end of this run. */
 export function kingsThings(game: Game, run: Pick<RunState, "deal" | "flags">): readonly string[] {

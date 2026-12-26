@@ -46,6 +46,7 @@ import { behindSays, holeIn, partWord } from "../mechanics/course/behind.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
+import { CALLED, type Called, IT, calledOf } from "../mechanics/course/foes/called.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { sizes } from "../mechanics/course/who.ts";
@@ -168,19 +169,19 @@ const WAKES_AT = NOISE.wakesAt.map((k) => `The ${["", "first", "second", "third"
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 
 /** What being a night thing means in each place: a foe's own page says its own place's, and the manual says both once above its foes, where most are one. */
-const NIGHT: Readonly<Record<Place, string>> = {
-  fell: "On the meadow, in the dark, it shies when a light first falls on it, and loses its next move.",
-  salt: `In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
-  hall: "",
+const NIGHT: Readonly<Record<Place, (w: Called) => string>> = {
+  fell: ({ he, him, his }) => `On the meadow, in the dark, ${he} shies when a light first falls on ${him}, and loses ${his} next move.`,
+  salt: ({ he, his }) => `In the caves, while unlit, ${he} is Ravenous ${COURSE.ravenous}: each of ${his} hits deals ${COURSE.ravenous} more.`,
+  hall: () => "",
 };
 /** A night thing's line on its page: what the dark makes it where it is met. */
-const nightLine = (acts: readonly number[]): string => ["It is a night thing.", ...acts.map((a) => NIGHT[PLACES[a - 1]!])].filter((x) => x !== "").join(" ");
+const nightLine = (acts: readonly number[], w: Called): string => [`${w.He} is a night thing.`, ...acts.map((a) => NIGHT[PLACES[a - 1]!](w))].filter((x) => x !== "").join(" ");
 
 /** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. Digging on stands in its rules, so what the run's page says of it is left out. */
 function manual(model: Model): Manual {
-  const whole = packManual(model);
+  const whole = packManual(model), nights = CALLED.flatMap((w) => [NIGHT.fell(w), NIGHT.salt(w)]);
   const once = (b: ManualBlock): ManualBlock[] =>
-    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT.fell} ${NIGHT.salt}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT.fell}`, "").replace(` ${NIGHT.salt}`, ""))) }] : [b];
+    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT.fell(IT)} ${NIGHT.salt(IT)}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => nights.reduce((said, line) => said.replace(` ${line}`, ""), cell))) }] : [b];
   const apart = (b: ManualBlock): boolean => b.kind !== "p" || b.text !== DIG_ON;
   return { ...whole, sections: whole.sections.map((s) => ({ ...s, blocks: s.id === "enemies-act-1" ? s.blocks.flatMap(once) : s.blocks.filter(apart) })) };
 }
@@ -194,9 +195,9 @@ function foeParts(enemyId: string): OwnPart[] {
   const id = enemyId as keyof typeof game.content.enemies;
   if (game.content.enemies[id] === undefined) return [];
   const lines: string[] = [...ruleOf(id)];
-  const snaps = snapsOf(game, id);
-  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the blocks, it hits Wren back at once for ${snaps}.`);
-  if (isNight(game, id)) lines.push(nightLine(game.content.enemies[id]!.acts));
+  const snaps = snapsOf(game, id), w = calledOf(id);
+  if (snaps > 0 && !snapsPast(id)) lines.push(`${w.He} snaps: struck by a card laid this Work while no wall stands on the blocks, ${w.he} hits Wren back at once for ${snaps}.`);
+  if (isNight(game, id)) lines.push(nightLine(game.content.enemies[id]!.acts, w));
   const turns = turnsOf(enemyId);
   const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
   return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the blocks", lines: rest }]), ...roomsOf(id)];

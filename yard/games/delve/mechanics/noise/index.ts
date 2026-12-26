@@ -691,7 +691,7 @@ export const stirWords = (passed: number, left: number): string =>
 
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
-  arrived: (n) => (n > 1 ? "It comes out of the dark, heavier for all the noise." : "It comes out of the dark."),
+  arrived: (n) => (n > 1 ? "Out of the dark, heavier for all the noise." : "Out of the dark."),
   bone: (n) => `What the noise brings here hits the front foe instead of you${n === 1 ? "" : `, ${n === 2 ? "twice" : `${n} times`} as hard,`} until the rest are down.`,
   forward: () => "What waited here steps in front of the boss.",
   below: (n) => `What you dropped down the hole stands here, with ${n} health.`,
@@ -1038,9 +1038,12 @@ export const noise: Mechanic = {
     const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. ${v.next === null ? "Nothing is left here to wake." : `At ${v.of} the dark hears you, and ${v.wakesAt - v.marks === 1 ? `${weightText(v.next)} wakes` : `what sleeps here stirs. The ${NTH[v.wakesAt - v.marks]} such time ${weightText(v.next)} wakes`}.`}`];
     // The act's noise carried into this fight, said where it shows.
     if (v.grown !== null && v.grown !== undefined) lines.push(grownWords(v.grown));
-    if (v.owed !== null) lines.push(`${cap(weightText(v.owed))} is awake behind the door. It comes in as the next turn starts.`);
+    if (v.owed !== null) lines.push(`${cap(weightText(v.owed))} is awake behind the door, and comes in as the next turn starts.`);
     if (v.bone !== undefined) lines.push(TELLS.bone(v.bone.times));
-    for (const a of v.told) lines.push(v.bone !== undefined ? `${cap(weightText(a))} has waited here. It comes in ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}.` : `${cap(weightText(a))} has waited here for you. It ${a.waited === "boss" ? "steps in front of the boss" : "comes in"} ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}${a.low === undefined ? "" : `, or as soon as the boss is down to ${a.low.hp} health`}.`);
+    for (const a of v.told) {
+      const when = a.turns <= 1 ? "next turn" : `in ${a.turns} turns`;
+      lines.push(v.bone !== undefined ? `${cap(weightText(a))} has waited here, and comes in ${when}.` : `${cap(weightText(a))} has waited here for you, and ${a.waited === "boss" ? "steps in front of the boss" : "comes in"} ${when}${a.low === undefined ? "" : `, or as soon as the boss is down to ${a.low.hp} health`}.`);
+    }
     if (v.down !== undefined) lines.push(`Down the hole, to stand in your next fight: ${v.down.map(weightText).join(", ")}.`);
     if (v.draws !== null && v.draws !== undefined) lines.push(`${drawsWords(v.draws)} ${stopsWords(v.draws.foes.map((f) => ({ more: f.more, who: f.name })))}`);
     return lines;

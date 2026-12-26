@@ -18,6 +18,7 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
+import { type Called, IT, calledOf } from "../mechanics/course/foes/called.ts";
 import { FLEES, NOTCHED, ringsSaid } from "../mechanics/course/foes/counts.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
@@ -1206,53 +1207,53 @@ const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "eats-light", fell
  * A blow by its one sign, its number beside it: past her walls, or battering them, or a plain hit. A blow that batters wears
  * that in the pick's place (2026-12-24, agreed for the one sign of a foe's rule: under his feet it was a second sign, of his blow).
  */
-function blowSign(p: { readonly hits: number; readonly perHit: number; readonly flags?: readonly string[] }): { readonly glyph: GlyphName; readonly n: number; readonly times: number; readonly line: string } {
+function blowSign(p: { readonly hits: number; readonly perHit: number; readonly flags?: readonly string[] }, w: Called): { readonly glyph: GlyphName; readonly n: number; readonly times: number; readonly line: string } {
   const at = { n: p.perHit, times: p.hits }, many = p.hits > 1;
-  if (p.flags?.includes("reach") === true) return { ...at, glyph: "reach", line: `${hitLine(p)} ${many ? "These hits pass" : "The hit passes"} your walls.` };
-  if (p.flags?.includes("batter") === true) return { ...at, glyph: "batter", line: `${hitLine(p)} ${many ? "These hits strike" : "The hit strikes"} walls twice as hard.` };
-  return { ...at, glyph: "hit", line: hitLine(p) };
+  if (p.flags?.includes("reach") === true) return { ...at, glyph: "reach", line: `${hitLine(p, w)} ${many ? "These hits pass" : "The hit passes"} your walls.` };
+  if (p.flags?.includes("batter") === true) return { ...at, glyph: "batter", line: `${hitLine(p, w)} ${many ? "These hits strike" : "The hit strikes"} walls twice as hard.` };
+  return { ...at, glyph: "hit", line: hitLine(p, w) };
 }
 
 /** Whom a hit comes to, as a verb's object. */
 const struckBy = (p: { readonly flags?: readonly string[] }): string => (p.flags?.includes(TURNED) === true ? "the front foe" : "you");
-const hitLine = (p: { readonly hits: number; readonly perHit: number; readonly flags?: readonly string[] }): string => `It hits ${struckBy(p)} ${p.hits > 1 ? `${p.hits} times ` : ""}for ${p.perHit}.`;
+const hitLine = (p: { readonly hits: number; readonly perHit: number; readonly flags?: readonly string[] }, w: Called): string => `${w.He} hits ${struckBy(p)} ${p.hits > 1 ? `${p.hits} times ` : ""}for ${p.perHit}.`;
 
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
- * "Howl: 2 Rise on itself." had no verb).
+ * "Howl: 2 Rise on itself." had no verb). `w`: the foe's own words, a he, a she or an it (foes/called.ts).
  */
-export function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
+export function partsOf(p: PartView, w: Called): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
       if (!isBlow(p)) return [];
-      if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
-      return [blowSign(p), ...(p.flags?.includes("stretch") === true ? [{ glyph: "stretch", n: null, times: 1, line: "It runs the longest unbroken stretch of your row." }] : [])];
+      if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time ${w.he} hits you for ${p.perHit} more` : `${w.He} hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
+      return [blowSign(p, w), ...(p.flags?.includes("stretch") === true ? [{ glyph: "stretch", n: null, times: 1, line: `${w.He} runs the longest unbroken stretch of your row.` }] : [])];
     case "block":
       // To foes of one kind by name: to each of them, and to nobody while none is here (`nothingIn`).
-      if (p.to === "named") return p.amount <= 0 ? [] : [{ glyph: "guard", n: p.amount, times: 1, line: `It gives ${p.amount} Guard to ${/^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}.` }];
-      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
+      if (p.to === "named") return p.amount <= 0 ? [] : [{ glyph: "guard", n: p.amount, times: 1, line: `${w.He} gives ${p.amount} Guard to ${/^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}.` }];
+      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `${w.He} gains ${p.amount} Guard.` : `${w.He} gives ${p.amount} Guard to the foe beside ${w.him}.` }];
     case "status": {
       // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
       // 2026-12-09, looker-first-timer F7: the run's first intent left Rise unexplained).
-      const who = p.on === "you" ? "you" : p.on === "self" ? "itself" : "every foe";
-      return [{ glyph: p.status, n: p.stacks, times: 1, line: `It gives ${who} ${p.stacks} ${statusName(p.status)}. ${statusNote(p.status)}` }];
+      const who = p.on === "you" ? "you" : p.on === "self" ? w.himself : "every foe";
+      return [{ glyph: p.status, n: p.stacks, times: 1, line: `${w.He} gives ${who} ${p.stacks} ${statusName(p.status)}. ${statusNote(p.status)}` }];
     }
     case "arrives":
     case "call":
-      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "It calls one more in." : `It calls ${p.arrivals.length} more in.` }];
+      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? `${w.He} calls one more in.` : `${w.He} calls ${p.arrivals.length} more in.` }];
     case "flees":
-      return [{ glyph: "flee", n: null, times: 1, line: "It walks out." }];
+      return [{ glyph: "flee", n: null, times: 1, line: `${w.He} walks out.` }];
     // What it gets back of the health it has lost by then: none, and no mark, while it is whole. Regression (2026-12-22):
     // with no words of its own, the King's mend at each of his moves drew the "Acts" spark, whose words were the whole
     // move again: "mends 0, unless you have the bucket the King's menders patch him with."
     case "mend":
-      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It heals ${p.amount}.` : `It heals ${p.name} for ${p.amount}.` }];
+      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `${w.He} heals ${p.amount}.` : `${w.He} heals ${p.name} for ${p.amount}.` }];
     case "heal":
-      return [{ glyph: "health", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
+      return [{ glyph: "health", n: p.amount, times: 1, line: `${w.He} heals ${p.amount}.` }];
     case "mech":
-      if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `It heals ${p.n}.` }];
-      return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
+      if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `${w.He} heals ${p.n}.` }];
+      return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `${w.He} ${p.text}.` }];
     default:
       return null;
   }
@@ -1293,15 +1294,15 @@ export const metByWalls = (i: IntentView | null): IntentView | null => (i === nu
 const sentence = (t: string): string => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
 
 /** One part of an intent as chips, each with its own words: the move's name and what this part does. */
-function chipsOf(p: PartView, i: IntentView): IntentChip[] {
-  const parts = partsOf(p);
+function chipsOf(p: PartView, i: IntentView, w: Called): IntentChip[] {
+  const parts = partsOf(p, w);
   if (parts === null) return [{ glyph: "act", n: null, times: 1, tip: sentence(i.text) }];
   return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${lowerFirst(x.line)}` }));
 }
 
 /** One part of a move as a verb and what follows it ("hits you", "2 times past your walls for 14"); null for a part with no words of its own. */
-function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
-  if (partsOf(p) === null) return null;
+function deedOf(p: PartView, w: Called): readonly [verb: string, rest: string] | null {
+  if (partsOf(p, w) === null) return null;
   switch (p.part) {
     case "hit": {
       const times = p.hits > 1 ? `${p.hits} times ` : "", has = (f: string): boolean => p.flags?.includes(f) === true;
@@ -1309,7 +1310,7 @@ function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
       return [`hits ${struckBy(p)}`, `${times}${has("reach") ? "past your walls " : ""}for ${p.perHit}${has("stretch") ? " along your longest unbroken stretch" : ""}${has("batter") ? ", walls twice as hard" : ""}`];
     }
     case "block":
-      return p.to === "self" ? ["gains", `${p.amount} Guard`] : [`gives ${p.to !== "named" ? "the foe beside it" : /^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}`, `${p.amount} Guard`];
+      return p.to === "self" ? ["gains", `${p.amount} Guard`] : [`gives ${p.to !== "named" ? `the foe beside ${w.him}` : /^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}`, `${p.amount} Guard`];
     case "status":
       return [p.on === "self" ? "gains" : `gives ${p.on === "you" ? "you" : "every foe"}`, `${p.stacks} ${statusName(p.status)}`];
     case "arrives":
@@ -1332,11 +1333,11 @@ function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
  * What a move does, in one sentence without its subject (as asked, 2026-12-23: "one sentence for what he does next"): "hits you
  * for 8 and gains 16 Guard and 2 Rise". What a word in it does is that word's own (its term), and its chip's over the head.
  */
-function moveWords(i: IntentView): string {
+function moveWords(i: IntentView, w: Called): string {
   const does: (readonly [string, string[]])[] = [];
   for (const p of i.parts) {
-    if (partsOf(p)?.length === 0) continue;
-    const [verb, rest] = deedOf(p) ?? [lowerFirst(i.text.trim().replace(/[.!?]$/, "")), ""], last = does.at(-1);
+    if (partsOf(p, w)?.length === 0) continue;
+    const [verb, rest] = deedOf(p, w) ?? [lowerFirst(i.text.trim().replace(/[.!?]$/, "")), ""], last = does.at(-1);
     if (last !== undefined && last[0] === verb) last[1].push(rest);
     else does.push([verb, [rest]]);
   }
@@ -1348,38 +1349,38 @@ function moveWords(i: IntentView): string {
  * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
-export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove, lights = false): string | null {
+export function intentLine(i: IntentView | null, w: Called, hidden: boolean, justIn = false, next?: NextMove, lights = false): string | null {
   // What its next move does the row under these words shows (foe-moves.tsx).
-  if (justIn) return hidden && lights ? `${JUST_IN_LINE.slice(0, -1)}; the light on your blocks lights it when it activates.` : hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
-  if (hidden) return next === undefined ? (lights ? UNREAD_TILL : UNREAD_LINE) : darkNextLine(next, lights);
+  if (justIn) return hidden && lights ? `${cameIn(w).slice(0, -1)}; the light on your blocks lights ${w.him} when it activates.` : hidden || i === null ? cameIn(w) : i.hesitate || nothingIn(i, w) !== null ? justInLine(i, w, false) : `${cameIn(w).slice(0, -1)}, then uses ${i.name}.`;
+  if (hidden) return next === undefined ? (lights ? unreadTill(w) : unreadLine(w)) : darkNextLine(next, w, lights);
   // A move with no effect (the Lamp-eater's Creep In) has no intent.
-  if (i === null || i.hesitate) return LOST_LINE;
-  const none = nothingIn(i);
+  if (i === null || i.hesitate) return lostLine(w);
+  const none = nothingIn(i, w);
   if (none !== null) return none;
-  const said = moveWords(i);
-  return said === "" ? null : `${i.name}: it ${said}.`;
+  const said = moveWords(i, w);
+  return said === "" ? null : `${i.name}: ${w.he} ${said}.`;
 }
 
 /** What a lost move's chip says. */
-export const LOST_LINE = "It does nothing this turn.";
+export const lostLine = (w: Called): string => `${w.He} does nothing this turn.`;
 
 /**
  * What a foe just in says (core rule 54: it sits out the coming foes' turn): that it does nothing then, and its move
  * after that, when it can be seen (T7 r6 fixer, 2026-12-09, looker-rules 2: an eel just in showed "Lash: hits you 2
  * times for 8" and did nothing, and a wall laid against it was a block spent on nothing).
  */
-export const JUST_IN_LINE = "It just came in, so it does nothing this turn.";
-export function justInLine(i: IntentView | null, hidden: boolean): string {
-  const now = JUST_IN_LINE.slice(0, -1);
+export const cameIn = (w: Called): string => `${w.He} just came in, so ${w.he} does nothing this turn.`;
+export function justInLine(i: IntentView | null, w: Called, hidden: boolean): string {
+  const now = cameIn(w).slice(0, -1);
   if (hidden) return `${now}, and from where you stand you can't see what comes after.`;
-  if (i === null) return JUST_IN_LINE;
-  if (i.hesitate) return `${now}, and it loses its move after that too.`;
-  const none = nothingIn(i);
-  if (none !== null) return `${JUST_IN_LINE} ${none}`;
+  if (i === null) return cameIn(w);
+  if (i.hesitate) return `${now}, and ${w.he} loses ${w.his} move after that too.`;
+  const none = nothingIn(i, w);
+  if (none !== null) return `${cameIn(w)} ${none}`;
   // One sentence (as asked, 2026-12-23), the move's name a verb's (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite:
   // hits you for 14." put the name after a comma).
-  const said = moveWords(i);
-  return said === "" ? JUST_IN_LINE : `${now}; then it uses ${i.name} and ${said}.`;
+  const said = moveWords(i, w);
+  return said === "" ? cameIn(w) : `${now}; then ${w.he} uses ${i.name} and ${said}.`;
 }
 
 /**
@@ -1387,10 +1388,10 @@ export function justInLine(i: IntentView | null, hidden: boolean): string {
  * place of the move's numbers, which the pack zeroes (T7 r3 fixer, 2026-12-09, looker-rules 3, looker-first-timer F1: a
  * wolf that what stands would fell read "Bite: hits you for 0", a foe broken or a game broken to a newcomer).
  */
-const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
-  falls: "It falls at your next Work, before it can act.",
-  closes: "The fight is over before it can act.",
-  noEffect: "Its move would do nothing now.",
+const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, (w: Called) => string>> = {
+  falls: (w) => `${w.He} falls at your next Work, before ${w.he} can act.`,
+  closes: (w) => `The fight is over before ${w.he} can act.`,
+  noEffect: (w) => `${w.His} move would do nothing now.`,
 };
 
 /**
@@ -1399,16 +1400,16 @@ const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, string>>
  * page's signs, 2026-12-23): beside a Lake Eel a Hod-carrier's Shore Up read "Guard 0", given "to the foe beside it", where
  * it is for each Stair Watch.
  */
-function nothingIn(i: IntentView): string | null {
-  if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
+function nothingIn(i: IntentView, w: Called): string | null {
+  if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!](w);
   const [p] = i.parts;
   return i.parts.length === 1 && p!.part === "block" && p!.to === "named" && p!.amount <= 0 ? `No ${p!.name.replace(/^The /, "")} is here for ${i.name}, so it does nothing.` : null;
 }
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
-const UNREAD_LINE = "You can't see what it will do from where you stand.";
+const unreadLine = (w: Called): string => `You can't see what ${w.he} will do from where you stand.`;
 /** The same with a light laid that will light it. */
-const UNREAD_TILL = "You can't see what it will do until the light on your blocks activates.";
+const unreadTill = (w: Called): string => `You can't see what ${w.he} will do until the light on your blocks activates.`;
 
 /**
  * A foe in the dark whose next move the pack marks all the same (core `MovesView.next`; content `firstMoveShown`, LN94:
@@ -1420,14 +1421,15 @@ const UNREAD_TILL = "You can't see what it will do until the light on your block
  * in this Work, and the sentence says that in the dark's place. Regression (2026-12-24): the dark's own row under these words
  * says it, but by its name alone where a foe's 45 words are used up, so a desk's hover said nothing of the light laid.
  */
-const darkNextLine = (next: NextMove, lights = false): string => `Its next move is ${next.name}${lights ? "; the light on your blocks lights it when it activates" : next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
+const darkNextLine = (next: NextMove, w: Called, lights = false): string => `${w.His} next move is ${next.name}${lights ? `; the light on your blocks lights ${w.him} when it activates` : next.hits ? `; in the dark you can't see how hard ${w.he} hits` : ""}.`;
 
 /** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`), and one whose move is told what a light laid on her blocks does. */
-export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
+export const darkHead = (over: Intent | null, marks: readonly Mark[], w: Called): Intent | null => {
   const dark = marks.find((k) => k.glyph === "dark");
   if (over === null || dark === undefined) return over;
   if (over.unread) return { ...over, says: dark.tip.line };
-  return !dark.tip.line.endsWith(LIGHT_COMES) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" || c.glyph === "waits" ? { ...c, tip: `${c.tip} ${LIGHT_COMES}` } : c)) };
+  const comes = lightComes(w);
+  return !dark.tip.line.endsWith(comes) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" || c.glyph === "waits" ? { ...c, tip: `${c.tip} ${comes}` } : c)) };
 };
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
@@ -1454,40 +1456,40 @@ export function nextOf(m: MovesView | undefined): string | undefined {
  * carries it for the screen checks (ask T7-unread-chip, answered by HG; T7 r4 fixer, 2026-12-09, LN37 (3): delve's own
  * stand-in chip is gone). Its course words are the marks' (marksOf).
  */
-export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): Intent | null {
+export function intentOf(i: IntentView | null, w: Called, hidden: boolean, justIn = false, next?: NextMove): Intent | null {
   // A foe just in does nothing in the coming foes' turn, seen or not: a chip with no number says so first. Lit, its move
   // after that follows as its own chips, each saying it comes after this turn (2.10: an arrival shows its intent at
   // once unless the dark hides it; T7 r7 fixer, 2026-12-10, looker-rules 2: an eel's bite of 14 was only in a hover).
   // Hidden, the chip's words say its move cannot be seen.
   if (justIn) {
-    const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) };
-    return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i))], unread: false };
+    const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, w, hidden) };
+    return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i, w))], unread: false };
   }
   // 2026-12-23, as asked: "Whoever stands in the dark wears a '?' over his head, one sign, no star and no closed eye." What
   // the order tells of a hidden move is in its words.
-  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false };
+  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next, w) }], unread: false };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
-  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false };
+  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostLine(w) }], unread: false };
   // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why: its own glyph, not a
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
-  const none = nothingIn(i);
+  const none = nothingIn(i, w);
   if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: none }], unread: false };
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, w)), unread: false };
 }
 
 /** Whether a move's hit runs the stretch of her row (types.ts HitFlag `stretch`). */
 const runsRow = (i: IntentView): boolean => i.parts.some((p) => p.part === "hit" && p.flags?.includes("stretch") === true);
 
 /** A just-in foe's move after its wait, as chips: each says the foe waits this turn first. */
-function nextChips(i: IntentView): IntentChip[] {
-  const first = "It waits this turn.";
-  if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} It loses its move after that too.` }];
-  const none = nothingIn(i);
+function nextChips(i: IntentView, w: Called): IntentChip[] {
+  const first = `${w.He} waits this turn.`;
+  if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} ${w.He} loses ${w.his} move after that too.` }];
+  const none = nothingIn(i, w);
   if (none !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${none}` }];
-  return i.parts.flatMap((p) => (partsOf(p) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that it uses ${i.name}. ${x.line}` })));
+  return i.parts.flatMap((p) => (partsOf(p, w) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that ${w.he} uses ${i.name}. ${x.line}` })));
 }
 
 /**
@@ -1543,10 +1545,10 @@ export const onFeet = (over: Intent | null, f: CourseView["foes"][number] | unde
  * after a stranger who read "a hit of 22, a wall of 16, and I lose 12": the rest was a small 6 on its plate). Nothing where
  * the Work brings none.
  */
-export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): Intent | null {
+export function withSnaps(over: Intent | null, w: Called, snaps: readonly HitPart[] = []): Intent | null {
   if (snaps.length === 0) return over;
-  const chips = over === null ? [] : over.unread ? [{ glyph: "unread", n: null, times: 1, tip: over.says ?? UNREAD_LINE }] : over.chips;
-  return { chips: [...chips, ...snaps.map(({ n, times }): IntentChip => ({ glyph: "snap", n, times, tip: snapWords(n, times) }))], unread: false };
+  const chips = over === null ? [] : over.unread ? [{ glyph: "unread", n: null, times: 1, tip: over.says ?? unreadLine(w) }] : over.chips;
+  return { chips: [...chips, ...snaps.map(({ n, times }): IntentChip => ({ glyph: "snap", n, times, tip: snapWords(n, times, w) }))], unread: false };
 }
 
 /**
@@ -1567,8 +1569,8 @@ export function dozesHead(over: Intent | null, signs: readonly { readonly kind: 
 export const sleepsOn = (over: Intent | null): boolean => over?.chips.some((c) => c.ends === "asleep") === true;
 
 /** What a snap over a foe's head says. */
-export const snapWords = (n: number, times: number): string =>
-  times === 1 ? `It hits you back for ${n} when a card you laid hits it. A wall to the left of that card stops it.` : `It hits you back for ${n} each time a card you laid hits it, ${times} times in this Work. A wall to the left of those cards stops it.`;
+const snapWords = (n: number, times: number, w: Called): string =>
+  times === 1 ? `${w.He} hits you back for ${n} when a card you laid hits ${w.him}. A wall to the left of that card stops it.` : `${w.He} hits you back for ${n} each time a card you laid hits ${w.him}, ${times} times in this Work. A wall to the left of those cards stops it.`;
 
 /**
  * What the dark does in each place, in one line, which the dark's sign beside the act's name on its map says in its tooltip:
@@ -1584,22 +1586,22 @@ export const darkLine = (place: Place, more: number): string =>
  * fixer, 2026-12-09, looker-first-timer F5: "its hits get past your Guard" met a player with no Guard from turn 1, and
  * "puts it back to sleep" read as the eel sleeping). Two short sentences each, read at once (as asked, 2026-12-23).
  */
-const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: string }>> = {
-  fell: { title: "In the dark", line: "You can't see its next move. A light you set down lights it." },
-  salt: { title: "In the dark", line: "Night things hit harder in the dark. A light you set down ends that." },
+const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: (w: Called) => string }>> = {
+  fell: { title: "In the dark", line: (w) => `You can't see ${w.his} next move. A light you set down lights ${w.him}.` },
+  salt: { title: "In the dark", line: () => "Night things hit harder in the dark. A light you set down ends that." },
   // The Old Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
   // glare): T7 r9 fight unit, 2026-12-11, ask T4-pack-names.
-  hall: { title: "In the dim starlight", line: "You can't see its next move. A light you set down shows it." },
+  hall: { title: "In the dim starlight", line: (w) => `You can't see ${w.his} next move. A light you set down shows it.` },
 };
 
 /** With a light in the row, in the place of "A light you set down lights it.". */
-const LIGHT_COMES = "The light on your blocks lights it when it activates.";
+const lightComes = (w: Called): string => `The light on your blocks lights ${w.him} when it activates.`;
 
 /** The same with a Hard Hat (2026-12-22): each hit from the dark deals less in every place. */
 const UNLIT_HAT: typeof UNLIT = {
-  fell: { title: UNLIT.fell.title, line: `You can't see its next move. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits.` },
-  salt: { title: UNLIT.salt.title, line: `Night things hit harder in the dark. Your Hard Hat takes ${KEEP.hardhat.less} off every hit from the dark.` },
-  hall: { title: UNLIT.hall.title, line: `You can't see its next move until a light stands. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits until then.` },
+  fell: { title: UNLIT.fell.title, line: (w) => `You can't see ${w.his} next move. Your Hard Hat takes ${KEEP.hardhat.less} off each of ${w.his} hits.` },
+  salt: { title: UNLIT.salt.title, line: () => `Night things hit harder in the dark. Your Hard Hat takes ${KEEP.hardhat.less} off every hit from the dark.` },
+  hall: { title: UNLIT.hall.title, line: (w) => `You can't see ${w.his} next move until a light stands. Your Hard Hat takes ${KEEP.hardhat.less} off each of ${w.his} hits until then.` },
 };
 
 /** What a night thing is, by place (synthesis 2.11). */
@@ -1639,13 +1641,13 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  */
 export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH): Mark[] {
   if (f === undefined) return [];
-  const unlit = hat ? UNLIT_HAT[place] : UNLIT[place];
+  const w = calledOf(f.ask ?? ""), { title: dark, line: unlit } = hat ? UNLIT_HAT[place] : UNLIT[place];
   const out: Mark[] = [];
-  if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
+  if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: `Your hits strike ${w.him} first, unless a card says otherwise.` } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
-  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line.replace(/ A light you set down [^.]*\.$/, "")} ${LIGHT_COMES}` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, tip: lights });
+  const lights = { title: dark, line: !f.lit && light?.laid === true ? `${unlit(w).replace(/ A light you set down [^.]*\.$/, "")} ${lightComes(w)}` : unlit(w) };
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: `In the light, so you can see what ${w.he} will do.` } } : { glyph: "dark", n: null, tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, now: true, tip: ringsSaid(f.n!) });
@@ -1653,7 +1655,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, now: true, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
   if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   if (f.ask === "toll" && (f.holds?.length ?? 0) > 0) out.push({ glyph: "carried", n: f.holds!.length, now: true, tip: { title: `Has ${f.holds!.length} of your cards`, line: "Fell him, and they are in your hand as your next turn starts." } });
-  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach) } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, w) } });
   return out;
 }
 
@@ -1734,12 +1736,12 @@ export function reachHeld(o: DelveObs): boolean {
 }
 
 /** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow and Stand in the Dark". */
-const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
+const reachNames = (moves: readonly Reaching[], whose: string, w: Called): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : `${w.his} `}${x.name}`);
 
 /** What a foe's mark says of its moves that pass walls. */
-function reachLine(reach: Reach): string {
+function reachLine(reach: Reach, w: Called): string {
   const one = reach.moves.length === 1;
-  const said = listed(reachNames(reach.moves, "its"));
+  const said = listed(reachNames(reach.moves, w.his, w));
   const pass = `${said.charAt(0).toUpperCase()}${said.slice(1)} ${one ? "reaches" : "reach"} past your walls`;
   if (reach.held) return `${pass}, but a card on your blocks makes them take it this turn.`;
   return `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
@@ -1756,7 +1758,7 @@ export function pastWalls(o: DelveObs): string | null {
   const kinds = [...new Set(e.enemies.map((x) => x.enemy))];
   const names = kinds.flatMap((k) => {
     const moves = e.enemies.filter((x) => x.enemy === k).flatMap((x) => reachingHere(o, x));
-    return reachNames(moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i), `the ${(g.content.enemies[k]?.name ?? k).replace(/^The /, "")}'s`);
+    return reachNames(moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i), `the ${(g.content.enemies[k]?.name ?? k).replace(/^The /, "")}'s`, calledOf(k));
   });
   const hole = courseOf(o)?.behind;
   const said = [...(names.length === 0 ? [] : [`But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`]), ...(hole === undefined ? [] : [behindWall(hole)])];
@@ -1794,8 +1796,8 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
-      const f = course?.foes.find((y) => y.uid === (x.uid as unknown as number)), i = withSnaps(onFeet(bareBlow(over, goldAhead(f, [])), f), turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps);
+      const { over } = headOf(intentOf(bothSides(x.intent, course), calledOf(x.enemy), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
+      const f = course?.foes.find((y) => y.uid === (x.uid as unknown as number)), i = withSnaps(onFeet(bareBlow(over, goldAhead(f, [])), f), calledOf(x.enemy), turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1818,7 +1820,8 @@ export const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !==
  * beside its sentence (`withRule`).
  */
 export function foeSays(intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks: Asks = { rule: "", has: "" }, enemy?: EnemyId): { readonly next: string; readonly rule: string } {
-  const says = (lights: boolean): string => intentLine(intent, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
+  const w = enemy === undefined ? IT : calledOf(enemy);
+  const says = (lights: boolean): string => intentLine(intent, w, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
   // The light laid where there is room for it; the "?" over his head says it anyway (`darkHead`).
   const next = says(asks.lights === true && wordsIn(`${says(true)} ${asks.rule}`) <= FOE_WORDS);
   return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
@@ -1885,7 +1888,7 @@ export function foePlate(e: EnemyView, now: { readonly hp: number; readonly stat
   const hidden = e.intentHidden === true;
   // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
   const page = foePage(e.enemy);
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, calledOf(e.enemy), hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -2639,13 +2642,13 @@ export function movesWith(m: MovesView, name: string): MovesView {
   return all.includes(name) ? { opener, then } : { opener, then, instead: name };
 }
 
-export function movesLine(m: MovesView | undefined, sayNext = true): string | null {
+export function movesLine(m: MovesView | undefined, w: Called, sayNext = true): string | null {
   if (m === undefined) return null;
-  const instead = m.instead === undefined ? "" : ` This turn it uses ${m.instead} instead.`;
-  if (m.then.kind === "pick") return `${m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that it` : "It"} picks its move at random from ${listed(m.then.options)}.${instead}`;
+  const instead = m.instead === undefined ? "" : ` This turn ${w.he} uses ${m.instead} instead.`;
+  if (m.then.kind === "pick") return `${m.opener.length > 0 ? `${w.He} opens with ${listed(m.opener)}. After that ${w.he}` : w.He} picks ${w.his} move at random from ${listed(m.then.options)}.${instead}`;
   const order = m.then.order;
-  const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
-  const said = m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
+  const ring = order.length === 1 ? `${w.he} uses ${order[0]} every turn` : `${w.his} moves go in order: ${order.join(", then ")}, then round again`;
+  const said = m.opener.length > 0 ? `${w.He} opens with ${listed(m.opener)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
   const all = [...m.opener, ...order];
   const next = m.next === undefined ? undefined : all[m.next];
   return next === undefined || !sayNext ? `${said}${instead}` : `${said} Next is ${next}.`;
@@ -2831,11 +2834,11 @@ export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string
 
 const TIMES_OVER = ["", "once", "twice", "three times"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
-export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "hit" | "bone">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
-  title: "This Work wakes it",
+export const wakeWords = (w: Pick<Wakes, "kind" | "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "hit" | "bone">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }, { he, him, He } = calledOf(w.kind)): { readonly title: string; readonly line: string } => ({
+  title: `This Work wakes ${him}`,
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds it until next turn. It ${w.bone === undefined ? "strikes" : `hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`}`} the turn after.` : w.bone === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`} from next turn.`}`,
+  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: ${he} wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so ${he} goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds ${him} until next turn. ${He} ${w.bone === undefined ? "strikes" : `hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`}`} the turn after.` : w.bone === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`} from next turn.`}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
