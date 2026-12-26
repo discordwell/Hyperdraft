@@ -66,7 +66,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const lids = F.doors === undefined ? null : layer(host);
   // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
   const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: Painting[] = Array(6).fill(blank), cuts: Painting[] = [blank, blank];
-  let leaves: Painting | null = null, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
+  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
   /** Her hide without the posts in the middle of her bays, lit like the rest. */ let postless: HTMLCanvasElement | null = null;
   type Plate = NonNullable<typeof F.closed>['all'][number]; let plates = new Map<number, Plate & { readonly cells: { readonly rim: HTMLCanvasElement; readonly plate: HTMLCanvasElement } }>();
   /** What is still on its way into her and will be seen on her, and who waits until she is whole (asked for so, 2026-12-24: on the title a still picture of her stands until then). */
@@ -75,7 +75,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const body = pictureFirst(F.picture), rest = Promise.all([
     ...boxes.map((_, i) => comes(`box-${i}`, (im) => { boxes[i] = F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide); })),
     ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; }, () => [...wounds, ...yet].some((o) => o > 0.01))),
-    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
+    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.inside, (im) => { walls = im; }), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
   ]);
   const whale = await body; /* on a quick line all of it is there at once, and nothing is seen to come in */ await Promise.race([rest, new Promise((done) => setTimeout(done, SOON))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(lids === null ? [] : [lids[0]]), ...(shaded === null ? [] : [shaded[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
@@ -232,6 +232,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** What she carries, in her open hold. */
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
+    if (walls !== null) b.drawImage(walls, 0, 0, F.w, F.h);
     lamped(b);
     b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const runs = new Set<string>();
     for (const { bay, low, parts: its, picture: at, mirrored } of halves()) {

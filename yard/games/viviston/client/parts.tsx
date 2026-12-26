@@ -40,7 +40,7 @@ import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
-import { inked } from "../look/dress.ts";
+import { inked, newBody } from "../look/dress.ts";
 import { Forty, slipIn, useSaid } from "./ink/forty.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
@@ -91,7 +91,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={over ? undefined : leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
-      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== "fight" })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== (newBody ? /* shut she is on her way */ "chart" : "fight") })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
