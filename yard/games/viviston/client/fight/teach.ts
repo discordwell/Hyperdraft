@@ -26,7 +26,7 @@ export const firstHand = (): boolean => !hushed && !["hand", "half", "caught"].s
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
-const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told"]);
+const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told", /* two came through a whole act with none, and stood before one of 39 whom nobody had told that a hand can lie on it (2026-12-26) */ "wound"]);
 
 /** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
 let hushed = false;
@@ -38,13 +38,15 @@ let hears: Hears | null = null;
 export const onCarry = (f: Hears | null): void => { hears = f; };
 export const carries: Hears = (would) => hears?.(would);
 
-/** The first line there is, and the one for a turn in which every hand holds and a blow is due. They are learnt by doing it and by nothing else; the second is said once a fight at the most. */
-export const TAKES_A_SHIP = "hand", PULLS_OVER = "over";
-export const byDoing = (what: string): boolean => what === TAKES_A_SHIP || what === PULLS_OVER;
-/** In which turn of this fight the second was said, or that it was pressed away. */
-let over: number | null = null;
-export const fightBegins = (): void => { over = null; };
-export const saidOver = (turn: number): void => { over = turn; };
+/** The first line there is, the one for a turn in which every hand holds and a blow is due, and that a hand can lie on a wound. They are learnt by doing it and by nothing else; the last two are said once a fight at the most. */
+export const TAKES_A_SHIP = "hand", PULLS_OVER = "over", CLOSES = "wound";
+export const byDoing = (what: string): boolean => what === TAKES_A_SHIP || oncePerFight(what);
+export const oncePerFight = (what: string): boolean => what === PULLS_OVER || what === CLOSES;
+/** In which turn of this fight each of those two was said, or -1: it was pressed away. */
+const saidIn = new Map<string, number>();
+export const fightBegins = (): void => saidIn.clear();
+export const saidNow = (what: string, turn: number): void => { saidIn.set(what, turn); };
+const isDue = (what: string, turn: number): boolean => !known(what) && (saidIn.get(what) ?? turn) === turn;
 const reliefs = new WeakMap<Fight, { readonly rib: number; readonly takes: number } | null>();
 /**
  * No hand is free and a blow is due: what one of those that hold would stop of it, pulled straight from its ship onto a container. A run on Hard let four weak hands go
@@ -77,8 +79,7 @@ export const END = "end";
 export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false, act = 1, turned: string | null = null): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what) && (act === 1 || LATER.has(what))) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
-  // Of a wound that is struck this turn the drop in it says another number than what it bleeds now: the note waits for one of which both are the same (asked for so, 2026-12-23).
-  const held = (id: string): boolean => handsOn(f, id).length > 0, comes = rules.ends(f).state.wounds, rib = f.wounds.reduce((worst, w, i) => (w.n > (f.wounds[worst]?.n ?? 0) && !held(`w${i}`) && comes[i]?.n === w.n ? i : worst), -1);
+  const held = (id: string): boolean => handsOn(f, id).length > 0;
   // What has been done once needs no words any more (asked for so by the lead, 2026-12-22).
   if (f.wounds.some((_, i) => held(`w${i}`))) learnt("wound");
   if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
@@ -93,7 +94,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (dragging !== null || hushed) return null;
   // Before all else, and alone: what it is one plays with (2026-12-26). It stands there until the first hand is on a ship.
   if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to\u00a0hold\u00a0it." }; }
-  const help = known(PULLS_OVER) || (over !== null && over !== f.turn) ? null : relief(f, rules);
+  const help = isDue(PULLS_OVER, f.turn) ? relief(f, rules) : null;
   if (help !== null) return { what: PULLS_OVER, at: `w${help.rib}`, text: `Pull a hand off its ship onto a container: it takes ${help.takes >= (open(f, rules)?.n ?? 0) ? "" : `${help.takes} of `}this blow.` };
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
@@ -110,7 +111,9 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("light", rules.dims(f) ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
   const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
-  say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
+  // The largest that nobody holds, while a hand is free for it. "Bleeds 6 a turn, less the grip of a hand on it" told nobody to do anything (2026-12-26).
+  const rib = f.wounds.reduce((worst, w, i) => (w.n > (f.wounds[worst]?.n ?? 0) && !held(`w${i}`) && f.arms.some((a) => rules.can(f, `grab:${a.id}:w${i}`)) ? i : worst), -1);
+  say(CLOSES, rib < 0 || !isDue(CLOSES, f.turn) ? undefined : `w${rib}`, "Drag a hand onto this wound: it closes by the hand's grip, and bleeds that much less.");
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
   // Where a turn begins with full hands nothing said what they are good for (asked for so by the lead, 2026-12-22).

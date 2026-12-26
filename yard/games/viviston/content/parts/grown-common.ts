@@ -204,11 +204,11 @@ export const itchyPalm = part({
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
     // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
-    name: "Loading Fiber", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
+    name: "Loading Fiber", text: "While it's out, each stowing gives it +{stows} grip this fight.",
     on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {
-    name: "Raking Release", text: "A ship it lets go of is hurt by its grip.",
+    name: "Raking Release", text: "Its grip, now larger, hurts that ship.",
     on: {
       letGo: (c, a, n, l) => {
         c.plus(a, n.more);
@@ -218,6 +218,8 @@ export const itchyPalm = part({
       },
     },
   },
+  // One after the other, "now larger" would be said of the stowing.
+  both: "Each time it lets go, for any reason, its full grip is {more} larger for this fight. Its grip, now larger, hurts that ship. While it's out, each stowing gives it +{stows} grip this fight.",
 });
 
 /** Hands that have let go this turn. */
@@ -340,7 +342,7 @@ export const hug = part({
       return 0;
     },
   },
-  own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "When no grip is needed any more, the ship breaks." },
+  own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "A ship that takes {least} grip to catch breaks." },
   metal: { name: "Smothered Blows", n: { shots: 1 }, text: "Every blow of that ship gets smaller by as much, too." },
 });
 
@@ -351,7 +353,7 @@ const halver = (c: C, f: SeenFoe): Hand | undefined => (f.rib === null || f.pull
 const halved = (pull: number): number => Math.ceil(pull / 2);
 export const breastbone = part({
   id: "breastbone", name: "Keel Clamp", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { wide: 0 },
-  text: "While it holds, half the grip catches a ship in front of your middle bay.",
+  text: "While it holds, ships at your middle bay take half the grip to catch.",
   job: "keeps a ship cheaply, in one bay",
   seat: {
     bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (Math.abs(rib - MIDDLE) <= n.wide ? [rib] : [])), text: "Grip {is} catches, not {was}",
@@ -363,7 +365,7 @@ export const breastbone = part({
     stands: (c, _a, n, id, rib) => Math.abs(rib - MIDDLE) <= n.wide && c.foe(id) !== undefined,
     stop: (c, _a, _n, h) => { if (passes(c, h)) { h.loss = 0; h.through = h.n; } },
   },
-  own: { name: "Wide Clamp", grip: 4, n: { wide: 1 }, text: "So it is in front of the bays on both sides." },
+  own: { name: "Wide Clamp", grip: 4, n: { wide: 1 }, text: "The bays beside it do the same." },
   metal: {
     name: "Deep Keel", grip: 4, text: "This hand gains the other half as grip.",
     now: { text: "+{sum} now.", n: (c, a) => ({ sum: a.on === null ? 0 : c.s.foes.reduce((sum, f) => sum + (halver(c, f) === undefined ? 0 : f.pull - halved(f.pull)), 0) }) },
@@ -392,7 +394,7 @@ export const holdStill = part({
     },
   },
   own: {
-    name: "Deep Block", grip: 4, text: "It stays caught for as many more turns as this hand held it.",
+    name: "Deep Block", grip: 4, text: "Not only the next, but as many turns as this hand held it.",
     on: {
       grab: (c, a) => c.memo(a, "held", 0),
       after: (c, a) => { if (a.on !== null) c.memo(a, "held", a.turns + 1); },
@@ -491,7 +493,7 @@ export const greenThumb = part({
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {
-    name: "Runaway Growth", grip: 4, text: "Instead: each turn it grows {times:times} as much as the turn before: {x}, {second}, {third}. The squeeze takes nothing off it.",
+    name: "Runaway Growth", grip: 4, text: "Instead: a container, wreck or missile it holds grows each turn, {times:times} as much each time: {x}, {second}, {third}.",
     now: { text: "{sum} this turn.", n: (_, a, n) => ({ sum: n.x * n.times ** a.turns }) },
     on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * n.times ** a.turns, a.id); } },
   },

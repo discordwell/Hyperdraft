@@ -78,7 +78,7 @@ import { has, nestOf, shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
 import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag, towline } from "./kinds.ts";
 import type { Line } from "./teach.ts";
-import { asNow, byDoing, carries, END, fightBegins, firstHand, known, leads, learnt, line, PULLS_OVER, saidOver, saw, stays, TAKES_A_SHIP } from "./teach.ts";
+import { asNow, byDoing, carries, CLOSES, END, fightBegins, firstHand, known, leads, learnt, line, oncePerFight, PULLS_OVER, saidNow, saw, stays, TAKES_A_SHIP } from "./teach.ts";
 import { takes } from "./taken.ts";
 import type { News } from "./left.ts";
 import { counts, reads } from "./left.ts";
@@ -2112,7 +2112,7 @@ export class Stage {
   /** Somebody is there: nothing needs showing. */
   private stir(): void { this.sat = 0; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
   /** The line of teaching has been read. */
-  heard(): void { /* a finger that takes the line away has the ship it spoke of say all of itself */ if (this.finger && this.said !== null && foeOf(this.view as Fight, this.said.at) !== undefined) this.mouse = this.p(this.said.at); this.refusal = null; if (this.said?.what === TAKES_A_SHIP) return; if (this.said?.what === PULLS_OVER) saidOver(-1); else if (this.said !== null) learnt(this.said.what); this.said = null; this.o.note(null); }
+  heard(): void { /* a finger that takes the line away has the ship it spoke of say all of itself */ if (this.finger && this.said !== null && foeOf(this.view as Fight, this.said.at) !== undefined) this.mouse = this.p(this.said.at); this.refusal = null; if (this.said?.what === TAKES_A_SHIP) return; if (this.said !== null && oncePerFight(this.said.what)) saidNow(this.said.what, -1); else if (this.said !== null) learnt(this.said.what); this.said = null; this.o.note(null); }
   /** The mouse is on the yellow line: the ship it speaks of says all of itself, and the line stays (asked for so, 2026-12-24). */
   onNote = false;
   leave(): void { if (this.grab === null || this.grab.stuck) this.mouse = { x: -999, y: -999 }; }
@@ -4508,10 +4508,10 @@ export class Stage {
   /** After an act: something is still on its way to where it belongs. */
   private moving(): boolean { return this.now - this.shifted < 1.2 && [...this.pos].some(([id, q]) => { const to = this.home.get(id); return to !== undefined && Math.hypot(q.x - to.x, q.y - to.y) > 8 * this.z; }); }
   /** `shy`: it is only shown where it covers no number. Whether it is shown. */
-  private speak(v: Fight, { at: id, text, spot }: Line & { readonly spot?: Spot }, shy = false): boolean {
+  private speak(v: Fight, { at: id, text, spot, what }: Line & { readonly spot?: Spot }, shy = false): boolean {
     // About a rib it stands above her back: her side is where she is looked at (asked for by the lead, 2026-12-23). In the new look it speaks of the blow that ends there, and stands beside its way (`notes`).
-    const rib = isWound(id) && spot === undefined, at = spot ?? (id === END ? this.button() : this.p(id)), p = !rib ? at : this.trial ? this.countsAt(Number(id.slice(1))) : { x: at.x, y: at.y - BACK * this.k };
-    return this.o.note({ text, shy, turn: v.turn, acts: this.played, moving: this.moving(), at: { x: p.x, y: p.y, ...(rib ? { rib: Number(id.slice(1)) } : {}), r: id === END ? this.button().r : rib ? 6 * this.z : isWound(id) ? 58 * this.z : handOf(v, id) !== undefined ? 40 * this.z : this.radius(id) + 20 * this.z } }) !== false;
+    const rib = isWound(id) && spot === undefined, at = spot ?? (id === END ? this.button() : this.p(id)), p = !rib ? at : this.trial ? { ...this.countsAt(Number(id.slice(1))), /* the wound itself is ringed, and its line comes down to her over that */ ...(what === CLOSES ? { x: this.woundAt(Number(id.slice(1))).x } : {}) } : { x: at.x, y: at.y - BACK * this.k };
+    return this.o.note({ text, shy, turn: v.turn, acts: this.played, moving: this.moving(), at: { x: p.x, y: p.y, ...(rib && what !== CLOSES ? { rib: Number(id.slice(1)) } : {}), r: id === END ? this.button().r : rib ? 6 * this.z : isWound(id) ? 58 * this.z : handOf(v, id) !== undefined ? 40 * this.z : this.radius(id) + 20 * this.z } }) !== false;
   }
   /** How high the so manieth row of what drifts lies. Where people have their words over the button the last row ends above those: on a phone it lay under them (asked for so, 2026-12-25). */
   private driftsAt(row: number): number { const first = this.bar + 230 * this.k + (this.phone ? 26 : 0), full = this.phone ? 54 : 150 * this.k, last = Math.floor(Math.max(0, ...this.adrift.values()) / 2); return first + row * (last === 0 ? full : Math.min(full, Math.max(0.5 * full, (this.overWords - (this.phone ? 28 : 78 * this.k) - first) / last))); }
@@ -4534,9 +4534,10 @@ export class Stage {
     // Beside a piece that is still under way it would run along, and of a wall nothing is left to hold before that has come down.
     if (this.said === null || this.grab !== null || (this.hot !== null && !this.onNote && this.said.what !== TAKES_A_SHIP) || this.sails(this.said.at) || this.rubble(this.said.at) < 1) this.o.note(null);
     else if (this.speak(v, this.said, true)) {
-      this.said = { ...this.said, turn: this.said.turn ?? v.turn }; saw(this.said.what); if (this.said.what === PULLS_OVER) saidOver(v.turn);
+      this.said = { ...this.said, turn: this.said.turn ?? v.turn }; saw(this.said.what); if (oncePerFight(this.said.what)) saidNow(this.said.what, v.turn);
       // Among several hands and things it is this one that is meant (asked for so by the lead, 2026-12-22).
       const { at, what } = this.said, p = what !== TAKES_A_SHIP && (handOf(v, at) !== undefined || (thingOf(v, at) !== undefined && thingOf(v, at)?.home === null)) ? this.p(at) : null;
+      if (what === CLOSES) { const q = this.woundAt(Number(at.slice(1))); t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); t.arc(q.x, q.y, 36 * this.z, 0, 7); t.stroke(); t.restore(); }
       if (p !== null) { t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); const lifted = this.hung(v, at); /* round what she holds up it is close, off its hand's number (asked for so, 2026-12-23) */ const q = thingOf(v, at), many = q?.kind === "crate" && lifted?.up === true ? boxesIn(q) : 0, size = stackSize(many), wide = (lifted?.wide ?? 0) * (many > 1 ? Math.min(BROAD, size.wide / size.high) : 1); if (lifted !== null) t.roundRect(p.x - wide / 2 - 10 * this.z, p.y - lifted.high / 2 - 10 * this.z, wide + 20 * this.z, lifted.high + 20 * this.z, 12 * this.z); else t.arc(p.x, p.y, (handOf(v, at) !== undefined ? 27 : 56) * this.z, 0, 7); t.stroke(); t.restore(); }
     }
     // The movement, once, to one who sits still. The lesson shows each one it asks for, as long as it waits for it.
@@ -4574,7 +4575,7 @@ export class Stage {
     t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;
     t.beginPath(); t.arc(0, 0, 5.5 * z, 0, 7); t.fill(); t.beginPath(); t.arc(0, 0, 17 * z, 0, 7); t.stroke();
     // A dotted way and a ring said nothing by themselves (three of five, 2026-12-26): what it shows has its two or three words. The lesson has its own sentence.
-    if (inked && !leads()) { const deed = move.verb === "throw" ? "Throw it" : move.verb === "stow" ? "Stow it" : move.verb === "put" ? "Set it here" : move.verb === "move" ? "Move the hand" : foeOf(v, move.to) !== undefined || isWound(move.to ?? "") ? "Hold it" : "Take it"; write(t, deed, 0, -30 * z, Math.max(this.phone ? 13 : 16, 19 * z), C.lamp); }
+    if (inked && !leads()) { const deed = move.verb === "throw" ? "Throw it" : move.verb === "stow" ? "Stow it" : move.verb === "put" ? "Set it here" : move.verb === "move" ? "Move the hand" : foeOf(v, move.to) !== undefined || isWound(move.to ?? "") ? "Hold it" : "Take it"; write(t, deed, 0, /* over a wound its number stands */ (isWound(move.to ?? "") ? 34 : -30) * z, Math.max(this.phone ? 13 : 16, 19 * z), C.lamp); }
     t.restore();
   }
   /** Where one would press to pull at this: a hand on a ship that can be taken somewhere itself is had by its arm, below the ring. */

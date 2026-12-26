@@ -24,7 +24,7 @@ const SHORTS: Readonly<Record<string, Short>> = {
   churchOrgan: { as: "Throws all your containers along", metal: "Throws all that is in your bays along" },
   coatHooks: { as: "Catches alone, then a hand fewer", own: "Catches alone, then the next" },
   coldHands: "+{each} as others let go",
-  convoyLine: "What catches its ship catches all",
+  convoyLine: "No ship takes more grip than its own",
   cork: { as: "Its wound neither bleeds nor closes", own: "Its wound grows, doesn't bleed", metal: "Drains wounds on both sides", both: "Drains wounds on both sides" },
   deadAhead: "Rams its ship at your head bay",
   dinnerGong: "Struck, it makes others squeeze",

@@ -549,11 +549,11 @@ const strokes = (c: C, a: Hand, n: { readonly x: number; readonly more: number }
 export const goodBoots = part({
   id: "goodBoots", name: "Squeeze Engine", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, more: 3 },
   // It hung on another hand and made that one squeeze: iron holds the ship itself (2026-12-26). It wants hands that open, and those come back.
-  text: "It squeezes each time another hand lets go or throws, each time {more} harder.",
+  text: "It squeezes when another hand lets go or throws, {more} harder than last time.",
   job: "squeezes in time with all the others, harder and harder",
   now: { text: "The next squeeze is {next} harder.", n: (_c, a, n) => (a.on === null || beats(a) === 0 ? null : { next: n.more * beats(a) }) },
   on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, false, l), letGo: (c, a) => c.memo(a, "beats", 0) },
-  own: { name: "Full Burn", grip: 3, text: "So it does each time another hand's grip runs out.", on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, true, l) } },
+  own: { name: "Full Burn", grip: 3, text: "So it does when another hand's grip runs out.", on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, true, l) } },
   metal: { name: "Double Stroke", grip: 3, n: { x: 2 }, text: "It squeezes {x:times} each time." },
 });
 
@@ -707,7 +707,7 @@ const slack = (c: C, a: Hand, f: SeenFoe): number => { const most = limit(c, a);
 export const convoyLine = part({
   id: "convoyLine", name: "Speed Limit", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
   // Which ship one holds, and that the smallest is worth keeping: nothing asked for that (asked for so, 2026-12-24).
-  text: "The grip that catches the ship it holds is enough to catch any other.",
+  text: "No other ship takes more grip to catch than the ship it holds.",
   job: "keep the small one, and take the large ones with a hand each",
   on: {
     pull: (c, a, _n, p, f) => {

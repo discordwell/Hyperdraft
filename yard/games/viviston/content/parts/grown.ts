@@ -230,7 +230,7 @@ export const boa = part({
     },
   },
   own: {
-    name: "Carried Coil", grip: 6, text: "When that ship breaks, it goes on so with the next ship it grabs.",
+    name: "Carried Coil", grip: 6, text: "When that ship breaks, it goes on so with another, until spent.",
     on: {
       broke: (c, a, _n, what) => { if (what.kind === "foe") c.memo(a, "coils", num(a.memo["next"])); },
       canAlso: (c, a, _n, id) => a.memo["coils"] !== undefined && c.foe(id) !== undefined && c.thing(a.on)?.kind === "wreck",
@@ -429,7 +429,7 @@ export const phantomLimb = part({
 
 export const tantrum = part({
   id: "tantrum", name: "Spasm", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
-  text: "While it holds, a container, wreck, missile or caught ship that another hand lets go of or loses is thrown at the ship with the least hull.",
+  text: "While it holds, a container, wreck, missile or caught ship that no hand holds any more is thrown at the ship with the least hull.",
   job: "whatever a hand loses is thrown, and nothing can be put down",
   on: {
     otherLetGo: (c, a, n, _b, l) => {
@@ -441,7 +441,7 @@ export const tantrum = part({
       if (to) c.hurl(l.id, to.id, has(a, "tantrum", "own") && l.why === "slip" ? n.twice : 1);
     },
   },
-  own: { name: "Slip Spasm", grip: 5, text: "{twice:times} as large, if that hand's grip ran out." },
+  own: { name: "Slip Spasm", grip: 5, text: "{twice:times} as hard, if that hand's grip ran out." },
   metal: {
     name: "Full Spasm", grip: 4, text: "When it grabs, so is every container, wreck and missile adrift.",
     on: {
@@ -536,7 +536,7 @@ export const welcomeAboard = part({
       boards(c, a, { id: what.id, of: what.of ?? "", grip: what.pull >= NEVER ? what.n : what.pull, most: what.most });
     },
   },
-  own: { name: "Old Reflexes", text: "That hand strikes the ship with the least hull each turn, for its largest blow as a ship." },
+  own: { name: "Old Reflexes", text: "Each turn it holds, that hand strikes the ship with the least hull for its largest blow." },
   metal: {
     name: "Early Graft", text: "The ship breaks once its hull is less than the grip that catches it.",
     on: { hurtHeld: (c, a, _n, f) => signs(c, a, f) },
@@ -553,7 +553,7 @@ const swallows = (c: C, a: Hand, n: { readonly turns: number; readonly few: numb
 };
 export const gullet = part({
   id: "gullet", name: "Digester", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
-  text: "Digests a ship it holds that has stayed caught {turns:word} turns in front of the same empty bay, and fills that bay with containers.",
+  text: "Digests a ship it holds that has stayed caught {turns:word} turns in front of a bay without containers, and fills that bay with them.",
   job: "takes a ship whole, however much hull it has, for one empty bay",
   on: {
     // Before the look at whether the fight is won, for it may be by this.

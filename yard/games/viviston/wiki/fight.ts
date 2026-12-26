@@ -1,6 +1,7 @@
 // The fight in plain words: how a turn goes, what happens when it ends, and what each word on a part means. The numbers
 // are the engine's own. What a single part does beyond its words is in exact.ts.
 
+import { KINDS } from "../content/foes.ts";
 import { GROUPS } from "../content/groups.ts";
 import { TRAITS } from "../content/parts/peoples.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -11,6 +12,8 @@ import { CITY, OUT } from "./words.ts";
 const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const turns = (n: number): string => (n === 1 ? "one turn" : `${["", "", "two", "three", "four"][n] ?? n} turns`);
 const { dark, drift, foes, least, ribs, row } = LAW;
+/** The smallest wreck there is, and the largest. */
+const WRECKS = ((all: readonly number[]) => [Math.min(...all), Math.max(...all)] as const)(Object.values(KINDS).map((k) => k.wreck).filter((n) => n > 0));
 /** The great one that is many ships, in the middle of a sentence: more of it can be there at once than of all others. */
 export const MANY = Object.values(GROUPS).filter((g) => g.foes.length > foes).map((g) => nameOf(g.foes[0]!).replace(/^The /, "the ")).join(" or ");
 
@@ -35,7 +38,9 @@ export const TURN = {
     "Each hand acts once: take hold of something, change from what it holds to something else, take something out of another hand, throw what it holds, or hit, if its words say so.",
     "What a hand took hold of this turn it can throw next turn at the earliest.",
     "A hand may let go even if it has acted, but after that it does nothing more this turn. To hold something else instead, bring it straight there.",
-    "Putting what you hold in front of another bay is free. If something stands there, the two swap.",
+    // Read as true of a ship that is not caught, and nothing said how large a wreck is (three readers, 2026-12-26).
+    "What you hold goes to any bay for free, a ship only once caught. If a container, wreck or missile stands there, the two change places. If it is a ship, what you bring is thrown at it.",
+    `A container has ${LAW.crate}. A wreck has ${WRECKS[0]} to ${WRECKS[1]}, by the kind of ship and not by its hull: a ${nameOf("picket")} of ${KINDS["picket"]!.hull} leaves one of ${KINDS["picket"]!.wreck}. In front of a bay it stops that much, and thrown it takes that much off a ship.`,
     "The page shows the whole end of the turn before you end it.",
   ],
   ends: [
