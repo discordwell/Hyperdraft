@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
+import { chainsNow } from '../chains-now.ts';
+import { sprinkles } from './sprinkles.ts';
 import { Bend } from '../big/bend.ts';
 import { TAU, V, mix, step } from '../big/forge.ts';
 import { BAIL, REACH } from './celebrant_metal.ts';
@@ -18,20 +20,13 @@ export const celebrant: Build = kit => {
   const bend = (bones: readonly [THREE.Bone, THREE.Bone, THREE.Bone]) => new Bend(bones, { hip: bones[0].position, knee: bones[1].position, ankle: bones[2].position });
   const sleeves = arms.map(bend), trousers = legs.map(bend), right = arms[0]![2], left = arms[1]![2];
   const from = V(), to = V(), pole = V(), at = V(), ball = V(), hand = V(), matrix = new THREE.Matrix4();
-  const water = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0x9ae7f7, roughness: .12, emissive: 0x32648a }), 23);
-  water.frustumCulled = false;
-  body.add(water);
-  const drop = (x: number, y: number, z: number, r: number, dx: number, dy: number) => {
-    if (r < .04 || y < 0) return;
-    matrix.makeRotationZ(Math.atan2(-dx, dy)).scale(at.set(r, r * (1.2 + Math.hypot(dx, dy)), r)).setPosition(x, y, z);
-    water.setMatrixAt(water.count++, matrix);
-  };
+  const water = sprinkles(body);
 
   kit.move((time, attack, hit) => {
-    const t = move.at(kit, time, attack, hit) + 2.45 * who;
-    const { run, walk, phase, sleep, cage, hurt, since } = move;
+    const t = move.at(kit, time, attack, hit, chainsNow()?.off || 1) + 5.92 * who;
+    const { run, walk, phase, sleep, cage, hurt } = move;
     const free = (1 - sleep) * (1 - run) * (1 - hurt), still = free * (1 - cage);
-    const blow = step(.12, .87, attack) * still, ready = move.ready * still * (1 - blow);
+    const blow = move.cast * still, ready = move.ready * still * (1 - blow);
     const incage = cage * free, beat = (t + .8) % 2.16;
     const flick = step(.36, .46, beat) * (1 - step(.58, .95, beat));
     const breath = sin(1.72 * t), sway = sin(.85 * t + .22), shift = sin(.64 * t);
@@ -120,27 +115,6 @@ export const celebrant: Build = kit => {
     right.rotation.set(pitch, 0, tilt);
     ball.set(0, REACH, 0).applyQuaternion(right.quaternion).add(hand);
 
-    water.count = 0;
-    // Separate the drops in time as well as in space.
-    const cast = max(blow, flick * incage);
-    if (cast > .15) {
-      const reach = blow + .54 * incage;
-      for (let k = 0; k < 12; k++) {
-        const u = k / 12, age = max(0, cast - .33 + min(.5, since) * blow + .31 * sin(k * 5.2));
-        const dist = 4 + age * (10 + u * 26) * reach, arc = (8 * sin(k * 3.91) + 4) * age - 8 * age * age;
-        drop(ball.x - .88 * dist, ball.y + arc, ball.z + .48 * dist + sin(k) * 3, (.52 + .34 * sin(k * 7.7)) * cast, -1.1, arc / 12);
-      }
-    }
-    for (let k = 0; k < 3; k++) {
-      const u = (lap - 3.98 - .16 * k) / .64;
-      if (u >= 0 && u < 1) drop(ball.x + .87 * k, ball.y - 3.7 - 48 * u * u, ball.z, (.78 - .13 * k) * idle * (1 - u * u), 0, u * 1.9);
-    }
-    if (hurt > 0) for (let k = 0; k < 8; k++) {
-      const w = sin(k * 5);
-      from.set(-7.2 * cos(k * .28), 0, 7.3 * sin(k * .28)).applyQuaternion(can.quaternion).add(can.position);
-      drop(from.x - hurt * (4 + k), from.y + (5 + 4 * w) * hurt - 15 * (1 - hurt), from.z + hurt * (6 + 2 * w), (.7 + .4 * w) * hurt, -.45, w);
-    }
-    water.visible = water.count > 0;
-    water.instanceMatrix.needsUpdate = true;
+    water(time === 0 ? 0 : t, ball, can, blow, flick * incage, hurt, lap, idle);
   });
 };

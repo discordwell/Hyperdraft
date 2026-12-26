@@ -41,9 +41,9 @@ export const burningPiece: Build = kit => {
 
   kit.move((time, attack, hit) => {
     const t = move.at(kit, time, attack, hit) + who * 1.83;
-    const { cage, sleep, run, walk, phase, hurt, since } = move;
+    const { cage, sleep, run, walk, phase, hurt, stroke } = move;
     const away = max(0, -mood.flees), free = (1 - cage) * (1 - sleep) * (1 - hurt) * (1 - run);
-    const pitch = step(.12, .82, attack) * free, ready = move.ready * free * (1 - pitch);
+    const pitch = move.cast * free, ready = move.ready * free * (1 - pitch);
     const flare = max(pitch, away), low = max(.76 * cage, hurt), live = (1 - .7 * low) * (1 - sleep);
     const breath = sin(t * 1.7), drift = sin(t * .84), flicker = .08 * sin(t * 9.7) + .07 * sin(t * 13.3 + 2);
     heat.fire.value.set(.08 + .87 * flare + .16 * ready, 0, .13 + .87 * live, 0);
@@ -130,9 +130,11 @@ export const burningPiece: Build = kit => {
     }
 
     // A coal grows on the open palm, then its wake points back at his fingertips.
-    const flying = step(.58, 1, pitch), lit = max(ready, step(0, .56, pitch)) * (1 - step(.17, .32, since) * flying);
+    const flying = max(step(.55, .98, pitch), step(.05, .13, stroke) * (1 - step(.26, .4, stroke)));
+    const lit = max(ready, step(0, .56, pitch)) * (1 - step(.156, .247, stroke) * (1 - step(.36, .5, stroke)));
+    const far = 31 * flying + 810 * max(0, Math.min(.19, stroke) - .068) * step(.05, .1, stroke) * (1 - step(.25, .35, stroke));
     p.set(0, -11, 4).applyQuaternion(palm.quaternion).add(to);
-    p.x -= 35 * flying; p.y += 11 * sin(flying * PI); p.z += 22 * flying;
+    p.x -= far; p.y += 12 * sin(far * .025); p.z += .55 * far;
     fire.position.copy(p); core.position.copy(p);
     fire.rotation.set(0, yaw, -1.34 * flying + .1 * drift, 'YXZ');
     core.rotation.copy(fire.rotation);
