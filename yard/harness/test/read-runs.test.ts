@@ -98,6 +98,15 @@ it("a log somebody forged runs no code of theirs and writes nowhere but in the f
   expect(await t.looks(61)).toEqual(["r-later-0001"]);
 });
 
+// The service writes its list of builds when it starts (2026-12-26: three builds of Santa Claude went live after it, and no run on them would have been read).
+it("a run on a build that went live after the site's list was written is read, on that build", async () => {
+  const t = setUp(), live = repository.later();
+  log(t.from, "r-live-00001", T0, { ended: true, commit: live.slice(0, 8) });
+  expect(await t.looks(0)).toEqual([]);
+  repository.release(live);
+  expect(await t.looks(61)).toEqual(["r-live-00001"]);
+});
+
 it("the test players play it after its page is there, once, and go on where a stopped watch left them", async () => {
   const t = setUp({ beside: ["strongest", "habits"] });
   log(t.from, "r-first-0001", T0 - 11 * MINUTE);
