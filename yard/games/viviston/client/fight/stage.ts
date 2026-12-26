@@ -426,7 +426,7 @@ export class Stage {
   private jumped = 0;
   private shownAt: number | null = null;
   constructor(host: HTMLElement, o: Options) {
-    this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.falls === undefined && o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
+    this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.falls === undefined && o.settles?.(performance.now()) === true; this.arrives = leads() && this.fliesIn && !this.returned;
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.aura = new Aura(() => o.her.canvas());
@@ -449,6 +449,8 @@ export class Stage {
   private get young(): boolean { return this.arrives && this.now - (this.cameAt ??= this.now) < 1.4; }
   /** Her doors are shut and the ships of a fight that begins have been in their places. What is pressed before is held, and done then: blows fell on open doors out of an empty sky (asked for so, 2026-12-23). */
   private came = true;
+  /** Whether ships have a way in at all. At instant there is none: it was divided by the time it takes, their places were no numbers, and the fight stood still, in the lesson too (2026-12-26). */
+  private get fliesIn(): boolean { return !this.o.calm && quick() > 0; }
   get awaits(): boolean { return !this.came; }
   /** How much is seen of what is written about the ships: as a fight begins they fly in with none of it, and it comes all at once when they are there. Her hands and what she has are there from the start (asked for so by the lead, 2026-12-23). */
   private legible = 1;
@@ -593,7 +595,7 @@ export class Stage {
     if (was === null && s.see.rank === "boss" && !this.o.calm) { const big = [...s.see.foes].sort((a, b) => b.max - a.max)[0]; if (big !== undefined && !this.painted(big.kind)) this.past.ready(big.kind, big.id); }
     if (was === null && this.o.falls !== undefined) this.before_ = this.o.falls;
     if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
-    if (was === null && !this.returned) { this.arrives ||= !this.o.calm && /* at instant there is no way in: their places were no numbers, and the fight stood still (2026-12-26) */ quick() > 0 && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
+    if (was === null && !this.returned) { this.arrives ||= this.fliesIn && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
     /* the act that broke the last ship is still the last one played as the next ship comes */ if (s.played !== null && was !== null && s.played.n !== this.played) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { const lay = this.returned || this.o.calm || s.played !== null ? null : asItLay(s.see); this.unlifted = lay !== null; this.view = clone(lay ?? s.see); this.played = s.played?.n ?? -1; return; }

@@ -135,5 +135,6 @@ ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-
 /* What was left behind is told on a slip of paper, and on a phone's list pages beside the list. */ ${IN} .hf-says { isolation: isolate; font-family: var(--font-body); font-style: normal; } ${IN} .hf-says::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; background: ${paper} padding-box; } ${IN} .hf[data-form="phone"]:has(.lk-list) .hf-says { left: 66%; bottom: 124px; max-width: 24%; }
 /* Clear of her engines. */ ${IN} .hf[data-form="phone"] .lk-field-head { width: 82px; }
 /* The page that waits for a fight. */ ${IN} [data-loading-page] { background: ${paper} !important; color: ${black} !important; font-weight: 400 !important; } ${IN} [data-loading] i { background: ${blue} !important; }
+/* The way between two acts, painted whole: its calm corner is the upper right, so that stays in every window. */ .lk-whole { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 30%; } ${IN}:has(.lk-whole) :is(.hf-her, .lk-cross-hands) { visibility: hidden; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;
