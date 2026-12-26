@@ -6,6 +6,7 @@
 
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
+import { fill } from "../rules/fill.ts";
 import { EACH, WHOLE, swarmersAt } from "../rules/siege.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
@@ -259,7 +260,7 @@ export const ARRIVAL = {
 /** The battle over the city (the owner's rules, 2026-12-26). */
 export const BATTLE = {
   swarmers: (n: number): string => (n === 1 ? "Swarmer" : "Swarmers"),
-  who: { title: "Swarmers", line: "The people of Viviston come out to help you, one for every two lights. Send them to one thing each turn: a ship, a wound, or you." },
+  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to one thing each turn: a ship, a wound, or you.", { each: EACH }) },
   ship: "As many as it takes hold that ship. The others spread over the other ships. Each squeezes for 1.",
   wound: "As many as it takes close that wound. The others spread over your other wounds, then over the ships. Each on you gives 1 blood.",
   her: "They spread over all your wounds, then give you the blood you lack, 1 each. The rest go to the ships.",
