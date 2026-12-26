@@ -12,7 +12,7 @@ import { tell } from "../fight/words.ts";
 /** A group of the pack as it begins, against twelve Palms. */
 const meet = (group: string, more: Partial<Parameters<typeof start>[1]> = {}): State => {
   const g = GROUPS[group]!;
-  return start(K, { seed: 5, group, act: g.act, rank: g.rank, foes: g.foes, deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms }, () => "plain"), blood: 900, max: 900, containers: 3, lights: 40, city: 0, hits: 1, begins: [], carry: {}, ...more });
+  return start(K, { seed: 5, group, act: g.act, rank: g.rank, foes: g.foes, deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms }, () => "plain"), blood: 900, max: 900, containers: 3, lights: 40, hits: 1, begins: [], carry: {}, ...more });
 };
 /** What a player sees of a board as a turn ends. */
 const seen = (s: State): unknown => ({ blood: s.blood, wounds: s.wounds.map((w) => w.n), foes: s.foes.map((f) => [f.id, f.hull]), things: s.things.filter((x) => x.land === null).map((x) => [x.id, x.n]) });

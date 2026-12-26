@@ -11,7 +11,8 @@ import type { Fought } from "./engine.ts";
 import { FIGHT, fightKeys } from "./engine.ts";
 import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
-import { Board, ms, useLifted } from "./fight/board.tsx";
+import { Board, ms, stageNow, useLifted } from "./fight/board.tsx";
+import { Swarm } from "./fight/swarm.tsx";
 import { useSetDown } from "../look/brings.ts";
 import { brings, hasCome } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
@@ -112,9 +113,9 @@ export function FightPage(props: Props) {
   const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over === "next" ? "end" : over ?? "end"];
   const dims = fight !== null && over === null && rules.dims(fight);
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
-  const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
+  const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit", "swarm"].includes(verb));
   // A turn that wins still bleeds first: how much stands on the button that ends it (reported 2026-12-24).
-  const last = fight === null || fight.over !== null ? null : rules.ends(fight), bleeds = last?.state.over === "won" ? bledIn(last.events) : 0, line = dims ? WORDS.dims.line((fight.city ?? 0) > 0) : words.line;
+  const last = fight === null || fight.over !== null ? null : rules.ends(fight), bleeds = last?.state.over === "won" ? bledIn(last.events) : 0, line = dims ? WORDS.dims.line : words.line;
   const end = useTip({ ...words, line: bleeds > 0 ? `${line} ${WORDS.bleeds(bleeds)}` : line, key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
@@ -145,6 +146,7 @@ export function FightPage(props: Props) {
         lifted={lift}
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
+      {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
       <Dark of={model.obs} up={up} lift={clears} />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
       <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />

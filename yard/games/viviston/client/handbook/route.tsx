@@ -211,7 +211,7 @@ export function RouteShelf() {
         <div className="hb-marks">{SIEGE.map((s) => <span key={s.lights} style={{ left: `${(100 * (lights - s.lights)) / lights}%` }}>{ODDS_SAY.mark(s.lights, s.harder)}</span>)}</div>
         <ul>{ACTS.map((a, i) => <li key={a}><i data-act={i + 1} />{a}</li>)}<li><i data-act={0} />{ODDS_SAY.still}</li><li>{ODDS_SAY.adds(SIEGE[0]?.harder ?? 1)}</li></ul>
       </figure>
-      <p><Say text={ODDS_SAY.dark(numbers.dark, numbers.relights)} /></p>
+      <p><Say text={ODDS_SAY.dark(numbers.relights)} /></p>
       {ready && <ul>{acts.map((a, i) => (a !== null && a.extra > 0.02 ? <li key={ACTS[i]}>{ODDS_SAY.extra(a.extra, ACTS[i] ?? "")}</li> : null))}</ul>}
       <small className="hb-made">{ODDS_SAY.made(ON)}</small>
     </div>

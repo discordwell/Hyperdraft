@@ -20,9 +20,9 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
 import { hitsIn } from "../rules/reckon.ts";
-import { harderAt } from "../rules/siege.ts";
+import { EACH, harderAt } from "../rules/siege.ts";
 import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
-import { inside, list, WHICH_HAND, words } from "./words.ts";
+import { CITY, inside, list, WHICH_HAND, words } from "./words.ts";
 
 const { start, port, relights } = NUMBERS;
 const word = (x: number): string => fill("{x:word}", { x }).toLowerCase();
@@ -159,7 +159,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:container": [
     { id: "containers-after", q: "Do I get my containers back after a fight?", a: "Yes. Every one that is in a cubicle or in a hand as it ends is yours, and whole again, and so is every one you threw in that turn. Those you threw before, those that broke and those adrift are lost.", also: ["is a cracked container whole again after the fight", "are containers I threw gone for good", "what happens to a container I'm still holding at the end"] },
     { id: "struck-container", q: "Why did my container only do 3 damage?", a: "It had been struck before. A container keeps the number it has left until the fight is over, even in its cubicle, and that is what it does when you throw it.", also: [`a container should do ${LAW.crate}`, "my container looks whole but hits for less", "is a container whole again when I stow it"] },
-    { id: "arrive-with-none", q: "Do I lose if I come to the last stop with no containers?", a: `No. You win if the last ship breaks, whatever you have left. But each container still aboard as you come there lights ${word(relights)} of the city's lights again, and every light burns that ship for 1 a turn.`, also: ["how many containers do I have to deliver", "is it bad to throw my cargo", "what are the containers for at the end"] },
+    { id: "arrive-with-none", q: "Do I lose if I come to the last stop with no containers?", a: `No. You win if the last ship breaks, whatever you have left. But each container you bring puts ${word(relights)} of the city's lights on, and the lights are your Swarmers in the last battle.`, also: ["how many containers do I have to deliver", "is it bad to throw my cargo", "what are the containers for at the end"] },
     { id: "lost-box", q: "I take on more containers than I have room for. Do they wait?", a: "No. What finds no empty cubicle is lost.", also: ["overflow"] },
   ],
   "t:drift": [
@@ -289,7 +289,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
   ],
   "c:burningGlass": [
-    { id: "glass-lights-back", q: `Do the lights that ${glass} puts out come back after the fight?`, a: "No. They are out for the rest of the run. Every light that still burns in the last fight hurts a ship there each turn, so they are missing then.", also: [`what does ${glass} cost`, "do the city's lights come back", "is it worth three lights"] },
+    { id: "glass-lights-back", q: `Do the lights that ${glass} puts out come back after the fight?`, a: "No. They are out for the rest of the run. In the last battle lights are Swarmers, so they are missing then.", also: [`what does ${glass} cost`, "do the city's lights come back", "is it worth three lights"] },
     { id: "glass-two", q: `Can two hands with ${glass} both call in one fight?`, a: "Yes, each of them once. The second one finds three lights fewer.", also: [`is ${glass} once a fight for all copies`, `do two copies of ${glass} work`] },
     { id: "glass-drawn-again", q: `Can ${glass} call again when I draw it a second time in the same fight?`, a: `No. Once a fight goes for the card, however often it is drawn. The same goes for ${dark}.`, also: [`does ${glass} reset`, "does it work again next turn"] },
   ],
@@ -350,10 +350,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the lights and the days ------------------------------------------------------------------------------------------
   "t:light": [
     { id: "fight-takes-no-day", q: "Does a fight cost a day?", a: `No, however long it lasts. But from its ${nth(LAW.dark)} turn on a light goes out as each turn ends, and ${an(eclipse)} puts one out every ${nth(ship("monitor", "every"))} turn besides, caught or not.`, also: ["why did a light go out in the middle of the fight", "do lights go out while I fight", "does a long fight cost me lights", "do turns cost lights"] },
-    { id: "lights-again", q: "Can a light be lit again once it is out?", a: `Yes. ${nameOf("beacon")} in a wreck field lights ${MIRROR}, and some choices at signals light more. At the last stop each container aboard lights ${relights}.`, also: ["how do I get lights back", `do the lights the ${eclipse} put out come back`, "can I heal the city"] },
-    { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day costs blood instead.", also: ["zero lights"] },
-    { id: "city-fires", q: "How hard does the city burn the last ship?", a: "For 1 with each light, at the end of every turn, whatever else is there. If nothing can hurt the last ship itself, the city burns the ship with the most hull instead.", also: ["damage city guns fire per turn"] },
-    { id: "lit-again", q: "My containers light lights again at the last stop. Are they used up?", a: "No. They stay aboard, and you can still throw them in the last fight.", also: ["containers last stop relight"] },
+    { id: "lights-again", q: "Can a light be lit again once it is out?", a: `Yes. ${nameOf("beacon")} in a wreck field lights ${MIRROR}, and some choices at signals light more. Each container you bring to the city lights ${relights}, and in the last battle they come on by themselves while you keep the ships from putting them out.`, also: ["how do I get lights back", `do the lights the ${eclipse} put out come back`, "can I heal the city"] },
+    { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day turns one black. With all of them black the city has fallen, and the run is lost.", also: ["zero lights"] },
+    { id: "city-fires", q: "What does the city do in the last battle?", a: `It sends you Swarmers, one for every ${word(EACH)} lights that are lit. ${CITY.ends}`, also: ["damage city guns fire per turn", "how do I win the last fight", "what are swarmers"] },
+    { id: "lights-shrink", q: "Why do lights go out in the last battle?", a: CITY.shades, also: ["my lights go down each turn", "how do I keep the lights on"] },
+    { id: "lit-again", q: "My containers light lights when I come to the city. Are they used up?", a: "No. They stay aboard, empty, and stop a blow or fly at a ship as before. What you brought has arrived, however many you throw then.", also: ["containers last stop relight"] },
   ],
   "t:siege": [
     { id: "every-blow", q: "The city is darker. Is every blow of a ship larger now?", a: `No, only the first blow of each ship in a turn. ${up(an(nameOf(DARKER.foe)))} that strikes ${times(ship(DARKER.foe, "bays"))} for ${blow} strikes for ${blow + harderAt(DARKER.lights)} and ${blow} at ${DARKER.lights} lights.`, also: ["what is the +2 beside the lights", "why is only one of its two blows bigger", "does the siege add to each blow"] },

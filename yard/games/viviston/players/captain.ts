@@ -3,7 +3,7 @@
 
 import { book, tongue } from "../content/index.ts";
 import { looks, saves } from "../content/worths.ts";
-import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
+import { asked, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
 import { shownAt } from "../rules/stock.ts";
 import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../rules/types.ts";
@@ -170,8 +170,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       return best && best.worth > 0 ? best.key : "leave";
     }
     case "quiet": {
-      const days = daysCost(book, s, place.done + 1);
-      const cost = days.lights * h.day + days.blood * dear(s);
+      const cost = (place.done + 1) * h.day;
       const ways = [
         { key: "heal", worth: bloodWorth(s, healOf(book, s)) },
         { key: "further", worth: bestFurther(s, h)?.worth ?? 0 },
@@ -199,7 +198,8 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       const best = (book.signals[place.id]?.choices ?? []).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
       return best && (best.worth > 0 || !has(legal, "leave")) ? best.key : "leave";
     }
-    case "seam": return "on";
+    case "seam":
+    case "arrival": return "on";
     default: throw new Error(`no choice to make at "${place.at}"`);
   }
 }

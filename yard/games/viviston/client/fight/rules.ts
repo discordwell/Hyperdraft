@@ -426,7 +426,7 @@ export const rules: Rules = {
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => KINDS[kind]?.tally === true ? 1.9 : Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
-    if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It burns the ship with the most hull for ${f.city} as each turn ends. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
+    if (id === "city") return { title: "Viviston", words: `From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
     if (lateSlot(id) !== null) return ask(f).tell(id);
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
@@ -476,6 +476,12 @@ export const rules: Rules = {
   cargo: book.numbers.start.containers,
   relights: book.numbers.relights,
   dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), free: (f) => free(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
+  battle(f) {
+    const it = ask(f).battle(); if (it === null) return null;
+    // A turn that ends the battle otherwise changes no light.
+    const was = f.lights ?? 0, end = rules.ends(f).events.find((e) => e.t === "lights") as { readonly grows: number; readonly left: number; readonly by: readonly { readonly n: number }[] } | undefined;
+    return { ...it, lights: { was, left: end?.left ?? was, grows: end?.grows ?? 0, out: end?.by.reduce((n, x) => n + x.n, 0) ?? 0 } };
+  },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },
   over(f) {

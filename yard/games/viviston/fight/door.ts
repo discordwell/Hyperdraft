@@ -3,6 +3,7 @@
 
 import type { FightAct, FightDoor, FightResult } from "../rules/fight-door.ts";
 import { fill } from "../rules/fill.ts";
+import { swarmersAt } from "../rules/siege.ts";
 import type { KeptWreck } from "../rules/types.ts";
 import type { FightBook, Known } from "./engine.ts";
 import { can, Fight, forecast, guess, heldBy, keys, kindIn, know, racksIn, seats, start, step } from "./engine.ts";
@@ -31,6 +32,8 @@ export type Asked = {
   seats(id: string): readonly Seating[];
   /** The bays that the words of a hand speak of. */
   bays(hand: string): readonly number[];
+  /** The battle over the city: her Swarmers (less than 0: theirs), where they are sent and how many go to each thing, and which ships put out how many lights if the turn ends now. Null: this is no such fight. */
+  battle(): { readonly n: number; readonly aim: string; readonly at: ReadonlyMap<string, number>; readonly shades: readonly { readonly id: string; readonly n: number }[] } | null;
   tell(id: string): Told;
 };
 export type Door = FightDoor<State> & { readonly known: Known; ask(f: State): Asked };
@@ -67,13 +70,13 @@ export function door(book: FightBook): Door {
   const k = know(book);
   const act = (s: State, key: string): FightAct => {
     const kind = key.split(":")[0] as string;
-    return { key, kind, moves: kind === "put" || kind === "sit", text: actText(k, s, key) };
+    return { key, kind, moves: kind === "put" || kind === "sit" || kind === "swarm", text: actText(k, s, key) };
   };
   return {
     known: k,
     start: (o) => start(k, {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), ...(o.back === undefined ? {} : { back: o.back }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
-      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), begins: o.begins, carry: o.carry,
+      containers: o.containers, lights: o.lights, ...(o.battle === undefined ? {} : { battle: o.battle }), hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), begins: o.begins, carry: o.carry,
     }),
     // All of them, each container of hers too: the page can do nothing else, and one that can't be pulled out says nothing (reported on 2026-12-23: only three of nine came).
     legal: (s) => keys(k, s, true).map((key) => act(s, key)),
@@ -104,6 +107,7 @@ export function door(book: FightBook): Door {
         keeps: () => s.things.filter((x) => tied(s, x) > 0 || ((x.kind === "crate" || (/* no dock lies between this ship and the next one */ x.kind === "wreck" && s.follows === undefined)) && pays(s, x) > 0)).map((x) => x.id),
         seats: (id) => seats(k, s, id).map(({ rib, gains, loose, drags }) => ({ rib, gives: gains.map((g) => ({ arm: g.arm, says: fill(g.text, g.n), ends: g.ends })), loose, drags })),
         bays: (id) => { const a = f.hand(id); return a ? f.baysOf(a) : []; },
+        battle: () => (s.battle === undefined ? null : { n: swarmersAt(s.lights), aim: f.aimsAt(), at: f.swarm(), shades: f.shaded() }),
         tell: (id) => tell(k, s, id),
       };
     },

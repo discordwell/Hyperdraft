@@ -77,6 +77,12 @@ const oval = (c: G, { x, y, turn }: Light, rx: number, ry: number, ink: string |
 const WARM = ["#ffe3b4", "#ffe3b4", "#ffd89c", "#fff3de", "#ffbf78", "#fff3de", "#cfeedd"] as const;
 
 let sheet: HTMLCanvasElement | null = null;
+/** A quarter that is theirs: a black square with a pale edge over its great window, or only the edge where it would turn. No smaller than can be seen. */
+export function blackened(c: G, q: number, px: number, near: Nearness, whole = true): void {
+  const { x, y } = lampOf(near, q), half = Math.max(2.6 / px, near === "far" ? 27 : 17), edge = Math.max(0.9 / px, 3);
+  c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if (whole) { c.fillStyle = "#050308"; c.fillRect(x - half, y - half, 2 * half, 2 * half); }
+  c.strokeStyle = whole ? "#d9c6cf" : "#ff9384"; c.lineWidth = edge; c.strokeRect(x - half, y - half, 2 * half, 2 * half); c.restore();
+}
 /** What of a quarter is lit but its great window: the walls and trees it shines on, the windows of its houses, and the small lights. `px`: pixels for each unit of the city. `strong`: how much of its light each of them has, 0 to 1. */
 export function burning(c: G, q: number, px: number, near: Nearness, strong: (one: Light) => number = () => 1): void {
   const of = quarters(near)[q]!, at = sheetOf(near, q), { a: k } = c.getTransform(), r = dealt(`quarter${q}`), [great] = of;

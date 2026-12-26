@@ -144,7 +144,7 @@ const SHUTTERS = {
 } satisfies FoeHooks<{ half: number; lit: number; both: number; most: number; shuts: number; turns: number }>;
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, shuts: 0, turns: 0 },
+  act: 3, hull: 255, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, shuts: 0, turns: 0 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
   // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
@@ -181,7 +181,7 @@ const HELD = {
 } satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */
 export const station = foe({
-  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 12, times: 1 }, meek: true,
+  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 12, times: 1 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand on a shut one holds it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?

@@ -14,6 +14,7 @@ import { costless, layWrecks } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
 import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
+import { WHOLE, fallen } from "../rules/siege.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -94,17 +95,18 @@ describe("a run", () => {
         expect(lies.map((c) => c.id).filter(rests)).toEqual([]);
         const keys = quick.legal(now).map((a) => a.key);
         if (quick.ended(now) === null) expect(keys.length).toBeGreaterThan(0);
-        expect([now.blood > 0, now.blood <= now.bloodMax, now.containers >= 0, now.lights >= 0]).toEqual([true, true, true, true]);
+        expect([now.blood > 0, now.blood <= now.bloodMax, now.containers >= 0, Math.abs(now.lights) <= WHOLE]).toEqual([true, true, true, true]);
         // Unless a cubicle has just gone, and she is being asked what goes with it.
         if (now.asks[0]?.ask !== "room" || now.asks[0].card !== null) expect(grafted(now) + now.containers).toBeLessThanOrEqual(now.racks);
-        if (now.place.at === "chart" && now.asks.length === 0) for (const lights of [now.lights, 1]) {
+        if (now.place.at === "chart" && now.asks.length === 0) for (const lights of [now.lights, 1, 3 - WHOLE]) {
           const from = { ...now, lights };
           // The chart left out the lights that a hand brought when it came back on the way (found 2026-12-25). What is one of several nobody knows.
           const unsure = (days: number): boolean => (now.out ?? []).some((o) => o.gives.length > 1 && o.back <= now.day + days);
-          for (const stop of quick.observe(from).chart.stops) if (stop.open && !unsure(stop.days)) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood]); }
+          for (const stop of quick.observe(from).chart.stops) if (stop.open && !unsure(stop.days)) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood, quick.ended(state) === "lost"], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood, stop.after.fallen]); }
         }
       }, begin(seed, seed % 2 ? "hard" : "regular"));
-      expect(quick.ended(s)).toBe("won");
+      expect(quick.ended(s)).toBe(fallen(s.lights) ? "lost" : "won");
+      if (fallen(s.lights)) continue;
       // The last page draws the way she came: every stop of all the acts, in order.
       const { road } = quick.observe(s), lies = passed(road, 3, true).map((x) => x.at);
       expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
@@ -246,14 +248,19 @@ describe("the stops", () => {
     for (const [id, { choices }] of Object.entries(book.signals)) for (const c of choices) for (const u of c.must === true ? [] : c.price) if (u.v === "pay" || u.v === "hurt") {
       const s = { ...signal, place: { at: "signal", id }, ...(u.v === "pay" ? { containers: Number(u["n"]) - 1 } : { blood: Number(u["n"]) }) } as RunState; met.choices++; expect(offered(s), `${id}, ${c.id}`).not.toContain(`choose:${c.id}`);
     }
-    // Where the days are dark she stops when her blood does.
-    expect(offered({ ...find(isAt("quiet")), lights: 0, blood: 1 }).filter((k) => ["heal", "further", "grow"].includes(k))).toEqual([]);
+    // She lies nowhere until the city falls.
+    expect(offered({ ...find(isAt("quiet")), lights: 1 - WHOLE, blood: 1 }).filter((k) => ["heal", "further", "grow"].includes(k))).toEqual([]);
     expect(Object.entries(met).filter(([, n]) => n === 0)).toEqual([]);
   });
 
-  test("at the very last stop each container aboard lights a light again and stays aboard", () => {
-    const { acts, relights } = book.numbers, boss = (x: RunState) => quick.observe(x).chart.stops.find((k) => k.open && k.kind === "boss"), chart = { ...find((x) => x.act === acts && x.place.at === "chart" && x.asks.length === 0 && boss(x) !== undefined), containers: 2, out: [] }, stop = boss(chart)!, s = { ...chart, lights: stop.days }, { state } = must(s, `go:${stop.id}`);
-    expect([state.lights, state.containers]).toEqual([2 * relights, 2]);
+  // Asked for so by the owner, 2026-12-26: "you land at some place outside of the city and unload your cargo", "keep the empty containers", "then you have to fight because the enemy has detected you and is sending their flagship".
+  test("outside the city each container she unloads puts a light on, out of the black too, and stays aboard; then the flagship comes", () => {
+    const { acts, relights } = book.numbers, boss = (x: RunState) => quick.observe(x).chart.stops.find((k) => k.open && k.kind === "boss"), chart = { ...find((x) => x.act === acts && x.place.at === "chart" && x.asks.length === 0 && boss(x) !== undefined), containers: 2, out: [] }, stop = boss(chart)!, flagship = chart.bosses.at(-1);
+    for (const lights of [0, -9]) {
+      const { state } = must({ ...chart, lights: lights + stop.days }, `go:${stop.id}`), after = lights + 2 * relights;
+      expect([state.lights, state.containers, pageOf(state)]).toEqual([after, 2, { at: "arrival", cargo: 2, lights: { before: lights, after }, flagship }]);
+      const fight = press(state, "on"); expect([at(fight, "fight").group, pageOf(press({ ...fight, containers: 0 }, "f:hold"))]).toEqual([flagship, expect.objectContaining({ won: true, arrived: 2 })]);
+    }
   });
 });
 
@@ -394,10 +401,8 @@ describe("what an offer says before the press is what comes of it", () => {
 test("lights that went out in the last fight are out on the last page, lost or won", () => {
   const door: typeof quickDoor = { ...quickDoor, result: (f) => ({ ...quickDoor.result(f), earned: [{ v: "lights", n: -4 }] }) };
   const four = runOf({ ...book, door });
-  const s = find(isAt("fight")), last: RunState = { ...s, act: book.numbers.acts, place: { ...at(s, "fight"), rank: "boss", group: s.second as string } };
-  // The first of the two before the city: they stay out in the fight with the second (2026-12-24).
-  const first: RunState = { ...last, place: { ...at(last, "fight"), group: s.last as string } };
-  for (const [from, key, ends] of [[s, "f:lose", "lost"], [last, "f:lose", "lost"], [first, "f:slip", null], [last, "f:slip", "won"]] as const) {
+  const s = find(isAt("fight")), last: RunState = { ...s, act: book.numbers.acts, place: { ...at(s, "fight"), rank: "boss", group: s.bosses.at(-1) as string } };
+  for (const [from, key, ends] of [[s, "f:lose", "lost"], [last, "f:lose", "lost"], [last, "f:slip", "won"]] as const) {
     const r = four.step(from, key);
     expect(r.ok && [four.ended(r.state), r.state.lights], `${ends}, act ${from.act}`).toEqual([ends, from.lights - 4]);
   }

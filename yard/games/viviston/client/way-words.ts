@@ -7,7 +7,7 @@ import type { StopKind } from "../rules/types.ts";
 import { groupName } from "./engine.ts";
 import type { Fight } from "./fight/seam.ts";
 import { signalWords } from "./say.ts";
-import { CHART, FURTHER, PARTS, STOPS, WAY_BACK } from "./words.ts";
+import { ARRIVAL, CHART, FURTHER, PARTS, STOPS, WAY_BACK } from "./words.ts";
 
 /** The glyph of a stop (`way.ts`). */
 export const signOf = (kind: StopKind): string => `stop-${kind}`;
@@ -31,6 +31,7 @@ export function stoodOf(obs: Observation): Stood | null {
     case "chart": return { stop: WAY_BACK.chart, chart: true, line: CHART.act[obs.act - 1] ?? WAY_BACK.chart, sign: signOf("gate") };
     case "fight": { if (page.fight === null) return null; const name = groupName(page.group, obs.difficulty); return { turn: (page.fight as Fight).turn, fight: name, line: name, sign: signOf(page.rank) }; }
     case "signal": { const { name } = signalWords(page.id); return { stop: name, line: name, sign: signOf("signal") }; }
+    case "arrival": return { stop: ARRIVAL.title, line: ARRIVAL.title, sign: signOf("boss") };
     case "seam": return { stop: WAY_BACK.seam(obs.act), line: WAY_BACK.seam(obs.act), sign: signOf("gate") };
     case "end": return null;
     default: return at(page.at);

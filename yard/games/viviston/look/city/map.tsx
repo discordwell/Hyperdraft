@@ -29,7 +29,7 @@ export function CityOnMap({ box, obs, lights, to, her, stop, at, over, phone }: 
       {near === 'near'
         ? createPortal(picture(w * box.scale, 1, { position: 'absolute', left: left * box.scale + box.offset.x, top: top * box.scale + box.offset.y }), sheet)
         : <div className="lk-viviston" {...tip} style={{ left, top }}>{picture(w, box.scale, {})}</div>}
-      <BeforeCity last={obs.last} second={obs.second} at={at} stop={stop} shown={box.scale} of={obs.lightsMax} drawn={obs.city} lit={lit} />
+      <BeforeCity last={obs.last} at={at} stop={stop} shown={box.scale} of={obs.lightsMax} drawn={obs.city} lit={lit} />
       <b className="lk-viviston-left" {...tip} style={{ left: number.x, top: number.y }}><Icon id="light" size={phone ? 15 : 24} />{lit}</b>
       {her !== null && <Brought her={her} at={at} shown={box.scale} of={obs.lightsMax} drawn={obs.city} />}
     </>

@@ -5,9 +5,9 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, broughtBy, choiceNo, daysCost, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, lightsIn, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
-import { harderAt, nextAt, type Tightening } from "./siege.ts";
+import { WHOLE, fallen, harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
 import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Coming, ComesBack, Deal, Difficulty, Fate, Goods, Held, KeptWreck, Passed, Place, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
@@ -19,8 +19,8 @@ export type No =
   | "containers"
   /** Her blood is full. */
   | "whole"
-  /** With no quarter lit, the days it takes would cost her all the blood she has, or more than it gives back. */
-  | "blood"
+  /** The city would have fallen by the time it is done. */
+  | "city"
   /** Her hands are full. */
   | "hands"
   /** No part of hers can grow further. */
@@ -77,8 +77,8 @@ export type SeenStop = Stop & {
   readonly open: boolean;
   /** Not open: the stop on the way that she would have to make first. */
   readonly halts: string | null;
-  /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on again for the containers aboard, at the last stop of the run; 0 everywhere else. */
-  readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number };
+  /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on for the containers she unloads, at the city; 0 everywhere else. `fallen`: the city has fallen before she is there, and the run is lost. */
+  readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number; readonly fallen: boolean };
   readonly foes: readonly SeenFoe[];
   /** Who would come back there if she went now, the first of them first. */
   readonly back?: readonly ComesBack[];
@@ -145,6 +145,7 @@ export type Page =
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null; /** Who comes back because of it: `gain` does not say so again. */ readonly brings: readonly Coming[] } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
+  | Extract<Place, { at: "arrival" }>
   /** `arrived`: containers for Viviston. `wounds`: how deep, at each rib, those are that she died with. */
   | { readonly at: "end"; readonly won: boolean; readonly arrived: number; readonly wounds: readonly number[] };
 
@@ -153,17 +154,14 @@ export type Observation = {
   readonly act: number;
   readonly acts: number;
   readonly day: number;
-  /** Quarters still lit, and how many there were. */
+  /** Quarters still lit, less than 0 where so many are black, and how many there were. */
   readonly lights: number;
   readonly lightsMax: number;
   /** A number of this run's own, the same from its first day to its last: by it a page knows which of the lights go when. No rule asks for it. */
   readonly city: number;
-  /** The group that lies before the city from the first day on, and is met at the end of the last act; null in a run saved before that was known so early. */
-  readonly last: string | null;
-  /** The one that lies behind it and comes when it is broken; null where there is none: on Regular, and in a run saved before there was one. */
-  readonly second: string | null;
-  /** Once no quarter is lit, every day costs this much blood instead. */
-  readonly dark: number;
+  /** The group at the end of each act, from the first day on: the last of them lies before the city. */
+  readonly bosses: readonly string[];
+  readonly last: string;
   /** The siege tightens (`SIEGE` in rules/siege.ts): how much harder every shot of every foe hits now, and the next step of it. */
   readonly siege: { readonly harder: number; readonly next: Tightening | null };
   readonly blood: number;
@@ -203,7 +201,7 @@ type Press = (key: string, from?: RunState) => Stepped | Refused;
 export function observe(book: Book, s: RunState, legal: readonly Act[], press: Press): Observation {
   const parts = grafted(s);
   return {
-    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), last: s.last ?? null, second: s.second ?? null, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
+    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), bosses: s.bosses, last: s.bosses.at(-1) ?? "", siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
@@ -211,16 +209,14 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
   };
 }
 
-const after = (book: Book, s: RunState, days: number): { lights: number; blood: number; harder: number } => {
-  const cost = daysCost(book, s, days);
-  const lights = Math.min(book.numbers.start.lights, s.lights - cost.lights + broughtBy(s, s.day + days));
-  return { lights, blood: s.blood - cost.blood, harder: harderAt(lights) };
+const after = (s: RunState, days: number): { lights: number; blood: number; harder: number } => {
+  const lights = Math.min(WHOLE, lightsIn(s, days) + broughtBy(s, s.day + days));
+  return { lights, blood: s.blood, harder: harderAt(lights) };
 };
 
 const arriving = (book: Book, s: RunState, stop: Stop, days: number): SeenStop["after"] => {
-  const then = after(book, s, days);
-  const relit = relitAt(book, s, stop, then.lights);
-  return { ...then, lights: then.lights + relit, harder: harderAt(then.lights + relit), relit };
+  const then = after(s, days), lost = fallen(lightsIn(s, days)), relit = lost ? 0 : relitAt(book, s, stop, then.lights);
+  return { ...then, lights: then.lights + relit, harder: harderAt(then.lights + relit), relit, fallen: lost };
 };
 
 const afterPress = (r: Stepped | Refused): After | null => {
@@ -334,7 +330,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
   const { place } = s;
   switch (place.at) {
     case "chart": {
-      const n = fedBy(book, s), { containers, days } = numbers.feed, then = after(book, s, days);
+      const n = fedBy(book, s), { containers, days } = numbers.feed, then = after(s, days);
       return { at: "chart", feed: n === 0 ? null : { n, containers: s.containers - containers, days, after: { ...then, blood: then.blood + n } } };
     }
     case "fight": {
@@ -349,7 +345,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       };
     case "quiet": {
       const days = place.done + 1;
-      const then = after(book, s, days);
+      const then = after(s, days);
       const n = Math.min(s.bloodMax - then.blood, healOf(book, s));
       const room = roomFor(s);
       const grow = quietNo(book, s, "grow");
@@ -386,8 +382,9 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       };
     case "seam":
       return { at: "seam", mends: Math.round(missing * numbers.mend[s.difficulty]) };
+    case "arrival": return place;
     case "end":
-      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0, wounds: place.wounds };
+      return { at: "end", won: place.won, arrived: place.won ? (s.landed ?? s.containers) : 0, wounds: place.wounds };
   }
 }
 
@@ -412,14 +409,13 @@ export function homeNo(book: Book, s: RunState): No | null {
   return homeFor(book, s) > s.containers ? "containers" : null;
 }
 
-/** Why something cannot be done in quiet water now. With no light left to lose she could lie there for ever: she stops when her blood does. */
+/** Why something cannot be done in quiet water now. */
 export function quietNo(book: Book, s: RunState, what: "heal" | "further" | "grow"): No | null {
   if (s.place.at !== "quiet") return "done";
   if (what === "heal" && s.blood >= s.bloodMax) return "whole";
   if (what === "further" && furtherable(book, s).length === 0) return "grown";
   const days = s.place.done + 1;
-  const dark = Math.max(0, days - s.lights) * book.numbers.dark;
-  return dark >= s.blood || (what === "heal" && dark >= healOf(book, s)) ? "blood" : null;
+  return fallen(s.lights - days) ? "city" : null;
 }
 
 /** Why a thing cannot be lifted now; what is lifted can always be put down. */

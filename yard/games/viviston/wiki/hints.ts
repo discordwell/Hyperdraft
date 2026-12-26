@@ -64,7 +64,7 @@ const HELPS: Readonly<Record<string, string>> = {
   lightsOutAtNine: "Put {hands:word} hands more on it than it takes to catch it, for that many it puts to sleep: those that have held on longest. Change them often.",
   wipeYourFeet: "Throw at it in the turn it passes over: the fewer hands hold then, the smaller its next blow. Then put containers in front of the bay it goes for.",
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
-  everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and let the lights burn it down.",
+  everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and send your Swarmers to an open shutter.",
   station: "Put a hand on one while it's shut, and it stays shut. You needn't break any.",
   appeal: "Put your hands on the ones it sends and break them, for each gives you blood back. You needn't hold it, but only while it's caught can they be caught, and on Hard they hit less hard then.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
@@ -82,7 +82,7 @@ export const hints: Hints = {
     "Hold or stow the wrecks until the fight ends. Each one then gives you a part, blood or a container.",
     "What makes it hard: more blows come than you have hands for. Each turn you choose what to catch, what to stop and what to let through.",
     "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder the ships strike.",
-    "There are three acts, each with a great ship at its end. In the last fight each light burns a ship for 1 a turn, and each container aboard lights {relights} more.",
+    "There are three acts, each with a great ship at its end. The last battle is for the city's lights: they send you Swarmers, and with all {lights} lit you win. Each container you bring lights {relights}.",
   ].map(say),
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [

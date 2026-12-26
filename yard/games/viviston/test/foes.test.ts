@@ -66,17 +66,9 @@ it("Least Said is hurt by a hand of any size, for no more than it lets through",
   expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
 });
 
-// With 13 hull left on the ship and 24 on a window, the city turned to the window and one hull was missing (2026-12-22).
-it("the city fires at the last ship itself, however little it has left, and never at a window", () => {
-  const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station"], city: 9, blood: 900 });
-  const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 13 } : f)) };
-  expect((events(worn, "end") as readonly { t: string; to?: string; n?: number }[]).filter((e) => e.t === "city")).toEqual([expect.objectContaining({ to: "f1", n: 9 })]);
-  expect(end(worn).foes.find((f) => f.id === "f1")?.hull).toBe(4);
-});
-
 // The last ship was gone, two windows hung in the sky, and the button said "This ends us" (2026-12-22).
 it("who breaks the last ship is not killed by the wounds of that same turn, whatever windows are left", () => {
-  const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station"], city: 9, blood: 12, wounds: { 1: 30, 3: 12 } });
+  const s = board({ hand: ["palm:9"], foes: ["everythingInItsPlace", "station", "station"], on: { a0: "f1" }, blood: 12, wounds: { 1: 30, 3: 12 } });
   const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 9 } : f)) };
   const { over, blood } = end(worn);
   expect({ over, blood }).toEqual({ over: "won", blood: 1 });

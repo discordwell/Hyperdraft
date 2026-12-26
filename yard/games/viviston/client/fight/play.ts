@@ -20,7 +20,7 @@ import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 import { HAULS } from "../../look/hauled.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, lights: 620, boards: 420, tends: 160, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -430,7 +430,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "won": s.homeward(takes / 1000); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
-    case "dark": if (e.left !== undefined) v.lights = e.left; break;
+    case "dark": case "lights": if (e.left !== undefined) v.lights = e.left; break;
     // She goes for the ship that is held out before her brow, and the hurt that comes next is the blow itself (Dead Ahead: asked for so, 2026-12-24).
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
     case "city": if (called(events, e)) s.glares(e.to ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;

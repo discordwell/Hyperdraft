@@ -49,7 +49,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   refuses: () => null,
   stands: () => [],
   crates: { n: 7 }, dark: 99, cargo: 0, relights: 1,
-  dims: () => false,
+  dims: () => false, battle: () => null,
   over: () => null,
   next: () => null,
   owes: () => [],
