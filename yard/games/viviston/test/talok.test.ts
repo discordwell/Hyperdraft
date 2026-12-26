@@ -1,4 +1,4 @@
-// Talok, the last ship that waits for what she always does (asked for so, 2026-12-26; H/world/FLEET.md, "Talok: the rule").
+// Talok, the last ship that waits for what she always does (asked for so, 2026-12-26).
 
 import { expect, it } from "vitest";
 import type { State } from "../fight/types.ts";

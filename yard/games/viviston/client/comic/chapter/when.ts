@@ -63,7 +63,7 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
     const it = most(f.choices.filter((c) => THINGS.has(c.asks)).map((c) => [c, slow(f, c)] as const)); if (it === null || it[1] < LONG) return null;
     const two = torn(it[0]); return two === null ? null : { day: it[0].day, a: name(two[0]), b: name(two[1]), idA: two[0], idB: two[1], people: people(two[0]) };
   },
-  tookBack(f) { const it = f.back.findLast((b) => THINGS.has(b.was.asks) && b.was.took !== null && b.now.took !== null && name(b.was.took) !== name(b.now.took)); return it === undefined ? null : { day: it.day, a: name(it.was.took!), b: name(it.now.took!), idA: it.was.took!, idB: it.now.took!, people: people(it.now.took!) }; },
+  tookBack(f) { const it = f.back.findLast((b) => THINGS.has(b.was.asks) && b.was.took !== null && b.now.took !== null && name(b.was.took) !== name(b.now.took)); return it === undefined ? null : { day: it.day, a: name(it.was.took!), b: name(it.now.took!), idA: it.was.took!, idB: it.now.took!, people: people(it.was.took!) || people(it.now.took!) }; },
   justLooking(f) { const it = f.docks.find((d) => !d.took && d.paid === 0); return it === undefined ? null : { day: it.day }; },
   oneThing(f) { const it = most(f.docks.map((d) => [d, d.paid] as const)); return it === null || it[1] < 4 ? null : { day: it[0].day, n: it[1] }; },
   ateIt(f) { const it = most(f.choices.filter((c) => c.asks === "wreck" && c.how?.startsWith("eat ") === true && c.of.some((x) => rarity(x) > 0)).map((c) => [c, Math.max(...c.of.map(rarity))] as const)), id = it?.[0].of.toSorted((a, b) => rarity(b) - rarity(a))[0]; return it === null || it === undefined || id === undefined ? null : { day: it[0].day, a: name(id), an: /^[AEIOU]/.test(name(id)) ? "an" : "a", idA: id }; },
