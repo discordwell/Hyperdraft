@@ -161,7 +161,7 @@ test.each(phones)("a hand that can hold a bare rib takes it wherever over that b
 test.each(["picket", "bumboat", "boom", "kettle", "usualChannels", "glasshouse", "orchard"])("a container let go of anywhere over the hull of %s is thrown at it", async (kind) => {
   const s = board({ hand: ["sling", "palm"], foes: [kind, "picket"], crates: 4, on: { a0: "c0", a1: "f1" }, turn: 3 }), { stage } = await page(s), p = stage.p("f1"), f = stage.view!.foes[0]!, r = 1.6 * stage.radius("f1"), wrist = stage.onWrist(s.arms[1]!); expect(acts(s)).toContain("throw:c0:f1");
   const all = Array.from({ length: 225 }, (_, i) => ({ x: p.x + ((i % 15) / 7 - 1) * r, y: p.y + (Math.floor(i / 15) / 7 - 1) * r })).filter((q) => q.y > 0 && stage.offPlates(f, q, [p]) <= 0 && /* there a bay is meant (asked for so, 2026-12-24) */ [0, 1, 2, 3, 4].every((rib) => { const b = stage.bayAt(rib); return Math.abs(q.x - b.x) > b.wide / 2 || Math.abs(q.y - b.y) > b.high / 2; })), wrong = new Set<string>(); expect(all.length).toBeGreaterThan(5);
-  stage.down(spot(stage.p("c0"))); for (const to of [...all, ...(wrist === null ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
+  stage.down(spot(stage.p("c0"))); for (const to of [...all, ...(wrist === null || /* there it is only put back where it was taken up */ far(wrist, stage.p("c0")) < 60 ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
   expect([...wrong]).toEqual([]); stage.dispose();
 });
 

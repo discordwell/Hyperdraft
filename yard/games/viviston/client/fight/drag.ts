@@ -97,7 +97,11 @@ function stops(id: string, rib: number, end: Tried | null): string | null {
  * `instead`: the hand holds something else until then. `brief`: what the board says of it already, at the plate, the ring, the
  * number or the rib of what it is brought to, is not said a second time over it (asked for so by the lead, 2026-12-23).
  */
-export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false }: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
+export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, how: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
+  const says = comes(m, before, it, end, rules, how), /* by this very act, and what they would have squeezed out of it as the turn ends is not taken: "33 → 15" stood at The Forty, a wreck was thrown at it, and 22 was left (2026-12-26) */ tears = m.verb !== "put" && it.events.some((e) => e.t === "letgo" && e.why === "made" && e.from !== m.who && foeOf(before, e.from ?? null) !== undefined && foeOf(it.state, e.from ?? null) !== undefined);
+  return !tears ? says : `${says.replace(/[^.]$/, "$&.")} It tears loose from your hands.`.trim();
+}
+function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false }: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
   // A container that is brought to a hand is taken by that hand.
   const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
@@ -141,15 +145,17 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
       // One that is dragged past them says it at the bay where that happens (Keelhaul).
       if (loose.includes(m.who)) return it.events.some((e) => e.t === "haul") ? "" : "Comes loose";
       // What a hand gives there stands at the bay itself, also under a finger (asked for so, 2026-12-24).
+      // What stood there goes where this one came from (2026-12-26: it did so without a word).
+      const from = (thingOf(before, m.who) ?? foeOf(before, m.who))?.rib ?? null, at = [...before.things.filter((q) => q.home === null), ...before.foes].find((q) => q.id !== m.who && q.rib === rib), now = at === undefined ? undefined : (thingOf(it.state, at.id) ?? foeOf(it.state, at.id)), swaps = at === undefined || now === undefined || now.rib === rib ? [] : [now.rib === from && from !== null ? "Changes places with what stands here." : "What stood here makes room."];
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
-      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
+      return [...swaps, says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").
     // With its act taken back it lets go of nothing: the ring it leaves shows that (asked for so, 2026-12-24).
-    case "move": return m.key.startsWith(TAKE_BACK) ? effect({ ...m, verb: "grab" }, before, it, end, rules, { brief }) : `${leaves(m, before, it, end, rules)} ${effect({ ...m, verb: "grab" }, before, it, end, rules, { instead: true, brief })}`.trim().replace(/[^.]$/, "$&.");
+    case "move": return m.key.startsWith(TAKE_BACK) ? comes({ ...m, verb: "grab" }, before, it, end, rules, { brief }) : `${leaves(m, before, it, end, rules)} ${comes({ ...m, verb: "grab" }, before, it, end, rules, { instead: true, brief })}`.trim().replace(/[^.]$/, "$&.");
     default: {
       // It was put on a ship, and its second squeeze waited for (asked for so, 2026-12-23).
       const a = handOf(before, m.who), plain = a !== undefined && m.to !== null && handOf(before, m.to) === undefined && rules.forHand(a);

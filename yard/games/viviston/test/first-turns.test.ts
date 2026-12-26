@@ -61,3 +61,49 @@ test("with every hand full and a blow due it is known what one of them would sto
 test("what comes under a mouse that lies still is not picked before the mouse goes to it", () => {
   const lay = { x: 500, y: 300 }; expect(pointsAt(lay, { clientX: 503, clientY: 302 }), "it trembles").toBe(false); expect(pointsAt(lay, { clientX: 560, clientY: 300 })).toBe(true);
 });
+
+// "33 → 15" stood at The Forty, a wreck was thrown at it, and 22 was left: half gone it tears itself out of every hand, and nothing said so before (Hard, on a phone, 2026-12-26). What is shown is what comes.
+test.each(phones)("a throw that makes a ship tear loose says so, and shows what is left of the ship as the turn ends, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm:11", "palm:7", "palm:5"], deck: ["palm", "palm"], foes: ["usualChannels", "picket"], things: [{ kind: "wreck", n: 11, in: "a2" }], on: { a0: "f1", a1: "f1" }, crates: 4, turn: 4 }); s.foes[0]!.hull = 33; const k = s.arms[2]!.on!, { stage, written } = await page(s, { phone }), said = (): string => written().map((q) => q.s).join(" "), left = (of: State): string => `→${end(of).foes.find((f) => f.id === "f1")!.hull}`; draw(20);
+  expect(left(s)).toBe("→15"); expect(said()).toContain("→15");
+  const to = spot(stage.p("f1")); goes(stage, spot(stage.p(k)), to); draw(8); expect(stage.over()?.key).toBe(`throw:${k}:f1`); expect(left(press(s, `throw:${k}:f1`))).toBe("→22"); expect(said()).toContain("→22"); expect(said()).not.toContain("→15"); expect(said()).toMatch(/tears loose/i); stage.dispose();
+});
+
+// A container was pulled out of its cubicle before the bay where Fourth Gate lies: a Palm took it, it stood nowhere, "Fourth Gate lets nothing stand here", and the Palm was spent (Hard, on a phone, 2026-12-26).
+test.each(phones)("a container that is pulled out of its cubicle before a bay stands before that bay, and where it can't no hand is spent, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], people: ["warden"], foes: [{ kind: "picket", acts: [{ t: "shot", rib: 0, n: 6 }] }], crates: 7, turn: 2 }), at = (rib: number) => { const { x, y } = stage.bayAt(rib); return { x, y }; }, { stage, done, shows, written } = await page(s, { phone }); draw(20);
+  for (const id of ["c1", "c4"]) { goes(stage, spot(stage.p(id)), at(2)); draw(8); expect(written().map((q) => q.s).join(" ")).toMatch(/Fourth Gate lets nothing/); stage.up(at(2)); expect(done, id).toEqual([]); draw(20); }
+  goes(stage, spot(stage.p("c1")), at(4)); draw(4); stage.up(at(4)); const [grab] = done.splice(0); expect(grab).toMatch(/^grab:a\d:c1$/); shows(press(s, grab!)); draw(60); expect(done).toEqual(["put:c1:4"]); stage.dispose();
+});
+
+// On Hard one player pulled a Keelhaul at a ship several times and it never dragged one: nothing said that the ship has to be caught. Another was told of a ship on a Hostage Line to catch it first, which the words of that hand deny (2026-12-26).
+test.each(phones)("a Keelhaul says that its ship has to be caught, and a ship on a Hostage Line is never told so, on %s", async (_, phone) => {
+  const at = (stage: Awaited<ReturnType<typeof page>>["stage"], rib: number) => { const { x, y } = stage.bayAt(rib); return { x, y }; };
+  { const { stage, done, written } = await page(board({ hand: ["keelhaul", "palm"], foes: ["bailiff"], on: { a0: "f1" }, crates: 3, turn: 2 }), { phone }); draw(20); goes(stage, spot(stage.p("a0")), at(stage, 3)); draw(8); expect(written().map((q) => q.s).join(" ")).toMatch(/Catch the ship first/); stage.up(at(stage, 3)); expect(done).toEqual([]); stage.dispose(); }
+  for (const [kind, turn] of [["usualChannels", 2], ["usualChannels", 4], ["bailiff", 2]] as const) for (const rib of [null, 1]) {
+    const s = board({ hand: ["dogLead", "palm"], foes: [kind], on: { a0: "f1" }, crates: 3, turn }), it = seen(rib === null ? s : press(s, `put:f1:${rib}`)); for (const to of ["", "r0", "r1", "r4", "w1"]) expect(rules.refuses(it, "f1", to)?.text ?? "", `${kind} ${to}`).not.toMatch(/Catch it first/);
+  }
+});
+
+// A container was pulled out of its cubicle straight on to a ship, twice, with Jane Novak aboard, whose words say that it can be thrown as it is taken: a hand took it, and it was not thrown, without a word (2026-12-26).
+test.each(phones)("a container that is pulled out of its cubicle on to a ship is thrown there if that can be, and otherwise no hand is spent and it says when, on %s", async (_, phone) => {
+  for (const people of [["pim"], []]) {
+    const s = board({ hand: ["palm", "palm"], people, foes: [{ kind: "picket", acts: [] }], crates: 4, turn: 2 }), { stage, done, shows, written } = await page(s, { phone }), said = (): string => written().map((q) => q.s).join(" "); draw(20);
+    const to = spot(stage.p("f1")), hull = s.foes[0]!.hull; goes(stage, spot(stage.p("c1")), to); draw(8);
+    if (people.length === 0) { expect(said()).toMatch(/Next turn it can be thrown/); stage.up(to); expect(done).toEqual([]); stage.dispose(); continue; }
+    const told = said(); stage.up(to); const [grab] = done.splice(0); expect(grab).toMatch(/^grab:a\d:c1$/); const then = press(s, grab!), left = press(then, "throw:c1:f1").foes[0]!.hull; expect(left).toBeLessThan(hull); expect(told, "it says what is left of the ship").toContain(`→${left}`); shows(then); draw(60); expect(done).toEqual(["throw:c1:f1"]); stage.dispose();
+  }
+});
+
+// Hard, on a phone: a wreck that drifted, a hand that was spent and a container with no hand free were pulled at, and nothing said why nothing came of it (2026-12-26).
+test.each(phones)("no pull at a thing or a ship ends without a word, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }, "bumboat"], things: [{ kind: "wreck" }], on: { a1: "f2" }, crates: 4, turn: 2 }), full = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], on: { a0: "f1" }, crates: 4, turn: 2 }), k = s.things.find((x) => x.kind === "wreck")!.id, silent: string[] = [];
+  for (const [of, ids] of [[s, [k, "f1", "f2"]], [full, ["c0", "f1"]]] as const) for (const id of ids) for (const to of ["f1", "c2", "c3"]) { if (to === id) continue; const { stage, written } = await page(of, { phone }); draw(20); const before = new Set(written().map((q) => q.s)); goes(stage, spot(stage.p(id)), spot(stage.p(to))); draw(8); if (stage.over() === null && !written().some((q) => !before.has(q.s) && /[a-z]{3}/i.test(q.s)) && stage.refusal === null) silent.push(`${id} to ${to}`); stage.dispose(); }
+  expect(silent).toEqual([]);
+});
+
+// A Strongarm that had taken a hand said "Strikes for 32" and under it "Does nothing", and once a piece of it had gone it stood pale, without a number, and still struck (Hard, 2026-12-26).
+test("a ship that strikes is not said to do nothing, and one that lost a piece this turn shows the hull of the next", async () => {
+  const took = end(board({ hand: ["greatArm"], deck: ["palm", "palm", "palm", "palm", "palm"], foes: ["pressBoat"], hard: true, crates: 4, turn: 2 })); expect(took.foes[0]!.acts.map((a) => a.t)).toContain("none"); expect(rules.tell(seen(took), "f1").now).not.toMatch(/does nothing/i);
+  const f = took.foes[0]!, half = f.max / 2, lost = { ...took, foes: [{ ...f, hull: half, lost: half }] } as State, { stage, written } = await page(lost, { phone: false }); draw(20); expect(written().map((q) => q.s)).toContain(`${half}`); stage.dispose();
+});
