@@ -67,7 +67,7 @@ Hard, Delve! 906d2c3db, `strongest --bot t2 --ahead 4,4,600`, the same seeds for
 
 ## A thin deck, and what the trials see of one card (2026-12-25)
 
-**A thin deck by itself wins less.** The same player, only it takes and buys no card once its deck holds as many as it has at the end of Act 1 (`--turned "never take card: with 20 cards; never buy card: with 20 cards"`), or none at all. Hard, confirm 0 to 39, the same starts for both. In brackets the 95% interval of the difference, in 100.
+**A thin deck by itself wins nothing, and most likely less.** The same player, only it takes and buys no card once its deck holds as many as it has at the end of Act 1 (`--turned "never take card: with 20 cards; never buy card: with 20 cards"`), or none at all. Hard, confirm 0 to 39, the same starts for both. In brackets the 95% interval of the difference, in 100.
 
 | Won | thin | the player as it is | only thin, only as it is | fights won a run |
 | --- | --- | --- | --- | --- |
@@ -75,16 +75,39 @@ Hard, Delve! 906d2c3db, `strongest --bot t2 --ahead 4,4,600`, the same seeds for
 | Delve! 906d2c3db, stops at 16 (21) | 3 of 40 | 9 of 40 (-30 to 0) | 2 and 8 | -0.9, give or take 0.4 |
 | Santa Claude 48f757843, no card at all (23) | 22 of 40 | 27 of 40 (-28 to 3) | 3 and 8 | -1.5, give or take 0.5 |
 
-No game alone settles it; together it is 37 of 120 against 53 (7 only by the thin one, 23 only by the other, p 0.005). So no player leaves a card because a small deck is good in itself. (Give or take: one standard error.)
+No game alone settles it; together it is 37 of 120 against 53 (7 only by the thin one, 23 only by the other, p 0.005). One more count leaned the other way: an older player of the same Santa Claude build, which did not yet leave its presents at the desks, won 5 of 20 with no card at all and its start cards put out, and 3 of the same twenty as it is. With that one in it is 42 of 140 against 56 (11 and 25, p 0.029). So no player leaves a card because a small deck is good in itself. (Give or take: one standard error.)
+
+The sizes 20 and 16 were read off the player's own runs of these same starts, before a thin run was played. On starts nobody counted on (dev) its decks are as big when Act 2 begins: 20.6 cards in Harrow on both, 16.2 and 16.5 in Delve!. The player's own rows are older than the thin ones; eight of those runs, played again beside the thin ones, came out the same step for step.
+
+**The thinnest deck, all its picked cards out, does worse in a hard fight too.** Decks as Act 2 begins, fought as they are and with cards out: the hard fights and bosses to come, from full health, on the same shuffles, by a better pilot (beam 4, 40 nodes). What a fight loses by it, in health bars:
+
+| Out of the deck | all picked cards | one picked card | one start card | the junk Hard deals |
+| --- | --- | --- | --- | --- |
+| Delve! 906d2c3db, 12 decks, 6.4 picked | 0.26, give or take 0.07 | 0.043, 0.018 | 0.007, 0.006 | -0.021, 0.010 |
+| the Beast 93da6247f, 11 decks, 7.4 picked | 0.30, 0.08 | 0.039, 0.021 | 0.007, 0.011 | -0.051, 0.019 |
+| Santa Claude 48f757843, 15 decks of the older player, 5.1 picked | 0.052, 0.015 | not played | not played | it deals none |
+
+Later in Santa Claude it is not told apart from nothing: 0.04, give or take 0.03, as Act 3 begins (11 decks), and a gain of 0.17, give or take 0.15, at Act 4 (7 decks).
 
 **Putting out start cards at every chance shows no gain either, and does not make a much thinner deck.** Santa Claude 48f757843, the same forty starts, `--turned "always remove card:fix; always remove card:check"`: 29 of 40 won against 27 (4 only by it, 2 only by the player as it is, p 0.69, 95% interval -7 to 17). The player as it is puts out 2.3 start cards a run by itself, all of them Double-Checks; with the rule it was 3.0, nearly all Quick Fixes, and the deck ended 1.3 cards smaller. So this is as much a trade of attacks for block as a thinner deck. One run had no Quick Fix left and was cut off in a fight of 101 turns; it counts as not won.
 
-**What one card is worth is little, and the trials hardly see it.** Twenty rewards of Santa Claude at which `--draft trials` took a card were asked again: each card as one copy in the deck that very run had at the end of the act, 72 fights by a better pilot (beam 4, 40 nodes) against the hard fights and bosses to come.
+**What one card is worth is little, and the trials hardly see it.** Twenty rewards of Santa Claude at which `--draft trials` took a card were asked again: each card as one copy in that very run as it stood at the last reward of the act, 72 fights by a better pilot (beam 4, 40 nodes) against the hard fights and bosses to come.
 
-- A card is worth -0.01 of a health bar a fight over a pass on the mean; cards lie 0.05 apart. The best card of each reward was worth +0.03, what the trials took -0.01.
+- A card is worth -0.01 of a health bar a fight over a pass on the mean; cards lie 0.05 apart. The best card of each reward was worth +0.025 (picked on one half of the fights and read on the other), what the trials took -0.01.
 - The trials agree with that at r 0.23, and no better over 48 fresh rounds of theirs: more fights of the same kind do not help.
 - **Three copies overrate some cards by far.** One that grows each time it is played read +0.75 over 48 rounds, one that costs nothing once the energy is gone +0.71; as one copy they were worth +0.01 and -0.01.
-- **But one copy alone does not mend it: what a card is worth depends on the deck of later.** One copy tried by the same quick pilot agrees at 0.63 in the deck of the act's end, at 0.15 in the deck of the day, and at 0.00 in the deck of the day with cards at random. A run does not know that deck yet; one that builds towards a plan may know more of it.
+- **One copy alone does not mend it: what is missing is the run of later, and its deck is only a part of that.** By the act's last reward, where the truth is measured, a run had more than other cards: new relics at fourteen of the twenty rewards, and at ten of them four presents in the sack that were not there on the day. So one copy was tried by the same quick pilot in the run of the day, in the later one, and with parts of the later one laid on the day's, 144 rounds each:
+
+  | One copy tried in | agrees with the truth at r (95% interval) |
+  | --- | --- |
+  | the run of the day | 0.22 (-0.21 to 0.69) |
+  | the same, with the relics and the health of the act's end | 0.38 (-0.01 to 0.79) |
+  | the same, with the deck of the act's end | 0.51 (0.24 to 0.75) |
+  | the same, with the presents of the act's end | 0.67 (0.33 to 0.85) |
+  | the run of the act's end, with the deck of the day | 0.61 (0.39 to 0.84) |
+  | the run of the act's end | 0.69 (0.45 to 0.91) |
+
+  Once the rest of the run is the later one, the later deck adds 0.08 (-0.02 to 0.18). Twenty rewards are too few to put the parts in order: the later deck alone gains 0.28 over the day (0.02 to 0.53), the presents alone 0.44 (-0.15 to 0.95). So this says little for or against a player that knows its later deck. (Until 2026-12-26 this page read it as a card's worth lying in the later deck; that had compared whole runs, and not decks.) With cards at random in the deck of the day it was 0.00 over 48 rounds.
 - Leaving is one of four answers put in order by luck: a reward gets 7 rounds on the mean and in Act 3 fewer than 3, and one round moves by 0.38. Two in three rewards end in a card, though over all 456 offered three copies of a card read -0.05 against a pass.
 
 One copy, in the deck the run is becoming, is what `--draft weigh` tries (above), and it won no more in whole runs.
