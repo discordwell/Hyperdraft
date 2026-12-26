@@ -10,7 +10,7 @@
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6); and after
-//                    the first the best N as they are, but the cards outside them chosen by trials, and with no start card put out;
+//                    the first the best N as they are, but the cards outside them, where they were passed, chosen by trials, and with no start card put out;
 //                    the best together with each of the next two; and the twelve cards that went with the runs that came farthest
 //   --others HOW     who chooses the cards outside a set that does not say: own, the player as it would, trials, by trial fights;
 //                    without it they are passed
@@ -146,11 +146,8 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
   return made;
 }
 
-/** A set with the cards outside it passed, or, where they are already, chosen by trial fights. */
-const others = (set: Set_): Set_ =>
-  set.others === undefined ? asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: "trials" }) : asSet(`${set.name}+passed`, `${set.name}, others passed`, set.cards, { ...set, others: undefined });
 /** The best sets as they are, but for what is done beside their cards. */
-const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [others(set), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
+const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [...(set.others === undefined ? [asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: "trials" })] : []), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
 
 /**
  * One set of the twelve cards that went with runs that came far, whichever set they were played by, and the best set
