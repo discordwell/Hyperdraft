@@ -14,6 +14,7 @@ import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { game } from "../content/index.ts";
 import type { Model } from "./engine.tsx";
 import type { Size } from "./ink.tsx";
+import { useFits } from "./fits.ts";
 import { Page } from "./ink.tsx";
 import { cardFace } from "./pack.tsx";
 import { painted } from "./painted.ts";
@@ -66,15 +67,16 @@ export function EventPage(props: { readonly at: EventAt; readonly phone: boolean
       {def.says !== undefined && <p data-words="story" style={{ margin: phone ? "2px 0 0" : "8px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
     </div>
   );
+  const fits = useFits<HTMLDivElement>(phone), gap = phone ? 6 : 18;
   return (
     <Page act={props.act} region="event">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><Under id={def.id} /></Scene>
-      <div style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 50 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: apart ? "flex-end" : "center", gap: phone ? 6 : 18 }}>
+      <div ref={fits} style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 50 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: apart ? "flex-end" : "center" }}><div style={{ flex: "none", display: "flex", flexDirection: "column", gap }}>
         {!apart && name}
         <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
         <div><ActionButton actionKey={leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { padding: "4px 14px" } : undefined}>{def.leave}</ActionButton></div>
-      </div>
+      </div></div>
       {apart && name}
     </Page>
   );
