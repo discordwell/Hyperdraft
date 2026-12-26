@@ -55,6 +55,9 @@ function before([mx, my]: Point, [cx, cy]: Point, face: Box | undefined): Point 
   const off = Math.min(Math.max(16, edge + 5), 46, far * 0.5);
   return [mx + ux * off, my + uy * off];
 }
+/** A strip shows of the sky the band in which she flies, with what lies below her, and not simply its middle. */
+const SKY = 3, FROM: Readonly<Record<number, number>> = { 1: 0.27, 2: 0.23 };
+const band = ([, , w, h]: Box, act: number): { readonly shows?: Box } => (w / h <= SKY ? {} : { shows: [0, Math.min(FROM[act] ?? 0.25, 1 - (SKY * h) / w), 1, (SKY * h) / w] });
 /** No picture is narrower or lower than this. */
 const LEAST = 230;
 /** What is said in a panel, laid so that it is read in its order: each balloon after the one before it, off the faces, near its mouth. `taken`: parts of the panel that something else lies on. */
@@ -108,8 +111,8 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   let off = 0;
   const { act, day, beats, waits } = told, boss = beats.findLast((b) => (BEATS[b.id as keyof typeof BEATS] as Beat | undefined)?.group === "boss"), tells = beats.filter((b) => b !== boss), forms = FORMS[Math.min(4, tells.length)]!, cells = forms[told.form % forms.length]!.map(cell), panels: Panel[] = [], id = `act${act}`;
   const say = (all: readonly Saying[], slots: Readonly<Record<string, string | number>>) => all.map(([voice, text]) => ({ voice, who: voice === "who" ? upper(String(slots["who"] ?? "Somebody")) : NAMED[voice], text: upper(spoken(filled(text, slots))) }));
-  const [cx, cy] = cells[0]!, n = told.boxes, brings = n === undefined ? "" : ` ${n === 0 ? ABOARD.none : n === 1 ? ABOARD.one : spoken(ABOARD.many.replace("{n}", String(n)))}`, date: Balloon = { who: "", kind: "tell", text: `${DAY.replace("{day}", String(day))}${brings}`, at: [0, 0], wide: Math.min(420, cells[0]![2] - 60) }, [, , dw, dh] = boxOf(lay(date));
-  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}` }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
+  const [cx, cy] = cells[0]!, n = told.boxes, brings = n === undefined ? "" : ` ${n === 0 ? ABOARD.none : n === 1 ? ABOARD.one : spoken(ABOARD.many.replace("{n}", String(n)))}`, date: Balloon = { who: "", kind: "tell", text: `${DAY.replace("{day}", String(day))}${brings}`, at: [0, 0], wide: cells[0]![2] / cells[0]![3] > SKY ? 250 : Math.min(420, cells[0]![2] - 60) }, [, , dw, dh] = boxOf(lay(date));
+  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}`, ...band(cells[0]!, act) }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
   const told_ = [...tells, ...(boss === undefined ? [] : [boss])];
   // The boss has the last and largest cell, whatever was told before it.
   told_.forEach((b, i) => {
