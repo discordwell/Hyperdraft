@@ -16,6 +16,8 @@ export type Screen = { readonly w: number; readonly h: number };
 export const LEAST = { whole: 11, near: 13.5 } as const;
 /** The largest a unit gets: a small panel does not fill a large screen. */
 const MOST = 1.15;
+/** So wide a picture of a strip must be, in the screen's own dots, for all of the strip to be shown at once. */
+const PICTURE = 165;
 
 /** So many dots of the screen a unit has, where all of `box` is seen. */
 export const scaleOf = ([, , w, h]: Box, { w: W, h: H }: Screen): number => Math.min(W / w, H / h, MOST);
@@ -44,9 +46,9 @@ export function looks(page: Page, screen: Screen): readonly Look[] {
     if (strip === undefined) { out.push(...over(p, screen)); continue; }
     if (strip[0] !== p.id) continue;
     const its = page.panels.filter((q) => strip.includes(q.id)), box = round(its.map((q) => q.box), 5);
-    // The strip fills the height and the eye goes along it. Each press brings one panel more, and those before it stay: so nobody sees how it ends before he is there.
-    const wide = screen.w / Math.min(screen.h / box[3], MOST), stays = wide >= box[2] * 0.92;
-    its.forEach((q, i) => { const half = Math.min(wide, box[2]) / 2, from = Math.max(box[0], Math.min(box[0] + box[2] - 2 * half, q.box[0] + q.box[2] / 2 - half)); out.push({ box: stays ? box : [from, box[1], 2 * half, box[3]], on: strip.slice(0, i + 1) }); });
+    // One movement, so all of it at once; where its pictures would be too small for that, two of them and then the next two. Never one alone: on a dark screen that looked like a page that had not come (two first readers, 2026-12-26).
+    const many = Math.min(its.length, scaleOf(box, screen) * Math.min(...its.map((q) => q.box[2])) >= PICTURE ? its.length : 2);
+    for (let i = 0; i < its.length; i += many) { const from = Math.min(i, its.length - many), now = its.slice(from, from + many); out.push({ box: round(now.map((q) => q.box), 5), on: now.map((q) => q.id) }); }
   }
   return out;
 }

@@ -19,7 +19,7 @@ const strip = (what: readonly (keyof typeof STRIP)[]): readonly Panel[] => { con
 export const page6 = (...what: readonly (keyof typeof STRIP)[]): Page => ({
   id: "6", comes: "deals",
   panels: [
-    { id: "6.1", box: [48, 48, 1104, 980], picture: { of: "6.1" }, near: [[430, 640, 660, 360], [600, 60, 552, 420]], sees: "From high up, over crates on the dock: the ship, so large that she goes out of the picture on both sides, the shutter of her round port up by a slit. Arms like cranes stand along her back, small; one of them puts a container away. Before her lies the dock, pale, long and empty, and over it run twelve specks in armor. The ramp is at the far right." },
+    { id: "6.1", box: [48, 48, 1104, 980], picture: { of: "6.1" }, near: [[430, 640, 660, 360]], sees: "From high up, over crates on the dock: the ship, so large that she goes out of the picture on both sides, the shutter of her round port up by a slit. Arms like cranes stand along her back, small; one of them puts a container away. Before her lies the dock, pale, long and empty, and over it run twelve specks in armor. The ramp is at the far right." },
     ...strip(what),
   ],
   strips: [what.map((_, i) => `6.${i + 2}`)],
