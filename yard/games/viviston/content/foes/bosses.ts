@@ -64,7 +64,7 @@ export const properDistance = foe({
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
   hard: {
-    n: { big: 9.5, bays: 2, porters: 1 },
+    hull: 96, pull: 24, n: { first: 11, big: 11, small: 5.5, bays: 2, porters: 1 },
     text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, never more than {porters:word} at a time.",
     // As the fight begins the tether is not there yet: it comes in after the ship.
     plan: (f, turn, roll, n, c) => (turn > 1 && !c.s.foes.some((x) => x.kind === "cable") ? lances(turn, roll, n) : [...(turn % 2 === 0 ? [sends(n)] : []), ...row(roll, turn === 1 || turn === f.memo["rope"] ? n.taut : 5, n.small)]),

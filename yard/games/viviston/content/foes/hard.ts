@@ -100,7 +100,7 @@ const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: numb
   on: { hurts: (c, f, _n, x) => (behind(c, f) ? 0 : x), anyBroke: (c, f, _n, what) => { if (inRow(f, what)) c.memo(f, "broke", Number(f.memo["broke"] ?? 0) + 1); } },
   // One of them breaks in a turn, and no more (asked for so, 2026-12-24). None of the smaller ones strikes harder there than a small blow (asked for so, 2026-12-25).
   hard: {
-    n: { hit: act === 0 ? Math.min(hit, 4.5) : hit, more: 2 },
+    hull: Math.round(hull * 1.2), pull: Math.round(pull * 1.25), n: { hit: act === 0 ? Math.min(hit, 4.5) : hit, more: 3 },
     text: hardText,
     on: {
       hurts: (c, f, _n, x) => (behind(c, f) || f.memo["gone"] === c.s.turn ? 0 : x),
@@ -133,7 +133,7 @@ export const thankYouForWaiting = foe({
   does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: queue(),
   // Holding it is no answer to what she does too often (asked for so, 2026-12-24).
-  hard: { pieces: 2, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
+  hard: { pieces: 2, hull: 124, pull: 21, n: { hit: 10 }, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
 });
 
 const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
@@ -141,6 +141,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 export const leastSaid = foe({
   act: 2, hull: 90, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 5, wide: 3, bays: 2, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
+  hard: { hull: 108, pull: 21, n: { hit: 6, graze: 4 } },
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {
@@ -161,7 +162,7 @@ export const lightsOutAtNine = foe({
   on: { look: (c, f) => names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
   // Who holds it has to hold it with two hands more than that takes (asked for so, 2026-12-24).
   hard: {
-    pieces: 2,
+    pieces: 2, hull: 175, pull: 36, n: { first: 20, big: 35, small: 9 },
     text: "Caught or not, the {hands:word} hands that have held on longest let go, and sleep for as many turns as they held. It strikes unless the others still catch it. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     on: {
       look: (c, f) => {
@@ -199,7 +200,7 @@ export const wipeYourFeet = foe({
   does: TIDY,
   // It goes by and has to turn round, so holding it is an answer on every other turn only; and its next blow is seen as the hands take hold that make it larger (asked for so, 2026-12-24).
   hard: {
-    pieces: 2, n: { big: 15, more: 3 },
+    pieces: 2, hull: 225, pull: 41, n: { first: 28, big: 23, small: 6, more: 5 },
     text: "Caught or not, it passes over you every other turn: it strikes every bay, every hand lets go, and your containers go back. The next turn no hand can grab it, and each hand that let go makes its blow {more:hits} larger. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     plan: (f, turn, roll, n) => {
       if (turn % 2 === 0) return [...row(roll, n.wide, n.small).map((a): Act => ({ ...a, always: true })), { t: "tidy", always: true }, { t: "load", n: n.big, in: 1, always: true }];
@@ -226,7 +227,7 @@ export const weDontDoThatHere = foe({
   plan: (_f, turn, roll, n) => [noticeOn(turn, n), ...blowsOn(turn, roll, n)],
   // Its seal comes down on the turn it is of no use to hold it, and containers stop all of it (asked for so, 2026-12-24).
   hard: {
-    pieces: 2, n: { first: 9, big: 9, small: 4 },
+    pieces: 2, hull: 175, pull: 35, n: { first: 14, big: 14, small: 6 },
     text: "Caught or not, it forbids one act a turn, in this order: throwing, taking hold of it, squeezing it. Caught or not, it strikes every bay as it forbids squeezing. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     plan: (_f, turn, roll, n) => [noticeOn(turn, n), ...(turn % n.rules === 0 ? row(roll, 5, n.small).map((a): Act => ({ ...a, always: true })) : blowsOn(turn, roll, n))],
   },
