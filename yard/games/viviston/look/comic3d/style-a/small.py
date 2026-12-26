@@ -185,5 +185,10 @@ def white():
             if c[0]==43: m=m.copy(); m[int(.8*a.shape[0]):]=False
             m=nd.binary_opening(m,iterations=3); m=nd.binary_dilation(m,iterations=2)&(l>62); k=nd.gaussian_filter(m.astype(float),.7)[...,None]; a=a*(1-k)+np.array(c)*k
         save(Image.fromarray(a.clip(0,255).astype(np.uint8)),CO+n+'.a.webp')
+def claireship():
+    """the Court's ship that asks for Claire: the lilac and the dark blue of all its ships; and the small round picture of the scene, out of the same place"""
+    p=A+'who-claire-ship.a.webp'; a=np.asarray(Image.open(p).convert('RGB')).astype(float)
+    for was,now in (((199,185,213),(203,199,225)),((57,75,108),(43,58,72))): m=np.abs(a-np.array(was)).max(2)<24; m=nd.binary_opening(m,iterations=2) if was[0]<100 else m; k=nd.gaussian_filter(m.astype(float),.5)[...,None]; print('  ',was,round(float(m.mean()),4)); a=a+(np.array(now)-np.array(was))*k
+    im=Image.fromarray(a.clip(0,255).astype(np.uint8)); save(im,p,92); w=im.width; r=.13*w/2; cx,cy=.689*w,.573*w; save(im.crop((round(cx-r),round(cy-r),round(cx+r),round(cy+r))).resize(Image.open(A+'face-claireShip.webp').size,Image.LANCZOS),A+'face-claireShip.a.webp',92)
 if __name__=='__main__':
     for q in sys.argv[1:]: print('==',q); globals()[q]()
