@@ -44,6 +44,8 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - In a game that keeps places, a card gone leaves its place empty (a stranger, 2026-12-24): hand-places
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
+- The hand lies as the player laid it, over a play, a draw, UNDO and a reload, but where the rules read its order (owner, 2026-12-25), and a card keeps the width its name needs (Last Train's phone, 2026-12-26): hand-order
+- The card one keeps has a place beside the hand and is dragged there and back (owner, 2026-12-25): hand-side
 
 ## By finger (DESIGN 1.1)
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch

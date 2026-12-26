@@ -95,8 +95,10 @@ describe("the last house", () => {
     expect(left(after(s, END, END, END))).toBe(left(after(alone, END, END, END)));
   });
 
+  /** A fight begun on 25 December 2026, when he had a bar for each of two things on Hard: it goes on as it was. */
+  const inTwo = (s: GameState): GameState => { const t = structuredClone(s); Object.assign(fightOf(t)!, { bars: { of: 2, then: ["chain"] } }); return t; };
   it("when a blow as the turn ends empties his first bar, the next one is told and comes", () => {
-    let s = into("krampus_list", ["squash", "fix", "fix", "fix", "fix"], [], "hard");
+    let s = inTwo(into("krampus_list", ["squash", "fix", "fix", "fix", "fix"], [], "hard"));
     const him = enc(s).enemies[0]!, bar = him.maxHp / 2;
     s = structuredClone(s);
     enc(s).enemies[0]!.hp = bar + 1;
@@ -107,7 +109,7 @@ describe("the last house", () => {
   });
 
   it("once his first bar is empty nothing hurts him, neither a card nor Faults, until your next turn", () => {
-    let s = structuredClone(into("krampus_list", ["fix", "fix", "fix", "fix", "fix"], [], "hard"));
+    let s = inTwo(into("krampus_list", ["fix", "fix", "fix", "fix", "fix"], [], "hard"));
     const bar = enc(s).enemies[0]!.maxHp / 2;
     enc(s).enemies[0]!.hp = bar + 1;
     (enc(s).enemies[0]!.statuses as Record<string, number>)["bleeding"] = 5;
