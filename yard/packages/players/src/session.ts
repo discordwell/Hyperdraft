@@ -20,6 +20,8 @@ export type SessionMeta = {
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
   readonly tuning?: TuningName;
+  /** The modules ask what they choose for a search (core `Mechanic.byHand`); absent for a run begun before they did, which goes on as it was. */
+  readonly byHand?: true;
   /** Act 1's cold-open variant (rule 150), named so a replay does not depend on how newRun picks one. */
   readonly coldOpen: CaseId;
   /** The content's hash when the run began; a replay against changed content fails here. */
@@ -84,9 +86,10 @@ export function where(state: GameState): Where {
 
 /** A new run of `game` (under the named tuning if one is given; play it on gameForRun(game, state.run)). */
 export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty, tuning?: TuningName): { readonly meta: SessionMeta; readonly state: GameState } {
-  const state = newRun(game, { seed: seed(runSeed), difficulty, ...(tuning === undefined ? {} : { tuning }) });
+  // Regression (a reader of Pelagic, 2026-12-26): a card taken sent another home that nobody had named; the page asks who.
+  const state = newRun(game, { seed: seed(runSeed), difficulty, byHand: true, ...(tuning === undefined ? {} : { tuning }) });
   const named = state.run.tuning === undefined ? {} : { tuning: state.run.tuning };
-  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
+  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, byHand: true, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
 /**
@@ -190,7 +193,7 @@ export type ReplayedLine = { readonly line: LogLine; readonly before: GameState;
  * first mismatch, naming the line.
  */
 export function replay(base: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
-  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) });
+  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }), ...(meta.byHand === undefined ? {} : { byHand: meta.byHand }) });
   const game = gameForRun(base, state.run);
   if (state.contentHash !== meta.contentHash) throw new ReplayError(`the game's content changed since this run began (content hash ${meta.contentHash}, now ${state.contentHash}), so its log cannot replay`);
   if (stateHash(state) !== meta.start) throw new ReplayError(`the starting state's hash is ${stateHash(state)}, but session.json recorded ${meta.start}`);
@@ -236,7 +239,7 @@ const sameWhere = (a: Where, b: Where): boolean =>
  * the first line where the rebuilt run already stood somewhere else.
  */
 export function replayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): KeyReplay {
-  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.byHand === undefined ? {} : { byHand: meta.byHand }) });
   let drift: Drift | null = null;
   for (const l of lines) {
     const now = where(state);

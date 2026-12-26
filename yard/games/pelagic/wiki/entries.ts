@@ -351,7 +351,7 @@ export const entries: OwnEntries = {
   asks: {
     "t:power-and-toughness": ["attack and health", "two numbers", "2/3"], "t:source": ["land", "energy"], "t:mana": ["energy"], "t:follower": ["creature", "minion", "fish"], "t:tapped": ["tapped", "exhausted"], "t:new": ["summoning sickness"], "t:quick": ["haste"], "t:through": ["trample", "arrow"], "t:fry": ["token"],
     "t:stung": ["poison"], "t:dazzled": ["stun"], "t:guard": ["block", "defend"], "t:stages": ["beads", "enrage", "frenzy"], "t:sink": ["die", "dies", "death"], "t:join": ["enters", "summon"], "t:rise": ["bounce", "return to hand"], "t:spent-pile": ["discard pile", "graveyard"], "t:trick": ["spell"], "t:catch": ["money", "gold", "coins"],
-    "t:hard-fight": ["elite"], "t:rest": ["campfire", "heal"], "t:the-cleaners": ["shop", "store", "buy"], "t:keepsake": ["relic"], "t:practised": ["upgrade", "upgraded"], "t:unknown": ["event", "question mark"], "t:treasure": ["chest"], "t:the-fall": ["food", "heap"],
+    "t:hard-fight": ["elite"], "t:rest": ["campfire", "heal"], "t:the-cleaners": ["shop", "store", "buy"], "t:keepsake": ["relic"], "t:practised": ["upgrade", "upgraded"], "t:strike-intent": ["heavy", "light", "heavy strike", "light strike"], "t:unknown": ["event", "question mark"], "t:treasure": ["chest"], "t:the-fall": ["food", "heap"],
   },
   beside: Object.fromEntries(Object.keys(content.enemies).flatMap((id): [string, string][] => {
     const way = wayOf(id);
