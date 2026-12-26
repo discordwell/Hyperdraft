@@ -2,7 +2,7 @@
 // shuts, a head that draws back) is in ways.ts, by the same id. 6 damage or 5 Block cost 1 token, and there are 10 in three turns.
 
 import type { ActionDef, EnemyDef } from "../../../packages/core/src/index.ts";
-import { aside, each, foesOf, grows, idle, move, strikes, trait } from "./foe.ts";
+import { aside, each, foesOf, grows, idle, move, strikes, trait, twoWays } from "./foe.ts";
 import { LAST_ACT } from "./night.ts";
 import { limit } from "./words.ts";
 
@@ -13,6 +13,9 @@ const icicle = (id: string, hp: number, hits: number, hangs: number): EnemyDef =
   const hang = idle("hang", "Hangs"), fall = move("fall", "Falls", "bottle", strikes(hits), limit("gone", 0));
   return { ...foe(id, "Timeout", "regular", hp, [trait("under", "Over somebody", `Kill it before it falls, and it hits whoever stands under it for ${hits}. Otherwise it hits you.`)], hang, fall), mech: { limit: { hits, hangs } }, pattern: { actions: [hang, fall], opener: Array.from({ length: hangs }, () => hang.id), then: { kind: "cycle", order: [fall.id] }, swaps: [] } };
 };
+/** The old house, by its three hits. */
+const drawers = (creak: number, topple: number, breaks: number): EnemyDef =>
+  aside(byTheClock("legacy", "Legacy Code", "boss", 44, [trait("cords", "Do not remove", "Each drawer has a cord that your first hit each turn pulls. When the clock resets, the cords change places.")], move("creak", "A drawer slides out", "club", strikes(creak)), move("topple", "Something else falls over", "club", strikes(topple)), move("break", "Breaks in production", "club", strikes(each(breaks, 3, "reset so far")))), idle("shut", "Shut", "does nothing, but you can hit it"));
 const warm = (id: string): ActionDef => move(id, "Warms the house", null, limit("warms", 6));
 /** One of the goose's two heads. */
 const head = (id: string, ...moves: readonly [ActionDef, ActionDef, ActionDef]): EnemyDef => byTheClock(id, "Merge Conflict", "regular", 38, [trait("heads", "Two heads", "The head that lost more health this turn does nothing. If both lost the same, both make their moves.")], ...moves);
@@ -41,7 +44,8 @@ export const FOES: readonly EnemyDef[] = [
 
   byTheClock("firewall", "Firewall", "boss", 110, [], move("glow", "Singes you", "flame", strikes(5)), move("burn", "Burns", "flame", strikes(9)), move("flare", "Flares up", "flame", strikes(18))),
   byTheClock("captcha", "Captcha", "boss", 180, [], move("peer", "Nine new pictures", "reach", strikes(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
-  aside(byTheClock("legacy", "Legacy Code", "boss", 44, [trait("cords", "Do not remove", "Each drawer has a cord that your first hit each turn pulls. When the clock resets, the cords change places.")], move("creak", "A drawer slides out", "club", strikes(6)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(11, 3, "reset so far")))), idle("shut", "Shut", "does nothing, but you can hit it")),
+  // A tenth softer on Hard: it alone ended 7 of the 25 first runs there that met it, all others of the act together 6 (2026-12-26).
+  twoWays(drawers(6, 11, 11), drawers(5, 10, 10)),
 ];
 
 /** Krampus, on Hard with so much health, and so much more in every hit after each clock reset, on Regular and on Hard. On Hard 4, and hits a little harder (foe.ts `HARD`): with 3 the strongest player won 51 of 80 there, wanted is about half (players, 26 December 2026). */

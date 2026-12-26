@@ -214,13 +214,13 @@ function Owned(): null {
 
 /**
  * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back; dimmed once all of it
- * is, since held it still leads forward again; and dimmed right after a boss, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ * is, since held it still leads forward again; and dimmed where one has just come, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
  */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m), store = useStore();
   if (o === null || ["fight", "ending"].includes(route(m).view)) return null;
   const { undoDepth, aheadDepth = 0, free, drawer } = m.shell;
-  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
+  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "came"));
   if (!stands || m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return <Owned />;
   const r = roadUndo(m, box);
   return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;

@@ -31,7 +31,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Told, Tried } from "./engine.tsx";
-import { AwayBeside } from "./away.tsx";
+import { AwayBeside, wideOnPhone } from "./away.tsx";
 import { keptIn, rowBeside, sideOf } from "./keeps.tsx";
 import { CordOn, cordOf, DoorsOn, FloorOn, LampsOn, SquaresOn } from "./carried.tsx";
 import { askOf, platesOf, Plates, ringOf, TakeOne, waysOf } from "./choose.tsx";
@@ -118,6 +118,8 @@ function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonl
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.says}</span>;
 }
 
+/** How wide the tokens and the clock are over the stage of a desk: what is in play stands left of them, in two rows where one has no room. */
+const LIGHTS_W = 616;
 /** Where whoever is away stands on a desk, between the piles and the hand, from the page's edge. */
 const BESIDE = { from: 100, w: 142 } as const;
 
@@ -281,7 +283,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         variant={null}
         {...(phone ? { level: false } : {})}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16 + (phone ? wideOnPhone(away) : 0), top: l.stage.y + (phone && away.length > 0 ? 4 : last !== null && !phone ? 68 : 16), maxWidth: phone ? l.stage.w / 2 : l.limit.x - LIGHTS_W / 2 - l.stage.x - 24 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
