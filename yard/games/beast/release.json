@@ -1,14 +1,14 @@
 {
- "commit": "92738123a396fba63345a92781db82548bcca5c6",
+ "commit": "817bfba5664857aeb334c1b7bdd2b589fbbbb9e4",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T22:15:29Z",
+ "moved": "2026-12-26T02:20:22Z",
  "news": {
-  "said": "A right click plots your course",
-  "at": "2026-12-25T22:15:29Z"
+  "said": "On a phone that does not turn, PLAY SIDEWAYS lays the game on its side",
+  "at": "2026-12-26T02:20:22Z"
  }
 }
