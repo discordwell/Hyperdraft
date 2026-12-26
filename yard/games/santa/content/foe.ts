@@ -79,6 +79,9 @@ export function foesOf(...acts: readonly ActNo[]) {
 /** The same foe with a move that is not in its order: its own rule puts it in (its way's `move`). */
 export const aside = (def: EnemyDef, ...more: readonly ActionDef[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: [...def.pattern.actions, ...more.map((m) => harder(m, def.acts[0]!))] as never } });
 
+/** The same foe with these moves of its own first, each once, before its order begins. */
+export const first = (def: EnemyDef, ...moves: readonly string[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, opener: moves.map(actionId) } });
+
 /** A fight of an act: who stands in it, from left to right; `["cron", 80]`: with that much health in this room. In the first act that is so on Hard too. */
 export const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly (string | readonly [string, number])[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,

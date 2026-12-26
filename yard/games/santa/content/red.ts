@@ -3,7 +3,7 @@
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, onRegular, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, first, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, onRegular, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
@@ -61,10 +61,11 @@ export const FOES: readonly EnemyDef[] = [
   asOnHard(foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "the damage of your last card")), limit("prints", 0)))),
   foe("turnstile", "Rate Limit", "regular", 69, [], move("push", "Pushes back", "club", strikes(5))),
   asOnHard(byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "All three share the same health, so they die together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8)))),
-  ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(10)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(11)))),
+  ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(11)))),
   foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
-  foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", "bite", strikes(10)), move("fail", "Fails", "bite", strikes(24))),
+  // The first time it fails, a third softer: of the 12 first runs on Hard that ended in an ordinary room here, 9 ended in turn 2 or 3 (players, 26 December 2026).
+  first(aside(foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", "bite", strikes(10)), move("fail", "Fails", "bite", strikes(24))), move("slip", "Fails a little", "bite", strikes(16))), "pass", "slip"),
 
   // The four hacker houses of the act cost 2 to 4 health each where The Copy Room costs 6 (players, 320 runs on Hard, 26 December 2026). They came up by their hits, and by what grows from turn to turn.
   ruled(aside(foe("pager", "Pager", "elite", 125, [], move("ring", "Rings", "club", strikes(8), limit("fetches", 1))), move("buzz", "Buzzes", "club", strikes(8)))),
@@ -72,7 +73,7 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(9), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(10), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(11, 4, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "One hit of any size destroys it. You cannot hit the Mock until all the parcels are gone.")], idle("stand", "Stands in front")),
 
-  byTheClock("debt", "Technical Debt", "boss", 440, [], move("fee", "Takes a fee", "fist", strikes(11)), move("charge", "Takes a charge", "fist", strikes(14)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")), grows(3))),
+  byTheClock("debt", "Technical Debt", "boss", 440, [], move("fee", "Takes a fee", "fist", strikes(10)), move("charge", "Takes a charge", "fist", strikes(13)), move("collect", "Collects", "fist", strikes(13, each(1, 1, "loan you took")), grows(3))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("lane", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), idle("waits", "Waits"))),
   // On Regular as hard as it was before the votes counted: it ended 5 of the 13 first runs there that met it (players, 26 December 2026).
@@ -333,7 +334,7 @@ export const FIGHTS: readonly CaseDef[] = [
   // To come out at nothing takes many cards, and the robot is there after a few.
   fight("office", "The Open Office", "normal", ["pointer", 80], ["race", 50]),
   // The turn without a hand is a turn without a card.
-  fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", ["update", 110]),
+  fight("training", "The Training Room", "normal", "meeting", "meeting", ["update", 110]),
   // Few cards, and one of them does nothing.
   fight("reception", "The Reception", "normal", ["turnstile", 50], ["regression", 105]),
 
