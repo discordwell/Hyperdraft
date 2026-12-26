@@ -9,23 +9,23 @@ import type { Lay, Point } from "../page.ts";
 /** What all figures are fitted into, standing on its foot. */
 export const FIGURE = { w: 640, h: 1280 } as const;
 /** How high somebody is drawn, where that is not all of it: bent over, or small. A small one beside a giant is small in every door. */
-const TALL: Readonly<Record<string, number>> = { agnieszka: 0.92, keepDry: 1.06, lucian: 0.98, luis: 0.94, maud: 0.88, sunny: 1.04, szabo: 0.98, tam: 0.95, wiebke: 0.96, wilf: 0.93 };
+const TALL: Readonly<Record<string, number>> = { abernathys: 1.03, agnieszka: 0.92, colin: 0.97, junho: 0.95, keepDry: 1.06, lucian: 0.98, luis: 0.94, maud: 0.88, ngaire: 0.86, norm: 1.05, petty: 0.95, sunny: 1.04, szabo: 0.98, tam: 0.95, ulla: 1.05, wiebke: 0.96, wilf: 0.93 };
 /** Width to height, of those who are not simply somebody upright. */
-const BROAD: Readonly<Record<string, number>> = { abernathys: 0.94, agnieszka: 0.43, bernadette: 0.78, claire: 0.64, colin: 0.51, esperanza: 0.62, keepDry: 0.58, lucian: 0.48, luis: 0.57, lunt: 0.31, maud: 0.5, ngaire: 0.63, norm: 1.44, pim: 0.71, sunny: 0.45, szabo: 0.58, tam: 0.59, ulla: 1.51, warden: 1.07, wiebke: 0.47, wilf: 0.39 };
+const BROAD: Readonly<Record<string, number>> = { abernathys: 0.89, agnieszka: 0.43, bernadette: 0.78, claire: 0.64, colin: 0.53, esperanza: 0.62, junho: 0.38, keepDry: 0.58, lucian: 0.48, luis: 0.57, lunt: 0.31, maud: 0.5, ngaire: 0.5, norm: 0.89, petty: 0.52, pim: 0.71, sunny: 0.45, szabo: 0.58, tam: 0.59, ulla: 0.65, warden: 1.07, wiebke: 0.47, wilf: 0.39 };
 /** From where to where their feet stand, in widths of the picture: under them lies the shadow. */
-const FEET: Readonly<Record<string, readonly [from: number, to: number]>> = { agnieszka: [0.00, 0.94], bernadette: [0.08, 0.90], claire: [0.27, 0.98], keepDry: [0.15, 0.77], lucian: [0.00, 0.62], luis: [0.03, 0.76], lunt: [0.31, 0.61], maud: [0.17, 0.61], pim: [0.38, 0.51], sunny: [0.10, 0.79], szabo: [0.09, 0.67], tam: [0.03, 0.76], wiebke: [0.11, 0.88], wilf: [0.21, 0.41] };
+const FEET: Readonly<Record<string, readonly [from: number, to: number]>> = { abernathys: [0.06, 0.92], agnieszka: [0.00, 0.94], bernadette: [0.08, 0.90], claire: [0.27, 0.98], colin: [0.28, 0.68], junho: [0.34, 0.62], keepDry: [0.15, 0.77], lucian: [0.00, 0.62], luis: [0.03, 0.76], lunt: [0.31, 0.61], maud: [0.17, 0.61], ngaire: [0.32, 0.74], norm: [0.05, 0.95], petty: [0.52, 0.75], pim: [0.38, 0.51], sunny: [0.10, 0.79], szabo: [0.09, 0.67], tam: [0.03, 0.76], ulla: [0.00, 0.79], wiebke: [0.11, 0.88], wilf: [0.21, 0.41] };
 /** The widest a figure gets beside its height: arms reach out of the frame. */
 const MOST = 1.05;
 export const isSomebody = (id: string): boolean => Object.hasOwn(HEADS, id);
-export const INHAND: ReadonlySet<string> = new Set(["agnieszka", "bernadette", "claire", "keepDry", "lucian", "luis", "lunt", "maud", "pim", "sunny", "szabo", "tam", "wiebke", "wilf"]);
+export const INHAND: ReadonlySet<string> = new Set(["abernathys", "agnieszka", "bernadette", "claire", "colin", "junho", "keepDry", "lucian", "luis", "lunt", "maud", "ngaire", "norm", "petty", "pim", "sunny", "szabo", "tam", "ulla", "wiebke", "wilf"]);
 
 /** The slim ones first: in the long passage they stand in the nearest doors, or whoever is broad would hide all behind them. */
 export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
 
-/** The figure's own size and place in its frame; a broad one hangs in the air and does not stand. */
+/** The figure's own size and place in its frame: its feet are on the lower edge. */
 export function fitted(id: string, w: number, h: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   const k = Math.min(((TALL[id] ?? 1) * FIGURE.h) / h, (MOST * FIGURE.h) / w), high = h * k;
-  return { x: (FIGURE.w - w * k) / 2, y: w > 1.2 * h ? (FIGURE.h - high) / 2 : FIGURE.h - high, w: w * k, h: high };
+  return { x: (FIGURE.w - w * k) / 2, y: FIGURE.h - high, w: w * k, h: high };
 }
 /** The short hatched shadow under whoever stands on a floor, as the painted panels have it; the light comes from the upper left. */
 export function shadow(id: string, w: number, h: number): string {
