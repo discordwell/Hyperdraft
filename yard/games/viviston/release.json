@@ -1,14 +1,14 @@
 {
- "commit": "48cafe0af8bc2c4dd3ce43b289659b6ebce086a1",
+ "commit": "84c86ca9e94220f7505e7d80290680b2b56d3026",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-25T11:48:29Z",
+ "moved": "2026-12-26T12:19:05Z",
  "news": {
-  "said": "The title has its music soon after it opens",
-  "at": "2026-12-24T16:51:04Z"
+  "said": "The last battle is new. Viviston fights back: its lights grow, and its people swarm out to hold ships and close wounds where you send them. If the city goes black, the enemy swarms instead. One of three last ships waits, and the chart shows which one from the first day. New among them is Talok, who gets ready for whatever you did most.",
+  "at": "2026-12-26T12:19:05Z"
  }
 }
