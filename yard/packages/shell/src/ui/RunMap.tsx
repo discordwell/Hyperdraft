@@ -111,6 +111,8 @@ export type MapDrawn = {
   readonly reach?: (stop: MapStopFacts) => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined;
   /** The page a stop leads to, for a game whose words for its stops are not the names of what stands there. Absent: `useStopPage`. */
   readonly page?: (stop: MapStopFacts) => string | null;
+  /** What its mark on a stop is called, for a game with a mark of its own (a flag). Absent: the shell's words. */
+  readonly says?: MarkSays;
 };
 
 /** The rest of a stop on a map a game draws (`MapDrawn.reach`), inside its sign, whose left and top are at `x` and `y`. */
@@ -463,10 +465,13 @@ export function useStopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, 
 }
 
 /** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off; and of one marked where no press does. */
-export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." } as const;
+export const PLOT_LINE: MarkSays["press"] = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." };
 
 /** What says so: of the right click, not marked yet and marked, and on the control a finger or the keys have for it. */
-const MARKING: { readonly mark: string; readonly off: string; readonly marks: string; readonly takes: string } = { mark: "Right-click to mark it.", off: "Right-click to take the mark off.", marks: "Mark it", takes: "Take the mark off" };
+const MARKING: MarkSays["right"] = { mark: "Right-click to mark it.", off: "Right-click to take the mark off.", marks: "Mark it", takes: "Take the mark off" };
+
+/** All that is said of a mark: of a press on a stop ahead (`PLOT_LINE`), and of the right click and its control on one open now (`marking`). */
+export type MarkSays = { readonly press: { readonly mark: string; readonly marked: string; readonly planned: string }; readonly right: { readonly mark: string; readonly off: string; readonly marks: string; readonly takes: string } };
 
 /**
  * How a stop open now is marked, for a press goes there: by a right click, and where a finger or the keys hold its words, by
@@ -474,10 +479,10 @@ const MARKING: { readonly mark: string; readonly off: string; readonly marks: st
  * tooltip's, `on` its handlers with the right click taken; `mark` puts the mark on or takes it off, null where the stop is
  * not open or takes no mark; `says`: a game's own words for it. The owner, 2026-12-25 (BRIEF 5.178): "marking a house clicks it".
  */
-export function marking(marked: boolean, mark: (() => void) | null, says: typeof MARKING = MARKING): { readonly line: string; readonly words: Pick<TipWords, "opens" | "more">; readonly on: (tip: TipProps) => TipProps } {
+export function marking(marked: boolean, mark: (() => void) | null, says: MarkSays["right"] = MARKING, press: MarkSays["press"] = PLOT_LINE): { readonly line: string; readonly words: Pick<TipWords, "opens" | "more">; readonly on: (tip: TipProps) => TipProps } {
   if (mark === null) return { line: "", words: {}, on: (tip) => tip };
   return {
-    line: marked ? PLOT_LINE.planned : "",
+    line: marked ? press.planned : "",
     words: { opens: marked ? says.off : says.mark, more: { label: marked ? says.takes : says.marks, go: mark } },
     on: (tip) => ({
       ...tip,
@@ -528,8 +533,9 @@ function Stop(props: {
   const { name: _, ...unnamed } = s;
   // One whose words are its kind's alone says what such a stop is, as the key does.
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
-  const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null);
-  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : marks.line].filter((x) => x !== "").join(" ");
+  const { press, right } = props.drawn?.says ?? { press: PLOT_LINE, right: MARKING };
+  const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null, right, press);
+  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
   const tip = marks.on(useTip({ title: who?.name ?? what, line, ...marks.words }, { page: who?.page ?? page }));
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;

@@ -115,6 +115,9 @@ type Match = {
   quick(M: Chairs, s: Fight, keep: number): Fight;
   strikes(M: Chairs, s: Fight): readonly { readonly keys: readonly Key[]; readonly n: number }[];
   worth(M: Chairs, s: Fight, temper: Temper): number;
+  /** How wide a captain searches on Hard and on Regular. */
+  readonly HARD: Readonly<Record<string, number>>;
+  readonly REGULAR: Readonly<Record<string, number>>;
 };
 type Sends = {
   look(G: Chairs, s: Fight): unknown;
@@ -123,7 +126,7 @@ type Sends = {
 type Duel = { them<T>(s: Fight, fn: (s: Fight) => T): T; /** The fight without what she does not know of him. */ veiled(s: Fight): Fight };
 /** The game's own players: `turn` and `worth` where ships come at her, `answer` and the chair's `worth` against a captain. */
 type Looks = {
-  turn(G: Chairs, s: Fight, how: { readonly far: number; readonly width: Readonly<Record<string, number>> }): { readonly keys: readonly Key[] };
+  turn(G: Chairs, s: Fight, how: { readonly far: number; readonly width: Readonly<Record<string, number>>; readonly care?: number }): { readonly keys: readonly Key[] };
   worth(G: Chairs, s: Fight, care: number): number;
 };
 type Temper = { readonly care: number };
@@ -132,6 +135,10 @@ type Captain = { answer(s: Fight, temper: Temper, how: Readonly<Record<string, n
 const CARE = 12;
 /** How wide the players' own search is at its quickest (looks.mjs WIDTH, match.mjs REGULAR). */
 const NARROW = { ships: 6, sets: 2, cards: 3, first: 8, second: 0, third: 0, again: 0 }, BRIEF = { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 };
+/** And where a whole turn is to be found: `turns` has the time for it, a tenth of a second for each. */
+const WIDER = { ships: 12, sets: 4, cards: 5, first: 24, second: 6, third: 0, again: 1 };
+/** What one of her hull is worth to somebody bold and to somebody careful. */
+const BOLD = 5, CAREFUL = 30;
 type Words = {
   readonly BAYS: readonly string[];
   readonly WORDS: { readonly kinds: Readonly<Record<string, { readonly name: string; readonly text: string }>>; readonly cards: Readonly<Record<string, { readonly name: string; readonly text: string }>> };
@@ -187,10 +194,10 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const { moves } = await at<{ moves(s: Fight, f: Foe, g: Grid, to: unknown, me: number): void }>("shadow/foes.mjs");
   const { M } = await at<{ M: Chairs }>("players/chairs.mjs");
   const { G: alone } = await at<{ G: Chairs }>("players/game.mjs");
-  const { quick, strikes, worth: standing } = await at<Match>("players/match.mjs");
+  const { quick, strikes, worth: standing, HARD, REGULAR } = await at<Match>("players/match.mjs");
   const { turn, worth } = await at<Looks>("players/looks.mjs");
   const { answer } = await at<Captain>("players/captain.mjs");
-  const { PLAIN } = await at<{ PLAIN: Temper }>("players/tempers.mjs");
+  const { PLAIN, TEMPERS } = await at<{ PLAIN: Temper; TEMPERS: Readonly<Record<string, Temper>> }>("players/tempers.mjs");
   const { look, sendings } = await at<Sends>("players/sends.mjs");
   const { WORDS, BAYS } = await at<Words>("shadow/words.mjs");
 
@@ -454,16 +461,30 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     return s.waits && s.over === null ? rules.step(s, "his").state : s;
   }
 
-  /** A turn of the game's own players at their quickest, up to a card that brings others into the hand. */
-  function quickTurn(from: Fight): readonly Key[] {
+  /** These orders of one turn and its end, up to a card that brings others into the hand. */
+  function given(from: Fight, orders: readonly Key[]): readonly Key[] {
     const s = C.clone(from), keys: Key[] = [];
-    for (const key of s.him === null ? turn(alone, from, { far: 1, width: NARROW }).keys : answer(veiled(from), PLAIN, BRIEF)) {
+    for (const key of orders) {
       const held = s.hand.length;
       if (!M.act(s, key)) break;
       keys.push(key);
       if (s.over !== null || s.hand.length > held) return keys;
     }
     return [...keys, "end"];
+  }
+  /** A turn of the game's own players at their quickest. */
+  const quickTurn = (s: Fight): readonly Key[] => given(s, s.him === null ? turn(alone, s, { far: 1, width: NARROW }).keys : answer(veiled(s), PLAIN, BRIEF));
+  /**
+   * The same players with time to think, and wanting other things: the ways the game's captains fight by (players/tempers.mjs) make six turns
+   * that are six plans, where one search gives the same plan with another gun laid.
+   */
+  function turnsOf(from: Fight, n: number, few: number): readonly (readonly Key[])[] {
+    const s = might(from, n);
+    if (s.over !== null || s.waits) return [];
+    const ways = s.him === null
+      ? [{ far: 2, width: WIDER }, { far: 1, width: NARROW, care: CAREFUL }, { far: 1, width: NARROW, care: BOLD }].map((how) => () => turn(alone, s, how).keys)
+      : [() => answer(veiled(s), PLAIN, HARD), ...Object.values(TEMPERS).map((temper) => () => answer(veiled(s), temper, REGULAR))];
+    return ways.slice(0, few).map((orders) => given(s, orders()));
   }
 
   const over = (s: Fight): Over => (s.over === "away" ? "won" : s.over);
@@ -553,7 +574,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     rules,
     door: {
       game: "broadside", might, legal, likely, play, over, alike, says, seen,
-      quick: quickTurn,
+      quick: quickTurn, turns: turnsOf,
       worth: (s) => (s.him === null ? worth(alone, s, CARE) / CARE : standing(M, s, PLAIN) / PLAIN.care),
       ends: (key) => key === "end",
       health: (s) => {

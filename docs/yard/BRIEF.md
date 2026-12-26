@@ -6230,3 +6230,109 @@ the private copy of his words and in no file of this repository.)
 - **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
   given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
 - More than one answer to resets that shrink.
+
+### 5.180 Santa Claude: Fan Out sends subagents (2026-12-25)
+
+> Fan Out really should be treated as subagents for subagent dekcs :)
+
+- Whoever Fan Out sends is a subagent in everything a card or an artifact says of subagents, also where it makes
+  them stronger.
+- **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
+  that thing, however they came about.
+
+### 5.181 Santa Claude: presents stay given, no "light of", more names (2026-12-25)
+
+> anyhow, there is one minor thing I'd like you to correct. If you get your presents back at the end it becomes *way* too powerful! I don't really like the "light of X developer" framing! And can we have a few more american and european names in addition to the world ones! Some asian ones as well! Though I do like that Santa is global :)
+
+- A present given away does not come back in the last fight. Everybody who got one sends one token, once, as it
+  opens. Krampus is measured anew with it.
+- No text speaks of a developer's light or window. A developer has got a present or has not.
+- About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
+
+### 5.182 Santa Claude: Opus whole, the hand in one's own order, a place for the card one keeps (2026-12-25)
+
+> opus at half strength? IDK; you already don't get double powers from Opus. He's powerful in the right situation. Fable is solid in theory; I tend not to use him because I don't want to manage card hoarding. It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the fable card to.
+
+> It's a gameplay trailer so we should see a few big moments :)
+
+> Yes! Put it up with the other Hyperdraft games and give me a direct link.
+
+- Opus' second time is whole again.
+- **All games:** the cards of a hand can be put in another order by dragging one along the hand. The order stays.
+- **All games:** what lets one keep a card has a place beside the hand, and the card is dragged there, at any moment of
+  the turn. END TURN then asks nothing.
+- Santa Claude is on the public site.
+- A trailer of a game shows a few big moments from the hand to the blow, not only quick cuts.
+
+### 5.183 Santa Claude: the map shows what each present gives (2026-12-25)
+
+> also on the map there should be a toggle to show which presents do what, help me plan out my route
+
+- A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
+  switched off.
+- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+
+### 5.185 Santa Claude: the Watchdog (2026-12-25)
+
+> wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
+
+- The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
+- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+
+### 5.186 Santa Claude: Get a Refund (2026-12-25)
+
+> get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
+
+- The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+
+### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
+
+> "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
+
+- Every foe there starts with a third of its health, and the artifact is won as always.
+- **All games:** a gift that takes away what the fight pays is no gift.
+
+### 5.192 No event for what one already has (2026-12-25)
+
+> you shouldn't get the rubber duck event if you already have hte rubber duck.
+
+- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+  offered nowhere again.

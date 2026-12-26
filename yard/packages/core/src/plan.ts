@@ -227,7 +227,7 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
   const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
+  return { action: def.id, name: def.name, text, ...(own === null ? {} : { worded: true }), hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
 }
 
 /** The move an enemy on the board shows, or `move` where it is another of his that is asked for, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */

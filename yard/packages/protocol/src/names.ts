@@ -17,6 +17,15 @@ export function vocabularyOf(obs: Pick<Observation, "words" | "statuses">): Voca
 export type NamedAction = { readonly name: string; readonly legal: LegalAction };
 
 /**
+ * An action's key as the page's data gives it out (page.ts `Act.id`): with no ";" in it, which parts one command from the
+ * next. Regression (a check of the data, 2026-12-25): an ink of Pelagic's, "mech:fall:ink:c17.c12;in=f8", sent after an act
+ * that had changed the list, was cut at its ";", and the half before it was done, which is another ink.
+ */
+export const idOf = (key: string): string => key.replace(/[%;]/g, (c) => (c === ";" ? "%3B" : "%25"));
+/** The key that an id stands for; a key as it is. */
+const keyOf = (id: string): string => id.replace(/%(3B|25)/gi, (_, c: string) => (c === "25" ? "%" : ";"));
+
+/**
  * A foe as a screen and the narration name it (Words.foeNumbers): its shown name (`shown`: its cast name, or its kind
  * with the cast in brackets) and its number, which a game of "twins" gives only where another foe standing (`others`,
  * by their shown names) has the same name. Typed actions always carry the number (the parser reads it).
@@ -222,7 +231,7 @@ export function settingDone(action: Action, before: Observation, after: Observat
  */
 function settingTyped(s: string, obs: Observation): ParseResult | null {
   const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
-  const hit = settingsOf(obs)?.find((x) => x.key === s || [x.name, settingLine(x)].some((line) => plain(line) === plain(s)));
+  const hit = settingsOf(obs)?.find((x) => x.key === keyOf(s) || [x.name, settingLine(x)].some((line) => plain(line) === plain(s)));
   if (hit === undefined) return null;
   const payload = hit.key.slice(`setting:${hit.by}:`.length);
   const action: Action = { t: "setting", id: hit.by, payload };
@@ -362,6 +371,15 @@ function whyNot(s: string, obs: Observation): string | null {
     return null;
   }
   return null;
+}
+
+/** Why the engine refuses a play that came by its id, where it says no more than that it does: what the same play in words is told. */
+export function refusedWhy(action: Action, obs: Observation): string | null {
+  const v = obs.screen;
+  if (action.t !== "play" || v.view !== "encounter") return null;
+  const card = [...v.hand, ...obs.run.deck].find((c) => c.uid === action.card), foe = v.enemies.find((e) => e.uid === action.target);
+  if (card === undefined) return `you have no card #${action.card}`;
+  return whyNot(`play ${cardLabel(card)} #${card.uid}${action.target === null ? "" : ` -> ${foe === undefined ? "enemy" : (foe.cast ?? foe.name)} ${action.target}`}`, obs);
 }
 
 /**
@@ -536,13 +554,13 @@ const SHORTENED: ReadonlySet<Action["t"]> = new Set<Action["t"]>(["scryPlace", "
 
 /**
  * Accepts the action's number in the list (from 1, as the screen shows it),
- * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
+ * its exact name, its id (`idOf`) or ActionKey, or any answer to a pending scry ("scry: keep
  * ..."). With the screen it was typed on, a play or spend that is not legal
  * says why; with the game too, an end of the turn typed in its module's words
  * though the list does not name it ("Work: Pick #1 on 1, Chisel #4 on 2").
  */
 export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation, game?: Game): ParseResult {
-  const s = input.trim();
+  const s = input.trim(), key = keyOf(s);
   if (s === "") return { ok: false, error: "empty command" };
   if (/^\d+$/.test(s)) {
     const n = Number(s);
@@ -550,12 +568,12 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     if (n >= 1 && hit !== undefined) return { ok: true, legal: hit.legal };
     return { ok: false, error: `no action ${s}: choose 1 to ${named.length}` };
   }
-  const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
+  const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === key);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
   const setting = obs === undefined ? null : settingTyped(s, obs);
   if (setting !== null) return setting;
   // A stop of the map typed by its place, as the map prints it: "2b", "go 2b", "go to 2b", "go to 2b (Shop)".
-  const place = /^(?:go(?: to)? )?(\d+[a-z])(?: \([^()]*\))?$/i.exec(s.replace(/\s+/g, " "));
+  const place = /^(?:travel:|go(?: to)? )?(\d+[a-z])(?: \([^()]*\))?$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {
     const hit = named.find((n) => n.legal.action.t === "travel" && n.legal.action.stop === place[1]!.toLowerCase());
     if (hit !== undefined) return { ok: true, legal: hit.legal };
@@ -572,12 +590,12 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   if (scry !== null) return scry;
   // An end of the turn typed as its key, with a payload the defining module takes though the list leaves it out (core
   // mechanic.ts EndTurnPayloads.menu): `step` checks it, as it checks a scry's answer.
-  if (s.startsWith("endTurn:") && obs?.screen.view === "encounter" && obs.screen.pending === null) {
-    const action: Action = { t: "endTurn", payload: s.slice("endTurn:".length) };
+  if (key.startsWith("endTurn:") && obs?.screen.view === "encounter" && obs.screen.pending === null) {
+    const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
     return { ok: true, legal: { key: actionKey(action), action } };
   }
   // A play or an act of a fight typed as its key, though the list leaves it out (core step.ts `legalAction`).
-  const keyed = obs?.screen.view === "encounter" ? actionKeyed(s) : null;
+  const keyed = obs?.screen.view === "encounter" ? actionKeyed(key) : null;
   if (keyed !== null) return { ok: true, legal: { key: actionKey(keyed), action: keyed } };
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
   // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"

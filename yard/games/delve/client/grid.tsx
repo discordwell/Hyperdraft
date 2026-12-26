@@ -32,7 +32,7 @@ import type { Rock } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { frameCell, usePixels } from "./card.tsx";
-import { HereSpot, HillWays, outOf, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
+import { FLAG_SAYS, HereSpot, HillFlags, HillWays, outOf, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
 import { WaitMark, WaitMarks } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
@@ -271,6 +271,7 @@ export function ActMap(props: { readonly rock: Rock<ActionKey>; readonly hero?: 
     size,
     glyph: 0.68,
     reach: reachOf(map, open, heads, places),
+    says: FLAG_SAYS,
     look: (s) => {
       const state = states.get(s.id)!, room = rooms.get(s.id)!;
       return { ...signLook(state, size, cell, outOf(map, by, s.id)), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
@@ -280,6 +281,7 @@ export function ActMap(props: { readonly rock: Rock<ActionKey>; readonly hero?: 
     <div data-region="act-map" {...points} style={{ ...edgeOf(placeOfAct(act)), position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
       <HillWays rock={props.rock} cell={cell} by={by} course={course} />
       <RunMap map={mapSaid(map, heads)} open={open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} inks={{ course: "transparent" }} />
+      <HillFlags rock={props.rock} cell={cell} course={course} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
       {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
