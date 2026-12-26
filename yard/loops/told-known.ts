@@ -303,6 +303,8 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^(?:Your carriages hit this one first|Unless you set it, it goes to the foe with the least health\.)$/, by: /^ *sight: /, why: "the word sight" },
       { says: /^The carriage takes up to (\d+) of it, and you take the rest\.$/, by: /\b(\d+) taken by your carriage/, why: "what trying to end the turn says" },
       { says: /^(?:It|He|She) falls before (?:it|he|she) can act\.$/, by: /\bfalls: nothing is left of it/, why: "the same" },
+      { says: /^(?:A foe falls before it acts|\d+ foes fall before they act)\. That wins the fight\.$/, by: /^The line is clear on turn \d+/, why: "what trying to end the turn says of a fight that is won" },
+      { says: /^(?:A foe falls before it acts|\d+ foes fall before they act)\.$/, by: / is defeated\.$/, why: "the same, of a foe" },
       { says: /^He hits (\d+) harder for each card you keep\.$/, by: /He hits (\d+) harder for each/, why: "his own note" },
       { says: /^Every carriage activates twice now and twice next turn\.$|^Then it burns up for \d+ damage to every foe, and its card comes back to your hand\.$/, by: /^ *alight: /, why: "the word alight" },
       { says: /^\d+ cards? back in your hand/, by: /^Your hand holds \d+ cards/, why: "cards that come back, counted against the hand's limit" },
