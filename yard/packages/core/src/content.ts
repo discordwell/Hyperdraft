@@ -1143,6 +1143,11 @@ export type FenceDef = {
    */
   readonly attacks?: number;
   /**
+   * From this act on, the first card of the shelf is one of these, while one of them can be offered; absent, none is asked for. (santa, 2026-12-26: of 55 first
+   * runs that came to its last act, 7 had been offered one card that is any help in a long fight, and a long fight is what it ends with.)
+   */
+  readonly sure?: { readonly from: number; readonly cards: readonly CardId[] };
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
