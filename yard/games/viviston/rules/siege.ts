@@ -20,8 +20,10 @@ export type Tightening = {
 export const SIEGE: readonly Tightening[] = [
   { lights: 30, harder: 1 },
   { lights: 20, harder: 2 },
-  { lights: 10, harder: 3 },
-  { lights: 0, harder: 4 },
+  { lights: 10, harder: 4 },
+  { lights: 0, harder: 7 },
+  { lights: -10, harder: 10 },
+  { lights: -20, harder: 14 },
 ];
 
 /** How much harder the first blow of each foe in a turn is with so many quarters lit. */
@@ -35,8 +37,8 @@ export const nextAt = (lights: number): Tightening | null => SIEGE.find((t) => t
 // get to 40 you win"; "one for every 2 lights"; "following roughly the same growth mechanics" in the black; "At +1/0/-1, or the threshold where nobody gets any swarmers, no
 // growth or progress." Keep them.
 
-/** One Swarmer for so many lights, ours and theirs alike. "I'm thinking like one for every 2 lights", and "you'll want to find the right balance" (the owner): with 2, going straight for the city won 24 to 33 fights of a hundred more than building for thirty days (counted 2026-12-26). */
-export const EACH = 3;
+/** One Swarmer for so many lights, ours and theirs alike. "I'm thinking like one for every 2 lights", and "you'll want to find the right balance" (the owner). With 3 waiting cost nothing: who came on day 69 won as often as who came on day 33 (counted 2026-12-26). */
+export const EACH = 2;
 /** From so many lights on so many more come on as a turn ends. */
 export const GROWTH: readonly { readonly from: number; readonly by: number }[] = [{ from: EACH, by: 1 }, { from: 10, by: 2 }, { from: 20, by: 3 }, { from: 30, by: 4 }];
 /** Swarmers with so many lights: hers, or less than 0: theirs. */
@@ -47,7 +49,7 @@ export const growsAt = (lights: number): number => Math.sign(lights) * GROWTH.re
  * So many lights one loose ship puts out as a turn ends: the brake that the owner agreed to (2026-12-26). By growth alone 30 lights win in three turns. It is the only thing that grows with the
  * lights against her: no ship may be stronger because more of the city is lit, for the lights reward whoever goes straight for Viviston (asked for so, 2026-12-26).
  */
-export const PUTS_OUT: readonly { readonly from: number; readonly by: number }[] = [{ from: 1, by: 1 }, { from: 20, by: 2 }];
+export const PUTS_OUT: readonly { readonly from: number; readonly by: number }[] = [{ from: 1, by: 1 }];
 export const putsOutAt = (lights: number): number => PUTS_OUT.reduce((by, step) => (lights >= step.from ? step.by : by), 0);
 /** The lights after a turn at whose end loose ships put `out` so many. They can take the light and never bring the black: below 2 nothing grows any more. */
 export const lightsAfter = (lights: number, out: number): number => (lights > 0 ? Math.max(0, Math.min(WHOLE, lights + growsAt(lights) - out)) : Math.max(-WHOLE, lights + growsAt(lights)));
