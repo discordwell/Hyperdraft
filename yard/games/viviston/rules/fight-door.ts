@@ -33,6 +33,8 @@ export type FightSetup = {
   readonly rules: Rules;
   /** The ships she has beaten in this run, by their kind, each once. */
   readonly beaten?: readonly string[];
+  /** How often she has thrown, held ships, and held what guards her, in this run. */
+  readonly habit?: Habit;
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
   /** Another fight comes at once as this one is won. */
@@ -63,6 +65,9 @@ export type Since<F> = { readonly from: F; readonly acts: readonly string[] };
 /** The fight with one act taken back. `since`: what is left of the acts; null: none. `goes`: the keys of those that rested on it and went too. `names`: what was made since and is called otherwise now, by the name it had; null: it is not there. */
 export type Without<F> = { readonly state: F; readonly since: Since<F> | null; readonly goes: readonly string[]; readonly names: ReadonlyMap<string, string | null> };
 
+/** How often she has thrown or hit, has taken hold of ships, and of what stands before her and of her wounds. */
+export type Habit = { readonly threw: number; readonly held: number; readonly kept: number };
+
 export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
@@ -80,6 +85,8 @@ export type FightResult = {
   readonly counts: Readonly<Record<string, Record<string, number>>>;
   /** How deep her wound at each rib is as it ended, bow to stern. */
   readonly wounds: readonly number[];
+  /** `FightSetup.habit`, with this fight. */
+  readonly habit?: Habit;
   /** What each kind of ship cost her in it, in blood. */
   readonly cost: Readonly<Record<string, number>>;
 };

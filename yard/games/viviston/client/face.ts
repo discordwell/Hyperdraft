@@ -3,15 +3,18 @@
 
 import { PARTS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
+import { traitOf } from "../content/parts/peoples.ts";
 import { shortOf } from "../content/shorts.ts";
 import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
 import { plusOf } from "../rules/plus.ts";
 import type { CardView } from "../rules/verbs.ts";
 import type { Laid } from "./fit.ts";
 import { LEAST, NAME, letters } from "./fit.ts";
+import { isMet } from "./words-met.ts";
 
 export type PartFace = {
   readonly id: string;
+  /** The word of its people, explained among its own (`remindOf`). */ readonly reminds?: string;
   /** With the sign of a part that was made better (`Signed`). */
   readonly name: string;
   /** The name of the way it has gone, or null. */
@@ -40,15 +43,17 @@ export function yours(id: string, way: Way | "both" | null, all: readonly { read
 }
 
 /** `both`: it has grown its other way as well. */
+/** What is said after the word of its people, while that is new to the player: it stands in the part's own words, so whoever reckons their room counts it (seen 2026-12-26: in every list, dock and wreck the last lines lay on the hands). */
+export function remindOf(id: string, text: string): { readonly reminds?: string } { const word = traitOf(id); return word === undefined || !text.startsWith(`${word.name}. `) || isMet(word) ? {} : { reminds: word.text }; }
 export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { readonly both?: true }): PartFace {
   const on = both === true ? "both" : way, card = tongue.card(id, on), last = yours(id, on), v = last === "" ? card : { ...card, text: card.text + last, spans: [...card.spans, { text: last, changed: false }] };
-  return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
+  return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans, ...remindOf(id, v.text) };
 }
 type Shown = Parameters<typeof faceOf>[0];
 /** The same with the short form of its rule, as it stands under a hand in a fight. */
 export function briefOf(card: Shown): PartFace {
   const text = shortOf(card.id, card.both === true ? "both" : card.way);
-  return { ...faceOf(card), text, spans: [{ text, changed: false }] };
+  const { reminds: _, ...face } = faceOf(card); return { ...face, text, spans: [{ text, changed: false }] };
 }
 /** What a card says, and in what letters. `brief`: its whole rule is read by pointing at it. */
 export type Says = { readonly face: PartFace; readonly size: number; readonly brief: boolean };

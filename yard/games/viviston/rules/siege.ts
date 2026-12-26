@@ -44,8 +44,7 @@ export const swarmersAt = (lights: number): number => Math.trunc(lights / EACH) 
 /** What the lights change by as a turn ends, before any ship puts some out. */
 export const growsAt = (lights: number): number => Math.sign(lights) * GROWTH.reduce((by, step) => (Math.abs(lights) >= step.from ? step.by : by), 0) + 0;
 /** So many lights one loose ship puts out as a turn ends: the brake that the owner agreed to (2026-12-26). By growth alone 30 lights win in three turns. */
-export const PUTS_OUT: readonly { readonly from: number; readonly n: number }[] = [{ from: 1, n: 1 }, { from: 20, n: 2 }];
-export const putsOutAt = (lights: number): number => PUTS_OUT.reduce((n, step) => (lights >= step.from ? step.n : n), 0);
+export const PUTS_OUT = 1;
 /** The lights after a turn at whose end loose ships put `out` so many. They can take the light and never bring the black: below 2 nothing grows any more. */
 export const lightsAfter = (lights: number, out: number): number => (lights > 0 ? Math.max(0, Math.min(WHOLE, lights + growsAt(lights) - out)) : Math.max(-WHOLE, lights + growsAt(lights)));
 

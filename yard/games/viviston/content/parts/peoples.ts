@@ -30,8 +30,9 @@ export function comesBack(c: C, a: Hand, before?: (id: string) => void): void {
 export const orders = (c: Pick<C, "hand" | "s">, a: Pick<Hand, "id">, id: string): Hand | undefined => { const b = c.hand(id); return b !== undefined && b.id !== a.id && b.acted && b.out <= 0 && b.stuck === null && b.memo["ordered"] !== c.s.turn ? b : undefined; };
 export const TRAITS: Readonly<Record<Maker, Trait>> = {
   melk: trait({
-    name: "Holds on", text: "It doesn't tire while another hand holds the same thing.",
-    on: { tire: (c, a, _n, t) => (c.held(a).some((id) => c.holders(id).length > 1) ? 0 : t) },
+    // That it only did not tire was worth a third of what coming back is (counted 2026-12-26: 1.3 blood a fight against 4.0), and nobody would have seen it.
+    name: "Holds on", text: "While another hand holds the same thing, it gets 1 stronger each turn instead of tiring.",
+    on: { tire: (c, a, _n, t) => { if (!c.held(a).some((id) => c.holders(id).length > 1)) return t; c.grip(a, 1); return 0; } },
   }),
   bitaxi: trait({
     name: "Comes back", text: "As the turn ends it lets go of its ship. Next turn it is there again beside your new hands, 1 weaker.",
@@ -39,10 +40,11 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
     on: { night: (c, a) => { if (a.memo["stays"] !== 1) comesBack(c, a); } },
   }),
   court: trait({
-    name: "Gives orders", text: "Put it on a hand that has acted, and that hand can act again. Each hand once a turn.",
+    // Without the 2 an order was worth nothing: it only spends one hand's act on another (counted 2026-12-26: 0.2 blood a fight, with it 1.7). A fixed number, since two that gave each other their grip would double it.
+    name: "Gives orders", text: "Put it on a hand that has acted, and that hand gets 2 stronger and can act again. Each hand once a turn.",
     on: {
       canGrab: (c, a, _n, id) => (orders(c, a, id) === undefined ? undefined : true),
-      grab: (c, a, _n, id) => { const b = orders(c, a, id); if (b === undefined) return; c.memo(b, "ordered", c.s.turn); c.again(b); },
+      grab: (c, a, _n, id) => { const b = orders(c, a, id); if (b === undefined) return; c.memo(b, "ordered", c.s.turn); c.grip(b, 2); c.again(b); },
     },
   }),
 };

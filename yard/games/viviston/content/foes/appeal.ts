@@ -1,7 +1,7 @@
-// Appeal, the other ship at the end of the last act: every case is heard again (asked for so, 2026-12-23). The three ships that
-// cost her the most blood in this run stand in it, the worst one last (rules/reckon.ts, `comesBack`), and it lets them out one after
-// the other. It strikes nobody and nothing of ours hurts it: its hull is how many of them there still are. On Hard every ship with a name that she
-// broke in this run is among them (asked for so, 2026-12-24): so from the first map on, which of them does she want to meet again?
+// Appeal, one of the three last ships: every case is heard again (asked for so, 2026-12-23). The three ships that cost her the most blood in this run stand in it, the
+// worst one last (rules/reckon.ts, `comesBack`). They came one a turn, whatever she did, and by the third turn all of them were a pile that no two hands told apart ("the
+// implementation just feels off", the owner, 2026-12-26). Now a case is heard at a time: the next ship comes when one breaks, or when its turns are up. So each is a fight of its
+// own again, and whoever is slow has two at once. Appeal strikes nobody and nothing of ours hurts it: its hull is how many of them there still are.
 
 import { type Act, type C, foe, type FoeHooks, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
@@ -18,7 +18,7 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 /** How many of them there still are, let out or not. */
 const left = (c: C): number => (c.s.comes ?? []).length + out(c).length;
 
-/** On Hard, while Appeal is caught its ships strike without what it adds to their blows, and with it again as soon as it is loose: whoever met it for the first time never took hold of it, and saw no reason to (asked for so, 2026-12-25). */
+/** While Appeal is caught its ship strikes without what it adds to the blow, and with it again as soon as it is loose: whoever met it for the first time never took hold of it, and saw no reason to (asked for so, 2026-12-25; on Regular too since 2026-12-26). */
 function eases(c: C, f: SeenFoe): void {
   const held = c.caught(f), stale = (a: Act): boolean => a.adds !== undefined && held !== (a.eased !== undefined);
   for (const g of out(c)) if (g.acts.some(stale)) c.setActs(g, g.acts.map((a): Act => {
@@ -28,35 +28,32 @@ function eases(c: C, f: SeenFoe): void {
   }));
 }
 
-const HEARS = {
-  enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i, n.harder); },
-  // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
-  guards: (c, f, _n, other) => again(other) && !c.caught(f),
-  // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
-  hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
-  weight: (_c, _f, n) => n.weighs,
-  // Half of what one of them took is hers again, and with the last of them it breaks.
-  anyBroke: (c, f, _n, what) => {
-    if (what.kind !== "foe" || what.id === f.id) return;
-    const blood = Number(f.memo[what.id] ?? 0);
-    if (blood > 0) c.heal(repays(blood));
-    if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
-  },
-  turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
-} satisfies FoeHooks<{ ships: number; harder: number; weighs: number }>;
-
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
-  text: "Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
-  hard: {
-    // The words are asked for so (2026-12-24), but for two that the rule does not bear out: it is no more than the last few of them (`BACK_MOST`), and Appeal has to be caught at that moment, not once before. The last sentence, and that they hit harder only while it is loose: asked for so, 2026-12-25.
-    text: "Caught or not, it lets out one ship a turn: ships with a name that you broke in this run, and when those are fewer than {ships:word}, the ones that hurt you most. They hit {harder} harder while Appeal is loose. Each one you break gives back half the blood it took. None of them can be caught unless Appeal is. A ship you break while Appeal is loose comes back once more.",
-    // Broken one by one as they came, they asked for nothing but hurt (asked for so, 2026-12-25). It waits for those who have not been heard at all.
-    on: { ...HEARS, look: eases, raises: (c, f, _n, other) => (again(other) && other.memo["heard"] !== 1 && !c.caught(f) ? (c.s.comes ?? []).length + 1 : 0) },
-  },
+  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 17, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, per: 2, weighs: 20 }, meek: true,
+  text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took. The more of the city is lit, the harder Appeal pulls: one more for every {per:word} lights.",
+  hard: { n: { turns: 2, harder: 20, armour: 80 } },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
-  does: { sends: { text: "Lets the next one out.", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },
-  on: HEARS,
+  does: { sends: { text: "", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },
+  on: {
+    enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: n.harder, armour: n.armour }); },
+    // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
+    guards: (c, f, _n, other) => again(other) && !c.caught(f),
+    // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
+    hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
+    // With all her Swarmers on it, it was held from the first turn to the last without a hand, and whoever came early with a thin ship won far more often than all others (counted 2026-12-26).
+    pull: (c, _f, n, p) => p + Math.floor(Math.max(0, c.s.lights) / n.per),
+    weight: (_c, _f, n) => n.weighs,
+    look: eases,
+    // Half of what one of them took is hers again, the next one is called at once if nobody else stands there, and with the last of them it breaks.
+    anyBroke: (c, f, _n, what) => {
+      if (what.kind !== "foe" || what.id === f.id) return;
+      const blood = Number(f.memo[what.id] ?? 0), coming = c.s.comes ?? [], [next] = coming;
+      if (blood > 0) c.heal(repays(blood));
+      if (next !== undefined && next.in > 1 && out(c).length === 0) for (const x of coming) c.comesIn(x.slot, x.in - next.in + 1);
+      if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
+    },
+    turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
+  } satisfies FoeHooks<{ ships: number; turns: number; harder: number; armour: number; per: number; weighs: number }>,
 });

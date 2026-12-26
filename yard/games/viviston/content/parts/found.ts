@@ -8,7 +8,7 @@ import type { StopKind } from "../../rules/types.ts";
 export type Common = "readingLamp" | "dogLead" | "coatHooks" | "doorstop" | "frontDoor" | "bootScraper" | "letterbox" | "sorryGun" | "looseOne" | "kettleLid" | "coldHands" | "wrongWayUp" | "jackInTheBox" | "pileUp";
 export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise" | "keelhaul";
 export type Rare = "halfABridge" | "somebodysAnchor" | "stillTicking" | "captainsChair" | "bilgePump" | "inTow";
-/** Parts with one place of their own. */
+/** Parts that few carry, each with places of its own. */
 export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver" | "fishSlice" | "afterYou" | "wisdomTooth" | "churchOrgan" | "neverLetGo" | "lap";
 /** Every part this file knows a place for. */
 export type FoundId = Common | Uncommon | Rare | Placed;
@@ -29,7 +29,7 @@ export const rests = (id: string): boolean => (RESTS as readonly string[]).inclu
 const ROWS = {
   // Melk of the Approach.
   picket: ["bootScraper", "coldHands", "pileUp", "goodBoots"],
-  grinder: ["bootScraper", "frontDoor", "goodBoots"],
+  grinder: ["frontDoor", "goodSilver", "dogLead"],
   bailiff: ["keelhaul", "coatHooks", "coldHands", "looseOne"],
   tagalong: ["niceGun", "bagOfBolts", "stillTicking", "bigLoudOne"],
   bumboat: ["bagOfBolts", "readingLamp", "longNose", "tinOpener"],
@@ -41,7 +41,7 @@ const ROWS = {
   loft: ["jackInTheBox", "dogLead", "bagOfBolts"],
   bouncer: ["bootScraper", "frontDoor", "readingLamp"],
   tick: ["niceGun", "coatHooks", "teaUrn"],
-  pressBoat: ["goodBoots", "coldHands", "readingLamp"],
+  pressBoat: ["keelhaul", "coldHands", "readingLamp"],
   // Bitaxi.
   greaser: ["sorryGun", "looseOne", "bigLoudOne", "hatStand"],
   kettle: ["longNose", "inTow", "bigLoudOne"],
@@ -52,7 +52,7 @@ const ROWS = {
   oyster: ["letterbox", "convoyLine", "captainsChair"],
   hospital: ["bilgePump", "doorstop", "letterbox"],
   blockship: ["doorstop", "convoyLine", "kettleLid"],
-  duellist: ["convoyLine", "letterbox", "oneWithButtons"],
+  duellist: ["sundayBest", "letterbox", "oneWithButtons"],
   relief: ["captainsChair", "doorstop", "oneWithButtons"],
   ram: ["bootScraper", "readingLamp", "pileUp", "goodBoots"],
   lighter: ["cargoVise", "keelhaul", "jackInTheBox", "tinOpener"],

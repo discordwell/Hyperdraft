@@ -3,6 +3,7 @@
 
 import { fill } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
+import { HER } from "../rules/siege.ts";
 import type { Kind, Known } from "./engine.ts";
 import { bruise, due, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
 import { hullHere, repays } from "./types.ts";
@@ -82,6 +83,7 @@ export function actText(k: Known, s: State, key: string): string {
     case "put": return `${it(who)}: in front of ${RIB[Number(to)]}`;
     case "stow": return `${it(who)}: into you`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
+    case "swarm": return `Swarmers: to ${who === HER ? "you" : it(who)}`;
     default: return "End the turn";
   }
 }
@@ -117,6 +119,7 @@ export function didAct(k: Known, s: State, key: string, the: (kind: string) => s
     case "put": return deed("put", `${it(who)} before ${RIB[Number(to)]}`);
     case "stow": return deed("stow", it(who));
     case "sit": return deed("send", `${it(who)} to place ${Number(to) + 1}`);
+    case "swarm": return deed("send", `Swarmers to ${who === HER ? "yourself" : it(who)}`);
     case "back": return deed("take", `back what ${it(who)} did`);
     default: return deed("end", "the turn");
   }
@@ -180,7 +183,7 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 
 /** A ship that is still to come as it will be, and what it plans for its first turn where the dice show `n`. */
 function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; readonly acts: (n: number) => Act[] } {
-  const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x.blood)), since: turn };
+  const f = new Fight(k, structuredClone(s)), turn = s.turn + x.in, it: Foe = { ...newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x)), since: turn };
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
 /** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */

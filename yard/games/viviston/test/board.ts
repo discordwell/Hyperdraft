@@ -6,6 +6,7 @@ import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
 import { can, copy, Fight, type FightBook, forecast, keys, know, lay, step } from "../fight/engine.ts";
 import { type Act, type Arm, type Foe, foe, type Rule, rule, type State, type Thing, type ThingKind } from "../fight/types.ts";
+import type { Habit } from "../rules/fight-door.ts";
 import type { Json, Way } from "../rules/types.ts";
 
 /** A foe that does each turn what the board says, and nothing else. */
@@ -55,6 +56,8 @@ export type Board = {
   readonly battle?: true | string;
   readonly turn?: number;
   readonly seed?: number;
+  /** What she has done in this run so far, by its kind. */
+  readonly habit?: Habit;
 };
 
 export function board(o: Board): State {
@@ -62,7 +65,7 @@ export function board(o: Board): State {
   const cards = said.map(([x = ""]) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
   const f = new Fight(K, lay({
     seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: (o.people ?? []).map((id) => ({ id, counts: {} })), places: o.places ?? ["plain", "plain", "plain", "plain", "plain"],
-    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, ...(o.battle === undefined ? {} : { battle: true as const }), hits: o.hits ?? 1, hulls: o.hulls ?? 1, hard: o.hard === true, begins: [], carry: {}, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }),
+    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, ...(o.battle === undefined ? {} : { battle: true as const }), hits: o.hits ?? 1, hulls: o.hulls ?? 1, hard: o.hard === true, ...(o.habit === undefined ? {} : { habit: o.habit }), begins: [], carry: {}, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }),
   }));
   const { s } = f;
   s.turn = o.turn ?? 1;

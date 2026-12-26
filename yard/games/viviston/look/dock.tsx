@@ -56,7 +56,7 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
   switch (goods.kind) {
     case 'part': {
       const face = faceOf(goods.card);
-      return { ...own, name: face.name, does: PICKS.take(face.name), way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} {...of} />, grip: { digits: `${face.grip}`.length, is: <Grip face={face} size={NUMBER(phone)} /> }, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
+      return { ...own, name: face.name, does: PICKS.take(face.name), way: face.way, says: [[face.reminds, face.text].filter((q) => q !== undefined).join(" ")], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} {...of} />, grip: { digits: `${face.grip}`.length, is: <Grip face={face} size={NUMBER(phone)} /> }, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);

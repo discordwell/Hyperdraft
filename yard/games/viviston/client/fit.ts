@@ -14,7 +14,7 @@ export function fit(n: number, w: number, h: number, tall: number, most: number,
 /** No letters on a desk's card are smaller than this, in the page's own pixels, as `--least` has it for all other words (asked for so by the lead, 2026-12-23). */
 export const LEAST = 15.7;
 /** What is written on a card. */
-export type Written = { /** What stands under its words, on lines of its own. */ readonly foot?: string; readonly name: string; readonly way: string | null; readonly text: string; /** The same words in pieces: those that a way has changed are written stronger. */ readonly spans?: readonly { readonly text: string; readonly changed: boolean }[] };
+export type Written = { /** The word of its people is explained among its own words, as long as that is new (`remindOf` in face.ts): so much more is to be read. */ readonly reminds?: string; /** What stands under its words, on lines of its own. */ readonly foot?: string; readonly name: string; readonly way: string | null; readonly text: string; /** The same words in pieces: those that a way has changed are written stronger. */ readonly spans?: readonly { readonly text: string; readonly changed: boolean }[] };
 
 /** A card lower than this for its width lies on its side: the picture left, the words beside it. */
 export const lies = (w: number, h: number): boolean => h < w * 0.84;
@@ -48,7 +48,7 @@ function lines(says: readonly Run[], across: number): number {
 }
 /** How many lines plain words take in a place `w` wide, in letters `size` high. */
 export const rowsOf = (text: string, w: number, size: number): number => lines([{ text, in: "plain" }], w / size);
-const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
+const said = ({ text, spans, reminds }: Written): readonly Run[] => [...(reminds === undefined ? [] : [{ text: `${reminds} `, in: "plain" as const }]), ...(spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" as const : "plain" as const }))];
 /** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
 /** How much larger than its words the name on a card is, and on one that says its rule short. */
 export const NAME = { whole: 1.3, brief: 1.12 } as const;

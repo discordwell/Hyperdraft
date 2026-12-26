@@ -1,4 +1,4 @@
-// Appeal, asked for so on 2026-12-23: ships of this run come back. The three that took most blood from her, the worst one last; on Hard, since 2026-12-24 (asked for so), every one with a name that she broke.
+// Appeal, asked for so on 2026-12-23: ships of this run come back. The three that took most blood from her, the worst one last.
 
 import { expect, it, vi } from "vitest";
 import { Niches } from "../client/fight/niches.ts";
@@ -24,23 +24,29 @@ const meet = (cost: Record<string, number>, story: RunState["story"] = [], hard:
 const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind), named = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 
-it("the three that took most come one after the other, the worst last, each with that blood on its hull and a harder blow; broken they give half of it back, and it breaks with the last", () => {
+// "The implementation just feels off" (the owner, 2026-12-26): all of them stood there by the third turn.
+it("the three that took most are heard one at a time, the worst last: the next comes when one breaks, or when its turns are up; each has armour and strikes harder while Appeal is loose; broken it gives half of what it took back", () => {
+  const { turns, armour, harder } = KINDS["appeal"]!.n as { turns: number; armour: number; harder: number };
   let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, cutter: 21 });
-  expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", 1, 21], ["seenAndNotHeard", 2, 34]]]);
-  expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14]);
-  // One comes each turn, and each strikes harder than it once did.
-  const two = end(s), first = named(two, "cutter"); expect([kinds(two), two.comes?.map((x) => x.in)]).toEqual([["appeal", "picket", "cutter"], [1]]);
-  const plain = { ...two, foes: two.foes.map((f) => (f.id === first.id ? { ...f, memo: { blood: 21 } } : f)) };
-  const most = (x: State): number => Math.max(...named(end(end(x)), "cutter").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
+  expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", turns, 21], ["seenAndNotHeard", 2 * turns, 34]]]);
+  expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14 + armour]);
+  // Nobody breaks: the next comes all the same.
+  const slow = end(s, turns); expect([kinds(end(s, turns - 1)), kinds(slow)]).toEqual([["appeal", "picket"], ["appeal", "picket", "cutter"]]);
+  const plain = { ...slow, foes: slow.foes.map((f) => (f.kind === "cutter" ? { ...f, memo: { blood: 21 } } : f)) };
+  const most = (x: State): number => Math.max(...named(end(end(x)), "cutter").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(slow) - most(plain)).toBe(harder);
   // Whoever is out can be caught only while Appeal is.
   const p = named(s, "picket").id, its = (x: State) => new Fight(K, x).caught(x.foes.find((f) => f.id === p)!);
   expect([its(holds(s, p)), its(holds(s, p, "f1"))]).toEqual([false, true]);
-  s = end(holds(s, p));
-  expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 7, ["appeal", "cutter"], 2]);
-  s = end(holds(s, named(s, "cutter").id));
-  expect([kinds(s), named(s, "appeal").hull]).toEqual([["appeal", "seenAndNotHeard"], 1]);
-  s = end(holds(s, named(s, "seenAndNotHeard").id));
-  expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
+  // One breaks: the next is there the turn after.
+  s = end(holds(s, p)); expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 7, ["appeal", "cutter"], 2]);
+  s = end(holds(s, named(s, "cutter").id)); expect([kinds(s), named(s, "appeal").hull]).toEqual([["appeal", "seenAndNotHeard"], 1]);
+  s = end(holds(s, named(s, "seenAndNotHeard").id)); expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
+});
+
+// Asked for so, 2026-12-26: under each of them stands what it did the last time.
+it("a ship that comes back knows what it did: the blood it took in the run, and the turns of the last fight it stood in", () => {
+  const s = { ...begin(3), act: 3, cost: { cutter: 21, picket: 14 }, lasted: { cutter: 4 } };
+  expect(comesBack(book, s, group)).toEqual([{ kind: "monitor", blood: 0 }, { kind: "picket", blood: 14 }, { kind: "cutter", blood: 21, turns: 4 }]);
 });
 
 // It let nobody out while it was caught (found 2026-12-24): held by a hand that never tires, with the ship that was out broken, the fight stood still for good.
@@ -50,24 +56,12 @@ it("held by a Chain Stopper, the ship that was out broken, the next one comes al
   expect([kinds(s), new Fight(K, s).caught(named(s, "appeal"))]).toEqual([["appeal", "cutter"], true]);
 });
 
-// A fight ends, and what the sign at a ship says is what happens (asked for so, 2026-12-25).
-it("on Hard a ship broken while Appeal is loose comes back once and no more, one broken while it is caught does not, and either way half of what each took is hers once", () => {
-  const cost = { seenAndNotHeard: 34, picket: 14, cutter: 21 }, each = Object.keys(cost).sort();
-  const met = (caught: boolean) => {
-    let s: State = { ...meet(cost), hard: true }; const came = new Map(s.foes.map((f) => [f.id, f.kind]));
-    for (let i = 0; i < 20 && s.over === null; i++) { s = end(holds(s, ...s.foes.filter((f) => caught || f.kind !== "appeal").map((f) => f.id))); for (const f of s.foes) came.set(f.id, f.kind); }
-    return { over: s.over, blood: s.blood, came: [...came.values()].filter((kind) => kind !== "appeal").sort() };
-  };
-  expect(met(true)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: each });
-  expect(met(false)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: [...each, ...each].sort() });
-});
-
 // Whoever met it for the first time never took hold of it, and saw no reason to (asked for so, 2026-12-25).
-it("on Hard its ships have no more hull than their kind, and what it adds to their blows is off them while it is caught, and on them again once it is let go", () => {
+it("on Hard the blood they took is not on their hull, and what it adds to their blows is off them while it is caught, and on them again once it is let go", () => {
   const s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }, [], { hard: true }), blow = (x: State): number => Math.max(...named(x, "picket").acts.map((a) => a.n ?? 0));
   const looks = (x: State): State => { const f = new Fight(K, structuredClone(x)); f.look(); return f.s; }, held = looks(holds(s, "f1"));
-  expect(named(s, "picket").hull).toBe(fullHull(KINDS["picket"]!, 1));
-  expect([blow(s) - blow(held), blow(looks({ ...held, arms: s.arms }))]).toEqual([KINDS["appeal"]!.n["harder"], blow(s)]);
+  const { armour, harder } = KINDS["appeal"]!.hard!.n as { armour: number; harder: number }; expect(named(s, "picket").hull).toBe(fullHull(KINDS["picket"]!, 1) + armour);
+  expect([blow(s) - blow(held), blow(looks({ ...held, arms: s.arms }))]).toEqual([harder, blow(s)]);
 });
 
 // Under a Flaying Edge it broke with the first of the three, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
@@ -122,18 +116,4 @@ it("its wall is drawn in every picture, from whole to the last slab, whichever s
   }
   expect(drawn).toContain("drawImage");
   vi.unstubAllGlobals();
-});
-
-/** She has won these fights, in this order. */
-const won = (...groups: readonly string[]): RunState["story"] => groups.map((id) => ({ act: 1, day: 1, what: "won", id, rank: book.groups[id]!.rank }) as const);
-it("on Hard every ship with a name that she broke in this run comes back, in the order in which she broke them; where they are fewer than three, before them those that took most", () => {
-  const back = (cost: Record<string, number>, ...groups: readonly string[]): string[] => comesBack(book, { ...begin(3), cost, story: won(...groups) }, group).map((x) => x.kind);
-  const cost = { picket: 14, cutter: 21, greaser: 3, leastSaid: 9 };
-  expect(back(cost, "lanesTurnAbout", "leastSaid", "usualChannels")).toEqual(["picket", "cutter", "leastSaid"]);
-  expect(comesBack(book, { ...begin(3, "regular"), cost, story: won("leastSaid") }, group).map((x) => x.kind)).toEqual(["leastSaid", "picket", "cutter"]);
-  expect(back(cost, "wipeYourFeet", "handsToYourself", "leastSaid")).toEqual(["wipeYourFeet", "handsToYourself", "leastSaid"]);
-  // One that cost her nothing comes all the same, one that never comes back does not, and there is room for five.
-  const all = ["seenAndNotHeard", "ifEveryoneDidThat", "handsToYourself", "knowYourStation", "leastSaid", "wipeYourFeet", "lightsOutAtNine"];
-  expect(back({}, ...all)).toEqual(["ifEveryoneDidThat", "handsToYourself", "leastSaid", "wipeYourFeet", "lightsOutAtNine"]);
-  const s = meet({}, won(...all)); expect([named(s, "appeal").hull, named(s, "appeal").max, kinds(s).length - 1 + (s.comes?.length ?? 0)]).toEqual([5, 5, 5]);
 });
