@@ -5,7 +5,7 @@ import { PARTS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { shortOf } from "../content/shorts.ts";
 import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
-import { plusOf } from "../rules/plus.ts";
+import { grewBy, plusOf } from "../rules/plus.ts";
 import type { CardView } from "../rules/verbs.ts";
 import type { Laid } from "./fit.ts";
 import { LEAST, NAME, letters } from "./fit.ts";
@@ -40,9 +40,9 @@ export function yours(id: string, way: Way | "both" | null, all: readonly { read
 }
 
 /** `both`: it has grown its other way as well. */
-export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { readonly both?: true }): PartFace {
+export function faceOf({ id, way, both, fed }: Pick<CardOffer, "id" | "way"> & { readonly both?: true; readonly fed?: number }): PartFace {
   const on = both === true ? "both" : way, card = tongue.card(id, on), last = yours(id, on), v = last === "" ? card : { ...card, text: card.text + last, spans: [...card.spans, { text: last, changed: false }] };
-  return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
+  return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip + grewBy({ fed }), gripChanged: v.gripChanged || grewBy({ fed }) > 0, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
 }
 type Shown = Parameters<typeof faceOf>[0];
 /** The same with the short form of its rule, as it stands under a hand in a fight. */
@@ -78,7 +78,7 @@ export type Pile = { readonly card: CardInDeck; readonly n: number; readonly uid
 export function piles(cards: readonly CardInDeck[], apart: (c: CardInDeck) => string = () => ""): Pile[] {
   const all = new Map<string, Pile>();
   for (const card of cards) {
-    const key = [card.id, card.way, card.both, apart(card)].join("/");
+    const key = [card.id, card.way, card.both, grewBy(card), apart(card)].join("/");
     const had = all.get(key);
     all.set(key, had === undefined ? { card, n: 1, uids: [card.uid] } : { ...had, n: had.n + 1, uids: [...had.uids, card.uid] });
   }
