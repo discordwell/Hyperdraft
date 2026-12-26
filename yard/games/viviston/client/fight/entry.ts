@@ -8,7 +8,9 @@
 // other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. Sentence is
 // a line first: it is drawn in the dark from the middle to both ends, then the joints of twelve blocks over it, and then the stone is there. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
+import { inked } from "../../look/dress.ts";
 import type { Painting } from "../../look/softly.ts";
+import { INKS } from "../ink/inks.ts";
 import { RIPE } from "./fruit.ts";
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
@@ -139,7 +141,7 @@ export class Entry {
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "ranks" || this.way.light === "none" || this.way.light === "niches" || this.way.light === "lines" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (inked || this.asked || this.way.light === "strips" || this.way.light === "ranks" || this.way.light === "none" || this.way.light === "niches" || this.way.light === "lines" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -159,7 +161,7 @@ export class Entry {
   }
   private none(): void {}
   /** What becomes of the light. */
-  light(g: CanvasRenderingContext2D, w: number, h: number, now: number): void { this[this.way.light](g, w, h, now); }
+  light(g: CanvasRenderingContext2D, w: number, h: number, now: number): void { /* under a coloured sky a shadow over her is only dirt */ if (inked && (this.way.light === "shadow" || this.way.light === "cold")) return; this[this.way.light](g, w, h, now); }
   /** Over her and nothing else, `lays` drawn at a quarter of the page. */
   private on(g: CanvasRenderingContext2D, w: number, h: number, alpha: number, lays: (l: CanvasRenderingContext2D) => void): void {
     if (this.lit === null) return;
@@ -190,10 +192,10 @@ export class Entry {
   /** One after the other they fall, from her bow to her stern, over all there is; and behind the last it stands there and they open. */
   private strips(g: CanvasRenderingContext2D, w: number, h: number, now: number): void {
     const t = this.t(now) - FALLS, dark = NIGHT * (1 - ease((t + FALLS - SHUT - 0.04) / (OVER - SHUT - 0.04))), wide = w / STRIPS; if (t <= 0 || dark <= 0) return;
-    g.save(); g.globalAlpha = dark;
+    g.save(); g.globalAlpha = inked ? dark / NIGHT : dark;
     for (let i = 0; i < STRIPS; i++) {
       const q = share((t - i * APIECE) / DROPS), low = h * q * q, x = w - (i + 1) * wide; if (q === 0) break;
-      /* a slab of its own stone, in the dark (asked for so, 2026-12-24) */ g.fillStyle = "#100e15"; g.fillRect(x, 0, wide - 1.5, low); g.fillStyle = "#3b3a42"; g.fillRect(x, 0, 2, low); g.fillStyle = "#a3a19b"; g.fillRect(x, low - 5, wide - 1.5, 5);
+      /* a slab of its own stone, in the dark (asked for so, 2026-12-24) */ if (inked) { g.fillStyle = INKS.paper; g.fillRect(x, 0, wide, low); g.fillStyle = INKS.black; g.fillRect(x, 0, 2, low); g.fillRect(x, low - 3, wide, 3); continue; } g.fillStyle = "#100e15"; g.fillRect(x, 0, wide - 1.5, low); g.fillStyle = "#3b3a42"; g.fillRect(x, 0, 2, low); g.fillStyle = "#a3a19b"; g.fillRect(x, low - 5, wide - 1.5, 5);
     }
     g.restore();
   }
