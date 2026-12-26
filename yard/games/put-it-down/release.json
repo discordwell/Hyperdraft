@@ -1,10 +1,14 @@
 {
- "commit": "76797a9f73cf67396dc2f6b885f7f7b00ee04d3d",
+ "commit": "3600cd3a4fe971f152483d4dc52cda152e5015ec",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-25T12:52:02Z"
+ "moved": "2026-12-26T04:09:12Z",
+ "news": {
+  "said": "On Regular, UNDO goes back to where the fight began. The page of a phone held upright is tidy, and PLAY SIDEWAYS lays the game on its side",
+  "at": "2026-12-26T04:09:12Z"
+ }
 }
