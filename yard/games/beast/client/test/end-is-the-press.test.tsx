@@ -10,6 +10,7 @@ import { StoreContext, useSnap } from "../../../../packages/shell/src/app/contex
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { TIP_PRESS_MS, TipLayer, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { GATES } from "../../content/act3/index.ts";
@@ -277,7 +278,7 @@ describe("with a card in the air", () => {
     });
     async function fight(form: Form) {
       const box = boxAt(form), store = storeAt(foeFight([{ key: "grey", in: true }, "moth", "moth"], ["duck", "stampede", "surprise"]).s), Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
-      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn))), model = (): Model => store.getSnapshot().model as Model;
+      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn), createElement(TipLayer))), model = (): Model => store.getSnapshot().model as Model;
       const hand = encounterOf(model().obs!)!.hand, at = hand.findIndex((h) => h.name === "Stampede");
       return { box, store, page, model, hand, at, uid: hand[at]!.uid, hp: (): number => model().obs!.run.hp };
     }
@@ -326,6 +327,25 @@ describe("with a card in the air", () => {
       expect([model().aim, hp(), says()], "the card is laid back, and nothing is spent").toEqual([null, whole, now]);
       await tap();
       expect(whole - hp()).toBe(Number(now));
+    });
+
+    // 2026-12-26: on every phone a finger held on either key showed what the turn leaves him, and shut the key's own words as they opened.
+    it.each(["end-turn", "hold-door"])("held by a finger says what it does, also once the finger is up (%s)", async (key) => {
+      setInputKind("touch");
+      vi.useFakeTimers();
+      try {
+        const { page } = await fight("phone"), line = page.of("button").find((b) => b["data-control"] === key)!["data-tip-line"]!;
+        const how = { pointerId: 2, isPrimary: true, pointerType: "touch", button: 0, buttons: 1, clientX: 0, clientY: 0, timeStamp: performance.now() };
+        expect(page.says()).not.toContain(line);
+        await page.press("data-control", key, how);
+        await page.after(() => vi.advanceTimersByTime(2 * TIP_PRESS_MS));
+        expect(page.says()).toContain(line);
+        await page.tells("pointerup", { ...how, buttons: 0, timeStamp: performance.now() });
+        expect(page.says()).toContain(line);
+      } finally {
+        tips.clear();
+        vi.useRealTimers();
+      }
     });
   });
 });

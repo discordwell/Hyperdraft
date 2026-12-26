@@ -1349,7 +1349,7 @@ export function useEndPointed(point: ((on: EndOffer["payload"] | null) => void) 
         const on = of(e.target);
         if (e.pointerType !== "touch" || on === null) return;
         holding.current?.();
-        holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => true, { show: () => point(on), done: () => point(null) });
+        holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => true, { show: () => point(on), done: () => point(null), beside: true });
       },
     };
   }, [point]);
