@@ -3,7 +3,7 @@
 // that plays under another deal or none.
 
 import type { CardDef, CardId, CardUid, EncSim, Game } from "../../../../packages/core/src/index.ts";
-import { cardDef, deckCards, defOf, drawCards, emitMech, faceOf, loseForRun, playsDeal, raiseTier, shuffleDiscardIntoDraw, toDiscard, topTier } from "../../../../packages/core/src/index.ts";
+import { cardDef, deckCards, defOf, drawCards, emitMech, faceNow, loseForRun, playsDeal, raiseTier, shuffleDiscardIntoDraw, toDiscard, topTier } from "../../../../packages/core/src/index.ts";
 import type { CageRun, CageState, Cell } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { STARTER, kindId } from "./cards.ts";
@@ -37,13 +37,13 @@ export function openTrousers(es: EncSim): void {
 
 /**
  * As a turn starts, before its draw: what he has played comes back once nothing he holds or would draw can ever be played
- * (Buffering cannot; a card the room refuses just now can). Hands back how many came.
+ * (a card the room refuses just now can). Hands back how many came.
  */
 export function comeBack(es: EncSim): number {
   if (!holdsWholeDeck(es.game)) return 0;
   const piles = es.enc.piles;
   const rest = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen];
-  if (rest.some((uid) => faceOf(es.game, es.run, uid) !== null)) return 0;
+  if (rest.some((uid) => faceNow(es, uid) !== null)) return 0;
   const back = piles.discard;
   piles.unseen = byKind(es, [...piles.unseen, ...back]);
   piles.discard = [];

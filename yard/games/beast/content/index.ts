@@ -46,7 +46,7 @@ const BUFFERING: JunkCardDef = {
   name: "Buffering",
   rarity: "special",
   leaves: "never",
-  says: "Does nothing but take a place in your hand.",
+  says: "Does nothing. Used up. Quiet.",
 };
 
 /** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in the places of the first eight, in this order. The last four left as eight others got a rule of their own. */
@@ -217,7 +217,8 @@ const words: Partial<Words> = {
   foeNumbers: "twins",
   // Cornered and the count are named by an intent before the screen has a note for them.
   notesOnIntent: true,
-  junkRefused: "nothing plays it",
+  // Under One More Crisp alone: in every other run Buffering is played as any card is.
+  junkRefused: "it came up, so you can play no more cards this turn",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   // T5 r7, looker-first-timer F8: "read" beside "rest" did not say it makes a card better, as the map's stop says.
   // A3 r1 fixer: no count here, for Reading Glasses makes it four; the map's stop says how many (core map.ts doesSays).

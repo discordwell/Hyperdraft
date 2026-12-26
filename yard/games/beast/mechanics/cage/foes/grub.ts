@@ -16,7 +16,7 @@ export const priceOfKept: Pick<Foe, "last"> = {
   // Regression (a fresh player, 2026-12-22): he cut from inside the cage, so on the turn the door shut on the last of them
   // END TURN showed a won fight and he lost 4 health.
   last: (x) => {
-    const left = x.port.hand().flatMap((card) => (card.junk === true ? [] : [card.uid]));
+    const left = x.port.hand().map((card) => card.uid);
     if (left.length === 0) return;
     x.sign("cuts", { cards: left }, fineOf(x.hard));
     x.strikeFlat(left.length * fineOf(x.hard));
@@ -30,7 +30,7 @@ export const grub: Foe = {
     "In the cage it lets you keep what you like, whether the door shuts or the cage bursts.",
     "It counts last, just before the door is judged, so whatever runs it in as your turn ends saves you the lot.",
     "Each of them hits you for every card. Block stops it.",
-    "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
+    "A card with nothing left to aim at counts too.",
     "It's always that much: getting out doesn't make it harder, and Starstruck doesn't make it softer.",
   ],
   ...priceOfKept,

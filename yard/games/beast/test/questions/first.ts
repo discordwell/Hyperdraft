@@ -161,12 +161,12 @@ export const PROOFS: Proofs = {
     ],
   },
   "buffering-stays": {
-    says: "no",
-    shows: "The Shop on Hard takes out any kind of card he has two of, and never Buffering. Buffering can't be played. Bargain Bin uses it up, and with the fight won it is in the deck.",
+    says: "fact",
+    shows: "The Shop on Hard takes out any kind of card he has two of, and never Buffering. Played, it does nothing and is used up (BRIEF 5.202), and with the fight won it is in the deck.",
     plays: [
       {
-        setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, c("Bin", "bargain_bin"), DUCK, c("Bars", "put_up_bars"), c("Hello1", "hello")]),
-        script: [now(canPlay("Stuck", null, false)), play("Bin", "Moth"), choose("Stuck"), now(pile("exhausted", "Stuck"), ...thing(0, { inCage: true })), play("Bars"), end(), now(WON, { check: "inDeck", card: "Stuck", is: true })],
+        setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, ...S(2), DUCK, c("Bars", "put_up_bars")]),
+        script: [play("Stuck"), now(pile("exhausted", "Stuck"), ...thing(0, { fright: 0 })), play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Duck"), play("Bars"), end(), now(WON, { check: "inDeck", card: "Stuck", is: true })],
       },
     ],
     run: () => {

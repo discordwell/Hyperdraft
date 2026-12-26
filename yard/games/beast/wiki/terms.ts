@@ -308,7 +308,7 @@ type When = "play" | "after a choice" | "later";
 function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<TermId, When>; readonly reads: readonly TermId[] } {
   const made = new Map<TermId, When>();
   const reads: TermId[] = [];
-  if (def.type === "junk") return { made, reads };
+  if (def.type === "junk") return { made: made.set(T.used, "play"), reads };
   const face = tier > 0 ? def.upgraded : def.base;
   const asks = face.effect.some(asksOf);
   const end: When = asks ? "after a choice" : "play";

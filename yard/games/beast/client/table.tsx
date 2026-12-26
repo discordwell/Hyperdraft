@@ -1719,7 +1719,7 @@ export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | u
 /** What equal cards share, by which they stand once in a list with their count: the card, its tier, and what this fight made of it. */
 export const likeOf = (o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier"> & { readonly uid: unknown }): string => `${c.card} ${c.tier} ${forThisFight(o, c.uid as number)?.line ?? ""}`;
 
-/** A card's face at its tier, or null for a card never played (junk) or one the pack lacks. */
+/** A card's face at its tier, or null for Hard's junk, which has none, or one the pack lacks. */
 export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
   const def = defOf(o, c.card as string);
   if (def === null || def.type === "junk") return null;
@@ -1728,7 +1728,7 @@ export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
 
 /**
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
- * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
+ * the run's trophies, or null for a quiet card, Hard's junk among them.
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
  * said 1 and its words Loud 2. Hold It In's counts from 0 up, so its 0 is a number.
  */
@@ -2000,7 +2000,7 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: OfCard): GlyphN
  * of bars wore one glyph and neither said how many.
  */
 export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): readonly CardNumber[] {
-  // A card never played (Hard's junk) wears the empty ring of a move lost where another's numbers stand: it does
+  // Hard's junk wears the empty ring of a move lost where another's numbers stand: it does
   // nothing. Regression (G2 r2 p0, the first-timer 6, 2026-12-17): Buffering's face in the drawers was blank below its
   // picture, and read as a card whose words failed to draw.
   if (defOf(o, c.card as string)?.type === "junk") return [{ glyph: "lost", n: null }];

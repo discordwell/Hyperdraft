@@ -142,7 +142,7 @@ const GROUPS: NonNullable<OwnEntries["groups"]> = [
   { id: "dares", name: "Dares", line: "Bet health on your next door, and win money." },
   { id: "any", name: "Good in any deck", chip: "Any deck", line: "They ask for nothing else in your deck." },
   { id: "starter", name: "You start with these", chip: "Starters", line: `${starterDeck.length} cards, of ${new Set(starterDeck).size} kinds.` },
-  { id: "junk", name: "On Hard only", chip: "Hard", line: "It is in your deck from the start, and you can't play it." },
+  { id: "junk", name: "On Hard only", chip: "Hard", line: "It is in your deck from the start, and it does nothing." },
 ];
 
 /** What a card does, by the words a player looks for it with. */

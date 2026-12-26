@@ -29,7 +29,6 @@ import { T, terms } from "../../wiki/terms.ts";
 import { lastCaseOf } from "../behind.ts";
 import { likes, watching } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { deadLine, whyReason } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import client from "../index.tsx";
@@ -273,8 +272,3 @@ it("the lesson and the fight point at the cards that take a thing, and at no car
   }
 });
 
-// Regression (2026-12-20): Creeped Out's Why read "WHY NOT? nothing plays it", the pack's fragment, where its card said "This card can't be played."
-it("a refused play's Why opens on a never-played card's whole line, and on any other refusal's own reason", () => {
-  expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
-  for (const why of ["it needs a target, and none can be aimed at now", "no card you played this turn is in your discard pile"]) expect(whyReason({ type: "attack", why })).toBe(why);
-});

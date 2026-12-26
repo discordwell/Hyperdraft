@@ -664,8 +664,8 @@ export const PROOFS: Proofs = {
   },
   "hard-differs": {
     says: "fact",
-    shows: "On Hard each boss and each Hard fight's big thing has a tenth more nerve, rounded up, over what its own data gives it there (content/hard.ts), and every other thing what its data does. The deck opens with one card more, Buffering, which no turn can play. The boss's heal is played above.",
-    plays: [{ setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, ...many(4, "Duck", "duck")]), script: [now({ check: "can", do: { do: "play", card: "Stuck", target: null }, is: false }, { check: "can", do: { do: "play", card: "Duck1", target: null }, is: true })] }],
+    shows: "On Hard each boss and each Hard fight's big thing has a tenth more nerve, rounded up, over what its own data gives it there (content/hard.ts), and every other thing what its data does. The deck opens with one card more, Buffering, which does nothing. The boss's heal is played above.",
+    plays: [{ setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, ...many(4, "Duck", "duck")]), script: [play("Stuck"), now(...thing(0, { fright: 0 }))] }],
     run: () => {
       const run = (difficulty: Difficulty) => newRun(game, { seed: seed(7), difficulty }).run;
       for (const e of THINGS) expect(enemyMaxHp(game, run("hard"), e), e.name).toBe(e.role === "elite" || e.role === "boss" ? Math.ceil(((e.hardBaseHp ?? e.hp) * 11) / 10) : (e.hardBaseHp ?? e.hp));

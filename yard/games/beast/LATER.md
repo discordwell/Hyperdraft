@@ -75,5 +75,3 @@ They rest since 2026-12-25. For the day they move again, from forty runs of each
   Bump in the Night, Cage Match and Brace Yourself. A better card is to change what something is counted by (BRIEF 5.77).
 - What halves a thing's push halves it once a turn, however many there are (`PUSH_HALVED` in mechanics/cage/words.ts). What a build adds
   up to is to have no end (BRIEF 5.200): the second could take half of what is left.
-- Nobody gets rid of Buffering, the card that Hard puts into the deck. What the game puts on the player is to be paid off by
-  everybody who wants to (BRIEF 5.202).

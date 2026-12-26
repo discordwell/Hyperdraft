@@ -7,11 +7,11 @@
 import type { Economy } from "../../../packages/core/src/index.ts";
 
 /** What Hard does, in a line of its own under HARD on the title (as asked, 2026-12-23; under its button alone, 2026-12-24). */
-export const ON_HARD = "On Hard, more come in, they hit harder, and one card in your deck can't be played.";
+export const ON_HARD = "On Hard, more come in, they hit harder, and one card in your deck does nothing.";
 
 export function hardLine(e: Pick<Economy, "healAfterCase" | "bossHealMissing">): string {
   const afterFight = e.healAfterCase.hard < e.healAfterCase.regular;
   const afterBoss = e.bossHealMissing.hard < e.bossHealMissing.regular;
   const healing = afterFight ? "less healing after a fight" : afterBoss ? "less healing after a boss" : null;
-  return healing === null ? "Harder fights, and a card in your deck that can't be played." : `Harder fights, ${healing}, and a card in your deck that can't be played.`;
+  return healing === null ? "Harder fights, and a card in your deck that does nothing." : `Harder fights, ${healing}, and a card in your deck that does nothing.`;
 }
