@@ -33,7 +33,7 @@ describe("whoever is sent", () => {
     expect(health(after(s, END, END))).toBe(health(s));
   });
 
-  it("Sync Up deals more for each one that comes back in a turn, up to the fifth", () => {
+  it("Sync Up deals more for each one that comes back in a turn, up to the fourth", () => {
     let s = into("clock", ["sync", "allhands", "standup", "fix", "fix"]);
     enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900;
     s = play(s, "sync"); enc(s).player.energy = 8;
@@ -41,7 +41,7 @@ describe("whoever is sent", () => {
     const was = health(s), none = structuredClone(s);
     enc(none).piles.habits.splice(0);
     const alone = was - health(play(none, "standup")), all = was - health(play(s, "standup"));
-    expect(all - alone).toBe(3 + 6 + 9 + 12 + 15 * 4);
+    expect(all - alone).toBe(3 + 6 + 9 + 12 * 5);
   });
 
   // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.

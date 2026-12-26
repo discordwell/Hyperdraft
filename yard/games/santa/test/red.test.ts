@@ -14,7 +14,7 @@ describe("on call", () => {
     let s = into("socket", checks);
     const cards = Math.max(...Object.values(fightOf(s)!.red!.dues!)), whole = s.run.hp;
     for (let i = 0; i < cards; i++) s = play(s, "check");
-    expect(whole - s.run.hp + 5 * cards - enc(s).player.block).toBe(16);
+    expect(whole - s.run.hp + 5 * cards - enc(s).player.block).toBe(14);
     expect(after(s, END).run.hp).toBe(s.run.hp);
   });
 
