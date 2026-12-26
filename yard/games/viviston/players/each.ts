@@ -37,11 +37,11 @@ function gather(seed: number, difficulty: Difficulty, taste: "looks" | "known"):
   }
   return out;
 }
-/** The next stop she can reach becomes that fight. */
+/** The next stop she can reach becomes that fight, and beside those she has made there is no other on the chart: a great ship in the middle of it would shut off what lies behind. */
 function fights({ act, seed, state }: Kept, group: string, who: Fighter): Row {
   const { rank } = book.groups[group]!, s0 = broughtUp(book, state), strikes = fighter(who, seed), key0 = run.legal(s0).find((l) => s0.chart.stops.some((x) => l.key === `go:${x.id}` && x.kind !== "boss"))!.key;
   const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(`${group} ${key}: ${r.why}`); return r.state; };
-  let s = press({ ...s0, chart: { ...s0.chart, stops: s0.chart.stops.map((x) => (`go:${x.id}` === key0 ? { ...x, kind: rank, group } : x)) } }, key0), turns = 0;
+  let s = press({ ...s0, chart: { ...s0.chart, stops: s0.chart.stops.filter((x) => s0.been.includes(x.id) || `go:${x.id}` === key0).map((x, _i, two) => ({ ...x, lanes: x.lanes.filter((l) => two.some((y) => y.id === l.to)), ...(`go:${x.id}` === key0 ? { kind: rank, group } : {}) })) } }, key0), turns = 0;
   const { blood: from, containers: had, lights: lit } = s;
   while (s.place.at === "fight" && s.asks.length === 0 && turns < TURNS) { const key = strikes(s.place.fight); if (key === "end") turns++; s = press(s, `f:${key}`); }
   const won = run.ended(s) !== "lost" && turns < TURNS, ask = s.asks[0];

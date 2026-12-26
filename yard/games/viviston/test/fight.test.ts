@@ -324,8 +324,8 @@ describe("found in play", () => {
     const foes = [{ hull: 90, pull: 3, acts: [{ t: "shot" as const, rib: 2, n: 9 }] }];
     const tam = night(board({ hand: ["palm"], foes, on: { a0: "f1" }, turn: 3, people: ["tam"] }));
     expect([tam.wounds[2]?.n, tam.arms.some((a) => a.on === "f1")]).toEqual([0, false]);
-    const boots = night(board({ hand: ["goodBoots+own", "palm"], foes, on: { a1: "f1", a0: "a1" } }));
-    expect([boots.wounds[2]?.n, ask(boots).caught(boots.foes[0]!)]).toEqual([0, false]);
+    const back = night(board({ hand: ["bigLoudOne"], foes, on: { a0: "f1" } }));
+    expect([back.wounds[2]?.n, ask(back).caught(back.foes[0]!)]).toEqual([0, false]);
     const hug = night(board({ hand: ["hug"], foes: [{ ...foes[0]!, pull: 5 }], on: { a0: "f1" } }));
     expect(hug.wounds[2]?.n).toBe(9);
   });

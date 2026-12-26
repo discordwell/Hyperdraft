@@ -591,7 +591,12 @@ export type PartOf<N> = {
   readonly about?: readonly string[];
   readonly seat?: Seat<N>;
   readonly on?: Hooks<N>;
+  /** The word that all weapons of its people have, before its own (content/parts/peoples.ts). */
+  readonly trait?: Trait;
 };
+/** A rule that many parts share, by one word on the card. `text`: what the word means, in one sentence. */
+export type Trait = { readonly name: string; readonly text: string; readonly on: Hooks<Record<never, never>> };
+export const trait = (t: Trait): Trait => t;
 export type Part = PartOf<any>;
 /** Give a part its types: `export const palm = part({ ... })`. */
 export const part = <const K extends string, N extends Record<string, number>>(p: PartOf<N> & { readonly id: K }): PartOf<N> & { readonly id: K } => p;

@@ -103,7 +103,7 @@ const blank = (all: readonly (object | undefined)[]): object => Object.fromEntri
 /** The book, made ready once. */
 export function know(book: FightBook): Known {
   const rows = [...Object.values(book.people), ...Object.values(book.places)];
-  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
+  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on, p.trait?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
   const still = blank(Object.values(book.foes).flatMap((f) => [f.on, onHard(f).on]));
   const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
     const out = { id, ...d, on: { ...none, ...d.on } as Any, alone: [] as Def[] };
@@ -111,17 +111,19 @@ export function know(book: FightBook): Known {
     return out;
   };
   const kit = (p: Part): Kit => {
+    // What the word of its people does is asked right after its own words.
+    const word = p.trait === undefined ? undefined : def(p.id, { n: {}, on: p.trait.on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined }), named = (d: Def): Def => { if (word !== undefined) (d.alone as Def[]).push(word); return d; };
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
-      return def(p.id, {
+      return named(def(p.id, {
         n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
-      });
+      }));
     };
     const [o, m] = [p.own, p.metal];
-    const both = def(p.id, {
+    const both = named(def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
       now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
-    });
+    }));
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
@@ -272,7 +274,7 @@ export class Fight implements C {
     const d = this.def(a);
     const place = this.odd === null || a.at < 0 ? undefined : this.odd[a.at];
     if (a.learned.length === 0 && place === undefined) return d.alone;
-    return [d, ...a.learned.map((l) => this.def(l)), ...(place ? [place] : [])];
+    return [...d.alone, ...a.learned.flatMap((l) => this.def(l).alone), ...(place ? [place] : [])];
   }
   /** How often a person does what they do: once more for each hand that holds them. */
   private times(m: Mate): number {

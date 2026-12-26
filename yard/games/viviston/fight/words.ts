@@ -14,11 +14,12 @@ const INSTEAD = "Instead:";
 const waysOf = (p: Part, way: Face) => (way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]]);
 /** A part's words as it is, or grown one way, or both. What a way says stands under the part's own words, or in their place. */
 export function textOf(p: Part, way: Face): string {
-  if (way === "both" && p.both !== undefined) return said(p, way, p.both);
+  const word = p.trait === undefined ? "" : `${p.trait.name}. `;
+  if (way === "both" && p.both !== undefined) return word + said(p, way, p.both);
   const ways = waysOf(p, way);
   // What says "Instead:" stands first, in the place of the part's own words, and what the other way says comes after it.
   const instead = ways.find((w) => w?.text.startsWith(INSTEAD) === true), own = [instead?.text.slice(INSTEAD.length) ?? p.text, ...ways.flatMap((w) => (w === undefined || w === instead ? [] : [w.text]))].join(" ");
-  return said(p, way, own.trim());
+  return (word + said(p, way, own.trim())).trim();
 }
 /** Any text about a part with the numbers it has as it is, or grown one way, or both. */
 export function said(p: Part, way: Face, text: string): string {

@@ -167,7 +167,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
   bootScraper: {
-    as: "It is limp after. It cannot take hold of anything. Every hand that holds something adds the grip it has at that moment, whatever it holds and wherever. One that holds two adds it once.",
+    as: "Its own grip counts, and that of every other hand that is on the ship at that moment. It is a hit, not a squeeze: as the turn ends it squeezes besides. Taking over from another hand is a grab, too.",
     own: "Even if another hand held that ship: it lets go. With no cubicle free, the wreck is left as by any other hit.",
     metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. How hard it hits is asked once, before the first ship.",
   },
@@ -192,7 +192,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All that it kept back for as long as it was held. The number stands on the hand.",
   },
   coldHands: {
-    as: "You cannot open it, it does not throw, and no other hand can take over from it. Another hand on the same container, wreck or missile can throw it. Parts that make every hand let go do not move it. What it gains stays for as long as it holds, and is there at once. A hand lets go for any reason, also when what it held is gone.",
+    as: "You cannot open it, it does not throw, and no other hand can take over from it. Alone it tires as any hand does, and at 0 it slips. Another hand on the same container, wreck or missile can throw it. Parts that make every hand let go do not move it. What it gains stays for as long as it holds, and is there at once. A hand lets go for any reason, also when what it held is gone.",
     own: "On a ship, a wound, a container, a wreck or a missile.",
     metal: "At once, with the grip it has by then, and never less than its full one. It passes over a ship no hand can grab.",
   },
@@ -223,9 +223,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "A container, a plate or a missile. At 0 it breaks.",
   },
   inTow: {
-    as: "That may be the ship itself, another ship, a container, a wreck, a plate or a missile. A ship stands there only while it is caught, or while a hand on it lets it stand there. A hand that holds what stands there takes its place, unless it is on the ship in tow, too. The places are free at once, and new hands come at the next draw. When this hand slips or nothing stands there any more, the hands take their places again.",
+    as: "Each of them lets go of the ship as the turn ends, and is there again next turn, 1 weaker, beside as many new hands as if it had gone. One that has only 1 grip left goes among the spent. A hand that cannot let go stays where it is.",
     own: "Only the hand that throws it has had its act, so each hand on it can throw it once a turn. The ship loses its hull as by any throw. If it breaks, its wreck stays in the strongest of them.",
-    metal: "In front of either of the two bays.",
+    metal: "This hand too, each once, after all else in the turn. It comes too late for what the ship does this turn.",
   },
   hatStand: {
     as: "For as long as this one holds it.",
@@ -233,8 +233,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Until that hand is empty.",
   },
   goodBoots: {
-    as: "At once, and besides its squeeze as the turn ends. The first time by its grip, then each time harder than the last, on into the next turns, until the Squeeze Engine lets go. Whatever made the other hand let go, but not when one slips. It catches by its grip alone. A hand on a wound closes it by that much. That hand does not tire. The Squeeze Engine does.",
-    own: "As the turn ends. First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next.",
+    as: "At once, and besides its squeeze as the turn ends. The first time by its grip, then each time harder than the last, on into the next turns, until it lets go itself. Whatever made the other hand let go, but not when one slips. It catches by its grip alone. On a wound it closes that by as much.",
+    own: "Also as the turn ends, when several slip.",
     metal: "One right after the other, both as hard. If the ship breaks by the first, there is no second.",
   },
   bagOfBolts: {
