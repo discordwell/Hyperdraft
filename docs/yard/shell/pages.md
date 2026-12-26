@@ -301,8 +301,11 @@ where the row, the open table and the places stand, and keeps which card is up i
   played goes along the row too, and says why as it leaves it. An aimed card goes with the pointer while that is in the row. In a row
   that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
   the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
-  end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
-  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do.
+  end. The number keys go by what is seen. No rule knows of it. A game whose rules read the order of the hand (the leftmost stays,
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do, or lets its rules hear of it as the turn
+  ends: its `endTurn` says when they read it (`readsHand`, core's `EndTurnPayloads`), and the page names the cards
+  in that end's key, after a "~" (`endTurn:press~15,12`). Only the plain key is among the legal ones, so whatever holds a pressed
+  key against those asks `offeredAs(key)` (`src/engine.ts`). The Beast does so in `client/own-hand.ts`, Delve! in `client/turn.tsx`.
   What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
   its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
   So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds

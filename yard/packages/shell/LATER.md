@@ -18,7 +18,7 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 - A picture of the opening story that acts stands still on the page before the script, and stays so until he goes on (Moult; `src/app/early.ts` `liesAs`). Last Train's painting only lives, so the script takes it over at once and moves it from where it stood (`games/last-train/client/alive.tsx`); one that acts would have to begin from its place at rest.
 
 **The hand in the player's own order, where a game draws its hand itself** (the owner, 2026-12-25, BRIEF.md 5.182; who is seen where, over a draw, UNDO and a reload, is `src/ui/hand/order.ts`)
-- Only Skating: two of its rules read the order as well (Lost Property eats the last card of her hand, and the last boss hits her with her hand from the left), so the same first; then the list `handRowOf` lays (`client/hand-row.ts`) is sorted, and a card let go over its row stays there and does not fly back.
+- Only Skating: two of its rules read the order as well (Lost Property eats the last card of her hand, and the last boss hits her with her hand from the left), so they have to hear of it as the turn ends (`readsHand`, docs/yard/shell/pages.md); then the list `handRowOf` lays (`client/hand-row.ts`) is sorted, and a card let go over its row stays there and does not fly back.
 - PONDEROUS: no rule reads it. Its page is a script in a window of its own: it would carry over `goneOn`, `movedTo` and `laidAs`, the lifts that stand by their number (`play/grid/board/hand.js`) would change places, and `client/kept.ts` would keep the order.
 
 **The wiki**
