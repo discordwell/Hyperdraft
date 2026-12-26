@@ -15,9 +15,9 @@ const none = (): void => {};
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
-  act: 3, hull: 220, pieces: 4, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 2, every: 3, first: 2, per: 10, twice: 2, pieces: 4 },
+  act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 3, every: 3, first: 2, per: 10, twice: 2, pieces: 5 },
   text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes, and every {every:nth} turn a Raider comes, with one more for every {per:word} lights of the city. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
-  hard: { n: { hit: 13, blows: 3 } },
+  hard: { n: { hit: 11 } },
   plan: (_f, turn, roll, n, c) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
     const from = roll(5), blows = Array.from({ length: n.blows }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
