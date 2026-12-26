@@ -125,6 +125,9 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **R28** A stop pointed at, by a mouse or a finger, lights the ways there and all it still leads to, and nothing else. A press on one ahead sets her flag in its room, draws no box round it and goes nowhere; so does a right click on one she could take now, and on a phone the button in the words a finger holds. The map over another page answers the same. (BRIEF 5.178, 2026-12-25)
   Shown by `map-ways` "lights at a stop she points at". Newer than that commit.
 
+- **R29** The hand lies in the player's own order, and the first of it, in her coat's pocket, is what stays as the turn ends. (BRIEF 5.182, 2026-12-25)
+  Shown by `hand-carried` "keeps for the next turn the card laid in her pocket". Newer than that commit.
+
 ## Promises
 
 - **P1** What a laid card says is what the Work then does: each hit, each fire, each Guard, over the whole pool and every keepsake. (LN445, LN446, LN457, LN107; 2026-12-18, 12-22, 12-25)

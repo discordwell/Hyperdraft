@@ -36,6 +36,7 @@ import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { overItsEye, underRoof } from "../table.tsx";
+import { TRAY } from "../tray.ts";
 import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
@@ -459,7 +460,10 @@ const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
 const TAB_MARKS_H = 13;
-/** The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23). */
+/**
+ * The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23), and the
+ * first number of what it does where that has room beside the noise (2026-12-26: from eight cards on a hand told none).
+ */
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
@@ -470,18 +474,27 @@ export const tabName = (name: string, w: number, larger = 1): NameSet => nameIn(
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
 
+/** Mr. Deeds at the tabs' left end (deeds.tsx): how large he is there, how far the tab on his tray stands over the others, and how much of its height that and his hand under it take. */
+export const TAB_TRAY = { u: 0.5, up: 5, less: 12 } as const;
+const TRAYED = (TRAY.glove + 2 * TRAY.rim + TRAY.gap) * TAB_TRAY.u;
+
 /**
  * Each hand card's tab, left to right in the hand's rect (relative to it): all of one width, as asked, 2026-12-23. The
  * row is laid for the most cards the hand had this turn and for all their names (`laid`), so a card played moves none
  * before it. Where a name needs more than its share every tab is as wide as that name needs, and a row too long for its
- * room scrolls.
+ * room scrolls. `tray`: the first place is Mr. Deeds' tray, and the row has the rest.
  */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], laid: { readonly n: number; readonly names: readonly string[] } = { n: names.length, names }): HandTabs {
-  const { w: room, h } = l.hand;
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], laid: { readonly n: number; readonly names: readonly string[] } = { n: names.length, names }, tray = false): HandTabs {
+  const { w: whole, h } = l.hand, room = tray ? whole - TRAYED + TAB_GAP : whole;
   if (names.length === 0) return { slots: [], scrolls: false, span: 0 };
   let w = Math.max(TAP, Math.min(TAB_WIDE, Math.floor((room + TAB_GAP) / laid.n) - TAB_GAP));
   while (w < TAB_WIDE && laid.names.some((x) => tabName(x, w).px < TAB_NAME_LEAST)) w++;
   const wide = (count: number): number => count * (w + TAB_GAP) - TAB_GAP;
+  if (tray) {
+    const own: Rect = { x: (TRAY.glove + TRAY.rim) * TAB_TRAY.u, y: -TAB_TRAY.up, w, h: h - TAB_TRAY.less }, from = TRAYED + w, span = from + wide(names.length - 1);
+    const x1 = Math.max(from, Math.round((whole - wide(laid.n - 1)) / 2));
+    return { slots: names.map((_, k) => (k === 0 ? own : { x: x1 + (k - 1) * (w + TAB_GAP), y: 0, w, h })), scrolls: span > whole, span };
+  }
   const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }

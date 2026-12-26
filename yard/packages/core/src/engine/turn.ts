@@ -11,7 +11,7 @@ import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
-import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
+import { discardHandAtEndOfTurn, drawCards, layHand, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { openWithTheTurn } from "./staging.ts";
@@ -172,10 +172,13 @@ export function openPlayerTurn(es: EncSim): void {
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
  * then rule 17, with energyCarry's cap (V34e). Under roomCarry, what the payload left of the spend limit waits for the next turn.
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
- * next turn starts.
+ * next turn starts. `hand`: how it lies until it is put away (actions.ts).
  */
-export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void, hand?: readonly CardUid[]): void {
+  const back = hand === undefined ? undefined : layHand(es, hand);
+  const ended = endTurnThroughEnemyTurn(es, payload, undefined, back === undefined ? between : (at) => (back(), between?.(at)));
+  back?.();
+  if (!ended || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 

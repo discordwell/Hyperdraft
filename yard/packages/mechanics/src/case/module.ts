@@ -7,7 +7,7 @@ import type { CardUid, EffectSource, EncSim, EnemyUid, Json, Mechanic, SentTo, W
 import { activeTriggers, effectiveSymbols, faceOf, isAttack, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
-import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
+import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn, wildNow } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -123,6 +123,8 @@ export type CaseView = {
   readonly now?: Json;
   /** How many different symbols give the Hunch's wild, where a relic or a Habit has made it another number than the game's (rule 26, V29); above 5, none do. */
   readonly hunch?: number;
+  /** What the turn has of the different symbols that give one, of how many, and how that goes. Absent where none do. */
+  readonly wild?: { readonly now: number; readonly of: number; readonly line: string };
 };
 
 /** What a rule says in a few words as things stand, in place of the fight's own (`now.short`). */
@@ -148,8 +150,10 @@ function caseView(es: EncSim): CaseView | null {
   const rule = ruleOf(es);
   const now = rule?.observe?.(es, mechState(es, caseModule));
   const { threshold } = hunchRule(es), changed = threshold !== es.game.content.tuning.hunch.threshold;
-  if (says === null && sale === null && rule === undefined && !changed) return null;
+  const wild = wildNow(es);
+  if (says === null && sale === null && rule === undefined && !changed && wild === null) return null;
   return {
+    ...(wild === null ? {} : { wild }),
     ...(changed ? { hunch: threshold } : {}),
     ...(says === null ? {} : { says: saysNow(es, says, now) }),
     ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),

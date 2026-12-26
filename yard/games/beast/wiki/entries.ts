@@ -11,7 +11,7 @@ import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
 import { trophyId } from "../content/keys.ts";
-import { UNDEALT } from "../content/undealt.ts";
+import { UNMET } from "../content/undealt.ts";
 import { firstOf } from "../content/units.ts";
 import { PODS_SAY } from "../mechanics/cage/foes/scp_173.ts";
 import type { CageState } from "../mechanics/types.ts";
@@ -219,7 +219,7 @@ const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.fil
 const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
 
 /** Every kind that somebody meets (content/undealt.ts). */
-const MET = Object.values(game.content.enemies).filter((e) => !UNDEALT.includes(e.id));
+const MET = Object.values(game.content.enemies).filter((e) => !UNMET.includes(e.id));
 
 /** What shows best what each word means, for its page's picture. */
 const SHOWS: Readonly<Record<string, Address>> = {
@@ -298,5 +298,5 @@ export const entries: OwnEntries = {
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
   // A card that left the pool is kept for the runs that hold one, and a foe no room deals (content/undealt.ts) for the fights saved with him; nobody finds them any more (as asked, 2026-12-25).
-  without: Object.fromEntries([...UNDEALT.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
+  without: Object.fromEntries([...UNMET.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
 };

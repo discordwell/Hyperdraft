@@ -183,6 +183,9 @@ game's code, and a test of that line went red. The rules have a list of their ow
 - **R51** What a turn or a way is weighed by on the page is told in the text game too, in the same words: a thing's moves in order, who keeps it out of the cage, what the turn's end leaves, what the cage pays, what a way walks past, what the next card costs. (BRIEF 5.174, 2026-12-25)
   Shown by `every-page` "that a turn or a way is weighed by". Newer than that commit.
 
+- **R52** The hand lies as he lays it, and what the turn's end does by its order it does by that one: with Butler's Hand Bell the card dragged to the first place, Mr. Deeds' tray, is the one in his hand next turn. (BRIEF 5.182, 2026-12-25)
+  Shown by `hand` "keeps the card he drags onto Mr. Deeds' tray". Newer than that commit.
+
 ## Promises
 
 - **P1** The same presses give the same run, and each step told ends on the page after it. (2026-12-15)

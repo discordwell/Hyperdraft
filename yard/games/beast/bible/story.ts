@@ -34,7 +34,7 @@
 // 2026-12-12, beast LN197, the owner's direction, kept: "you basically overwhelm it by forcing it to use its
 // antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it
 // obviously". The fight is real and ends with it under a cage; the ending opens with the Beast holding his camera on it
-// for everybody watching, and it cannot make all of them forget it at once.
+// for everybody watching. (BRIEF 5.170: whoever sees it, it can see; it takes cards, never memories.)
 
 import type { Bible, Line, Scene, Slot, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { O5 } from "../content/her-name.ts";
@@ -110,7 +110,7 @@ const act1: Scene[] = [
     ],
   },
   {
-    // On the way to the middle room, whichever it is. From here on he has a camera again.
+    // On the way to the middle room, whichever it is. Its picture still has a camera torn off the wall in his hand, of the story BRIEF 5.170 took out (LATER.md).
     key: "a1-camera", act: 1, day: 5.5, slot: "office", title: "Say Hi",
     lines: [
       host("We're back, everybody! Say hi, Ruth!"),
@@ -206,7 +206,7 @@ const act1: Scene[] = [
 const act2: Scene[] = [
   open("a2-first-nets", 2, "Nets"),
   open("a2-first-rats", 2, "Have We Met?"),
-  // The Site's rule takes Ruth, because O5 has watched her on his camera, and the cell is the Beast's own. She is held from
+  // The Site's rule takes Ruth, because she has been near him, and the cell is the Beast's own. She is held from
   // here to the act's close, which shows: her place behind him is empty, the Rest room's page has her in her cell, and
   // `a2-close` opens it.
   middle("a2-mid", 2, "Held"),

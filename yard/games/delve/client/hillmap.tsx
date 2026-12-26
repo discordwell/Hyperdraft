@@ -340,13 +340,13 @@ export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixel
 
 /**
  * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
- * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
+ * (as asked, 2026-12-23; skin/door.ts), and the doorway throws no glow on the rock (BRIEF 5.177); one ahead is its glyph alone in the dark of its room, one out
  * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at. `out`: it is
  * out of the way of what she points at now.
  */
 export function signLook(state: RoomState, size: number, cell: number, out = false): CSSProperties {
   const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), edges = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
-  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${edges.top}px ${edges.right}px ${edges.bottom}px ${edges.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${edges.top}px ${edges.right}px ${edges.bottom}px ${edges.left}px stretch`, boxShadow: "none" };
   const bare = { background: "transparent", border: "3px solid transparent", boxShadow: "none", filter: DARK };
   return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : out ? OUT.sign : state === "passed" ? 0.45 : 1 };
 }

@@ -91,6 +91,9 @@ const goneSaid = (line: string): string => stopped(sentencesOf(line)[0]!);
 /** What somebody says while he stands there, "Harlan Dunne: “...”": that he has said it is no loss of anybody's. */
 const spoken = (line: string): boolean => /^[^:“]{1,80}: “[^“”]*”$/u.test(line);
 
+/** A list of the cards played this turn, by their names: whoever tries a card knows that it is on it then (the Beast's page has it, and it stood under nearly every try). */
+const ofThePlayed = (line: string): boolean => /^[^:]*\bplayed this turn: (?!\d)/.test(line);
+
 /** What a line begins with, where that is a thing: "Shell 15 of 30" and "Shell 0 of 35, an old shell lies there" are of one, "Ghost 2, 1/4" and "Ghost 3, 1/4" of two (`wide`). */
 const subject = (line: string): string => (/^(?!(?:The|You|Your|This|Next|Each|When|With|Win|Its?|At|In|If|To|An?|No)\b)\p{Lu}\p{L}{3,}(?: \p{Lu}[\p{L}+’'-]*)*(?: #?[\uff10-\uff19]+)?/u.exec(line)?.[0] ?? "");
 /** A head without its numbers, and one present as several: "2 presents" and "1 present" are the same thing. */
@@ -226,9 +229,11 @@ function cardNow(a: HandCard, b: HandCard, energy: number | undefined): readonly
   // That less is left to pay with is known. What a game counts in its own way says itself that it is short of it.
   const short = (c: HandCard): boolean => c.cannot !== undefined && ((typeof c.cost === "number" && energy !== undefined && c.cost > energy) || /\bshort\b/.test(c.cannot));
   const says = a.says === undefined || b.says === undefined ? [] : clausesNow(a.says, b.says, partWithWas).map(unstopped);
+  const [had, has] = [a, b].map((c) => `[${of(c.symbols).join(", ")}]`);
   const lost = says.length > 0 ? [] : without(clausesOf(a.says ?? ""), clausesOf(b.says ?? "")).map((x) => `no longer: ${unstopped(x)}`);
   return [
     ...(a.cost === b.cost ? [] : [`costs ${b.cost ?? "nothing"} (was ${a.cost ?? "nothing"})`]),
+    ...(had === has ? [] : [`${has} (was ${had})`]),
     ...says,
     ...lost,
     ...of(b.marks).filter((x) => !of(a.marks).includes(x)),
@@ -305,7 +310,7 @@ function fightNow(was: Fight, is: Fight, told: Told, energy: string): readonly C
   // How many are still to be beaten follows from who fell.
   out.push(...line("goal", RANK.stands, of(was.goal), of(is.goal)).filter((c) => !/\(was \d+\)/.test(c.says)));
   for (const [what, read] of parts) out.push(...line(what, RANK.stands, read(was), read(is)));
-  for (const id of new Set([...Object.keys(is.own ?? {}), ...Object.keys(was.own ?? {})])) out.push(...line(`own ${id}`, RANK.stands, of(was.own?.[id]), of(is.own?.[id])));
+  for (const id of new Set([...Object.keys(is.own ?? {}), ...Object.keys(was.own ?? {})])) out.push(...line(`own ${id}`, RANK.stands, of(was.own?.[id]), of(is.own?.[id])).filter((c) => !ofThePlayed(c.says)));
   // While a question is asked the page's other sentences are not told (views.ts).
   if (!asked) out.push(...line("pointed", RANK.stands, of(was.pointed), of(is.pointed)));
   for (const c of of(is.inPlay)) if (!of(was.inPlay).some((x) => x.id === c.id)) out.push({ what: `play ${c.id ?? c.name}`, rank: RANK.stands, says: stopped(`${c.name} stays in play${c.says === undefined ? "" : `: ${c.says}`}`) });
