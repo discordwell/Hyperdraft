@@ -1,11 +1,10 @@
-// UNDO. The owner, 24 December, of every roguelike: "I would like undo to be *much* more generous in regular mode [...] It
-// should also let you undo shopping decisions and choices when you haven't moved on yet". On Hard a choice that showed what
+// UNDO. The owner, 24 December, of every roguelike: "It should also let you undo shopping decisions and choices when you
+// haven't moved on yet"; 26 December, of Regular: it ends "when you started the fight". On Hard a choice that showed what
 // nobody could know before it stands.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, relicId } from "../../../../packages/core/src/index.ts";
-import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
 import type { Difficulty } from "../../test/helpers/road-stops.ts";
@@ -92,7 +91,7 @@ describe("UNDO", () => {
     expect([stands.regular, stands.hard > 0 && stands.hard < 12]).toEqual([0, true]);
   });
 
-  it("leaves standing on Hard, and on Hard alone, a train that has set out, an offer opened, and a card made better by chance", () => {
+  it("leaves standing a train that has set out, and on Hard alone an offer opened and a card made better by chance", () => {
     const betters = FITTING_KEYS.filter((id) => {
       const r = client.engine.step({ inner: standing("water", { fittings: [id] }), seam: [] } as LtState, "offDuty:rest" as never);
       return r.ok && JSON.stringify(r.log).includes('"cardUpgraded"');
@@ -106,7 +105,7 @@ describe("UNDO", () => {
       ] as const) {
         const store = at(from);
         for (const step of steps) does(store, step);
-        expect(depth(store), `${difficulty}: ${steps.join()}`).toBe(difficulty === "hard" ? 0 : steps.length);
+        expect(depth(store), `${difficulty}: ${steps.join()}`).toBe(difficulty === "hard" || steps.at(-1) === "travel" ? 0 : steps.length);
       }
   });
 
@@ -117,23 +116,6 @@ describe("UNDO", () => {
     expect(store.getSnapshot().model.view!.thrown).not.toBeNull();
     back(store);
     expect(seen(store)).toBe(was);
-  });
-
-  // 24 December, a player: the way back ends at Buck's, a page that lies over the chart, and no key led forward from it.
-  it("goes back and forward again by its keys, to Buck's page and from it", () => {
-    const run = client.engine.newRun({ seed: 7, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
-    const store = storeOn({ ...run, seam: run.seam.filter((x) => String(x).includes("buck")) } as LtState, { speed: "instant" });
-    const key = (k: string): string => {
-      expect(routeKey(store as never, { key: k, repeat: false, metaKey: false, altKey: false, ctrlKey: true, shiftKey: false, target: null, preventDefault: () => undefined })).toBe(true);
-      store.settleNow();
-      return seen(store);
-    };
-    expect(client.views.over?.(store.getSnapshot().model as never)?.bar).toBe(true);
-    const bucks = seen(store);
-    does(store, "mech:train:buck:pass");
-    const chart = seen(store);
-    expect(chart).not.toBe(bucks);
-    expect([key("z"), key("y")]).toEqual([bucks, chart]);
   });
 
   it("has its button on the bar always on Regular, grey with nothing to take back, and on Hard while there is something to take back or to take again", () => {

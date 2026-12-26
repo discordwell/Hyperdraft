@@ -78,6 +78,8 @@ Words first, then a toy, then the simulation.
 
 As a guide: a third of the pool plain at most, half of its commons at most; half the upgrades change what multiplies.
 The pool is as large as its jobs.
+- **A cost the game puts on the player is one plain card in a pile he knows** (BRIEF 5.202): no second pile, no rule about
+  when it comes back. Anybody can pay it off; whoever invests in it makes it a weapon, one part at a time.
 
 ## 3. Balance
 
@@ -166,6 +168,8 @@ villain, who is there from the first minute and is the last fight of every run, 
 and a run meets one; nobody names it outside its act. Which boss or which way it is stands on the map from the first step. Each has a trick of its
 own and is hard for another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of
 runs. Its `own.md` is answered, and the rules are inside.
+- **A detailed order of his is checked off word by word in the game as a player sees it** before anybody says that it is done
+  (BRIEF 5.203).
 
 ## 7. What is shared
 

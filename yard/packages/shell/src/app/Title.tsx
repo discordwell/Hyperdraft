@@ -10,9 +10,11 @@ import { PHONE } from "../theme/css.ts";
 import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
+import { HardRules, HardSteps } from "../ui/Harder.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
+import { Stressed } from "../ui/Stressed.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -36,9 +38,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
   const hook =
     words.hook === null ? null : (
       <p data-words="story" style={{ margin: 0, maxWidth: 560, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
-        {words.hook.split(/(\*[^*]+\*)/g).map((part, index) =>
-          index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
-        )}
+        <Stressed line={words.hook} />
       </p>
     );
   // His wins in a row and his last runs (session/past.ts), for a browser that finished a run; nothing for a new one.
@@ -57,6 +57,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         <>
           <StartButton way={regular} />
           <StartButton way={hard} />
+          <HardSteps />
+          {!phone && <HardRules />}
         </>
       ) : props.newRunSays === false ? (
         <button type="button" {...newRun} />
@@ -97,6 +99,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
           <h1 style={{ fontSize: PHONE_TITLE, lineHeight: 1 }}>{words.title}</h1>
           {hook}
           {past}
+          {startsHere(store) && <HardRules most={2} />}
           {stale}
           {notice}
         </div>

@@ -6395,3 +6395,44 @@ the private copy of his words and in no file of this repository.)
   faster.
 - **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
   health alone.
+
+### 5.200 Santa Claude: no end to how subagents climb (2026-12-26)
+
+> okay very nice! Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!
+
+- The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
+- **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
+  ends it.
+
+### 5.201 Santa Claude: Memoize's better form (2026-12-26)
+
+> the "this card costs 0 until reset" card the upgrade should be "adds cached. used up" instead of making it persistent. We have a keyword and this makes a great combo with the caching forever card
+
+- Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
+  for the rest of the fight.
+- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+  about it, rather than take away its price.
+
+### 5.202 Last Train: coals go into the discard pile, and the ash pan goes (2026-12-26)
+
+> The coals & ashpan mechanic are IMO too complicated and unnecessary; when you trigger a highball or full speed ahead it should put the coals created into your discard pile. Coals should cost 1 to play w/ asbestos gloves; maybe the train part also you pay 1 they just do more damage. Coals might need balancing overall b/c you can always generate coals. so look at that but my thought is, like, coals by default can be removed by paying 1 energy; if you get asbestos gloves they'll deal +4 damage, the catapult train part increases their damage as well, maybe the coal pan part reduces the cost to play to 0 and not deal damage to you (you still draw them; you can choose to keep or use). So you can turn a cost into a boon but it requires more of an investment.
+
+> and then the other coal-utilizing cards can stay how they are
+
+- His coals are the game's Cinders. The ash pan goes with its state, its count and its words. What a Highball makes lies
+  in the discard pile, where one can see it.
+- A Cinder can be played for 1 and is then gone for the fight; held at the end of the turn it burns as before. Asbestos
+  Gloves: a Cinder played deals 4. The catapult adds to that. The pan part: Cinders cost 0 and do not burn. None of the
+  other cards that use Cinders changes.
+- Look for the loop: a train makes Cinders for ever.
+- **All games:** a cost the game puts on the player is one plain thing in a pile he knows, not a second pile with a rule of
+  its own. It can be paid off by everybody; whoever invests in it turns it into a weapon, one piece at a time.
+
+### 5.203 Last Train: his story of 23 December is held against the game (2026-12-26)
+
+> I gave detailed instructions for the last train story intro; I'd like to make sure they are carried out.
+
+- His message of 23 December goes through word by word: the barbecue and its banner, the Devil's question, LOSERTOWN and its
+  rooms, the cow's face, the Cowtrain stations, the Clipper card with horns, the rest a western.
+- **All games:** a detailed order of his is checked off word by word in the game as a player sees it before anybody says
+  that it is done. (The Clipper card was asked for on the 23rd and was still missing on the 26th.)

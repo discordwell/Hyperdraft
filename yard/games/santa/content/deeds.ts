@@ -26,7 +26,7 @@ import { inParts, limit, limitAt, type LimitWord } from "./words.ts";
  * turn comes before the foes act, or this is it. `kinds`: what he played this turn, in order; `gifts`: cards that came home by themselves, which cost nothing
  * and use up nothing that makes others cheaper. The rest is of the card being played: `spent` of the limit on it, whom it `felled`, the foe
  * `grown`: how much more each of his attacks does in this fight, `ever`: how often each kind of card was played in it, `taught`: how much more those do who are
- * sent from now on, `learned`: how much more each hit of a card that was sent does. `push`: what his next hit is multiplied by, `pushed`: whom that hit has met so far. `clicks`: cards until the click counter pays.
+ * sent from now on, `cached`: cards of his that are Cached in this fight besides those that say so, `learned`: how much more each hit of a card that was sent does. `push`: what his next hit is multiplied by, `pushed`: whom that hit has met so far. `clicks`: cards until the click counter pays.
  * it is `for`, how many cards it has `thrown`, and `call`, that everybody is to come home behind it, with a card to draw for each or none.
  */
 export type Deeds = {
@@ -40,7 +40,7 @@ export type Deeds = {
   readonly press: { readonly card: CardUid; readonly foe: EnemyUid; readonly n: number; readonly size: number; readonly more: number } | null;
   readonly parts: Readonly<Record<string, number>>; readonly stake: number; readonly halves: number; readonly shift: "next" | "now" | null;
   readonly spent: number; readonly felled: readonly string[]; readonly for: EnemyUid | null; readonly thrown: number; readonly call: number | null;
-  readonly grown: number; readonly ever: Readonly<Record<string, number>>; readonly taught: number; readonly learned: Readonly<Record<string, number>>; readonly push: number; readonly pushed: readonly EnemyUid[]; readonly clicks?: number;
+  readonly grown: number; readonly ever: Readonly<Record<string, number>>; readonly taught: number; readonly learned: Readonly<Record<string, number>>; readonly push: number; readonly pushed: readonly EnemyUid[]; readonly clicks?: number; readonly cached?: readonly CardUid[];
 };
 export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], kinds: [], gifts: [], today: {}, taken: [], last: null, skip: null, press: null, parts: {}, stake: 0, halves: 0, shift: null, spent: 0, felled: [], for: null, thrown: 0, call: null, grown: 0, ever: {}, taught: 0, learned: {}, push: 1, pushed: [] };
 
@@ -105,8 +105,9 @@ function freeItself(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "memo" 
   return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(uid) && !d.had.includes(uid) ? "memo" : null;
 }
 /**
- * How far those who come back in one turn have climbed at the `n`th of them: a step at the 1st, the 3rd, the 6th, the 10th
- * (the owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again").
+ * How far those who come back in one turn have climbed at the `n`th of them: a step at the 1st, the 3rd, the 6th, the 10th, the 15th and so on without an
+ * end (the owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again", and "Subagent bonus
+ * absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!"). No limit on it, nor on what it adds up to.
  */
 const stepOf = (n: number): number => Math.floor((Math.sqrt(8 * n + 1) - 1) / 2), climbs = (n: number): boolean => stepOf(n) > stepOf(n - 1);
 /** What pays for the next card, whichever it is. */
@@ -225,6 +226,9 @@ function waysAt(es: EncSim, uid: CardUid, face: CardFace): readonly PlayWay[] {
 export const WHOLE = 12;
 const partsOf = (es: EncSim, uid: CardUid): readonly { readonly how: string; readonly whole: boolean }[] => { const more = WHOLE - (its(es).parts[uid] ?? 0); return Array.from({ length: Math.min(more, es.enc.player.energy) }, (_, i) => i + 1).reverse().map((n) => ({ how: String(n), whole: n === more })); };
 const memoable = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost > 0 && !inParts(face) && !face.keywords.includes("unplayable"); };
+/** What Memoize+ takes besides: whatever comes back once it is Cached, Rewrite It from Scratch too, which is paid in parts and never by it. */
+const cacheable = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && !face.keywords.includes("unplayable") && !face.keywords.includes("exhaust") && defOf(es.game, es.run, uid).type !== "habit"; };
+const isCached = (es: EncSim, uid: CardUid): boolean => says(es, uid, "cached") || its(es).cached?.includes(uid) === true;
 /** Junk has no face: nobody puts it aside or sends it anywhere, for there is nothing it could do when it is back. */
 const faced = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid) !== null;
 /** Not sent by Fan Out: a card that asks something as it is played, or can be played only then and then. */
@@ -246,7 +250,7 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
   if (typeof owes === "number" && comes(es) < owes) return `The next clock reset gives you only ${tokens(comes(es))}. This card takes ${owes}.`;
   if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && refill(es) === null && comes(es) < fullOf(es.run)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullOf(es.run)}.`;
   if (wordOn(face, "refund") !== undefined && d.back.length === 0) return "You have opened no present this turn.";
-  if (wordOn(face, "memo") !== undefined && handOf(es, uid, (c) => memoable(es, c)).length === 0) return "There is no card to choose.";
+  if (wordOn(face, "memo") !== undefined && handOf(es, uid, (c) => memoable(es, c) || (wordOn(face, "memo") === 1 && cacheable(es, c))).length === 0) return "There is no card to choose.";
   if (wordOn(face, "stash") !== undefined && es.enc.piles.unseen.length + es.enc.piles.discard.length === 0 && handOf(es, uid, (c) => stashable(es, c)).length === 0) return "There is no card to put aside.";
   if (wordOn(face, "bothNext") !== undefined && !es.enc.enemies.some((e) => can(es, e.uid))) return "You can put a foe off only once until the next reset.";
   return waysOf(es, uid).length === 0 ? (wordOn(face, "present") !== undefined ? "You have no present to open." : "There is no foe you can play it on.") : null;
@@ -357,7 +361,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   triage: (es, n, { card }) => { put(es, { thrown: 0 }); pushEffect(es, [limit("redraw", 0)], by(es, card), null); beginModuleChoice(es, { id: BY, ev: "triage" }, n); },
   redraw: (es, _, { card }) => { const n = its(es).thrown; put(es, { thrown: 0 }); if (n > 0) pushEffect(es, [{ op: "draw", n }], by(es, card), null); },
   mine: (es, _, { card }) => put(es, { mine: [...its(es).mine, card] }),
-  memo: (es, _, { card }) => beginModuleChoice(es, { id: BY, ev: "memo" }, 1, true, handOf(es, card, (c) => memoable(es, c))),
+  memo: (es, n, { card }) => (n === 0 ? beginModuleChoice(es, { id: BY, ev: "memo" }, 1, true, handOf(es, card, (c) => memoable(es, c))) : beginModuleChoice(es, { id: BY, ev: "cache" }, 1, true, handOf(es, card, (c) => memoable(es, c) || cacheable(es, c)))),
   build: (es, n, { card, target }) => {
     const fixed = its(es).fixed[card];
     if (fixed !== undefined) { put(es, { fixed: without(its(es).fixed, card) }); return pushEffect(es, [blow(fixed)], by(es, card, target), null); }
@@ -465,6 +469,8 @@ const TAKES: Readonly<Record<string, { readonly words: { readonly pick: string; 
   stash: { words: { pick: "Put a card aside", done: "Done" }, take: (es, card) => { toExhausted(es, card); put(es, { aside: [...its(es).aside, { card, less: its(es).thrown }], thrown: 0, gifts: its(es).gifts.filter((c) => c !== card) }); } },
   triage: { words: { pick: "Discard cards", done: "Done" }, take: (es, card) => { throws(es, [card]); put(es, { thrown: its(es).thrown + 1 }); } },
   memo: { words: { pick: "Choose a card that costs 0 once a turn", done: "Done" }, take: (es, card) => put(es, { memo: [...its(es).memo, card] }) },
+  // (the owner, 2026-12-26: "the upgrade should be "adds cached. used up" … We have a keyword and this makes a great combo with the caching forever card") From here on it costs 0 as a Cached card does that was paid for, so Warm Cache keeps it so.
+  cache: { words: { pick: "Choose a card that costs 0 and is Cached", done: "Done" }, take: (es, card) => { again(es, card); if (cacheable(es, card)) put(es, { cached: [...(its(es).cached ?? []), card] }); } },
   fan: { words: { pick: "Send cards", done: "Send them" }, take: (es, card) => { const more = learns(es, card); toExhausted(es, card); put(es, { sent: { ...its(es).sent, [card]: its(es).for }, learned: more === 0 ? without(its(es).learned, card) : { ...its(es).learned, [card]: more } }); sends(es, card, 1, limit("playsHome", 0)); } },
 };
 /** The dearest first, for whoever plays without a face. */
@@ -533,7 +539,8 @@ export function done(es: EncSim, card: CardUid): void {
   if (d.parts[card] === undefined) counted(es);
   spends(es);
   put(es, { times: { ...d.times, [kind]: (d.times[kind] ?? 0) + 1 }, ever: { ...d.ever, [kind]: (d.ever[kind] ?? 0) + 1 }, spent: 0, felled: [], for: null, call: null, learned: without(d.learned, card) });
-  if (says(es, card, "cached") && zoneOf(es.enc, card) === "discard") {
+  if (isCached(es, card) && d.parts[card] === undefined) again(es, card);
+  if (isCached(es, card) && zoneOf(es.enc, card) === "discard") {
     const { piles } = es.enc, at = rollBelow(es.run.seed, `santa/back/${es.enc.key}/${es.enc.turn}/${es.enc.turnState.played}` as never, 0, piles.unseen.length + 1);
     piles.discard = piles.discard.filter((c) => c !== card);
     piles.unseen = [...piles.unseen.slice(0, at), card, ...piles.unseen.slice(at)];
@@ -621,6 +628,7 @@ export const cardRules = {
     },
   },
   cardText: (_, card, tier, __, at) => textOf(card, tier, at),
+  cardAlso: (es, card) => (its(es).cached?.includes(card) === true && !says(es, card, "cached") ? "Cached." : null),
   cardHead: (_, card, tier) => (card.type !== "junk" && takesAll(tier > 0 ? card.upgraded : card.base) ? "all" : null),
 } satisfies Partial<Mechanic<Fight>>;
 
