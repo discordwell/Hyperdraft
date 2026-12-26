@@ -43,12 +43,12 @@ export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | 
 
 /**
  * Which of the run's stops a moment stands at, by a name that is another's in the next one: a stop of the map by its own, which
- * its fight, what that paid and the map after it have with it; in a run on no map the place by the name the game gives it. Null
+ * its fight, what that paid and the map after it have with it (a game off the chassis tells its map in `kept.look`); in a run on no map the place by the name the game gives it. Null
  * before the first, and where nothing says it, as in a fight (a fight begins by `Engine.marks`), on a page that goes on from
  * one (`Stood.on`), and on the way between two.
  */
-export function stopOf<G extends GameShape>(game: Parameters<typeof stoodAt<G>>[0], obs: ObsOf<G>): string | null {
-  const map = (chassisOf(game, obs) as Chassis | null | undefined)?.run?.map;
+export function stopOf<G extends GameShape>(game: Parameters<typeof stoodAt<G>>[0] & Pick<GameClient<G>, "kept">, obs: ObsOf<G>): string | null {
+  const map = (chassisOf(game, obs) as Chassis | null | undefined)?.run?.map ?? game.kept?.look?.(obs)?.map;
   if (map !== undefined) return map.at;
   const s = stoodAt(game, obs);
   return s === null || "turn" in s || s.chart === true || s.on === true ? null : s.stop;
