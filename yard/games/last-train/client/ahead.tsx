@@ -1074,6 +1074,8 @@ function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Poin
   return { x: Math.max(least, Math.min(most, x)), y: at.y };
 }
 
+/** What the sight fills on a plate's top edge, its middle at `x`. */
+export const sightRect = (plate: Rect, x: number): Rect => ({ x: x - SIGHT / 2, y: plate.y - EDGE_UP - SIGHT / 2, w: SIGHT, h: SIGHT });
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges
  * (`marks`, as they are drawn; on a phone one stands by its neighbour's plate): at its right end, else its left (unless the foe's badge stands there, `badge` px wide), else
@@ -1123,11 +1125,11 @@ const ONE_PAGE_MS = 50;
 
 /**
  * The sight comes over from the foe it left, drawn at `x`, `y`, and shuts on this one with the click of a ratchet, which is
- * heard as it is seen to. `here`: this is it, and not where a press would set it. `fell`: the one it left has fallen.
+ * heard as it is seen to. `fell`: the one it left has fallen.
  * Regression (a player's look, 2026-12-23): the click went by the fight as it is after the step, 700 ms before the sight
  * was drawn on the next foe, and came where one foe was left and no sight was drawn at all.
  */
-function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
+function useSightGoes(x: number, y: number, fell: boolean) {
   const own = useRef<HTMLSpanElement>(null);
   const { settings } = useSnap().shell;
   const { clock } = useStore();
@@ -1135,7 +1137,6 @@ function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
   const at = useRef(now);
   at.current = now;
   useLayoutEffect(() => {
-    if (!here) return;
     const { x, y, ms, waits, clicks } = at.current;
     if (gone !== null && performance.now() - gone.when < ONE_PAGE_MS) {
       const closes = 1 - SIGHT_GOES.shuts;
@@ -1148,20 +1149,34 @@ function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
     }
     gone = null;
     return () => void (gone = { x: at.current.x, y: at.current.y, when: performance.now() });
-  }, [here, clock]);
+  }, [clock]);
   return own;
 }
 
-/** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). `fell`: the foe it was on has fallen. */
-export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null; readonly fell: boolean }) {
+/** The sight's own sign: yellow where it is on the foe or would go with a press (`goes`), and empty where it can be set. */
+const SightSign = (props: { readonly is: "on" | "goes" | "empty" }) => (
+  <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: props.is === "empty" ? "color-mix(in srgb, var(--on-plate) 80%, var(--plate))" : "var(--game-ring)", border: `2px ${props.is === "goes" ? "dashed" : "solid"} currentColor` }}>
+    <Glyph name="aim" size={18} />
+  </span>
+);
+
+/** `leaves`: another foe is rested on, where a press would set it. `fell`: the foe it was on has fallen. */
+export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly leaves: boolean; readonly fell: boolean }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
-  const { ghost } = props;
-  const own = useSightGoes(props.x, props.plate.y, ghost !== "to", props.fell);
+  const own = useSightGoes(props.x, props.plate.y, props.fell);
   return (
-    <span ref={own} {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
-      <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
-        <Glyph name="aim" size={18} />
-      </span>
+    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
+      <SightSign is="on" />
     </span>
   );
 }
+
+/**
+ * The same sight, empty, on each other foe it can be set on (BRIEF 5.179, 2026-12-25: nobody who points at nothing found
+ * that it moves). It is a part of the foe's own press, which is `from`. `eyed`: the foe is rested on.
+ */
+export const SightHere = (props: { readonly plate: Rect; readonly x: number; readonly press: number; readonly from: Rect; readonly eyed: boolean }) => (
+  <span data-sight-here="" data-tip-clear="" aria-hidden="true" style={onEdge({ ...props.plate, y: props.plate.y - props.from.y }, props.x - props.from.x, props.press)}>
+    <SightSign is={props.eyed ? "goes" : "empty"} />
+  </span>
+);

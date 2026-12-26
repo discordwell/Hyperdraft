@@ -240,6 +240,18 @@ describe("a press", () => {
     }
   });
 
+  // BRIEF 5.179: that the sight moves was said only where a foe was pointed at (2026-12-25).
+  it.each(FORMS)("on the empty sight of any foe it can be set on sets it there: $form", async (f) => {
+    const { store } = drawnAt("fight-three-places", f.size, f.form, f.by), page = await stands(store, f);
+    const empty = page.all().filter((k) => k.attrs.has("data-sight-here")), keys = store.getSnapshot().legal.map((l) => l.key).filter((k) => k.includes(":aim:"));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(empty.map((k) => k.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key")).sort()).toEqual(keys.sort());
+    const last = empty.at(-1)!, key = last.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key");
+    await page.pressOn(last, f.by);
+    expect(store.lastStep()?.key).toBe(key);
+    await page.away();
+  });
+
   it("anywhere on a card offered to a finger takes that card", async () => {
     const met = new Set<string>();
     for (const [id, takes] of [["reward", "takeCard:"], ["shop", "buyCard:"]] as const)
