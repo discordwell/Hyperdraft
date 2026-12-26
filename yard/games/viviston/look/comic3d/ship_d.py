@@ -7,6 +7,7 @@ def rod(name, a, b, r, m, **k): return tube(name, [a, b], r, m, 8, **k)
 def turn(v, o, axis, deg):
     a = math.radians(deg); u = np.asarray(axis, float); q = np.asarray(v, float)-np.asarray(o, float); return np.asarray(o)+q*math.cos(a)+np.cross(u, q)*math.sin(a)+np.outer(q@u, u)*(1-math.cos(a))
 def angles(state):
+    if state == 'nap': A, B = angles('shut'), angles('roll'); return {n: (A if n[0] in 'wuv' and n[1] in '124' else B)[n] for n in A}      # the title: three roofs are shut, an arm asleep on each
     if state == 'two': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '23' else A)[n] for n in A}
     if state == 'last': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '34' else A)[n] for n in A}        # the two holds nearest her stern stand open
     low = {'roll': 'tall', 'some': 'part'}.get(state, state)
@@ -84,8 +85,11 @@ def between(t):
     e = lambda u: (lambda u: u*u*(3-2*u))(min(1, max(0, u))); A, B = angles('shut'), angles('roll'); run, up, side = e(t/.6), e((t-.4)/.6), e((t-.15)/.85)
     return {n: (tuple([run]+[a*up for a in B[n][1:]]) if n[0] == 'w' else side*B[n]) for n in A}
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
+    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); only = how.pop('only', None); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
     if 't' in how: how['doors'] = between(how.pop('t'))
     ship(**how); camera(at, to, lens or 50, ortho=o)
+    if only:
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and o.name.split('.')[0] not in only: o.hide_render = True
     if mask is not None: flat(out, w, h, mask, names)
     else: render(out, w, h, sky='#ffffff' if clean else '#e9e2d2', transparent=clean)

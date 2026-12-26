@@ -17,6 +17,9 @@ def stand(i, k=0):
 def fold(i):
     """asleep: a short stub, the boom laid forward along her deck beside the next turret, the hand flat on the roof before it"""
     r = root(i); s = [1, -1, 1, -1, 1][i]; x1 = r[0]+10.6; b = r+V(.1, .3*s, 2.1); dk = lambda x: D.near(min(x, 47))[0]; t = V(x1, s*4.3, dk(x1)+.35); c = V(x1+4.8, s*4.7, dk(x1+4.8)+.35); return dict(root=r, elbow=b, tip=t, wrist=c, d=(1, .04*s, -.05), up=(0, s*.30, 1), curl=.12, thumb=-s, s=1.05, heel=2.0)
+def nap(i):
+    """asleep where her roof is shut: a short stub, the boom laid down to the near shoulder of her hull, and the hand hangs over her side and lies on it, its back to us"""
+    r = root(i); X = r[0]; k = (6.4, 5.6, 6.1, 5.2, 6.7)[i]; b = r+V(.15, -.5, 1.7); zs = (8.3, 7.7, 8.0, 7.4, 6.6)[i]; sh = D.at(X+k, 9.4 if i < 4 else 8.6, -1, .75); c = D.at(X+k+1.3, zs, -1, .95); t = V(sh[0]-.2, sh[1]+.5, sh[2]+1.35); q = D.at(X+k+2.7, zs-6.4, -1, 1.15); d = unit(q-c); up = unit(np.cross(np.cross(d, V(.05, -1, .25)), d)); return dict(root=r, elbow=b, tip=t, wrist=c, d=d, up=up, curl=.10, thumb=1 if i % 2 else -1, spread=.75, s=.98, heel=2.0)
 HELD = {'load3': (3, (-17.5, -23.5, 2.5)), 'load1': (1, (-1.0, -22.5, 8.5)), 'load2': (2, (-13.5, -23.0, 4.0)), 'load4': (4, (-31.5, -21.5, 9.5)), 'up3': (3, (-18.0, -17.0, 17.0)), 'low3': (3, (-9.0, -25.0, -7.5))}
 def load(k):
     """a container by its upper edges, over her side; k in HELD: which arm, and where the middle of the container is"""
@@ -27,5 +30,5 @@ def on_six(tip, wrist, s, i=3, **k):
 SIX = {'sixA': on_six((-66, -14, 78), (-61.8, -28, 27.4), 1.5, d=(1, 0, -.03), up=(0, 0, 1), bends=(.42, 1.05, .15), thumb=1), 'sixB': on_six((-66, -22, 88), (-62, -34, 53), 1.4, d=(-.08, -.05, -1), up=(.2, -1, .1), curl=.24, thumb=1),
        'sixC': on_six((-66, -44, 94), (-60, -80, 40), 1.9, d=(-.86, -.22, -.36), up=(-.16, -.74, .64), curl=.13, spread=1.5, thumb=-1), 'sixD': on_six((-66, -30, 120), (-60, -60, 104), 1.4, d=(-.3, .2, -1), up=(.2, -1, .1), curl=.2, thumb=1)}
 if __name__ == '__main__':
-    A = {f'stand{i}': crane(**stand(i)) for i in range(5)} | {f'fold{i}': crane(**fold(i)) for i in range(5)} | {k: crane(**load(k)) for k in HELD} | {k: crane(h=.12, **q) for k, q in SIX.items()}; J = json.load(open(f'{HERE}/mesh/d-{D.SHAPE}.json')); J['held'] = {k: v[1] for k, v in HELD.items()}; json.dump(J, open(f'{HERE}/mesh/d-{D.SHAPE}.json', 'w'))
+    A = {f'stand{i}': crane(**stand(i)) for i in range(5)} | {f'fold{i}': crane(**fold(i)) for i in range(5)} | {f'nap{i}': crane(**nap(i)) for i in range(5)} | {k: crane(**load(k)) for k in HELD} | {k: crane(h=.12, **q) for k, q in SIX.items()}; J = json.load(open(f'{HERE}/mesh/d-{D.SHAPE}.json')); J['held'] = {k: v[1] for k, v in HELD.items()}; json.dump(J, open(f'{HERE}/mesh/d-{D.SHAPE}.json', 'w'))
     save(f'{HERE}/mesh/d-{D.SHAPE}-arms.npz', A)
