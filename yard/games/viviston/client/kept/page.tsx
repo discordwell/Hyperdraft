@@ -37,6 +37,7 @@ import { KEPT_CSS } from "./css.ts";
 import type { ActTold, CardKey, FightTold, GoodsTold, Got, PartTold, StopTold, Story, TurnTold } from "./story.ts";
 import { storyOf } from "./story.ts";
 import { KEPT } from "./words.ts";
+import { cloth } from "../ink/cloth.ts";
 
 type Size = { readonly w: number; readonly h: number };
 const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : n === 0 ? "0" : `+${n}`);
@@ -248,7 +249,7 @@ function Her({ story, phone }: { readonly story: Story; readonly phone: boolean 
 
 export function KeptPage({ story: raw, won, room, phone, note }: KeptOwnProps) {
   const story = useMemo(() => storyOf(raw), [raw]);
-  return <div className="kp" data-form={phone ? "phone" : "desk"}><style>{KEPT_CSS}</style>{story === null ? <p className="kp-note">{KEPT.other}</p> : <Run story={story} won={won} room={room} phone={phone} note={note} />}</div>;
+  return <div className="kp" data-form={phone ? "phone" : "desk"}><style>{cloth(KEPT_CSS)}</style>{story === null ? <p className="kp-note">{KEPT.other}</p> : <Run story={story} won={won} room={room} phone={phone} note={note} />}</div>;
 }
 function Run({ story, won, room, phone, note }: Omit<KeptOwnProps, "story"> & { readonly story: Story }) {
   const acts = story.acts.map((a) => a.act), last = acts.at(-1) ?? 1;

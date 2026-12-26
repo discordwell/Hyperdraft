@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { BEATS } from "../story/comic/beats.ts";
+import { arrival } from "../story/comic/pages/arrival.ts";
+import { lastPage } from "../story/comic/pages/last.ts";
 import { factsOf } from "../client/comic/chapter/facts.ts";
 import { EMPTY, type Ledger, noted } from "../client/comic/chapter/ledger.ts";
 import { drawnFor, pageOf } from "../client/comic/chapter/page.ts";
@@ -23,7 +25,7 @@ describe("the comic of a run", () => {
     while (two(s).length < 2) [l, s] = write(l, s, go(s));
     const [first, second] = two(s) as [string, string], [had] = write(l, s, first);
     // UNDO tells nobody: she simply stands there again, and takes the other one.
-    const [now, after] = write(had, s, second), { choices, back } = factsOf(now, engine.observe(after), null);
+    const [now, after] = write(had, s, second), { choices, back } = factsOf(now, engine.observe(after));
     expect(back).toHaveLength(1);
     expect([back[0]!.was.took, back[0]!.now.took]).toEqual([first.split(":")[2], second.split(":")[2]]);
     expect(choices.filter((c) => c.asks === "wreck").map((c) => c.took)).toEqual([second.split(":")[2]]);
@@ -44,9 +46,21 @@ describe("the comic of a run", () => {
   it("a run saved before there was a comic has its page too: where she is, the boss, and what waits", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (s.place.at !== "seam" || s.asks.length > 0) s = step(s, go(s)).state;
-    const next = step(s, "on").state, told = tell(factsOf(EMPTY, engine.observe(s), engine.observe(next)), [], {}, drawnFor), page = pageOf(told);
+    const told = tell(factsOf(EMPTY, engine.observe(s)), [], {}, drawnFor), page = pageOf(told);
     expect(told.beats.at(-1)?.id).toBe("bossFair");
     expect(page.panels[0]!.id).toBe("act1-0");
     expect(page.panels.some((p) => p.id.endsWith("waits"))).toBe(true);
+  });
+
+  // Talok's group got another name in a merge, and his page, his part of the arrival and his end were gone without a word (found 2026-12-26).
+  it("every boss that a run can have is awaited on a page, and the last ones come to the city and have an end", () => {
+    const wanting: string[] = [], bosses = new Map<string, number>();
+    for (let seed = 1; seed <= 60; seed++) engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "regular" : "hard", variant: null }, engine.profiles.fresh)).bosses.forEach((id, i) => bosses.set(id, i + 1));
+    for (const [id, act] of bosses) {
+      if (act > 1 && !pageOf({ act: act - 1, day: 9, beats: [], form: 0, lights: 20, waits: { id, slots: {} } }).panels.some((p) => p.id.endsWith("waits"))) wanting.push(`${id} is not awaited`);
+      if (act === 3 && !arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship: id })[1]!.panels.some((p) => p.id === "A2.5")) wanting.push(`${id} does not come to the city`);
+      if (act === 3 && lastPage({ how: "won", lights: 40, flagship: id }).panels.length < 2) wanting.push(`${id} has no end`);
+    }
+    expect(wanting).toEqual([]);
   });
 });

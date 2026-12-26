@@ -35,14 +35,16 @@ export function formOf(beat: Beat, id: string, slots: Slots, used: Readonly<Reco
 /** What the page of this act tells. `drawn`: whether there is a picture for a beat yet; one without is not chosen. */
 export function tell(f: Facts, before: readonly Told[], used: Readonly<Record<string, number>>, drawn: (id: string) => boolean): Told {
   const had = new Set(before.flatMap((t) => t.beats.map((b) => b.id))), all = truths(f).filter((t) => drawn(t.id) && !had.has(t.id)), many = all.length >= PANELS.rich ? PANELS.most : PANELS.least, on: True[] = [];
-  for (const once of [true, false]) for (const t of all) if (on.length < many && !on.includes(t) && !(once && on.some((o) => o.beat.group === t.beat.group))) on.push(t);
+  // What this device has shown least comes first, so that the next run is told differently, and of each group one before any has two.
+  const shown = (t: True): number => t.beat.forms.reduce((n, _, i) => n + (used[`${t.id}/${i}`] ?? 0), 0), least = Math.min(...all.map(shown));
+  for (const [fresh, once] of [[true, true], [false, true], [false, false]] as const) for (const t of all) if (on.length < many && !on.includes(t) && !(fresh && shown(t) > least) && !(once && on.some((o) => o.beat.group === t.beat.group))) on.push(t);
   const boss = (["bossCrushed", "bossHard", "bossFair"] as const).flatMap((id): True[] => { const slots = WHEN[id](f); return slots === null || !drawn(id) ? [] : [{ id, beat: BEATS[id], slots }]; })[0];
   const beats = [...on.sort((a, b) => a.slots.day - b.slots.day), ...(boss === undefined ? [] : [boss])].map(({ id, beat, slots }): Beaten => ({ id, form: formOf(beat, id, slots, used), slots }));
-  return { act: f.act, day: f.day, beats, form: (f.day * 7 + f.end.city + f.act) % 97, ...waits(f) };
+  return { act: f.act, day: f.day, boxes: f.end.containers, last: f.end.last, beats, form: (f.day * 7 + f.end.city + f.act) % 97, ...waits(f) };
 }
 
 /** Whom the next act ends with, and what she is known by there. */
 function waits(f: Facts): Pick<Told, "waits" | "lights"> {
-  const boss = f.next?.chart.stops.find((s) => s.kind === "boss")?.group ?? f.next?.last ?? f.end.last ?? null, worst = Object.entries(f.end.cost).sort((a, b) => b[1] - a[1])[0];
+  const boss = f.end.bosses[f.act] ?? null, worst = Object.entries(f.end.cost).sort((a, b) => b[1] - a[1])[0];
   return { waits: boss === null ? null : { id: boss, slots: { ...(worst === undefined ? {} : { foe: worst[0] }), ...(f.end.deck.find((c) => c.from !== "start") === undefined ? {} : { a: f.end.deck.findLast((c) => c.from !== "start")!.id }) } }, lights: f.end.lights };
 }

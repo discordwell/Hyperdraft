@@ -60,7 +60,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
   justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
-  oneThing: () => [{ of: "heap", keep: [[0.24, 0.16, 0.5, 0.7]], wants: 1 }],
+  oneThing: () => [{ of: "heap", keep: [[0.4, 0.06, 0.2, 0.34]], spare: [[0.24, 0.4, 0.52, 0.46]], wants: 1 }],
   ateIt: (s) => [{ of: "head-shut", lays: [{ put: `any:${s["idA"]}`, at: [0.56, 0.68], w: 0.34, turn: -24 }], mouths: { C: [0.4, 0.64] }, keep: [[0.2, 0.3, 0.6, 0.5]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
@@ -69,10 +69,10 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   wentHome: () => [{ of: "knee", mouths: { who: [0.63, 0.0] }, keep: [[0.26, 0.3, 0.42, 0.66]], wants: 1 }],
   fullHouse: (s) => [{ of: "passage-lit", lays: DOORS.map(([foot, high], i) => stands(String(s[`id${i}`]), foot, high).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
-  claireFound: () => [inDoor("container", "claire", [0.5, 0.84], 0.62)],
-  claireAsked: (s) => [s["stayed"] === 1 ? { of: "white-door", lays: [stands("claire", [0.5, 0.78], 0.24).lay], mouths: { who: [0.525, 0.58] }, keep: [[0.4, 0.5, 0.2, 0.3]] } : { of: "white-door-shut", keep: [[0.36, 0.5, 0.28, 0.4]] }],
-  janeFreed: () => [{ of: "jane-hatch", size: { w: 1024, h: 1536 }, mouths: { who: [0.47, 0.37], she: [0.93, 0.7] }, keep: [[0.16, 0.22, 0.4, 0.18], [0.62, 0.35, 0.38, 0.19]], spare: [[0.02, 0.02, 0.4, 0.2], [0.1, 0.4, 0.36, 0.12]], wants: 1.1 }],
-  weightBack: () => { const { lay, mouth } = stands("obuya", [0.36, 0.9], 0.72); return [{ of: "stitches", lays: [lay], mouths: { who: mouth, she: [0.96, 0.7] }, keep: [[0.22, 0.16, 0.28, 0.5]] }]; },
+  claireFound: () => [{ of: "container", mouths: { who: [0.515, 0.29], she: [0.8, 0.03] }, keep: [[0.4, 0.2, 0.22, 0.36]], spare: [[0.36, 0.56, 0.28, 0.24], [0.44, 0, 0.56, 0.17]] }],
+  claireAsked: (s) => [s["stayed"] === 1 ? { of: "white-door", size: { w: 1524, h: 1016 }, mouths: { who: [0.68, 0.79] }, keep: [[0.62, 0.74, 0.14, 0.22], [0.42, 0.36, 0.1, 0.18]], wants: 1.5 } : { of: "claire-gone", keep: [[0.36, 0.5, 0.28, 0.4]] }],
+  janeFreed: () => [{ of: "jane-door", mouths: { who: [0.53, 0.465], she: [0.96, 0.82] }, keep: [[0.32, 0.2, 0.4, 0.33]], spare: [[0.28, 0.08, 0.5, 0.12], [0.3, 0.53, 0.32, 0.2]] }],
+  weightBack: () => [{ of: "stitches", mouths: { who: [0.565, 0.32], she: [0.97, 0.7] }, keep: [[0.42, 0.14, 0.22, 0.24], [0.5, 0.5, 0.24, 0.22]], spare: [[0.04, 0.54, 0.24, 0.26], [0.2, 0.3, 0.3, 0.4]] }],
   dhan: (s) => [{ of: "dhan-back", size: { w: 1536, h: 1024 }, lays: [{ put: `strokes:${s["n"]}`, at: [0.83, 0.5], w: 0.11, turn: -32 }], mouths: { who: [0.7, 0.23], she: [0.56, 0.62] }, keep: [[0.16, 0.12, 0.54, 0.62]], wants: 1.5 }],
 
   firstGraft: (s) => [{ of: "palm-hide", lays: [{ put: `any:${s["idA"]}`, at: [0.5, 0.54], w: 0.46 }], keep: [[0.26, 0.28, 0.48, 0.5]] }],
@@ -96,6 +96,6 @@ export const WAITING: Readonly<Record<string, (s: Slots) => Scene>> = {
   orchard: () => ({ of: "wait-haul", keep: [[0.5, 0.36, 0.3, 0.36]] }),
   glasshouse: () => ({ of: "wait-shieldwall", keep: [[0.58, 0.38, 0.18, 0.22]] }),
   everythingInItsPlace: () => ({ of: "wait-absolute" }),
-  appeal: (s) => ({ of: "wait-appeal", lays: s["foe"] === undefined ? [] : [{ put: `name:${s["foe"]}`, at: [0.223, 0.858], w: 0.18 }], keep: [[0.1, 0.78, 0.26, 0.16]] }),
-  infernalCourse: (s) => ({ of: "wait-talok", lays: s["a"] === undefined ? [] : [{ put: `any:${s["a"]}`, at: [0.42, 0.52], w: 0.2, turn: 4 }] }),
+  appeal: (s) => ({ of: "wait-appeal", lays: s["foe"] === undefined ? [] : [{ put: `name:${s["foe"]}`, at: [0.777, 0.858], w: 0.18 }], keep: [[0.64, 0.78, 0.26, 0.16]] }),
+  talok: (s) => ({ of: "wait-talok", lays: s["a"] === undefined ? [] : [{ put: `any:${s["a"]}`, at: [0.42, 0.52], w: 0.2, turn: 4 }] }),
 };

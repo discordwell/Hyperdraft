@@ -100,7 +100,7 @@ const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: numb
   on: { hurts: (c, f, _n, x) => (behind(c, f) ? 0 : x), anyBroke: (c, f, _n, what) => { if (inRow(f, what)) c.memo(f, "broke", Number(f.memo["broke"] ?? 0) + 1); } },
   // One of them breaks in a turn, and no more (asked for so, 2026-12-24). None of the smaller ones strikes harder there than a small blow (asked for so, 2026-12-25).
   hard: {
-    n: { hit: act === 0 ? Math.min(hit, 4.5) : hit },
+    n: { hit: act === 0 ? Math.min(hit, 4.5) : hit, more: 2 },
     text: hardText,
     on: {
       hurts: (c, f, _n, x) => (behind(c, f) || f.memo["gone"] === c.s.turn ? 0 : x),
@@ -127,7 +127,7 @@ const queue = (always?: true): NonNullable<FoeKind["on"]> => ({
 });
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
-  act: 2, tells: true, blunt: true, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 8.5, free: 2, every: 2 },
+  act: 2, tells: true, blunt: true, hull: 104, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 8.5, free: 2, every: 2 },
   text: "Strikes once, and once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }],
   does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
@@ -139,7 +139,7 @@ export const thankYouForWaiting = foe({
 const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
 /** What have you got that's small? And the longer it takes, the smaller it has to be. One of the two that burn (common.ts): it rubs along us, and only its breaking ends that. */
 export const leastSaid = foe({
-  act: 2, hull: 80, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 4.5, wide: 3, bays: 2, graze: 3 },
+  act: 2, hull: 90, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 5, wide: 3, bays: 2, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
@@ -190,7 +190,7 @@ const TIDY: NonNullable<FoeKind["does"]> = {
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, tells: true, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 19, big: 28, small: 4, wide: 5, more: 5 },
-  text: "Caught or not, it passes over you every second turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
+  text: "Caught or not, it passes over you every other turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [...row(roll, n.wide, n.small), { t: "tidy", always: true }];
@@ -200,7 +200,7 @@ export const wipeYourFeet = foe({
   // It goes by and has to turn round, so holding it is an answer on every other turn only; and its next blow is seen as the hands take hold that make it larger (asked for so, 2026-12-24).
   hard: {
     pieces: 2, n: { big: 15, more: 3 },
-    text: "Caught or not, it passes over you every second turn: it strikes every bay, every hand lets go, and your containers go back. The next turn no hand can grab it, and each hand that let go makes its blow {more:hits} larger. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
+    text: "Caught or not, it passes over you every other turn: it strikes every bay, every hand lets go, and your containers go back. The next turn no hand can grab it, and each hand that let go makes its blow {more:hits} larger. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     plan: (f, turn, roll, n) => {
       if (turn % 2 === 0) return [...row(roll, n.wide, n.small).map((a): Act => ({ ...a, always: true })), { t: "tidy", always: true }, { t: "load", n: n.big, in: 1, always: true }];
       const shot: Act = { t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.big + n.more * Number(f.memo["opened"] ?? 0) };

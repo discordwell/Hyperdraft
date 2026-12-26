@@ -2,7 +2,7 @@
 // with its picture and its balloons. The balloons find their places by themselves: in the order they are read, off the
 // faces, near the mouth they come from.
 
-import { BEATS, type Beat, DAY, NAMED, NOT_HIS, type Saying, WAITS } from "../../../story/comic/beats.ts";
+import { ABOARD, BEATS, type Beat, DAY, NAMED, NOT_HIS, type Saying, WAITS } from "../../../story/comic/beats.ts";
 import { tongue } from "../../../content/game.ts";
 import { boxOf, lay } from "../draw.ts";
 import type { Balloon, Box, Page, Panel, Point } from "../page.ts";
@@ -47,6 +47,17 @@ function edgeBy([x, y, w, h]: Box, [bx, by, bw, bh]: Box): Point {
   if (down < Math.min(left, right) + 30) return [cx + (cx < x + w / 2 ? -1 : 1) * bw * 0.12, y + h - 3];
   return left <= right ? [x + 3, Math.min(y + h - 8, cy + bh * 0.62)] : [x + w - 3, Math.min(y + h - 8, cy + bh * 0.62)];
 }
+/** Where the tail to a mouth ends: a finger's breadth before the face, on the way there from the balloon. */
+function before([mx, my]: Point, [cx, cy]: Point, face: Box | undefined): Point {
+  const far = Math.hypot(cx - mx, cy - my), [ux, uy] = far === 0 ? [0, -1] : [(cx - mx) / far, (cy - my) / far];
+  // How far it is from the mouth to the edge of the face in that direction.
+  const edge = face === undefined ? 0 : Math.min(ux === 0 ? Infinity : ((ux > 0 ? face[0] + face[2] : face[0]) - mx) / ux, uy === 0 ? Infinity : ((uy > 0 ? face[1] + face[3] : face[1]) - my) / uy);
+  const off = Math.min(Math.max(16, edge + 5), 46, far * 0.5);
+  return [mx + ux * off, my + uy * off];
+}
+/** A strip shows of the sky the band in which she flies, with what lies below her, and not simply its middle. */
+const SKY = 3, FROM: Readonly<Record<number, number>> = { 1: 0.27, 2: 0.23 };
+const band = ([, , w, h]: Box, act: number): { readonly shows?: Box } => (w / h <= SKY ? {} : { shows: [0, Math.min(FROM[act] ?? 0.25, 1 - (SKY * h) / w), 1, (SKY * h) / w] });
 /** No picture is narrower or lower than this. */
 const LEAST = 230;
 /** What is said in a panel, laid so that it is read in its order: each balloon after the one before it, off the faces, near its mouth. `taken`: parts of the panel that something else lies on. */
@@ -70,7 +81,7 @@ export function placed(box: Box, says: readonly { readonly who: string; readonly
           const to: Point = mouth === null ? edgeBy(box, bx) : [Math.max(x + 6, Math.min(x + w - 6, mouth[0])), Math.max(y + 6, Math.min(y + h - 6, mouth[1]))], own = keep.find((k) => inside(k, to)), hides = (keep.reduce((n, b) => n + meet(bx, b), 0) + 0.3 * spare.reduce((n, b) => n + meet(bx, b), 0)) / (bw * bh);
           const through = [0.35, 0.5, 0.65, 0.8].filter((t) => { const p: Point = [cx + (to[0] - cx) * t, cy + (to[1] - cy) * t]; return !inside(bx, p) && keep.some((k) => k !== own && inside(k, p)); }).length;
           const bad = over * 0.2 + hides * 900 + through * 70 + (bx[1] - y) * (rest > 0 ? 0.8 : 0.3) + (bx[0] - x) * (rest > 0 && last === null ? 0.5 : 0) + Math.hypot(cx - to[0], cy - to[1]) * (mouth === null ? 0.1 : 0.4) + (mouth !== null && inside([bx[0] - 6, bx[1] - 6, bw + 12, bh + 12], to) ? 500 : 0);
-          if (best === null || bad < best.bad) best = { it: { ...it, at: [cx, cy], to: [to], bend: mouth === null ? 0 : cx < to[0] ? -0.08 : 0.08 }, box: bx, bad };
+          if (best === null || bad < best.bad) best = { it: { ...it, at: [cx, cy], to: [mouth === null ? to : before(to, [cx, cy], own)], bend: mouth === null ? 0 : cx < to[0] ? -0.08 : 0.08 }, box: bx, bad };
         }
       }
       if (best === null || (strict && best.bad > 640)) { lost = true; return; }
@@ -100,7 +111,8 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   let off = 0;
   const { act, day, beats, waits } = told, boss = beats.findLast((b) => (BEATS[b.id as keyof typeof BEATS] as Beat | undefined)?.group === "boss"), tells = beats.filter((b) => b !== boss), forms = FORMS[Math.min(4, tells.length)]!, cells = forms[told.form % forms.length]!.map(cell), panels: Panel[] = [], id = `act${act}`;
   const say = (all: readonly Saying[], slots: Readonly<Record<string, string | number>>) => all.map(([voice, text]) => ({ voice, who: voice === "who" ? upper(String(slots["who"] ?? "Somebody")) : NAMED[voice], text: upper(spoken(filled(text, slots))) }));
-  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}` }, sees: `She is on her way, small under a wide sky.`, says: [{ who: "", kind: "tell", text: DAY.replace("{day}", String(day)), at: [cells[0]![0] + 82, cells[0]![1] + 36] }] });
+  const [cx, cy] = cells[0]!, n = told.boxes, brings = n === undefined ? "" : ` ${n === 0 ? ABOARD.none : n === 1 ? ABOARD.one : spoken(ABOARD.many.replace("{n}", String(n)))}`, date: Balloon = { who: "", kind: "tell", text: `${DAY.replace("{day}", String(day))}${brings}`, at: [0, 0], wide: cells[0]![2] / cells[0]![3] > SKY ? 300 : Math.min(420, cells[0]![2] - 60) }, [, , dw, dh] = boxOf(lay(date));
+  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}${n === undefined ? "" : `:${n}`}`, ...band(cells[0]!, act) }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
   const told_ = [...tells, ...(boss === undefined ? [] : [boss])];
   // The boss has the last and largest cell, whatever was told before it.
   told_.forEach((b, i) => {
@@ -120,7 +132,7 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   });
   if (waits !== null && WAITS[waits.id] !== undefined && WAITING[waits.id] !== undefined) {
     const of = WAITS[waits.id]!, slots: Record<string, string> = Object.fromEntries(Object.entries(waits.slots).map(([k, v]) => [k, tongue.name(v)])), scene = WAITING[waits.id]!({ ...waits.slots, ...(slots["foe"] === undefined ? {} : { foe: slots["foe"] }) }), alone = act !== 2 || lastIsTalok, own = boss?.id === "bossHard" ? foot(cells.at(-1)!) : null, box: Box = own === null ? wait(cells.at(-1)!) : alone ? [cells.at(-1)![0], own[1][1], cells.at(-1)![2], own[1][3]] : own[1], edge = own === null ? { inset: 10 } : {};
-    if (act === 2 && !lastIsTalok) { const his = own === null ? beside(cells.at(-1)!) : own[0]; panels.push({ id: `${id}-talok`, box: his, ...edge, picture: { of: "talok-packs" }, sees: NOT_HIS.sees, says: placed(his, [{ who: NAMED.talok, voice: "talok", text: NOT_HIS.says }], { of: "talok-packs", mouths: { talok: [0.44, 0.52] }, keep: [[0.4, 0.26, 0.4, 0.4]] }) }); }
+    if (act === 2 && !lastIsTalok) { const his = own === null ? beside(cells.at(-1)!) : own[0]; panels.push({ id: `${id}-talok`, box: his, ...edge, picture: { of: "talok-packing" }, sees: NOT_HIS.sees, says: placed(his, [{ who: NAMED.talok, voice: "talok", text: NOT_HIS.says }], { of: "talok-packing", mouths: { talok: [0.7, 0.36] }, keep: [[0.62, 0.2, 0.2, 0.26]], spare: [[0.28, 0.4, 0.6, 0.4]] }) }); }
     panels.push({ id: `${id}-waits`, box, ...edge, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: filled(of.sees, slots), says: of.says === undefined ? [] : placed(box, say([of.says], slots), scene) });
   }
   return { page: { id, comes: "turns", panels }, off };

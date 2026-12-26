@@ -5,9 +5,9 @@ import { SAID, WHO } from "../words.ts";
 export const PAGE_7: Page = {
   id: "7", comes: "turns",
   panels: [
-    { id: "7.1", box: [48, 48, 1104, 470], picture: { of: "7.1" }, sees: "The hall from behind the Melk leader. The chairs lie on their backs; of the humans one sees the soles of their boots and one white cuff. A big red-haired Melk puts the metal bars back into the box.", says: [
-      { who: WHO.talok, text: SAID["7.1"][0], at: [800, 109], to: [[928, 184]] },
-      { who: WHO.big, text: SAID["7.1"][1], at: [430, 172], to: [[728, 250]], wide: 330 },
+    { id: "7.1", box: [48, 48, 1104, 470], picture: { of: "7.1" }, sees: "The hall from behind the Melk leader, over the table. Along its far edge four pairs of boots stick straight up, a stool on its side between each. The big Melk puts the metal bars back into the box.", says: [
+      { who: WHO.talok, text: SAID["7.1"][0], at: [282, 122], to: [[264, 296]] },
+      { who: WHO.big, text: SAID["7.1"][1], at: [860, 128], to: [[880, 250]], wide: 330 },
     ] },
     { id: "7.2", box: [48, 536, 460, 420], picture: { of: "7.2" }, sees: "A small Melk kneels on the far side of the table with a knife. He does not look up.", says: [
       { who: WHO.salvor, text: SAID["7.2"], at: [171, 612], to: [[264, 772]], wide: 250 },

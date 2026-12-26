@@ -17,7 +17,7 @@ import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
 import { kept, mayAct, readKept, wrote } from "./comic/chapter/keep.ts";
-import { Album, introComes, tellsAct, tellsArrival, toRead } from "./comic/open.tsx";
+import { Album, actIsOver, hasLanded, introComes, toRead } from "./comic/open.tsx";
 import { READER, introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
@@ -134,8 +134,8 @@ export default defineGame<Shape>({
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const events = step.shown.filter((e): e is PageEvent => "e" in e), fights = step.key.startsWith(FIGHT), { page } = step.after;
       const act = wrote({ key: step.key, before: step.before, after: step.after, events });
-      if (act !== null) tellsAct(act);
-      if ("at" in page && page.at === "arrival" && !("at" in step.before.page && step.before.page.at === "arrival")) tellsArrival(page, step.after);
+      if (act !== null) actIsOver(act);
+      if ("at" in page && page.at === "arrival" && !("at" in step.before.page && step.before.page.at === "arrival")) hasLanded(page, step.after);
       if (!fights || !("at" in page && page.at === "fight")) done(step.key, step.before, fights || sailed !== undefined);
       return { ...local, behind: behindOf(events), pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },

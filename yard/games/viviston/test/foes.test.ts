@@ -56,7 +56,7 @@ describe("a caught ship does nothing that its own line does not say aloud", () =
 // A Chain Stopper says that it never tires, and tired on these: the ship's number took the place of the hand's (2026-12-24).
 it.each(["fireship", "ram"])("%s: a hand on it tires by more, and one that holds on beside it does not", (kind) => {
   const s = end(board({ hand: ["palm:9", "coldHands:3"], foes: [kind], on: { a0: "f1", a1: "f1" }, blood: 200 }));
-  expect(["a0", "a1"].map((id) => s.arms.find((a) => a.id === id)?.grip)).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3 + 1]);
+  expect(["a0", "a1"].map((id) => s.arms.find((a) => a.id === id)?.grip)).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3 + 2]);
 });
 
 // Late in a fight every hand she had was too big for it, and nothing could end it (2026-12-22).

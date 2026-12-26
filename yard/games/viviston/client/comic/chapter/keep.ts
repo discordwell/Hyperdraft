@@ -20,15 +20,14 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 /** Nobody thinks about one press for longer than this; he has left it. */
 const LEFT = 5 * 60_000;
 
-export type Act = { readonly ledger: Ledger; readonly end: Observation; readonly next: Observation };
+export type Act = { readonly ledger: Ledger; readonly end: Observation };
+const ended = ({ page }: Observation): boolean => "at" in page && page.at === "seam";
 /** One step of the run. When an act ends with it, what was written of that act. */
 export function wrote(step: { readonly key: string; readonly before: Observation; readonly after: Observation; readonly events: readonly PageEvent[] }): Act | null {
   const ms = since === null ? undefined : performance.now() - since; since = null;
   ledger = noted(ledger, step, ms !== undefined && ms < LEFT ? Math.round(ms) : undefined);
-  if (!step.events.some((e) => e.e === "act")) return null;
-  const was = ledger;
-  ledger = turned(ledger, null, step.after);
-  return { ledger: was, end: step.before, next: step.after };
+  if (step.events.some((e) => e.e === "act")) ledger = turned(ledger, null, step.after);
+  return ended(step.after) && !ended(step.before) ? { ledger, end: step.after } : null;
 }
 /** She has come to the city. */
 export const comesTo = (came: Arrival): void => { ledger = { ...ledger, came }; };

@@ -97,4 +97,5 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
 };
 
 /** "Leeches", "Raiders". */
-export const plural = (x: string): string => (/(s|x|ch|sh)$/.test(x) ? `${x}es` : /[^aeiou]y$/.test(x) ? `${x.slice(0, -1)}ies` : `${x}s`);
+/** More than one of a kind of ship; one with a name of its own there is only once. */
+export const plural = (x: string): string => (x.startsWith("The ") ? x : /(s|x|ch|sh)$/.test(x) ? `${x}es` : /[^aeiou]y$/.test(x) ? `${x.slice(0, -1)}ies` : `${x}s`);

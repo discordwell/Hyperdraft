@@ -1,6 +1,7 @@
 // What a run's state comes to: the numbers her people bend, what fits on her, what a day costs, what a thing gives. The
 // rules and the page read the same sums here, so what a page says is what happens.
 
+import { grewBy } from "./plus.ts";
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
@@ -79,13 +80,15 @@ export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonl
 const beatenIn = (book: Book, s: RunState): readonly string[] => [...new Set(s.story.flatMap((l) => (l.what === "won" ? (book.groups[l.id]?.foes ?? []) : [])))];
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** The parts she has with her by a day: those in her deck, and those that are back by then. */
+/** Every part of hers that has grown is fed for so many days more. */
+export const feedOn = (deck: readonly CardInDeck[], days: number): readonly CardInDeck[] => (days <= 0 ? deck : deck.map((c) => (c.way === null ? c : { ...c, fed: (c.fed ?? 0) + days })));
 export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood, the lights and the day by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number } = s): Meeting {
   const stands = groupOn(book.groups[group] as Group, s.difficulty);
   return {
     act: s.act, rank, group, foes: stands.foes, ...arrivesIn(stands), ...backIn(book, s, stands),
-    deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, ...(isCity(book, s, { kind: rank }) ? { battle: true as const } : {}),
+    deck: feedOn(deckBy(s, then.day), then.day - s.day).map((c) => (grewBy(c) === 0 ? c : { ...c, plus: grewBy(c) })), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, ...(isCity(book, s, { kind: rank }) ? { battle: true as const } : {}),
     rules: rulesOf(book, s), difficulty: s.difficulty, beaten: beatenIn(book, s), ...(s.habit === undefined ? {} : { habit: s.habit }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }

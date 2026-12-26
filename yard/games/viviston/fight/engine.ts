@@ -5,7 +5,7 @@
 // that a copy of the state is one level deep.
 
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
-import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, PUTS_OUT, spread, swarmersAt } from "../rules/siege.ts";
+import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOutAt, spread, swarmersAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
 import type { Habit } from "../rules/fight-door.ts";
 import { habitOf } from "./habit.ts";
@@ -2387,7 +2387,7 @@ export class Fight implements C {
   shaded(): readonly { readonly id: string; readonly n: number }[] {
     const { s } = this, loose = this.ending ? this.loosened : s.battle === undefined ? NONE : s.foes.filter((f) => f.still <= 0 && !this.caught(f)).map((f) => f.id);
     if (s.lights <= 0) return NONE;
-    return s.foes.flatMap((f) => { const { shades = 1 } = this.kind(f), n = loose.includes(f.id) ? PUTS_OUT * (typeof shades === "number" ? shades : shades(f)) : 0; return n > 0 ? [{ id: f.id, n }] : []; });
+    return s.foes.flatMap((f) => { const { shades = 1 } = this.kind(f), n = loose.includes(f.id) ? putsOutAt(s.lights) * (typeof shades === "number" ? shades : shades(f)) : 0; return n > 0 ? [{ id: f.id, n }] : []; });
   }
   /** The turn is over, and the lights grow or go. false: the battle is over by it. */
   private cityTurns(): boolean {
@@ -2884,7 +2884,7 @@ export type Laid = {
   readonly foes: readonly string[];
   readonly arrives?: readonly Arrives[];
   readonly back?: readonly ComesBack[];
-  readonly deck: readonly { readonly uid: string | null; readonly id: string; readonly way: Face }[];
+  readonly deck: readonly { readonly uid: string | null; readonly id: string; readonly way: Face; readonly plus?: number }[];
   readonly people: State["people"];
   readonly places: readonly string[];
   readonly blood: number;
@@ -2907,7 +2907,7 @@ export function lay(o: Laid): State {
   const all = cubiclesIn(o);
   return {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
-    deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
+    deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: c.plus ?? 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
     wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, ...(o.battle === true ? { battle: { aim: "" } } : {}), dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, ...(o.beaten === undefined ? {} : { beaten: o.beaten }), ...(o.habit === undefined ? {} : { habit: o.habit }), carry: o.carry, cost: {}, over: null,

@@ -4,21 +4,30 @@
 
 import { tongue } from "../../../content/game.ts";
 import { looseOf, partIn, pieceIn } from "../../../look/parts.ts";
+import { url } from "../../../look/art.ts";
+import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { smallShip } from "../../../look/ships.ts";
 import { type Art, INK, shaken } from "../draw.ts";
 import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
 import { somebody } from "../stand/pieces.ts";
 import { painted } from "../../art.ts";
+import { turnOf } from "./city.ts";
 import { FIGURE, INHAND, fitted, isSomebody } from "./figures.ts";
 
 const cut = (name: string): readonly [what: string, id: string] => { const i = name.indexOf(":"); return i < 0 ? [name, ""] : [name.slice(0, i), name.slice(i + 1)]; };
 const partSrc = (id: string): string | null => looseOf(id) ?? partIn(id)?.src ?? pieceIn(id);
 
+/** A ship that is painted in the comic's hand already: all of it in one picture. */
+function shipInHand(kind: string): string | null {
+  const made = FLEET[kind]?.made, name = made === undefined ? undefined : "page" in made && made.page !== undefined ? made.page : "rest" in made && typeof made.rest === "string" ? made.rest : undefined;
+  return name === undefined ? null : url(name);
+}
 /** The pictures a thing is made of, the lowest first; none for one that is drawn. */
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
   if (what === "paper") return madeOf(id);
   if (what === "person" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
+  if (what === "ship") { const own = shipInHand(id); if (own !== null) return [own]; }
   if (what === "ship") return smallShip(id, 0, true)?.toReversed() ?? [];
   if (what === "part" || what === "any") { const src = partSrc(id); return src === null ? [] : [src]; }
   return [];
@@ -29,7 +38,7 @@ const times = (n: number, one: (i: number) => string): string => Array.from({ le
 function city(lights: number): string {
   const r = shaken("quarters"), all = Array.from({ length: 40 }, (_, i) => { const row = i % 2, x = 40 + i * 23, up = Math.sin(((i + 0.5) / 40) * Math.PI); return { i, row, x, h: (row === 0 ? 150 : 96) * (0.45 + 0.7 * up) + 26 * r() }; });
   const black = Math.max(0, -lights);
-  return all.sort((a, b) => a.row - b.row).map(({ i, x, h, row }) => { const y = 330 + row * 8, turn = (i * 17) % 40, on = turn < lights, taken = turn >= 40 - black; return `${soft([[x - 17, y], [x - 15, y - h * 0.5], [x - 19, y - h * 0.84], [x, y - h], [x + 19, y - h * 0.84], [x + 15, y - h * 0.5], [x + 17, y]], on ? "#fbeec4" : taken ? "#17161d" : "#7d8199", 0.9)}${on ? times(Math.max(1, Math.floor(h / 40)), (k) => oval(x, y - 18 - k * 34, 6, 8, "#ffd564", 0.6)) : taken ? box(x - 15, y - h * 0.56, 30, 8, "#c8452f", 0.5) : ""}`; }).join("") + soft([[-10, 326], [300, 314], [700, 318], [1010, 326], [1000, 372], [500, 392], [0, 372]], lights > 0 ? "#e8cfae" : "#5d6078");
+  return all.sort((a, b) => a.row - b.row).map(({ i, x, h, row }) => { const y = 330 + row * 8, turn = turnOf(i), on = turn < lights, taken = turn >= 40 - black; return `${soft([[x - 17, y], [x - 15, y - h * 0.5], [x - 19, y - h * 0.84], [x, y - h], [x + 19, y - h * 0.84], [x + 15, y - h * 0.5], [x + 17, y]], on ? "#fbeec4" : taken ? "#17161d" : "#7d8199", 0.9)}${on ? times(Math.max(1, Math.floor(h / 40)), (k) => oval(x, y - 18 - k * 34, 6, 8, "#ffd564", 0.6)) : taken ? box(x - 15, y - h * 0.56, 30, 8, "#c8452f", 0.5) : ""}`; }).join("") + soft([[-10, 326], [300, 314], [700, 318], [1010, 326], [1000, 372], [500, 392], [0, 372]], lights > 0 ? "#e8cfae" : "#5d6078");
 }
 const label = (text: string, x: number, y: number, size: number): string => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${INK}">${text.toUpperCase().replaceAll("&", "&amp;")}</text>`;
 
@@ -51,5 +60,5 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
   if (what === "loot") return { w: 260, h: 130, svg: `${box(20, 60, 70, 60, "#b89468")}${soft([[96, 122], [100, 40], [128, 26], [150, 44], [150, 122]], "#6e6a78")}${oval(186, 92, 34, 30, "#f4efe2")}${line([[186, 92], [186, 70]], 1)}${line([[186, 92], [202, 96]], 1)}${path("M60 60L60 14L104 14L104 60Z", "#8d6aa8")}${oval(92, 38, 4, 4, "#e0b13e", 0.6)}` };
   const all = madeOf(name), first = all[0] === undefined ? null : size(all[0]);
   if (first === null) return null;
-  return { ...first, svg: `<g filter="url(#hf-inked)">${all.map((src) => `<image href="${src}" width="${first.w}" height="${first.h}"/>`).join("")}</g>` };
+  return { ...first, svg: `<g${what === "ship" && shipInHand(id) !== null ? "" : ' filter="url(#hf-inked)"'}>${all.map((src) => `<image href="${src}" width="${first.w}" height="${first.h}"/>`).join("")}</g>` };
 }

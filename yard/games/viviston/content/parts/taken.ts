@@ -139,7 +139,7 @@ const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { back: 0, dry: 0 },
   text: "A container, wreck or missile it lets go of stays in front of that bay, with no hand on it. Once a turn this hand can then act again.",
-  job: "armour that needs no hand, and a hand that is free again",
+  job: "armor that needs no hand, and a hand that is free again",
   on: {
     letGo: (c, a, n, l) => {
       const x = c.thing(l.id);
@@ -727,7 +727,7 @@ export const convoyLine = part({
     },
   },
   metal: {
-    name: "Burnt Out", grip: 4, text: "Each turn, every ship is hurt by the pull it loses this way.",
+    name: "Burned Out", grip: 4, text: "Each turn, every ship is hurt by the pull it loses this way.",
     on: { after: (c, a) => { if (a.on !== null) for (const [f, x] of c.s.foes.map((g) => [g, slack(c, a, g)] as const)) if (x > 0) c.hurt(f, x, a); } },
   },
 });

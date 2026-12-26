@@ -13,9 +13,9 @@ CX = np.concatenate([[0], np.cumsum((_dx[1:]+_dx[:-1])/2*.1)]); CX -= CX[_k]; CZ
 def warp(v):
     v = np.asarray(v, float); x, y, z = v[..., 0], v[..., 1], v[..., 2]-AX; t = np.clip((-47-x)/11, 0, 1); t = TWIST*t*t*(3-2*t); y, z = y*np.cos(t)-(z-.8)*np.sin(t), y*np.sin(t)+(z-.8)*np.cos(t)+.8
     a = np.interp(x, _x, _a); return np.stack([np.interp(x, _x, CX)-np.sin(a)*z, y, np.interp(x, _x, CZ)+np.cos(a)*z+AX], -1)
-def rigid(v, r):
+def rigid(v, r, s=None):
     """what stands on her goes along with its root and is not bent itself"""
-    r = np.asarray(r, float); a = float(np.interp(r[0], _x, _a)); q = v-r; o = warp(r); return np.stack([o[0]+q[:, 0]*math.cos(a)-q[:, 2]*math.sin(a), o[1]+q[:, 1], o[2]+q[:, 0]*math.sin(a)+q[:, 2]*math.cos(a)], -1)
+    r = np.asarray(r, float); a = float(np.interp(r[0], _x, _a)); q = (v-r)*(ARMS_AT if s is None else s); o = warp(r); return np.stack([o[0]+q[:, 0]*math.cos(a)-q[:, 2]*math.sin(a), o[1]+q[:, 1], o[2]+q[:, 0]*math.sin(a)+q[:, 2]*math.cos(a)], -1)
 def mesh(name, v, f, mats, pick=None, P=None, bend=True):
     raw = v; v = (warp(v) if bend is True else rigid(v, bend)) if bend is not False else v
     me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.astype(np.int32).ravel())
@@ -38,6 +38,7 @@ def crate(c, s, col, P, lean=0.):
         for q in (-.3, -.12, .12, .3): box('bar', (x+q*w, y+e*(d/2+.02), z), (.09, .14, h*.86), m, parent=P)
         for q in (-1, 1): box('co', (x, y+e*d/2, z+q*(h/2-.12)), (w*1.01, .18, .26), mat('c'+col, col), parent=P)
 EYE_SHUT = False
+ARMS_AT = 1.          # how large the arms that are up are, about their roots: smaller where she stands for a landscape (page 6)
 def bare_bones(v, f, hems):
     """of her bones only what no skin lies over (body_b.py: skin, EDGES, O)"""
     c = v[f].mean(1); J = json.load(open(f'{HERE}/mesh/b.json')); FR, TL = J['FR'], J['TL']; X = np.linspace(TL, FR, 300); T, B, W, *_ = np.load(f'{HERE}/mesh/b-out.npy'); z = c[:, 2]; x = c[:, 0]+J['lean']*np.maximum(np.abs(z)-1.5, 0)*np.clip((FR-c[:, 0])/12, 0, 1)
@@ -93,9 +94,9 @@ def body(which, state='fight', arms='stand', crates=9, scale=1.):
     r = random.Random(4); k = 0; boxes = J.get('berths') or [(J['bays'][i][0]+(q-.5)*3.45+J['lean']*z, 0, z) for lv in ('low', 'high') for i in range(5) for q in (0, 1) for z in [J[lv][i][0]+2.25]]
     if state != 'fold':
         for n in J.get('fill', FILL)[:crates]: c = tuple(warp(np.array(boxes[n], float))); crate(c, tuple(J.get('crate', (3.1, 13, 3.9))), CR[k % 9], P, (-1 if c[2] > 0 else 1)*math.atan(J['lean'])*.92 if J.get('lean_box') else 0.); k += 1
-    if ',work' in ','+arms: crate(tuple(rigid(np.array([J['work']], float), J['roots'][1])[0]), tuple(J['crate']), CR[0], P)
+    if ',work' in ','+arms: crate(tuple(rigid(np.array([J['work']], float), J['roots'][1])[0]), tuple(v*ARMS_AT for v in J['crate']), CR[0], P)
     for n, q in ((0, 'quay'), (3, 'quay3')):
-        if f'quay{n}' in arms.split(','): crate(tuple(rigid(np.array([J[q]], float), J['roots'][n])[0]), tuple(J['crate']), CR[0], P)
+        if f'quay{n}' in arms.split(','): crate(tuple(rigid(np.array([J[q]], float), J['roots'][n])[0]), tuple(v*ARMS_AT for v in J['crate']), CR[0], P)
     B = np.load(f'{HERE}/mesh/{which}-arms.npz')
     six = [a[2:] for a in arms.split(',') if a.startswith('x_')]; arms = ','.join(a for a in arms.split(',') if not a.startswith('x_'))+(',' if six else '')
     if six:

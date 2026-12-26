@@ -9,7 +9,10 @@ import type { Stand } from "../her-layer.tsx";
 import { MOVE_CSS } from "../move/css.ts";
 import { LOOK_TITLE_CSS } from "../../look/title-css.ts";
 import { lies } from "../../look/flank.ts";
+import { inked } from "../../look/dress.ts";
 import { wanted } from "../../look/wanted.ts";
+import { cloth } from "../ink/cloth.ts";
+import { IN, INK_SHEET } from "../ink/sheet.ts";
 import her from "./her.webp?inline";
 import load from "./load.webp?inline";
 import work from "./work.webp?inline";
@@ -43,8 +46,13 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] .hf button small { visibility: hidden; } [data-early] .hf .hf-open { opacity: .86; }
 /* Nothing is drawn in these before the script. */ [data-early] :is(.hf-sheet, .hf-hold, .hf-front) { display: none; }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
+/** In ink: the same sheets as the game wears them, its own after them, and for the sky its colours alone, from the top to the foot, until it is painted. The page has no `data-dress` yet: what stands for it weighs as much. */
+const SKY = "linear-gradient(180deg, #c4acc3, #cfb0bf 25%, #e2b7be 50%, #f1c2ba 75%, #fad3b9)", FIRST_INK = `
+html, body { background: ${SKY} fixed; } #hf-under { background: none; } :root:root #hf-under .hf-water.hf-water[data-place="title"] { background: ${SKY} !important; }
+[data-early] { --font-display: "Hold Fast Caps", sans-serif; --font-body: "Hold Fast Hand", sans-serif; }`;
+const inInk = (): readonly string[] => [...rules(INK_SHEET ?? "")].filter((rule) => worn(rule.replaceAll(IN, "")) || /--rim-of:|-webkit-text-stroke/.test(rule)).map((rule) => rule.replaceAll(IN, ":root:root"));
 let sheet = "";
-const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(all)]).filter(worn).join("\n") + FIRST);
+const css = (): string => (sheet ||= [...[CSS, MOVE_CSS, ...(wanted ? [LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(cloth(all))]).filter(worn), ...(inked ? inInk() : [])].join("\n") + FIRST + (inked ? FIRST_INK : ""));
 
 /** Her body with its doors open, as it is at the start of every run; what is about her on the title besides, her containers and her hands at work with two of them; and her containers on the first page of a run (`bake.mjs`). Where each lies in her painting (`look/flank.ts`), in dots of that. */
 const { cuts } = baked;

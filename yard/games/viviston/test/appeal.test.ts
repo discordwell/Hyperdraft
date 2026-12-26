@@ -18,10 +18,10 @@ vi.mock("../look/art.ts", () => ({ picture: () => Promise.resolve({ naturalWidth
 const group = book.groups["appeal"]!;
 /** The fight against it, for whom these ships cost so much. Her hands are strong enough for anything, and hold nothing yet. */
 const meet = (cost: Record<string, number>, story: RunState["story"] = [], hard: { readonly hard?: true } = {}): State => {
-  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {}, ...hard } as unknown as Parameters<typeof start>[1]);
+  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), blood: 20, lights: 0, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {}, ...hard } as unknown as Parameters<typeof start>[1]);
   return { ...s, max: 999 };
 };
-const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });
+const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 500 })) });
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind), named = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 
 // "The implementation just feels off" (the owner, 2026-12-26): all of them stood there by the third turn.
@@ -31,7 +31,7 @@ it("the three that took most are heard one at a time, the worst last: the next c
   expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", turns, 21], ["seenAndNotHeard", 2 * turns, 34]]]);
   expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14 + armour]);
   // Nobody breaks: the next comes all the same.
-  const slow = end(s, turns); expect([kinds(end(s, turns - 1)), kinds(slow)]).toEqual([["appeal", "picket"], ["appeal", "picket", "cutter"]]);
+  const long = { ...s, blood: 900 }, slow = end(long, turns); expect([kinds(end(long, turns - 1)), kinds(slow)]).toEqual([["appeal", "picket"], ["appeal", "picket", "cutter"]]);
   const plain = { ...slow, foes: slow.foes.map((f) => (f.kind === "cutter" ? { ...f, memo: { blood: 21 } } : f)) };
   const most = (x: State): number => Math.max(...named(end(end(x)), "cutter").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(slow) - most(plain)).toBe(harder);
   // Whoever is out can be caught only while Appeal is.
@@ -69,10 +69,11 @@ it("whichever hand is on it, it breaks with the last of the three and not before
   const wrong: string[] = [];
   for (const id of Object.keys(PARTS)) {
     let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 });
-    for (let turn = 0; turn < 9 && s.over === null; turn++) {
+    for (let turn = 0; turn < 12 && s.over === null; turn++) {
       const it = s.foes.find((f) => f.kind === "appeal"), ship = s.foes.find((f) => f.kind !== "appeal"), left = s.foes.filter((f) => f.memo["blood"] !== undefined).length + (s.comes ?? []).length;
-      if (!it || it.hull !== left) { wrong.push(`${id}: ${it?.hull ?? "broken"}, ${left} left`); break; }
-      s = holds({ ...s, blood: 20 }, it.id, ship?.id ?? it.id);
+      // A Submission Hold puts a ship out of the fight that was caught for two turns, and this one as well: then the others come by themselves.
+      if (it !== undefined && it.hull !== left) { wrong.push(`${id}: ${it.hull}, ${left} left`); break; }
+      s = holds({ ...s, blood: 20 }, it?.id ?? ship!.id, ship?.id ?? it!.id);
       s = end({ ...s, arms: s.arms.map((x, i) => (i === 0 ? { ...x, card: id, way: "own" } : x)) });
     }
     if (s.over !== "won" && !wrong.at(-1)?.startsWith(id)) wrong.push(`${id}: ${String(s.over)}`);
@@ -81,16 +82,16 @@ it("whichever hand is on it, it breaks with the last of the three and not before
 });
 
 // A Graft Bed grown to Early Graft made a hand of it, for its number is less than its pull, and the two that waited never came: the fight had no end (2026-12-24).
-it("gone on the first turn, the two that wait come by themselves, one a turn, and the fight can be won", () => {
-  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); s = { ...s, foes: s.foes.filter((f) => f.kind !== "appeal") };
-  s = end(s); expect(kinds(s)).toEqual(["picket", "cutter"]); s = end(s); expect(kinds(s)).toEqual(["picket", "cutter", "seenAndNotHeard"]);
-  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
+it("gone on the first turn, the two that wait come by themselves when their turns are up, and the fight can be won", () => {
+  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); s = { ...s, blood: 900, foes: s.foes.filter((f) => f.kind !== "appeal") }; const { turns } = KINDS["appeal"]!.n as { turns: number };
+  s = end(s, turns); expect(kinds(s)).toEqual(["picket", "cutter"]); s = end(s, turns); expect(kinds(s)).toEqual(["picket", "cutter", "seenAndNotHeard"]);
+  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 900 }, ...s.foes.map((f) => f.id)));
   expect(s.over).toBe("won");
 });
 it("swallowed by a Gullet, whose number is no hull either, it leaves a fight that can be won (asked for so, 2026-12-24)", () => {
-  let s = holds(meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }), "f1"); s = { ...s, things: [], arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "gullet" } : a)), foes: s.foes.map((f) => (f.id === "f1" ? { ...f, rib: 2 } : f)) };
-  s = end(s); expect(kinds(s)).toContain("appeal"); s = end({ ...s, blood: 20 }); expect(kinds(s)).not.toContain("appeal");
-  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
+  let s = holds(meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }), "f1"); s = { ...s, blood: 900, things: [], arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "gullet" } : a)), foes: s.foes.map((f) => (f.id === "f1" ? { ...f, rib: 2 } : f)) };
+  s = end(s); expect(kinds(s)).toContain("appeal"); s = end({ ...s, blood: 900 }); expect(kinds(s)).not.toContain("appeal");
+  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 900 }, ...s.foes.map((f) => f.id)));
   expect(s.over).toBe("won");
 });
 

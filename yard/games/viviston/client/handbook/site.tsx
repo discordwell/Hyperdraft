@@ -14,6 +14,8 @@ import { wordsAre } from "../steps/said.tsx";
 import { skins } from "../theme.ts";
 import { Book } from "./book.tsx";
 import { LOOK_BOOK_CSS } from "../../look/book-css.ts";
+import { cloth } from "../ink/cloth.ts";
+import { INK_SHEET } from "../ink/sheet.ts";
 import { BOOK_CSS } from "./css.ts";
 
 const here = (): string | null => {
@@ -36,6 +38,6 @@ wordsAre({ bits, meaning });
 const [skin] = skins.skins;
 installSkin(skin);
 const css = document.createElement("style");
-css.textContent = CSS + STEPS_CSS + BOOK_CSS + LOOK_BOOK_CSS;
+css.textContent = cloth(CSS + STEPS_CSS + BOOK_CSS + LOOK_BOOK_CSS) + (INK_SHEET ?? "");
 document.head.append(css);
 void skin.fonts.load(document.fonts).finally(() => createRoot(document.getElementById("root") as HTMLElement).render(<Site />));

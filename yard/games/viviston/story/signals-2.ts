@@ -10,7 +10,7 @@ export const NEW_TALES = {
   onYourBack: {
     acts: [1],
     day: 5,
-    picture: "From above: somebody in a hardsuit, flat and quite still between a red and a blue container, and one of your fingers coming down to touch him.",
+    picture: "From above: somebody in a hardsuit, flat and perfectly still between a red and a blue container, and one of your fingers coming down to touch him.",
     says: ["A Melk has been lying on your back since you left the station.", "He was sent to take you, and his air is running out."],
     choices: [
       { id: "food", label: "Give him food; ask what is ahead", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "weak" }] },
@@ -20,7 +20,7 @@ export const NEW_TALES = {
   },
   bet: {
     acts: [1],
-    picture: "A Raider with all four engines burning, and one of your hands shut round its bow.",
+    picture: "A Raider with all four engines burning, and one of your hands shut around its bow.",
     says: ["A Melk crew bets that no hand of yours can hold their ship for two days.", "The stronger the hand, the more they put up."],
     choices: [
       { id: "hold", label: "Hold their ship with one hand", price: [{ v: "away", days: 2, whose: "chosen" }], gain: [{ v: "wins", per: 2 }] },
@@ -42,7 +42,7 @@ export const NEW_TALES = {
     picture: "One of your containers, burst open, and a new arm out of it.",
     says: ["One of your containers got too warm, and what was in it has grown into an arm."],
     choices: [
-      { id: "grow", label: "Let it grow on to you", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: null, n: 1 }] },
+      { id: "grow", label: "Let it grow onto you", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: null, n: 1 }] },
       { id: "eat", label: "Eat it", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 16 }] },
     ],
   },
@@ -107,7 +107,7 @@ export const NEW_TALES = {
   },
   baitBlast: {
     inside: "bait",
-    picture: "Your open hand, burnt, and pieces of cargo flying off on every side.",
+    picture: "Your open hand, burned, and pieces of cargo flying off on every side.",
     says: ["It was the one that blows up.", "Whatever you had pulled out went with it."],
     choices: [{ id: "let", label: "Let go", must: true, price: [{ v: "hurt", n: 10 }], gain: [] }],
   },
@@ -117,7 +117,7 @@ export const NEW_TALES = {
     says: ["Viviston has set a dummy of you adrift, all hide and gas, for the siege to strike at.", "It is cold, so nobody has fallen for it."],
     choices: [
       { id: "warm", label: "Pump it full of your warm blood", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
-      { id: "graft", label: "Graft its hide on to yours", price: [{ v: "days", n: 1 }], gain: [{ v: "bloodMax", n: 8 }] },
+      { id: "graft", label: "Graft its hide onto yours", price: [{ v: "days", n: 1 }], gain: [{ v: "bloodMax", n: 8 }] },
     ],
   },
   // The Cordon.
@@ -152,8 +152,8 @@ export const NEW_TALES = {
   // The Shadow.
   before: {
     acts: [3],
-    picture: "Another freighter as large as you, cold and grey, all of her hands shut round one container.",
-    says: ["A freighter grown like you lies here dead.", "Her hands are still shut round her last container."],
+    picture: "Another freighter as large as you, cold and gray, all of her hands shut around one container.",
+    says: ["A freighter grown like you lies here dead.", "Her hands are still shut around her last container."],
     choices: [
       { id: "arm", label: "Take one of her arms", price: [{ v: "days", n: 2 }, { v: "hurt", n: 6 }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
       { id: "drink", label: "Drink the blood left in her", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 26 }] },
@@ -213,7 +213,7 @@ export const NEW_TALES = {
   },
   stuck: {
     acts: [3],
-    picture: "A Raider with its bow deep in the side of a Conclave, both with their engines on, turning on the spot.",
+    picture: "A Raider with its bow deep in the side of a Conclave, both with their engines on, spinning in place.",
     says: ["A Raider has rammed a Conclave by mistake, and neither gets free.", "Both ask you to pull."],
     choices: [
       { id: "pull", label: "Lend them a hand to pull", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 4 }] },
