@@ -30,8 +30,9 @@ export function comesBack(c: C, a: Hand, before?: (id: string) => void): void {
 export const orders = (c: Pick<C, "hand" | "s">, a: Pick<Hand, "id">, id: string): Hand | undefined => { const b = c.hand(id); return b !== undefined && b.id !== a.id && b.acted && b.out <= 0 && b.stuck === null && b.memo["ordered"] !== c.s.turn ? b : undefined; };
 export const TRAITS: Readonly<Record<Maker, Trait>> = {
   melk: trait({
-    name: "Holds on", text: "It doesn't tire while another hand holds the same thing.",
-    on: { tire: (c, a, _n, t) => (c.held(a).some((id) => c.holders(id).length > 1) ? 0 : t) },
+    // That it only did not tire was worth a third of what coming back is (counted 2026-12-26: 1.3 blood a fight against 4.0), and nobody would have seen it.
+    name: "Holds on", text: "While another hand holds the same thing, it gets 1 stronger each turn instead of tiring.",
+    on: { tire: (c, a, _n, t) => { if (!c.held(a).some((id) => c.holders(id).length > 1)) return t; c.grip(a, 1); return 0; } },
   }),
   bitaxi: trait({
     name: "Comes back", text: "As the turn ends it lets go of its ship. Next turn it is there again beside your new hands, 1 weaker.",
