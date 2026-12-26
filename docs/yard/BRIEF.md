@@ -6602,3 +6602,16 @@ the private copy of his words and in no file of this repository.)
 - "Viviston--what is the art style? Can I try seeing it in Style A (of the original 3)?" A is the first of the three hands he had chosen from in the morning: one thin, even black line round everything, flat colour, no hatching.
 - On the first three pictures redrawn in it: "it's getting there! I like how this is more stylized". Nothing is decided. He gets a fight in it to play beside today's before anything else is redrawn.
 - For all games: a look is judged in the game itself, on the same picture in both hands, and a finished picture can be redrawn in another hand to the dot when it is given as the first reference.
+
+### 5.215 HOLD FAST: style A for the whole game, and who sits in the ship (2026-12-26)
+
+- Style A, the clear line, is taken for everything: "that was intended as a yes for style A; you can go ahead and host it as soon as you do".
+- "Not us. The Bitaxi." with a full stop; all ten first readers had misread the comma.
+- "The point of the chip in the captain's head was to show that his brain is in the ship and he's just remotely controlling it. I have a particular weird vision and that might not quite be translating into the game". Readers understood that the officers were puppets, not that the captain is alive and well in the ship. So it is shown, after the blow of the hand and never before it.
+
+### 5.216 A run told as a story (2026-12-26)
+
+- Of the comic between the acts: "the comics weren't quite what I was hoping for. It feels like my runs are full of tension and drama [...]; this is *generally* much more interesting to show than players choosing a hand. Even if we spend a lot of time thinking about it, it's not very memorable."
+- "If we make a pickup that turns out to be an MVP it is pretty cool to add to the end of chapter comics. Something like "We rescued Ulla Brandt" -> next panel "and he earned his keep the next day/X days later" showing the fight, or fights."
+- "That's what's memorable about a run--how close to the edge you were, the fights that almost killed you, if you're absolutely cruising to victory that too! the point is to take these moments and turn them into something like a story".
+- For all games that tell a run back (a comic, a kept run, a last page, a shared picture): the fights tell it, by their lowest point, their turn and who turned it. A decision is worth a picture only when a fight was decided by it.
