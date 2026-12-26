@@ -37,7 +37,7 @@ describe("the settings as data", () => {
     expect([p.row("speed").value, p.row("sound").value, p.row("music").value]).toEqual(["fast", "off", "low"]);
   });
 
-  // Regression (three players' looks at a phone, 2026-12-26): said on the page of a run just lost, too, and the title has no Continue for it.
+  // Regression (two players' looks at a phone, 2026-12-26): said on the page of a run just lost, too, and the title has no Continue for it.
   it("say that Continue comes back to a run as long as it goes on", () => {
     const { store, clock } = testStore(), note = () => {
       let ways!: ReturnType<typeof useSettings>["ways"];
