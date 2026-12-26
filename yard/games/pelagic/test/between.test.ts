@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CardId, CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { FILES, createStore, hiddenIn, newSession, replay, stateHash, writeSessionRunLog } from "../../../packages/players/src/index.ts";
+import { parseRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
@@ -92,7 +93,8 @@ describe("a card taken", () => {
     const dir = testDir("yard-by-hand-");
     createStore(dir, meta, state);
     writeSessionRunLog(game, dir, meta, [], null);
-    expect(JSON.parse(readFileSync(join(hiddenIn(dir), FILES.runlog), "utf8").split("\n")[0]!).start).toBe(meta.start);
+    const again = replayRunLog(game, parseRunLog(readFileSync(join(hiddenIn(dir), FILES.runlog), "utf8")));
+    expect(again.ok ? again.state : again).toEqual(state);
     expect(replay(game, { ...before, start: stateHash(fresh(game)) }, [])).toEqual(fresh(game));
   });
 
