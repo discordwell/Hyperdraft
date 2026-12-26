@@ -16,7 +16,7 @@ const none = (): void => {};
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
   act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 2, every: 3, first: 2, twice: 2, most: 3, pieces: 5 },
-  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. He strikes {blows:word} bays, caught or not, and one more every {every:nth} turn. As often he calls a Raider. His hull is {pieces:word} pieces, and a turn breaks one at most.",
+  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {every:nth} turn he calls a Raider, up to {most:word}. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   hard: { n: { hit: 11 } },
   plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.

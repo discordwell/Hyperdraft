@@ -24,7 +24,7 @@ export function saw(what: string): void { if (seen.has(what) || stood.has(what))
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
-const LATER: ReadonlySet<string> = new Set(["ship", "window", "cable", "taken back", "told"]);
+const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told"]);
 
 /** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
 let hushed = false;
@@ -73,6 +73,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
   say("ship", calls, "Break the three ships it sends, and it breaks with them. Hold it, and they can be caught.");
+  say("talok", f.turn === 1 ? f.foes.find((x) => x.kind === "talok") : undefined, "He is ready for what you did most last turn. Do something else most, and it hurts him twice as much.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
   say("light", rules.dims(f) ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
