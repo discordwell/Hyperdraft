@@ -15,7 +15,7 @@ def barrels():
         for d, f in ((-6.3, 1.35), (-5.7, 1.35), (-5.35, .35), (-3.2, .06), (0, 0), (3.2, .06), (5.35, .35)): R.append((c+d, T-f+.045*d, L+f-.05*d, W-f+.05*d, 2.5, 2.4))
     return R+[(23.7, 11.4, -11.0, 10.6, 2.5, 2.4), (24.3, 11.4, -11.0, 10.6, 2.5, 2.4), (24.7, 12.5, -12.2, 11.8, 2.5, 2.4), (31, 13.2, -12.1, 12.0, 2.5, 2.4), (39, 13.4, -11.0, 11.6, 2.5, 2.4), (45.5, 12.9, -9.3, 10.7, 2.6, 2.4), (49.6, 11.7, -7.2, 9.0, 2.5, 2.3), (52.2, 9.8, -4.6, 6.8, 2.3, 2.2), (53.6, 7.6, -1.9, 4.4, 2.1, 2.1), (54.3, 5.4, .6, 2.2, 2, 2), (54.5, 3.6, 2.4, .2, 2, 2)]
 SHAPES['segments'] = (barrels(), [(0, 4.4, 2.9, -60), (3.3, -1.0, 2.9, -60), (-3.3, -1.0, 2.9, -60)])
-import os; SHAPE = os.environ.get('SHAPE', 'boxy'); ROWS, BELLS = SHAPES[SHAPE]; B = Keys(ROWS); STERN, BOW = ROWS[0][0], ROWS[-1][0]
+import os; SHAPE = os.environ.get('SHAPE', 'segments'); ROWS, BELLS = SHAPES[SHAPE]; B = Keys(ROWS); STERN, BOW = ROWS[0][0], ROWS[-1][0]
 CRATE = (5.0, 12.5, 5.0); PITCH = 12.; BAYS = [18. - i*PITCH for i in range(5)]; RIBS = [x-PITCH/2 for x in BAYS]; HALF = 5.15; LEAN = 0.
 FLOOR, SILL = 2.9, -3.1                                         # the band lies between: over it the upper holds, under it the lower ones
 PORTS = [(25.6+q*1.05, z, .17, 0) for z in (8.6, 6.6, 1.2, -.6) for q in range(20)]+[(x+q*.95-1.9, z, .17, 0) for x in [-6*2*k+18 for k in range(5)] for z in (1.5,) for q in range(5)]+[(-46+q*1.05, 1.5, .17, 0) for q in range(6)]    # rows of small round ports: x, z, how large
@@ -109,6 +109,6 @@ def doors(h):
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else .35
     leaves, hinges = doors(h*.6); save(f'{HERE}/mesh/d-{SHAPE}-doors.npz', leaves)
-    save(f'{HERE}/mesh/d-{SHAPE}-body.npz', {'open': hull(h).mesh(.5), **{f'lid{(s+1)//2}': lid(h*.4, s) for s in (1, -1)}, **{f'shut{(s+1)//2}': lid(h*.4, s, 1.) for s in (1, -1)}}); np.save(f'{HERE}/mesh/d-{SHAPE}-keys.npy', B(np.linspace(STERN, BOW-.05, 400)))
+    save(f'{HERE}/mesh/d-{SHAPE}-body.npz', {'open': hull(h).mesh(.5), **{f'lid{(s+1)//2}': lid(h*.4, s) for s in (1, -1)}, **{f'shut{(s+1)//2}': lid(h*.4, s, 1.) for s in (1, -1)}, **{f'slit{(s+1)//2}': lid(h*.4, s, .66) for s in (1, -1)}}); np.save(f'{HERE}/mesh/d-{SHAPE}-keys.npy', B(np.linspace(STERN, BOW-.05, 400)))
     side = lambda P: [[at(x, z, s, o).tolist(), r] for s in (1, -1) for x, z, r, o in P]
     json.dump({'eyes': [[(lambda p, t, n, u: (p-n*.55).tolist())(*frame_at(EYE[0], EYE[1], s)), EYE[2]] for s in (1, -1)], 'struts': STRUTS, 'windows': side(PORTS), 'bays': BAYS, 'ribs': RIBS, 'low': LOW, 'floor': FLOOR, 'sill': SILL, 'crate': CRATE, 'hinges': hinges, 'at': ANCHORS(), 'x': [STERN, BOW-.05], 'line': [BOW, STERN], 'gates': side(GATES), 'deck': [[x, near(x)[0]] for x in np.linspace(STERN+1, BOW-3, 60)], 'turret': [[x, near(x)[0], *TURRET] for x in RIBS], 'bells': BELLS}, open(f'{HERE}/mesh/d-{SHAPE}.json', 'w'))

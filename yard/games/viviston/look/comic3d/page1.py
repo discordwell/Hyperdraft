@@ -77,5 +77,12 @@ def build(which='b', arms='fold0,fold1,fold2,x_lift3,fold4', k=3.3, seed=7):
     ball('world', (1200, 5200, -4990), 4700, mat('world', '#f2c9a0'), 200); ball('moon', (1050, 5200, 1450), 130, mat('moon', '#f7e6c4'), 48)
     return J
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--')+1:]; w, h = map(int, a[1].split('x')); clear(); her.EYE_SHUT = True; build(a[2] if len(a) > 2 else 'b')
+    a = sys.argv[sys.argv.index('--')+1:]; w, h = map(int, a[1].split('x')); clear(); her.EYE_SHUT = True; build(*(('d', 'fold0,fold1,fold2,up3,fold4') if a[2:] == ['d'] else (a[2] if len(a) > 2 else 'b',)))
     camera((20, -1850, -470), (20, 0, 78), 53, roll=1.2); render(a[0], w, h, sun=(-.8, -.45, .35), sky='#d7e2b4')
+    if len(a) > 3 or os.environ.get('MASK'):               # and where she is in it
+        import ship_d
+        for o in bpy.data.objects:
+            q = o
+            while q.parent: q = q.parent
+            if o.type == 'MESH': m = bpy.data.materials.get('her_' if q.name.startswith('her') else 'not_') or bpy.data.materials.new('her_' if q.name.startswith('her') else 'not_'); o.data = o.data.copy(); o.data.materials.clear(); o.data.materials.append(m)
+        ship_d.flat(a[0].replace('.png', '-mask.png'), w, h, ['her_'])
