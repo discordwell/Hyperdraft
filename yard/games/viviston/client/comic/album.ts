@@ -29,5 +29,7 @@ export const READER = later(() => import("./reader.tsx"));
 
 const KEY = ownKey("comic");
 /** Whether the intro was read, or skipped, on this device. */
-export const introRead = (): boolean => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } };
+/** A visit under the test hooks is nobody's first run: the site takes the game's picture that way, and the comic would lie over it. */
+const tried = (): boolean => new URLSearchParams(globalThis.location?.search ?? "").has("hooks");
+export const introRead = (): boolean => { try { return tried() || localStorage.getItem(KEY) !== null; } catch { return true; } };
 export const readIntro = (): void => { try { localStorage.setItem(KEY, "read"); } catch { /* It is told again another day. */ } };
