@@ -101,9 +101,11 @@ export const porter = foe({
 });
 
 const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === "station").sort((p, q) => p.slot - q.slot);
-/** Where he goes from here: the next along with no hand on it, `k` of them, round to the first. */
+/** Whether somebody of hers is on it and keeps it shut: a hand, or as many Swarmers as hold it (asked for so, 2026-12-26). */
+const kept = (c: C, x: { readonly id: string }): boolean => { const f = c.foe(x.id); return c.holders(x.id).length > 0 || (f !== undefined && c.swarmOn(x.id) > 0 && c.caught(f)); };
+/** Where he goes from here: the next along with nobody on it, `k` of them, round to the first. */
 function along<W extends { readonly id: string; readonly slot: number }>(c: C, all: readonly W[], from: number, k: number): readonly W[] {
-  return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
+  return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => !kept(c, x)).slice(0, k);
 }
 /** The shutters as the next turn finds them, with those that are brought round as this turn ends. One of them may open in place of another that was to (found 2026-12-22). */
 function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; readonly slot: number }[] {
@@ -113,82 +115,72 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
   return [...all, ...free.slice(0, comes).map((slot, i) => ({ id: `opens${i}`, slot }))].sort((p, q) => p.slot - q.slot);
 }
 const round = (n: { readonly most: number }): Act => ({ t: "call", of: "station", most: n.most, always: true });
-const brings = (turn: number, n: { readonly most: number }): Act => (turn % 2 === 0 ? round(n) : { t: "none" });
-/** On Hard it brings as many as are missing, and shows it as soon as one is broken. One every second turn left none or one of them for whoever broke them, and half of the fights that the strongest won there cost nothing (counted, asked for so, 2026-12-25). */
+/** A broken shutter is not a solved one: as many as are missing come round as the turn ends, and that is shown as soon as one is broken (counted, asked for so, 2026-12-25; on Regular too since 2026-12-26). */
 function fills(c: C, f: SeenFoe, n: { readonly most: number }): void {
   const missing = Math.max(0, n.most - windows(c).length);
   if (f.acts.filter((a) => a.t === "call").length !== missing) c.setActs(f, [...Array.from({ length: missing }, () => round(n)), ...f.acts.filter((a) => a.t !== "call")]);
 }
-const SHUTTERS = {
-  // Forty kilometres of it: nothing holds that.
-  caught: () => false,
-  turn: (c, f, n) => {
-    const k = f.hull * n.half <= f.max ? n.both : n.lit;
-    const lit = along(c, windows(c), Number(f.memo["at"] ?? -1), k);
-    c.memo(f, "lit", lit.map((x) => x.id).join());
-    const last = lit.at(-1);
-    if (last) c.memo(f, "at", last.slot);
-    for (const x of windows(c)) if (!lit.includes(x)) c.setActs(x, [{ t: "none" }]);
-  },
-  // Where it goes next is shown, and changes as hands come and go.
-  look: (c, f, n) => {
-    const lit = String(f.memo["lit"] ?? "").split(",");
-    const next = along(c, soon(c, f, n.most), Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit).map((x) => x.id);
-    c.memo(f, "soon", next.join());
-    for (const x of windows(c)) {
-      if (lit.includes(x.id)) continue;
-      const t = next.includes(x.id) ? "load" : "none";
-      if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
-    }
-  },
-} satisfies FoeHooks<{ half: number; lit: number; both: number; most: number; shuts: number; turns: number }>;
-/** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
+type Wall = { readonly lit: number; readonly every: number; readonly most: number; readonly shuts: number; readonly turns: number };
+/** So many shutters are open in a turn. He was at two of them from the first turn to the last, and after the third nothing new happened (2026-12-26). */
+const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.floor((turn - 1) / n.every));
+/**
+ * Which shutter do you hold? Where one is open the next blow comes from, and every open one puts out the city's lights; he goes past one that is held, and opens another for one that is
+ * broken. There are more of them the longer it takes, so one sees the end coming: the wall is down by then, or the city is lit, or he is at all of them.
+ */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 255, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, shuts: 0, turns: 0 },
+  act: 3, hull: 255, pieces: 5, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes round.", n: { lit: 2, every: 2, most: 5, shuts: 1, turns: 1, pieces: 5 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
-  text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
-  // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
+  text: "The open shutters strike: {lit:word} at first, and one more every {every:nth} turn. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it.",
   hard: {
-    pieces: 5,
-    n: { both: 2, most: 3, shuts: 2, turns: 2 },
+    n: { shuts: 2, turns: 2 },
     // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
-    text: "The {lit:word} open shutters strike, even if you break them. Then the next ones open, but never one a hand holds shut. If fewer than {most:word} are left, others come as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
-    plan: (_f, _turn, _roll, n): readonly Act[] => Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true })),
-    // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
-    does: { shutsIn: { text: "Shuts in the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },
-    on: {
-      ...SHUTTERS,
-      // What is marked is what is shut in.
-      look: (c, f, n) => {
-        fills(c, f, n);
-        SHUTTERS.look(c, f, n);
-        // One that was made to let go is no longer in it.
-        for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
-        const best = c.holders(f.id).filter((a) => a.stuck === null && a.out <= 0).sort((a, b) => b.grip - a.grip);
-        names(c, f, "shutsIn", best, true);
-      },
-      // Whoever is free again next turn holds it still.
-      night: (c, f) => { for (const a of c.s.arms) if (a.stuck === f.id && a.out <= 1) c.stick(a, null); },
-    },
+    text: "The open shutters strike, even if you break them: {lit:word} at first, and one more every {every:nth} turn. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
   },
-  plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n)],
-  on: SHUTTERS,
+  // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
+  plan: (_f, _turn, _roll, n): readonly Act[] => Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true })),
+  does: { shutsIn: { text: "Shuts in the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },
+  on: {
+    // Forty kilometres of it: nothing holds that.
+    caught: () => false,
+    turn: (c, f, n) => {
+      const lit = along(c, windows(c), Number(f.memo["at"] ?? -1), opens(n, c.s.turn)), last = lit.at(-1);
+      c.memo(f, "lit", lit.map((x) => x.id).join());
+      if (last) c.memo(f, "at", last.slot);
+      for (const x of windows(c)) if (!lit.includes(x)) c.setActs(x, [{ t: "none" }]);
+    },
+    look: (c, f, n) => {
+      fills(c, f, n);
+      // Where he goes next is shown, and changes as hands come and go.
+      const lit = String(f.memo["lit"] ?? "").split(","), next = along(c, soon(c, f, n.most), Number(f.memo["at"] ?? -1), opens(n, c.s.turn + 1)).map((x) => x.id);
+      c.memo(f, "soon", next.join());
+      for (const x of windows(c)) {
+        if (lit.includes(x.id)) continue;
+        const t = next.includes(x.id) ? "load" : "none";
+        if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
+      }
+      // One that was made to let go is no longer in it; and what is marked is what is shut in.
+      for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
+      names(c, f, "shutsIn", c.holders(f.id).filter((a) => a.stuck === null && a.out <= 0).sort((a, b) => b.grip - a.grip), true);
+    },
+    // Whoever is free again next turn holds it still.
+    night: (c, f) => { for (const a of c.s.arms) if (a.stuck === f.id && a.out <= 1) c.stick(a, null); },
+  },
 });
 const HELD = {
   // Counted before the hands tire, as the Capstan's chain does it.
-  after: (c, f) => c.memo(f, "held", c.holders(f.id).length > 0 ? Number(f.memo["held"] ?? 0) + 1 : 0),
+  after: (c, f) => c.memo(f, "held", kept(c, f) ? Number(f.memo["held"] ?? 0) + 1 : 0),
   pull: (_c, f, n, p) => p * n.times ** Number(f.memo["held"] ?? 0),
 } satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */
 export const station = foe({
-  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 12, times: 1 }, meek: true,
+  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 5, times: 1 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
-  text: "Strikes when it's open. A hand on a shut one holds it shut. You don't have to break it.",
+  text: "Strikes when it's open. A hand or Swarmers on a shut one hold it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
   hard: {
     n: { hit: 5.5, times: 2 },
     // These words (asked for so, 2026-12-24); that it strikes even if it is broken, 2026-12-25.
-    text: "Strikes when it's open, even if you break it. A hand on a shut one keeps it shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
+    text: "Strikes when it's open, even if you break it. A hand or Swarmers keep a shut one shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
     plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, sure: true }],
     // Whoever broke them all was never struck at all. The blow is the wall's from then on, and stays where it was shown (asked for so, 2026-12-25).
     on: { ...HELD, broke: (c, f) => {

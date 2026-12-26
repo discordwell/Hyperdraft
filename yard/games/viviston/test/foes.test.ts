@@ -104,13 +104,13 @@ describe("a ship's line is true however dark the city is", () => {
 
 // A person threw a ship at the Tagalong in her own hand and read "Out of reach" (2026-12-22).
 describe("a Tagalong", () => {
-  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
-  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "strike:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
+  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper:4", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
+  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "grab:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
   it("is in reach while a hand holds it, though the big one is loose", () => {
     const s = at({ a0: "f2" });
     expect(ask(s).caught(s.foes[0]!)).toBe(false);
     expect(reach(s)).toEqual([true, true, true]);
-    expect(press(s, "strike:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
+    expect(press(s, "grab:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
   });
 });
 

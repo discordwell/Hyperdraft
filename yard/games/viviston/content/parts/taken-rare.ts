@@ -5,6 +5,7 @@ import { part } from "../../fight/types.ts";
 import type { Broken, C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 import { meets, passes } from "./blows.ts";
+import { comesBack } from "./peoples.ts";
 
 /**
  * Whether a hand has these words, its own or learned. A part whose two ways change the same moment asks this in its one hook,
@@ -145,24 +146,22 @@ const fires = (c: C, f: SeenFoe): void => {
   // It can break itself, and is done then.
   for (const _ of c.holders(f.id)) if (c.foe(f.id)) c.firesAt(f);
 };
-/** The bay nearest her tail. */
-const TAIL = 4;
-/** Whether anything stands there to make a line fast to: the ship itself, another, or something she has. So also a ship that nothing catches can be in tow (asked for so, 2026-12-24). */
-const fast = (c: C, far: number): boolean => c.s.wounds.some((_, rib) => rib >= TAIL - far && c.front(rib) !== undefined);
-/** The ship this hand has in tow. */
-const towing = (c: C, a: Hand, far: number): SeenFoe | undefined => (fast(c, far) ? c.held(a).flatMap((id) => c.foe(id) ?? [])[0] : undefined);
-const tows = (c: C, a: Hand, far: number, b: Hand): boolean => { const f = towing(c, a, far); return f !== undefined && c.held(b).includes(f.id); };
+/** The other hands on the ship this one holds. */
+const alongside = (c: C, a: Hand): readonly { readonly id: string; readonly hands: readonly Hand[] }[] => c.held(a).flatMap((id) => (c.foe(id) === undefined ? [] : [{ id, hands: c.holders(id).filter((b) => b.id !== a.id) }]));
+/** Theirs is the word of this hand for as long as they are on its ship. */
+const brings = (c: C, a: Hand, last: boolean): void => {
+  const all = alongside(c, a);
+  if (last) for (const { id, hands } of all) for (const b of [...hands, a]) if (c.foe(id) !== undefined && c.held(b).includes(id)) c.squeeze(b);
+  for (const { hands } of all) for (const b of hands) if (b.on !== null && b.memo["stays"] !== 1) comesBack(c, b);
+};
 export const inTow = part({
-  id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: { far: 0, none: 0 },
-  text: "No hand on the ship it holds takes a place while anything stands in front of the bay nearest your tail.",
-  job: "a whole set of new hands for as long as something is kept by her tail",
-  seat: {
-    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place: {free} free", lasts: "Over before new hands come",
-    n: (c, a, n, id) => { const f = towing(c, a, n.far), rib = (c.foe(id) ?? c.thing(id))?.rib ?? null; return f === undefined || rib === null || rib < TAIL - n.far ? null : { x: c.holders(f.id).length }; },
-  },
-  on: { places: (c, a, n, p) => (tows(c, a, n.far, a) ? n.none : p), placesOther: (c, a, n, p, b) => (tows(c, a, n.far, b) ? n.none : p) },
-  own: { name: "Swung Round", grip: 4, text: "When you throw that ship, no hand lets go of it.", on: { keepsHold: (c, a, n, id) => towing(c, a, n.far)?.id === id } },
-  metal: { name: "Long Tow", grip: 4, n: { far: 1 }, text: "The bay beside that one will do, too." },
+  id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
+  // The hands on its ship took no place while something stood by her tail: that held for many turns, and ceramic does not stay (2026-12-26).
+  text: "So does every other hand on the ship it holds.",
+  job: "a whole set of hands that is there again beside the new ones",
+  on: { night: (c, a) => brings(c, a, false) },
+  own: { name: "Swung Round", grip: 4, text: "When you throw that ship, no hand lets go of it.", on: { keepsHold: (c, a, _n, id) => c.held(a).includes(id) && c.foe(id) !== undefined } },
+  metal: { name: "Last Pull", grip: 4, text: "They all squeeze it once more as they let go.", on: { night: (c, a) => brings(c, a, true) } },
 });
 
 export const captainsChair = part({

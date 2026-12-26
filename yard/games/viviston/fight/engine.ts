@@ -103,7 +103,7 @@ const blank = (all: readonly (object | undefined)[]): object => Object.fromEntri
 /** The book, made ready once. */
 export function know(book: FightBook): Known {
   const rows = [...Object.values(book.people), ...Object.values(book.places)];
-  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
+  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on, p.trait?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
   const still = blank(Object.values(book.foes).flatMap((f) => [f.on, onHard(f).on]));
   const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
     const out = { id, ...d, on: { ...none, ...d.on } as Any, alone: [] as Def[] };
@@ -111,17 +111,19 @@ export function know(book: FightBook): Known {
     return out;
   };
   const kit = (p: Part): Kit => {
+    // What the word of its people does is asked right after its own words.
+    const word = p.trait === undefined ? undefined : def(p.id, { n: {}, on: p.trait.on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined }), named = (d: Def): Def => { if (word !== undefined) (d.alone as Def[]).push(word); return d; };
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
-      return def(p.id, {
+      return named(def(p.id, {
         n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
-      });
+      }));
     };
     const [o, m] = [p.own, p.metal];
-    const both = def(p.id, {
+    const both = named(def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
       now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
-    });
+    }));
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
@@ -272,7 +274,7 @@ export class Fight implements C {
     const d = this.def(a);
     const place = this.odd === null || a.at < 0 ? undefined : this.odd[a.at];
     if (a.learned.length === 0 && place === undefined) return d.alone;
-    return [d, ...a.learned.map((l) => this.def(l)), ...(place ? [place] : [])];
+    return [...d.alone, ...a.learned.flatMap((l) => this.def(l).alone), ...(place ? [place] : [])];
   }
   /** How often a person does what they do: once more for each hand that holds them. */
   private times(m: Mate): number {
@@ -398,6 +400,7 @@ export class Fight implements C {
     this.sending = false;
     return spread(n, aim, field);
   }
+  swarmOn(id: string): number { return this.s.battle === undefined ? 0 : (this.swarm().get(id) ?? 0); }
   /** Where they are sent: what she said, as long as it is there, then she herself for a wound that has closed, and the first ship for one that is gone. */
   aimsAt(): string {
     const { s } = this, aim = s.battle?.aim ?? "";
@@ -407,7 +410,7 @@ export class Fight implements C {
   /** What holds a foe without a hand. */
   private moored(id: string): number {
     const f = this.foe(id);
-    let g = this.s.battle !== undefined && f ? (this.swarm().get(id) ?? 0) : 0;
+    let g = f ? this.swarmOn(id) : 0;
     if (f) for (const m of this.crew) g += m.d.on.moors?.(this, null, m.d.n, f) ?? 0;
     return g;
   }
@@ -731,7 +734,7 @@ export class Fight implements C {
   }
   /** Whether her Swarmers have a part in holding it, and it is held. */
   private swarmed(f: Foe): boolean {
-    return this.s.battle !== undefined && (this.swarm().get(f.id) ?? 0) > 0 && this.caught(f);
+    return this.swarmOn(f.id) > 0 && this.caught(f);
   }
   give(a: Hand, id: string): void {
     if (this.lets(id, a)) this.puts(a, id);
@@ -1778,8 +1781,13 @@ export class Fight implements C {
     if (k <= 0) return;
     s.lights -= k;
     s.dark += k;
-    s.earned = [...s.earned, { v: "lights", n: -k }];
+    this.counts(-k);
     this.ev.push({ t: "dark", n: k, left: s.lights, ...(by === undefined ? {} : { by }) });
+  }
+  /** What the city's lights have changed by in this whole fight: one use of the run's, however many turns it took. */
+  private counts(n: number): void {
+    const { s } = this, was = s.earned.reduce((sum, u) => sum + (u.v === "lights" ? Number(u["n"]) : 0), 0);
+    s.earned = [...s.earned.filter((u) => u.v !== "lights"), ...(was + n === 0 ? [] : [{ v: "lights", n: was + n }])];
   }
   carry(key: string, value: Json): void {
     this.s.carry = { ...this.s.carry, [key]: value };
@@ -2384,7 +2392,7 @@ export class Fight implements C {
   private cityTurns(): boolean {
     const { s } = this, was = s.lights, by = this.shaded();
     s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
-    if (s.lights !== was) s.earned = [...s.earned, { v: "lights", n: s.lights - was }];
+    this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
     if (s.lights >= WHOLE) this.won();
     else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }

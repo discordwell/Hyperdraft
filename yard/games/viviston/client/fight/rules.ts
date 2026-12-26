@@ -3,6 +3,7 @@
 
 import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
+import { makerOf, orders } from "../../content/parts/peoples.ts";
 import { KINDS } from "../../content/foes.ts";
 import { glassOn, lastOfRow } from "../../content/foes/glasshouse.ts";
 import { book, tongue } from "../../content/game.ts";
@@ -356,6 +357,7 @@ export const rules: Rules = {
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
+  orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },
   tosses: (a) => { const { card, way } = a as unknown as Arm, kit = door.known.parts.get(card); return kit !== undefined && kit[way ?? "base"].on.tosses !== undefined; },
   arm(f, a) {

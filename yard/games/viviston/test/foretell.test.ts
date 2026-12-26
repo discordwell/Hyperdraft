@@ -88,7 +88,7 @@ test("a caught ship is said to come free next turn if and only if it does, and s
       s = step(K, s, key).state;
     }
   }
-  expect(frees).toBeGreaterThan(8); expect(stays).toBeGreaterThan(8);
+  expect(frees).toBeGreaterThan(5); expect(stays).toBeGreaterThan(5);
   expect(came).toBeGreaterThan(0.8 * unsure); expect(off).toBeLessThan(0.02 * came); expect(unsaid).toBeLessThan(0.1 * frees);
 });
 

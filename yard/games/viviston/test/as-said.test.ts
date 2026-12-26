@@ -71,7 +71,7 @@ describe("a hand that throws has thrown, also when the thing comes back to it", 
   /** Thrown at the one ship there is, by a hand with a grip of 2, among these others that hold it. The rest of the hands are for a Shed Limb to throw. */
   const thrown = (by: string, others: readonly string[], more: Partial<Parameters<typeof board>[0]> = {}): { was: State; is: State } => {
     const hand = [`${by}:2`, "palm:3", ...others], limb = by.startsWith("giveAHand");
-    const was = board({ hand, foes: [{}], crates: 1, on: { ...(limb ? {} : { a0: "c0", a1: "f1" }), ...Object.fromEntries(others.map((id, i) => [`a${i + 2}`, id.startsWith("goodBoots") ? "a1" : "f1"])) }, ...more });
+    const was = board({ hand, foes: [{}], crates: 1, on: { ...(limb ? {} : { a0: "c0", a1: "f1" }), ...Object.fromEntries(others.map((id, i) => [`a${i + 2}`, "f1"])) }, ...more });
     return { was, is: press(was, `throw:${limb ? "a1" : "c0"}:f1`) };
   };
   const hull = (s: State): number => s.foes[0]?.hull ?? 0;
@@ -86,7 +86,7 @@ describe("a hand that throws has thrown, also when the thing comes back to it", 
     const { was, is } = thrown(by, ["coldHands"]);
     expect((is.arms.find((a) => a.id === "a2")?.grip ?? 0) - (was.arms.find((a) => a.id === "a2")?.grip ?? 0)).toBe(1);
   });
-  it.each(THROWERS)("%s: a Squeeze Engine squeezes with its hand, once", (by) => { expect(adds(by, ["goodBoots"])).toBe(3); });
+  it.each(THROWERS)("%s: a Squeeze Engine squeezes, once", (by) => { expect(adds(by, ["goodBoots:3"])).toBe(3); });
   it.each(THROWERS)("%s: it is one more hand that has let go in this turn and in this fight, however often it throws", (by) => {
     const { is } = thrown(by, []);
     expect([is.now.let, is.lets]).toEqual([1, 1]);
