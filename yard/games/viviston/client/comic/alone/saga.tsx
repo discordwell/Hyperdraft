@@ -21,7 +21,7 @@ function Saga() {
     await comes(mine[0]?.pages[0]); await Promise.all(mine.flatMap((r) => r.pages).map(ready)); set({ ...got, all: mine }); document.title = "ready";
   })(); }, []);
   return (
-    <main style={{ "--wide": `${asked.get("wide") ?? 720}px` } as never}>
+    <main style={{ "--wide": `${asked.get("wide") ?? 460}px` } as never}>
       <h1>{title}</h1>{note === undefined ? null : <p>{note}</p>}
       {all.map((run, i) => <section key={i}><h2>{run.name}</h2>{run.note === undefined ? null : <p>{run.note}</p>}<div className="all">{run.pages.map((page, j) => <button type="button" key={j} aria-label={`${run.name}, page ${j + 1}`} onClick={() => openAlbum({ pages: run.pages, at: j, why: "again", on: "Close", saves: "Hold Fast" })} dangerouslySetInnerHTML={{ __html: drawn(page, { art: artOf, uid: `r${i}p${j}` }) }} />)}</div></section>)}
       {open !== null && <Reader open={open} />}

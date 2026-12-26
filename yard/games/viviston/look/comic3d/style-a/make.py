@@ -20,6 +20,7 @@ def take(g):
         p=f'out/{n}.png'
         if not os.path.exists(p): print('missing',n); continue
         for d in ([o['to']] if isinstance(o.get('to'),str) else o.get('to',[f'client/comic/art/{n}'])):
+            if not os.path.exists(V+d+'.webp'): continue      # no page shows it any more
             t=Image.open(V+d+'.webp'); im=Image.open(p).convert('RGB'); r0,r1=im.width/im.height,t.width/t.height
             if abs(r0/r1-1)>.012: print('  shape differs',n,im.size,t.size)
             if r0<r1*.98: h=round(im.width/r1); y=round((im.height-h)*o.get('top',.67)); im=im.crop((0,y,im.width,y+h))      # the painter gave more above and below, or at the sides: cut, never pressed

@@ -34,8 +34,17 @@ def signs():
         o=Image.new('RGBA',(180,240),(0,0,0,0)); o.paste(im,((180-im.width)//2,(240-im.height)//2+(240-im.height)//4)); save(rimmed(lifted(o,.12)),A+f'seat-{i}.a.webp'); n+=1
     print(n,'signs')
 def loose():
-    """weapons as they lie loose, out of the same hands, by the cutter of today's"""
-    s=open(V+'look/comic3d/fleet/cut_loose.py').read().replace("grip-ink-{hand}.webp","grip-ink-{hand}.a.webp").replace("loose-{old}.ink.webp","loose-{old}.a.webp").replace("(b-r > 14) & (b-r < 62) & (r > 88)","(b-r > 11) & (b-r < 62) & (r > 52)").replace("fill=(196, 188, 174, 255), width=19","fill=(252, 236, 208, 255), width=15").replace("[d.line([(px-8, py+5), (px+8, py-5)], fill=(96, 88, 84, 255), width=2) for px, py in P[2:-1:2]]","None"); p=V+'look/comic3d/fleet/zz_loose.py'; open(p,'w').write(s); r=subprocess.run(['python3',p,A],capture_output=True,text=True); os.remove(p); print(r.stdout[-300:],r.stderr[-400:])
+    """weapons as they lie loose, out of the same sheets as the hands but with the painter's own fine line, for here they are seen larger; by the cutter of today's"""
+    import tempfile; G=H+'/style-a/game'; os.chdir(G); sys.path.insert(0,G); import cut; T=tempfile.mkdtemp()+'/'; q=open(V+'look/comic3d/fleet/cut_loose.py').read(); want=set(re.findall(r"'[\w-]+': \('([\w]+)',",q.split('HAS =')[1].split('KEPT')[0]))
+    for sh,of in json.load(open('places.json')).items():
+        if not sh.startswith(('parts','hands')): continue
+        for n in of:
+            if n in want: im=cut.back(sh,n,5.5); im.convert('RGBa').transpose(Image.ROTATE_90).resize((520,540),Image.LANCZOS).convert('RGBA').save(T+f'grip-ink-{n}.a.webp',lossless=True); want.discard(n)
+    print('  not on a sheet:',want)
+    for p in glob.glob(A+'loose-*.webp'):
+        if '.a.' not in p and '.ink.' not in p: shutil.copy(p,T)
+    q=q.replace("grip-ink-{hand}.webp","grip-ink-{hand}.a.webp").replace("loose-{old}.ink.webp","loose-{old}.a.webp").replace("(b-r > 14) & (b-r < 62) & (r > 88)","(b-r > 11) & (b-r < 62) & (r > 52)").replace("fill=(196, 188, 174, 255), width=19","fill=(252, 236, 208, 255), width=19").replace("[d.line([(px-8, py+5), (px+8, py-5)], fill=(96, 88, 84, 255), width=2) for px, py in P[2:-1:2]]","None"); p=V+'look/comic3d/fleet/zz_loose.py'; open(p,'w').write(q); r=subprocess.run(['python3',p,T],capture_output=True,text=True); os.remove(p); print(r.stdout[-200:],r.stderr[-400:])
+    for p in glob.glob(T+'loose-*.a.webp'): shutil.copy(p,A)
 def cranes():
     for n,name,high,k in ((1,'plain-bare',148,.145),(2,'plain-bare',156,.152),(3,'plain-grip',108,.135),(4,'plain-hold',168,.15),(5,'plain-grip',114,.14)):
         im=Image.open(A+f'part-ink-{name}.a.webp').convert('RGBA').rotate(180).convert('RGBa'); im=im.resize((round(540*2*k),round(520*2*k)),Image.LANCZOS).convert('RGBA'); o=Image.new('RGBA',(122,high),(0,0,0,0)); o.paste(im,(61-round(540*k),20-round(100*k))); save(o,A+f'jib-hand-{n}.a.webp')
@@ -117,11 +126,13 @@ def body():
     """her on the comic's pages, by the program of the comic, on the skies of nones()"""
     import tempfile
     t=tempfile.mkdtemp()+'/'; S=H+'/style-a/game/ship/'
-    for n in ('whole-none','two-hands-none'): Image.open(CO+n+'.a.webp').save(t+n+'.webp',lossless=True)
+    # the two skies she lies on there, top to foot
+    for n,top,foot in (('whole-none',(214,172,196),(240,184,188)),('two-hands-none',(134,192,184),(208,232,210))): k=np.linspace(0,1,1000)[:,None]; g=np.array(top)*(1-k)+np.array(foot)*k; Image.fromarray(np.repeat(g[:,None],1250,1).round().astype(np.uint8)).save(t+n+'.webp',lossless=True)
     w=S+'work-cut.png'
     if not os.path.exists(w): w=S+'open-cut.png'      # only drawings that stand for a painting ask for her at work, and no page has one now
     r=subprocess.run(['python3',V+'client/comic/her.py',S+'shut-cut.png',S+'open-cut.png',w,t],capture_output=True,text=True); print(r.stderr[-400:])
-    for n in ('her-shut','her-open','her-work','whole','whole-asleep','bays','head-shut'): shutil.copy(t+n+'.webp',CO+n+'.a.webp')
+    for n in ('her-shut','her-open','her-work','whole','whole-asleep','bays','head-shut'):
+        if os.path.exists(CO+n+'.webp'): shutil.copy(t+n+'.webp',CO+n+'.a.webp')
 def fingers():
     for n in ('bandaged','holding'):
         if not os.path.exists(CO+n+'.a.webp'): print('  wanting',n); continue
@@ -149,7 +160,9 @@ def her():
 def heads():
     """her over the skies of the acts, on the comic's first page of each"""
     for i,(y,_) in {1:(400,0),2:(450,0)}.items():
-        p=V+f'client/ink/art/sky{i}.a.webp'; old=Image.open(CO+f'sky-{i}.webp').convert('RGB')
+        p=V+f'client/ink/art/sky{i}.a.webp'
+        if not os.path.exists(CO+f'sky-{i}.webp'): continue
+        old=Image.open(CO+f'sky-{i}.webp').convert('RGB')
         if not os.path.exists(p): print('  wanting sky',i); continue
         s=Image.open(p).convert('RGB').resize((2400,round(941*2400/1672)),Image.LANCZOS).crop((0,y,2400,y+800)).convert('RGBA'); her=Image.open(H+'/style-a/game/ship/shut-cut.png').convert('RGBA'); w=round(.32*2400); b=(820,318)
         a=np.asarray(old).astype(float); q=np.abs(a-nd.gaussian_filter(a,(40,40,0))).max(2)>46; q[:, :700]=q[:,1700:]=False; q[:200]=q[520:]=False; ys,xs=np.where(nd.binary_opening(q,iterations=1)); x0,x1=np.percentile(xs,.5),np.percentile(xs,99.5); y0,y1=np.percentile(ys,.5),np.percentile(ys,99.5); box=her.getbbox(); k=(x1-x0)/(box[2]-box[0]); im=her.crop(box).convert('RGBa'); im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS).rotate(2.6,resample=Image.BICUBIC,expand=True).convert('RGBA'); s.alpha_composite(im,(round(x0),round(y1-im.height))); print('  sky',i,[round(float(v)) for v in (x0,y0,x1,y1)],im.size); save(s.convert('RGB'),CO+f'sky-{i}.a.webp')
@@ -161,5 +174,15 @@ def green():
     for n in ('blood','box','grip'):
         if not os.path.exists(A+f'fruit-{n}.a.webp'): print('  wanting fruit',n); continue
         a=np.asarray(Image.open(A+f'fruit-{n}.a.webp').convert('RGBA')).astype(float); a[...,:3]=a[...,:3]*.62+np.array((226,214,220))*.38; a[...,3]*=.8; save(Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA'),A+f'fruit-{n}-green.a.webp')
+def white():
+    """the Court's house on the comic's pages: its shade is the cold lilac of its ships, its openings dark blue, and nothing is grey"""
+    for n in ('last-appeal','wait-appeal'):
+        if not os.path.exists(CO+n+'.a.webp'): continue
+        a=np.asarray(Image.open(CO+n+'.a.webp').convert('RGB')).astype(float); l=a.mean(2); flat=np.abs(a.max(2)-a.min(2))<(36 if n=='last-appeal' else 16)
+
+        for m,c in ((flat&(l>125)&(l<205),(203,199,225)),(flat&(l>62)&(l<=125),(43,58,72))):
+            if c[0]==43: m=m.copy(); m[int(.8*a.shape[0]):]=False
+            m=nd.binary_opening(m,iterations=3); m=nd.binary_dilation(m,iterations=2)&(l>62); k=nd.gaussian_filter(m.astype(float),.7)[...,None]; a=a*(1-k)+np.array(c)*k
+        save(Image.fromarray(a.clip(0,255).astype(np.uint8)),CO+n+'.a.webp')
 if __name__=='__main__':
     for q in sys.argv[1:]: print('==',q); globals()[q]()

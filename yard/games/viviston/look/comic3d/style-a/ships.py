@@ -36,19 +36,28 @@ def scale():
     return k
 # a broken half is seen larger too, in her hand after a fight, beside her own line: its line is finer
 # what is full of small things or drawn finer than its hull has a finer line
-FINE={'haul-ink-hook':2.2,'peregrine-ink-strikes':1.7,'peregrine-ink':1.3,'lapwing-ink':1.5,'heron-ink':1.4,'heron-ink-strikes':1.5,'heron-ink-crest':2.2,'heron-ink-neck':1.5,'eider-ink':1.3,'eider-ink-bow':.75}
+FINE={'haul-ink-hook':2.2,'peregrine-ink-strikes':1.7,'peregrine-ink':1.3,'lapwing-ink':1.5,'heron-ink':1.4,'heron-ink-strikes':1.5,'heron-ink-crest':2.2,'heron-ink-neck':1.5,'eider-ink':1.3,'eider-ink-bow':.75,**{f'muster-ink-{t}-{h}':1.6 for t in ('beak','hammer','ram') for h in ('bow','stern')}}
 WHITE={'barrier','auditor','champion','clearance','conclave','curfew','eclipse','edict','successor','pardon','absolute','appeal'}
-def deep(im):
+def deep(im,name):
     """the openings of the Court are dark blue, as in its two walls, and only its lines are black"""
     import numpy as np; from scipy import ndimage as nd
     a=np.asarray(im).astype(float).copy(); ink=(a[...,:3].max(2)<70)&(a[...,3]>200); room=nd.binary_opening(ink,iterations=9)
     if room.sum()<150: return im
-    room=nd.binary_dilation(room,iterations=3)&ink; k=nd.gaussian_filter(nd.binary_erosion(room,iterations=1).astype(float),.8)[...,None]; a[...,:3]=a[...,:3]*(1-k)+np.array((43,58,72.))*k; return Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
+    room=nd.binary_dilation(room,iterations=3)&ink
+    # what one saw the sky through stays open: the painter filled it
+    was=np.asarray(Image.open(A+name+'.webp').convert('RGBA').resize(im.size))[...,3]; lab,n=nd.label(room); hole=np.zeros(room.shape,bool)
+    for i in range(1,n+1):
+        m=lab==i
+        if m.sum()>120 and np.median(was[nd.binary_erosion(m,iterations=2)] if nd.binary_erosion(m,iterations=2).any() else was[m])<100: hole|=m
+    if hole.any(): line=nd.distance_transform_edt(hole); a[...,3]*=1-np.clip(line-2.4,0,1)*hole; room&=~hole
+    k=nd.gaussian_filter(nd.binary_erosion(room,iterations=1).astype(float),.8)[...,None]; a[...,:3]=a[...,:3]*(1-k)+np.array((43,58,72.))*k; return Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
 def do_cut(g):
     cut.PL.update(json.load(open(PF))); K=scale()
     for n,*_ in plan(g):
         if not os.path.exists(f'out/{n}.png'): print('missing',n); continue
-        for name in cut.PL[n]: k=K.get(name.split('-')[0],.2)*(1.85 if name.endswith(('-bow','-stern')) else 1)*FINE.get(name,1); im=cut.back(n,name,cut.SEEN/k); cut.save(deep(im) if name.split('-')[0] in WHITE else im,A+name+'.a.webp')
+        for name in cut.PL[n]:
+            if name.startswith(('absolute','appeal')): continue      # ruled by program: walls.py
+            k=K.get(name.split('-')[0],.2)*(1.85 if name.endswith(('-bow','-stern')) else 1)*FINE.get(name,1); im=cut.back(n,name,cut.SEEN/k); cut.save(deep(im,name) if name.split('-')[0] in WHITE else im,A+name+'.a.webp')
 def do_show(g):
     fs=files(g); c=8; W=236; o=Image.new('RGB',(c*W,((len(fs)+c-1)//c)*300),(205,190,205)); d=ImageDraw.Draw(o)
     for i,f in enumerate(fs):
