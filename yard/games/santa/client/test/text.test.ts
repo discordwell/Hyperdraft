@@ -28,7 +28,7 @@ function signs(o: Tried): readonly string[] {
       ...(e.enemy === "fork" ? [] : later.flatMap((t, i) => { const does = t.foes[e.uid]; return does == null || partsShown(does).length === 0 ? [] : [((s) => `${s.title} (${bare(s.line)})`)(laterOf(i + 1, does, t.also[e.uid]))]; })),
     ]),
     ...deedChips(o.rule?.deeds).map((c) => `${c.title}: ${c.tip}`),
-    ...[...(o.told?.marks ?? []).map((m) => paysFor(m.by, m.n)), ...outOf(o.away ?? []).map(homeOf), presentsIn(o.counts!.find((c) => c.id === "sack")!.n as number)].map((s) => `${s.title}: ${s.line}`),
+    ...[...(o.told?.marks ?? []).map((m) => paysFor(m.by, m.n)), ...outOf(o.away ?? []).map(homeOf), presentsIn(o.counts!.find((c) => c.id === "sack")!.n as number, o.told!.sack)].map((s) => `${s.title}: ${s.line}`),
   ];
 }
 

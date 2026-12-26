@@ -35,7 +35,7 @@ export const FOES: readonly EnemyDef[] = [
 
   byTheClock("heisenbug", "Heisenbug", "elite", 62, [trait("look", "Gone as soon as you look", "You can hit it only once each turn. Every further hit does nothing.")], move("near", "Brushes past you", "reach", strikes(4)), move("pull", "Pulls at you", "reach", strikes(7)), move("bite", "Bites", "bite", strikes(21))),
   // (the owner, 2026-12-25: "Maybe he hits like a truck but every time you use it it takes another card") The same bite on every turn, too much to block; the words are the owner's side's.
-  byTheClock("watchdog", "Watchdog", "elite", 90, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
+  byTheClock("watchdog", "Watchdog", "elite", 105, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
   // It had three moves, for the first, the last and all of the others: they keep their ids for the fights saved with it.
   aside(foe("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits you. If you kill it, the next clock reset gives you 3 fewer tokens.")], warm("one")), warm("other"), warm("both")),
 
@@ -45,7 +45,7 @@ export const FOES: readonly EnemyDef[] = [
 ];
 
 /** Krampus, on Hard with so much health in each of his bars (krampus.ts `opens`), and so much more in every hit after each clock reset, on Regular and on Hard. */
-const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 650, mech: { limit: { clock: true, harder: [3, 3] } } });
+const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 750, mech: { limit: { clock: true, harder: [3, 3] } } });
 /** The last house: one of the three. What each has with him does the work (krampus.ts); his health is for a deck with three acts behind it, 1 token from everybody who got a present, and a present or none kept for him: on Hard 15 of 28 such decks won with one kept and 10 with none, in 10 turns (counted 2026-12-25). What he has with him is what hits: whoever lets the cards, the things or the links be does not live through a third dry turn (somebody who pressed at random won 39 of 40 against the list). */
 export const LAST_FOES: readonly EnemyDef[] = [
   his(last.byTheClock("krampus_list", "Krampus", "boss", 1000, [], move("read", "Pokes you with the pencil", "club", strikes(6), limit("reads", 2)), move("lick", "Raps your knuckles", "club", strikes(8)), move("roll", "Rolls it up", "club", strikes(each(12, 10, "name on his list")), limit("reads", 2)))),

@@ -36,9 +36,9 @@ export function Parcel({ w }: { readonly w: number }) {
 const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 
 /** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
-export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; /** No card in the hand can be paid any more, and there is one to open. */ readonly dry: boolean; readonly w: number; readonly onTake: () => void }) {
+export function Sack(props: { readonly n: number; readonly opened: Told["sack"] | undefined; readonly open: ActionKey | null; readonly up: boolean; /** No card in the hand can be paid any more, and there is one to open. */ readonly dry: boolean; readonly w: number; readonly onTake: () => void }) {
   const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length), can = props.open !== null;
-  const tip = useTip(presentsIn(n), { page: "t:present" }), name = useTip(NAMED, { page: "t:present" });
+  const tip = useTip(presentsIn(n, props.opened ?? { gives: LIMIT, cards: HAND }), { page: "t:present" }), name = useTip(NAMED, { page: "t:present" });
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>

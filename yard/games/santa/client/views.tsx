@@ -253,7 +253,7 @@ function Fence(props: Dressed) {
     <>
       <div inert={open} style={{ display: "contents" }}>
         <MachinePage {...placeAt(props)} shop={shop} now={props.model.obs} gold={o.run.gold} buy={buy} buyRelic={buyRelic} leave={legal.find((l) => l.action.t === "leaveFence")?.key ?? null} onFlap={() => setTaking(true)}
-          flap={{ can, ends, line: shop.removalUsed ? "It took one already." : !can ? "You have too few." : ends ? "Then nothing here is left that you can pay for, and you go on." : "Look through your deck and pick one. Looking costs nothing." }} />
+          flap={{ can, ends, line: shop.removalUsed ? "It took one already." : !can ? "You have too few." : ends ? "Then nothing here is left that you can pay for, and you go on." : "Look through your deck and pick one. It takes only one here. Looking costs nothing." }} />
         <Bar {...props} />
       </div>
       {open && (

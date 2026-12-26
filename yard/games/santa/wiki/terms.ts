@@ -57,7 +57,7 @@ const WORDS: readonly GameTerm[] = [
     "This happens only when you play the card. If it is still in your hand at the end of your turn, it goes to your discard pile with the rest, and you can draw it again.",
     "Example: You have 12 cards in your deck, and one of them is used up when you play it. You play it on turn 2. For the rest of the fight you draw from 11 cards. The next fight starts with all 12.",
   ], { forms: ["used up"] }),
-  word("present", "Present", "Open one: your tokens go back to 10, and you discard your hand and draw 5 new cards. Or give it away after a fight.", [
+  word("present", "Present", "Open one: your tokens go back to 10, and you discard your hand and draw 5 new cards. Or give it away after a fight. You get 4 as each act begins, and none can be bought or found.", [
     "Your sack is filled up to 4 as each act begins. One you give away after an act's last fight still comes out of that act's presents. In the last fight, everybody you gave one sends you 1 token.",
   ], { forms: UNMARKED, glyph: "prize" }),
   word("health", "Health", "At 0 you lose the run.", [], { forms: UNMARKED, glyph: "health" }),
