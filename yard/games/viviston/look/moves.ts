@@ -114,3 +114,9 @@ export const SEALS = way(0, presses, { ...LEVEL, heavy: true });
 export const STAMPS = way(0, presses, LEVEL);
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));
+/** Talok's ship waits with its blade folded, comes half of the way, and is open at once: the blade goes round and through her, stands, and folds itself back (ink dress; asked for so, 2026-12-26). */
+export const UNFOLDS = way(0, (t) => ({ near: t < 0 ? -0.1 * up(-SETS, -0.5, t) + 0.55 * fall(-0.5, -0.1, t, 1.6) : 0.45 * (1 - up(WORKS, WORKS + HOME, t)), open: t < 0 ? fall(-0.3, 0, t, 1.7) : 1 - up(WORKS - 0.05, WORKS + 0.4, t), bite: up(-0.02, 0.03, t) * (1 - up(0.36, 0.5, t)) }), { dips: 0.7 });
+/** The Looter opens its mouth wider on the way, has what it wants between its jaws, and shuts. */
+export const SWALLOWS = way(0.25, (t) => ({ near: comes(t), open: t < 0 ? -0.4 * up(-0.55, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) + fall(-0.09, 0, t, 1) : 1 - up(0.6, 1, t), bite: up(-0.01, 0.03, t) * (1 - up(0.3, 0.42, t)) }));
+/** The Maul lifts its head, hangs a moment, and comes down with all of it; and is slow to get up again. */
+export const HAMMERS = way(0, (t) => ({ near: t < 0 ? 0.5 * up(-0.8, -0.35, t) + 0.5 * fall(-0.24, 0, t, 2.4) : 1 - up(0.7, 1.35, t) + 0.016 * Math.sin(t * 40) * Math.exp(-t * 6), tilt: t < 0 ? 0.62 * up(-0.8, -0.34, t) * (1 - fall(-0.24, 0, t, 2.2)) - 0.06 * fall(-0.1, 0, t) : -0.06 * (1 - up(0.1, 0.4, t)), bite: up(-0.01, 0.02, t) * (1 - up(0.25, 0.4, t)) }), { sets: 0.85, home: 0.8, blunt: true });
