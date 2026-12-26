@@ -45,7 +45,7 @@ this kind: [GENRE.md](GENRE.md).
 | Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | yes | yes | yes |
 | HOLD FAST | `hold-session` | yes | not yet | yes |
 | Put It Down | `put-it-down-session` | yes | yes | yes |
-| PONDEROUS | `broadside-session` | yes | not yet | not yet |
+| PONDEROUS | `broadside-session` | yes | not yet | yes |
 | The Runt | being made | being made | | |
 
 A new game has its interface before anybody plays it, and before its page is finished.
