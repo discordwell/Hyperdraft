@@ -13,6 +13,8 @@ import { Hand, Mark } from "./marks.tsx";
 import { plated, skinned } from "./shapes.ts";
 import { Signed } from "./signed.tsx";
 import { Said } from "./steps/said.tsx";
+import { traitOf } from "../content/parts/peoples.ts";
+import { isMet } from "./words-met.ts";
 import { madeBy, whose } from "./whose.ts";
 
 /** A card's height for its width. */
@@ -62,8 +64,13 @@ export function Organ({ card, w, h }: { readonly card: Pick<CardOffer, "id" | "w
   return <span className="hf-organ" data-ground={pic?.shows} data-shown={pic?.shows === true ? undefined : (card.way ?? undefined)} style={w === undefined || h === undefined ? undefined : { width: w, height: h }}>{pic !== null ? <img src={pic.url} alt="" draggable={false} /> : people !== null && <Piece people={people} />}</span>;
 }
 
-/** What a part does, its changed words marked. */
-export const Does = ({ face }: { readonly face: PartFace }) => <>{face.spans.map((s, i) => (s.changed ? <em key={i}><Said text={s.text} /></em> : <span key={i}><Said text={s.text} /></span>))}</>;
+/** What a part does, its changed words marked. The word of its people is explained after it, as long as that is new. */
+export function Does({ face }: { readonly face: PartFace }) {
+  const word = traitOf(face.id), begins = word === undefined ? "" : `${word.name}. `, [first, ...more] = face.spans;
+  if (word === undefined || first === undefined || !first.text.startsWith(begins) || isMet(word)) return <Spans of={face.spans} />;
+  return <><Said text={begins} /><small className="hf-remind">{word.text} </small><Spans of={[{ ...first, text: first.text.slice(begins.length) }, ...more]} /></>;
+}
+const Spans = ({ of }: { readonly of: PartFace["spans"] }) => <>{of.map((s, i) => (s.changed ? <em key={i}><Said text={s.text} /></em> : <span key={i}><Said text={s.text} /></span>))}</>;
 
 /** Its grip, how strong and for how many turns, and a second hand when it takes two places. */
 export function Grip({ face, size }: { readonly face: PartFace; readonly size: number }) {

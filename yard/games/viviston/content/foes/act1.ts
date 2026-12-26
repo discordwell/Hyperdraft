@@ -17,7 +17,7 @@ export const picket = foe({
 
 /** Do you stop it, or put something there and let it grind? It is the plainest Melk there is: it comes in and stays on her. */
 export const grinder = foe({
-  act: 1, hull: 24, pull: 7, wreck: 5, parts: CARRIES.grinder, n: { hit: 4, more: 3 },
+  act: 1, hull: 38, pull: 9, wreck: 5, parts: CARRIES.grinder, n: { hit: 7, more: 5 },
   text: "Grinds at the same bay every turn, {more:hits} deeper each time. Caught, it stops, and starts again somewhere else.",
   plan: (f, _turn, roll, n) => {
     const at = f.memo["at"];

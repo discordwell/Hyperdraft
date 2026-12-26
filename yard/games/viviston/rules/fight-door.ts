@@ -16,7 +16,8 @@ export type FightSetup = {
   readonly arrives?: readonly Arrives[];
   /** Who comes back besides, one after another. */
   readonly back?: readonly ComesBack[];
-  readonly deck: readonly CardInDeck[];
+  /** `plus`: its grip is so much larger than its card says. */
+  readonly deck: readonly (CardInDeck & { readonly plus?: number })[];
   readonly people: readonly Held[];
   /** Kinds, one for each hand. */
   readonly arms: readonly string[];

@@ -235,6 +235,8 @@ export type CardInDeck = {
   way: Way | null;
   /** It has grown its other way as well. */
   both?: true;
+  /** Days that she has fed it since it grew: it goes on growing (`grewBy` in rules/plus.ts). Left out: none. */
+  fed?: number;
   /** Where it joined her: `start`, a foe's id, `port`, `quiet`, `graveyard`, or a signal's id. All but `start` take a rack. */
   readonly from: string;
 };
@@ -483,6 +485,8 @@ export type RunEvent =
   | { readonly e: "stop"; readonly id: string; readonly kind: StopKind }
   /** Days went by; `lights`: how many went out. */
   | { readonly e: "days"; readonly n: number; readonly lights: number }
+  /** So many parts that were made better are 1 stronger now, or more. */
+  | { readonly e: "stronger"; readonly n: number; readonly id: string; readonly way: Way | null; readonly both?: true }
   | { readonly e: "blood"; readonly n: number }
   | { readonly e: "bloodMax"; readonly n: number }
   /** `why`: `overboard` made room for a part; `fight`: thrown or lost there. */

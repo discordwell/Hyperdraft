@@ -145,7 +145,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "held-wound", q: "Does a wound bleed while a hand is on it?", a: "Yes, by what the hand has left of it.", also: ["bleed held closed"] },
   ],
   "t:bleed": [
-    { id: "bleed-after-last", q: "Do my wounds still bleed on the turn the last ship breaks?", a: "Yes. As that turn ends every wound bleeds what your hands have left of it, and only then have you won. It can't kill you any more: 1 blood is left.", also: ["why did I lose blood after I won", "can I die on the turn I win", "what comes first, bleeding or winning", "draw tie die win"] },
+    { id: "bleed-after-last", q: "Do my wounds still bleed on the turn the last ship breaks?", a: "Yes. As that turn ends every wound bleeds what your hands have left of it, and only then have you won. It can't kill you anymore: 1 blood is left.", also: ["why did I lose blood after I won", "can I die on the turn I win", "what comes first, bleeding or winning", "draw tie die win"] },
   ],
   "t:scrape": [
     { id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, if its line says \"caught or not\". It goes on until that ship breaks. Few ships burn you at all, and a load you take off its hooks burns no more.", also: ["graze blood held or not"] },
@@ -241,7 +241,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:softSpot": [
     { id: "thin-ships", q: `Which ships strike blunt blows, so that ${thin} is worth taking?`, a: `${BLUNT.map((ids, i) => `In ${inside(ACT_NAMES[i]!)}: ${list(ids.map(amid))}.`).join(" ")}`, also: [`when is ${thin} good`, `should I take ${thin}`, "which ships are blunt", "where do I meet blunt blows"] },
     { id: "thin-when", q: `Does a wound from ${thin} bleed on the turn it opens?`, a: "No. Your wounds have bled before the blows come. You have the whole next turn to close it or to use it, and what is left bleeds as that turn ends.", also: ["how long do I have to close the new wound", `does ${thin} only put the damage off`] },
-    { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Your hands squeeze before the blows come. If its wound closes by that, it holds nothing any more, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
+    { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Your hands squeeze before the blows come. If its wound closes by that, it holds nothing anymore, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
     { id: "thin-cuts", q: `Does ${thin} make a cut smaller, too?`, a: "No. A cut opens a wound as large as what gets through, with it or without it. Only a blunt blow is halved.", also: [`does ${thin} work on every ship`, "does it halve wounds"] },
   ],
   "c:cork": [
@@ -295,7 +295,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "cradle-the-but", q: `On a ${cradle}, does a person's "But" happen twice, too?`, a: `No. Only what they do for you happens twice. ${nameOf("sunny")} on a ${cradle} gives ${word(2 * sunny.pay)} containers for a quick fight, and still takes ${word(sunny.take)} for a slow one.`, also: [`does the downside double on a ${cradle}`, `does Sunny take two containers on a ${cradle}`, "is the bad half doubled too"] },
   ],
   "a:davit": [
-    { id: "joint-out", q: `How do I get a hand out of the ${joint}?`, a: "Throw what it holds, or stow it if it's a container or a wreck. The hand also comes free when what it holds is gone, like a wound that has closed.", also: ["why can't I let go with this hand", `can the hand in the ${joint} go to another ship`, "is my hand stuck in there for ever"] },
+    { id: "joint-out", q: `How do I get a hand out of the ${joint}?`, a: "Throw what it holds, or stow it if it's a container or a wreck. The hand also comes free when what it holds is gone, like a wound that has closed.", also: ["why can't I let go with this hand", `can the hand in the ${joint} go to another ship`, "is my hand stuck in there forever"] },
     { id: "hook-in-the-joint", q: `Does ${hook} still slip in the ${joint}?`, a: "No. There it holds on, so its ship stays caught turn after turn, and it costs you no new hand.", also: [`can I keep a ship caught with ${hook} and ${joint}`, `which wins, ${hook} or ${joint}`, `does ${hook} cost a new hand in the ${joint}`] },
   ],
 
@@ -320,7 +320,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:usualChannels": [
     { id: "harrow-late", q: `Which of my acts does ${harrow} hold up?`, a: `Until it is caught, your first ${word(ship("usualChannels", "late"))} grabs or throws of a turn, whatever they are for: a ship, a wound or a container. They happen only as the next turn begins.`, also: [`does ${harrow} hold up my throws too`, `does putting a hand on a wound come a turn late against ${harrow}`, `why did my container not fly at ${harrow}`, `is a throw a hit for ${harrow}`, `can I heal in time against ${harrow}`, "does taking a container count as one of the first two"] },
-    { id: "hand-that-waits", q: `My hand has to wait a turn at ${harrow}. Does it squeeze next turn?`, a: "Yes. It takes hold as the next turn begins and squeezes as that turn ends. It keeps its place until then, so no new hand comes for it.", also: ["what does the dotted line on my grey hand mean", "does a late hand take up a place", "is a hand that waits lost"] },
+    { id: "hand-that-waits", q: `My hand has to wait a turn at ${harrow}. Does it squeeze next turn?`, a: "Yes. It takes hold as the next turn begins and squeezes as that turn ends. It keeps its place until then, so no new hand comes for it.", also: ["what does the dotted line on my gray hand mean", "does a late hand take up a place", "is a hand that waits lost"] },
   ],
   "e:capstan": [
     { id: "hurt-the-capstan", q: `No hand can grab ${capstan}. How do I hurt it?`, a: `With hands on its chain: all they squeeze comes off ${capstan} itself, whether they catch the chain or not. Throws and hits reach it, too.`, also: [`does ${ram} work on ${capstan}`, `can I throw containers at ${capstan}`, "do I have to catch the chain to hurt it"] },
@@ -336,7 +336,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "only-holding-on", q: `What does ${precedent} do back if my hands just keep holding?`, a: "Nothing: it only strikes, as it does every turn. Holding on is no act, and it answers only hands that took hold, threw or hit in the turn before.", also: ["what is it that I did most", `is holding on a squeeze for ${precedent}`] },
   ],
   "e:leastSaid": [
-    { id: "triple-and-eider", q: `Does ${triple} get round the ${eider}'s limit?`, a: `Yes. The limit holds for each squeeze by itself, so every squeeze of ${triple} can take that much, and so can every one that ${command} sets off.`, also: [`is ${triple} one hit or many against the ${eider}`, "does the limit count for each squeeze or each hand", `does ${command} help against the ${eider}`] },
+    { id: "triple-and-eider", q: `Does ${triple} get around the ${eider}'s limit?`, a: `Yes. The limit holds for each squeeze by itself, so every squeeze of ${triple} can take that much, and so can every one that ${command} sets off.`, also: [`is ${triple} one hit or many against the ${eider}`, "does the limit count for each squeeze or each hand", `does ${command} help against the ${eider}`] },
   ],
   "e:orchard": [
     { id: "fruit-hand", q: "Can the hand that took a load off its hooks do anything else this turn?", a: "No, taking it is that hand's act. A container it took can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does taking a load use up my hand", "can I throw the container I just took", "does the hand stay after I take the blood"] },

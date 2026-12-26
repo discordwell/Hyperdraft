@@ -8,7 +8,11 @@ The one page everybody builds from. The lead changes it; everybody else asks. Th
 
 She has containers for Viviston and means to deliver them. On the way she throws a good many of them at people. The last page says how many arrived.
 
-Three acts: **the Approach** (the Melk), **the Cordon** (the Bitaxi), **the Shadow** (the Lishanist Court, and its ship *Absolute* at the end). Who they are and how she is built: `WORLD.md`.
+Three acts: **the Approach** (the Melk, clan by clan), **the Cordon** (the Melk in Bitaxi pay, and a few Bitaxi), **the Siege** (the Lishanist Court itself, and Melk who stayed for the loot; one of the last ships at the end). Who they are and how she is built: `WORLD.md`.
+
+**Whose a ship is can be felt.** The Melk come in and stay on her: ram, hook, saw, pile on. The Bitaxi will not be held: they slip out of a grip and keep out of reach. The Court ties her hands, and says so: each of its ships shows this turn's act and the next one's (`tells` in its record), and it comes so.
+
+**Whose a weapon was can be felt, too.** The parts off each people's ships have one word before their own rule (`content/parts/peoples.ts`): Melk iron **holds on**, Bitaxi ceramic **comes back**, the Court **gives orders**. A wreck carries the parts of its own people; some Melk one stolen piece besides. A part whose own rule would fight its word has another rule, or none of the word.
 
 ## The three things she has
 

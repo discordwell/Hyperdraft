@@ -32,7 +32,7 @@ export const oyster = foe({
 /** What would you hold and not hurt? */
 export const hospital = foe({
   act: 3, tells: true, hull: 55, pull: 15, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
-  text: "Mends the others by {mend} a turn, unless it's caught. Your hands don't hurt it, and you needn't break it.",
+  text: "Mends the others by {mend} a turn, unless it's caught. Your hands don't hurt it, and you don't have to break it.",
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
   on: { squeezed: () => 0 },
@@ -79,9 +79,9 @@ export const duellist = foe({
 /** Do you use them before it takes them? */
 export const lighter = foe({
   act: 3, blunt: true, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops the lot.",
+  text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops everything it took.",
   hard: {
-    pieces: 2, n: { bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops the lot. ${IN_PIECES}`,
+    pieces: 2, n: { bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
     plan: (f, turn, roll, n) => [{ t: "lift" }, ...asItComes(f, turn, roll, n)],
   },
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, ...row(roll, n.bays, n.hit)],
@@ -92,8 +92,8 @@ const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram
 /** What order do you do them in? */
 export const relief = foe({
   act: 3, tells: true, blunt: true, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 4, bays: 3 },
-  text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
-  hard: { pieces: 2, text: `Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot. ${IN_PIECES}` },
+  text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops everything it took.",
+  hard: { pieces: 2, text: `Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops everything it took. ${IN_PIECES}` },
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];

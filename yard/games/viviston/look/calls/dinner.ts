@@ -5,11 +5,11 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { bowed, type Call, hung, placed } from './call.ts';
 
-/** In dots of the ship: here her hand is, between its points; its round glass; its two engines; and where a hand has its hull, half as thick as it is there. `edge`: the hooked blade along the outer side of the lower one, in dots of its own, from the first place to the second along the ship. */
+/** In dots of the ship: here her hand is, between its points; its round glass; its two engines; and where a hand has its hull, half as thick as it is there. `EDGE`: the shears it gives, laid along the lower blade, in dots of their own. */
 const SHRIKE = { k: 0.68, turn: -0.48, between: [250, 84], glass: [921, 82], round: 62, fires: [[1096, 59], [1096, 104]], hull: [1000, 84], thick: 58 } as const;
-const EDGE = { w: 262, h: 340, k: 0.72, at: [560, 160], hold: [250, 170] } as const;
+const EDGE = { k: 0.62, at: [560, 190], hold: [110, 200] } as const;
 export const dinner: Call = {
-  pictures: () => ['shrike', 'loose-flaying-edge', 'fire-blue'],
+  pictures: () => ['shrike', 'loose-shears', 'fire-blue'],
   desk: { mid: [812, 356], unit: 1, her: lies, words: 520, answers: { pudding: { at: [96, 214, 400], thing: [1168, 100, 96, 96, 0] }, silver: { at: [1290, 316, 360], thing: [930, 262, 210, 90, -27.5] }, maps: { at: [1376, 150, 266], thing: [1246, 66, 130, 80, -27.5] } } },
   phone: { mid: [410, 164], unit: 0.42, words: 270, answers: { pudding: { at: [16, 111, 200], thing: [558, 54, 42, 42, 0] }, silver: { at: [592, 146, 210], thing: [462, 122, 90, 40, -27.5] }, maps: { at: [664, 60, 170], thing: [590, 40, 54, 34, -27.5] } } },
   at({ mid, unit, now }, t, moved) {
@@ -33,8 +33,8 @@ export const dinner: Call = {
         hung(g, at, turn, k, SHRIKE.between as P, () => {
           if (burns > 0.01) SHRIKE.fires.forEach(([x, y], i) => { const long = 260 * burns * (1 + 0.1 * Math.sin(now * 29 + i)); g.drawImage(fire, x - 6, y - 26, long, 52); });
         });
-        // The hooked edge lies along the outer side of the lower blade, its hooks away from it.
-        g.filter = shines(0.35 * near('silver')); hung(g, off?.at ?? edge, turn - Math.PI / 2 + 0.05 + 0.5 * (off?.go ?? 0), EDGE.k * k, EDGE.hold as P, () => g.drawImage(art('loose-flaying-edge'), 0, 0));
+        // A second pair of shears hangs under the lower blade, points forward.
+        g.filter = shines(0.35 * near('silver')); hung(g, off?.at ?? edge, turn - Math.PI / 2 + 0.05 + 0.5 * (off?.go ?? 0), EDGE.k * k, EDGE.hold as P, () => g.drawImage(art('loose-shears'), 0, 0));
         hung(g, at, turn, k, SHRIKE.between as P, () => {
           g.filter = shines(0.18 * near('maps')); g.drawImage(art('shrike'), 0, 0); g.filter = 'none';
           // Somebody is at home: the round glass lights up from inside.

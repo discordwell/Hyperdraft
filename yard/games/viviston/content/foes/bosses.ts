@@ -9,13 +9,13 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 /** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
   act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 7, big: 8.5, small: 2, clerks: 2, late: 2, half: 2, ram: 18 },
-  text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} grabs or throws a turn happen next turn. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
+  text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} grabs or throws a turn happen next turn. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every other turn, up to {clerks:word}.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
     // Its rake cuts; torn loose it comes with all its weight, and that is a hammer (asked for so, 2026-12-23).
     const rams = f.memo["torn"] === turn - 1, whole = (): Act => ({ ...shot(n.ram), blunt: true });
-    // Somebody comes every second turn, so that it can't all be held still for two together.
+    // Somebody comes every other turn, so that it can't all be held still for two together.
     if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, rams ? whole() : shot(n.small)];
     if (rams) return [whole()];
     return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
@@ -45,7 +45,7 @@ export const clerk = foe({
 });
 
 type Lances = { readonly first: number; readonly big: number; readonly small: number; readonly bays: number; readonly porters: number };
-/** What it does with nothing between them: a Lapwing every second turn, and its lances. */
+/** What it does with nothing between them: a Lapwing every other turn, and its lances. */
 function lances(turn: number, roll: (k: number) => number, n: Lances): Act[] {
   const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
   if (turn === 1) return [shot(n.first)];
@@ -61,11 +61,11 @@ const sends = (n: Lances): Act => ({ t: "call", of: "porter", most: n.porters, a
  */
 export const properDistance = foe({
   act: 2, hull: 80, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2, taut: 3 },
-  text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, up to {porters:word}.",
+  text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
   hard: {
     n: { big: 9.5, bays: 2, porters: 1 },
-    text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, never more than {porters:word} at a time.",
+    text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, never more than {porters:word} at a time.",
     // As the fight begins the tether is not there yet: it comes in after the ship.
     plan: (f, turn, roll, n, c) => (turn > 1 && !c.s.foes.some((x) => x.kind === "cable") ? lances(turn, roll, n) : [...(turn % 2 === 0 ? [sends(n)] : []), ...row(roll, turn === 1 || turn === f.memo["rope"] ? n.taut : 5, n.small)]),
   },

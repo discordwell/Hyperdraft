@@ -198,13 +198,13 @@ export const raw = part({
 });
 
 export const itchyPalm = part({
-  id: "itchyPalm", name: "Training Fibre", family: "grown", rarity: "common", looks: "arm", grip: 1, places: 1, n: { more: 4, stows: 3 },
+  id: "itchyPalm", name: "Training Fiber", family: "grown", rarity: "common", looks: "arm", grip: 1, places: 1, n: { more: 4, stows: 3 },
   text: "Each time it lets go, throws or slips, its full grip is {more} larger for this fight.",
   job: "gets better at every goodbye",
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
     // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
-    name: "Loading Fibre", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
+    name: "Loading Fiber", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
     on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {

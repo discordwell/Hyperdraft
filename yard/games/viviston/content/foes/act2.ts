@@ -8,11 +8,11 @@ import { AS_IT_COMES, asItComes, goesOn, graze, GRAZES, IN_PIECES, row } from ".
 const others = (c: C, f: SeenFoe): boolean => c.s.foes.some((g) => g.kind === f.kind && g.id !== f.id) || (c.s.comes ?? []).some((x) => x.kind === f.kind);
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3, back: 0 },
+  act: 2, hull: 44, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3, back: 0 },
   text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless the other one is hurt in the same turn.",
   // The first two sentences asked for so, 2026-12-25; the rest, 2026-12-24. One that is back whole comes again, and strikes as it comes.
   hard: {
-    hull: 30, n: { bays: 2, back: 1 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
+    hull: 36, n: { bays: 2, back: 1 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
     text: `${AS_IT_COMES} Caught or not, it mends at once unless another Sawline is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last.`,
   },
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
@@ -44,7 +44,7 @@ function orders(c: C, on: boolean): void {
 }
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
-  act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2, goes: 0 },
+  act: 2, hull: 44, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2, goes: 0 },
   text: "Unless it's caught, everybody else strikes {times:times}.",
   hard: { n: { goes: 1 }, text: "Unless it's caught, everybody else strikes {times:times}, caught or not." },
   plan: (): readonly Act[] => [{ t: "none" }],
@@ -63,10 +63,10 @@ export const bosun = foe({
 
 /** Which hand can you spare? */
 export const cutter = foe({
-  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 11, bays: 1, goes: 0 },
+  act: 2, hull: 39, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 11, bays: 1, goes: 0 },
   text: "Strikes, and cuts the strongest hand that's holding: it lets go, and is no use next turn.",
   hard: {
-    hull: 28, n: { hit: 4.5, bays: 2, goes: 1 },
+    hull: 33, n: { hit: 4.5, bays: 2, goes: 1 },
     text: `${AS_IT_COMES} Caught or not, it cuts the strongest hand that's holding: it lets go, and is no use next turn.`,
     plan: (f, turn, roll, n) => [goesOn(n, { t: "snip" }), ...asItComes(f, turn, roll, n)],
   },
@@ -88,7 +88,7 @@ export const cutter = foe({
  * shakes off: that is what it asks for (asked for so, 2026-12-24).
  */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2 }, asks: { icon: "catch", n: 24 },
+  act: 2, hull: 60, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 10.5, times: 2 }, asks: { icon: "catch", n: 24 },
   // On Hard more stands beside it that can't be held (asked for so, 2026-12-24).
   hard: { pull: 18 },
   text: "Until it's caught, its blow is {times:times} as large every turn.",
@@ -98,7 +98,7 @@ export const kettle = foe({
 
 /** What gets worse if you hurry? */
 export const loft = foe({
-  act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3, goes: 0 },
+  act: 2, hull: 48, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3, goes: 0 },
   text: "Lets out a Hound each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
   hard: { pieces: 2, n: { goes: 1 }, text: `Caught or not, it lets out a Hound each turn, up to {most:word}. Broken, it lets out {rest:word} at once. ${IN_PIECES}` },
   plan: (_f, _turn, _roll, n) => [goesOn(n, { t: "call", of: "pigeon", most: n.most })],
@@ -108,7 +108,7 @@ export const loft = foe({
   },
 });
 export const pigeon = foe({
-  act: 0, blunt: true, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 4.5 },
+  act: 0, blunt: true, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 6 },
   // What it does, and nothing else: asked for so, 2026-12-23.
   text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
@@ -120,7 +120,7 @@ export const pigeon = foe({
  * whoever has the answer is through in three or four, and pays for it two or three times (asked for so, 2026-12-24).
  */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 38, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 9, scratch: 1 }, asks: { icon: "thick", n: 9 },
+  act: 2, blunt: true, hull: 44, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 5, bays: 3, least: 9, scratch: 1 }, asks: { icon: "thick", n: 9 },
   text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand by itself.",
   hard: { pieces: 2, text: `Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand by itself. ${IN_PIECES}` },
   plan: (_f, turn, roll, n) => [...(turn === 1 ? [] : row(roll, n.bays, n.hit).map((a) => ({ ...a, always: true }))), { t: "thick", n: n.least, always: true }],
@@ -133,7 +133,7 @@ export const bouncer = foe({
 
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */
 export const tick = foe({
-  act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 9.5, graze: 3 },
+  act: 2, hull: 55, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 11, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and mends by as much as your open wounds bleed.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -142,7 +142,7 @@ export const tick = foe({
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 2, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 3, hit: 5, bays: 2, share: 2 },
+  act: 2, hull: 28, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, bays: 2, share: 2 },
   text: "Strikes {bays:word} bays side by side. Slides out of your hands. Squeezing does half, a throw or a hit does all.",
   plan: (_f, turn, roll, n) => row(roll, n.bays, turn === 1 ? n.first : n.hit),
   on: {
@@ -163,9 +163,9 @@ function handBack(c: C, f: SeenFoe): void {
 
 /** What do you do about your own hand? */
 export const pressBoat = foe({
-  act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
+  act: 2, blunt: true, hull: 51, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
   // On Hard there are two in a row, and each is caught by no hand alone (asked for so, 2026-12-24) and broken in two turns (asked for so, 2026-12-25).
-  hard: { hull: 34, pull: 17, pieces: 2, text: `Takes your strongest hand and strikes with its grip as well. Caught, it gives it back. ${IN_PIECES}` },
+  hard: { hull: 42, pull: 17, pieces: 2, text: `Takes your strongest hand and strikes with its grip as well. Caught, it gives it back. ${IN_PIECES}` },
   text: "Takes your strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";

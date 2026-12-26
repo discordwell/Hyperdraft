@@ -32,7 +32,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const { CALLS } = await import("../look/calls/index.ts"), { fitted } = await import("../look/calls/call.ts");
 const got = boxOf({ w: 1440, h: 800 }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] }, lights: { lit: 12, of: 40, drawn: 7 } } as const;
+const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] }, lights: { lit: 12, of: 40, drawn: 7 }, day: 9 } as const;
 
 // Regression (2026-12-24): she and her hands waited for every picture of the event, and on a slow line the words stood six seconds beside an empty page.
 describe.each(Object.keys(CALLS))("%s", (id) => {

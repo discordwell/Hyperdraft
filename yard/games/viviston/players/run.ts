@@ -1,7 +1,7 @@
 // Whole runs, and one table that says what a run is like.
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 1.5] [--crate 8] [--taste known|looks|genre]
-//                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
+//                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP] [--only melk|bitaxi|court]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
@@ -212,7 +212,7 @@ if (!isMainThread && workerData && "habits" in (workerData as object)) parentPor
 else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
-  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))), crate: Number(flag("crate", String(HABITS.crate))), taste: flag("taste", HABITS.taste) as Habits["taste"] };
+  const only = flag("only", ""), habits: Habits = { ...HABITS, ...(only === "" ? {} : { only: only as NonNullable<Habits["only"]> }), day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))), crate: Number(flag("crate", String(HABITS.crate))), taste: flag("taste", HABITS.taste) as Habits["taste"] };
   const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", ""), genre: flag("taste", "") === "genre" };
   const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
   if (side.length > 0) {

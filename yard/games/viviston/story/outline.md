@@ -8,9 +8,9 @@ Rewritten 2026-12-23, asked for so: the story is what is true, and it is seen in
 
 **The three acts.**
 
-- *The Approach*: the Melk, who were promised a fight. The Harrow lies across the way out.
-- *The Cordon*: the Bitaxi, whom the Court promised the city's light for their gardens. The Winter Garden is where they live.
-- *The Shadow*: the Lishanist Court, which began the siege, because in Viviston people can become anything and at the Court nobody may. Absolute is its fortress, the largest ship there is.
+- *The Approach*: the Melk, clan by clan, who were promised a fight. One of their great ships lies across the way out.
+- *The Cordon*: the Bitaxi, whom the Court promised the city's light for their gardens, and the Melk they pay to stand in front.
+- *The Siege*: the Lishanist Court, which began the siege, because in Viviston people can become anything and at the Court nobody may. The last ship is its fortress, Absolute, its court of appeal, or a Melk khan in its pay.
 
 **The siege runs out of people.** They go over to the city they besiege, a few at a time, because they can see its lights. That is why the mirrors are to be put out. One finds it out from what one meets: a sentry nobody has relieved, a ship whose crew has left, ten deserters, the pay for nine hundred that nobody has fetched. Absolute was built for nine hundred and has one left in it, the Provost. He runs from shutter to shutter, so two are ever open, and three once half the ship is gone. When it breaks one can see that it was empty.
 

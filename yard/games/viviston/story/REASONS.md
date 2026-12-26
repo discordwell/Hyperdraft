@@ -243,43 +243,44 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Ship | Why |
 |---|---|
 | Raider | Four engines and one ram: it has to back off a whole turn to come in again. |
-| Slick | Its shield runs round a spinning disc, and nothing can close on it; a throw does not have to. |
+| Grinder | It opens hulls for the others, so it stays at the bay where it has begun until something stops it. |
+| Swift | Thin and light, it bends out of a closing hand; a throw does not have to close. |
 | Snatcher | It is paid by the piece it brings home, so it takes what we have carried longest and goes. |
 | Lurker | One missile and no armour, so it stays behind the largest hull. |
 | Catcher | It is a net for salvage, and has no weapon because it needs none. |
 | Scavenger | Its weapon is a ball of wrecks, so each one it picks up makes the ball heavier. |
 | Boarder | It drills into the wrist that is strongest, because that is the one worth stopping, and other hands have to pull it off. |
 | Fuse | A hull packed with fuel and nobody in it; it gets hotter, and hands on something hot tire faster. |
-| Albatross | Two ships on one line that passes strength from the healthy to the hurt one. |
-| Adjutant | An officer who beats time: on his signal the others strike twice. |
+| Sawline | Two ships on one line that passes strength from the healthy to the hurt one. |
+| Magpie | It carries the pay, and the Melk are paid by the blow: while it watches they strike twice. |
 | Shrike | Shears for tendons; it goes for the hand that does most. |
 | Peregrine | A lance that falls: until it is caught it climbs each turn, and comes down from twice as high. |
-| Rookery | A carrier: it launches one a turn, and when it breaks the rest get out at once. |
-| Rook | One pilot, one small lance. |
-| Lyrebird | Its whole front is a sprung dish: what lands on it lightly springs off, and only a heavy blow goes through. |
-| Oxpecker | It drinks blood through a hollow drill, and its garden lives on it. |
-| Magpie | A loop of cable round our strongest wrist, and it hits us with our own arm. |
+| Kennel | It brings the clan's young ones: it lets one out a turn, and when it breaks the rest get out at once. |
+| Hound | One small jaw and one engine. It wants to be a Raider. |
+| Anvil | Plate on plate on plate: a light hit does nothing to it, and only a heavy one goes through. |
+| Leech | It lives on what it has drunk, so it gets better the more we bleed. |
+| Strongarm | It takes the best arm first, and hits us with it. |
 | Eclipse | It is here for the city: it slides between a mirror and its quarter. |
 | Conclave | A vault: it has to open to strike, and a hand in the door keeps it open. |
 | Successor | At the Court every post has a deputy, and when one falls he takes it over, and what is left of him. |
-| Halcyon | A hospital: it mends the others and harms nobody. |
-| Barrier | An empty hulk laid across the way, too heavy for two hands. |
+| Pardon | The Court undoes harm done to its own: it mends the others and never strikes. |
+| Barrier | Nobody passes: a wall laid across the way, too heavy for two hands. |
 | Maul | It is all mass and comes from far away, so it strikes seldom, and can be stopped only as it arrives. |
 | Champion | A duel has rules: one hand at a time. With nobody left to fight for, it goes home. |
 | Looter | It came for the cargo, and its hold is open. |
 | Ambush | It is shut and dark, and only a hand on the plate feels which blade is being drawn. |
-| Precedent | The Court answers like with like: it does back what we did most. |
+| Mocker | A khan's scout: it watches how we fight, and does back what we did most. |
 | Flayer | There is no place on it without a saw, so whoever holds it is cut. |
-| Rank, and First to Fourth | At the Court nobody may touch a rank before the one below it has fallen. |
-| Auditor | It counts what we do, and strikes once for each act over what is allowed. |
+| Old Khan, and his four sons | A family: nobody touches the old man before his sons have had their turn, and each that breaks makes the rest angrier. |
+| Auditor | The Court has come to look at what it is paying for: it counts what we do, and strikes once for each act over what is allowed. |
 | Eider | A thousand loose blades give way, so a hard blow is lost among them. |
 | Curfew | It works by a slow swing that puts tired muscle to sleep, the longest-held first. |
 | Clearance | A blade a kilometre wide that everything has to let go for. |
 | Edict | It forbids one thing at a time, and announces the next. |
-| The Harrow | Its shield is as thick as tar, so the first two things we do each turn arrive a turn late. |
-| Runner | A small ship sent out to defend The Harrow. |
-| The Winter Garden | A garden behind glass must not be reached, so it keeps us out at the end of a tether. |
-| Lapwing | It is sent out to keep us off the glass. |
+| The Forty | Its bow is forged out of forty others, so thick that the first two things we do each turn arrive a turn late. |
+| Runner | A small ship sent out to defend The Forty. |
+| The Heron | Poy Ty Ruy's own ship, with the forest in it: it keeps us out at the end of a tether. |
+| Lapwing | It is sent out to keep us off The Heron. |
 | Tether | The line it is moored by: hauled in, it comes to us. |
 | Absolute | Built for nine hundred, and one is left, the Provost, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
 | Appeal | The Court hears every case again. Its house has three niches, and it puts the three ships in them that have hurt us most, and lets them out one by one. Whoever it stands up for, no hand can hold. |

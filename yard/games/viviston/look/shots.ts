@@ -27,6 +27,7 @@ export const SHOTS = {
   lunt: { file: 'who-lunt', size: [1254, 1254], over: 'below', round: [0.49, 0.3, 0.6], clear: [0.13, 0.03, 0.74, 0.65] },
   teacher: { file: 'who-teacher', size: [1217, 1293], over: 'none', round: [0.452, 0.178, 0.27], clear: [0, 0, 1, 1.06], whole: 'scene' },
   feverLast: { file: 'usher-last', size: [1536, 1024], over: 'none', round: [0.697, 0.32, 0.1], clear: [0, 0, 1, 0.66], whole: 'scene' },
+  dhan: { file: 'who-dhan', size: [1536, 1024], over: 'none', round: [0.66, 0.21, 0.13], clear: [0, 0, 1, 0.66], whole: 'scene' },
   pim: { file: 'who-pim', size: [933, 1400], over: 'above left', round: [0.426, 0.64, 0.4], clear: [0.05, 0.3, 0.94, 0.85] },
   claire: { file: 'who-claire', size: [933, 1400], over: 'none', round: [0.674, 0.13, 0.26], clear: [0.12, 0, 0.86, 1.45] },
 } as const satisfies Readonly<Record<string, Shot>>;
