@@ -73,6 +73,7 @@ ${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-bo
 ${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
 /* The city is the old picture until it is painted: paler, so that the ways over it are read. */
 ${IN} .lk-viviston canvas, ${IN} #hf-under .hf-sheet > span > canvas { filter: brightness(1.75) contrast(.66) saturate(.8); }
+/* Who lies before the city is an old dark picture, a black box on this paper: left out until the new one is there (asked for so, 2026-12-26). */ ${IN} .lk-before { display: none; }
 ${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
 
 /* The title. What starts something is still one of her containers, drawn and coloured flat, its word on a bare plate; the one that is meant has a lighter plate and its word in blue. */
