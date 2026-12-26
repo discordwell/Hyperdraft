@@ -87,10 +87,10 @@ words, with `key.png` beside them, and nothing else of this page:
 > the rest of the game can be mostly cowboy themed. The rest stops are Cowtrain stations, and you have a SF Clipper card (it should be
 > recognizable but it can have horns on it or something)
 
+So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
+
 The card is her Clopper (client/station-cuts.ts), and it is her money: small before every sum, tapped on the reader as she comes to a station,
 whole on the shop's counter.
-
-So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
 
 **Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
 
