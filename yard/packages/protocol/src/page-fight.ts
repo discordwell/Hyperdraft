@@ -330,6 +330,9 @@ function goalOf(v: EncounterView, w: Words, otherwise?: IfClearedView | null): s
 // ---------------------------------------------------------------------------
 // The foes
 
+/** Its move, and one it won't come to make with its numbers as they stand (PageOptions `struck`). */
+const asItStands = ({ uid, intent: i }: EnemyView, struck: PageOptions["struck"]): IntentView | null => ((text) => (i === null || text === undefined ? i : { ...i, text }))(struck?.get(uid));
+
 function foeOf(v: EncounterView, e: EnemyView, everyone: Parameters<typeof foeName>[1], names: Vocabulary, plainEnd: string | null, uses: (p: ChassisPart) => boolean, o: PageOptions): Foe {
   const w = names.words, unread = v.intentsHidden || e.intentHidden === true, own = o.foesOwn?.get(e.uid) ?? [];
   // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
@@ -348,7 +351,7 @@ function foeOf(v: EncounterView, e: EnemyView, everyone: Parameters<typeof foeNa
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     waits: e.justIn ? `just in, does not act this turn${rule(w, 54)}` : undefined,
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
-    move: moveOf(e.intent, unread, names, plainEnd, e.justIn ? e.answerAhead : e.answer),
+    move: moveOf(asItStands(e, o.struck), unread, names, plainEnd, e.justIn ? e.answerAhead : e.answer),
     next: e.next === undefined || e.justIn ? undefined : moveOf(e.next, false, names, null, e.answerAhead),
     now: own.length === 0 ? undefined : own.join(" "),
     notes: some([

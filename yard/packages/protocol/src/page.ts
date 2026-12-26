@@ -92,6 +92,8 @@ export type Run = {
   readonly money: number;
   /** What the game has you carry beside money. */
   readonly carried?: readonly string[];
+  /** What does something all through the run as a relic does, and is none: who rides along, a blessing. In "all"; you are told each once. */
+  readonly holds?: readonly Word[];
   /** `says` is left out where you were told it. */
   readonly relics: readonly { readonly name: string; readonly says?: string }[];
   readonly kit?: readonly { readonly name: string; readonly kind: string }[];
@@ -143,6 +145,23 @@ export type Act = {
   readonly ends?: true;
   /** What it would do now, where that was asked for (`--does`): only what comes whatever the hidden things are. */
   readonly does?: readonly string[];
+  /** What this end of the turn leaves when you next act, for a game whose page foretells it. In "all" every end has it, else those that lay no card. */
+  readonly leaves?: Leaves;
+};
+
+/** A health the turn leaves. `orLess`: it hangs on what you can't know yet, and this is the most it can be. */
+export type Left = { readonly health: number; readonly orLess?: true };
+
+export type Leaves = {
+  /** `unknown`: what a foe does is hidden, so it can't be told. */
+  readonly you: Left & { readonly falls?: true; readonly unknown?: true };
+  /** Every foe that stands now, and with `comes` those that come in by then. `falls`: before it acts, after it has, or it leaves by itself. */
+  readonly foes: readonly (Left & { readonly id: number; readonly name: string; readonly falls?: "before" | "after" | "leaves"; readonly comes?: true })[];
+  readonly won?: true;
+  /** What else holds then, or comes on the way. */
+  readonly also?: readonly string[];
+  /** What your next turn starts with before you act. */
+  readonly opens?: string;
 };
 
 /**

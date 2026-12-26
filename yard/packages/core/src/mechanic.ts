@@ -281,6 +281,12 @@ export type EndTurnPayloads = {
   /** What a forecast fire at place -1 is, in the module's words ("a thing beside the course"). Absent: no fire is at -1. */
   readonly before?: string;
   /**
+   * What ending the turn on this payload leaves when the player next acts, as the game's own page foretells it. For a game
+   * whose turn starts with more than a hand: core's forecast ends with the foes' turn, and Last Train's train activates once
+   * more before the player does. Read from public information alone, and it writes nothing. Null: the module refuses the end.
+   */
+  readonly leaves?: (es: EncSim, payload: string) => TurnLeaves | null;
+  /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end. `grow` adds
    * each card it can in every place that card can go, before, between and after the cards in the payload, so a card
@@ -300,6 +306,26 @@ export type EndTurnPayloads = {
      */
     readonly reorder?: true;
   };
+};
+
+/** A thing the run holds beside its cards and relics, and what it does (`run.holds`). */
+export type HeldThing = { readonly name?: string; readonly says: string };
+
+/** A health that the end of a turn leaves. `orLess`: it hangs on what nobody can know yet, and this is the most it can be. */
+export type HealthLeft = { readonly hp: number; readonly orLess?: true };
+
+/**
+ * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`). `you.unknown`: a foe acts whose move is
+ * hidden, so it can't be told. `falls`: before the foe acts, after it has, or it leaves by itself. `comes`: the name of one
+ * that is not on the board yet, and is by then. `opens`: what the next turn starts with on the player's side before the
+ * player acts, and `also`: what else holds then or on the way, in the module's words.
+ */
+export type TurnLeaves = {
+  readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true };
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly won: boolean;
+  readonly also?: readonly string[];
+  readonly opens?: string;
 };
 
 /**
@@ -584,6 +610,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly init: (game: Game, run: RunState) => R;
     readonly close: (es: EncSim, s: S | null, r: R) => R;
     readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null;
+    /**
+     * What of it does something all through the run as a relic does, and is none: who rides along, a blessing. Each with what
+     * the page says of it when it is pointed at. `fight`: as `carried` has it. Absent: nothing.
+     */
+    readonly holds?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }) => readonly HeldThing[];
     /**
      * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
      * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
@@ -2625,6 +2656,10 @@ export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
   }
   return out;
 }
+
+/** What each module's run state holds that does something all through the run (`run.holds`), defining first. */
+export const heldOf = (game: Game, run: RunState, es?: EncSim): readonly HeldThing[] =>
+  modulesOf(game).flatMap((m) => m.run?.holds?.(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) }) ?? []);
 
 /** The defining module's payload rules. Throws for a game whose defining module has none: it could never end a turn. */
 export function payloadsOf(game: Game): EndTurnPayloads {

@@ -8,6 +8,7 @@ export { cardTextKey, shownCardTexts, statusNote, statusNoteKey } from "./page-f
 export { tell } from "./tell.ts";
 export * from "./text.ts";
 export * from "./names.ts";
+export { leavesTold, leavesOf } from "./leaves.ts";
 export * from "./narrate.ts";
 export * from "./ahead.ts";
 export * from "./credits.ts";

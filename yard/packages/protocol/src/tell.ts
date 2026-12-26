@@ -1,11 +1,13 @@
 // The screen in words, out of a Page and nothing else: what the page's type (page.ts) does not hold cannot be told here.
 
-import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Unlisted, Work } from "./page.ts";
+import { leavesTold } from "./leaves.ts";
+import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Unlisted, Word, Work } from "./page.ts";
 
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const unstopped = (s: string): string => s.replace(/\.$/, "");
 const many = (of: Count): string => `${of.now}/${of.most}`;
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
+const word = (x: Word): string => `${x.name === undefined ? "" : `${x.name}: `}${x.says}`;
 
 /** "Jab #1 (1) [boot]", "Whisk #8 (1 Glow, 1/1 follower)"; one that stays in play says so by its kind, "Night Watch (1), Power". */
 function head(c: Card, power?: string): string {
@@ -290,6 +292,8 @@ function place(at: Place, page: Page): string[] {
 const ways = (n: number, k: number): number => Array.from({ length: k }, (_, i) => i).reduce((c, i) => (c * (n - i)) / (i + 1), 1);
 
 const does = (a: Act): string[] => of(a.does).map((x) => `     ${x}`);
+/** What an end of the turn leaves, under it. */
+const leaves = ({ leaves: l }: Act, { at, calls, form }: Page): string[] => (l === undefined ? [] : leavesTold(l, at.place === "fight" ? at.foes : [], calls, form === "all").map((x) => `     ${x}`));
 const takes = ({ takes: t }: Act): string => (t === undefined ? "" : `${t.n === undefined ? "" : ` (${t.n})`} [${t.says}]`);
 
 /** Those that differ in the card alone on one line, each card with its number in the list. */
@@ -306,7 +310,8 @@ function choices(acts: readonly Act[]): string[] {
  * A fight's acts, each group of spends (with the same "optional step first") on one line where it is exactly every set of
  * 1 to k of its cards. The others keep their numbers in the list. `each`: every one on a line of its own.
  */
-function fightActs(acts: readonly Act[], each: boolean): string[] {
+function fightActs(page: Page, each: boolean): string[] {
+  const { acts } = page;
   type Group = { readonly cards: string[]; most: number; count: number; readonly first: number; plain: boolean };
   const groups = new Map<boolean, Group>();
   // A spend, by its name: "spend Jab #2 + Duck #3[, optional step first]" (the first game's module names it so).
@@ -319,7 +324,7 @@ function fightActs(acts: readonly Act[], each: boolean): string[] {
     if (sp === null) return;
     const g = groups.get(sp.optionalFirst) ?? { cards: [], most: 0, count: 0, first: i, plain: true };
     // A name made unique with its key cannot be typed from a compact line.
-    if (a.says.includes(" [") || a.takes !== undefined || a.does !== undefined) g.plain = false;
+    if (a.says.includes(" [") || a.takes !== undefined || a.does !== undefined || a.leaves !== undefined) g.plain = false;
     for (const c of sp.cards) if (!g.cards.includes(c)) g.cards.push(c);
     g.most = Math.max(g.most, sp.cards.length);
     g.count += 1;
@@ -328,7 +333,7 @@ function fightActs(acts: readonly Act[], each: boolean): string[] {
   const whole = (g: Group): boolean => g.plain && Array.from({ length: g.most }, (_, k) => ways(g.cards.length, k + 1)).reduce((a, b) => a + b, 0) === g.count;
   return acts.flatMap((a, i) => {
     const sp = spendOf(a), g = sp === null ? undefined : groups.get(sp.optionalFirst);
-    if (g === undefined || !whole(g)) return [`  ${i + 1}. ${a.says}${takes(a)}`, ...does(a)];
+    if (g === undefined || !whole(g)) return [`  ${i + 1}. ${a.says}${takes(a)}`, ...does(a), ...leaves(a, page)];
     if (g.first !== i) return [];
     const first = sp?.optionalFirst === true ? ", optional step first" : "";
     return [`  spend ${g.most === 1 ? "1" : `1 to ${g.most}`} of: ${g.cards.join(", ")}${first} (ends the turn; type "${g.most === 1 ? "spend A" : "spend A + B"}${first}" with the cards' names)`];
@@ -355,6 +360,7 @@ function all({ run: r, calls, at, map }: Page): string[] {
   return [
     `${capital(calls.relics)}:`,
     ...(r.relics.length === 0 ? ["  none"] : r.relics.map((x) => `  ${x.name}: ${x.says ?? ""}`)),
+    ...(r.holds === undefined ? [] : ["What else you have for the run:", ...r.holds.map((x) => `  ${word(x)}`)]),
     ...(r.noted === undefined ? [] : [r.noted.length === 0 ? "Noted so far: nothing" : "Noted so far:", ...r.noted.map((x) => `  ${x}`)]),
     `Deck (${r.deck.n}):`,
     ...cards(r.deck.cards),
@@ -372,13 +378,13 @@ function lines(page: Page, each: boolean): string[] {
     ...run(page),
     ...of(page.heard),
     ...place(at, page),
-    ...(acts.length === 0 ? [] : ["Actions:", ...(at.place === "fight" ? fightActs(acts, each) : choices(acts))]),
+    ...(acts.length === 0 ? [] : ["Actions:", ...(at.place === "fight" ? fightActs(page, each) : choices(acts))]),
     ...(page.form !== "all" || page.more === undefined ? [] : [`The list may leave out ${page.more.map((x) => UNLISTED[x]).join(" or ")}: one typed like these is taken too, or refused with why.`]),
     ...of(page.tells),
     ...(page.hint === undefined ? [] : [page.hint]),
     ...(page.named === undefined ? [] : ["What is named above:", ...page.named.map((x) => `  ${thing(x, calls)}`)]),
     ...(page.form === "all" ? all(page) : []),
-    ...(of(words).length === 0 ? [] : [`${page.form === "all" ? "Words" : "New words (told once; show --all tells every word on a screen)"}:`, ...words!.map((x) => `  ${x.name === undefined ? "" : `${x.name}: `}${x.says}`)]),
+    ...(of(words).length === 0 ? [] : [`${page.form === "all" ? "Words" : "New words (told once; show --all tells every word on a screen)"}:`, ...words!.map((x) => `  ${word(x)}`)]),
   ];
 }
 

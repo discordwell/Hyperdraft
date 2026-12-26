@@ -7,16 +7,16 @@
 
 import * as core from "@yard/core";
 import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
-import type { Game, GameState, Observation } from "@yard/core";
+import type { Game, GameState, Observation, TurnLeaves } from "@yard/core";
 import type { Page, Unlisted } from "@yard/protocol";
-import { aheadOf, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
+import { actionNames, aheadOf, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
 
 // These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
 // left out there. Imported by name, a missing one would stop every command.
-const { clearedOtherwise, movesSaid }: Partial<Pick<typeof core, "clearedOtherwise" | "movesSaid">> = core;
+const { clearedOtherwise, heldOf, intentNow, movesSaid }: Partial<Pick<typeof core, "clearedOtherwise" | "heldOf" | "intentNow" | "movesSaid">> = core;
 
 /** Names the encounter on screen, so the brief form forgets texts when a new one starts. */
 export function encounterId(state: GameState): string | null {
@@ -65,10 +65,52 @@ function rewardTells(game: Game, state: GameState, told: readonly string[]): { r
   };
 }
 
+const simOf = (game: Game, state: GameState): core.EncSim => encSim({ game, state, log: createLog(false) });
+
+/**
+ * The move of each foe that falls before it can act, or whose fight ends first, with its numbers as they stand. The
+ * observation has it as it is written, and so without what the foe's own statuses add. Regression (told.ts beside Last
+ * Train's page, 2026-12-26): a Bronc Rider with 14 Strength was told with 9 damage where the page has 23, and who thinks of
+ * letting him live reckons with that number.
+ */
+function struckOf(game: Game, state: GameState, { screen }: Observation): ReadonlyMap<number, string> {
+  if (screen.view !== "encounter" || intentNow === undefined) return new Map();
+  const es = simOf(game, state);
+  return new Map(screen.enemies.flatMap((e) => ((e.intent?.nothing === "falls" || e.intent?.nothing === "closes") && e.intentHidden !== true ? [[e.uid as number, intentNow(es, e.uid)?.text ?? e.intent.text] as const] : [])));
+}
+
+/** What each end of the turn leaves when the player next acts, for a game that foretells it (core `EndTurnPayloads.leaves`): of those that lay no card, or of all, by its key. */
+function endsLeave(game: Game, state: GameState, { screen, legal }: Observation, all: boolean): ReadonlyMap<string, TurnLeaves> {
+  const { endTurn } = game.rules.mechanics.defining;
+  if (screen.view !== "encounter" || endTurn?.leaves === undefined) return new Map();
+  const es = simOf(game, state);
+  return new Map(legal.flatMap(({ key, action }) => {
+    if (action.t !== "endTurn") return [];
+    const lays = endTurn.cards(action.payload).length > 0, left = lays && !all ? null : endTurn.leaves!(es, action.payload);
+    if (left === null) return [];
+    // What the next turn starts with is told of the plain ends, and by `try` of the others: it is long, and nearly the same.
+    const { opens, ...rest } = left;
+    return [[key, lays || opens === undefined ? rest : { ...rest, opens }] as const];
+  }));
+}
+
+/**
+ * What `try` says: what comes as the engine plays it, up to the next turn's start (protocol ahead.ts), and beneath an end of
+ * the turn what it leaves when the player next acts. Regression (told.ts beside Last Train's page, 2026-12-26): a carriage
+ * works as the turn ends and again as the next one starts, and `try` told half of it, of a Highball that wins the fight.
+ */
+export function tryText(game: Game, state: GameState, typed: string): readonly string[] {
+  const obs = observe(game, state), said = aheadText(game, state, typed), { screen } = obs;
+  const parsed = screen.view === "encounter" ? parseCommand(typed, actionNames(obs), obs, game) : null;
+  if (parsed?.ok !== true || parsed.legal.action.t !== "endTurn") return said;
+  const left = game.rules.mechanics.defining.endTurn?.leaves?.(simOf(game, state), parsed.legal.action.payload) ?? null, { at, calls } = pageOf(obs);
+  return left === null || at.place !== "fight" ? said : [...said, ...leavesTold(leavesOf(left, at.foes), at.foes, calls, true).map((l) => `  ${l}`)];
+}
+
 /** Each module's lines about the fight (core mechanic.ts `narrate`), under its id. */
 function linesOf(game: Game, state: GameState, { screen }: Observation): Readonly<Record<string, readonly string[]>> {
   if (screen.view !== "encounter") return {};
-  const { mech } = screen, es = encSim({ game, state, log: createLog(false) });
+  const { mech } = screen, es = simOf(game, state);
   return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game), es)]])));
 }
 
@@ -111,6 +153,9 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null, draw = all ? toDraw(state) : undefined;
   const before = shown.encounter === id ? shown.texts : [], was = all ? [] : shown.words;
   const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
+  const holds = heldOf?.(game, state.run, obs.screen.view === "encounter" ? simOf(game, state) : undefined) ?? [];
+  // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
+  const held = book === null || all ? [] : holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })).filter((x) => !was.includes(x.id));
   const made = pageOf(obs, {
     line,
     all,
@@ -120,6 +165,9 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     ...(draw === undefined ? {} : { toDraw: draw }),
     more: unlistedIn(game, obs),
     lines: linesOf(game, state, obs),
+    struck: struckOf(game, state, obs),
+    holds,
+    leaves: endsLeave(game, state, obs, all),
     ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
     ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
     clearedOtherwise: clearedOtherwise?.(game, state),
@@ -133,7 +181,8 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     ...(o.hint === undefined ? {} : { hint: o.hint }),
     ...(named.length === 0 ? {} : { named }),
   };
-  const none = { words: [], ids: [] }, up = book === null ? none : comesUp(book, game, state, was);
+  const none = { words: [], ids: [] }, comes = book === null ? none : comesUp(book, game, state, was);
+  const up = { words: [...held.map((x) => x.word), ...comes.words], ids: [...held.map((x) => x.id), ...comes.ids] };
   // Without the heading: its "line" is the log's, and Only Skating has a word Line.
   const read = tell(bare).split("\n").slice(1);
   const own = book === null ? none : wordsIn(book, [...(o.above ?? []), ...read, ...up.words.map(saidOf)].join("\n"), was, o.all);
