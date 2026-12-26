@@ -2,7 +2,7 @@
 // is shown before all of a page is here, so there is never a hole in one; and a page is only fetched, never shown, before
 // its turn has come.
 
-import type { Art } from "./draw.ts";
+import { type Art, nameOf } from "./draw.ts";
 import type { Page } from "./page.ts";
 import { CITY, cityOf } from "./chapter/city.ts";
 import { madeOf, thing } from "./chapter/things.ts";
@@ -38,7 +38,7 @@ function fetched(url: string): Promise<void> {
   return it;
 }
 /** Every picture on a page by its name, once each. */
-const namesOf = (page: Page | undefined): readonly string[] => [...new Set(page?.panels.flatMap(({ picture: { of, lays = [] } }) => [of, ...lays.map((l) => l.put)]) ?? [])];
+const namesOf = (page: Page | undefined): readonly string[] => [...new Set(page?.panels.flatMap(({ picture: { of, lays = [] } }) => [of, ...lays.map(nameOf)]) ?? [])];
 /** Settles when all of a page can be shown. */
 export const ready = (page: Page | undefined): Promise<unknown> => Promise.all(namesOf(page).flatMap(partsOf).map(fetched));
 export const isReady = (page: Page | undefined): boolean => namesOf(page).flatMap(partsOf).every((url) => here.has(url));
