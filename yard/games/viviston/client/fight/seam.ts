@@ -180,6 +180,8 @@ export interface Rules {
   changes(f: Fight, hand: Hand): boolean;
   /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
   forHand(hand: Hand): boolean;
+  /** The word that the weapons of its people have; null: it has none. */
+  word(hand: Hand): string | null;
   /** Whether this hand, put on that one, lets it act again: a weapon of the Court. */
   orders(f: Fight, hand: Hand, to: Hand): boolean;
   /** Whether this hand is one that throws other hands. */

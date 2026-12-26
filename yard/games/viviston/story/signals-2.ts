@@ -78,7 +78,7 @@ export const NEW_TALES = {
   bait: {
     acts: [1],
     picture: "Four stacks of cargo adrift, close together, with nobody near them.",
-    says: ["Talok has set four stacks of cargo adrift where you come past.", "One of the four blows up when it is moved."],
+    says: ["Talok, a Melk who has studied humans, has left four stacks of cargo for you to find.", "One of the four blows up when it is moved."],
     choices: [{ id: "pull", label: "Pull one of the four out", price: [{ v: "risk", to: "baitBlast", of: 4 }], gain: [{ v: "leads", to: ["baitOne"] }] }],
   },
   baitOne: {
