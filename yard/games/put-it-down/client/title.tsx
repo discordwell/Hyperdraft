@@ -55,8 +55,8 @@ export function TitlePage({ box: { size } }: Props) {
   const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !store.played;
   /** What starts is written larger than what is beside it. */
   const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
-  /** And under it what it is, two lines high on each, so that the words stand in one row. */
-  const under = (says: ReactNode, line: string | null | undefined): ReactNode => large(<>{says}{line != null && <small style={{ display: "block", minHeight: "2.4em", lineHeight: 1.2, fontSize: phone ? 11 : 14, textTransform: "none", letterSpacing: 0 }}>{line}</small>}</>);
+  /** And under it what it is, two lines high on each, also where there is none, so that the words stand in one row. */
+  const under = (says: ReactNode, line: string | null | undefined): ReactNode => large(<>{says}<small style={{ display: "block", minHeight: "2.4em", lineHeight: 1.2, fontSize: phone ? 11 : 14, textTransform: "none", letterSpacing: 0 }}>{line}</small></>);
   const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
     control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${beside(words, v)}` }, says: asks === v ? large("Press again") : under(DIFFICULTY_NAME[v], underIt(words, v)),
