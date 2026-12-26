@@ -48,7 +48,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 - **R16.** 5.9 and 5.55: a right click shows the upgraded card; Study, the shop and Rest can be looked at and left again. `client/run/read-by-eye`, `client/shared/explain`.
 - **R17.** 5.87: such games are better "when they give precise combat calculations and let you undo". The tests of P1 and P7.
-- **R18.** 5.145: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet". `client/shared/there-and-back`, `client/stage/goes-back`, `client/run/undo-page`.
+- **R18.** 5.197: "for easy mode it should be "when you started the fight."" And 5.145: "It should also let you undo shopping decisions and choices when you haven't moved on yet". `client/shared/there-and-back`, `client/stage/goes-back`, `client/run/undo-page`.
 - **R19.** 5.99: a card is picked up by a click and can be put back; it is played only by carrying it out or by a second press on its target. `client/encounter/raised-play`, `client/encounter/drag`.
 - **R20.** 5.99: the odd rule of a room is explained as it begins. `client/encounter/rule-slip`, `client/encounter/icons`.
 - **R21.** 5.148: what is picked up shows every place that takes it, and its own middle decides where it lies. `client/encounter/places`, `client/encounter/carry`.

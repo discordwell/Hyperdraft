@@ -81,7 +81,7 @@ function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null
 }
 
 /** Why his last step stands (lines.ts `STANDS` says it): what ends the way on REGULAR, and on HARD outside a case and in one. */
-export type Stands = "came" | "save" | "stop" | "seen";
+export type Stands = "case" | "won" | "save" | "stop" | "seen";
 
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
 export type Pressed = { readonly press: number; readonly place: Place | null };
@@ -163,8 +163,8 @@ export class Session {
   private behind: Generator<void, { readonly steps: readonly Step[]; readonly folds: readonly TallyState[] } | null> | null = null;
   /** How many steps `behind` will bring: a save written before it has, says so again. Undefined for a run on REGULAR saved before they were counted. */
   private readonly owed: number | undefined;
-  /** Why the way back begins where it does, when that is not the run's start: he came in there, or the save could not be done over. */
-  private cut: "came" | "save" = "came";
+  /** Why the way back begins where it does, when that is not the run's start: it is where he is, or the save could not be done over. */
+  private cut: "stop" | "save" = "stop";
   /** Of a run just lost that he can go back into: his profile as it was before it ended. */
   private unlost: ClientProfile | null;
   /** The day that began the case he stands in, until he does anything in it (eve.ts). */
@@ -568,7 +568,7 @@ export class Session {
     if (!undoable) {
       this.steps = [];
       this.behind = null;
-      this.cut = "came";
+      this.cut = "stop";
     } else {
       this.movesOn(act, day, turn);
       this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed.press, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed.place, ...(ended === null ? {} : { lost: this.profile }) });
@@ -614,7 +614,7 @@ export class Session {
     if (this.steps.length === 0 && this.behind === null) return;
     this.steps = [];
     this.behind = null;
-    this.cut = "came";
+    this.cut = "stop";
     this.recorder?.settle();
     this.sendChunk();
     this.save();
@@ -635,7 +635,9 @@ export class Session {
   /** Why what he did last stands, where nothing goes back. Null: something goes back, he has done nothing yet, or it is a lesson. */
   stands(): Stands | null {
     if (this.mode === "guided" || this.journal.length === 0 || this.undoDepth() > 0) return null;
-    return this.free ? this.cut : this.observation.screen.view === "encounter" ? "seen" : "stop";
+    const fights = this.observation.screen.view === "encounter";
+    if (!this.free) return fights ? "seen" : "stop";
+    return this.cut === "save" ? "save" : fights ? "case" : "won";
   }
 
   /** What the next UNDO takes back, by name, or null: nothing, or it is not known yet (`behind`). */
@@ -663,7 +665,7 @@ export class Session {
   }
 
   /** The way he came where he is and went back over, a journal's line for each step of it, and the `day` it has come to; he stands before the step numbered `at`. */
-  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "came" | "save" } | null {
+  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "stop" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;

@@ -144,7 +144,7 @@ it("the way back on Regular has a line for each turn of the case, and before it 
   // Out at a case he is where it begins.
   press("follow");
   expect(store.undo()).toBe(false);
-  expect(store.getSnapshot().stands).toBe("came");
+  expect(store.getSnapshot().stands).toBe("case");
   const turn = now(), name = store.currentSession()!.caseTitle();
   press("endTurn");
   press("endTurn");
@@ -152,6 +152,9 @@ it("the way back on Regular has a line for each turn of the case, and before it 
   expect(way(store, "turn 1")).toEqual(["4 Now <", "Turn 2", `${name}: turn 1`]);
   expect(now()).toEqual(turn);
   expect(store.undo()).toBe(false);
+  store.openWay(true);
+  expect(store.way()!.ends).toBe(STANDS.case);
+  store.openWay(false);
   expect(way(store, "Where you were")).toEqual(["4 Where you were", "Turn 2", `${name}: turn 1 <`]);
   expect(now()).toEqual(last);
 });

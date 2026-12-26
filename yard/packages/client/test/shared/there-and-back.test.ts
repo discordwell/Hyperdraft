@@ -87,6 +87,7 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
       const now = s.obs().screen, won = fights && c.runEnded !== "lost" && !(now.view === "encounter" && now.case.id === screen.case.id);
       if (won) cases++;
       expect(depth, t).toBe(won || t === "follow" ? 0 : way.length);
+      if (depth === 0) expect(s.stands()).toBe(now.view === "encounter" ? "case" : "won");
     }
     way = depth === 0 ? [] : way.slice(-depth);
   }
