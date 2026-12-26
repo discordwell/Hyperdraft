@@ -16,9 +16,9 @@ export class Throws {
   many = 0;
   since = 9;
   private apart: number; private off = 9; private kept = false;
-  private readonly usual: number;
-  /** `usual`: seconds from one that lands to the next. */
-  constructor(usual: number) { this.apart = this.usual = usual; }
+  private readonly usual: number; private readonly from: number; private readonly to: number;
+  /** `usual`: seconds from one that lands to the next; `from`, `to`: from when till when before it lands his arm goes out for the first, which is sooner the longer what he throws is on its way. */
+  constructor(usual: number, from = .075, to = -.005) { this.apart = this.usual = usual; this.from = -from; this.to = -to; }
   at(blow: number, dt: number): void {
     this.since += dt;
     this.off = blow > .02 ? 0 : this.off + dt;
@@ -32,7 +32,7 @@ export class Throws {
   get out(): number {
     if (this.many === 0) return 0;
     const back = step(.055, .115, this.since), next = this.kept ? step(this.apart - .055, this.apart, this.since) : 0;
-    return max(step(-.075, .005, this.since) * (1 - back), next);
+    return max(step(this.from, this.to, this.since) * (1 - back), next);
   }
   /** How far he is in it at all. */
   get goes(): number { return this.many === 0 ? 0 : (this.many === 1 ? step(-SETS_OUT, -.05, this.since) : 1) * (1 - step(.30, .55, this.since)); }

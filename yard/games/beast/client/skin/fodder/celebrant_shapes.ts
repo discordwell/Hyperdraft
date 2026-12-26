@@ -24,7 +24,7 @@ export const MADE: Recipe = {
   if (kind == ${WOOL}) {
     // Spun by hand: thick and thin threads both ways. w.x: how far out on a fold, 0 to 1; w.y: 1 on what is sewn double.
     float weft = lumps(p * vec3(.8, 6.5, .8), px * 6.5), warp = lumps(vec3(atan(p.x, p.z) * 70., p.y * .5, 1.), px * 6.), slub = weft * .6 + warp * .4, nap = lumps(p * vec3(.34, .20, .34) + 4., px * .34), out_ = w.z > 776. ? .7 : w.x;
-    m.c = vec3(.700, .655, .500) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
+    m.c = vec3(.860, .825, .665) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
     m.c *= mix(mix(vec3(.36, .315, .27), vec3(.62, .58, .54), smoothstep(.06, .30, px)), vec3(1.), smoothstep(.02, .50, out_)) * (.90 + .16 * smoothstep(.55, 1., out_));
     // The dust of the floor along its hem.
     m.c = mix(m.c, vec3(.150, .125, .100), .50 * smoothstep(15., 4., p.y + 9. * (dirt - .5)) * step(w.y, .5));

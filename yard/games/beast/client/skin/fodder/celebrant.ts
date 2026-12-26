@@ -113,6 +113,8 @@ class Drops {
   }
 }
 const X = V(1, 0, 0), Y = V(0, 1, 0);
+/** Where three knots of his robe are in the hand he runs with. */
+const GRIPS = [[0, -3, -1.5, 1.5], [1, -.8, -.6, .6], [2, 1.2, -1.2, -1.6]] as const;
 /** How many drops go at once. */
 const FAN = 20;
 
@@ -198,7 +200,7 @@ export const celebrant: Build = kit => {
     sleeve(0, still ? 0 : dt); sleeve(1, still ? 0 : dt);
 
     // ---- the pail, on its bow from whatever hand has it
-    const [hand, other] = [him.hands[1].position, him.hands[0].position], hug = min(1, hit * 1.7) * (1 - sleeps);
+    const hand = him.hands[1].position, other = him.hands[0].position, hug = min(1, hit * 1.7) * (1 - sleeps);
     hold.copy(hand).lerp(at.copy(other).add(way.set(0, -2.4, .6)), step(.05, .5, runs));
     chest.multiplyMatrices(him.pelvis.matrix, him.chest.matrix);
     if (still || !hung_) { fell.set(0, 0, 0); bob.copy(hold).y -= 11; hung_ = true; } else {
@@ -214,13 +216,13 @@ export const celebrant: Build = kit => {
 
     // ---- his skirts, over his legs and in the wind he makes
     robe.clear();
-    for (const k of [0, 1] as const) {
-      const [thigh, shin, foot] = [him.thighs[k].position, him.shins[k].position, him.feet[k]];
+    for (let k = 0; k < 2; k++) {
+      const thigh = him.thighs[k]!.position, shin = him.shins[k]!.position, foot = him.feet[k]!;
       robe.lay(thigh, shin, 8.2, 7.4); robe.lay(shin, foot.position, 7.2, 6.4); robe.lay(foot.position, toe.set(0, -2.2, 8.5).applyQuaternion(foot.quaternion).add(foot.position), 4.6, 3.8);
     }
     robe.lay(at.copy(him.thighs[0].position).add(way.set(1.6, 2, 0)), down.copy(him.thighs[1].position).add(way.set(-1.6, 2, 0)), 9, 9);
     const held = step(.1, .7, runs) * .7;
-    if (held > .01) for (const [i, x, y, z] of [[0, -3, -1.5, 1.5], [1, -.8, -.6, .6], [2, 1.2, -1.2, -1.6]] as const) robe.grips(knot(i, 3), hand.x + x, hand.y + y, hand.z + z, held);
+    if (held > .01) for (const [i, x, y, z] of GRIPS) robe.grips(knot(i, 3), hand.x + x, hand.y + y, hand.z + z, held);
     const goes = still ? 0 : 100 * mood.goes - 240 * mood.flees;
     air.set(-goes, 0, 0).applyQuaternion(plain.copy(sway).invert());
     robe.step(still ? 1 / 60 : dt, chest.multiply(asShaped), air, him.pelvis.rotation.y, sleeps > .5, still);
@@ -234,7 +236,7 @@ export const celebrant: Build = kit => {
     drips -= dt * wet * 3.4;
     if (drips < 0 && wet > .1) { drips += .8 + .5 * throws(); drops.goes(at.copy(ball).add(way.set(0, -3, 0)), 0, -20, 0, .95, 1); }
     // As one lands the water leaves the ball, all of it his way: a fan of it, the first highest. The first goes a little before, as it has the way to go.
-    if (sprinkles.many !== thrown_) { thrown_ = sprinkles.many; sent = 0; if (thrown_ === 1) away = toHim(body, 22, 112); }
+    if (sprinkles.many !== thrown_) { thrown_ = sprinkles.many; sent = 0; if (thrown_ === 1) away = toHim(body, 8, 112); }
     if (thrown_ > 0) for (const all = min(FAN, Math.ceil((sprinkles.since + (thrown_ === 1 ? .045 : .005)) / .035 * FAN)); sent < all; sent++) {
       const takes = (.075 + .05 * throws()) * (.5 + away / 220), high = 82 - 50 * (sent / FAN) + 20 * (throws() - .5), far = away - 16 * throws();
       drops.goes(at.copy(ball).add(way.set(6 * (throws() - .5), 6 * (throws() - .5), 3)), (-far - ball.x) / takes, (high - ball.y) / takes + 310 * takes, 60 * (throws() - .5), 1.0 + 1.1 * throws(), .5, -far);

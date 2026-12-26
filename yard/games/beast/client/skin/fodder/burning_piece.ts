@@ -61,9 +61,10 @@ const RUNS = way({ hips: [0, 93, 3], turn: [.10, 0, 0], chest: [.20, 0, 0], head
 const toward = (so: Way, to: Way, k: number): void => { if (k > .001) for (let i = 0; i < ALL; i++) so[i] = so[i]! + (to[i]! - so[i]!) * min(1.12, k); };
 /** His legs at a run or a walk, `phase` round of two steps, `long` how long they are. */
 function legs(so: Way, phase: number, long: number, k: number): void {
-  for (const [n, turn] of [[0, 0], [1, PI]] as const) {
-    const a = phase + turn, ahead = sin(a), lifts = max(0, cos(a)), o = FEET + n * 4, to = [n === 0 ? -5.4 : 5.4, 8 + (27 * lifts + 5 * max(0, -ahead)) * long, 2 + 40 * ahead * long, (1.0 * max(0, -ahead) + .35 * lifts) * long] as const;
-    for (let i = 0; i < 4; i++) so[o + i] = so[o + i]! + (to[i]! - so[o + i]!) * k;
+  for (let n = 0; n < 2; n++) {
+    const a = phase + n * PI, ahead = sin(a), lifts = max(0, cos(a)), o = FEET + n * 4;
+    so[o] = mix(so[o]!, n === 0 ? -5.4 : 5.4, k); so[o + 1] = mix(so[o + 1]!, 8 + (27 * lifts + 5 * max(0, -ahead)) * long, k);
+    so[o + 2] = mix(so[o + 2]!, 2 + 40 * ahead * long, k); so[o + 3] = mix(so[o + 3]!, (max(0, -ahead) + .35 * lifts) * long, k);
     so[KNEES + n * 3 + 2] = mix(so[KNEES + n * 3 + 2]!, .9, k);
   }
   so[HIPS + 1] = mix(so[HIPS + 1]!, 91.5 + 5 * abs(cos(phase)) * long, k);
@@ -107,7 +108,7 @@ export const burningPiece: Build = kit => {
   const inHips = J.hip.map(v => v.clone().sub(J.hips)), onChest = J.shoulder.map(v => v.clone().sub(J.chest)), root = V(), at = V(), pole = V(), whole = new THREE.Matrix4(), so = new Float32Array(ALL), roll = new THREE.Quaternion(), Y = V(0, 1, 0), inAir = new THREE.Matrix4(), P = V();
   /** Where a point of a bone is in the air about him. */
   const of = (bone: THREE.Object3D, x: number, y: number, z: number): THREE.Vector3 => P.set(x, y, z).applyMatrix4(bone.matrixWorld).applyMatrix4(inAir);
-  const clock = new Clock(), pen = new Penned(), throws = new Throws(.266), burnt = new Spring(.2), blown = new Spring(0), hand = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 0 };
+  const clock = new Clock(), pen = new Penned(), throws = new Throws(.266, .105, .045), burnt = new Spring(.2), blown = new Spring(0), hand = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 0 };
   kit.face(kit.joint(body));
   kit.reaches(-104);
 
@@ -241,4 +242,4 @@ export const burningPiece: Build = kit => {
   });
 };
 /** How long before the blow lands his fire leaves his hand, how long it is on its way and how long it takes to break open, in seconds. */
-const LEAVES = .085, FLIGHT = .07, OPENING = .36;
+const LEAVES = .068, FLIGHT = .06, OPENING = .36;
