@@ -8,6 +8,7 @@ export * from "./foe-book.ts";
 export * from "./session.ts";
 export * from "./store.ts";
 export * from "./screen.ts";
+export * from "./laid-out.ts";
 export * from "./words.ts";
 export * from "./wiki.ts";
 export * from "./summary.ts";

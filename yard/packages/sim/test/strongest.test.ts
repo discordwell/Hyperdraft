@@ -33,7 +33,9 @@ it("each game's trials are of the player it has now, and the numbers they were w
       expect(tried.filter((t) => t.on === "strongest" && /^--(draft |route bold)/.test(t.laid) && wonMore(t)), id).toEqual([]);
     }
     const whole = wholeOf(YARD, id);
-    if (whole !== null) expect(tried.some((t) => nameOf(whole).replace(` ${t.laid}`, "") === t.on && nameOf(whole) !== t.on && wonMore(t)), `${id}: the whole player was never set beside itself without one thing`).toBe(true);
+    // A trial can lay several things at once ("--ahead 4,4,600 --turned always buy relic:").
+    const without = (name: string, laid: string): string => laid.split(/ (?=--)/).reduce((n, thing) => n.replace(` ${thing}`, ""), name);
+    if (whole !== null) expect(tried.some((t) => without(nameOf(whole), t.laid) === t.on && nameOf(whole) !== t.on && wonMore(t)), `${id}: the whole player never won more than itself with less`).toBe(true);
     for (const t of tried) {
       if (t.numbers !== undefined) expect(readRouteNumbers(read(t.numbers)).game).toBe(id);
       else if (t.laid.startsWith("--route ") && boldOf(t.laid.slice("--route ".length)) === null) expect(wonMore(t), `${id}: ${t.laid} won, and its numbers are not kept`).toBe(false);

@@ -19,7 +19,7 @@
 // so is a test player that did not play. A game whose rules are its own, not the chassis's, has a page of its turns.
 //
 // Anyone can send the site a log, and its header names any commit it likes. With the fetched builds.jsonl (the builds the
-// site served) in a --from folder or beside it, no build but those and the ones main's release.json files name is copied or run, as in `yard runs`; with none, only a
+// site served) in a --from folder or beside it, no other build is copied or run, as in `yard runs`; with none, only a
 // commit on a branch of this repository or of its origin is.
 //
 // The folder of pages holds index.md, turns.md (each run's turns in one line), a page a run, runs/<run>.json (what was read, whole) and rows/ (the test players'
@@ -58,7 +58,7 @@ import { measuredAs } from "../../packages/sim/src/strongest.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { gitTry, topOf } from "../run/lanes.ts";
 import { type Wrote, commitOf, copyBuild, holdsCommit, mendReaders, onBranch, standIns } from "../run/on-build.ts";
-import { BUILDS_FILE, buildsFilesBeside, hostedRuns, notServed, releasedBuilds, servedAs, servedBuilds } from "./runs.ts";
+import { BUILDS_FILE, buildsFilesBeside, hostedRuns, notServed, servedAs, servedBuilds } from "./runs.ts";
 
 export const about = "each run a person played, read soon after it is logged: a short page, with the test players beside it";
 
@@ -309,14 +309,9 @@ export class Watch {
   private async read(ready: readonly Found[], all: readonly Found[]): Promise<void> {
     const repo = this.o.repo ?? topOf(YARD);
     const files = buildsFilesBeside(this.o.folders);
-    const listed = servedBuilds(files);
+    const served = servedBuilds(files);
     const named = ({ log: { header: h } }: Found): string | null => h.build.commit ?? servedAs(files, h.game, h.build.contentHash);
-    const update = (): void => void gitTry(repo, ["fetch", "--quiet", "--no-auto-maintenance", "--no-write-fetch-head", "origin"]);
-    // A build that went live since the list was written is on main, and what this repository has of main may be older than the run.
-    const isNew = listed !== null && ready.some((f) => commitOf(named(f)) !== null && notServed(listed, named(f)) !== null);
-    if (isNew) update();
-    const served = isNew ? [...listed, ...releasedBuilds(repo)] : listed;
-    // Asked before anything is copied or run for a log's sake: its header names any commit it likes.
+    // Asked before anything is fetched, copied or run for a log's sake: its header names any commit it likes.
     const refused = (f: Found): string | null => (commitOf(named(f)) === null ? "its log names no commit, so no build can replay it" : notServed(served, named(f)));
     const mayRun = served === null ? onBranch : holdsCommit;
     const own = (f: Found): string => commitOf(named(f))!.commit;
@@ -328,7 +323,7 @@ export class Watch {
       if (why === null) toRead.push(f);
       else this.onRead(f, { why });
     }
-    if (toRead.some((f) => !instead.has(own(f)) && !mayRun(repo, own(f)))) update();
+    if (toRead.some((f) => !instead.has(own(f)) && !mayRun(repo, own(f)))) gitTry(repo, ["fetch", "--quiet", "--no-auto-maintenance", "--no-write-fetch-head", "origin"]);
     const by = new Map<string, Found[]>();
     for (const f of toRead) {
       const commit = instead.get(own(f)) ?? own(f);
