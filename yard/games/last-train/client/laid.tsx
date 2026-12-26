@@ -138,7 +138,7 @@ export function ComesToPointer(props: { readonly off: RefObject<Point | null>; r
   useLayoutEffect(() => {
     const off = props.off.current;
     if (card === null || off === null || props.still) return;
-    document.querySelector(`[data-drag-ghost="${card}"]`)?.animate([{ translate: `${off.x}px ${off.y}px` }, { translate: "0 0" }], { duration: COMES_MS, easing: "ease-out" });
+    document.querySelector(`[data-drag-ghost="${card}"]`)?.animate?.([{ translate: `${off.x}px ${off.y}px` }, { translate: "0 0" }], { duration: COMES_MS, easing: "ease-out" });
   }, [card]);
   return null;
 }

@@ -14,7 +14,7 @@ import type { KeptRun } from "../kept/shelf.ts";
 import { keptDrawer, keptRunOf, Shelf } from "../kept/shelf.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
 import type { HardNow, HardRule, LevelKept } from "../session/harder.ts";
-import { hardNow, levelKept } from "../session/harder.ts";
+import { hardNow, hardWon, levelKept } from "../session/harder.ts";
 import { calledNow, levelName, withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings } from "../session/save.ts";
@@ -408,9 +408,14 @@ export class Store<G extends GameShape> {
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(run: Omit<PastRun, "at">): RunEnd {
     const r = withRun(calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed), { ...run, at: new Date().toISOString() });
+    // How he stood before this win is counted, for a device that has kept nothing of it yet.
+    const { harder } = this.game, was = this.hard();
     this.pastNow = r.past;
     writePast(this.deps.storage, this.game.ns, r.past);
-    return r.end;
+    if (!run.won || run.difficulty !== "hard" || harder === undefined) return r.end;
+    const now = hardWon(harder, was, run.level ?? 0);
+    this.keepLevel(now);
+    return now.open > (was?.open ?? 0) ? { ...r.end, opened: now.open } : r.end;
   }
 
   private said(obs: ObsOf<G>, end: Committed<G> | null): RunSaid {
@@ -964,8 +969,7 @@ export class Store<G extends GameShape> {
     const { where, by, best } = this.said(c.after, c), beat = c.ended === "won" ? null : by;
     const says = beat?.says, run = s.runId();
     const was: Omit<PastRun, "at"> = { won: c.ended === "won", difficulty, where, by: beat?.name ?? null, ...(says === undefined ? {} : { says }), ...(beat?.foe == null ? {} : { foe: beat.foe }), ...(best === undefined ? {} : { best }), ...(run === null ? {} : { run }) };
-    const open = this.hard()?.open ?? 0, end = this.remember({ ...was, ...this.levelIn(s.variant()) }), now = this.hard()?.open ?? 0;
-    s.keepRun(difficulty, { end: now > open ? { ...end, opened: now } : end });
+    s.keepRun(difficulty, { end: this.remember({ ...was, ...this.levelIn(s.variant()) }) });
   }
 
   /** The page is left as it stands now: going back to this moment brings it so. */
@@ -1460,7 +1464,7 @@ export class Store<G extends GameShape> {
   stepHard(by: -1 | 1): void {
     const now = this.hard();
     if (now === null) return;
-    this.keepLevel({ at: Math.max(0, Math.min(now.open, now.at + by)), of: now.open });
+    this.keepLevel({ at: Math.max(0, Math.min(now.open, now.at + by)), open: now.open, fresh: false });
     this.emit();
   }
 
@@ -1671,7 +1675,7 @@ export class Store<G extends GameShape> {
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const run = mode === "run", level = run && difficulty === "hard" ? this.hard() : null;
     // The rule that has just been opened is new until a run is begun with it.
-    if (level !== null) this.keepLevel({ at: level.at, of: level.open });
+    if (level !== null) this.keepLevel({ at: level.at, open: level.open, fresh: false });
     const setup = { seed: (opts.seed ?? (run ? this.takeSeed() : this.deps.randomSeed())) >>> 0, difficulty, variant };
     const session = Session.newRun(
       this.game,
