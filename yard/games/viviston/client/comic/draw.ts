@@ -9,7 +9,7 @@ export const INK = "#15120f", PAPER = "#f5efe1", WHITE = "#fffdf6", TOLD = "#f6e
 export const FACE = "Hold Fast Album";
 
 /** A picture that is there: where it is and how large, in dots. A stand-in is drawn instead of loaded. */
-export type Art = { readonly w: number; readonly h: number } & ({ readonly url: string } | { readonly svg: string });
+export type Art = { readonly w: number; readonly h: number } & ({ readonly url: string } | { readonly svg: string; /** It stands for a painting of this name that is on its way, which is laid over it (`art.ts`). */ readonly comes?: string });
 export type Drawn = {
   readonly art: (name: string) => Art | null;
   /** Sets this page's names apart from another's in the same document. */
@@ -150,7 +150,9 @@ function ruled([x, y, w, h]: Box, seed: string): string {
   return `M${n(a[0])} ${n(a[1])}${to(a, b)}${to(b, d)}${to(d, e)}${to(e, a)}Z`;
 }
 
-const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)}" width="${it.w}" height="${it.h}"/>` : it.svg);
+export const bodyOf = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)}" width="${it.w}" height="${it.h}"/>` : it.comes === undefined ? it.svg : `<g data-comes="${escaped(it.comes)}">${it.svg}</g>`);
+/** The ground of a panel whose picture is not here. */
+const EMPTY = "#cfc8ba";
 /** What is laid in, by the name `art` finds it by: one half of something broken is a thing of its own (`chapter/things.ts`). */
 export const nameOf = ({ put, half }: Lay): string => (half === undefined ? put : `half:${half}:${put}`);
 /** Something set into a picture that is `w` by `h`. */
@@ -158,14 +160,14 @@ function laid(lay: Lay, w: number, h: number, art: Drawn["art"]): string {
   const { at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, dark, lies = 1 } = lay, it = art(nameOf(lay));
   if (it === null) return "";
   const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h);
-  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})"><g${dark === true ? ' filter="url(#hf-dark)"' : ""}>${body(it)}</g></g>`;
+  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})"><g${dark === true ? ' filter="url(#hf-dark)"' : ""}>${bodyOf(it)}</g></g>`;
 }
 /** A picture, or the part of it that is shown, filling a box. */
 function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]: Box, art: Drawn["art"], id: string): string {
   const it = art(of);
-  if (it === null) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#cfc8ba"/>`;
+  if (it === null) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${EMPTY}"/>`;
   const view = `${n(shows[0] * it.w)} ${n(shows[1] * it.h)} ${n(shows[2] * it.w)} ${n(shows[3] * it.h)}`;
-  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${body(it)}${lays.map((l) => laid(l, it.w, it.h, art)).join("")}</svg>`;
+  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${"comes" in it ? `<rect width="${it.w}" height="${it.h}" fill="${EMPTY}"/>` : ""}${bodyOf(it)}${lays.map((l) => laid(l, it.w, it.h, art)).join("")}</svg>`;
 }
 
 function panel(p: Panel, uid: string, { art, mute = false }: Drawn): string {

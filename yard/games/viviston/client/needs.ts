@@ -27,8 +27,8 @@ export function needsOf(page: string, obs: Observation | null): readonly Need[] 
   const meets = page === "fight" && obs !== null && "at" in obs.page && obs.page.at === "fight" && obs.page.rank === "boss" && rest() === null;
   return [...(its === null ? [] : [its()]), ...(meets ? [restComes()] : []), ...lettersWanted(), ...pictures];
 }
-/** What stands on the second sheet of small copies: that is asked for before any large picture, as the first is with the page. */
-const FIGHTS = handNames().map(url);
+/** What stands on two more sheets of small copies, her hands and the ships of the first act: they are asked for before any large picture, as the first sheet is with the page. */
+const FIGHTS = [...handNames(), "snatcher-ink"].map(url);
 /** All of these, sharp. */
 const large = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all.map((n) => (typeof n === "string" ? fetched(n, "now") : n)));
 /** The least that this can be shown by: the small copy of each, and what has none itself. All ships of a fight, her cargo and her hands are in the time of two or three large pictures. */
@@ -68,6 +68,8 @@ const fromNow = (): number => { const past = early; early = false; return past ?
 let until: number | null = null;
 /** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. The page has what is left of its time then. A run that is yet to begin has half of it, for what every first chart shows; then that chart is there with her, and what else is on it stands there softly. */
 export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)); until = fromNow(); return comes(() => needsOf(page, obs), script(page), obs === null ? until - LONGEST_MS / 2 : until); }
+/** After the comic the first chart comes as soon as it can stand softly, and what is late grows sharp there (asked for so, 2026-12-26: the title stood for ten seconds more after Skip). */
+export function atOnce(): void { early = false; until = 0; }
 /** For the tutorial, whose board is under no run. */
-export const lessonComes = (): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), fromNow()); };
+export const lessonComes = (by = fromNow()): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), by); };
 export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? fromNow(); until = null; return comes(() => needsOf(page, obs), script(page), by); };

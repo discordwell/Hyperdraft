@@ -66,12 +66,14 @@ function waits(obs: Observation, stop: Observation['chart']['stops'][number]): r
 const ORDER = [/^(hold|hand|box)-/, /^(part|arm|grip|fight|seat|machine|loose)-/, /^who-/] as const, nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
 /** What in ink stands for a ship of the look before begins with its name: `orchard-ink-stern` is there, so `orchard-side` is fetched by nobody who doesn't ask for it. */
 const DRAWN_ANEW = inked ? [...new Set(NAMES.flatMap((name) => /^(.+?)-ink(?:-|$)/.exec(name)?.[1] ?? []))] : [], isOld = (name: string): boolean => inked && !/[-.]ink\b/.test(name) && (/* and these have another name there, or none */ /^(?:city-(?:middle|far)|corrigan|bays-|whale|jib-\d|glasshouse|winter-garden|orchard|harrow|lyrebird|capstan|oxpecker|rookery|albatross|precedent|rank|first|second|third|fourth|adjutant|course|court-over|moon-|garden-spar|eye-|crane|beak-|jaw-|arm-|fight-|hang-|bare-|hand-|lift-|hold-|great-|usher-|box-(?:asleep|supper|full)|crossing$)/.test(name) || DRAWN_ANEW.some((of) => name === of || name.startsWith(`${of}-`)));
+/** The ships that can be the first of a run, which nobody has begun: only soft groups lie beside the way in (`rules/chart.ts`; asked for so, 2026-12-26). */
+const FIRST_FIGHT = at(one(Object.values(GROUPS).flatMap((g) => (g.act === 1 && g.soft === true ? g.foes : [])).flatMap(ofKind)));
 const REST = at([...NAMES].filter((name) => !name.startsWith('face-') && !isOld(name)).sort((a, b) => nth(a) - nth(b)));
 let last: { readonly obs: Observation | null; readonly near: readonly string[]; readonly all: readonly string[] } | null = null;
 /** What the run may come to next, nearest first: what this page still has coming, then its next stops, the shortest way first, then who ends the act and what else its chart shows, then the rest of these people's ships, then all else. `obs` null: no run. */
 export function comesNext(obs: Observation | null): readonly string[] {
   if (last !== null && last.obs === obs) return last.all;
-  const hands = at(handNames()); let near = [...FIRST_CHART, ...hands], kin: readonly string[] = [];
+  const hands = at(handNames()); let near = [...FIRST_CHART, ...hands, ...FIRST_FIGHT], kin: readonly string[] = [];
   if (obs !== null) {
     const { page, chart: { stops } } = obs, foes = 'at' in page && page.at === 'fight' ? (page.fight as unknown as Fight).foes : [], on = stops.filter((s) => !s.been).sort((a, b) => a.way.length - b.way.length || a.days - b.days), open = on.filter((s) => s.open), later = on.filter((s) => !s.open);
     /* the flagship comes with one press from the page of the arrival */ const behind = 'at' in page && page.at === 'arrival' ? (GROUPS[page.flagship]?.foes ?? []) : [];

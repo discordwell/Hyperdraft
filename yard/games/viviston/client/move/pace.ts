@@ -20,8 +20,11 @@ export function cameBy(shell: Pick<ShellState, "back" | "jump">): void { back = 
 export const stands = (): boolean => back;
 /** Counts the times one went to another page or moment by the way back: what stays on the page from one of them to the next is put where it goes when this has changed. */
 export const jumps = (): number => jump;
+/** A page of the comic lies over the page that goes and the one that comes: neither is seen to change under it (asked for so, 2026-12-26: after Skip the title was there once more). */
+let covered = false;
+export function covers(is: boolean): void { covered = is; }
 /** `pace()` for what plays as a page comes: 0 where it stands finished. */
-export const opening = (): number => (back ? 0 : pace());
+export const opening = (): number => (back || covered ? 0 : pace());
 /** For so long after its first picture, `since`, what such a page draws by itself is put where it goes and does not go there: she and her places may come a picture or two later. */
 export const settles = (since: number): boolean => back && performance.now() - since < 400;
 /** Undo itself, by its key, its button or its list, ends nothing: one presses it once more than there is something to undo. */
