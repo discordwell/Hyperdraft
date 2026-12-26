@@ -21,7 +21,26 @@ export type HandSpot = Rect & {
   readonly lean?: number;
   /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
   readonly lifted?: { readonly w: number; readonly h: number };
+  /** Its width is what its card needs (a tab with the card's name on it), in a row where none covers another. */
+  readonly fits?: true;
 };
+
+/**
+ * The places for cards that lie in another order than the one these were laid for (order.ts): `was` has for each, from left
+ * to right, the number of the place its card had. What is a card's own goes along with it: how it leans, how large it is
+ * raised, and its width where its place `fits` it. All else is the row's.
+ */
+export function laidFor(spots: readonly HandSpot[], was: readonly number[]): readonly HandSpot[] {
+  if (was.every((from, i) => from === i)) return spots;
+  let x = spots[0]?.x ?? 0;
+  return spots.map((spot, i) => {
+    const { lean: _, lifted: __, ...place } = spot, own = spots[was[i] ?? i] ?? spot, next = spots[i + 1];
+    const { w, inSight } = own.fits === true ? own : place;
+    const laid = { ...place, x, w, inSight, ...(own.lean === undefined ? {} : { lean: own.lean }), ...(own.lifted === undefined ? {} : { lifted: own.lifted }) };
+    if (next !== undefined) x += inSight + next.x - place.x - place.inSight;
+    return laid;
+  });
+}
 
 export type HandLay = {
   /** A card's height in the row, and the widest it is drawn. */

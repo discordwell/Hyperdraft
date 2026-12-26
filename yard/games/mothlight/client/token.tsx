@@ -8,6 +8,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../content/economy.ts";
 import type { Sum } from "../mechanics/road.ts";
+import type { Said } from "../mechanics/tells.ts";
 
 /** What stands for each thing, everywhere: a thing of the boat is drawn as it lies there, the rest as its mark in a fight. */
 export const GLYPH: Readonly<Record<Sum[0], string>> = {
@@ -26,8 +27,6 @@ export function Sign({ of, size }: { readonly of: Sum[0]; readonly size: number 
 export function Sums({ of, size }: { readonly of: readonly Sum[]; readonly size: number }) {
   return of.map(([icon, n], i) => <span key={i} className="token-sum" data-of={icon}><Sign of={icon} size={size} />{n}</span>);
 }
-
-export type Said = { readonly sums: readonly Sum[]; readonly title: string; readonly line: string };
 
 /** One thing said so, on a plate of its own. `lit`: it is the lantern's doing, or on now; `cost`: it takes something. */
 export function Token({ said, size, lit = false, cost = false, region, style }: { readonly said: Said; readonly size: number; readonly lit?: boolean; readonly cost?: boolean; readonly region?: string; readonly style?: CSSProperties }) {

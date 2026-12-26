@@ -2,7 +2,7 @@
 // hacker house. `says` is all a page shows of one; what the engine has no word for is done in things.ts, by the same id.
 
 import type { Condition, Effect, Passives, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
-import { relicId } from "../../../packages/core/src/index.ts";
+import { nextFights, relicId } from "../../../packages/core/src/index.ts";
 import { limit } from "./words.ts";
 import type { Turn } from "./night.ts";
 
@@ -16,11 +16,13 @@ const run = (field: Extract<StaticMod, { mod: "economy" }>["field"], change: { r
 const block = (amount: number): Effect => [{ op: "block", amount }];
 const everybody = (amount: number): Effect => [{ op: "damage", amount, times: 1, target: { sel: "allEnemies" } }];
 
-/** `worth`: what it saves in a fight, in health, by the hand count of BALANCE.md; the test players choose by it. */
+/** `worth`: what it saves in a fight, in health, by the hand count of BALANCE.md; the test players choose by it. `says` null: it says another thing after each fight (`suitcaseSays`), and the engine asks the module for it. */
 type Kept = RelicDef & { readonly worth: number };
-const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: number, says: string, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => ({ id: relicId(id), name, rarity, says, passives, worth, ...more });
+const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => ({ id: relicId(id), name, rarity, ...(says === null ? {} : { says }), passives, worth, ...more });
 /** What only the developer of that id gives. */
-const theirs = (id: string, name: string, worth: number, says: string, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
+const theirs = (id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
+
+const RARE = ["candle", "bell", "timer", "plant"].map(relicId);
 
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You start each fight with 10 Block.", each("encounterStart", block(10))),
@@ -35,10 +37,20 @@ const ALL: readonly Kept[] = [
   theirs("sione", "Humming Box", 6, "At the start of each middle turn, gain 2 tokens.", on("middle", [limit("gain", 2)])),
   theirs("leila", "Eye Drops", 3, "When you choose a new card, you choose from 4 instead of 3.", run("offerSize", { delta: 1 })),
   theirs("emeka", "Nine Clocks", 6, "At the start of each full turn, deal 9 damage to every foe.", on("full", everybody(9))),
-  theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights, your first 8 cards on turn 1 cost 0. In the fight after that, you start with 5 tokens.", none, { fights: 4 }),
+  // Regression (a reader of the text, 2026-12-25): with the three behind him it still said "In your next 3 fights".
+  theirs("jorge", "Packed Suitcase", 5, null, none, { fights: 4 }),
   theirs("freya", "Key on a Nail", -1, "Freya gave you 2 other artifacts. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
-  theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you take every card you are offered, or none at all.", none, { fights: 3 }),
-  theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight in a hacker house, every foe starts with 1 health, but you win no artifact.", none, { fights: 1, against: "elite", noRelic: true }),
+  // (the owner, 2026-12-25) "it should be for next 4 fights and you can choose any number of cards!"
+  theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you can take as many of the cards you are offered as you like.", none, { fights: 4 }),
+  // (the owner, 2026-12-25: "maybe it should be a third health and you still get the artifact")
+  theirs("zeynep", "Finished Jigsaw", 4, "In your next hacker house, every foe starts with a third of its health.", none, { fights: 1, against: "elite" }),
+
+  theirs("madison", "Sticking Plaster", 4, "When a hit costs you health, you start your next turn with 2 more tokens."),
+  theirs("klaus", "Wall Planner", 5, "After a turn in which you play no attack, your first hit deals double damage."),
+  theirs("priya", "Name Badges", 5, "Each turn, the first subagent that comes back brings you 1 token."),
+  theirs("wei", "Click Counter", 5, "In each fight, every 5th card you play gives you 1 token."),
+  theirs("yuki", "Cracked Tablet", 4, "Each time you give a foe Faults, it gets 1 more."),
+  theirs("luca", "Half a Bookshelf", 5, "When you have won {next}, you choose a rare artifact.", { triggers: [{ on: "caseClosed", when: { cond: "compare", of: { count: "mech", id: "limit", of: "shelf is done" }, atLeast: 1 }, effect: [{ op: "reward", grant: { grant: "relicOf", relics: RARE } }] }], statics: [] }, { fights: 3 }),
 
   // What the skylights give (events.ts).
   theirs("tape", "A Lot of Tape", 5, "In each fight, the first hit that would cost you health costs you none."),
@@ -48,8 +60,9 @@ const ALL: readonly Kept[] = [
   // Who goes in front: one from the first step of the night, one more after each boss.
   kept("boss", "haiku", "Haiku", 9, "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."),
   kept("boss", "sonnet", "Sonnet", 9, "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."),
-  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time, at half strength."),
-  kept("boss", "fable", "Fable", 9, "At the end of each turn, you can keep one card in your hand. It costs 1 less next turn."),
+  // (the owner, 2026-12-25) The second time is whole, not at half strength.
+  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time."),
+  kept("boss", "fable", "Fable", 9, "Put a card in Fable's place to keep it. It costs 1 less next turn."),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),
   kept("common", "lanyard", "Old Lanyard", 3, "Your maximum health goes up by 8, and you get 8 health back.", none, { maxHp: 8 }),
@@ -87,4 +100,11 @@ export const suitcaseSays = (left: number): string => (left <= 1 ? "You start yo
 export const REINDEER = ALL.filter((r) => r.rarity === "boss").map((r) => r.id);
 export const RELICS: readonly RelicDef[] = ALL.map(({ worth: _, ...r }) => r);
 export const WORTH: Readonly<Record<string, number>> = Object.fromEntries(ALL.map((r) => [r.id, r.worth]));
-export const saysOf = (id: string): string => { const { says, fights } = ALL.find((r) => r.id === id)!; return says!.replace("{next}", `your next ${fights} fights`); };
+/**
+ * What one says before he has it, with all its fights to come. Regression (a reader of the text, 2026-12-25): Mateo's present was "After {next} you
+ * get every card you are shown", on the map, at the desk and in the text.
+ */
+export function saysOf(id: string): string {
+  const { says, fights = 1 } = ALL.find((r) => r.id === id)!;
+  return says?.replace("{next}", nextFights(fights, "fight")) ?? suitcaseSays(fights);
+}

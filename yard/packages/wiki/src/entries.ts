@@ -136,6 +136,8 @@ export type CardEntry = Entry & {
   readonly art?: Pic;
   /** The line on its face that says nothing of play. */
   readonly flavor?: string;
+  /** What its name is taken from, for whoever does not know it: the last line of its page. */
+  readonly from?: string;
 };
 
 /** Cards that are about one thing: a build, a colour, a file of the game's. */

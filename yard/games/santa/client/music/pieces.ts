@@ -9,9 +9,9 @@ import { FOUR, JINGLE, PLUM, REST_YE, SHCHEDRYK, SILENT, keyOf, played } from ".
 /**
  * What the music follows. `dark`: windows of the first page. `desk`: which one of the night it is, and `act` where. `turn`: full, middle, dry.
  * `foes`: they are at it. `wide`: a present was opened, and the clock has not come round since. In the last fight `gives` is what the clock gave
- * last, and `back` how many have given theirs back. `end`: where a night that is won stands.
+ * last, and `rounds` how often it has come round. `end`: where a night that is won stands.
  */
-export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, act: 1 as Act, desk: 0, gives: 10, back: 0, end: "roofs" as "roofs" | "house" | "page" };
+export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, act: 1 as Act, desk: 0, gives: 10, rounds: 0, end: "roofs" as "roofs" | "house" | "page" };
 
 const n = (on: Part, at: number, key: string | number, hard: number, held?: number): Told => ({ on, at, key: typeof key === "number" ? key : keyOf(key), hard, ...(held === undefined ? {} : { held }) });
 const nth = <T>(of: readonly T[], i: number): T => of[((i % of.length) + of.length) % of.length]!;
@@ -148,14 +148,14 @@ const SONG: readonly (readonly [Form | "ends", Way])[] = [
 const LEADS = [0, 1, 1.5, 2] as const, FALLS = [63, 62, 63, 60] as const;
 /**
  * The song is heard once in full, here. The box, a string and a motor are there from the start and go with the limit, as ever; the tune is not.
- * Each present that is given back brings a voice, whoever's it was, and that one stays, whatever is left of the limit. After the last bar the
+ * Each time the clock comes round it brings a voice, and that one stays, whatever is left of the limit. After the last bar the
  * clock is alone for four, and it begins again. The bell strikes as many as the clock gave.
  */
 function last({ bar, round, gone }: Where): Told[] {
-  const { lights, turn, foes, wide, gives, back } = tonight, at = gone % (SONG.length * 4), [form, way] = SONG[Math.floor(at / 4)]!, in4 = at % 4, chord = CHORDS[way[in4]!], [low, a, b, c] = chord;
-  const out: Told[] = [], alone = at >= (SONG.length - 1) * 4, keys = [keyOf(a), keyOf(b), keyOf(c)] as const, soft = foes ? 0.72 : 1, opens = wide && bar < 8, has = (v: number): boolean => back >= v && !alone;
+  const { lights, turn, foes, wide, gives, rounds } = tonight, at = gone % (SONG.length * 4), [form, way] = SONG[Math.floor(at / 4)]!, in4 = at % 4, chord = CHORDS[way[in4]!], [low, a, b, c] = chord;
+  const out: Told[] = [], alone = at >= (SONG.length - 1) * 4, keys = [keyOf(a), keyOf(b), keyOf(c)] as const, soft = foes ? 0.72 : 1, opens = wide && bar < 8, has = (v: number): boolean => rounds >= v && !alone;
 
-  for (const [i, t] of LEADS.entries()) out.push(n("works", t, FALLS[i]!, (i === 0 ? 0.72 : 0.56) * (alone || back === 0 ? 1.25 : 1)));
+  for (const [i, t] of LEADS.entries()) out.push(n("works", t, FALLS[i]!, (i === 0 ? 0.72 : 0.56) * (alone || rounds === 0 ? 1.25 : 1)));
   if (foes && turn === 3) for (const t of [0.5, 2.5]) out.push(n("tick", t, 62, 0.7));
   if (!wide) for (let i = 0; i < 3; i++) if (bar * 3 + i < gives) out.push(n("bell", i, "G3", bar + i === 0 ? 0.95 : 0.7), ...(bar + i === 0 ? [n("bell", i, "G2", 0.7)] : []));
   if (alone) return out;

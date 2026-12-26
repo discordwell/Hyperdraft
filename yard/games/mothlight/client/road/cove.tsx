@@ -6,6 +6,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
+import { NO_REST, UNHURT, restSaid } from "../../mechanics/tells.ts";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
 import { Money, Sums } from "../token.tsx";
@@ -20,12 +21,10 @@ import { asText } from "../../../../packages/shell/src/theme/text.ts";
 /** The bed as the page offers it: what it does, or why it cannot be had now. `slept`: it was, and its board is gone. */
 export type Bed = { readonly key: ActionKey | null; readonly slept: boolean; readonly does: string; readonly gold: number; readonly heals: number };
 /** Of a cove, with the Anchor Chain. */
-const NO_REST = "You cannot rest", SLEPT = "You have slept";
-export const restSaid = ({ rest, heals, hp, most }: { readonly rest: ActionKey | null; readonly heals: number; readonly hp: number; readonly most: number }): string =>
-  heals === 0 ? "You are not hurt" : rest === null ? NO_REST : `Heal ${heals}, to ${hp + heals} of ${most}`;
+const SLEPT = "You have slept";
 export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
-  const { hp, gold } = bedOf(run, rest), why = key !== null ? null : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : SLEPT;
+  const { hp, gold } = bedOf(run, rest), why = key !== null ? null : rest === 0 ? UNHURT : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : SLEPT;
   return { key, slept: why === SLEPT, gold, heals: hp, does: why ?? `Pay ${buttons(gold)} and heal ${hp}. You still rest or practise after it` };
 }
 

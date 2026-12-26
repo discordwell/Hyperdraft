@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { ActNo, GameState, MapStop, Profile } from "../../../packages/core/src/index.ts";
+import type { ActNo, FenceView, GameState, MapStop, Profile } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, caseId, createLog, makeMap, mapFaults, newRun, observe, profileAfterRun, relicId, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -174,6 +174,35 @@ it("the chart says of each fight in reach who stands in it and what it opens wit
     }
   }
   expect([told > 0, more > 0]).toEqual([true, true]);
+});
+
+/** The number the chart tells by these words of the fight at a stop. */
+const toldAt = (s: GameState, id: string): number => Number(/(\d+) health;/.exec(observe(game, s).run.map!.stops.find((x) => x.id === id)!.says)?.[1]);
+// KEEP 70 (2026-12-25): from a cove 99 health was told of the next fight, and 110 stood there: the night turns the day, and foes grow with it.
+it("the chart tells the health of the next fight as it stands after the night at a cove", () => {
+  let met = 0;
+  for (let n = 1; n <= 60 && met < 6; n++) {
+    const found = standing(n, 1, (s, { run }) => s.kind === "cove" && s.row > 2 && s.row < 8 && s.to.some((id) => run.map!.stops.find((x) => x.id === id)!.kind === "fight"));
+    if (found === null) continue;
+    found.state.run.day = found.stop.row + 1;
+    const night = play(found.state, "offDuty:rest");
+    for (const id of found.stop.to.filter((to) => legal(night).includes(`travel:${to}`) && night.run.map!.stops.find((x) => x.id === to)!.kind === "fight")) {
+      met++;
+      expect(toldAt(found.state, id), `run ${n}, ${id}`).toBe(page(play(night, `travel:${id}`)).enemies.reduce((sum, e) => sum + e.hp, 0));
+    }
+  }
+  expect(met).toBeGreaterThan(0);
+});
+
+// KEEP 70 (2026-12-25): a shop said "2 Flame, not 3" of a light, by the lantern alone, and the fight began with 4.
+it("a shop says the Flame the next fight starts with, with and without the light it buys", () => {
+  const { state, stop } = first(1, (s, { run }) => s.kind === "shop" && s.to.some((id) => run.map!.stops.find((x) => x.id === id)!.kind === "fight"), { lit: 3 });
+  for (const omens of [[], [{ fights: 1, you: { flame: 2 } }], [{ fights: 1, you: { flame: 2 } }, { fights: 3, you: { flame: 4 } }, { fights: "beacon", you: { flame: 8 } }]]) {
+    const from = stepBack(wick(structuredClone(state), { road: { ...roadOf(state.run), omens: omens.map((o) => ({ ...o, from: "A Lit Window", act: 1 })) } }));
+    const shop = play(from, `travel:${stop.id}`), says = /(\d+) Flame, not (\d+)/.exec((observe(game, shop).screen as FenceView).hub!.find((h) => h.key === "mech:wick:sellLight")!.price)!;
+    const starts = (s: GameState): number => { const left = play(s, "leaveFence"); return flame(left.screen.screen === "encounter" ? left : play(left, legal(left).find((k) => k.startsWith("travel:") && left.run.map!.stops.find((x) => x.id === k.slice(7))!.kind === "fight")!)); };
+    expect([starts(play(shop, "mech:wick:sellLight")), starts(shop)], JSON.stringify(omens)).toEqual([Number(says[1]), Number(says[2])]);
+  }
 });
 
 const isAmbush: Find = (s, { run }) => s.kind === "ambush" && run.map!.stops.find((x) => x.to.includes(s.id))!.kind === "fight";

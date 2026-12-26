@@ -53,9 +53,11 @@ function standing(all: readonly EventDef[], game: Game, run: RunState, r: Json |
   const met = metOf(r);
   if (met.some((m) => m.act === run.act && m.stop === here.id)) return null;
   const events = all.filter((e) => e.acts === undefined || e.acts.includes(run.act));
-  const fresh = events.filter((e) => !met.some((m) => m.event === e.id));
+  // One that hands out a relic he has does not come: one he was at before comes again instead (the owner, 2026-12-25: "you shouldn't get the rubber duck event if you already have hte rubber duck").
+  const useful = events.filter((e) => !e.choices.some((c) => c.gets.some((g) => "relic" in g && run.relics.includes(relicId(g.relic)))));
+  const fresh = useful.filter((e) => !met.some((m) => m.event === e.id));
   const open = fresh.filter((e) => e.choices.some((c) => canPay(run, c, r, own)));
-  const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, here.id, "pick"), 0, [open, fresh, events].find((p) => p.length > 0) ?? [], (e) => e.id);
+  const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, here.id, "pick"), 0, [open, fresh, useful, events].find((p) => p.length > 0) ?? [], (e) => e.id);
   return def === undefined ? null : { def, stop: here.id };
 }
 

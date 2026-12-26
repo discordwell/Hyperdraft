@@ -50,8 +50,18 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 [data-form="phone"] [data-region="guide"][data-lesson-step] > div { padding: 0 0 0 10px !important; }
 [data-form="phone"] [data-region="guide"][data-lesson-step] [data-words] { font-size: 15px !important; }
 [data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step] { display: none !important; }
+/* A phone held upright (upright.tsx): the name in the title's letters, and what is no part of the picture in a black strip under it, as there. */
+[data-region="upright"] { --upright-shade: none; }
+[data-region="upright"] h1 { font-size: min(18vw, 96px) !important; line-height: .88 !important; white-space: nowrap; text-transform: none; letter-spacing: -.01em; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 7px 8px 0 var(--ink); }
+/* No star shines between its words. */
+[data-region="upright"] [data-words="story"] { background: #092c62; }
+[data-region="upright"] [data-part="foot"] { background: var(--ink); }
 [data-hp-bar] { border-width: 2px !important; border-radius: 0 !important; }
+.santa-open { transform: translateX(-50%); white-space: nowrap; box-sizing: content-box; border: 2.5px solid var(--ink); border-radius: 2px; background: var(--btn); color: var(--on-btn); }
+/* With nothing in the hand that can be paid it is the move, in the white of END TURN. */
+.santa-open[data-dry] { background: var(--paper); color: var(--ink); box-shadow: var(--hard); }
 @media (prefers-reduced-motion: no-preference) {
+  .santa-open[data-dry] { animation: santa-nudge 1.8s ease-in-out 600ms infinite; }
   .santa-pane > i { transition: opacity 70ms steps(2) var(--late, 0ms); }
   .santa-pane[data-on="true"] > i { animation: santa-on 240ms ease-out var(--late, 0ms) backwards; }
   .santa-hand { transition: transform 420ms cubic-bezier(.3,1.5,.5,1); }
@@ -60,6 +70,7 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 }
 @keyframes santa-on { 0% { opacity: 0; transform: none; } 30% { opacity: 1; transform: scale(1.35); } 100% { transform: none; } }
 @keyframes santa-up { from { transform: translate(-150px, 170px) scale(.4) rotate(-14deg); } }
+@keyframes santa-nudge { 0%, 70%, 100% { transform: translateX(-50%); } 78%, 92% { transform: translateX(-50%) translateY(-6px); } 85% { transform: translateX(-50%) translateY(1px); } }
 @keyframes santa-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes santa-taken { from { translate: 0 0; scale: 1; } 99% { opacity: 1; } to { translate: var(--to); scale: .3; opacity: 0; } }
 @keyframes santa-burst { 0% { opacity: 1; transform: scale(0); } 38% { transform: scale(1.25) rotate(4deg); } 74% { opacity: 1; transform: scale(1.12) rotate(7deg); } 100% { opacity: 1; transform: scale(0) rotate(14deg); } }

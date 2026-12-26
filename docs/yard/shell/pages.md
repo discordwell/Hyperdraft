@@ -295,6 +295,25 @@ where the row, the open table and the places stand, and keeps which card is up i
   read it there and not off the spots.
 - On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
+- **The hand lies in the player's own order** (the owner, 2026-12-25), in every game with this hand and with nothing to switch on
+  (`src/ui/hand/order.ts`). A card dragged along the row goes where it is let go, and the others make room for it on the way; it
+  is over the row by its middle, as it is over any place, and out of it it is played or aimed as before. A card that can't be
+  played goes along the row too, and says why as it leaves it. An aimed card goes with the pointer while that is in the row. In a row
+  that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
+  the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
+  end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do.
+  What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
+  its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
+  So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds
+  the card by `[data-hand-card]`; a `look` of its own is told where the card lies (`lies`, its last argument).
+- **A place beside the row for the card that stays** (the owner, 2026-12-25): `side` (`src/ui/hand/side.ts`), for a game whose rules
+  let one keep a single card. The game says where it stands, at the right of the row and of a card's size, how `n` cards then lie in
+  the row (`lay`), which card lies there (`holds`), what `put` and `back` do, how it looks `empty` and what is said over the card in it
+  (`sign`). The hand does the rest: any card of the row goes there by a drag, two clicks, two taps, the arrows or Shift and an arrow
+  past the row's end, also one that can't be played; it changes places with the one that lies there, is read and played from there,
+  and is dragged back into the row. It has the number key after the row's last. For the rules it is a card of the hand all the while.
+  In use: `games/santa/client/keeps.tsx`.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - While the row closes up or opens, a press on the place a card is on its way to is that card's: there is no gap between two.
