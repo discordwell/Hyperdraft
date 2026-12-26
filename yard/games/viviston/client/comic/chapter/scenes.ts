@@ -60,7 +60,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
   justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
-  oneThing: () => [{ of: "heap", keep: [[0.4, 0.06, 0.2, 0.34]], spare: [[0.24, 0.4, 0.52, 0.46]], wants: 1 }],
+  oneThing: () => [{ of: "heap", keep: [[0.38, 0.02, 0.2, 0.3]], spare: [[0.24, 0.32, 0.52, 0.54]], wants: 1 }],
   ateIt: (s) => [{ of: "head-shut", size: { w: 1524, h: 1016 }, lays: [{ put: `any:${s["idA"]}`, at: [0.605, 0.52], w: 0.26, tall: 0.42, turn: -14 }], mouths: { C: [0.42, 0.72] }, keep: [[0.1, 0.26, 0.46, 0.46], [0.54, 0.36, 0.26, 0.32]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
@@ -87,7 +87,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
 
   bait: (s) => [s["blown"] === 1 ? { of: "smoking", keep: [[0.24, 0.4, 0.5, 0.4]] } : { of: "last-stack", keep: [[0.7, 0.4, 0.26, 0.5]] }],
   whoseHand: () => [{ of: "table-leaning", lays: [{ put: "loot", at: [0.5, 0.74], w: 0.17 }], ...LEANING }],
-  nest: () => [{ of: "chicks", keep: [[0.32, 0.44, 0.44, 0.36]] }],
+  nest: () => [{ of: "chicks", keep: [[0.24, 0.32, 0.5, 0.36]], spare: [[0.14, 0.14, 0.66, 0.6]] }],
 };
 
 /** What waits, by the boss of the next act. */
