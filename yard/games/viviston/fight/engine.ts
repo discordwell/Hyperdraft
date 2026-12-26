@@ -392,6 +392,7 @@ export class Fight implements C {
     this.sending = false;
     return spread(n, aim, field);
   }
+  swarmOn(id: string): number { return this.s.battle === undefined ? 0 : (this.swarm().get(id) ?? 0); }
   /** Where they are sent: what she said, as long as it is there, then she herself for a wound that has closed, and the first ship for one that is gone. */
   aimsAt(): string {
     const { s } = this, aim = s.battle?.aim ?? "";
@@ -401,7 +402,7 @@ export class Fight implements C {
   /** What holds a foe without a hand. */
   private moored(id: string): number {
     const f = this.foe(id);
-    let g = this.s.battle !== undefined && f ? (this.swarm().get(id) ?? 0) : 0;
+    let g = f ? this.swarmOn(id) : 0;
     if (f) for (const m of this.crew) g += m.d.on.moors?.(this, null, m.d.n, f) ?? 0;
     return g;
   }
@@ -725,7 +726,7 @@ export class Fight implements C {
   }
   /** Whether her Swarmers have a part in holding it, and it is held. */
   private swarmed(f: Foe): boolean {
-    return this.s.battle !== undefined && (this.swarm().get(f.id) ?? 0) > 0 && this.caught(f);
+    return this.swarmOn(f.id) > 0 && this.caught(f);
   }
   give(a: Hand, id: string): void {
     if (this.lets(id, a)) this.puts(a, id);
@@ -1772,8 +1773,13 @@ export class Fight implements C {
     if (k <= 0) return;
     s.lights -= k;
     s.dark += k;
-    s.earned = [...s.earned, { v: "lights", n: -k }];
+    this.counts(-k);
     this.ev.push({ t: "dark", n: k, left: s.lights, ...(by === undefined ? {} : { by }) });
+  }
+  /** What the city's lights have changed by in this whole fight: one use of the run's, however many turns it took. */
+  private counts(n: number): void {
+    const { s } = this, was = s.earned.reduce((sum, u) => sum + (u.v === "lights" ? Number(u["n"]) : 0), 0);
+    s.earned = [...s.earned.filter((u) => u.v !== "lights"), ...(was + n === 0 ? [] : [{ v: "lights", n: was + n }])];
   }
   carry(key: string, value: Json): void {
     this.s.carry = { ...this.s.carry, [key]: value };
@@ -2378,7 +2384,7 @@ export class Fight implements C {
   private cityTurns(): boolean {
     const { s } = this, was = s.lights, by = this.shaded();
     s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
-    if (s.lights !== was) s.earned = [...s.earned, { v: "lights", n: s.lights - was }];
+    this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
     if (s.lights >= WHOLE) this.won();
     else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }

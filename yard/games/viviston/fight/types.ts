@@ -699,6 +699,8 @@ export interface C {
   power(a: Hand): number;
   /** All the grip on this. */
   gripOn(id: string): number;
+  /** How many of her Swarmers are on this, in the last battle. */
+  swarmOn(id: string): number;
   pullOf(f: SeenFoe): number;
   /** `without`: hands that are taken not to hold it. */
   caught(f: SeenFoe, without?: readonly string[]): boolean;

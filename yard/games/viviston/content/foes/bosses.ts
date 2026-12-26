@@ -101,9 +101,11 @@ export const porter = foe({
 });
 
 const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === "station").sort((p, q) => p.slot - q.slot);
-/** Where he goes from here: the next along with no hand on it, `k` of them, round to the first. */
+/** Whether somebody of hers is on it and keeps it shut: a hand, or as many Swarmers as hold it (asked for so, 2026-12-26). */
+const kept = (c: C, x: { readonly id: string }): boolean => { const f = c.foe(x.id); return c.holders(x.id).length > 0 || (f !== undefined && c.swarmOn(x.id) > 0 && c.caught(f)); };
+/** Where he goes from here: the next along with nobody on it, `k` of them, round to the first. */
 function along<W extends { readonly id: string; readonly slot: number }>(c: C, all: readonly W[], from: number, k: number): readonly W[] {
-  return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
+  return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => !kept(c, x)).slice(0, k);
 }
 /** The shutters as the next turn finds them, with those that are brought round as this turn ends. One of them may open in place of another that was to (found 2026-12-22). */
 function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; readonly slot: number }[] {
@@ -176,7 +178,7 @@ export const everythingInItsPlace = foe({
 });
 const HELD = {
   // Counted before the hands tire, as the Capstan's chain does it.
-  after: (c, f) => c.memo(f, "held", c.holders(f.id).length > 0 ? Number(f.memo["held"] ?? 0) + 1 : 0),
+  after: (c, f) => c.memo(f, "held", kept(c, f) ? Number(f.memo["held"] ?? 0) + 1 : 0),
   pull: (_c, f, n, p) => p * n.times ** Number(f.memo["held"] ?? 0),
 } satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */

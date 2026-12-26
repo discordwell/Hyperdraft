@@ -65,10 +65,11 @@ export const GOAL: { of: ((s: State) => number) | null } = { of: null };
 const TURNS = Array.from({ length: WHOLE + 1 }, (_, n) => { let at = n, turns = 0; while (at < WHOLE && growsAt(at) > 0) { turns += Math.min(1, (WHOLE - at) / growsAt(at)); at += growsAt(at); } return at < WHOLE ? Number.POSITIVE_INFINITY : turns; });
 /** What still stands costs her, where the city's lights can end the battle first, or the black does. */
 function besieged(lights: number, stands: number, w: { readonly [K in keyof typeof WORTH]: number }): number {
-  const by = Math.max(0, stands) / w.pace;
-  if (lights > 0) { const till = (TURNS[lights] as number) * w.shaded; return till === Number.POSITIVE_INFINITY ? stands : (stands * till) / Math.max(0.01, till + by); }
-  const till = TURNS[-lights] as number, falls = till === Number.POSITIVE_INFINITY ? 0 : (by / Math.max(0.01, by + till)) ** 3 * w.falls;
-  return stands * (1 + (2.2 * -swarmersAt(lights)) / w.pace) + falls;
+  const by = Math.max(0, stands) / w.pace, till = (TURNS[Math.abs(lights)] as number) * (lights > 0 ? w.shaded : 1), never = till === Number.POSITIVE_INFINITY;
+  // As long as it is not over it is not won: with 38 lit she healed herself and drew hands for ten turns, for hardly anything stood against her (2026-12-26).
+  const over = (turns: number): number => (w.falls * turns) / (turns + 2);
+  if (lights > 0 && !never) { const share = till / Math.max(0.01, till + by); return stands * share + over(by * share); }
+  return over(by) + stands * (1 + (2.2 * -swarmersAt(lights)) / w.pace) + (never || lights > 0 ? 0 : (by / Math.max(0.01, by + till)) ** 3 * w.falls);
 }
 
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
