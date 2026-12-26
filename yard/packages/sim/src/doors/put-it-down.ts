@@ -97,10 +97,12 @@ const RUNG = 5;
 /** A fight that is won is above every other position, and one that is lost under them all. */
 const WON = 1000;
 
+/** `among`: does this while those come with the lift, or out of the cage, who come in this dealt position. For whoever plays the game's own step on one. */
+export type PidDoor = FightDoor<Fight> & { among<T>(f: Fight, think: () => T): T };
 /**
  * `met`: the kinds of people somebody at the page has heard of, by ids; null for all of them. Who comes up with the lift is dealt from those and from who is there.
  */
-export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns, cardName }: Rules, met: ReadonlySet<string> | null = null, quick: Wide = QUICK): FightDoor<Fight> {
+export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns, cardName }: Rules, met: ReadonlySet<string> | null = null, quick: Wide = QUICK): PidDoor {
   const all = peopleIn(KINDS);
   const people = (f: Fight): Body[] => f.who.filter((w) => KINDS[w.id]!.thing !== true);
   const known = (f: Fight): readonly string[] => (met === null ? all : all.filter((id) => met.has(id) || f.who.some((w) => w.id === id) || f.waits.some((w) => w.id === id)));
@@ -243,7 +245,7 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
   }
 
   return {
-    game: "put-it-down", might, alike, foes,
+    game: "put-it-down", might, alike, foes, among,
     legal: (s) => door.legal(s).map((a) => a.key),
     likely,
     // Every luck is dealt anew before anybody thinks: on a deal that a look plays he would else see the cards he draws.
