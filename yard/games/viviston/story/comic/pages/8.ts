@@ -9,7 +9,7 @@ export const PAGE_8: Page = {
     { id: "8.2", box: [48, 706, 330, 300], inset: 10, picture: { of: "8.2" }, sees: "The Melk leader from the side, as at the beginning.", says: [
       { who: WHO.talok, text: SAID["8.2"], at: [295, 766], to: [[290, 890]] },
     ] },
-    { id: "8.3", box: [48, 706, 1104, 846], picture: { of: "8.3" }, sees: "He stands small at the great window. In it she goes up, her ramp torn off, her lines whipping, the blue container in her fist.", says: [
+    { id: "8.3", box: [48, 706, 1104, 846], picture: { of: "8.3" }, near: [[60, 1130, 760, 418]], sees: "He stands small at the great window. In it she goes up, her ramp torn off, her lines whipping, the blue container in her fist.", says: [
       { who: WHO.talok, text: SAID["8.3"], at: [222, 1262], to: [[684, 1262]], wide: 300, bend: -0.05 },
     ] },
   ],
