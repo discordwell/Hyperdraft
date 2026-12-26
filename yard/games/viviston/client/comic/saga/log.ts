@@ -23,6 +23,9 @@ export type Did = readonly [who: Who, deed: Deed, n: number];
 
 /** A ship of theirs as it stood: its kind, what was left of its hull, and of how much. */
 export type Foe = readonly [id: string, kind: string, hull: number, max: number];
+/** A container and the cubicle it stands in: the cubicle's number, and by the hundreds which container of the fight it is, from 1 on, for it has a colour of its own. Under 100: an older build wrote down the cubicle alone. */
+export type Stood = number;
+const stoodIn = (f: Seen): readonly Stood[] => f.things.flatMap((x) => (x.kind === "crate" && x.rack !== undefined && x.home !== null ? [x.rack + (/^c\d+$/.test(x.id) ? 100 * (Number(x.id.slice(1)) + 1) : 0)] : []));
 /** A turn as she ended it, and what came of it. */
 export type Turn = {
   readonly n: number;
@@ -34,13 +37,15 @@ export type Turn = {
   /** Her hands, each with what it had hold of: a ship's id, `w2` a wound, another thing, or nothing. */
   readonly hands: readonly (readonly [card: string, on: string | null])[];
   /** The cubicles in which a container stood. */
-  readonly boxes: readonly number[];
+  readonly boxes: readonly Stood[];
   /** Blows that came through: whose, on which bay, how hard; 1: a blunt one, that leaves no wound. */
   readonly hits: readonly (readonly [kind: string, rib: number | null, n: number, blunt: 0 | 1])[];
   /** What the turn cost her, by the kind of ship whose doing it was, the most first: how much, and in how many blows or wounds. The fight counts it so itself, also what bleeds later and what a missile does whose ship is gone. Not in a run that an older build wrote down. */
   readonly cost?: readonly (readonly [kind: string, n: number, times: number])[];
   /** What the next turn would bring if she did nothing: her wounds and every blow that is shown. */
   readonly due: number;
+  /** The last ship was broken before any of this blood was lost: the wounds went on (one did, from 48 to 17, and that was the story; 2026-12-26). */
+  readonly after?: true;
   /** As the next turn began: the blood it would have cost her to end it as it stood, as the page says it over the button; how many of her hands had hold of a ship then, and how many she had. */
   readonly next?: Looming;
   /** The same of this turn, and what was done in it: put here when the fights are read. */
@@ -51,7 +56,7 @@ export type Looming = readonly [blood: number, tied: number, hands: number];
 export type Throw = readonly [what: string, at: string];
 
 export type Note =
-  | { readonly n: "begun"; readonly group: string; readonly rank: Rank; readonly day: number; readonly blood: number; readonly max: number; readonly boxes?: number; readonly next?: Looming }
+  | { readonly n: "begun"; readonly group: string; readonly rank: Rank; readonly day: number; readonly blood: number; readonly max: number; readonly boxes?: number; /** Where they stood as it began. */ readonly at?: readonly Stood[]; readonly next?: Looming }
   /** What a step of a fight did. */
   | { readonly n: "act"; readonly did?: readonly Did[]; readonly broke?: readonly string[]; readonly threw?: readonly Throw[]; readonly robbed?: readonly string[] }
   | { readonly n: "turn"; readonly it: Turn }
@@ -79,6 +84,8 @@ export type Fought = {
   readonly last: { readonly who: Who; readonly kind: string } | null;
   /** Containers that were aboard as it began and as it was over. */
   readonly boxes: number;
+  /** Where they stood then. */
+  readonly at?: readonly Stood[];
 };
 
 export type Log = {
@@ -189,13 +196,18 @@ function loomsIn(now: Seen): Looming {
   const then = forecast(door.known, now as unknown as State).state, out = now.arms.filter((a) => a.out <= 0);
   return [Math.max(0, now.blood - Math.max(0, then.blood)), out.filter((a) => now.foes.some((f) => f.id === a.on)).length, out.length];
 }
+/** Whether she bled only when no ship was left. */
+function bled(was: Seen, now: Seen | null, said: readonly Ev[]): boolean {
+  const first = said.findIndex((e) => e.t === "bleed" && (e.n ?? 0) > 0); if (first < 0 || (now !== null && now.foes.length > 0)) return false;
+  return was.foes.length === 0 || (said.some((e) => e.t === "break") && said.findLastIndex((e) => e.t === "break") < first && !said.some((e) => e.t === "batter" || e.t === "wound"));
+}
 /** The turn as she ended it. */
 function turnOf(was: Seen, now: Seen | null, blood: number, said: readonly Ev[], over: Costs): Turn {
   const kinds = new Map(was.foes.map((f) => [f.id, f.kind])), open = was.wounds.map((w) => w.n);
   const hits = said.flatMap((e): Turn["hits"] => ((e.t === "wound" || e.t === "batter") && kinds.has(e.by ?? "") ? [[kinds.get(e.by!)!, e.rib ?? null, e.n ?? 0, e.t === "batter" ? 1 : 0]] : []));
   return {
     n: was.turn, was: was.blood, blood, max: was.max, open, cut: now?.wounds.map((w) => w.n) ?? open, foes: was.foes.map((f): Foe => [f.id, f.kind, f.hull, f.max]), hands: was.arms.filter((a) => a.out <= 0).map((a) => [a.card, a.on]),
-    boxes: was.things.flatMap((x) => (x.kind === "crate" && x.rack !== undefined && x.home !== null ? [x.rack] : [])), hits, cost: costOf(was, now, over, said), due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0), ...(now === null || now.over !== null ? {} : { next: loomsIn(now) }),
+    boxes: stoodIn(was), hits, cost: costOf(was, now, over, said), due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0), ...(now === null || now.over !== null ? {} : { next: loomsIn(now) }), ...(bled(was, now, said) ? { after: true } : {}),
   };
 }
 
@@ -216,7 +228,7 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
     if (ends) notes.push({ n: "turn", it: turnOf(was, now, now?.blood ?? after.blood, said, Object.fromEntries(Object.entries(after.cost).map(([kind, n]) => [kind, n - (before.cost[kind] ?? 0)]))) });
   }
   for (const e of events) {
-    if (e.e === "fightBegun") notes.push({ n: "begun", group: e.group, rank: e.rank, day: after.day, blood: after.blood, max: after.bloodMax, boxes: after.containers, ...(now === null ? {} : { next: loomsIn(now) }) });
+    if (e.e === "fightBegun") notes.push({ n: "begun", group: e.group, rank: e.rank, day: after.day, blood: after.blood, max: after.bloodMax, boxes: after.containers, ...(now === null ? {} : { at: stoodIn(now), next: loomsIn(now) }) });
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
@@ -234,7 +246,7 @@ export function foughtIn(steps: Log["steps"], act: number): readonly Fought[] {
   let open: Open | null = null, looms: Looming | undefined, did: Did[] = [];
   const shut = (more: Partial<Open>): void => { if (open !== null) all.push({ ...open, ...more, did: summed(open.did) }); open = null; };
   for (const x of steps.flatMap((s) => s.notes ?? [])) {
-    if (x.n === "begun") { shut({}); looms = x.next; did = []; open = { group: x.group, rank: x.rank, act, day: x.day, blood: x.blood, max: x.max, low: x.blood, left: x.blood, turns: [], long: 0, end: "on", did: [], broke: [], threw: [], robbed: [], last: null, boxes: x.boxes ?? 0 }; continue; }
+    if (x.n === "begun") { shut({}); looms = x.next; did = []; open = { group: x.group, rank: x.rank, act, day: x.day, blood: x.blood, max: x.max, low: x.blood, left: x.blood, turns: [], long: 0, end: "on", did: [], broke: [], threw: [], robbed: [], last: null, boxes: x.boxes ?? 0, ...(x.at === undefined ? {} : { at: x.at }) }; continue; }
     if (open === null) continue;
     const it: Open = open;
     if (x.n === "act") { it.did.push(...(x.did ?? [])); did.push(...(x.did ?? [])); it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
