@@ -98,6 +98,7 @@ none of these is not kept.
 | 23 | The Slater lay Cracked each time it cast its back half | foes |
 | 24 | At a moult two men of the Queue went up a suit, not one | foes |
 | 24 | The Thumb-splitter's arm came down at a moult that called its meal off, where the page said its other fist | foes |
+| 26 | The Porter's shelf offered each of six relics as "take it back", and to a reader of text none had a name | foes |
 | 23 | Two Coursers look at once: the second said 54 for a run of 27 | foes |
 | 23 | The Doorhead and the Master Gunner struck for 39 and 60 on turn 2, and turn 1 told of neither | foes |
 
