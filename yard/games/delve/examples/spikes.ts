@@ -205,7 +205,7 @@ const FOLD_STRIKE: ModuleExample = {
 };
 
 // course.fold-strike's last sentence. A3 r1 (cap 5, 2026-12-12; LN167 R3: copies add): every Fold standing counts, so with
-// two drystone walls a bluesilver Fold (8) and a stone one (5) give 3 times 13, and each Fold rings.
+// two drystone walls a bluesilver Fold (8) and a stone one (5) give 6 times 13, each the other's third wall (2026-12-26, BRIEF 5.180), and each Fold rings.
 const FOLD_TWO: ModuleExample = {
   id: "fold-two",
   title: "Two Folds add up: a wall with a card laid to its right hits for what both Folds give, and both Folds ring",
@@ -216,13 +216,13 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // FoldA, laid to the right of WallB, has it hit for 24. FoldB is laid to the right of FoldA, and by then both count: 24 and 15. His blow of 12 knocks FoldB flat and lands on FoldA for 2.
+    // FoldA, laid to the right of WallB, has it hit for 24. FoldB is laid to the right of FoldA, and by then each counts three other walls: 48 and 30. His blow of 12 knocks FoldB flat and lands on FoldA for 2.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:10@3/FoldB", "flat:1@3/FoldB", "walled:2@2/FoldA", LIGHT_OUT] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "wallHits:78@2/FoldA", ...shaken("FoldA"), "walled:10@3/FoldB", "flat:1@3/FoldB", "walled:2@2/FoldA", LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
-        { check: "enemyHp", enemy: "M", is: 507 },
+        { check: "enemyHp", enemy: "M", is: 468 },
       ],
     },
   ],

@@ -20,13 +20,10 @@ export const OPENING: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[516, 806], [574, 806], [580, 856], [512, 856]], soft: 14 }, root: [544, 858], tip: [544, 815], by: [6, 1], beat: { every: 2100, phase: 0.4, calm: 0.3 }, lag: 0.15 },
   ],
 
-  // The Devil's desk, under his sign. MOVES: the smoke of the furnaces and their fire, a wave of light along the bulbs, the W that will not come on, the flame in the lamp, the tip of his pen, her tag, the stars. STANDS: she, he and the three who wait, every word on every board.
+  // The Devil's desk, under his sign. MOVES: the smoke of the chimneys, a wave of light along the bulbs, the W that will not come on, the flame in the lamp, the tip of his pen, her tag, the stars. STANDS: she, he and the three who wait, every word on every board.
   "panel/losertown": [
     { kind: "light", in: { at: [[-10, 20], [1680, 20], [1680, 90], [560, 80], [330, 170], [-10, 280]], soft: 20 }, more: 0.5, less: 0.7, like: { twinkle: 34 } },
     { kind: "run", spine: [[190, 318, 12], [208, 288, 22], [242, 248, 36], [290, 220, 45], [345, 210, 48], [400, 194, 52], [452, 164, 58], [510, 146, 64], [570, 146, 66], [640, 156, 66], [720, 178, 64], [800, 200, 62]], in: { at: [[160, 330], [200, 322], [240, 300], [300, 259], [470, 259], [476, 214], [790, 214], [790, 60], [480, 60], [400, 110], [280, 150], [180, 230], [160, 290]], soft: 3 }, speed: 11, churn: 0.03, edge: 0.2, seam: 0.15, level: 1, hard: true, from: [0.44, 0.84], fade: [0.06, 0.2] },
-    { kind: "light", in: { at: round([209, 345], 60, 60), soft: 44 }, more: 0.22, less: 0.22, like: "fire", beat: 0.55 },
-    { kind: "light", in: { at: round([309, 296], 60, 60), soft: 44 }, more: 0.22, less: 0.22, like: "fire", beat: 0.5 },
-    { kind: "light", in: { at: round([401, 377], 60, 60), soft: 44 }, more: 0.22, less: 0.22, like: "fire", beat: 0.6 },
     { kind: "light", in: { at: [[826, 96], [1402, 96], [1418, 218], [826, 218]], soft: 3 }, more: 0, less: 0.62, like: { wave: 300, every: 1500 } },
     { kind: "light", in: { at: box(1538, 96, 84, 122), soft: 3 }, more: 0, less: 0.62, like: { wave: 300, every: 1500 } },
     { kind: "light", in: { at: [[1410, 106], [1528, 106], [1516, 210], [1432, 210]], soft: 14 }, more: 0.75, less: 0, like: "tries" },

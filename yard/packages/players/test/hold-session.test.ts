@@ -104,8 +104,9 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
   // Promise: what the page says of the end of a turn is what comes: the blood, each ship's hull, how many new hands, whether that wins and
   // what is yours then; and a trade takes what it says (found 2026-12-26: the wreck of a ship that breaks then was not among it, spent
   // hands were counted twice, what a ship had put off was left out, and in a fight the lights were those of the morning).
+  // And a caught ship that comes loose by itself is told a turn ahead, with the grip that is wanted then (found 2026-12-26 beside the page).
   it("tells the end of a turn as it comes", async () => {
-    const h = await openHold(), wrong: string[] = [], met = { won: 0, trades: 0 };
+    const h = await openHold(), wrong: string[] = [], met = { won: 0, trades: 0, loose: 0 };
     for (const [seed, noise] of [[1, 5], [6, 5], [19, 5]] as const) for await (const { s, key } of walk(h, seed, noise)) {
       const { at, run } = pageOf(h, s), is = (what: string, told: unknown, came: unknown): void => { if (JSON.stringify(told) !== JSON.stringify(came)) wrong.push(`${seed}, turn ${at.place === "fight" ? at.turn : "none"}: ${what}: told ${JSON.stringify(told)}, came ${JSON.stringify(came)}`); };
       if (run.largerAt !== undefined && run.largerAt.lights >= run.lights) wrong.push(`${seed}: blows get larger with ${run.largerAt.lights} lights left, and there are ${run.lights}`);
@@ -123,11 +124,40 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       const draws = inside.filter((e) => e.t === "draw").length, there = then.at.foes;
       if (draws < end.draws!.least || draws > end.draws!.most) is("new hands", end.draws, draws);
       is("blood", end.health, then.run.health);
+      for (const x of at.foes) {
+        const now = there.find((y) => y.id === x.id), [, pull, grip] = /grip (\d+) holds it then, and your hands will have (\d+)/.exec(x.loosens ?? "") ?? [];
+        if (x.loosens !== undefined) is(`${x.name} comes loose`, true, now !== undefined && now.caught === undefined);
+        if (pull === undefined) continue;
+        met.loose++;
+        is(`the grip on ${x.name}`, [Number(pull), Number(grip)], [now?.pull, now?.held?.grip ?? 0]);
+      }
       is("hulls", (end.foes ?? []).map((x) => [x.id, x.hull]), (end.foes ?? []).map((x) => [x.id, there.find((y) => y.id === x.id)?.health.now]));
     }
     expect(wrong).toEqual([]);
-    expect(Math.min(met.won, met.trades)).toBeGreaterThan(0);
+    expect(Math.min(met.won, met.trades, met.loose)).toBeGreaterThan(0);
   }, 120_000);
+
+  // Found 2026-12-26 beside the page: what a ship took in this run, how many quiet turns are left and how a bet stands were on the board alone.
+  it("says what a ship owes, and how it stands with those aboard", async () => {
+    const h = await openHold(), of = (s: RunState): string => tell(pageOf(h, s));
+    for await (const { s } of walk(h, 13)) {
+      if (inFight(s) === null) continue;
+      const to = structuredClone(s), { fight } = to.place as unknown as { fight: { turn: number; people: { id: string }[]; notes: Record<string, unknown>; foes: { memo: Record<string, unknown> }[] } };
+      Object.assign(fight, { people: [{ id: "ifeoma" }, { id: "sunny" }] });
+      fight.foes[0]!.memo["blood"] = 6;
+      const line = structuredClone(to), at = line.place as unknown as { fight: { people: { id: string }[]; foes: { memo: Record<string, unknown> }[] } };
+      at.fight.people.push({ id: "ulla" });
+      at.fight.foes[0]!.memo["lines"] = 2;
+      expect(of(line)).toMatch(/no hand on it, grip on it 2: a line \(2\)/);
+      expect(of(to)).toMatch(/It took 6 blood from you in this run\. You get \d+ back when it breaks\./);
+      expect(of(to)).toMatch(/Ifeoma: \d quiet turns left\. Sunny's bet: win by turn \d+\./);
+      Object.assign(fight, { turn: 30, notes: { ...fight.notes, "ifeoma.had": 9 } });
+      expect(of(to)).toMatch(/Ifeoma: no quiet turns left\. Bet lost\./);
+      expect(of(s)).not.toMatch(/You get \d+ back|quiet turns left|Sunny's bet/);
+      return;
+    }
+    throw new Error("no fight");
+  });
 
   // Promise: --does says of an act that shows something hidden that it can't be taken back, of a ship what it does then and no bay that it
   // keeps back, and of none that it does nothing more when it catches a ship, lets one loose or changes what stands before a bay. Whoever

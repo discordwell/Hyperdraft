@@ -15,7 +15,7 @@ import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { atAct, BOSSES_LATER, comesBy, endsOn, gameAt, gameOf, packRun } from "../acts.ts";
 import { art } from "../art.tsx";
 import { behindHisDoors } from "../behind.ts";
-import { bossOf } from "../boss-says.ts";
+import { bossOf } from "../../mechanics/cage/last-fight.ts";
 import { engine } from "../engine.tsx";
 import { RouteLine } from "../finder.tsx";
 import { ASLEEP_WORD, courseNow, GATE_ACT, layerOf, planKey, planOf, plotCourse, SitePlan, unknownSays } from "../grid.tsx";
@@ -89,7 +89,7 @@ describe("the plan", () => {
       for (const id of ahead.stops) {
         const kind = map.stops.find((s) => s.id === id)!.kind, stop = withIt(markup, "data-stop", id);
         expect(stop.map((t) => attr(t, "data-stop-kind")), `${id} on act ${act}`).toContain(kind);
-        // The run's last fight says how he comes and not its kind (boss-says.ts `comesTip`).
+        // The run's last fight says how he comes and not its kind (last-fight.ts `comesTip`).
         const word = kind === LAST_STOP && act === GATE_ACT ? "Your last fight" : (map.kinds[kind] ?? kind);
         expect(stop.some((t) => attr(t, "data-tip").includes(word)), `${id} says ${word}`).toBe(true);
       }

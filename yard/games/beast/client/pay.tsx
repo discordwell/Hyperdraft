@@ -10,9 +10,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { game } from "../content/index.ts";
-import { givesBack } from "../mechanics/cage/foes/lizard.ts";
+import { PAID, amount, givenBack, payTip, shutTip } from "../mechanics/cage/pay-words.ts";
 import { stepSays } from "../mechanics/cage/words.ts";
 import { look } from "./art.tsx";
 import { run, useMoves } from "./door.tsx";
@@ -28,40 +26,14 @@ import { thingAttr } from "./wiki.tsx";
 
 type Pay = CageView["pays"]["rungs"][number];
 
-const MONEY = game.words?.money ?? "prize money";
-const PAID = "You get it when you win the fight.";
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-const amount = (p: Pay): string => (p.least === p.most ? String(p.least) : `${p.least} to ${p.most}`);
 
-/** Those a card of his lets in (FREE PIZZA!): as asked, 2026-12-24, they bring no prize money, and the pay says so. */
-const UNPAID = `Whoever comes for the pizza brings no ${MONEY}.`;
+/** What a door on the cage gives at once beside what the heads pay (mechanics/cage/pay-words.ts `givenBack`); with a card held, as the cage stands after it. */
+export const backIn = (cage: Partial<Pick<CageView, "things">>, pv: Pick<PlayPreview, "things"> | null = null): number => givenBack(cage.things ?? [], (x) => pv?.things[String(x.uid)]?.inCage ?? x.inCage);
 
-/** What a door on the cage gives at once beside what the heads pay: what each SCP-1779 in it has eaten, twice over (2026-12-24); with a card held, as the cage stands after it. */
-export const backIn = (cage: Partial<Pick<CageView, "things">>, pv: Pick<PlayPreview, "things"> | null = null): number => (cage.things ?? []).reduce((n, x) => n + (x.foe !== undefined && (pv?.things[String(x.uid)]?.inCage ?? x.inCage) ? givesBack(x.foe) : 0), 0);
-
-/**
- * The tag's words: what each number of things pays while the cage is empty, then what one more would make it. `back`: what a door
- * gives at once beside that (`backIn`). `free`: how many of those here bring nothing.
- */
-export function payTip(pays: CageView["pays"], back = 0, free = pays.free ?? 0): TipWords & { readonly line: string } {
-  if (free > 0) {
-    const { free: _, ...paid } = pays, words = payTip(paid, back, 0);
-    return pays.rungs.length === 0 ? { title: "What the cage pays", line: UNPAID } : { ...words, line: `${words.line} ${UNPAID}` };
-  }
-  const { at, rungs } = pays;
-  if (at === 0) {
-    const each = rungs.slice(0, 3).map((p, i) => (i === 0 ? `1 thing shut in it pays ${amount(p)} ${MONEY}` : i === 1 ? `2 together pay ${amount(p)}` : `${i + 1} pay ${amount(p)}`));
-    return { title: "What the cage pays", line: `${each.join(", ")}. ${PAID}` };
-  }
-  const next = rungs[at], p = rungs[at - 1]!;
-  if (back > 0) return { title: `This cage pays ${amount({ least: p.least + back, most: p.most + back })}`, line: `${back} at once, as the door shuts: twice what was eaten. ${amount(p)} for how many are in it, when you win the fight${next === undefined ? "" : `, or ${amount(next)} with one more`}.` };
-  return { title: `This cage pays ${amount(rungs[at - 1]!)}`, line: `${next === undefined ? "" : `One more in it before the door shuts makes it ${amount(next)}. `}${PAID}` };
-}
-
-/** The same, what the cells shut so far pay, and the room's bonus while it can be had, as the rows a phone's cage lists under a tap. */
+/** What the cage pays, what the cells shut so far pay, and the room's bonus while it can be had, as the rows a phone's cage lists under a tap. */
 export function payRows(pays: CageView["pays"], step?: CageView["step"], back = 0): readonly { readonly title: string; readonly line: string }[] {
-  const shut = pays.shut.reduce((n, x) => n + x, 0);
-  return [...(pays.rungs.length === 0 && pays.free === undefined ? [] : [payTip(pays, back)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
+  return [...(pays.rungs.length === 0 && pays.free === undefined ? [] : [payTip(pays, back)]), ...[shutTip(pays)].filter((x) => x !== null), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
 }
 
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */

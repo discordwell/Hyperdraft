@@ -66,9 +66,8 @@ export async function losertown(): Promise<HTMLCanvasElement> {
   for (const [x, h] of [[-15, 6.5], [-12.6, 7.8], [-10.4, 5.8]] as const) {
     stage.thing();
     stage.put(new THREE.CylinderGeometry(0.55, 0.8, h, 20), "#51427f", [x, h / 2, -42]);
-    stage.put(new THREE.SphereGeometry(0.5, 16, 12).scale(1, 1.5, 1), "#e6f59a", [x, h + 0.4, -42], { glow: 1, ink: 0.5 });
-    stage.glow([x, h + 0.6, -42], 3.4, "#d8ee70", 0.55);
-    smoke(stage, [x, h + 1.6, -43], [x + 7, h + 4, -44], 0.5, 1.5, "#8f75bb", 20 + h, { ink: 0.25 });
+    stage.put(new THREE.CylinderGeometry(0.72, 0.72, 0.5, 20), "#51427f", [x, h, -42], { ink: 0.7 });
+    smoke(stage, [x, h + 0.7, -43], [x + 7, h + 4, -44], 0.5, 1.5, "#8f75bb", 20 + h, { ink: 0.25 });
   }
 
   // The motel: two floors, a stair of doors, its sign on the roof.
@@ -142,7 +141,7 @@ export async function losertown(): Promise<HTMLCanvasElement> {
 
 /** A door on a floor: its sign over it, and through the gap a little of what waits behind. Without words its light is out and it is shut. */
 function door(stage: Stage, d: Door | null, x: number, y: number, n: number): void {
-  const [w, h] = [0.84, 1.52];
+  const [w, h] = [0.84, 1.44];
   const wall = -OFF;
   stage.thing();
   stage.put(block(w + 0.2, h + 0.1, 0.08, 0.02), "#3f3868", [x, y + h / 2 + 0.05, wall + 0.02]);
@@ -158,15 +157,16 @@ function door(stage: Stage, d: Door | null, x: number, y: number, n: number): vo
   const panel = stage.mesh(block(w, h, 0.05, 0.012), color, { gloss: 0.15 });
   panel.position.set(-w / 2, h / 2, 0);
   const knob = stage.mesh(new THREE.SphereGeometry(0.05, 14, 10), d === null ? "#77749c" : "#e9e4a0", { gloss: 1 });
-  knob.position.set(-w + 0.1, h * 0.47, 0.06);
+  knob.position.set(-w + 0.1, h * 0.55, 0.06);
   leaf.add(panel, knob);
   stage.scene.add(leaf);
 
   const words = d?.words ?? [];
-  const sign: Board = { words, w: 2.16, h: 0.98, ground: d === null ? "#57538a" : "#f6f0e2", letters: "#38205c", size: words.length === 1 ? 0.56 : 0.475, wide: words.some((line) => line.length > 14) ? 0.86 : 1, border: { color: d === null ? "#6b5590" : "#c23a72", in: 0.035, wide: 0.022 } };
+  // As tall as the floor leaves it, so that no letter of two lines runs over the border.
+  const sign: Board = { words, w: 2.16, h: 1.06, ground: d === null ? "#57538a" : "#f6f0e2", letters: "#38205c", size: words.length === 1 ? 0.56 : 0.46, wide: words.some((line) => line.length > 14) ? 0.86 : 1, border: { color: d === null ? "#6b5590" : "#c23a72", in: 0.035, wide: 0.022 } };
   stage.thing();
-  stage.put(block(sign.w + 0.07, sign.h + 0.07, 0.06, 0.02), "#4b4478", [x, y + h + 0.62, wall + 0.2]);
-  stage.put(new THREE.PlaneGeometry(sign.w, sign.h), "#ffffff", [x, y + h + 0.62, wall + 0.24], { map: board(sign, 520), glow: d === null ? 0 : 0.35, ink: 0.7, rim: 0 });
+  stage.put(block(sign.w + 0.07, sign.h + 0.07, 0.06, 0.02), "#4b4478", [x, y + h + 0.64, wall + 0.2]);
+  stage.put(new THREE.PlaneGeometry(sign.w, sign.h), "#ffffff", [x, y + h + 0.64, wall + 0.24], { map: board(sign, 520), glow: d === null ? 0 : 0.35, ink: 0.7, rim: 0 });
 }
 
 function behind(stage: Stage, what: Behind, x: number, y: number, z: number): void {

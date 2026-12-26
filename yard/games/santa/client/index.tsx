@@ -75,7 +75,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
   fillsWindow: true,
-  // His list grows by a line with each night won on Hard, and each line is one rule harder.
+  // His list grows by a line when a night is won on Hard with every line it has, and each line is one rule harder.
   harder: RULES,
   forms: ["desk", "phone"],
   cover: { scene: UprightNight, early: true },

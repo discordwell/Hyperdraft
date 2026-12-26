@@ -149,8 +149,12 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
   return { words: news.map((x) => x.word), ids: news.map((x) => x.id) };
 }
 
-/** The cards and relics that the answers on the screen give, by the names they are given by: all that a page draws beside them. */
-export function thingsGiven(w: PageWords, game: Game, state: GameState): NonNullable<Page["named"]> {
+/**
+ * The cards and relics that the answers on the screen give, by the names they are given by: all that a page draws beside them,
+ * but for what the run has. A word of the glossary is no such thing: Delve!'s Cairn is a card and a word, and the word says
+ * nothing of what the card does.
+ */
+export function thingsGiven(game: Game, state: GameState): NonNullable<Page["named"]> {
   const { screen, run } = observe(game, state);
   const gives = "hub" in screen ? (screen.hub ?? []).flatMap((h) => h.gives ?? []) : [];
   if (gives.length === 0) return [];
@@ -159,7 +163,7 @@ export function thingsGiven(w: PageWords, game: Game, state: GameState): NonNull
     ...Object.values(game.content.cards).flatMap((c) => tiers.map((tier) => ({ name: kindSaid(game, c.id, tier), is: () => offeredOf(offerView(game, { card: c.id, tier }, new Set(), state.run)) }))),
     ...Object.values(game.content.relics).map((r) => ({ name: r.name, is: () => ({ thing: { name: r.name, says: relicText({ game, combat: null }, r, undefined, state.run) } }) })),
   ].sort((a, b) => b.name.length - a.name.length);
-  const own = new Set([...run.deck.map((c) => kindSaid(game, c.card, c.tier)), ...run.relics.map((r) => r.name), ...w.terms.terms.map((t) => t.name)]);
+  const own = new Set([...run.deck.map((c) => kindSaid(game, c.card, c.tier)), ...run.relics.map((r) => r.name)]);
   return [...new Set(gives.flatMap((said) => {
     let rest = said;
     return things.flatMap((t) => {
