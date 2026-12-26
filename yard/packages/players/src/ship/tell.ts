@@ -14,7 +14,7 @@ function over({ run: r }: ShipPage, at: { readonly won: boolean; readonly agains
 
 /** The screen of a page. It takes the page and nothing else, which is what keeps the two alike. */
 export function tell(page: ShipPage): string {
-  const { at, line, hint, map } = page, all = page.form === "all", listed = page.acts.filter((a) => a.alike !== true && a.open !== true);
+  const { at, line, hint, map } = page, all = page.form === "all", listed = page.acts.filter((a) => a.alike !== true && a.unlisted !== true);
   // The first page of a run has the rules before it.
   const first = !all && page.words !== undefined ? [...rules(page), `(${hint})`, ""] : [];
   const its = at.place === "over" ? over(page, at) : at.place === "fight" ? [...tellFight(page, at, listed), ...(map === undefined ? [] : ["", "THE MAP", ...chart(map)])] : tellStop(page, at, listed);

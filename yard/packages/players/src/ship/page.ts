@@ -26,13 +26,13 @@ export type ShipAct = OwnAct & {
   readonly along?: string;
   /**
    * In a fight: what the turn comes to otherwise than as things stand (`endNow`), as the page draws it while the order is held there.
-   * Those of `open` and `alike` have it with `--does` alone. Then `does` has what an order brings at once, where that is anything.
+   * Those of `unlisted` and `alike` have it with `--does` alone. Then `does` has what an order brings at once, where that is anything.
    */
   readonly comes?: readonly string[];
   /** Where a ship that is laid lies once the turn is over. */
   readonly lies?: Spot;
-  /** A free space of which the page says nothing by itself, and so the text does not list it. */
-  readonly open?: true;
+  /** A free space of which the page says nothing by itself, and so the text does not list it, and says that such can be named. It is a choice of its own, unlike one that is `alike`. */
+  readonly unlisted?: true;
 };
 
 /** So many spaces ahead of the middle of her and so many to her starboard. Below 0: astern, and to port. */

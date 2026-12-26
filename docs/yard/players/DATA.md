@@ -77,7 +77,7 @@ belongs to its page: `home:c1` is another act at another stop, and a call stops 
 **PONDEROUS** has one too, `node packages/players/bin/broadside-session.ts`, with the same options. A place there is
 `{"ahead":3,"starboard":-2}`, from the middle of her as she lies now. Bays, ships that are out, ways of torpedoes and what this
 End turn and the next bring stand in `at`, named in [`yard/packages/players/src/ship/page.ts`](../../../yard/packages/players/src/ship/page.ts).
-An order's `comes` is what the turn comes to otherwise with it; those marked `open` or `alike` have it with `--does` alone, which
+An order's `comes` is what the turn comes to otherwise with it; those `unlisted` or `alike` have it with `--does` alone, which
 takes 5 to 8 seconds in the middle of a fight and took 24 at most (607 acts). Every id is one command: what gives a thing back at
 a foundry has its own, `back:buy:x`.
 
