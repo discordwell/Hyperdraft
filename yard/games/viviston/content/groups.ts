@@ -141,7 +141,7 @@ const DEALT: Readonly<Record<string, Group>> = {
   sentence: hard(3, "sentence"),
 
   appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
-  everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
+  everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station", "station"),
 };
 
 /** Which ship of a group asks for something stands on the ship (`FoeKind.asks`): the chart deals the groups out by it (rules/chart.ts, `ASKED`). */

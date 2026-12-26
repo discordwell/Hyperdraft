@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { heldBy } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { putsOutAt } from "../rules/siege.ts";
+import { harderAt, putsOutAt } from "../rules/siege.ts";
 import { allowed, ask, board, end, events, night, press } from "./board.ts";
 
 /** Ships that do nothing, held or loose. */
@@ -42,9 +42,9 @@ describe("Swarmers, one for every two lights, are sent to one thing a turn", () 
   test("what they hold a hand can set before a bay, and it stays there when the hand has let go", () => {
     const s = press(board({ hand: ["palm"], foes: [ship(4), { hull: 30, pull: 99, acts: [{ t: "shot", rib: 1, n: 5 }] }], battle: "f1", lights: 10 }), "grab:a0:f1", "put:f1:1", "drop:a0");
     expect(heldBy(s.arms[0]!)).toEqual([]);
-    const then = end(s); expect([then.wounds[1]?.n, then.foes[0]?.hull]).toEqual([0, 90 - 4 - 5]);
+    const then = end(s); expect([then.wounds[1]?.n, then.foes[0]?.hull]).toEqual([0, 90 - 4 - 5 - /* that blow is as much harder as the city is dark */ harderAt(10)]);
     // Sent away from it, they leave it loose.
-    expect(end(press(s, "swarm:f2")).wounds[1]?.n).toBe(5);
+    expect(end(press(s, "swarm:f2")).wounds[1]?.n).toBe(5 + harderAt(10));
   });
   test("to a wound: as many as close it, the others evenly over the other wounds, never more than closes one, and what is over goes to the ships; each on her gives 1 blood", () => {
     const o = { hand: ["palm"], foes: [ship(9), ship(9)], wounds: { 0: 5, 1: 2, 3: 4 }, blood: 40 };
