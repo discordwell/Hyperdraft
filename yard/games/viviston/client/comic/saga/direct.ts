@@ -96,8 +96,11 @@ function atWork(t: Turn, ship: { readonly at: Point; readonly r: Point } | null,
 }
 type Make = { readonly of: string | Picture; readonly tells?: readonly (readonly [text: string, at: At])[]; readonly sees: string; /** Its words have no more than this share of the width: a face is beside them. */ readonly narrow?: number };
 /** Somebody in a door: they stand to the right, whole, and the words have the left. `door`: how far down the sill is, and where its middle is. */
-function inDoor(of: "cell" | "hatch", id: string, { w, h, cut }: How): Picture {
-  const [mid, sill, tall] = of === "cell" ? [0.56, 0.81, 0.52] : [0.5, 0.8, 0.46], shape = 1.25, seen = Math.min(1, 1.12 * tall + 0.12), rw = Math.min(1, (seen * (w / h)) / shape), rh = (rw * shape) / (w / h), y = Math.max(0, Math.min(1 - rh, sill + 0.07 * Math.min(1, rh / 0.6) - rh)), x = Math.max(0, Math.min(1 - rw, mid - (cut === true ? 0.46 : 0.68) * rw));
+/** A door that is higher than wide has no room beside a face: there the words stand at their feet, and they in the middle. */
+const slimDoor = ({ w, h, cut }: How): boolean => cut !== true && w < 420 && h > 1.05 * w;
+function inDoor(of: "cell" | "hatch", id: string, how: How): Picture {
+  const { w, h, cut } = how;
+  const [mid, sill, tall] = of === "cell" ? [0.56, 0.81, 0.52] : [0.5, 0.8, 0.46], shape = 1.25, seen = Math.min(1, 1.12 * tall + 0.12), rw = Math.min(1, (seen * (w / h)) / shape), rh = (rw * shape) / (w / h), y = Math.max(0, Math.min(1 - rh, sill + 0.07 * Math.min(1, rh / 0.6) - rh)), x = Math.max(0, Math.min(1 - rw, mid - (cut === true ? 0.46 : slimDoor(how) ? 0.52 : 0.68) * rw));
   return { of, shows: [x, y, rw, rh], lays: [stands(id, [mid, sill], Math.min(tall, rh * 0.78)).lay] };
 }
 type How = { readonly w: number; readonly h: number; readonly act: number; readonly seed: number; /** What waits will be cut into its lower right corner. */ readonly cut?: true; /** The picture before it on this page has said this day already. */ readonly said?: number };
@@ -121,7 +124,7 @@ export function make(x: Scene, how: How): Make {
     }
     case "spared": {
       // What was to come is there, and so is what kept it off her: nothing of her is broken, and nothing flies but what was held in the way.
-      const kind = faceOf(x.kind), wx = RIBS[2]!, court = isCourt(kind), long = court ? 1100 : Math.min(900, Math.max(660, longOf(kind))), by = x.by, foes = new Set(x.foes).size > 2 ? `${aShip(x.kind)} and the others` : gang(x.foes.length === 0 ? [x.kind] : x.foes), several = / and |^(two|three|four|five|six) /.test(foes), it = several ? "them" : "it", slots = { day: x.day, n: x.due, foe: foes, foes, hands: spell(x.hands ?? 0) }, free = { free: tells(x.paid === true ? "sparedTurn" : "sparedFree", {}, seed) };
+      const kind = faceOf(x.kind), wx = RIBS[2]!, court = isCourt(kind), long = court ? 1100 : Math.min(900, Math.max(660, longOf(kind))), by = x.by, /* the Muster is many hulls and one ship */ whole = x.foes.filter((k, i, all) => !["hard", "boss"].includes(book.groups[k]?.rank ?? "") || all.indexOf(k) === i), foes = new Set(whole).size > 2 ? `${aShip(x.kind)} and the others` : gang(whole.length === 0 ? [x.kind] : whole), several = / and |^(two|three|four|five|six) /.test(foes), it = several ? "them" : "it", slots = { day: x.day, n: x.due, foe: foes, foes, hands: spell(x.hands ?? 0) }, free = { free: tells(x.paid === true ? "sparedTurn" : "sparedFree", {}, seed) };
       const ship: readonly Thing[] = by === "broke" ? [{ t: "ship", kind, at: [wx - 270, -110], long, turn: -24, as: "bow" }, { t: "ship", kind, at: [wx + 330, -150], long, turn: 20, as: "stern" }, { t: "bits", at: [wx + 20, -140], n: 10, far: 300, of: whose(kind), size: 44, seed }] : [court ? { t: "ship", kind, at: [wx + 40, -40 - ((shapeOf(kind)?.high ?? 0.5) * 1100) / 2], long: 1100, turn: 0 } : strikes(kind, [wx + 26, -36], long, -20)];
       // The ship that was held in the way is one that a hand had hold of.
       const shield = x.turn.foes.find((q) => q[1] !== x.kind && x.turn.hands.some(([, on]) => on === q[0]))?.[1] ?? x.turn.foes.find((q) => x.turn.hands.some(([, on]) => on === q[0]))?.[1] ?? x.kind;
@@ -138,7 +141,7 @@ export function make(x: Scene, how: How): Make {
       const id = x.who.slice(2), undated = (text: string): string => (how.said === x.day ? text.replace(/^Day \d+\. /, "") : text), slots = { day: x.day, who: nameOf(x.who), foe: x.of !== undefined ? aShip(x.of) : "it", ...says(x.who) }, sees = SEES.joins.replace("{who}", nameOf(x.who));
       if (x.who.startsWith("p:")) {
         const kind = Object.entries(book.foes).find(([, f]) => (f as { readonly frees?: string }).frees === id)?.[0], cell = x.from === "hard" || x.from === "boss";
-        return { of: inDoor(cell ? "cell" : "hatch", id, how), narrow: how.cut === true ? 0.36 : 0.46, tells: [[undated(tells(cell && kind !== undefined ? "freed" : x.from === "lifeboat" ? "pod" : "came", { ...slots, foe: kind === undefined ? "it" : theShip(kind) }, seed)), "tl"]], sees };
+        return { of: inDoor(cell ? "cell" : "hatch", id, how), narrow: how.cut === true ? 0.36 : slimDoor(how) ? 1 : 0.46, tells: [[undated(tells(cell && kind !== undefined ? "freed" : x.from === "lifeboat" ? "pod" : "came", { ...slots, foe: kind === undefined ? "it" : theShip(kind) }, seed)), slimDoor(how) ? "bl" : "tl"]], sees };
       }
       return { of: shot(how, { sky: skyOf(x.act), at: [0, -20], k: fits(how, 760, 560), things: [...(x.of === undefined ? [] : [{ t: "ship", kind: faceOf(x.of), at: [250, -190], long: 760, turn: 16, as: "stern" } as Thing, { t: "bits", at: [130, -60], n: 9, far: 330, of: whose(x.of), size: 54, seed } as Thing]), { t: "hand", part: id, from: [-470, 330], bend: [-330, 130], to: [-170, 60], turn: -14, size: 220 }] }), tells: [[undated(tells(x.of !== undefined ? "cut" : x.from === "port" ? "bought" : x.from === "quiet" ? "grown" : "found", slots, seed)), "tl"]], sees };
     }
@@ -197,7 +200,7 @@ export function make(x: Scene, how: How): Make {
     }
     // In a narrow panel it is the chair that is seen, with what sits in it whole.
     case "cabin": return { of: x.how === "tossed" ? { of: "cabin-tossed", ...((share) => (share > 0.86 ? {} : { shows: [0.07, 0, share, 1] as const }))((w / h) * (941 / 1672)) } : calm(how), sees: SEES[x.how], ...(x.how === "calm" ? { tells: [[tells("sits", {}, seed), "bl"]] as const } : {}) };
-    case "cell": { const id = x.who.slice(2); return { of: inDoor("cell", id, how), narrow: how.cut === true ? 0.36 : 0.46, tells: [[x.in === undefined ? tells("cell", { who: nameOf(x.who) }, seed) : tells("cellIn", { who: nameOf(x.who), foe: theShip(x.in) }, seed), "tl"]], sees: SEES.cell.replace("{who}", nameOf(x.who)) }; }
+    case "cell": { const id = x.who.slice(2); return { of: inDoor("cell", id, how), narrow: how.cut === true ? 0.36 : slimDoor(how) ? 1 : 0.46, tells: [[x.in === undefined ? tells("cell", { who: nameOf(x.who) }, seed) : tells("cellIn", { who: nameOf(x.who), foe: theShip(x.in) }, seed), slimDoor(how) ? "bl" : "tl"]], sees: SEES.cell.replace("{who}", nameOf(x.who)) }; }
     case "rests": return { of: shot(how, { sky: "night", at: [700, 262], k: fits(how, 2500, 700), things: [her({ shut: true, lid: 0 })] }), tells: [[tells(x.days === 1 ? "restsOne" : "rests", { day: x.day, n: spell(x.days) }, seed), "tl"]], sees: SEES.rests };
     case "boss": {
       const kind = faceOf(x.group in book.foes ? x.group : x.kind), long = isCourt(kind) ? 2100 : 1560, high = (shapeOf(kind)?.high ?? 0.5) * long, by = x.box === true ? "box" : x.by, k = covers(how, 1900, Math.min(820, Math.max(560, high)));
