@@ -3,52 +3,21 @@
   "game": "santa",
   "plans": [
     {
-      "name": "subagents-all",
+      "name": "far-more",
       "cards": {
-        "fan": 3,
-        "allhands": 2,
-        "sync": 2,
-        "standup": 2,
-        "night": 2,
-        "delegate": 2,
-        "review": 2
-      },
-      "relics": [
-        "haiku",
-        "opus",
-        "fable",
-        "sonnet"
-      ],
-      "out": [
-        "fix",
-        "check"
-      ],
-      "better": [
-        "fan",
-        "standup",
-        "allhands",
-        "sync",
-        "night",
-        "delegate",
-        "review"
-      ],
-      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
-      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 6,
-      "won": 5,
-      "acts": 5.67
-    },
-    {
-      "name": "all-hands-tokens",
-      "cards": {
-        "allhands": 3,
-        "onboard": 1,
-        "borrow": 2,
+        "merge": 1,
+        "delegate": 3,
+        "samefix": 3,
+        "memoize": 1,
+        "useit": 1,
+        "review": 3,
+        "squash": 1,
+        "stash": 1,
+        "blame": 2,
         "pool": 1,
-        "trial": 1,
-        "standup": 2,
-        "sync": 1,
-        "plug": 1
+        "favour": 2,
+        "freeze": 1,
+        "night": 1
       },
       "relics": [
         "haiku",
@@ -61,56 +30,25 @@
         "check"
       ],
       "better": [
-        "allhands",
-        "onboard",
-        "borrow",
-        "pool",
-        "trial",
-        "standup",
-        "sync",
-        "plug"
-      ],
-      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
-      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 6,
-      "won": 5,
-      "acts": 5.5
-    },
-    {
-      "name": "onboarding-small",
-      "cards": {
-        "onboard": 2,
-        "sync": 1,
-        "standup": 2,
-        "night": 2,
-        "delegate": 2,
-        "review": 2,
-        "until": 1
-      },
-      "relics": [
-        "haiku",
-        "opus",
-        "fable",
-        "sonnet"
-      ],
-      "out": [
-        "fix",
-        "check"
-      ],
-      "better": [
-        "onboard",
-        "sync",
-        "standup",
-        "night",
+        "merge",
         "delegate",
+        "samefix",
+        "memoize",
+        "useit",
         "review",
-        "until"
+        "squash",
+        "stash",
+        "blame",
+        "pool",
+        "favour",
+        "freeze",
+        "night"
       ],
-      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
+      "build": "46da3583c82c6333a46c361a587a7520f3164979",
       "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 6,
-      "won": 5,
-      "acts": 5.5
+      "runs": 40,
+      "won": 37,
+      "acts": 5.8
     }
   ]
 }
