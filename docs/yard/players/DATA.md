@@ -67,4 +67,11 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
 - **The version** goes up when a part changes its name or its meaning. A new part does not raise it: pass over what you
   do not know.
 
-HOLD FAST, Put It Down and PONDEROUS have sessions of their own and no `--json` yet.
+**HOLD FAST** has a session of its own, `node packages/players/bin/hold-session.ts`, whose `show` and `act` take `--json` and
+`--does` too. Its page has the same parts; what only this game has (bays, grip and pull, cubicles, the lights, what comes if
+you end the turn now) stands in `run` and `at` as data, and [`yard/packages/players/src/hold/page.ts`](../../../yard/packages/players/src/hold/page.ts)
+names each. Its `acts` are all there are. The text leaves out those that are `alike` (just like one it lists) and those that
+are `unlisted` (another container, another cubicle: a choice of their own); one with `undoes` takes back the last act. An id
+belongs to its page: `home:c1` is another act at another stop, and a call stops where another page comes.
+
+Put It Down and PONDEROUS have sessions of their own and no `--json` yet.

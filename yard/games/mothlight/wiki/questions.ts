@@ -446,7 +446,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "rest-lantern", q: "Does resting put my lantern out?", a: "No. Your lantern is as it was when you sail on.", also: ["do I lose my lights if I rest", "does my lantern go out at a cove"] },
   ],
   "t:shop": [
-    { id: "undo-bought", q: "Can I undo something I bought?", a: "Yes. Until you sail to the next stop, Undo gives you your buttons back, from the chart too. On Regular you can still undo it after that.", also: ["can I give back what I bought", "can I undo after I left the shop"] },
+    { id: "undo-bought", q: "Can I undo something I bought?", a: "Yes. Until you sail to the next stop, Undo gives you your buttons back, from the chart too.", also: ["can I give back what I bought", "can I undo after I left the shop"] },
     { id: "burn-price", q: "Does taking out a card get cheaper again in the next act?", a: `No. Each card you take out makes the next one cost ${eco.removal.step} more, in every shop until the run is over.`, also: ["why does removing a card cost more now", "does the removal price go back down", "does every shop have its own price for burning a card"] },
   ],
   "t:beacon": [
@@ -466,7 +466,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "why-not-play", q: "Why can't I play this card?", a: `It costs more energy than you have, it is a ${SOOT} or a ${card("shadow")}, or it asks for something you lack, as ${card("updraft")} asks for a Flame. Point at the card and it says which.`, also: ["why is my card dark", "the card won't let me play it", "why won't my card go"] },
     { id: "undo-card", q: "Can I take back a card I played?", a: "Yes. Undo takes back the last thing you did, then the one before it. On Hard it can't take back a card that drew another or a turn you have ended, and on Regular it can.", also: ["I dropped the wrong card, can I undo it", "why can't I undo after I drew a card", "can I undo End turn"] },
     { id: "back-to-hand", q: "Why did my card go back to my hand?", a: "You let go of it where it can't be played. A card you aim goes on a foe, and any other card goes on the sea, on Pip or on a foe.", also: ["I let go of a card and nothing happened", "where do I drop a card that gives Block", "why won't my card play when I drop it on the sea"] },
-    { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to the last beacon you lit or to the start of the run, even after you have lost. On Hard, back to the last thing that showed you something new: a card you drew, a turn you ended, a stop you sailed to.", also: ["can I undo a whole fight", "can I undo after I lost", "can I take back a whole turn"] },
+    { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to where the fight began, even after you have lost it, or to when you came to the stop you are at. On Hard, back to the last thing that showed you something new: a card you drew, a turn you ended, a stop you sailed to.", also: ["can I undo a whole fight", "can I undo after I lost", "can I take back a whole turn"] },
     { id: "undo-same", q: "If I undo and draw again, do I get other cards?", a: "No. The same cards lie on your draw pile, and the same cards are offered after the fight.", also: ["can I undo to get a better hand", "does undo change what happens next", "are the rewards different if I play the fight again"] },
   ],
   "u:win": [

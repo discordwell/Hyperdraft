@@ -14,7 +14,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | Its own picture in the browser's tab, on a phone's home screen and with a sent link | nothing where its hero is a painting; `icon` in `game.json` for the square that says it best | [icon.md](icon.md) |
-| A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early`; the name, its sentence and the foot are dressed in the skin's sheet | `src/app/Upright.tsx` |
+| A picture for a phone held upright, between the name with its sentence and the buttons; the page stands before the script too | `cover`: a figure on its ground, one wide picture, or a scene, laid by `--room-w` and `--room-h` (`early` where rules alone lay it); the name, its sentence and the foot are dressed in the skin's sheet | `src/app/Upright.tsx` |
 | A phone that does not turn, or an app's own browser that never does: PLAY SIDEWAYS on the upright page lays the page on its side, and every touch is right in it | nothing; a list of the game's own that names what a finger does in it says `PAN_X` or `PAN_Y` (`src/theme/touch.ts`), never `pan-x` or `pan-y` | `src/app/sideways.ts` |
 | Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | Every list of cards read at once, equal cards once with their count, the one pointed at large in a fixed place beside it, an upgrade beside today's card | `<CardsBeside>` and the cards | [pages.md](pages.md#every-list-of-cards) |
@@ -51,7 +51,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
 | A turn that has ended comes back whole, for a first lesson: hand, piles, foes and all, and neither the save nor the record says it was played | `holds` on the slice, and a control that sends `turnBack` | `src/game.ts` |
-| UNDO that goes back as far as the last act's boss on Regular, out of a lost run too, and over what was chosen at a stop on Hard; held, a list of the way back | nothing, or `<UndoButton>` where the table wants it; `undoable`, `stood` | [going-back.md](going-back.md) |
+| UNDO that goes back to where the fight or the stop began on Regular, out of a lost run too, and over what was chosen at a stop on Hard; held, a list of the way back | nothing, or `<UndoButton>` where the table wants it; `undoable`, `stood` | [going-back.md](going-back.md) |
 | Command+Z, play again in one press, Escape shuts what is open | nothing | |
 
 Rules that hold for every game:

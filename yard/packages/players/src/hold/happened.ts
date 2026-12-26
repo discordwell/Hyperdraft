@@ -1,10 +1,12 @@
 // What a step did, in short sentences: the page shows it as it moves, so each says who did it, to whom, and by how much.
 
 import { cardName, inFight } from "./game.ts";
-import type { CardOffer, Fight, FightEvent, Hold, RunEvent, RunState } from "./game.ts";
-import { namesIn } from "./words.ts";
+import type { CardOffer, Fight, FightEvent, Foe, Hold, RunEvent, RunState } from "./game.ts";
+import { nameAmong, namesIn } from "./words.ts";
 import type { Names } from "./words.ts";
 
+/** From here on the engine's pull is no number, but says that no grip catches that ship (fight/types.ts). */
+export const NEVER = 90;
 const KIND: Readonly<Record<string, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
 /** Names over a step: something may be there only before it, only after it, or only in between. */
 export function namesOver(h: Hold, fights: readonly (Fight | null)[], events: readonly FightEvent[]): Names {
@@ -16,6 +18,8 @@ export function namesOver(h: Hold, fights: readonly (Fight | null)[], events: re
     if (e.t === "make") made.set(String(e["id"]), `${KIND[String(e["kind"])] ?? "Something"} ${e["id"]}`);
     if (e.t === "born") made.set(String(e["arm"]), `${h.tongue.name(String(e["card"]))} ${e["arm"]}`);
   }
+  // What a ship has taken, and what was thrown in this turn, may come back.
+  for (const { f } of boards) for (const things of [...f.foes.map((x) => x.has), (f.now.flew ?? []).map((x) => x.was)]) for (const x of things) if (!made.has(x.id)) made.set(x.id, nameAmong(h, things, x.id));
   // A missile flies on when the ship that let it go is gone.
   for (const { f } of boards) for (const x of f.things) if (x.by !== null && x.memo["from"] !== undefined && !made.has(x.by)) made.set(x.by, `${h.tongue.name(String(x.memo["from"]))} ${x.by}`);
   const has = (f: Fight, id: string): boolean => [f.arms, f.gone, f.deck, f.foes, f.things].some((of) => of.some((x) => x.id === id));
@@ -97,6 +101,43 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
   if (again.size > 0) out.push(`Can act once more: ${[...again].join(", ")}`);
   if (draws.length > 0) out.push(`New hands: ${draws.join(", ")}`);
   return out.map((x) => `${big(x)}.`);
+}
+
+/**
+ * What the act with this key changed on the board and none of its events says: who is caught or comes loose, what a ship will do, what
+ * stands before a bay or in a cubicle, how hard hands hold and which other one is done for this turn. A bay that a ship had not shown is not named, though it shows it now.
+ */
+export function changed(h: Hold, was: Fight, is: Fight, key: string): string[] {
+  const { door } = h.book, before = door.ask(was), after = door.ask(is), name = namesOver(h, [is, was], []), [, verb = "", who = "", to = ""] = key.split(":"), out: string[] = [];
+  const thing = (f: Fight, id: string) => f.things.find((x) => x.id === id);
+  for (const x of is.foes) {
+    const had = was.foes.find((y) => y.id === x.id);
+    if (had === undefined) continue;
+    const unseen = had.acts.some((a) => a.rib === null), now: Foe = { ...x, thin: null, acts: x.acts.map((a) => (unseen && a.rib !== undefined ? { ...a, rib: null } : a)) };
+    const does = door.ask({ ...is, foes: is.foes.map((y) => (y.id === x.id ? now : y)) }).tell(x.id).now ?? "", caught = after.caught(x.id), pull = after.pull(x.id);
+    if (caught !== before.caught(x.id)) out.push(caught ? `${name(x.id)} is caught.` : `${name(x.id)} comes loose.${does === "" ? "" : ` This turn: ${does}`}`);
+    else if (does !== (before.tell(x.id).now ?? "")) out.push(`${name(x.id)} means to do something else now${does === "" ? "." : `: ${does}`}`);
+    if (pull !== before.pull(x.id)) out.push(pull >= NEVER ? `No grip catches ${name(x.id)} now.` : `The pull of ${name(x.id)} is ${pull} now.`);
+  }
+  // Another hand than the one that acts: what it held was taken out of it, or thrown.
+  for (const a of is.arms) if (a.limp && a.id !== who && was.arms.some((b) => b.id === a.id && !b.limp && !b.acted)) out.push(`${name(a.id)} does nothing more this turn.`);
+  for (const a of is.arms) for (const id of a.on === null ? [] : [a.on, ...a.also]) {
+    // What its own grip gets larger or smaller by is an event.
+    const had = was.arms.find((b) => b.id === a.id && (b.on === id || b.also.includes(id))), grip = after.power(a.id, id);
+    if (had === undefined ? grip !== a.grip : grip - before.power(a.id, id) !== a.grip - had.grip) out.push(`${name(a.id)} has a grip of ${grip} on ${name(id)} now.`);
+  }
+  for (const [r] of is.wounds.entries()) {
+    const front = after.front(r);
+    if (front === before.front(r) || (verb === "put" && who === front && Number(to) === r)) continue;
+    out.push(front === null ? `Nothing stands before ${name(`r${r}`)} any more.` : `${name(front)} stands before ${name(`r${r}`)} now.`);
+  }
+  for (const x of is.things) {
+    const had = thing(was, x.id), at = h.engine.racksIn(is).get(x.id);
+    if (had === undefined) continue;
+    if (x.home !== null && (had.home !== x.home || (verb === "stow" && who === x.id))) out.push(`${name(x.id)} is in cubicle ${at ?? "?"} now, in ${name(`r${x.home}`)}.`);
+    if (x.home === null && had.home !== null && x.rib === null) out.push(`${name(x.id)} stands before no bay.`);
+  }
+  return out;
 }
 
 const s = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;

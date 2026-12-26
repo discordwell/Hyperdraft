@@ -141,7 +141,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back can I undo?",
-      a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
+      a: "On Regular to where the fight began, over whole turns, and between fights to where you came to this stop. On Hard to your last Work, and between fights to where you came to this stop, but a choice there that showed you something new stands.",
       also: ["Can I undo after I press Work?", "Can I take back a turn?", "How far back does undo go?", "Why can't I press Undo?", "Is undo different on Hard?", "Do I get fewer undos on Hard?", "How many undos do I have?", "Does undo run out?"],
     },
     {
@@ -1405,7 +1405,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?", "Can I skip a fight?"],
     },
     {
@@ -1502,7 +1502,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-bought",
       q: "Can I undo a card I picked or bought?",
-      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Regular you can go back even after that. On Hard a choice that showed you something new, such as how a gamble went, stands.",
+      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Hard a choice that showed you something new, such as how a gamble went, stands.",
       also: ["I took the wrong card after the fight", "Can I take back a trade at the stall?", "Can I give back a keepsake?"],
     },
   ],
@@ -1596,7 +1596,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {

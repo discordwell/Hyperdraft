@@ -22,7 +22,7 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
-import { tuningAfter } from "../content/levels.ts";
+import { RULES } from "../content/levels.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
@@ -36,7 +36,6 @@ import { slice } from "./slice.tsx";
 import { UprightNight } from "./upright.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
 import { cardFace, cardPicture, terms, upgradesOf } from "./pack.tsx";
-import { nightsWon } from "./won.tsx";
 import { faceOf } from "./table.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -76,8 +75,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
   fillsWindow: true,
-  // His list grows by a line with each night won, and each line is one rule harder.
-  startsUnder: (past, difficulty) => tuningAfter(difficulty === "hard" ? nightsWon(past) : 0),
+  // His list grows by a line with each night won on Hard, and each line is one rule harder.
+  harder: RULES,
   forms: ["desk", "phone"],
   cover: { scene: UprightNight, early: true },
   upgradesOf,

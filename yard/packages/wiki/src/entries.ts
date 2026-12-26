@@ -328,6 +328,17 @@ export type How = {
   readonly hard?: readonly Step[];
   /** How a run goes. */
   readonly run?: readonly Step[];
+  /** What each run won on Hard adds to the next one there, in its order (the shell's `GameClient.harder`): the page says of each which one it is, "Hard +2". */
+  readonly harder?: readonly Step[];
+};
+
+/**
+ * How far UNDO goes, the last thing every game's wiki tells of how a run goes (the owner, 2026-12-26: "you don't need to say
+ * for regular difficulty that you can constantly undo that can be hidden in the wiki"). The rule is the shell's (session/way.ts).
+ */
+export const UNDOES: Step = {
+  head: "UNDO",
+  text: "UNDO takes back your last step. On Regular you can go back to the start of the fight, or to when you came to a shop or an event. On Hard it stops where something new was shown to you, such as a card you drew or a foe's turn. Hold it to see how far back it goes.",
 };
 
 /** What a run can be about. */
@@ -593,7 +604,7 @@ export function entryFaults(e: Entries): string[] {
     leads(`question ${a.id}`, [a.on]);
     texts(`question ${a.id}`, a.a);
   }
-  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
+  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? []), ...(e.how?.harder ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
   for (const p of e.plans) { texts(`plan ${p.name}`, ...p.text); leads(`plan ${p.name}`, p.begins ?? []); if (p.group !== undefined && !groups.has(p.group)) out.push(`plan ${p.name}: no group has the id ${p.group}`); }
   for (const m of e.mistakes) texts(`mistake, ${m.head}`, m.text);
   return out;

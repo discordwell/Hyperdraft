@@ -123,7 +123,6 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told nav button, .m-told nav button:hover { text-decoration: underline ${INK.horn} 3px; text-underline-offset: 7px; } .m-told nav button:hover { text-decoration-thickness: 5px; }
 /* In her book it lies on the leaf; the tabs are for the page it lies over. */
 body:has(.m-told[data-bound]) [data-region="run-bar"] button:is(.m-tab, [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
-.m-upright .m-standing { left: 18px; bottom: 190px; }
 .m-dots { display: flex; gap: 7px; }
 .m-dots i { width: 9px; height: 9px; border: 1.5px solid ${INK.iron}; }
 .m-dots i[data-on] { background: ${INK.iron}; }

@@ -36,8 +36,8 @@ export type Fight = Side & {
   /** Where the window with everybody in it lies on the board: a place in a key is one on the board. */
   readonly ox: number; readonly oy: number;
   readonly captain?: { readonly name: string; readonly who: string; readonly form: number };
-  /** The number of the deal, on a position that `might` gave. */
-  guess?: number;
+  /** The number of the deal, on a position that `might` gave. hasty: one for the quickest hand, and his captain is as quick (`swift`). */
+  guess?: number; hasty?: true;
 };
 
 // What is read of the game's modules. Everything here is the game's own and does what the page does.
@@ -52,7 +52,13 @@ type Rules = {
   readonly NAMES: Readonly<Record<string, string>>;
   /** asks: what his box says of him. */
   readonly CAPTAIN_OF: Readonly<Record<string, { readonly asks?: string }>>;
+  /** A fight of its own, by its own seed: who waits there, and her as she is. */
+  start(seed: number, id: string, hard: string, has: Her): Fight;
+  /** The fight from the other chair. */
+  turned(s: Fight): Fight;
 };
+/** What she brings into a fight: `lights` the hull she has of `of`; `left` and `lost` are what The Other One gets of it. */
+export type Her = { readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly lights: number; readonly of: number; readonly left: readonly string[]; readonly lost?: unknown };
 type Core = {
   clone(s: Fight): Fight;
   shuffle(s: Fight, ids: string[]): string[];
@@ -106,6 +112,13 @@ type Ships = {
 type Chairs = {
   act(s: Fight, key: Key): boolean;
   helms(s: Fight): readonly Key[];
+  isOrder(card: string): boolean;
+  /** Every way a card of the hand can be played, each in its keys. */
+  lays(s: Fight, card: Card): readonly (readonly Key[])[];
+  /** Both piles dealt anew, by a number out of the position. */
+  blind(s: Fight): Fight;
+  /** short: without what is only there for the page. */
+  end(s: Fight, short?: boolean): Fight;
   /** What a ship does: works on whom it lies with, once with one load, takes a prize, shoves. */
   shipOf(card: string): { readonly works: number; readonly once: number; readonly takes: number; readonly shoves: number };
   /** Where a great ship lies after this turn. */
@@ -130,11 +143,15 @@ type Looks = {
   worth(G: Chairs, s: Fight, care: number): number;
 };
 type Temper = { readonly care: number };
-type Captain = { answer(s: Fight, temper: Temper, how: Readonly<Record<string, number>>): readonly Key[] };
+type Captain = Readonly<Record<"answer" | "captain", (s: Fight, temper: Temper, how: Readonly<Record<string, number>>) => readonly Key[]>>;
 /** What one of her hull is worth to `Looks.worth`. */
 const CARE = 12;
 /** How wide the players' own search is at its quickest (looks.mjs WIDTH, match.mjs REGULAR). */
 const NARROW = { ships: 6, sets: 2, cards: 3, first: 8, second: 0, third: 0, again: 0 }, BRIEF = { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 };
+/** And a captain's in a dealt fight. */
+const HIS = { ...BRIEF, far: 2 };
+/** In `playOut`: a quarter of a second a fight in place of a half, and hardly more of them lost. */
+const SLIGHT = { ...NARROW, ships: 4, sets: 1, cards: 2, first: 4 };
 /** And where a whole turn is to be found: `turns` has the time for it, a tenth of a second for each. */
 const WIDER = { ships: 12, sets: 4, cards: 5, first: 24, second: 6, third: 0, again: 1 };
 /** What one of her hull is worth to somebody bold and to somebody careful. */
@@ -182,7 +199,15 @@ const FOR = { deal: 1, end: 2, foes: 3, his: 4 } as const;
 
 const PLAY = new URL("../../../../games/broadside/play/", import.meta.url);
 
-export type Ponderous = { readonly door: FightDoor<Fight>; readonly rules: Rules };
+export type Ponderous = {
+  readonly door: FightDoor<Fight>; readonly rules: Rules;
+  /**
+   * A whole fight, or `long` turns of it, by the same plain player in both chairs, who thinks no further than the turn. For a fight begun by a seed
+   * of its own and never for one of a run: it goes on by the dice that lie in it. `quick` thinks ten times as long and loses fewer, but which of two
+   * decks is better so many fights of this one tell sooner than so few of that one: over six changes to a deck both said the same (2026-12-25).
+   */
+  playOut(s: Fight, long: number): Fight;
+};
 
 /** The door, over the game that lies there: another build of it has the same door. */
 export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
@@ -196,7 +221,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const { G: alone } = await at<{ G: Chairs }>("players/game.mjs");
   const { quick, strikes, worth: standing, HARD, REGULAR } = await at<Match>("players/match.mjs");
   const { turn, worth } = await at<Looks>("players/looks.mjs");
-  const { answer } = await at<Captain>("players/captain.mjs");
+  const { answer, captain } = await at<Captain>("players/captain.mjs");
   const { PLAIN, TEMPERS } = await at<{ PLAIN: Temper; TEMPERS: Readonly<Record<string, Temper>> }>("players/tempers.mjs");
   const { look, sendings } = await at<Sends>("players/sends.mjs");
   const { WORDS, BAYS } = await at<Words>("shadow/words.mjs");
@@ -317,11 +342,20 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     }
   }
 
-  /** His orders of one turn, as rules.mjs lets him give them, by the quick hand with which the game's own captains think of the turns to come; dice for all that it never does. */
+  /**
+   * He thinks as the game's captains do, in one of their ways for the whole deal, for which is his no page says. How well he does it is what the look
+   * hangs on. While he thought on half of his turns only, and gave orders by the quick hand on the others, 115 lines at 24 recorded turns ended with 2.7
+   * hull more than the game's own heads left her, and as here with 0.7; and of 22 turns with her close to death she lost 11 fights of 100, here 20, and
+   * against those heads 20 (2026-12-26). To deal him the way that his sentences on the page tell made neither better. `hasty`: by that quick hand
+   * alone, with dice for what it never does.
+   */
+  const WAYS = [PLAIN, ...Object.values(TEMPERS)];
+  /** His orders of one turn, as rules.mjs lets him give them. */
   function answers(s: Fight, die: Dice): void {
     them(s, (his) => {
       S.onward(his);
-      hand(his, die);
+      if (s.hasty) hand(his, die);
+      else for (const key of captain(veiled(his), dice(s.guess!, FOR.his).one(WAYS), HIS)) if (!M.act(his, key)) break;
     });
     s.waits = 0;
     for (const p of s.him!.ships) p.back = null;
@@ -461,14 +495,14 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     return s.waits && s.over === null ? rules.step(s, "his").state : s;
   }
 
-  /** These orders of one turn and its end, up to a card that brings others into the hand. */
+  /** These orders of one turn and its end, up to a card that draws others: a ship that comes home shows nothing new. */
   function given(from: Fight, orders: readonly Key[]): readonly Key[] {
     const s = C.clone(from), keys: Key[] = [];
     for (const key of orders) {
-      const held = s.hand.length;
+      const piled = s.deck.length;
       if (!M.act(s, key)) break;
       keys.push(key);
-      if (s.over !== null || s.hand.length > held) return keys;
+      if (s.over !== null || s.deck.length !== piled) return keys;
     }
     return [...keys, "end"];
   }
@@ -485,6 +519,46 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
       ? [{ far: 2, width: WIDER }, { far: 1, width: NARROW, care: CAREFUL }, { far: 1, width: NARROW, care: BOLD }].map((how) => () => turn(alone, s, how).keys)
       : [() => answer(veiled(s), PLAIN, HARD), ...Object.values(TEMPERS).map((temper) => () => answer(veiled(s), temper, REGULAR))];
     return ways.slice(0, few).map((orders) => given(s, orders()));
+  }
+
+  /**
+   * A turn of a match by the quick hand with which the game's captains think of the turns to come: each order to the wheel with the best
+   * strike or the second, and on top of the best of those each order card, for that hand plays none; the best by how both stand as the turn ends.
+   */
+  function handTurn(s: Fight): readonly Key[] {
+    const root = M.blind(veiled(s));
+    let best: readonly Key[] = [], high = -Infinity;
+    const tried = (orders: (at: Fight, by: Chairs) => void): boolean => {
+      const at = C.clone(root), keys: Key[] = [];
+      orders(at, { ...M, act: (q, key) => { const did = M.act(q, key); if (did && q === at) keys.push(key); return did; } });
+      const v = standing(M, M.end(at, true), PLAIN);
+      if (v <= high) return false;
+      [best, high] = [keys, v];
+      return true;
+    };
+    let first: readonly Key[] = [];
+    for (const helm of M.helms(root)) for (const second of [false, true]) {
+      const before = helm === "" ? [] : [helm];
+      if (tried((at, by) => { for (const key of before) by.act(at, key); if (second) for (const key of strikes(by, at)[1]?.keys ?? []) by.act(at, key); quick(by, at, 0); })) first = before;
+    }
+    for (const c of root.hand) if (M.isOrder(c.id)) for (const lay of M.lays(root, c)) {
+      const press = (at: Fight, by: Chairs, keys: readonly Key[]): void => { for (const key of keys) by.act(at, key); };
+      tried((at, by) => { press(at, by, first); press(at, by, lay); quick(by, at, 0); });
+      tried((at, by) => { press(at, by, first); quick(by, at, C.costs(at, c)); press(at, by, lay); });
+    }
+    return best;
+  }
+  function playOut(from: Fight, long: number): Fight {
+    const his = (s: Fight): Fight => (s.waits && s.over === null ? rules.step(s, `his:${handTurn(rules.turned(s)).join(";")}`).state : s);
+    let s = his(from), turns = 0;
+    while (s.over === null && turns < long) for (const key of given(s, s.him === null ? turn(alone, s, { far: 1, width: SLIGHT }).keys : handTurn(s))) {
+      if (key === "end") {
+        s = his(C.end(C.clone(s)));
+        turns++;
+      } else s = play(s, key);
+      if (s.over !== null) break;
+    }
+    return s;
   }
 
   const over = (s: Fight): Over => (s.over === "away" ? "won" : s.over);
@@ -571,17 +645,19 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   }
 
   return {
-    rules,
+    rules, playOut,
     door: {
       game: "broadside", might, legal, likely, play, over, alike, says, seen,
       quick: quickTurn, turns: turnsOf,
+      // Against small foes nobody is quick enough.
+      swift: (from) => (from.him === null ? null : { might: (s, n) => ({ ...might(s, n), hasty: true }), quick: (s) => given(s, handTurn(s)) }),
       worth: (s) => (s.him === null ? worth(alone, s, CARE) / CARE : standing(M, s, PLAIN) / PLAIN.care),
       ends: (key) => key === "end",
       health: (s) => {
         const late = s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0);
         return { you: Math.max(0, s.lights), youMax: s.lightsMax, foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), late), foesMax: (s.him?.lightsMax ?? 0) + s.foes.reduce((n, f) => n + C.FOES[f.kind]!.size, late) };
       },
-      foes: (s) => (s.over !== null ? [] : [...(s.him === null ? [] : [{ id: "him", name: s.captain?.name ?? "He", health: Math.max(0, s.him.lights) }]), ...s.foes.map((f) => ({ id: `${f.id}`, name: `${nameOf(f.kind)} ${f.id}`, health: strength(f) }))]),
+      foes: (s) => (s.over !== null ? [] : [...(s.him === null ? [] : [{ id: "him", name: s.captain?.name ?? "He", health: Math.max(0, s.him.lights) }]), ...s.foes.map((f) => ({ id: `${f.id}`, name: `${nameOf(f.kind)} ${f.id}`, kind: nameOf(f.kind), health: strength(f) }))]),
     },
   };
 }

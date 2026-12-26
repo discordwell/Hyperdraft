@@ -175,10 +175,10 @@ export function storyOf(game: Game, as: StoryAs, by: { readonly seed: number; re
   return { screens: introScreens(intro).length, framed: intro.draw === undefined, kind: game.views.route(snap.model, snap.shell).view, turn: turnOf(game, title, standing(game.views, snap), snap.shell.settings.speed), comesMs: SCENE_IN_MS[level], page };
 }
 
-/** The page of a phone held upright (app/Upright.tsx) in a browser that keeps nothing, for a game whose scene there is the same in any window (game.ts `cover`); null for any other. */
+/** The page of a phone held upright (app/Upright.tsx) in a browser that keeps nothing; null for a game with no picture there, or whose scene rules alone do not lay (game.ts `cover`). */
 export function uprightOf(game: Game): string | null {
   const { cover } = game;
-  if (cover === undefined || !("scene" in cover) || cover.early !== true) return null;
+  if (cover === undefined || ("scene" in cover && cover.early !== true)) return null;
   const store = storeOf(game, false, false, (_, open) => open());
   return asIfNoneCame(() => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Upright, { words: ASK_WORDS.turn, turn: true }))));
 }

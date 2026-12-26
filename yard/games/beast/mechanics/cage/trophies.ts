@@ -327,7 +327,7 @@ const at: Points = {
     // (judge-bold B17, no threshold); every cell's heads would pay what every deck makes as it cages (LN297).
     const biggest = ctx.r.studio_audience ? Math.max(0, ...block.map((c) => c.heads)) : 0;
     st.start.hype += N.studio_audience.hype * biggest;
-    st.seats = N.studio_audience.block * biggest;
+    if (biggest > 0) st.seats = N.studio_audience.block * biggest;
   },
   turnStart: ({ s, port, ctx, kit, turn }) => {
     const r = ctx.r;
