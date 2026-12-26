@@ -6367,3 +6367,10 @@ the private copy of his words and in no file of this repository.)
 
 - The naughty list is his three lines, also after a win; nothing gets harder by itself after one.
 - **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
+
+### 5.197 How far UNDO goes on Regular (2026-12-26)
+
+> honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight." My main frustration was buying something and running out of money because I wasn't being thoughtful but the shop undos have largely been resolved.
+
+- **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
+  further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
