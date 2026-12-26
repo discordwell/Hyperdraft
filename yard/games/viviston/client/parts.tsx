@@ -432,7 +432,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a mark.
   const tight = !phone && box.size.w < 1600;
   return (
-    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
+    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} data-costs={(phone && will !== null && Object.keys(will).length > 0) || undefined} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
