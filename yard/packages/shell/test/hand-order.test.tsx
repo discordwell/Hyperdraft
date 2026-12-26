@@ -35,12 +35,19 @@ async function page(first: readonly number[], kept: { is: string | null } = { is
     return createElement(Hand, { cards, up, onUp: setUp, row, spots: layHand(hand.length, row.w, LAY), table, ghost: (_, press) => ({ x: press.x - LAY.w / 2, y: press.y - LAY.h / 2, w: LAY.w, h: LAY.h }), ...more(hand) });
   };
   const on = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Page)));
+  /** Whose cards stand in the row, where and how wide, from left to right. */
+  const lie = () => on.of("div").flatMap((k) => {
+    const uid = k["data-hand-card"];
+    if (uid === undefined) return [];
+    const style = on.styleOf("data-hand-card", uid), px = (of: string): number => Number.parseFloat(String(style[of]));
+    return [{ uid, x: px("left"), w: px("width") }];
+  }).sort((a, b) => a.x - b.x);
   /** Who stands in the row, from left to right. */
-  const seen = (): string => on.of("div").flatMap((k) => (k["data-hand-card"] === undefined ? [] : [{ uid: k["data-hand-card"], x: Number(on.styleOf("data-hand-card", k["data-hand-card"])["left"]!.toString().replace("px", "")) }])).sort((a, b) => a.x - b.x).map((c) => c.uid).join(" ");
+  const seen = (): string => lie().map((k) => k.uid).join(" ");
   const at = (n: number): number => ((s) => s.x + s.w / 2)(layHand(hand.length, row.w, LAY)[n]!);
   const pointer = (x: number, y: number, t: number) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: t, detail: 1 });
   return {
-    seen, send,
+    lie, seen, send,
     away: on.away,
     key: (key: string, shiftKey = false) => on.after(() => void handKey({ key, shiftKey, target: null } as never)),
     /** The hand is another now; `undone`: by going back. */
@@ -100,6 +107,17 @@ describe("the hand in the player's order", () => {
     await p.key("ArrowRight", true);
     await p.key("ArrowRight", true);
     expect(p.seen()).toBe("3 1 4");
+  });
+
+  // Regression (2026-12-26): a tab on Last Train's phone is as wide as its card's name, and a long name laid where a short
+  // one stood was cut.
+  it("leaves a card the width its name needs", async () => {
+    const tabs = [{ x: 0, w: 60 }, { x: 64, w: 90 }, { x: 158, w: 75 }, { x: 237, w: 140 }].map((s) => ({ ...s, y: 0, h: 44, narrow: true, inSight: s.w, fits: true as const }));
+    const p = await page([1, 2, 3, 4], undefined, () => ({ spots: tabs }));
+    await p.key("4");
+    await p.key("ArrowLeft", true);
+    await p.key("ArrowLeft", true);
+    expect(p.lie()).toEqual([{ uid: "1", x: 0, w: 60 }, { uid: "4", x: 64, w: 140 }, { uid: "2", x: 208, w: 90 }, { uid: "3", x: 302, w: 75 }]);
   });
 
   it("is the rules' where they read it", async () => {
