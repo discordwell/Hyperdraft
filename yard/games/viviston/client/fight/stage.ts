@@ -43,7 +43,7 @@ import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.
 import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, glare, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
-import { among, type Grasp, grasp, onBlock, PLACED, sized, strewn } from "./grasp.ts";
+import { among, type Grasp, grasp, leaning, onBlock, PLACED, sized, strewn, heldBy } from "./grasp.ts";
 import { CROSSES, Clasps, SHUTS } from "./clasps.ts";
 import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { gives } from "./ring.ts";
@@ -270,6 +270,7 @@ const HEAVES = 8, SAYS = 190;
 /** So near to a ship a hand that is pulled is not let go of; so far a hand at work comes off what it holds under the pointer, on a page 1440 wide; so near the pointer has to be for all of them to loosen; and how they stir while nobody does anything, in seconds. */
 /** So far off the plates, in sizes of its palm, a hand stands open that takes hold only next turn (asked for so, 2026-12-24). */
 const CLEAR = 0.8;
+const NOBODY: ReadonlySet<string> = new Set();
 const CALLS = { first: 0.7, apart: 0.22, lasts: 0.95, every: 2.8, up: 34 } as const;
 const ASIDE_OF = 60, LOOSE = 13, NEAR_HANDS = 90, STIRS = { first: 0.9, apart: 0.28, lasts: 0.75, every: 5 } as const;
 /** A container that is carried is no more than a third wider than one that stands in her (asked for so, 2026-12-23). */
@@ -1067,10 +1068,20 @@ export class Stage {
       /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low + this.slabs.drops - 2.4 * size;
       return { at: { x, y: /* and while it lies on her they are between it and her back, not before her side */ pinned ? Math.min(y, back - 4.4 * size) : y }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: pinned, slim: false };
     }
-    const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
-    const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool);
-    /* on trial each reaches straight up over the hull */ return this.trial && all.length <= PLACED && g.deep !== true ? { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25 } : g;
+    const places = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x), g = places[all.indexOf(a)] as Grasp;
+    const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool, this.leaner(f, all, places, size).has(a.id));
+    return this.upright(g, all.length);
   }
+  /** On trial each reaches straight up over the hull. */
+  private upright(g: Grasp, many: number): Grasp { return this.trial && many <= PLACED && g.deep !== true ? { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25 } : g; }
+  /** Those on this ship that lean to the other side than they would by themselves. It is found once for all of them and holds until one comes or goes: the ship sways under them, and a hand that chose anew each time jumped from side to side. */
+  private leaner(f: Foe, all: readonly Hand[], places: readonly Grasp[], size: number): ReadonlySet<string> {
+    const key = `${all.map((a) => `${a.id}${a.card}`).join()} ${Math.round(this.w)}`, old = this.leaners.get(f.id); if (old?.key === key) return old.who; if (all.length < 2) return NOBODY;
+    const ways = all.map((a, i) => { const g = places[i]!, tool = this.tool(a); return tool === null || g.deep === true ? [heldBy(tool === null ? this.upright(g, all.length) : this.worked(f, g, size, tool))] : [false, true].map((other) => heldBy(this.worked(f, g, size, tool, other))); });
+    const at = this.home.get(f.id) ?? this.p(f.id), take = leaning(ways, size, (p) => Math.max(0, 1.5 * size - at.x - p.x, at.x + p.x + 1.5 * size - this.w)), who = new Set(all.filter((_, i) => take[i] === 1).map((a) => a.id));
+    this.leaners.set(f.id, { key, who }); return who;
+  }
+  private readonly leaners = new Map<string, { readonly key: string; readonly who: ReadonlySet<string> }>();
   /** A place on a ship, as it leans now. */
   private onPlates(id: string, on: Spot, at: Spot): Spot { const q = this.trial ? turned(at, this.leans(id)) : at; return { x: on.x + q.x, y: on.y + q.y }; }
   /** The part that this hand works with on a ship, on trial. */
@@ -1078,10 +1089,10 @@ export class Stage {
   /** How far before the heel of a hand that strikes its part is; null: it strikes with its fist. */
   private tooled(id: string): number | null { const t = this.tool(handOf(this.view as Fight, id)); return t === null ? null : t.long * this.palm(id); }
   /** A hand with a part stands off the hull, so that the end of the part is on it: straight before the plates, and where her back is too near for that, from the side their lower face looks to (asked for so, 2026-12-23). */
-  private worked(f: Foe, g: Grasp, size: number, { long, past }: { readonly long: number; readonly past: boolean }): Grasp {
+  private worked(f: Foe, g: Grasp, size: number, { long, past }: { readonly long: number; readonly past: boolean }, /** To the other side. */ other = false): Grasp {
     const { x, y } = /* one that lies level is met from below */ this.hulls?.block?.(f.id) != null ? { x: -1, y: 0 } : this.keel(f), side = x * y < 0 ? 1 : -1, square = Math.acos(Math.min(1, Math.abs(y) / (Math.hypot(x, y) || 1))), at = this.home.get(f.id) ?? this.p(f.id), room = (this.o.her.under(at.x + g.at.x)?.y ?? Infinity) - 34 * this.k - at.y - g.at.y;
     /* what she holds in it reaches into the hollow, and her arm comes straight from below */ if (g.deep === true) { const low = Math.max(g.palm, Math.min((long + 0.6) * size, room)); return { ...g, palm: low, number: low }; }
-    const plates = (turn: number): number => this.hulls?.plates?.(f.id, g.at, turn) ?? 0.5 * g.thick, way = (low: number): number => (side > 0 ? low : Math.PI - low), off = (turn: number): number => long * size + (past ? -plates(turn + Math.PI) : plates(turn));
+    const plates = (turn: number): number => this.hulls?.plates?.(f.id, g.at, turn) ?? 0.5 * g.thick, way = (low: number): number => (side > 0 !== other ? low : Math.PI - low), off = (turn: number): number => long * size + (past ? -plates(turn + Math.PI) : plates(turn));
     const turn = way(Math.min(square, Math.asin(Math.max(0.2, Math.min(1, room / off(way(square))))))), far = off(turn); return { ...g, palm: far, number: far, turn, thick: plates(turn), under: false };
   }
   /** The i-th place for a hand on this ship. On trial the second is the stern, so that the bow is seen. */
