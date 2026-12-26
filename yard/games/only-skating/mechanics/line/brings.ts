@@ -17,6 +17,7 @@ import { NTH, numberWord } from "./say.ts";
 import { netTakes } from "./spot-verbs.ts";
 import { spotNet, spotOwes } from "./spots.ts";
 import { shareNext, wornBar } from "./stale.ts";
+import type { Played } from "./tried.ts";
 import { triedNow } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -45,6 +46,8 @@ const NOTHING_MORE: Brings = { adds: 0, times: 1, from: null, goes: 1, again: nu
 const oftenSaid = (goes: number, waits: number, free: boolean, pays: ReturnType<typeof lasts> = null): string | null =>
   goes === 1 ? null : `${waits > 0 ? "It has waited in your hand: it goes off" : free ? "It costs you nothing, so it happens" : "It happens"} ${goes === 2 ? "twice" : `${numberWord(goes)} times`}, and its numbers are for ${goes === 2 ? "both" : `all ${numberWord(goes)}`}.${waits > 0 && pays !== null ? ` Its ${pays} comes once.` : ""}`;
 
+const triedOf = ({ now, piece }: Played): Pick<Brings, "now" | "piece"> => ({ now, ...(piece === null ? {} : { piece }) });
+
 /** What the fight makes of a card of her hand if she plays it now; nothing of one that lies elsewhere. */
 export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   if (!es.enc.piles.hand.some((h) => h.uid === uid)) return NOTHING_MORE;
@@ -52,13 +55,13 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   if (inst === undefined || face === null || def === null || def.type === "junk" || def.type === "habit") return NOTHING_MORE;
   // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
   const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, d = cardLineOf(es.game, def);
-  if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), now: triedNow(es, s, uid, 1 + waits, 0).now };
+  if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), ...triedOf(triedNow(es, s, uid, 1 + waits, 0)) };
   const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
   const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
   const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0, priced = isTrick ? spotOwes(es, s, put) : null;
-  const { now, over, hushed, says } = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0));
-  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}), ...(priced === null ? {} : { priced }) };
+  const tried = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0)), { over, hushed, says } = tried;
+  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), ...triedOf(tried), ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}), ...(priced === null ? {} : { priced }) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
   const { nose, cracked } = partsBring(es, s, uid), each = over.reduce((a, n) => a + n, 0) / Math.max(1, over.length);
   // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.

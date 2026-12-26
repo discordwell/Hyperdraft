@@ -44,7 +44,9 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
 - 2026-12-24 Of two as big as each other nothing said which one a card means: `chosen` "which of two".
 - 2026-12-24 One card less is kept from Act 3 on, and nothing said so: `chosen` "one card less".
 - 2026-12-24 A look that found nothing said nothing: `chosen` "a look".
-- 2026-12-22 A hunter's plate said 12 and 5, and it struck for 13 and 6: `hunts` "the same numbers".
+- 2026-12-22 A hunter's plate said 12 and 5, and it struck for 13 and 6; 2026-12-26 its words said what the first orders
+  offered make of it, as a plain fact: `hunts` "the same numbers".
+- 2026-12-26 "With Bosun, 3 reaches you", and an earlier Beckon had Bosun, or Carmine ate him first: `hunts` "who would let".
 - 2026-12-23 "Gloves is defeated", and then he hits: `hunts` "after the blow that ends it".
 - 2026-12-23 Gloves' frenzy and Mother's fifth arm came unsaid: `hunts` "says before the turn ends".
 - 2026-12-22, 2026-12-23 The orders the game offers first woke the Hooded Seal, or put on guard whom Carmine eats: `hunts`
@@ -66,8 +68,8 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
 - 2026-12-23 A hand that goes over its limit as the turn plays out was cut without asking: `chosen` "over its limit".
 - 2026-12-24 A Dazzle halved a strike that a guard stops anyway: `chosen` "Dazzle".
 - 2026-12-22 to 24 A cost took the mana that the rest of the hand needs: `chosen` "mana".
-- 2026-12-22, 2026-12-23 The game picked who stays at home, sent home whom she had put back, or practised one that was at home:
-  `between`.
+- 2026-12-22, 2026-12-23 The game picked who stays at home, sent home whom she had put back, or practised one that was at home;
+  2026-12-26 so it did in a run played by commands: `between`.
 - 2026-12-23 One told to eat after the Whale that grew up lost its meal: `cards` "still eats".
 
 ## Bugs: a rule is not kept

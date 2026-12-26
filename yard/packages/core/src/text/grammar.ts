@@ -105,6 +105,13 @@ export function midSentence(name: string): string {
   return name.startsWith("The ") ? `the ${name.slice("The ".length)}` : name;
 }
 
+/**
+ * A foe's move in core's words, with what a page draws apart kept apart. Regression (test players of Harrow and Mothlight,
+ * 2026-12-25): "no Miners arrive" stood as a whole move and said no reason, where as many stood as may, and the Bellows'
+ * "gains 5 Block and 5 damage" was read as something it gains.
+ */
+export const moveSaid = (text: string): string => text.replace(/\bno ([A-Z][^,:;]*?) arrives?\b/g, "no more $1 can come now").replace(/(, | and )(\d+ damage)\b/g, "$1deals $2");
+
 /** The enemy as a kind of enemy, for "each Goon", "every Peacoat flees", "Peacoat on the board": a leading "The" goes. */
 export function enemyName(tc: TextCtx, id: EnemyId): string {
   const name = enemyDef(tc.game.content, id).name;

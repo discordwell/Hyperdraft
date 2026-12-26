@@ -2,11 +2,11 @@
 // a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
 
 import type { ReactNode } from "react";
-import type { CaseId, Game } from "../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import type { Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
+import * as stops from "../mechanics/line/stops.ts";
 import { cutOut, headOf } from "./art.tsx";
 
 /** What the stops that are no fight are, by the glyph of their kind (grid.tsx `mapGlyphs`). */
@@ -15,30 +15,12 @@ export const HER = "person/player";
 
 /** What says whose fight a stop is. */
 type Named = Pick<MapStopFacts, "name" | "case">;
-/** The case a stop names, or none where it is dealt as it is entered. A last stop's is told as itself: two ways one boss fights have his one name. */
-export const caseAt = (s: Named, g: Game = game) => (s.case !== undefined ? g.content.cases[s.case as CaseId] : s.name === undefined ? undefined : Object.values(g.content.cases).find((c) => c.name === s.name));
-
-/** The foe a room is known by from afar: the one with the most health. */
-export function leadOf(room: readonly { readonly enemy: unknown }[], g: Game = game): string | null {
-  const foes = room.map((e) => String(e.enemy));
-  const hp = (k: string): number => g.content.enemies[k as keyof typeof g.content.enemies]?.hp ?? 0;
-  return foes.reduce<string | null>((most, k) => (most === null || hp(k) > hp(most) ? k : most), null);
-}
-
-/** Whoever a boss's fight ends on, by the fight's case: the greatest of its last room. */
-export function bossFoe(kase: string, g: Game = game): string | null {
-  const fight = g.content.cases[kase as CaseId];
-  return leadOf(fight?.waves.at(-1)?.enemies ?? fight?.enemies ?? [], g);
-}
-
-/** A foe's name as his fight shows it. */
-export const nameOfFoe = (foe: string, g: Game = game): string => g.content.enemies[foe as keyof typeof g.content.enemies]?.name ?? "";
-
-/** Whether this act ends on the Cook: its giants are his then, on the map and in a fight. In a run that was dealt another boss nobody names him. */
-export function endsOnTheCook(map: { readonly stops: readonly (Named & { readonly kind: string })[] } | null | undefined): boolean {
-  const kase = map?.stops.find((s) => s.kind === LAST_STOP)?.case;
-  return kase !== undefined && bossFoe(kase) === "cook";
-}
+// The rest is the module's (mechanics/line/stops.ts), of the pack's own game.
+export const caseAt = (s: Named, g: Game = game) => stops.caseAt(g, s);
+export const leadOf = (room: readonly { readonly enemy: unknown }[], g: Game = game): string | null => stops.leadOf(g, room);
+export const bossFoe = (kase: string, g: Game = game): string | null => stops.bossFoe(g, kase);
+export const nameOfFoe = (foe: string, g: Game = game): string => stops.nameOfFoe(g, foe);
+export const endsOnTheCook = (map: Parameters<typeof stops.endsOnTheCook>[1]): boolean => stops.endsOnTheCook(game, map);
 
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
 type Stands = { readonly art: string; readonly dark?: true };

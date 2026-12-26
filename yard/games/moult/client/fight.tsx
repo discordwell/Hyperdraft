@@ -68,6 +68,7 @@ import type { BeastsView } from "../mechanics/beasts.ts";
 import { BACK, beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { givesFood } from "../mechanics/moult.ts";
+import { otherwiseTitle } from "../mechanics/waits.ts";
 import { game } from "../content/index.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
@@ -228,7 +229,7 @@ function Means(props: { readonly plate: PlateModel; readonly intent: Intent | nu
 /** The blow it makes if she ends the turn the other way, the slug before it for Soft and the shell for in Shell: smaller and without its colour, by the one that is coming. */
 function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; readonly phone: boolean }) {
   const { intent: i, soft } = props;
-  const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: allOf(i.chips) });
+  const tip = useTip({ title: otherwiseTitle(soft), line: allOf(i.chips) });
   return (
     <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${allOf(i.chips)}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
       <Glyph name={soft ? "soft" : "guard"} size={props.phone ? 18 : 26} style={PALE} />

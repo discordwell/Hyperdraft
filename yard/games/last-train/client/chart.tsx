@@ -46,12 +46,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
 import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
-import type { FoeKey } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { fullWords } from "../mechanics/train/carriages.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { BOSS_DOES, FOES_DO, TAKES, waysInWords } from "../mechanics/road/stop-words.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
@@ -63,7 +63,7 @@ import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
 import type { Mark } from "./stop.tsx";
 import { MarkSaid, StopPage, givenMarks } from "./stop.tsx";
-import { toldExtra, waysInWords } from "./told.tsx";
+import { toldExtra } from "./told.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
@@ -250,22 +250,6 @@ function whichOf(map: MapFacts, id: string): string {
   const i = same.findIndex((s) => s.id === id);
   return i === 0 ? ", the upper one" : i === same.length - 1 ? ", the lower one" : ", the middle one";
 }
-
-/**
- * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
- * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
- */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
-
-/** What a boss does that a train is built for on the way to him, said from the act's first stop on. */
-const BOSS_DOES: Readonly<Record<string, string>> = { devil_table: "Only the carriages beside his table can hit him, and each Highball brings up one more." } satisfies Partial<Record<FoeKey, string>>;
-
-/** The Hangman's taking of her back carriage (content/map.ts `a1-late`), said at the row where he does it and, by its day, on his own sign. */
-const TAKES = {
-  // Asked for in these words, 2026-12-24.
-  here: "The Hangman takes your back carriage as you get here. Beat him, and you have it back.",
-  on: (day: number): string => `The Hangman takes your back carriage on day ${day}. Beat him, and you have it back.`,
-} as const;
 
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;

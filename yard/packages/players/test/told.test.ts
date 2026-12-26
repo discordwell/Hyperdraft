@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
-import { createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
+import { LAST_STOP, bossCase, createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { Fight } from "@yard/protocol";
 import { actionNames, aheadOf, narrate, parseCommand, tell } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
+import { STRENGTH } from "../../../games/last-train/content/foes.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
 import { terms as trainTerms } from "../../../games/last-train/wiki/terms.ts";
@@ -49,6 +50,24 @@ const NOT_IN_TEXT = /^\.(version|form|calls\..*|acts\.says|at\.extras\.(says|giv
 const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
 
 const foesOf = (state: GameState) => ((v) => (v.view === "encounter" ? v.enemies : []))(observe(moult, state).screen);
+
+// BRIEF 5.182 (2026-12-26): the player lays the hand, and Butler's Hand Bell keeps its first card.
+describe("the hand in one's own order, told as text", () => {
+  const book = pageWords(beast, "Everybody Back In", { terms: beastTerms }), told = (state: GameState, shown = NOTHING_SHOWN) => sessionScreen(beast, state, 0, shown, { page: book });
+  it("says once how a card is laid first, in a command that keeps that card", () => {
+    const state = opens(beast, "beast_drains", 1, ["beast_sticky_note"]), first = told(state), said = /"([^"]+ first)" lays that card first/.exec(first.text)?.[1];
+    if (said === undefined) throw new Error("no line on the order of the hand");
+    const parsed = parseCommand(said, actionNames(observe(beast, state)), observe(beast, state), beast);
+    if (!parsed.ok || parsed.legal.action.t !== "endTurn") throw new Error(`${said} is not an end of the turn`);
+    const went = step(beast, state, parsed.legal.action), kept = parsed.legal.action.hand?.[0];
+    if (!went.ok || went.state.screen.screen !== "encounter") throw new Error("the fight did not go on");
+    expect(went.state.screen.enc.piles.hand[0]?.uid).toBe(kept);
+    expect(told(state, first.shown).text).not.toContain("lays that card first");
+  });
+  it("says nothing of it where nothing goes by the order", () => {
+    expect(told(opens(beast, "beast_drains", 1)).text).not.toContain("lays that card first");
+  });
+});
 
 // 2026-12-25: three of three lost Moult to Loy and had read none of this before it happened: what he does in the next
 // shell, how far off his great blow is, and that every foe gains Might once a fight drags on.
@@ -142,6 +161,98 @@ describe("what a foe of Last Train has of its own", async () => {
       held.push(hand());
     }
     expect(held).toEqual([held[0], held[0]! - 1, held[0]]);
+  });
+});
+
+// 2026-12-26, the page beside the text: a carriage works as the turn ends and again as the next one starts, and the text told
+// the first alone, of an end that wins the fight. And of a foe the turn's end fells, the move stood as it is written: 9 damage
+// where he would hit for 23, which is what whoever lets him live reckons with.
+// 2026-12-26, a reader's own act of Last Train: at the station before the act's boss, where one heals or makes a card better,
+// nothing said that all the health lost comes back as the act ends.
+it("what an act's end gives back is told on a run's first screen, and again where the act's last fight comes next", () => {
+  const state = newRun(lastTrain, { seed: seed(3), difficulty: "regular" }), first = sessionScreen(lastTrain, state, 0, NOTHING_SHOWN), again = () => sessionScreen(lastTrain, state, 0, first.shown).page.tells ?? [];
+  expect(again()).toEqual([]);
+  const { stops, paths } = observe(lastTrain, state).run.map!, last = stops.find((s) => s.kind === LAST_STOP)!;
+  Object.assign(state.run.map!, { at: paths.find(([, to]) => to === last.id)![0] });
+  expect(again()).toHaveLength(1);
+  expect(first.page.tells).toContain(again()[0]);
+});
+
+describe("what is told of a turn of Last Train before it ends", () => {
+  const page = pageWords(lastTrain, "Last Train", { terms: trainTerms });
+  const seen = (state: GameState) => sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page, all: true }).page;
+  const foes = (state: GameState) => (state.screen as unknown as { enc: { enemies: { uid: number; hp: number; statuses: Record<string, number> }[] } }).enc.enemies;
+  /** The turn's end that couples the most, played. */
+  const couples = (state: GameState): GameState => {
+    const ends = legalActions(lastTrain, state).filter((l) => l.action.t === "endTurn"), r = step(lastTrain, state, ends.at(-1)!.action);
+    if (!r.ok) throw new Error("the turn did not end");
+    return r.state;
+  };
+
+  it("is what stands when the player next acts", () => {
+    let state = opens(lastTrain, "a1_rustlers", 1), twice = 0;
+    for (let turn = 0; turn < 4 && state.screen.screen === "encounter"; turn++) {
+      const { acts } = seen(state);
+      for (const [k, { action }] of legalActions(lastTrain, state).entries()) {
+        const left = acts[k]!.leaves;
+        if (left === undefined) continue;
+        const r = step(lastTrain, state, action), after = r.ok && r.state.screen.screen === "encounter" ? r.state : null;
+        expect(left.won === true).toBe(after === null);
+        if (after === null) continue;
+        for (const f of left.foes) {
+          const stands = foes(after).find((e) => e.uid === f.id);
+          expect(stands?.hp ?? 0).toBe(f.falls === undefined ? f.health : 0);
+          twice += (foes(state).find((e) => e.uid === f.id)?.hp ?? 0) > (stands?.hp ?? 0) ? 1 : 0;
+        }
+        if (left.you.orLess !== true) expect(after.run.hp).toBe(left.you.health);
+      }
+      state = couples(state);
+    }
+    expect(twice).toBeGreaterThan(0);
+  });
+
+  it("has the blow of one whom the turn's end fells as hard as he would hit", () => {
+    const start = opens(lastTrain, "a1_rustlers", 1), { at } = seen(start), hand = at.place === "fight" ? at.hand : [];
+    const blows = hand.flatMap((c) => {
+      const obs = observe(lastTrain, start), said = parseCommand(`Couple ${c.name} #${c.id} on carriage 1`, actionNames(obs), obs, lastTrain);
+      const r = said.ok ? step(lastTrain, start, said.legal.action) : null;
+      if (r?.ok !== true) return [];
+      const him = foes(r.state)[0]!, move = (hp: number) => {
+        Object.assign(him, { hp, statuses: { ...him.statuses, [STRENGTH]: 14 } });
+        const now = seen(r.state).at;
+        return now.place === "fight" ? now.foes.find((f) => f.id === him.uid)!.move : null;
+      };
+      const [struck, meant] = [move(1), move(500)];
+      return struck?.is === "idle" && meant?.is === "meant" ? [[struck.says, meant.says] as const] : [];
+    });
+    expect(blows.length).toBeGreaterThan(0);
+    for (const [struck, meant] of blows) expect(/\d+ damage/.exec(struck!)?.[0]).toBe(/\d+ damage/.exec(meant!)![0]);
+  });
+
+  // 2026-12-26: a foe's card on the page has a row of signs for the moves after this one, and the text named none of them.
+  it("has the moves a foe makes after this one as they stand once their turn has come", () => {
+    // What these hit for then hangs on what she leaves them: bottles, Cinders, the cards she keeps. And the Drovers hide it.
+    const open = ["a1_show", "a2_furnace", "a3_devil_moon", "a3_drovers"];
+    const other: string[] = [];
+    let told = 0;
+    const foesOf = (state: GameState) => ((at) => (at.place === "fight" ? at.foes : []))(seen(state).at);
+    for (const def of Object.values(lastTrain.content.cases).filter((c) => !open.includes(c.id))) {
+      const state = opens(lastTrain, def.id, def.act), later = foesOf(endTurn(lastTrain, state));
+      for (const f of foesOf(state)) {
+        const said = f.notes?.map((n) => /^After that, (.*?)(?:; then .*)?\.$/.exec(n)?.[1]).find((x) => x !== undefined), move = later.find((l) => l.id === f.id)?.move;
+        if (said === undefined || move?.is !== "meant") continue;
+        told++;
+        if (said.toLowerCase() !== move.says.toLowerCase()) other.push(`${def.id}, ${f.name}: told "${said}", came "${move.says}"`);
+      }
+    }
+    expect(other).toEqual([]);
+    expect(told).toBeGreaterThan(40);
+  });
+
+  it("has who waits at the end of the line, and how the foes of a stop ahead fight", () => {
+    const state = newRun(lastTrain, { seed: seed(9000001), difficulty: "hard" }), { text } = sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page });
+    expect(text).toContain(`${lastTrain.content.cases[bossCase(lastTrain, state.run)!]!.name} waits there.`);
+    expect(text).toMatch(/Foes (ahead|alongside|aboard): [a-z]/);
   });
 });
 
