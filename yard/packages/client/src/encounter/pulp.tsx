@@ -157,7 +157,7 @@ export function PennantArt(props: { readonly w: number; readonly h: number; read
  */
 export function energyFigures(value: number, per: number, store = false, money = false):{ readonly now: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number }; readonly per: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number } } {
   const now = money ? `$${value}` : String(value);
-  const of = !store ? `/${per}` : per === 0 ? "" : `+${per}`;
+  const of = !store ? `/${per}` : per === 0 ? "" : per < 0 ? `\u2212${-per}` : `+${per}`;
   const wide = now.length > 1;
   return {
     now: of === "" ? { text: now, dx: 0, dy: 0, fs: now.length > 3 ? 0.32 : now.length > 2 ? 0.4 : wide ? 0.44 : 0.52 } : { text: now, dx: wide ? -0.12 : -0.1, dy: -0.05, fs: wide ? 0.4 : 0.5 },

@@ -6,14 +6,14 @@
 // hangs from the hook until the hook lets it go. The page's train has already changed when
 // any of this is seen, so each is a second drawing of the carriage, off the picture the stage has in hand.
 
-import { Container, Graphics, Sprite } from "pixi.js";
-import type { Texture } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DROPS_MS, HANGS_MS } from "../blow.ts";
 import { ART } from "../shape.tsx";
 import { DRAW } from "../skin.tsx";
 import type { Broken } from "./broken.ts";
 import { broken } from "./broken.ts";
+import type { Hurled } from "./flies.ts";
 import type { Point } from "./marks.ts";
 import { Marks, out, over, scrap, star, thud } from "./marks.ts";
 import type { Outline, Outlines } from "./outline.ts";
@@ -75,6 +75,13 @@ function hangs(p: Outline["art"], hook: Hook, i: number): Point & { readonly tur
 /** `lay` says no once it is off the page. */
 type Copy = { readonly s: Sprite; readonly from: number; readonly to: number; readonly lay: (s: Sprite, t: number) => boolean | void };
 
+/** One her own crane has hoisted: what it goes as, and from where, once it is thrown at `now`. */
+export interface Slung {
+  goes(now: number): { readonly carriage: Hurled; readonly from: () => Point };
+}
+/** It is up in so long, so high over its rail, of its own height, and hangs there so long at the most, ms: a replay cut short throws nothing. */
+const HOISTED = { ms: 130, high: 0.55, most: 1200 } as const;
+
 /** What each crane holds: the carriages' pictures, and when the last is in, or null for one it holds as the page comes. */
 type Held = { readonly arts: readonly string[]; readonly came: number | null };
 
@@ -87,6 +94,7 @@ export class Lost {
   private readonly rail = new Graphics();
   private readonly beyond = new Marks();
   private readonly cuts = new Map<Outline, Broken | null>();
+  private readonly wholes = new Map<Outline, Texture>();
   /** Where each crane's hook is drawn this frame. */
   private readonly hooks = new Map<FigureId, Hook>();
   private readonly outlines: Outlines;
@@ -223,6 +231,36 @@ export class Lost {
       const gone = way() - (from ??= way());
       for (const [dx, dy] of [[-0.42, 0], [-0.14, -0.16], [0.16, -0.08], [0.44, 0.02]] as const) pen.at(at.x + far + gone + dx * at.w * (0.8 + 0.6 * out(u)), at.y - 0.2 * at.h + dy * at.h - 26 * k * u).puff([[0, 0, r], [r, r * 0.3, r * 0.7]], DRAW.wash, 2.6 * k);
     });
+  }
+
+  /** Her own crane has hold of a carriage at `t`: it is jerked up off its rail and hangs over it till it goes. Null while its picture is not in, and for a bare flatcar. */
+  slung(at: Standing, t: number, paint: string, k: number): Slung | null {
+    const o = bare(at.art) ? null : this.outlines.of(at.art);
+    const breaks = o === null ? null : this.breaks(o);
+    if (o === null || breaks === null) return null;
+    this.scraps(this.marks, t, at.x, at.y - 0.3 * at.h, at.y, 4, paint, k);
+    let went = t + HOISTED.most;
+    const lies = (now: number): Point & { readonly turn: number } => {
+      const u = over(now, t, HOISTED.ms), since = Math.max(0, now - t - 0.5 * HOISTED.ms);
+      return { x: at.x, y: at.y - at.h / 2 - HOISTED.high * at.h * out(u), turn: 0.1 * Math.sin(since / 48) * Math.exp(-since / 260) };
+    };
+    this.copy(at.art, at, this.front, t, Number.POSITIVE_INFINITY, (s, now) => {
+      if (now >= went) return false;
+      const l = lies(now);
+      s.position.set(l.x, l.y);
+      s.rotation = l.turn;
+      return true;
+    });
+    let texture = this.wholes.get(o);
+    if (texture === undefined) this.wholes.set(o, (texture = new Texture({ source: o.art.texture.source, frame: new Rectangle(o.art.left, o.art.top, o.art.right - o.art.left, o.art.bottom - o.art.top) })));
+    const carriage: Hurled = { texture, breaks, long: (at.h / breaks.wreck.h) * breaks.wreck.w };
+    return {
+      goes(now) {
+        went = now;
+        const from = lies(now);
+        return { carriage, from: () => from };
+      },
+    };
   }
 
   /** `n` scraps of iron, wood and paint, thrown up from a place and carried off along the ground, on this side of the train or `beyond` it. */
@@ -374,6 +412,7 @@ export class Lost {
 
   destroy(): void {
     for (const b of this.cuts.values()) b?.wreck.texture.destroy(true);
+    for (const w of this.wholes.values()) w.destroy();
   }
 
   draw(t: number, moving: boolean): void {

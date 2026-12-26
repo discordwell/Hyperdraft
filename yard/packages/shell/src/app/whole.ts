@@ -13,7 +13,7 @@ import { preloadArt } from "../art/resolve.ts";
 import type { Needs, StageApi } from "../game.ts";
 import type { Part } from "../ui/press-fill.ts";
 import { notBegun } from "../ui/seen-first.ts";
-import { PICTURES_MS, takes } from "./early.ts";
+import { PICTURES_MS, PICTURE_KB, takes } from "./early.ts";
 
 /** The longest a page is waited for, ms, from when it was to come. */
 export const LONGEST_MS = 5000;
@@ -21,8 +21,6 @@ export const LONGEST_MS = 5000;
 export const MADE_MS = 700;
 /** What a stage may fetch and not say so, KB: on a slow line its first drawing is waited for as long as this takes besides. */
 const UNTOLD_KB = 200;
-/** A line that brings so many KB, one picture, in more than `PICTURES_MS` is a slow one. */
-const PICTURE_KB = 100;
 /** How many looks in a row find nothing missing: a picture that lands may have the page ask for one more. */
 const CALM = 2;
 /** How often what the page's sheets lay in it is read, ms: a part of the script that comes meanwhile brings more of it. */
@@ -66,7 +64,14 @@ export const LOOKS: Looks = {
 };
 
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
-const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
+export const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
+
+/**
+ * A picture of the opening story whose part of the script is still on its way (ui/Art.tsx). Elsewhere a frame may stand empty
+ * for that long, but this page is its picture. Regression (a first visit filmed on a line of 130 KB a second, 2026-12-24): a
+ * story drawn in code stood for three seconds as bare lines over an empty window.
+ */
+const STORY_COMING = '[data-region="app"] [data-region="intro"] [data-art-status="coming"]';
 
 /** Asks for the pictures the page's sheets lay in it, each once for the page's life. From here on they are waited for as any picture the page asks for. */
 const askLaid = (): void => void preloadArt(laidInPage().filter((url) => !hasCome(url)));
@@ -96,7 +101,7 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
       read = performance.now();
     }
     const names = toCome(store.stageCovered !== true), files = names.filter(isFile);
-    const loading = typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"];
+    const loading = typeof document === "undefined" ? undefined : (document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"] ?? (document.querySelector(STORY_COMING) === null ? undefined : "part"));
     return { files: loading === undefined ? files : [...files, loading === "bare" ? BARE : "the script"], made: slow && (stage() || files.length < names.length) };
   };
 }

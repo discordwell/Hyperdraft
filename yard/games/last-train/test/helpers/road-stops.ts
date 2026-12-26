@@ -2,7 +2,7 @@
 // kind, with what the test wants there; and what a step changed, as a player would count it.
 
 import type { ActNo, GameEvent, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { caseDef, cloneState, createCard, createLog, deckCards, ensureMap, gainPlace, newRun, seed, standOnStop, startEncounter } from "../../../../packages/core/src/index.ts";
+import { cloneState, createCard, createLog, deckCards, ensureMap, gainPlace, newRun, seed, standOnStop, startEncounter } from "../../../../packages/core/src/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { card, fight, fitting } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
@@ -89,7 +89,6 @@ export function inFight(s: GameState, key: FightKey): GameState {
   startEncounter({ game, state, log: createLog(false) }, { caseId: fight(key), soured: false, street: { act: state.run.act, day: state.run.day } });
   return state;
 }
-export const tierOf = (key: FightKey): string => caseDef(game.content, fight(key)).tier;
 
 /** What a run has, as a player counts it. */
 export const has = (s: GameState) => {

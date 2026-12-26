@@ -125,6 +125,19 @@ const PLAYS_ALONE = "if (!listsMoves(es.game)) return plays.map((move) => ({ mov
  */
 export const withActs = (text: string): string => text.replace(PLAYS_ALONE, () => 'if (!listsMoves(es.game)) return [...plays, ...mechActs(es, "rest")].map((move) => ({ move, rank: 0 }));');
 
+/** Where the look one turn on prices the end of a line, in a build from before 2026-12-25: a death now and one a turn on cost the same. */
+const ANY_DEATH = "  return es.enc.outcome === null ? search().value : evaluate(es, small.weights);\n";
+
+/** The text of a build's next-turn.ts in which a fight lost sooner is worth less (next-turn.ts `nextTurn`). One that looks on another way has nothing of it to mend. */
+export const withSoonerWorse = (text: string): string =>
+  once(text, ANY_DEATH)
+    ? text.replace(
+        ANY_DEATH,
+        () =>
+          '  if (es.enc.outcome === null) return search().value;\n  const sooner = es.enc.outcome === "loss" ? (turn + turns - es.enc.turn) / turns : 0;\n  return evaluate(es, small.weights) + small.weights.loss * sooner;\n',
+      )
+    : text;
+
 /** Files a mend brings that are this checkout's, whatever the build holds; and those the build may have of its own. */
 const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "health-left.ts", "clock.ts", "loss.ts"] as const;
 const LAID_WHERE_MISSING = ["own-table.ts", "trials.ts", "honest-sample.ts"] as const;
@@ -162,5 +175,6 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): { r
   if ("text" in bots) put("bots.ts", bots.text);
   if (clock) put("turn-search.ts", root.text);
   if (existsSync(join(src, "moves.ts"))) put("moves.ts", withActs(text("moves.ts")));
+  if (existsSync(join(src, "next-turn.ts"))) put("next-turn.ts", withSoonerWorse(text("next-turn.ts")));
   return { clock };
 }

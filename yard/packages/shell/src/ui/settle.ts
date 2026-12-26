@@ -123,8 +123,8 @@ export class Settling {
   }
 }
 
-/** The controls the rule is for: one that sends an action or moves the game on. Not a hand's cards, nor where a card picked up can go (`data-at-once`, by ui/hand/Hand.tsx or the game): a card is picked up and played as fast as he can. */
-const MOVES = "[data-action-key], [data-move-on]";
+/** The controls the rule is for: one that sends an action or moves the game on. Not a hand's cards, nor where a card picked up can go (`data-at-once`, by ui/hand/Hand.tsx or the game): a card is picked up and played as fast as he can. And the one that keeps a run (kept/Keep.tsx), for a run is kept only because somebody asked: on an ending it can come up where CONTINUE stood. */
+const MOVES = '[data-action-key], [data-move-on], [data-control="keep-run"]';
 const EXEMPT = '[data-zone="hand"], [data-at-once]';
 /** A control that only puts away what is read, by the game. */
 const ONLY_READ = "[data-only-read]";

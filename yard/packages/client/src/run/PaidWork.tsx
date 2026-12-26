@@ -14,6 +14,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { LeavePiece } from "./LeavePiece.tsx";
+import { PaidFacts } from "./Reward.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
@@ -26,7 +27,7 @@ const cards = (n: number, held: boolean): string => `${n === 1 ? "a card" : `${n
 /** Each kind of work: its picture at the page's head, one for each card it takes, and what that says pointed at: any of the deck's, or `held`, those still in your hand as the case closed. */
 const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
   upgrade: { sym: "upgrade", head: (n, held) => `Make ${cards(n, held)} better`, press: "Upgrade", does: "UPGRADE" },
-  remove: { sym: "remove", head: (n, held) => `Lose ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
+  remove: { sym: "remove", head: (n, held) => `Take ${cards(n, held)} out of your deck for good`, press: "Take out", does: "TAKE IT OUT" },
   copy: { sym: "copy", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
   letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
@@ -70,6 +71,9 @@ function DeckWork(props: { readonly frame: Frame }) {
   const phone = props.frame.form === "phone";
   const { k: faceK, floor } = listFace(phone);
   const done = keyOf(obs, "finishStudy");
+  // What the case paid beside this work, which no other page tells where the work is all there is to pick; work somebody gives him at the office comes on a day with no case closed yet.
+  const closed = snap.journal.findLast((e) => e.closeHeal !== undefined);
+  const paid = closed?.act === act && closed.day === obs.run.day ? snap.receipt : null;
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
     <RunScreen region="study" room={room}>
@@ -78,6 +82,7 @@ function DeckWork(props: { readonly frame: Frame }) {
           <h1 style={{ margin: 0 }}>
             <CountPips sym={words.sym} on={s.left} of={s.left} tip={{ title: words.head(s.left, s.held === true), line: `Press a card to see it large. A second press: ${words.does}.` }} data={{ left: s.left }} />
           </h1>
+          {paid !== null && <PaidFacts r={paid} act={act} />}
           <span style={{ flex: 1 }} />
           {done !== null && (
             <ActionButton actionKey={done} className="btn-big" moveOn="done">

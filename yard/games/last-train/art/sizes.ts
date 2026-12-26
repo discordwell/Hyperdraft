@@ -35,7 +35,7 @@ export const isFigureFinal = (file: string): boolean => /^(char\.[a-z0-9_]+|reli
  * A WebP file's width and height, from its RIFF header: the extended format's canvas (`VP8X`), a lossy frame's
  * (`VP8 `) or a lossless one's (`VP8L`). Null for a file that is no WebP.
  */
-export function webpSize(b: Uint8Array): { readonly w: number; readonly h: number } | null {
+function webpSize(b: Uint8Array): { readonly w: number; readonly h: number } | null {
   if (b.length < 30) return null;
   const tag = (o: number): string => String.fromCharCode(b[o]!, b[o + 1]!, b[o + 2]!, b[o + 3]!);
   if (tag(0) !== "RIFF" || tag(8) !== "WEBP") return null;

@@ -3,7 +3,8 @@
 
 export type Mark = { readonly glyph: string; readonly n: string };
 
-const LATER = /^(if|while|when|whenever|after|at the|next turn|end your turn|for each, the next)\b/i;
+// "With 1 energy left, gain 4 Flame" showed the Flame at any energy, and Ripples' "Each of your next 2 turns, deal 12" a second blow now (2026-12-25).
+const LATER = /^(if|with|while|when|whenever|after|at the|next turn|each (?:time|of your next)|end your turn|for each, the next)\b/i;
 /** What has no number of its own. */
 const PLAIN: readonly (readonly [RegExp, Mark])[] = [
   [/\beat (?:all of a foe's|the) block\b/i, { glyph: "guard", n: "" }],

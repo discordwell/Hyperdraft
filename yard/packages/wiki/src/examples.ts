@@ -328,7 +328,7 @@ function stepCheckText(c: StepCheck): string {
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** One check as a sentence. `caseId` is the case the check is read in, for step names. */
-export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck | Extract<MechCheck, { readonly check: "can" }>, foes: (label: string) => string = (l) => l, style: ExampleStyle = {}): string {
+function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck | Extract<MechCheck, { readonly check: "can" }>, foes: (label: string) => string = (l) => l, style: ExampleStyle = {}): string {
   const who = (unit: string) => (unit === "player" ? "You have" : `${foes(unit)} has`);
   // The game's words for health and money, where it states them (a thing's "nerve left", "prize money"); else the first game's.
   const w = wordsOf(game);

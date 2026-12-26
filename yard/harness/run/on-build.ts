@@ -63,7 +63,7 @@ export function standIns(repo: string, wrote: readonly Wrote[], holds = holdsCom
 const LEFT_OUT = ["yard/packages/client/public", "yard/playtests", "yard/notes", "yard/runs", "yard/node_modules"] as const;
 
 /** The bytes the copy takes: the tracked files under yard/ at `commit`, the left-out folders not counted. */
-export function copyBytes(repo: string, commit: string): number {
+function copyBytes(repo: string, commit: string): number {
   const r = gitTry(repo, ["ls-tree", "-r", "-l", "--full-tree", commit, "--", "yard"]);
   let n = 0;
   for (const l of r.out.split("\n")) {

@@ -7,8 +7,8 @@ const HOW = ['image/webp', 0.9]
 
 /** draw(id, later): a canvas or null; later: a promise of one. One with nothing on it (`none`) is not kept but drawn again, a few times, for what is kept here stays until the page is closed. says(id, url): the rule that puts it onto the page. first(): what is wanted soonest. all: every picture there is a card for. may(): nothing is going on now. size: points across and down */
 export function faces({ draw, first, all, may, says }) {
-  const rules = document.head.appendChild(document.createElement('style')).sheet, left = new Set(all), tries = new Map(), again = (id, c) => { const n = (tries.get(id) ?? 0) + 1; tries.set(id, n); return c?.none && n < 4 }
-  const comes = (id, url) => { left.delete(id); if (url) rules.insertRule(says(id, `url(${url})`)) }
+  const rules = document.head.appendChild(document.createElement('style')).sheet, left = new Set(all), tries = new Map(), urls = new Map(), again = (id, c) => { const n = (tries.get(id) ?? 0) + 1; tries.set(id, n); return c?.none && n < 4 }
+  const comes = (id, url) => { left.delete(id); if (url) urls.set(id, url), rules.insertRule(says(id, `url(${url})`)) }
   const later = async (id) => { const c = await draw(id, true); if (again(id, c)) return; const packed = c && !c.none && await new Promise((go) => c.toBlob(go, ...HOW)); if (left.has(id)) comes(id, packed && URL.createObjectURL(packed)) } // it may have been wanted at once meanwhile
   const next = async () => {
     if (!left.size) return
@@ -16,5 +16,6 @@ export function faces({ draw, first, all, may, says }) {
     const id = first().find((q) => left.has(q)) ?? [...left][0]; await later(id).catch(() => left.delete(id) /* the graphics card is gone: it stays a plain one */)
     setTimeout(next, EVERY)
   }
-  setTimeout(next, EVERY); return { get left() { return left.size }, now: (ids) => { for (const id of ids) if (left.has(id)) { const c = draw(id); if (!again(id, c)) comes(id, c && !c.none && c.toDataURL(...HOW)) } } }
+  const now = (ids) => { for (const id of ids) if (left.has(id)) { const c = draw(id); if (!again(id, c)) comes(id, c && !c.none && c.toDataURL(...HOW)) } }
+  setTimeout(next, EVERY); return { get left() { return left.size }, now, /** the address of one picture, drawn at once if it is not there yet, for a page beside this one: the kept run's (../../../client/kept.ts) */ of: (id) => { now([id]); return urls.get(id) ?? null } }
 }

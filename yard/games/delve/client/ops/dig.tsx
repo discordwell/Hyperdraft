@@ -6,7 +6,7 @@ import { digAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
 import { REACH, g } from "./line.tsx";
 
-export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain" | "digHits"> = {
+export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain" | "digHits" | "putBack"> = {
   // Follow the Vein: the next card digs as if on the face.
   faceAt: (op) => `${g("digs")}${REACH[op.at]}`,
   // Brace: Guard more if the next card digs.
@@ -25,4 +25,6 @@ export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | 
   oreAgain: (op) => `${g("digs")}${g("ore")}×${1 + op.n}`,
   // Elbow Grease: a card that digs hits too.
   digHits: (op) => `${g("digs")}+${g("hit")}${op.n === 1 ? "" : `×${op.n}`}`,
+  // Put It Back: the ore goes back in the seam, for Guard each.
+  putBack: (op, tier, t) => `${g("ore")}→${g("seam")} ${g("guard")}${sizeAt(t, op.size, tier)}×${g("ore")}`,
 };

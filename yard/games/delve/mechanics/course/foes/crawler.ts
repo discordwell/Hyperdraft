@@ -18,6 +18,7 @@ export const crawler: Foe = {
     "For a card or a thing standing under it, it is both the front foe and the last foe. A wide card is under it with any of its blocks. If it falls partway through a card, the card's other hits go to the foes in the line.",
     "A card that digs on the last block digs and does not strike it. A card activated from the hand misses it.",
     "The fight's first Crawler starts over block 4 and its second over block 2, any other over the last block. After its move it crawls one block nearer to you. If it starts its turn over block 1 it Drops on you in place of its move, and goes back over the last block.",
+    "In Glow Moss on Hard only the wall on the block it hangs over meets its blows. A wall anywhere else meets none of them.",
     "If it loses its move it does not crawl. Two Crawlers never hang over one block: the second takes the next one nearer to you.",
   ],
   puts: { move: DROP, says: "It Drops when it is over block 1 as its turn comes." },

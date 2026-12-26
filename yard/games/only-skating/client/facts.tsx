@@ -50,7 +50,7 @@ export const SEAM_TAG = "seam";
 /** `aim:<uid>`: a hand card picked up by a click, waiting for its foe (Pressure Flip, Carve). */
 export const AIM_TAG = "aim";
 /** `ending:<key>`: the story's ending a Last Park win plays over the ending page (slice.tsx `endingOf`), its step not replayed. */
-export const ENDING_TAG = "ending";
+const ENDING_TAG = "ending";
 /**
  * `ending-seen:<n>`: the won page with all n of its ending's pictures gone on from. Not `scene:<n>`: a frame so tagged is
  * a scene's picture to the composed screens (art/screens.ts), and this one draws nothing over itself.
@@ -75,7 +75,7 @@ export const facts: FactsTable<Shape> = {
   budgets: { title: 64, newRun: 30, run: 48, reward: 64, service: 30, rest: 68, ending: 20 },
   // What a play paid in Energy, read from the step's own pay (core emits it first, and only for a cost above 0): the
   // hand's cost mark says what the play pays, and Ask Them pays 0 and then gains 2, which an Energy read before against
-  // after would call a cost of -2 (the claim tests in test/pages.test.tsx and test/frame-claims.test.tsx hold it).
+  // after would call a cost of -2 (the claim test in test/pages.test.tsx holds it).
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
@@ -365,7 +365,7 @@ export function withHand(s: S, n: number): S {
 
 /**
  * A copy of a fight whose hand holds exactly these cards (each the first of its key not already taken, wherever it was),
- * the rest of its hand put back on the draw pile: section 9's hands, as test/example.test.ts plants them.
+ * the rest of its hand put back on the draw pile: section 9's hands.
  */
 function plant(s: S, keys: readonly CardKey[]): S {
   if (s.screen.screen !== "encounter") throw new Missed("no fight to plant a hand in");
@@ -905,8 +905,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case. She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
   // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
-  // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again, as
-  // the game's own tests plant a line (test/velvet.test.ts). Landed on Velvet, she hangs at 1, and Skate with her is
+  // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again.
+  // Landed on Velvet, she hangs at 1, and Skate with her is
   // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, the Receiver
   // stands up out of her.
   moment("the Last Park", () => {

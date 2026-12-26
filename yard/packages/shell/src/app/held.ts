@@ -20,7 +20,7 @@ export const pageHeld = (): boolean => since !== null;
 type Holds = Pick<Element, "contains">;
 
 /** What moves by itself in a document: all but what is in `menu`, and but a page's turn, whose picture would lie over the menu for as long as it is open and take its presses. */
-export const movingUnder = (menu: Holds): readonly Animation[] =>
+const movingUnder = (menu: Holds): readonly Animation[] =>
   document.getAnimations().filter((a) => {
     const e = a.effect as KeyframeEffect | null;
     return a.playState === "running" && e?.pseudoElement?.startsWith("::view-transition") !== true && !menu.contains(e?.target ?? null);

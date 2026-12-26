@@ -6,15 +6,17 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 
 ## Wanted, on Hard
 
-- Of 100 whole runs a careful player wins 35 to 50, a person's habits (every gift, nearly every hard fight) no more than
-  that, and cards taken at random under 20.
+- Of 100 whole runs [the strongest test player wins 20 to 30](../../../yard/playtests/readings/hard.md), the one with a
+  person's habits (every gift, nearly every hard fight) 10 to 20. A clever newcomer's first run ends in Act 2 or 3 more
+  often than not.
 - An ordinary fight of Act 3 costs a good deck 5 to 10 health and lasts three to five turns. A hard fight costs 10 to 20.
   An act's last fight costs 15 to 30 and lasts five turns or more.
 - Runs end seldom in Act 1, more often in Act 2, most often in Act 3 and at the Last Park. Hardly one ends from 60 health
   in a single turn.
 - A deck that goes wild still wins, and has to work for it.
 
-On Regular a newcomer reaches Act 2 on a first or second try.
+On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
+30 to 40 are won ([Regular](#regular)).
 
 ## What stands
 
@@ -23,10 +25,13 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
-   four, one behind the other.
+   four, one behind the other. On Hard seven rooms of Act 2 have a third, of one man (`THIRD2`).
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule.
+   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule. But in the seven rooms of
+   Act 2 with a third lot whoever is next steps in as soon as only one of them is left, and hits for 15 (`BESIDE2`): so a turn
+   that fells one of two has its price too, and she chooses to fell both, to keep the Block, or to hurt both and fell none
+   ([hard-round-2.md](hard-round-2.md)).
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
 3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
@@ -40,7 +45,15 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
-   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach
+   and on Hard wants something for it each time ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
+9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
+   that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
+   kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
+   ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+10. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+   Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
+   ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
 
@@ -52,10 +65,11 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 The Prizefighter's health is Suet's kind of number (680 before the level, 3,400 on Hard, and less than the others' share of it on Regular) and his blow is `PUNCH` (8, and 1 more for
 each 70 he has lost or has waiting in her line). The Two Brothers have 240 each before the level, 1,200 on Hard, and hit by `PLANK` (12, and 1 more for each 40 between them). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
-the Deep End are `DEEP`, his health, his own blow and what a piece hits for in The Collection `COLLECTION`, Suet's pots are `POT` (a landing
-of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
+the Deep End are `DEEP`, his health, his own blow and what a piece costs her in The Collection, with Block and past it, `COLLECTION`, Suet's pots are `POT` (a landing
+of 150 for the first, 70 more for each next one, 25 more for each turn over the fire, and 5 health for each 100 of it from whoever rides on under one), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
+What she gives it on Hard for getting up (`tolls`) is no part of that: she says when.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
 Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
@@ -63,10 +77,10 @@ Regular), and its 470 health where it had 430 (280 on Regular, as before). Its s
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
 quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
-most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
+most, whoever's he is. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
-*Regular* has 65 in 100 of the health and 50 of the hits; the Giant has 62 in 100 of that (`GENTLER`). Of 200 first runs a simulated newcomer, who plays any card she
+*Regular* has 65 in 100 of the health in every act, and 50 of the hits in Act 1 ([below](#regular)); the Giant has 62 in 100 of that health (`APART`). Of 200 first runs a simulated newcomer, who plays any card she
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
 ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
 
@@ -99,6 +113,46 @@ blows, which are shown a turn ahead.
 
 Two things stand under what was wanted: the hard fights of Acts 2 and 3 take 5 to 7 health and not 10 to 20, and an
 ordinary one of Act 3 takes a little less than 5. If Hard is to ask more some day, it is there and not at a last fight.
+
+## Regular
+
+**25 December 2026: from Act 2 on everybody hits as hard on Regular as on Hard** (`REGULAR.hit`: 0.5 in Act 1 as before, 1 in Acts 2
+and 3). It is every blow of the acts' foes: a man's first move and his later ones, what he hits for as he steps in, and the bosses'
+own (`PUNCH`, `PLANK`, `COLLECTION.own`, `DEEP.blow`). Since the same hits come of them, the rooms of Act 2 begin with the same orders
+on both (`ORDERS2`): no turn of the first three is over 50 with nobody felled (`test/later-moves.test.ts`).
+
+What still tells the settings apart: a foe has 65 in 100 of the health, Act 1 hits half as hard, the places ask less, seven rooms of Act 2
+have no third lot, an act's end gives back more, the Last Park has numbers of its own, there is no Pebble, and Undo goes back further.
+
+*Why a step at all.* Of forty first runs on Regular by somebody who knows such games and has never seen this one, 29 were won.
+Nobody fell in Acts 1 and 2, six in Act 3 and five at the Last Park. The owner, 2026-12-25, of our other game: "Ordinary hallway
+fights should cost health." Here one of Act 2 took 5.
+
+*What it does to a fight.* The kept fights of Acts 2 and 3, each fought again alone by a quick test player, before and after: 8.1 health
+before and 10.1 after over 123 pairs that had the men's hits and not the bosses' own, 6.4 and 9.7 over 41 pairs of the step whole.
+Three fell before and three after in the first, none and one in the second.
+
+*What it is reckoned to do to a run.* Of 100 first runs, 73 now:
+
+| | new runs drawn out of the kept ones | the step laid on the kept runs |
+|---|---|---|
+| **hits as on Hard** | **55 to 64** | **46 to 61** |
+| the acts' ends as on Hard, alone | 70 to 71 | 56 to 63 |
+| hits as on Hard, and 60 health to begin with | 44 to 46 | 32 to 45 |
+| hits as on Hard, and the acts' ends as on Hard | 50 to 63 | 33 to 51 |
+
+The first column has been the truer one: the same two ways were tried on our other game's last step, and the count came out where the
+first said. So this is reckoned to stay above the 30 to 40 that are wanted, and hits can go no further, since they are never to be above
+Hard's. If the count says so too, the next number is her health at the start (`economy.maxHp`, one for both settings today).
+
+**Counted: 54 of 100** (the players, 5a91c8ab3a, first runs on Regular, 39 of the forty in): 21 won where 29 of 40 were. None ended in
+Act 1, 1 in Act 2, 10 in Act 3 and 7 in the Last Park. A plain fight takes 0.5 health in Act 1, 7 in Act 2 and 10 in Act 3, a hard one
+0.5, 7 and 17, a boss 3, 13 and 19. Regular rests now until the owner has said what it should be ([later.md](later.md) has what one
+more step could be).
+
+*Found on the way.* A fight took about as much on Regular as on Hard before this: 5.1 and 10.8 in Acts 2 and 3 but for the last ones,
+where a person's habits pay 6.2 and 9.8 on Hard. Most of it goes past her Block, for what a place asks and for what her own gifts
+cost, so 0.7 of the hits for 0.5 was hardly felt (7.7 to 8.6 over 92 pairs), nor were the places' prices as on Hard (7.1 to 7.6 over 65).
 
 ## Act 1, room by room
 
@@ -148,7 +202,7 @@ Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 o
 move hits as it did, so her first turn is what it was, and every move after it is at `later`, 5 where it
 was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
 answer it. Whoever comes later opens on a hard one: he does nothing the turn he steps in, so she has hers to fell him, and if she
-does it costs her nothing. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at
+does it costs her nothing. On Regular they hit the same. A move that a room opens on stays light (the Framer's Frame It at
 One for the Wall), and at Bad News the Long Mask opens on Foreseen, the first of his two. In Private View and before Lord Alabaster the same
 men hit as they did (`even`), and the Oathless step in for 12 as before.
 
@@ -184,8 +238,8 @@ third move is made. So the hardest move of a room comes on her second turn, from
 felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
 in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
 
-Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
-with the whole of his first hit, 5 for a Greedygut where it is 4 on Hard.
+Regular's Act 2 stayed as it was that day, since a newcomer's small deck is just whom this meets. Since 25 December it has the
+same hits and the same orders (`ORDERS2`), without the third lot ([Regular](#regular)).
 
 ## In Act 3 whoever steps in does his own trick
 

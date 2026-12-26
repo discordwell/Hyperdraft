@@ -2,7 +2,7 @@
 // (content/pool/skeleton.ts `KEEPSAKE_POOL`), at its name and rarity. What it does is either core's passives (core.ts),
 // built from the numbers the course keeps (mechanics/course/keepsakes.ts `KEEP`), or the course's own reading of it by its
 // id at a point (`atPoint`); its words are `says`, built from the same numbers (T10), until ask A3-relic-words lets a
-// module render them. test/pool/keepsakes.test.ts plays each and reads its words.
+// module render them.
 //
 // The noise's eight keepsakes are P-noise's (mechanics/noise/keepsakes.ts), joined here in the skeleton's order. Seven
 // keepsakes wait on what the run or Keld's bench cannot read yet (`WAITING`): each is written, and held out of the pack

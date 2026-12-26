@@ -5,8 +5,7 @@
 //
 // Each joins two of the six routes that no card of the pool joined yet, out of the routes' own words, so there is no
 // new mechanic and each card's words are the cage's (words.ts): the Dread and the Show, the Dread and the Crowd, the
-// Giveaway and the Volume, the Volume and the Crowd. Each is written at the shape its skeleton entry names
-// (content/pool/skeleton.ts, `fenceOnly`), its group the first route's. Every number is a draft number: the measuring
+// Giveaway and the Volume, the Volume and the Crowd. Each one's group is the first route's. Every number is a draft number: the measuring
 // players read no worth for them until the tuning stage fits one (A6); none is fitted here.
 
 import type { Kind } from "../kind.ts";
@@ -20,6 +19,7 @@ export const MACHINE_KINDS = {
   // The Giveaway and the Volume: he uses up as many cards as he likes and draws as many (2026-12-22, the cards round). The
   // give-away's top is the hand's cap, which no hand reaches.
   jumble_sale: { name: "Down the Chute", group: "giveaway", route: "giveaway", role: "maker", aimed: false, fenceOnly: true, rarity: "rare", base: face(3, giveAway(HAND_CAP), c("drawByGiven")), upgraded: face(3, giveAway(HAND_CAP), c("drawByGiven", 1)) },
-  // The Volume and the Crowd: every thing near its nerve in the cage, once a fight.
-  dinner_gong: { name: "Fire Drill", group: "volume", route: "volume", role: "maker", aimed: false, usedUp: true, fenceOnly: true, rarity: "rare", base: face(4, c("runAll", 50)), upgraded: face(4, c("runAll", 33)) },
+  // The Volume and the Crowd: a cage gone wild is calm, and whatever answers a run-in answers each of them again (2026-12-24;
+  // it had whoever was near its nerve run in).
+  dinner_gong: { name: "Fire Drill", group: "volume", route: "volume", role: "maker", aimed: false, usedUp: true, fenceOnly: true, rarity: "rare", base: face(0, c("runAgain", 1)), upgraded: face(0, c("runAgain", 2)) },
 } as const satisfies Record<string, Kind>;

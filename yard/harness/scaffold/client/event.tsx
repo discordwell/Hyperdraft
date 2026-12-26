@@ -42,6 +42,7 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly size: Size 
       </span>
     );
   }
+  if ("says" in of) return <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.3 }}>{of.says}</span>;
   const face = cardFace(cardId("card" in of ? of.card : of.curse));
   return face === null ? null : <Card face={face} w={size.card.w} h={size.card.h} zone="event" tips kindWord={false} />;
 }

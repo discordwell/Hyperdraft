@@ -154,7 +154,7 @@ describe("hand card numbers", () => {
       for (const upgraded of [false, true])
         for (const c of cards) {
           if (!on && !/"per":/.test(JSON.stringify(c))) continue;
-          const s = edit(start(noir, { case: "ninth_street_shakedown", deck: [c.id, "jab", "duck", "snoop", "sweet_talk"], hp: 60 }), (t) => {
+          const s = edit(start(noir, { case: "ninth_street_shakedown", deck: [c.id, "jab", "duck", "snoop", "sweet_talk", "duck", "duck", "duck", "duck", "duck"], hp: 60 }), (t) => {
             if (upgraded) t.run.deck[cardUid(1)] = { ...t.run.deck[cardUid(1)]!, tier: 1 };
             const { player, enemies } = enc(t);
             player.energy = 6;

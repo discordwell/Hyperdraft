@@ -37,7 +37,9 @@ const FORMS: Readonly<Record<number, readonly (readonly Cell[])[]>> = {
 };
 
 /** Where a place in a picture is on the page: the picture fills its panel, and what is too much of it is cut off. */
-function spotIn([x, y, w, h]: Box, [px, py]: Point, of: { readonly w: number; readonly h: number } = PIECE): Point { const k = Math.max(w / of.w, h / of.h); return [x + (w - of.w * k) / 2 + px * of.w * k, y + (h - of.h * k) / 2 + py * of.h * k]; }
+function spotIn([x, y, w, h]: Box, [px, py]: Point, { size: of = PIECE, top }: Pick<Scene, "size" | "top">): Point { const k = Math.max(w / of.w, h / of.h); return [x + (w - of.w * k) / 2 + px * of.w * k, y + (top === true ? 0 : (h - of.h * k) / 2) + py * of.h * k]; }
+/** The picture of a scene in its panel, with what is laid into it. */
+function pictureIn([, , w, h]: Box, { of, lays, size = PIECE, top }: Scene): Panel["picture"] { const high = ((h / w) * size.w) / size.h; return { of, ...(lays === undefined ? {} : { lays }), ...(top === true && high < 1 ? { shows: [0, 0, 1, high] as const } : {}) }; }
 const meet = (a: Box, b: Box): number => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 
 const inside = ([x, y, w, h]: Box, [px, py]: Point): boolean => px > x && px < x + w && py > y && py < y + h;
@@ -62,13 +64,13 @@ const band = ([, , w, h]: Box, act: number): { readonly shows?: Box } => (w / h 
 const LEAST = 230;
 /** What is said in a panel, laid so that it is read in its order: each balloon after the one before it, off the faces, near its mouth. `taken`: parts of the panel that something else lies on. */
 export function placed(box: Box, says: readonly { readonly who: string; readonly text: string; readonly voice: string }[], scene: Scene, taken: readonly Box[] = []): readonly Balloon[] {
-  const [x, y, w, h] = box, edge = 13, there = (k: Box): Box => { const [a, b] = spotIn(box, [k[0], k[1]], scene.size), [c, d] = spotIn(box, [k[0] + k[2], k[1] + k[3]], scene.size); return [a, b, c - a, d - b]; }, keep = (scene.keep ?? []).map(there), spare = (scene.spare ?? []).map(there);
+  const [x, y, w, h] = box, edge = 13, there = (k: Box): Box => { const [a, b] = spotIn(box, [k[0], k[1]], scene), [c, d] = spotIn(box, [k[0] + k[2], k[1] + k[3]], scene); return [a, b, c - a, d - b]; }, keep = (scene.keep ?? []).map(there), spare = (scene.spare ?? []).map(there);
   // Smaller letters only where the words find no room else: nothing that is said is ever left out.
   for (const size of [1, 0.9, 0.8, 0.7]) for (const strict of [true, false]) {
     const out: Balloon[] = [], on: Box[] = [...taken], told: Box[] = []; let last: Box | null = null, lost = false;
     says.forEach(({ who, text, voice }, i) => {
       if (voice === "tells") { const it: Balloon = { who, text, kind: "tell", at: [0, 0], wide: Math.min(0.8 * w, 420), ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it)), bx: Box = [x + 11, y + 11, bw, bh]; out.push({ ...it, at: [bx[0] + bw / 2, bx[1] + bh / 2] }); told.push(bx); last = bx; return; }
-      const at = scene.mouths?.[voice as "C"], mouth = at === undefined ? null : spotIn(box, at, scene.size), rest = says.length - 1 - i;
+      const at = scene.mouths?.[voice as "C"], mouth = at === undefined ? null : spotIn(box, at, scene), rest = says.length - 1 - i;
       let best: { readonly it: Balloon; readonly box: Box; readonly bad: number } | null = null;
       for (const wide of [Math.min(0.62 * w, 420), Math.min(0.46 * w, 300), Math.min(0.36 * w, 230), Math.min(0.28 * w, 180)]) {
         const it: Balloon = { who, text, at: [0, 0], wide, ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it));
@@ -128,13 +130,13 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
       const box: Box = many === 1 ? whole : side ? [wx + Math.round((k * (ww + GAP)) / many), wy, Math.round((ww + GAP) / many) - GAP, high] : [wx, wy + Math.round((k * (wh + GAP)) / many), ww, Math.round((wh + GAP) / many) - GAP];
       off += Math.abs(Math.log(box[2] / box[3] / (scene.wants ?? 1.3)));
       const now = scene.lines === undefined ? lines.slice(from) : lines.slice(from, from + scene.lines); from += now.length;
-      panels.push({ id: `${id}-${i + 1}${"abc"[k] ?? ""}`, box, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: k === 0 ? upper(filled(beat.forms[b.form]?.sees ?? beat.sees, b.slots)) : "", says: placed(box, now, scene, cut) });
+      panels.push({ id: `${id}-${i + 1}${"abc"[k] ?? ""}`, box, picture: pictureIn(box, scene), sees: k === 0 ? upper(filled(beat.forms[b.form]?.sees ?? beat.sees, b.slots)) : "", says: placed(box, now, scene, cut) });
     });
   });
   if (waits !== null && WAITS[waits.id] !== undefined && WAITING[waits.id] !== undefined) {
     const of = WAITS[waits.id]!, slots: Record<string, string> = Object.fromEntries(Object.entries(waits.slots).map(([k, v]) => [k, tongue.name(v)])), scene = WAITING[waits.id]!({ ...waits.slots, ...(slots["foe"] === undefined ? {} : { foe: slots["foe"] }) }), alone = act !== 2 || lastIsTalok, own = boss?.id === "bossHard" ? foot(cells.at(-1)!) : null, box: Box = own === null ? wait(cells.at(-1)!) : alone ? [cells.at(-1)![0], own[1][1], cells.at(-1)![2], own[1][3]] : own[1], edge = own === null ? { inset: 10 } : {};
     if (act === 2 && !lastIsTalok) { const his = own === null ? beside(cells.at(-1)!) : own[0]; panels.push({ id: `${id}-talok`, box: his, ...edge, picture: { of: "talok-packing" }, sees: NOT_HIS.sees, says: placed(his, [{ who: NAMED.talok, voice: "talok", text: NOT_HIS.says }], { of: "talok-packing", mouths: { talok: [0.7, 0.36] }, keep: [[0.62, 0.2, 0.2, 0.26]], spare: [[0.28, 0.4, 0.6, 0.4]] }) }); }
-    panels.push({ id: `${id}-waits`, box, ...edge, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: filled(of.sees, slots), says: of.says === undefined ? [] : placed(box, say([of.says], slots), scene) });
+    panels.push({ id: `${id}-waits`, box, ...edge, picture: pictureIn(box, scene), sees: filled(of.sees, slots), says: of.says === undefined ? [] : placed(box, say([of.says], slots), scene) });
   }
   return { page: { id, comes: "turns", panels }, off };
 }

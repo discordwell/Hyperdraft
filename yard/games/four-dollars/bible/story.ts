@@ -638,7 +638,7 @@ export const story: Bible = {
   // story's year; it stays undated in the lines, and its ends are events here.
   chronology: { now: 1931, events: { charter: 1849, "first-flood": 1889, "tom-died": 1921, "ida-borrowed": 1921, "dot-went-on-account": 1921, "witnessed-from": 1921, "witnessed-to": 1922, "dot-read-carbon": 1926, testimony: 1928 } },
   // A cutscene's screens together, its act card counted: the largest of the seams' totals the words table holds (Act 2's
-  // opening with its card, 31; sections/seams.read.md, content-noir's seams.test.ts). A sentence has no budget (W12).
+  // opening with its card, 31; sections/seams.read.md). A sentence has no budget (W12).
   limits: { cutsceneWords: 31 },
   // The first game takes every default of method, because they came from its rewrite (DESIGN 6.2).
   method: { "2": { taken: true }, "3": { taken: true }, "4": { taken: true }, "5": { taken: true }, "6": { taken: true }, "7": { taken: true }, "8": { taken: true }, "10": { taken: true }, "11": { taken: true }, "12": { taken: true } },

@@ -7,6 +7,7 @@ export const MRS_ABERNATHY: Witness = {
   name: WITNESS_NAMES["mrs-abernathy"],
   called: "Mrs. Abernathy",
   face: "bust/mrs_abernathy",
+  first: "Every card you'd throw away as your turn ends is out of your deck for good: play it or spend it.",
   exactly: "You take all of a case's cards or none of them. The Hangover can get the hatchet too. A card that stays in your hand as the turn ends is safe, and so is one that goes back on your draw pile.",
   deal: {
     name: WITNESS_NAMES["mrs-abernathy"],

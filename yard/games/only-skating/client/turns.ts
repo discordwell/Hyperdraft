@@ -111,6 +111,8 @@ ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
 /* While the page that comes is waited for, the one that goes is the page: whole, down to the chalk line at its foot. */
 html[data-waits]${OLD} { clip-path: inset(0 0 ${CHALK}px 0) !important; }
+/* The button she pressed tells it where one fills (the shell's \`data-press-fills\`), and there is no line then. Seen 2026-12-25: a strip of the next page showed at the foot instead. */
+html[data-waits][data-press-fills]${OLD} { clip-path: none !important; }
 /* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
 html[data-goes-from] ${LIST} > .tip { view-transition-name: skate-list; }
 html:has(${LIST})::view-transition-old(skate-list) { animation: none; }

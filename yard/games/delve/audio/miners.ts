@@ -19,9 +19,6 @@ const HOW: Readonly<Record<MinersId, { readonly peak: number; readonly cut: numb
 /** The galleries give a stroke back: after so long (s), each time softer and duller. */
 const ANSWERS = [0.13, 0.27, 0.46] as const;
 
-/** When every stroke of the loop falls, s. */
-export const strokesOf = (id: MinersId): readonly number[] => HOW[id].turns.flatMap((t) => Array.from({ length: t.strokes }, (_, n) => t.at + n * t.apart));
-
 /** One stroke of iron on stone at `at`, through so much rock that `cut` Hz is the most of it that comes, and what the galleries give back of it. */
 export function strike(s: Synth, at: number, o: { readonly rock: number; readonly side: number; readonly loud: number; readonly cut: number; readonly echo: number }): void {
   const blow = (when: number, side: number, loud: number, bright: number) => {

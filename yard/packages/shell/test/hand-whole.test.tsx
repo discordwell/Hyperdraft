@@ -1,0 +1,38 @@
+// A card of a full hand shows a strip of itself where the next one covers it (NarrowFace.tsx). Once it leaves the row, nothing covers it.
+// Regression (the owner's trailer, 2026-12-26): a card thrown out of a hand of eight flew as that strip, in the left third of a white card.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { StoreContext } from "../src/app/context.tsx";
+import type { ActionKey, CardFace } from "../src/game.ts";
+import { FxLayer } from "../src/stage/fx/FxLayer.tsx";
+import { domCapture } from "../src/stage/fx/fx.ts";
+import { Hand } from "../src/ui/hand/Hand.tsx";
+import { layHand } from "../src/ui/hand/lay.ts";
+import { TABLE } from "../src/ui/hand/plays.ts";
+import { mounted } from "./mounted.ts";
+
+const snap = { shell: { settings: { labels: false }, replayKind: "none", drawer: null }, legal: [], offered: [] };
+const store = {
+  fx: { subscribe: () => () => {}, flying: () => false },
+  skin: { card: { band: () => "tall" }, fonts: { faces: {} } },
+  game: { words: { keywords: {} }, glyphs: {}, art: {} },
+  subscribe: () => () => {},
+  getSnapshot: () => snap,
+  send: () => {},
+};
+const face = (uid: number) => ({ uid, title: `Card ${uid}`, text: "Deal 6 damage.", kind: "a kind", rarity: "common", art: null, glyph: "star", cost: 1, upgraded: false }) as unknown as CardFace;
+const onPage = (what: ReturnType<typeof createElement>) => createElement(StoreContext.Provider, { value: store as never }, createElement("div", { "data-region": "app" }, what));
+
+it.each([["a page as wide as a desk's", 700, { h: 186, w: 156, whole: 140 }], ["a phone's", 560, { h: 116, w: 97, whole: 90 }]])("flies as the whole card, its words with it, out of a row that shows a strip of it: %s", async (_, w, lay) => {
+  const row = { x: 0, y: 600, w, h: lay.h + 4 }, uids = Array.from({ length: 9 }, (_, i) => i + 1);
+  await mounted(onPage(createElement(Hand, { cards: uids.map((uid) => ({ uid, face: face(uid), ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }] })), up: null, onUp: () => {}, row, spots: layHand(uids.length, w, lay), table: { rect: { x: 0, y: 0, w, h: 560 }, says: "the table" } })));
+  const strip = document.querySelector<HTMLElement>("[data-card-spine]")!, r = { x: 0, y: 600, w: strip.offsetWidth, h: strip.offsetHeight };
+  expect(strip.textContent).not.toContain("Deal 6 damage.");
+  strip.getBoundingClientRect = () => ({ ...r, left: r.x, top: r.y, width: r.w, height: r.h }) as unknown as DOMRect;
+  const fx = { subscribe: () => () => {}, getVersion: () => 0, factor: () => 1, timeOf: () => 1, active: () => [{ kind: "card", id: "a", uid: 1, keys: [{ t: 0, r }, { t: 2, r }], clone: domCapture("[data-card-spine]"), size: r }] };
+  const flies = renderToStaticMarkup(onPage(createElement(FxLayer, { fx, glyphs: {} } as never)));
+  expect(flies).not.toContain("data-card-spine");
+  expect(flies.replace(/<[^>]*>/g, "")).toMatch(/Card 1.*Deal 6 damage\./);
+});

@@ -12,13 +12,12 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import { handAhead } from "../mechanics/course/index.ts";
-import { numberWord } from "../mechanics/course/words.ts";
+import { actNext, foundWords } from "../mechanics/course/road.ts";
 import type { Change } from "./event.ts";
 import { useMoves } from "./refused.tsx";
 import type { DelveObs } from "./shape.tsx";
@@ -69,11 +68,7 @@ function usePointed(o: DelveObs): Change | null {
 }
 
 /** The act of the next fight: the reward of an act's last fight leads to the next act. */
-function actAhead(o: DelveObs): number {
-  const { act, map } = o.inner.run;
-  if (o.next?.act != null) return o.next.act;
-  return o.inner.screen.view === "reward" && map?.stops.find((s) => s.id === map.at)?.kind === LAST_STOP ? act + 1 : act;
-}
+const actAhead = (o: DelveObs): number => o.next?.act ?? (o.inner.screen.view === "reward" ? actNext(o.inner.run) : o.inner.run.act);
 
 /** The found cards and the hand they lead to, with the deck as it is or as `change` would leave it. */
 export function foundNow(o: DelveObs, change: Change | null = null): ReturnType<typeof handAhead> {
@@ -98,19 +93,13 @@ export type Small = "found" | "not" | "comes" | "goes";
  * The small cards of the step the change ends on, from the first: one more for every `per` found since the last step. A
  * change that fills the step shows it full, with the card more in the hand's number.
  */
-export function smallCards(now: number, then: number, per: number): readonly Small[] {
+function smallCards(now: number, then: number, per: number): readonly Small[] {
   const from = Math.floor(Math.min(now, then) / per) * per;
   return Array.from({ length: per }, (_, i): Small => {
     const n = from + i;
     return n < Math.min(now, then) ? "found" : n < now ? "goes" : n < then ? "comes" : "not";
   });
 }
-
-/** The sign's words: the hand, and what it is made of. */
-export const foundWords = (f: { readonly found: number; readonly per: number; readonly hand: number }): { readonly title: string; readonly line: string } => ({
-  title: `You draw ${f.hand} cards a turn`,
-  line: `You draw one more for every ${numberWord(f.per)} different cards you find. You've found ${f.found}.`,
-});
 
 /**
  * A small card has a picture in its upper half, as every card of hers has, so it reads as one at eight pixels; a place
@@ -127,9 +116,14 @@ const LOOK: Readonly<Record<Small, CSSProperties>> = {
   comes: { ...face("var(--game-ink-gold)"), boxShadow: "0 0 6px 2px var(--game-lit)" },
   goes: { borderColor: "var(--hot)", borderStyle: "dashed" },
 };
-/** The card more of a hand larger than the last fight's (slice.ts `handOpened`), as it comes in after the others. */
-export const MORE_CSS = "@keyframes delve-hand-more{0%{opacity:0;translate:0 -90px;filter:drop-shadow(0 0 0 var(--game-lit))}45%{opacity:1;translate:0 -26px;filter:drop-shadow(0 0 14px var(--game-lit))}70%{translate:0 -26px;filter:drop-shadow(0 0 14px var(--game-lit))}100%{translate:none;filter:drop-shadow(0 0 0 var(--game-lit))}}";
-export const MORE_COMES = "delve-hand-more 900ms ease-out 250ms backwards";
+/**
+ * The card more of a hand larger than the last fight's (slice.ts `handOpened`) is dealt as the others are and lights as it
+ * lies in its place. It never hides or moves itself: the deal flies to where it stands in every frame. Regression (every
+ * fight's opening filmed, 2026-12-24): it hung unseen 90 px over the hand meanwhile, the flight came down there, and it was
+ * gone and came a second time.
+ */
+export const MORE_CSS = "@keyframes delve-hand-more{0%,100%{filter:drop-shadow(0 0 0 var(--game-lit))}30%,65%{filter:drop-shadow(0 0 14px var(--game-lit))}}";
+export const MORE_COMES = "delve-hand-more 900ms ease-out 200ms backwards";
 
 const FOUND_CSS = "@keyframes delve-found-more{0%{transform:none}35%{transform:translateY(-3px) scale(1.5)}100%{transform:none}}";
 

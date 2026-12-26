@@ -11,7 +11,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 /** What each light in it adds to its blow, Regular and Hard: shared over the hits of a blow of two, so an even number. */
 export const LIT = [2, 4] as const;
 /** The lights that count in its blow: with more, one alone struck for over half of Wren's health, past every wall and in the dark. */
-export const LIT_MOST = 2;
+const LIT_MOST = 2;
 
 /** The move it makes while there is a light to eat, never one of its order (content/act3/foes.ts). */
 const FEED = "Feed";
@@ -24,11 +24,13 @@ const its = (x: FoeCtx): Built | undefined => {
   const before = line.slice(0, line.findIndex((e) => e.uid === x.foe)).filter((e) => x.c.foes?.[e.uid]?.ask === x.me.ask && e.intent?.hesitate === false && !e.justIn);
   return lightsByAge(x.c, x.data)[before.length];
 };
-/** Whether its fight sets two of its kind together: each strikes half as hard the whole fight, the one left standing too (2026-12-22: at their full hits the pair took 457 health where the two in order took 124; test/act3.soak.test.ts). */
+/** Whether its fight sets two of its kind together: each strikes half as hard the whole fight, the one left standing too (2026-12-22: at their full hits the pair took 457 health where the two in order took 124). */
 const paired = (x: FoeCtx): boolean => {
   const kind = enemyByUid(x.es, x.foe as EnemyUid)?.enemy;
   return caseDef(x.es.game.content, x.es.enc.caseId).enemies.filter((e) => e.enemy === kind).length > 1;
 };
+/** The light it eats as its turn comes, until it has. */
+const meal = (x: FoeCtx): Built | undefined => (x.move !== FEED || x.me.own?.["ate"] === x.es.enc.turn ? undefined : lightsByAge(x.c, x.data)[0]);
 /** Shows the move the lights give it now. */
 const look = (x: FoeCtx): void => {
   if (x.move !== null && x.move !== CREEPS) x.show(its(x) === undefined ? x.order : FEED);
@@ -57,9 +59,10 @@ export const hungry: Foe = {
   blows: burns,
   // One before it that falls leaves it a light, and gives back those it had eaten.
   sees: look,
+  snuffs: meal,
   acts: (x) => {
-    const light = lightsByAge(x.c, x.data)[0];
-    if (x.move !== FEED || light === undefined) return;
+    const light = meal(x);
+    if (light === undefined) return;
     const now = [...held(x), takeLight(x.c, x.data, light)];
     x.me.own = { held: now as never, ate: x.es.enc.turn };
     x.me.holds = now.map((l) => l.uid);

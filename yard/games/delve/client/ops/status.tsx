@@ -13,7 +13,7 @@ import { REACH, WHO, g } from "./line.tsx";
 /** A status's glyph, as its chip on a foe wears it: its id in the game's table. */
 export const statusGlyph = (w: StatusWord): string => `{glyph:${STATUS_ID[w]}}`;
 
-export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
+export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitLost" | "strip" | "guardHits" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
   status: (op, tier, t) => `${statusGlyph(op.status)}${typeof op.stacks === "number" ? op.stacks : sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,
   statusPer: (op, tier, t, counted) => (counted === undefined ? `${statusGlyph(op.status)}${sizeAt(t, op.per, tier)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${statusGlyph(op.status)}${sizeAt(t, op.per, tier) * counted}${WHO[op.who]}`),
   tick: (op) => `${statusGlyph(op.status)}${g("hit")}${WHO[op.who]}`,
@@ -23,9 +23,11 @@ export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "c
     const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
     return (counted === undefined ? `${g("hit")}${per === 1 ? "=" : `${per}×`}${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${per * counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : "");
   },
-  hitPerStatuses: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${g(countGlyph("statuses"))}${WHO[op.who]}`,
+  // A share of the health the foe has lost this turn.
+  hitLost: (op) => `${g("hit")}${op.share}% ${g("health")}${WHO[op.who]}`,
   strip: (op) => `${op.what === "guard" ? g("guard") : statusGlyph(op.what)}0${WHO[op.who]}${op.gain === true ? ` ${op.what === "guard" ? g("guard") : statusGlyph(op.what)}+` : ""}`,
-  hitGuard: (op) => `${g("hit")}=${g("guard")}${WHO[op.who]}`,
+  // Guard given to its right hits the front foe, for so much more.
+  guardHits: (op) => `${g("guard")}→${g("hit")}${op.more === 0 ? "" : `+${op.more}`} →→`,
   statusOnHits: (op, tier, t) => `${REACH[op.at]}${g("hit")}${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}`,
   statusLifts: (op) => `${REACH[op.at]}${g("edge")}${g("hit")}+${op.per}×${statusGlyph(op.status)}`,
   statusByNext: (op, tier, t) => (op.stacks === "dealt" ? `${REACH[op.at]}${g("hit")} ${statusGlyph(op.status)}=${g("hit")}` : `${REACH[op.at]}${g("hit")} ${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}`),

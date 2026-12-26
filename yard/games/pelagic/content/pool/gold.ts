@@ -194,17 +194,18 @@ export const GOLD: Cards = {
     fact: "Walk the mud in herds of hundreds, all facing into the current.",
   }),
 
+  // Regression (a walk of made fights, 2026-12-25): Follow the Light had it join again with nobody left to sink, and it forgot what it had sunk.
   "barrel-shrimp": follower({
     name: "Barrel Shrimp", animal: "barrel shrimp", rarity: "uncommon", step: 2, builds: ["bones", "shoal", "vent"], starts: true,
     cost: cost(0, "drift", "heat"), body: [1, 2],
     plain: {
       text: "When it joins, sink another follower. As your turns start, a fry joins.",
-      rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1)"],
+      rule: ["joins: remember(num+th(aim or small_other)); sink(aim or small_other)", "starts: fry(1)"],
       ask: one("mine"),
     },
     practised: {
       text: "When it joins, sink another follower. As your turns start, a fry joins, and 1 more per 3 toughness sunk.",
-      rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1+num//3)"],
+      rule: ["joins: remember(num+th(aim or small_other)); sink(aim or small_other)", "starts: fry(1+num//3)"],
       ask: one("mine"),
     },
     fact: "Hollows out a salp, moves in, and raises its young in the barrel.",

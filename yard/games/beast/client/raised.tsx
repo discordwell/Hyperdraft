@@ -37,7 +37,7 @@ export type Raised = { readonly face: BeastFace; readonly said: { readonly title
  * What a card's own tooltip adds, where it has a raised face to show: how to open it. A page that draws a card in
  * `RaisedFace` ends the card's tooltip line with it (`raiseLine`).
  */
-export const RAISE_LINE = "Right-click it, or hold it, to see it made better.";
+const RAISE_LINE = "Right-click it, or hold it, to see it made better.";
 
 /** A card's tooltip line with how to open its raised face after it, where it has one; else the line as it is. */
 export const raiseLine = (line: string, raised: Raised | null): string => (raised === null ? line : line === "" ? RAISE_LINE : `${line} ${RAISE_LINE}`);
@@ -139,7 +139,7 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * card of the hand), it stands wholly above the card wherever any clear place there is: beside a card of the hand it
  * would stand in the hand's row and read as a card of it. delve's `peekAt` (G2, 2026-12-12), as it passed delve's gate.
  */
-export function raisedAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: RaisedSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: RaisedSide } {
+function raisedAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: RaisedSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: RaisedSide } {
   type At = { readonly x: number; readonly y: number };
   const lift = Math.round(size.h * RAISED_LIFT);
   const place = (s: RaisedSide, raised = false): At => (s === "right" ? { x: card.x + card.w + RAISED_GAP, y: card.y - (raised ? lift : 0) } : s === "left" ? { x: card.x - RAISED_GAP - size.w, y: card.y - (raised ? lift : 0) } : { x: card.x, y: card.y - RAISED_GAP - size.h });
@@ -203,7 +203,7 @@ function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[]
 }
 
 /** What an open face listens on for what closes it: the page's window, or a test's stand-in. */
-export type Listens = Pick<Window, "addEventListener" | "removeEventListener">;
+type Listens = Pick<Window, "addEventListener" | "removeEventListener">;
 
 /**
  * Listens on `on`, while a face is open, for what shuts it (`close`), and returns the stop. Escape is heard first, at
@@ -211,7 +211,7 @@ export type Listens = Pick<Window, "addEventListener" | "removeEventListener">;
  * open (the shell's keys listen on the window after it). A press off everything `holds` gives (the card's wrapper and
  * its raised face) shuts it, and the press goes on to do what it does: a gesture is one press.
  */
-export function closesOn(on: Listens, holds: () => readonly (Node | null)[], close: () => void): () => void {
+function closesOn(on: Listens, holds: () => readonly (Node | null)[], close: () => void): () => void {
   const key = (e: KeyboardEvent): void => {
     if (e.key !== "Escape") return;
     e.preventDefault();
@@ -265,7 +265,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...props.style }}
     >
-      <Card face={props.raised.face} w={props.w} h={props.h} zone="raised" />
+      <Card face={props.raised.face} among={[props.raised.face]} w={props.w} h={props.h} zone="raised" />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>

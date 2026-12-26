@@ -99,7 +99,7 @@ Rows of `mechanics/line/effects.ts`. `stays` takes the place of Kinetic's `keepS
 
 Core already has the rest: `exhaustFromHand` for Sweep the Spot, `addCard` for Do a Kickflip!, `heal` for Salad Grind, and the debt's `call` for The More the Merrier. Two are the line's own. Core's Pebble never leaves the deck, so Nightmare Flip's (`pebble`) is made for the fight. Not Yet pays as each card is picked (`later`, on core's `handChoice`).
 
-A clause that counts the bar at a landing counts the bar that was landed, so a fixed Cover Shot is paid for its 720.
+A clause that counts the bar at a landing counts the bar that was landed. What a card does once a fight (Cover Shot, Whiplash Claim, One of These Days) is once for that card, wherever it lies: in her hand it is faint from then on, and so is a Style in play.
 
 ## The cards
 
@@ -151,7 +151,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Tre Flip** | flip | common | 1, a flip, +5 | In the line: every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
 | **Muscle Memory** | none | rare | Style, 1 | The first time you shuffle your deck each turn, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
-| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 8 coin for each kind on the bar. | 7 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
+| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 8 coin for each kind on the bar. | 14 coin for each kind | A sponsor pays for a mixed line. | `coin` |
 
 ### Landing 4: the long ride, the grinds and the hands
 
@@ -204,7 +204,7 @@ The last three tables went in as one landing.
 | **Steeze** | flip | uncommon | Style, 1 | Each Style in play adds 1 to the multiplier. | adds 2 | A reason for the third Style. | `styleTimes` |
 | **Encore** | flip | rare | 1, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
 | **Fingerflip** | flip | uncommon | 0, a flip, +0 | Spend 2 Grip to do the trick before it again. | Spend all your Grip, again for every 2. | Grip buys a second go. |  |
-| **Cover Shot** | spin | uncommon | 1, a spin, +5 | When you land a 720, gain 30 coin. | 10 coin for each spin on the bar | A small quest that pays. | `coin` |
+| **Cover Shot** | spin | uncommon | 1, a spin, +5 | Once a fight, when you land a 720, gain 30 coin. | 60 coin | A small quest that pays. | `coin` |
 | **Too Cool** | none | common | Style, 1 | When you land, gain 3 Block for each card left in your hand. | when you land or ride on | The cards she did not need keep her safe. | `inHand` |
 | **All In** | none | common | 0, joins no line | +5 to the line for each symbol on the bar, and empty the bar. | 7 points | Points never decay. It wants another turn. |  |
 
@@ -225,7 +225,7 @@ The last three tables went in as one landing.
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Did You See That?** | spin | uncommon | Style, 1 | When you land a 720, halve what every foe deals until your next turn. | costs 0 | Spin's own shield. |  |
-| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain three times that much coin. | five times | Somebody is paying for this. | `coin` |
+| **Whiplash Claim** | none | uncommon | Style, 1 | Once a fight, when you lose health, gain 20 coin. | 30 coin | Somebody is paying for this. | `coin` |
 | **Big Spender** | none | uncommon | Style, 1 | When you spend coin, +1 to the line for each. | 2 for each | What a drink costs is points now, and the last bet is the whole line. | `paid` |
 | **Salad Grind** | grind | uncommon | 1, a grind, +3, Block 4, Snap | Heal 4 health. | 3 health for each kind on the bar | The one card that mends. Salad is good for you. |  |
 | **Bluntslide** | grind | uncommon | 1, a grind, +2, Block 3 | Gain Block equal to the points of the trick before it. | twice the points | A flip's points become a wall. |  |
@@ -278,7 +278,7 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Double Set** | boss | Your first landing each turn does not end it. | any boss | Two landings a turn, for the whole run. | `land` |
 | **Locals Only** | common | Your plain cards are tricks of this spot's kind, and every trick of that kind has 5 more points. | the run list | An Ollie at a rail is a grind, and the multiplier takes it. The spot's own kind lands harder in any deck. |  |
-| **Long Ride Home** | rare | Win after turn 1: your bar starts the next fight. | the run list | The last landing of a fight pays twice, and a big bar asks every fight: win now and spend it, or ride on once, take their turn, and have it still. |  |
+| **Long Ride Home** | rare | Win after turn 1: the bar of your first line that could win starts the next fight. | the run list | The line that wins a fight pays twice, and what it brings to the next one is there from the first card. |  |
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | any boss | The hand is a pocket, and it fills. The first one is full already. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
@@ -313,13 +313,13 @@ A part that only does something beside something else you have is not offered to
 | **Hit List** | rare | What a foe hits you for, it owes you. Your next landing on it deals that much more. | dealt anywhere | Let the big one swing first, and land on him. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
-| **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
+| **Notched Deck** | rare | On turn 1, the last trick of a landing that fells a foe has 12 more points, for good. | the Huntsman's own | One trick grows all run long, for whoever fells one of them at once. |  |
 
 ### Landing 5
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays you 60, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays you 60. | the shop's list | Sixty for every fight, and no more for showing off. |  |
 | **Unbending Plate** | rare | Start each fight with 10 Block. Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, begun before the first turn. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
@@ -332,8 +332,8 @@ One of the Management has had enough and quits: it waits past Old No, large, on 
 | Part | Who | Says | What it does to a run |
 |---|---|---|---|
 | **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | A pick is food. A 540 fed is three spins on every landing till three more meals have pushed it out, so it asks for a good card each fight, and a poor one costs him a good one. The deck gets smaller, the bar does not get longer. |
-| **Finders Keepers** | Lost Property (only on a road he stands on) | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? After five turns it is wound up all the way (its sign lights), and waiting longer brings nothing. Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
-| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and the five he made last cost nothing. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin, health and a Fix come once. | Holding back. This turn, or a later one with more of it? After five turns it is wound up all the way (its sign lights), and waiting longer brings nothing. Played, it is there for all three rooms of a hard fight, for a dear card's energy each time. It lets go with the fight, and what a card's own words pay in coin or health comes once, so a won fight winds nothing up (`staying.md`). |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | As turn 1 ends, the first two cards of your line turn into copies of its last trick, for good. They're in your next hand. The last five copies are free. | What to begin on, what to end on, and whether turn 1 stays open for one trick more. What she begins on is what she is rid of, and what she ends on is what she wants nine of: the deck stays the size it is, gets sharper, and the five he made last cost nothing. Whether she lands or rides on is all one to him, and after turn 1 he does nothing (`staying.md`). His sign says which cards turn into which, and the two are marked in the line. A trick that is that trick already is only made free, and keeps the points it has learned. | |
 
 Put aside for these two: every card ever kept in every first hand (the same first turn every fight); one card that doubles each turn (carried through two acts it fells anybody); a held card used up by one landing (in a fight of three rooms it was spent on the first); no landing smaller than the best (one Ollie a turn wins the run); every fight opening with the best landing (ordinary fights are over before he plays); a card more for each best (the deck went from 20 cards to 38, and the trick he wanted came once a fight); the last trick worth double for each best (one card wins the run, and nothing else ever beats it); the best landing of the whole run as the one to beat (one freak landing in Act 2 and he never lifts the stamp again); a copy that is free only until it is played (a strong player lost as often as with nobody).
 
@@ -457,7 +457,6 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
 - Only Primo is never stale. Its price grows by a health each time, over a landing in the middle of the turn too (Hair Trigger lands every third trick), so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too, and it pays once a turn: Whiplash Claim turns health into coin, and coin into more health than she paid.
-- A card that becomes another in the middle of a turn (the Stamp of Approval) is as used as the card it was. A new one each landing kept a deck that lands itself fresh for ever.
 - So no turn goes on for ever: each card has only so many cards and so much energy in it, and a deck of a few cards goes round about twice before its draws run out. Somebody who wants to go on lands, or rides and is hit for it. `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part. It finds none. The few turns it says go on for nothing are only long: played on, each ended by itself, after 56 moves at the most.
 
 **What stays**
@@ -511,7 +510,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Swellbow**'s Block for being hurt comes once a fight, as her next turn starts, so it stands against their next move.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.
 - **Pro Model**'s Style is in play before the first turn starts, so Vertigo pays on turn 1. The run's seed picks it.
-- **Long Ride Home** keeps the bar of the landing that won, as it lay there, and no points or cards. A fight won on its first turn keeps nothing. It used to, and what she began a fight with was there again for the next with this landing's symbols on top: from the third or fourth fight on most of Act 1 was won on turn 1 for no health. To keep only what the fight just won put up was tried and did not mend it: three to five symbols are enough for the next win on turn 1 (pairs.md, "Between two fights"). Closing in starts again. The multiplier takes the kept symbols, and Grip does not come with them.
+- **Long Ride Home** keeps the bar of her first line that could have won the fight, as it lay at that turn's end, and no points or cards. Who lands it keeps that; who rides on with it keeps the same and no more (staying.md). A fight won on its first turn keeps nothing. It used to, and what she began a fight with was there again for the next with this landing's symbols on top: from the third or fourth fight on most of Act 1 was won on turn 1 for no health. To keep only what the fight just won put up was tried and did not mend it: three to five symbols are enough for the next win on turn 1 (pairs.md, "Between two fights"). Closing in starts again. The multiplier takes the kept symbols, and Grip does not come with them.
 - **Double Set**, and a card that lands in the middle of a turn: a turn she has landed in is not one they close in on, and it does not count up.
 - **Blood Tape** never takes her last health: a card that would is not played. Block does not stop the price, and Knee Pads and Seeing Stars hear it.
 - **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride takes 3 health and draws all the same. With 3 health or less it takes nothing, and a ride that hurt is a fall as without it. A Grip spent in the middle of your turn draws at once.
@@ -522,8 +521,8 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Kicker** multiplies again each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
-- **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
-- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It goes by how many times the landing could have won the whole fight, every foe from the health it came with: by what it had to spare, a run that lands in the thousands was paid thousands, and the shop had no question left to ask her.
+- **Notched Deck** adds its points once a landing on turn 1, and none after it, so nobody waits for the trick they want to end on (`staying.md`). They go to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
+- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It pays the same however big the landing is: 10 more for each time it could have won the whole fight was the most any one thing paid for staying in it (`staying.md`).
 - **Unbending Plate** puts its 10 Block up before the first turn, and nothing is taken off her Block between turns.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.

@@ -173,7 +173,7 @@ function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerm
 }
 
 /** The pages ranked for a question, best first; none that match nothing. */
-export const rankPages = (question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] => ranked(question, pages, terms).map((x) => x.p);
+const rankPages = (question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] => ranked(question, pages, terms).map((x) => x.p);
 
 /** "A", "A and B", "A, B and C". */
 export function listed(words: readonly string[]): string {

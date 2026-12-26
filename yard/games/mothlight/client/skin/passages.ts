@@ -21,7 +21,7 @@ export const PASSAGE_CSS = `
 /* The clouds he climbs through on his way up to the chart */
 .pass-clouds, .pass-clouds::before { background: ${puffs([[50, 48, 44, 40, 0.98], [20, 26, 36, 34, 0.95], [80, 22, 38, 34, 0.95], [16, 74, 36, 36, 0.95], [84, 76, 38, 36, 0.95], [48, 4, 40, 28, 0.9], [52, 98, 42, 30, 0.9]])}; }
 .pass-clouds { inset: -14%; }
-.pass-clouds::before { content: ""; position: absolute; inset: 4%; scale: -0.8 0.86; opacity: 0.7; }
+.pass-clouds::before { content: ""; position: absolute; inset: -12%; scale: -0.8 0.86; opacity: 0.7; }
 /* A boat's side that pushes it off */
 .pass-side { ${mask("linear-gradient(90deg, transparent calc(var(--pass) - 340px), #000 var(--pass))")} }
 /* Mist that rises off the water */

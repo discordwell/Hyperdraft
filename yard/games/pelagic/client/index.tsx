@@ -47,6 +47,7 @@ import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { UprightMaren } from "./title.tsx";
 import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 import { GAME_WORDS } from "./words.ts";
@@ -76,6 +77,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
+  kept: { map: "down" },
   // The map's "Rest" is no place in a sentence: "The rest: before you chose" is what is left over.
   stood: (obs) => {
     const s = stoodAt({ sort: "own", stopGlyphs: mapGlyphs }, obs);
@@ -91,6 +93,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   lesson,
   forms: ["desk", "phone"],
+  cover: { scene: UprightMaren, early: true },
   fillsWindow: true,
   turn,
   runSaid,

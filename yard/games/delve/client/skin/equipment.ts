@@ -2,6 +2,7 @@ import type { BuiltLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { Model, Raster, cached } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
+import { stands, standsAs } from "./stands.ts";
 import { housePiece, type HousePiece } from "./walker.ts";
 
 // Each of these sits on a course block or on the ground beside it. Keep
@@ -10,6 +11,7 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
   const b = m.add.bind(m);
   const local = GROUND[place].course;
   if (kind.startsWith("house:")) return housePiece(m, kind.slice("house:".length) as HousePiece);
+  if (standsAs(kind)) return stands(m, kind, place);
   switch (kind) {
     case "wall":
     case "wall-flat": {
@@ -99,13 +101,24 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
       for (let i = 0; i < 5; i++) b(I.rootsMetal,2+i,5+i*3,1, 10-2*i,3,5,"glass");
       b(I.gold,6,6,1, 1,12,1,"steel");
       break;
+    case "cart":
+      // On its two wheels, with ore heaped over its rim (Runaway Cart, 2026-12-24: it stood on its block as a heap of stones with a lamp on it).
+      for (const x of [1,11]) { b(I.soot,x,0,1, 7,6,7,"steel"); b(I.gold,x+2,2,0, 3,2,1,"steel"); }
+      b(I.slateDeep,2,4,2, 14,2,5,"steel");
+      for (let j = 0; j < 3; j++) b(j%2 ? I.oak : I.wood,-1,6+3*j,0, 21,3,8,"grain",j%2);
+      b(I.iron,-2,14,-1, 23,2,10,"steel");
+      b(I.bluesilver,1,16,1, 7,5,6,"steel");
+      b(I.bluesilver,9,16,2, 8,3,5,"steel",-1);
+      b(I.rime,3,19,0, 3,2,1,"glass");
+      b(I.rime,12,17,1, 2,1,1,"glass");
+      break;
     case "stands":
       for (let i = 0; i < 3; i++) b(i === 1 ? local : I.slateLight,3*i,5*i,i, 18-6*i,5,8-i,"bed");
       b(I.lamp,7,15,2, 4,4,4,"glass");
   }
 }
 
-const built = cached(24, key => {
+const built = cached(48, key => {
   const cut = key.lastIndexOf(":"), m = new Model();
   build(m, key.slice(0, cut) as BuiltLook, key.slice(cut+1) as Place);
   return m.project();

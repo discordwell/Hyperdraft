@@ -16,21 +16,25 @@ import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
 import { billNumbers } from "./bill.ts";
+import type { ThingLands } from "./land.tsx";
+import { landsOn } from "./land.tsx";
 import { leavesAt, outOf, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
-import type { LineView, SpotSign, TimesPart } from "../mechanics/types.ts";
+import type { LineView, SpotFigure, SpotSign, SpotTrickView, TimesPart } from "../mechanics/types.ts";
 import { barCounted } from "../mechanics/line/bar.ts";
-import { foursOf } from "../mechanics/line/landing.ts";
+import { foursOf, timesNow } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
 import { LINE, LINE_EV, leadOf } from "../mechanics/types.ts";
+import type { Bring, Brings, Piece } from "./brought.ts";
+import { pieceOf } from "./brought.ts";
 import type { Extra } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
 import type { End, Kind, Model, SkateObs, TookBy } from "./shape.tsx";
 import { DROP, KINDS, mechOf, pageObs } from "./shape.tsx";
-import { wouldDo } from "./spot-board.tsx";
+import { trickIn, wouldDo } from "./spot-board.tsx";
 
-type Maybe<T> = T | typeof UNSURE;
+export type Maybe<T> = T | typeof UNSURE;
 
 /** What one end of the turn comes to, as its button says it. */
 export type EndNumbers = {
@@ -50,10 +54,12 @@ export type EndNumbers = {
   readonly back: Readonly<Record<string, Maybe<true>>>;
   /** The tricks it makes better for good, by uid (`End.fixes`). */
   readonly fixes: Readonly<Record<string, Maybe<true>>>;
-  /** What is left over of it, and whom that keeps out (`End.door`); null where no card of its line asks. */
-  readonly door: Maybe<{ readonly spare: N; readonly most: N; readonly shuts: N } | null>;
+  /** How many lots it keeps out (`End.door`); null where no card of its line asks. */
+  readonly door: Maybe<{ readonly shuts: N } | null>;
+  /** It keeps everybody still to come out (`End.alone`). */
+  readonly alone: Maybe<boolean>;
   /** What the thing it is landed on gives each of them, of what the line comes to (`End.gives`); null on anything else. */
-  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N } | null>;
+  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N; readonly rest?: N } | null>;
   /** The health it leaves each it does anything to, by uid. */
   readonly left: Readonly<Record<string, N>>;
   /** What some of them do then, by uid (`End.signs`). */
@@ -87,12 +93,12 @@ export type Numbers = {
   readonly energy: N;
   readonly block: N;
   readonly draw: N;
-  /** What each card of the hand costs, by uid. */
+  /** What each card of the hand costs whichever of the turn it is, by uid (`fullCost`). */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; readonly hand: Maybe<{ readonly has: N; readonly asks: N }>; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; /** What the multiplier was made of before each card of it (`LineView.times`). */ readonly was: Maybe<LineView["times"]["was"]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; /** How much of it the line does (`SpotDid.n`): which bell. Null where it does nothing. */ readonly n: Maybe<number | null>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>>; /** Which of its prices she would pay, by where that tag hangs; null for none of them. */ readonly tag: Maybe<number | null> }; /** The kind the place's net goes to next (`SpotNet`). */ readonly nets: Maybe<Kind | null> } | null;
   /** Those who stand against her, by uid: the health each has, and the move each shows and what stands on him, whole (`IntentView`, his traits, as text: known altogether or not at all). */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly move: Maybe<string>; readonly stands: Maybe<string> }>>>;
   /** Each end of the turn open then, by its key. */
@@ -103,13 +109,16 @@ const starsOf = (has: readonly Kind[]): Readonly<Record<Kind, boolean>> => Objec
 /** The kinds that have their star for certain. */
 export const starsIn = (line: Pick<Numbers["line"], "stars">): readonly Kind[] => KINDS.filter((k) => line.stars[k] === true);
 
-/** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (leap.tsx). */
+/** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (brings.tsx). */
 export type Played = Numbers & { readonly leaps: readonly Kind[] };
 /** The kinds a step landed an Ultimate of. */
 const landedIn = (log: readonly LogEntry[]): readonly Kind[] => log.flatMap((x) => ("block" in x ? landedIn(x.children) : x.e === "mech" && x.by === LINE && x.ev === LINE_EV.ultimate ? [KINDS[x.n]!] : []));
 
 /** What an end has some of them do, by uid (`End.signs`). */
 export const signsBy = (e: End | null | undefined): EndNumbers["signs"] => Object.fromEntries((e?.signs ?? []).map((s) => [s.foe, s]));
+
+/** Where the tag hangs that her line would pay, or null. */
+export const litTag = (sign: SpotFigure): number | null => ((i) => (i < 0 ? null : i))((sign.tags ?? []).findIndex((t) => t.lit === true));
 
 /** A fight's numbers as its page shows them; null off a fight. */
 export function numbersOf(o: SkateObs): Numbers | null {
@@ -120,17 +129,17 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), fixes: Object.fromEntries((e.fixes?.of ?? []).map((uid) => [uid, true as const])), door: e.door ?? null, gives: e.gives ?? null, left: Object.fromEntries(e.took.map((t) => [t.uid, leavesAt({ foe: t.uid, took: e.took }, hp.get(t.uid) ?? 0)])), signs: signsBy(e), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), fixes: Object.fromEntries((e.fixes?.of ?? []).map((uid) => [uid, true as const])), door: e.door === undefined ? null : { shuts: e.door.shuts }, alone: e.alone === true, gives: e.gives ?? null, left: Object.fromEntries(e.took.map((t) => [t.uid, leavesAt({ foe: t.uid, took: e.took }, hp.get(t.uid) ?? 0)])), signs: signsBy(e), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
     draw: o.screen.unseenCount,
-    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
-    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, hand: v.hand, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
+    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
+    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), n: trickIn(o.turn), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])), tag: litTag(trick.sign) }, nets: trick.net?.next ?? null },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent), stands: JSON.stringify(e.traits ?? []) }])),
     ends: Object.fromEntries(ends),
   };
@@ -261,13 +270,36 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   return all === null ? null : { ...(all as Numbers), leaps };
 }
 
-/** The cards of a hand that would bring a kind to its four, by uid, each with the kinds. */
-export type Leaps = ReadonlyMap<number, readonly Kind[]>;
+/** What the multiplier is made of, where every number of that can be known. */
+export const sureParts = <T,>(parts: Maybe<T>): T | null => (parts === UNSURE || JSON.stringify(parts).includes(`"${UNSURE}"`) ? null : parts);
+/** What her line is as the page counts it: what multiplies it is made of, and which cards lie in it; null off a fight. */
+type Lies = { readonly parts: readonly TimesPart[]; readonly cards: readonly number[] };
+/** What a play brings to the multiplier. Null where that stays, and where the line she had is gone with it: landed, or out of the fight. */
+function brought(was: Lies | null, then: Lies | null): Piece | null {
+  if (was === null || then === null || !was.cards.every((uid) => then.cards.includes(uid))) return null;
+  const piece = pieceOf(was.parts, then.parts);
+  return piece.adds === 0 ? null : piece;
+}
+function liesIn(g: Game, state: GameState): Lies | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game: g, state, log: createLog(false) }), line = lineOf(es);
+  return line === null ? null : { parts: timesNow(es, line), cards: line.cards.map((c) => c.uid) };
+}
+const linesIn = (n: Numbers): Lies | null => {
+  const parts = sureParts(n.line.parts), cards = sureParts(n.line.cards);
+  return parts === null || cards === null ? null : { parts, cards: cards.map((c) => (c as LineView["cards"][number]).uid) };
+};
+/** What several ways of one play all bring: the kinds each of them brings to its four, and the piece where it is the same in all. */
+const inAll = (ways: readonly Bring[]): Bring => ({
+  four: KINDS.filter((k) => ways.length > 0 && ways.every((w) => w.four.includes(k))),
+  piece: ways.every((w) => w.piece?.adds === ways[0]!.piece?.adds) ? (ways[0]?.piece ?? null) : null,
+});
+
 /**
- * What each other card of the hand would bring to its four with this one played first: what is one card away. A card that
- * leaves her something to answer says nothing of the rest. Null where nothing is known of it.
+ * What each other card of the hand would bring with this one played first. A card that leaves her something to answer says
+ * nothing of the rest. Null where nothing is known of it.
  */
-export function* leapsAfter(state: GameState, key: string): Generator<undefined, Leaps | null> {
+function* bringsAfter(state: GameState, key: string): Generator<undefined, Brings | null> {
   const g = gameForRun(game, state.run), play = legalAction(g, state, key);
   if (play === null) return null;
   const copy = cloneState(state);
@@ -275,37 +307,58 @@ export function* leapsAfter(state: GameState, key: string): Generator<undefined,
   madeUp(g, copy, hiding(g, state), false);
   const r = step(g, copy, play.action, { events: false }), hand = new Set(state.screen.screen === "encounter" ? state.screen.enc.piles.hand.map((h) => h.uid as number) : []);
   if (!r.ok || asks(r.state)) return null;
-  const was = foursIn(g, r.state), all = new Map<number, readonly Kind[]>();
+  const was = foursIn(g, r.state), lay = liesIn(g, r.state), all = new Map<number, Bring>();
   if (was === null) return all;
   for (const l of legalActions(g, r.state)) {
     if (l.action.t !== "play" || !hand.has(l.action.card as number)) continue;
-    let left = WAYS, leaps: readonly Kind[] = all.get(l.action.card as number) ?? KINDS;
+    const uid = l.action.card as number, known = all.get(uid), ways: Bring[] = known === undefined ? [] : [known];
+    let left = WAYS;
     for (const way of answered(g, goes(step(g, r.state, l.action))!)) {
-      leaps = leapsTo(was, way, foursIn(g, way.s)).filter((k) => leaps.includes(k));
-      if (leaps.length === 0 || --left <= 0) break;
+      ways.push({ four: leapsTo(was, way, foursIn(g, way.s)), piece: brought(lay, liesIn(g, way.s)) });
+      if ((inAll(ways).four.length === 0 && inAll(ways).piece === null) || --left <= 0) break;
     }
-    all.set(l.action.card as number, leaps);
+    all.set(uid, inAll(ways));
     yield;
   }
   return all;
 }
 
-/** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
-export type Ridden = Numbers["line"];
-/**
- * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
- * before it is gone. Null where she cannot ride, does not live through it, or something in it is hidden from her.
- */
-export function ridden(o: SkateObs): Ridden | null {
+/** The page as riding on leaves it, once for a page. Null where she cannot ride, does not live through it, or something in it is hidden from her. */
+function rode(o: SkateObs): SkateObs | null {
+  if (!RODE.has(o)) RODE.set(o, rideOf(o));
+  return RODE.get(o)!;
+}
+const RODE = new WeakMap<SkateObs, SkateObs | null>();
+function rideOf(o: SkateObs): SkateObs | null {
   const state = stateOf(o), key = o.turn?.sticker ?? null;
   if (state === null || key === null || o.turn?.ends.find((e) => e.key === key)?.after == null) return null;
   const g = gameForRun(game, state.run), copy = cloneState(state), ride = legalAction(g, copy, key);
   if (ride === null) return null;
   redrawPiles(copy, SCREEN_SEED);
   const r = step(g, copy, ride.action, { events: false });
-  if (!r.ok) return null;
-  return numbersOf(engine.observe(r.state))?.line ?? null;
+  return r.ok ? engine.observe(r.state) : null;
 }
+
+/** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
+export type Ridden = Numbers["line"];
+/**
+ * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
+ * before it is gone. Null as `rode` is.
+ */
+export function ridden(o: SkateObs): Ridden | null {
+  const next = rode(o);
+  return next === null ? null : (numbersOf(next)?.line ?? null);
+}
+
+/** The place's thing and her line: what it takes, what the line comes to, and the landing on it, where that is one. */
+export type ThingStands = { readonly wants: number; readonly comes: number; readonly lands: ThingLands | null; readonly chalked: SpotTrickView["chalked"] };
+export function thingStands(o: SkateObs | null): ThingStands | null {
+  const line = o === null ? undefined : mechOf(o)?.line, end = o?.turn?.ends.find((e) => e.kind === "thing");
+  if (line === undefined || line.wants === null || line.spot.trick === null) return null;
+  return { wants: line.wants, comes: line.comes?.deals ?? 0, lands: end === undefined ? null : landsOn(end), chalked: line.spot.trick.chalked };
+}
+/** How that is next turn, for as long as the ride is pointed at: to land today or to ride is the one against the other. */
+export const thingNext = (o: SkateObs): ThingStands | null => thingStands(rode(o));
 
 /** The same at once. */
 export function played(state: GameState, key: string): Played | null {
@@ -331,11 +384,10 @@ const later = (go: (left: () => number) => void): void => {
 class Ahead {
   private of: SkateObs | null = null;
   private readonly known = new Map<string, Played | null>();
-  private readonly afters = new Map<string, Leaps | null>();
+  private readonly afters = new Map<string, Brings | null>();
   /** What is still to be worked out: every play of the hand, and then what each would leave the others to do. */
-  private queue: ({ readonly key: string; readonly work: Generator<undefined, Played | null>; readonly after?: undefined } | { readonly key: string; readonly after: Generator<undefined, Leaps | null> })[] = [];
+  private queue: ({ readonly key: string; readonly work: Generator<undefined, Played | null>; readonly after?: undefined } | { readonly key: string; readonly after: Generator<undefined, Brings | null> })[] = [];
   private readonly heard = new Set<() => void>();
-  private busy = false;
 
   readonly subscribe = (f: () => void): (() => void) => {
     this.heard.add(f);
@@ -352,8 +404,8 @@ class Ahead {
     const state = stateOf(o);
     if (state === null || o.screen.view !== "encounter") return;
     const plays = o.legal.filter((l: LegalAction) => l.action.t === "play").map((l) => l.key as string);
-    this.queue = [...plays.map((key) => ({ key, work: playing(state, key) })), ...plays.map((key) => ({ key, after: leapsAfter(state, key) }))];
-    this.go();
+    this.queue = [...plays.map((key) => ({ key, work: playing(state, key) })), ...plays.map((key) => ({ key, after: bringsAfter(state, key) }))];
+    this.go(o);
   }
 
   /** The numbers with this play made; undefined while they are not worked out, and then it goes before the rest. */
@@ -361,19 +413,18 @@ class Ahead {
     if (this.of !== o) return undefined;
     return this.known.get(key);
   }
-  /** What the rest of the hand would bring to its four after this play; undefined while that is not worked out. */
-  after(o: SkateObs, key: string): Leaps | null | undefined {
+  /** What the rest of the hand would bring after this play; undefined while that is not worked out. */
+  after(o: SkateObs, key: string): Brings | null | undefined {
     return this.of !== o ? undefined : this.afters.get(key);
   }
   first(key: string): void {
     this.queue.sort((a, b) => Number(b.key === key) - Number(a.key === key));
   }
 
-  private go(): void {
-    if (this.busy) return;
-    this.busy = true;
+  /** Goes on with this fight until all is known or another is begun, each with a go of its own: one that never comes back holds up no other. */
+  private go(o: SkateObs): void {
     later((left) => {
-      this.busy = false;
+      if (this.of !== o) return;
       do {
         const at = this.queue[0];
         if (at === undefined) return;
@@ -389,7 +440,7 @@ class Ahead {
         this.queue.shift();
         for (const f of this.heard) f();
       } while (left() > ROOM);
-      this.go();
+      this.go(o);
     });
   }
 }
@@ -471,40 +522,47 @@ export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Wou
   return new Map(now === null ? [] : plays.flatMap(({ key, target }): [string, Would][] => ((then) => (then == null ? [] : [[DROP.foe(target!), { now, then }]]))(ahead.read(o!, key))));
 }
 
-/** What each card of the hand would bring to its four, played now on whomever it can be for. A card not worked out yet is left out. */
-export function leapsNow(o: SkateObs): Leaps {
-  const uids = o.screen.view === "encounter" ? o.screen.hand.map((h) => h.uid as number) : [];
-  return new Map(uids.flatMap((uid) => {
-    const ways = playsOf(o, uid).map((p) => ahead.read(o, p.key));
-    return ways.some((w) => w === undefined) ? [] : [[uid, KINDS.filter((k) => ways.length > 0 && ways.every((w) => w?.leaps.includes(k) === true))] as const];
+/** What a card brings with every way it can be played (`ways`, null where she does not live through one), from the fight's numbers `now`. */
+function bringOf(now: Numbers | null, ways: readonly (Played | null)[]): Bring {
+  const lay = now === null ? null : linesIn(now);
+  return inAll(ways.map((w) => (w === null ? { four: [], piece: null } : { four: w.leaps, piece: brought(lay, linesIn(w)) })));
+}
+/** What each card of the hand would bring, played now on whomever it can be for. A card not worked out yet is left out. */
+export function bringsNow(o: SkateObs): Brings {
+  const now = numbersOf(o);
+  return new Map((o.screen.view === "encounter" ? o.screen.hand : []).flatMap(({ uid }): [number, Bring][] => {
+    const ways = playsOf(o, uid as number).map((p) => ahead.read(o, p.key));
+    return ways.some((w) => w === undefined) ? [] : [[uid as number, bringOf(now, ways as (Played | null)[])]];
   }));
 }
+const same = (a: Bring | undefined, b: Bring | undefined): boolean => (a?.piece?.adds ?? 0) === (b?.piece?.adds ?? 0) && (a?.four ?? []).join() === (b?.four ?? []).join();
 /**
- * The cards of the hand that wear a star (leap.tsx): each that would bring a kind to its four now; and while she looks at
- * one that can be played (`uid`, over `over`), each that would once that one is played. While the page plays out what she
- * did, the stars stay as they were.
+ * What each card of the hand brings to the multiplier and to its four, as it is told on the card (brings.tsx): played now;
+ * and while she looks at one that can be played (`uid`, over `over`), once that one is, for the others. While the page plays
+ * out what she did, they stay as they were; a turn that is over takes them with it, for the line they were reckoned for is gone.
  */
-export function useLeaps(m: Model, uid: number | null, over: string | null): Leaps {
-  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<Leaps>(NONE);
+export function useBrings(m: Model, uid: number | null, over: string | null): Brings {
+  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<{ readonly turn: number | null; readonly brings: Brings }>({ turn: null, brings: NONE });
   const key = !still || uid === null ? null : playLooked(o, uid, foeAt(o, over));
-  /** Without what she looks at: a card not worked out yet wears what it wore. */
-  const own = (): Leaps => {
-    if (!still) return kept.current;
-    const now = leapsNow(o);
-    return new Map([...[...kept.current].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
+  const turn = o?.screen.view === "encounter" ? o.screen.turn : null;
+  /** Without what she looks at: a card not worked out yet has what it had this turn. */
+  const own = (): Brings => {
+    if (!still) return kept.current.brings;
+    const now = bringsNow(o);
+    return new Map([...[...(kept.current.turn === turn ? kept.current.brings : NONE)].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
   };
-  const wear = (): Leaps => {
-    const all = new Map(own());
-    if (still) for (const [x, kinds] of (key === null ? null : ahead.after(o, key)) ?? []) all.set(x, KINDS.filter((k) => kinds.includes(k) || all.get(x)?.includes(k) === true));
+  const tells = (): Brings => {
+    const now = own(), all = new Map(now);
+    if (still) for (const [x, b] of (key === null ? null : ahead.after(o, key)) ?? []) if (x !== uid && !same(b, now.get(x))) all.set(x, { ...b, anew: true });
     return all;
   };
-  // The page is drawn again only when a star comes or goes, and not for each card worked out.
-  const said = () => JSON.stringify([...wear()].filter(([, k]) => k.length > 0).sort(([a], [b]) => a - b));
+  // The page is drawn again only when what a card says is another, and not for each card worked out.
+  const said = () => JSON.stringify([...tells()].filter(([, b]) => b.piece !== null || b.four.length > 0).sort(([a], [b]) => a - b));
   useSyncExternalStore(ahead.subscribe, said, said);
-  useEffect(() => void (kept.current = own()));
-  return wear();
+  useEffect(() => void (kept.current = { turn: still ? turn : kept.current.turn, brings: own() }));
+  return tells();
 }
-const NONE: Leaps = new Map();
+const NONE: Brings = new Map();
 
 /** What a card held that is for nobody of theirs would do, while it is over what takes it for something else (the Wood Chipper); null for one that is for a foe. */
 export function useOnHer(m: Model, uid: number | null): Would | null {
@@ -535,10 +593,20 @@ export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | 
 /** Whether the card changes no number of the page, not even her energy; that it leaves the hand is no number. */
 export const doesNothing = (w: Would): boolean => JSON.stringify({ ...w.now, costs: null }) === JSON.stringify({ ...w.then, costs: null });
 
-/** What another card of the hand would cost with this one played, where that is not what it costs now (Impossible, a grind cheaper with a grind on the line); null where it stays. */
-export function costWith(w: Would | null, uid: number): number | null {
-  const [now, then] = [w?.now.costs[uid], w?.then.costs[uid]];
-  return typeof then === "number" && then !== now ? then : null;
+type Costs = { readonly uid: number; readonly cost: number | null };
+/** What a card of her hand costs whichever of the turn it is: what is off the first one alone is off none of them here. It hangs at the wheel (fight.tsx `OnceOff`). */
+export const fullCost = (h: Costs, line: Pick<LineView, "once"> | null | undefined): number | null => line?.once.full[String(h.uid)] ?? h.cost;
+
+/**
+ * The number on the coin of a card in her hand. The one that is up says what its play takes now. The others say what they cost
+ * whichever of the turn they are, and with one looked at what they would then (Impossible with one more on the line).
+ * Regression (two cold readers, 2026-12-25): under Up the Sleeve three cards that cost 1 each said 0, and were read as free all
+ * three. A coin that said 1 on the first of them, played for nothing, was wondered at the day before: so the one that is up says 0.
+ */
+export function coinOf(h: Costs, line: Pick<LineView, "once"> | null | undefined, w: Would | null, up: boolean): number | null {
+  if (up) return h.cost;
+  const then = w?.then.costs[h.uid];
+  return typeof then === "number" ? then : fullCost(h, line);
 }
 
 /** What this end would come to once the card is played, whether it is there now or not; null where there is none then, or nothing of it can be known. */
@@ -562,21 +630,22 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-/**
- * The tricks of the line, by uid, that her landing does something with of itself: those it puts back on her draw pile (From
- * the Top), which a card she looks at would have it put there, else those of the end she points at; and those it makes
- * better for good (High Five), for as long as the line is one the golden hand comes for.
- */
-export function litTricks(o: SkateObs, w: Would | null, asked: string | null): ReadonlySet<number> {
-  const of = (n: Numbers, what: "back" | "fixes"): string[] => Object.values(n.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e[what])));
-  if (w === null) return new Set((o.turn?.ends ?? []).flatMap((e) => [...(e.key === asked ? (e.back ?? []) : []), ...(e.fixes?.of ?? [])]));
-  const now = new Set(of(w.now, "back"));
-  return new Set([...of(w.then, "back").filter((uid) => !now.has(uid)), ...of(w.then, "fixes")].map(Number));
+/** The tricks of her line, and the card she looks at, that go back on top of her draw pile (From the Top), by uid: those that card would have put there, else those of the end she points at. */
+export function goesBack(o: SkateObs, w: Would | null, asked: string | null): ReadonlySet<number> {
+  if (w === null) return new Set((o.turn?.ends ?? []).flatMap((e) => (e.key === asked ? (e.back ?? []) : [])));
+  const of = (n: Numbers): string[] => Object.values(n.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e.back))), now = new Set(of(w.now));
+  return new Set(of(w.then).filter((uid) => !now.has(uid)).map(Number));
 }
-/** How many of the lots still to come stay out, as far as she can tell now (On the Nose): by the landing she points at, else by the one that keeps out the most; with the card she looks at played. */
+/** Those, and the tricks a landing makes better for good (High Five), whichever end she points at. */
+export function litTricks(o: SkateObs, w: Would | null, asked: string | null): ReadonlySet<number> {
+  const fixed = w === null ? (o.turn?.ends ?? []).flatMap((e) => e.fixes?.of ?? []) : Object.values(w.then.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e.fixes).map(Number)));
+  return new Set([...goesBack(o, w, asked), ...fixed]);
+}
+/** How many of the lots still to come stay out, as far as she can tell now (On the Nose, the trick of a place nobody else comes to after it): by the end she points at, else by the one that keeps out the most; with the card she looks at played. */
 export function staysOut(o: SkateObs, w: Would | null, asked: string | null): number {
-  const doors = w === null ? (o.turn?.ends ?? []).map((e): [string, EndNumbers["door"]] => [e.key, e.door ?? null]) : Object.entries(w.then.ends).map(([key, e]): [string, EndNumbers["door"]] => [key, e === UNSURE ? null : e.door]);
-  const by = new Map(doors.map(([key, d]) => [key, d === null || d === UNSURE || d.shuts === UNSURE ? 0 : d.shuts]));
+  const line = mechOf(o)?.line, all = line === undefined || line.next.length === 0 ? 0 : 1 + line.nextThen.length;
+  const outBy = (door: EndNumbers["door"], alone: EndNumbers["alone"]): number => (alone === true ? all : door === null || door === UNSURE || door.shuts === UNSURE ? 0 : door.shuts);
+  const by = new Map(w === null ? (o.turn?.ends ?? []).map((e) => [e.key as string, outBy(e.door ?? null, e.alone === true)]) : Object.entries(w.then.ends).map(([key, e]) => [key, e === UNSURE ? 0 : outBy(e.door, e.alone)]));
   return (asked === null ? undefined : by.get(asked)) ?? Math.max(0, ...by.values());
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, fixes: {}, door: null, gives: UNSURE, left: {}, signs: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, fixes: {}, door: null, alone: false, gives: UNSURE, left: {}, signs: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

@@ -119,7 +119,7 @@ export const PROOFS: Proofs = {
           now(car(1, "brace"), car(2, "brace"), foeHp("One", healthOf("model_one"))),
           end(),
           // The turn's hand follows them.
-          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
+          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(3)), "#21", "#22", ...labels(spare(5, 4)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
           now(car(1, null), car(2, null), hand("Rail1", "Rail2", ...labels(spare(5, 14)))),
         ],
       },
@@ -598,11 +598,11 @@ export const PROOFS: Proofs = {
   },
   "catcher-when": {
     says: "fact",
-    shows: `Cowcatcher coupled, and the Drovers' ${blow("drover", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of the Committee's two hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
+    shows: `Cowcatcher coupled, and the Turntable's ${blow("turntable", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of the Committee's two hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
     plays: [
       ...[2, 1].map((big): Play => ({
-        setup: drovers([c("Catch", "cowcatcher"), c("Big1", "cowcatcher", true), c("Big2", "cowcatcher", true), ...spare(7)]),
-        script: [play("Big1"), ...(big === 2 ? [play("Big2")] : []), end("{Catch}@1"), now(hp(HP - Math.max(0, blow("drover", 1) - big * COW_BETTER - COW_CAR)), seen("flatcars.0.cows", big - 1))],
+        setup: fightOf("a2_table", { Turntable: 1 }, [c("Catch", "cowcatcher"), c("Big1", "cowcatcher", true), c("Big2", "cowcatcher", true), ...spare(7)]),
+        script: [play("Big1"), ...(big === 2 ? [play("Big2")] : []), end("{Catch}@1"), now(hp(HP - Math.max(0, blow("turntable", 1) - big * COW_BETTER - COW_CAR)), seen("flatcars.0.cows", big - 1))],
       })),
       {
         setup: committee([c("Catch", "cowcatcher"), c("Small", "cowcatcher"), ...spare(8)]),

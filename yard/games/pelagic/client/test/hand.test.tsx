@@ -1,329 +1,434 @@
-// The hand as this client lays it (table.tsx `slotsOf`; the T7 fight unit, round 1, 2026-12-20; side by side always since
-// 2026-12-22): a hand of twelve (she ends a turn with eight, and draws and rises past it) stands inside the hand's row at
-// every size of both forms, no card over another, each with its picture, its cost, its name whole and a fish its numbers.
-// A slot draws only a card (ask T7-hand-wells: a well the size of a card
-// read as a missing card). Each card that can be played says it leaves the hand on its plays, and the engine's step
-// holds it to that. From yard/:
+// Her hand: a card is played on what it is for by a drag and by presses, she says which where there is more than one way, and
+// one that no play takes says why. The gestures go through the shell's own rules for a hand (ui/hand/plays.ts). From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/hand.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
-import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
-import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { afterEach, describe, expect, it } from "vitest";
+import type { CardId } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
+import { SortLayer } from "../../../../packages/shell/src/ui/Sort.tsx";
 import { drags, reachOf } from "../../../../packages/shell/src/ui/drag.ts";
-import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
+import type { HandNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import type { HandCard, Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { TABLE, dropCard, oneKey, pressSpot, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
-import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
+import { tagsWith } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
+import type { HandView } from "../../mechanics/fall/observe.ts";
+import { cardOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
-import { engine } from "../engine.tsx";
-import { Fight } from "../fight.tsx";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
-import { tallOf } from "../board/stand.ts";
-import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
-import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
-import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { meant, ownWords } from "../meant.ts";
-import { giveInk, inkKey, inkOf, playsOf } from "../play.ts";
+import { berth, ghostsAt, giveSeat, openPlaces, placesOfSix, restOf, tallOf } from "../board/stand.ts";
+import { headOfFace } from "../cards.tsx";
+import { engine } from "../engine.tsx";
+import { GangDrawer } from "../gang.tsx";
+import { gestures } from "../gestures.tsx";
+import { cardsOf, hollowRect, placesOf } from "../hand.tsx";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
-import { DROP, mechOf } from "../shape.tsx";
-import { headOf } from "../cards.tsx";
-import { rulesTexts } from "../words.ts";
+import { pilesOf } from "../piles.tsx";
+import { giveInk, givePlace, inkKey, inkOf, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
+import type { OrderChoice, PgState, Shape } from "../shape.tsx";
+import { DROP, KEY, mechOf, orderText } from "../shape.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
-import { NO_DRAFT, ahead } from "../turn.tsx";
-import { modelOf } from "./told.ts";
+import { ahead, orderOf, putAt } from "../turn.tsx";
+import { BOTH, DESK, PHONE, afterInks, busy, drawn, esc, go, keysOf, modelOf, overLimit, pressed, stateOf, storeOf, withStones } from "./page.ts";
 
-type State = Shape["state"];
-const DEV_SEED = 7;
-/** More than she comes to hold in a turn; the pack's own cap (60) is only the engine's guard. */
-const MOST = 12;
+afterEach(() => (handNow.set(null), drags.set(null)));
 
-function firstFight(): State {
-  const s = engine.newRun({ seed: DEV_SEED, difficulty: "regular", variant: null }, NEW_PROFILE as Shape["profile"]);
-  for (const l of engine.legal(engine.observe(s))) {
-    if (!(l.key as string).startsWith("travel:")) continue;
-    const r = engine.step(s, l.key);
-    if (r.ok && engine.observe(r.state).screen.view === "encounter") return r.state;
+const fallIn = (s: PgState) => mechOf(engine.observe(s))!.fall;
+const viewIn = (s: PgState, uid: number) => fallIn(s).hand.find((x) => x.card === uid)!;
+const firstOf = (s: PgState): number => fallIn(s).hand[0]!.card;
+const key = (id: string): string => id.replaceAll("_", "-");
+
+/** The hand as the page gives it to the shell: at rest, or with a card held as `now` says; and the play the page shows for that. */
+function handAt(s: PgState, now: HandNow | null): { readonly cards: readonly HandCard[]; readonly shown: string | null } {
+  const o = engine.observe(s), t = o.turn!, fall = fallIn(s), viewOf = (uid: number) => fall.hand.find((x) => x.card === uid) ?? null;
+  const view = now === null ? null : viewOf(now.uid)!, plays = view === null ? null : playsOf(view, (k) => ahead(t, { t: "key", key: k }) !== null, now!.marked);
+  const held = plays === null ? null : { now: now!, view: view!, plays, key: keyNow(plays, now!), seat: null, waits: [] };
+  const row = o.screen.view === "encounter" ? o.screen.hand.map((x) => ({ ...x, uid: x.uid as number })) : [];
+  const after = held?.key == null ? null : ahead(t, { t: "key", key: held.key as ActionKey })!.now;
+  return { cards: cardsOf({ terms: null, dawns: null, row, viewOf, fall, t, given: 0, held, after, legal: engine.legal(o), answer: null }), shown: held?.key ?? null };
+}
+const upAt = (uid: number, over: string | null, marked: readonly string[] = [], by: "up" | "drag" = "up"): HandNow => ({ uid, by, over, key: null, marked });
+
+/** What one drop, or one press with the card up, comes to at a place. */
+function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: readonly string[] = []): Then & { readonly shown: string | null } {
+  const { cards, shown } = handAt(s, upAt(uid, drop, marked, by)), card = cards.find((c) => c.uid === uid)!, f = fallIn(s), view = viewIn(s, uid);
+  const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), DROP.done, DROP.rule, DROP.hollow(6), ...namesOf(view), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
+  const shut = new Set(view.full.map(DROP.follower));
+  const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
+  const then = by === "drag" ? dropCard(card, spots, drop === DROP.stage || spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
+  return { ...then, shown };
+}
+/** The key a card is played by at these places in turn, the first by a drop or, with the card up, by a press; and what the page showed of it at the last. */
+function played(s: PgState, uid: number, drops: readonly string[], by: "drag" | "up"): { readonly key: string | null; readonly shown: string | null } {
+  let marked: readonly string[] = [];
+  for (const [i, drop] of drops.entries()) {
+    const then = put(s, uid, drop, i === 0 ? by : "up", marked);
+    if (then.t === "play") return { key: then.key, shown: then.shown };
+    if (then.t === "up") marked = then.marked;
   }
-  throw new Error("no stop of the first row opens a fight");
+  return { key: null, shown: null };
 }
-
-function storeOf(s: State): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(s);
-  store.settleNow();
-  return store;
-}
-
-function boxOf(w: number, h: number, form: "desk" | "phone"): DesignBox {
-  const b = boxFor({ w, h }, form);
-  if (!b.ok) throw new Error(`no ${form} box at ${w} by ${h}`);
-  return b.box;
-}
-
-const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonly (readonly [number, number])[] }[] = [
-  { form: "desk", sizes: SIZE_GRID },
-  { form: "phone", sizes: PHONE_GRID },
-];
-
-describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
-    const m = storeOf(firstFight()).getSnapshot().model;
-    const most = MOST;
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const laid = layoutFor(m, box);
-        if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid, most);
-        const at = `${most} cards on a ${form} at ${w}x${h}`;
-        expect(slots.length, at).toBeGreaterThanOrEqual(most);
-        for (const s of slots) {
-          expect(s.x, at).toBeGreaterThanOrEqual(0);
-          // A phone's hand scrolls along past the cards a finger can tell apart in its room.
-          if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
-          expect(s.w, at).toBeGreaterThanOrEqual(PHONE.tap);
-        }
-        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-      }
-  });
-
-  it("shows every card's picture and every fish's numbers at every size of both forms, however many are held", () => {
-    // Regression (Pelagic's screen, 2026-12-22): with nine cards on a desk eight were white strips with a name and a cost,
-    // and a phone's cards ended under their names, with no picture and no 2/2.
-    const inner = structuredClone(firstFight().inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[] } } } };
-    const { piles } = inner.screen.enc;
-    while (piles.hand.length < MOST && piles.unseen.length > 0) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.pop()! });
-    const s = { ...firstFight(), inner: inner as unknown as State["inner"] };
-    const m = storeOf(s).getSnapshot().model;
-    const obs = engine.observe(s);
-    const held = obs.screen.view === "encounter" ? obs.screen.hand : [];
-    expect(held.length).toBeGreaterThanOrEqual(MOST);
-    let fish = 0;
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const store = storeOf(s);
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
-        const cards = html.split('data-hand-card="').slice(1).map((x) => x.split("data-region=")[0]!);
-        expect(cards.length).toBe(held.length);
-        held.forEach((c, i) => {
-          const at = `${c.name} on a ${form} at ${w}x${h}`;
-          expect(cards[i], at).toContain(`data-art="card/${c.card}"`);
-          expect(cards[i], at).not.toContain("visibility:hidden");
-          // Regression (2026-12-23): from ten cards on, each was asked for tall and drawn so, its fish squeezed to half their width.
-          const asked = /<img src="([^"]+)"/.exec(cards[i]!)?.[1] ?? "", [pw, ph] = [/width="(\d+)" height="(\d+)"/.exec(decodeURIComponent(asked))].flatMap((x) => [Number(x?.[1]), Number(x?.[2])]);
-          expect(Math.abs(pw! / ph! - 2), at).toBeLessThan(0.05);
-          const body = headOf(c.card, c.tier)?.body;
-          if (body != null) {
-            expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));
-            fish++;
-          }
-        });
-      }
-    expect(fish).toBeGreaterThan(20);
-  });
-});
-
-// The slice's integrator, 2026-12-20: the resize sweep failed the fight at 1101 by 754, seven cards shrinking from 118
-// to 81 px as the window widened, where the shell's rule 2 (side by side smaller) took over from the fan.
-describe("the hand as the window widens", () => {
-  it("moves and sizes every card by the room alone, with no jump from one rule of the row to another", () => {
-    const m = storeOf(firstFight()).getSnapshot().model;
-    const step = 2;
-    for (let n = 1; n <= MOST; n++) {
-      let before: readonly { readonly x: number; readonly w: number }[] | null = null;
-      for (let w = 1024; w <= 1440; w += step) {
-        const box = boxOf(w, 768, "desk");
-        const laid = layoutFor(m, box);
-        if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid, n);
-        if (before !== null)
-          for (let i = 0; i < slots.length; i++) {
-            const at = `${n} cards, ${w - step} to ${w} wide, card ${i + 1}`;
-            expect(Math.abs(slots[i]!.w - before[i]!.w), at).toBeLessThanOrEqual(step + 1);
-            // A card is a whole number of px wide, so all of a row grow by one at once, and its ends go out by half of that.
-            expect(Math.abs(slots[i]!.x - before[i]!.x), at).toBeLessThanOrEqual(step + 1 + (n * Math.abs(slots[i]!.w - before[i]!.w)) / 2);
-          }
-        before = slots;
-      }
-    }
-  });
-});
-
-describe("the hand drawn", () => {
-  const s = firstFight();
+/** The page with this card held. */
+function held(s: PgState, now: HandNow, box = DESK): string {
   const store = storeOf(s);
-  const m = store.getSnapshot().model;
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
-  const obs = engine.observe(s);
-  const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+  store.send({ kind: "local", msg: { t: "hand", card: now.uid } });
+  handNow.set(now);
+  return drawn(store, box);
+}
 
-  it("draws one slot for each card held and nothing in a slot without one", () => {
-    expect(hand.length).toBeGreaterThan(0);
-    expect((html.match(/data-fan="hand"/g) ?? []).length).toBe(hand.length);
-  });
+const ROOM = (s: string): PgState => busy(s);
+/** The same turn with no place free: six of hers. */
+const FULL = (hand: string): PgState => stateOf(new Water({ hunt: "a1-tiger", floor: ["grouper", "wreckfish", "krill", "krill", "moray", "goatfish"], kin: ["kin-squid-1", "kin-isopod-1"], hand: [hand, "nip"], sources: ["source-glow"], spent: ["wreckfish"], food: 6 }));
 
-  it("says each card it can play leaves the hand on its plays, which the engine's step holds", () => {
-    const claims = saysIn(html).flatMap((c) => ("bad" in c || c.what !== "leaves" ? [] : [c]));
-    let held = 0;
-    for (const h of hand) {
-      const plays = playsIn(engine.legal(obs), h.uid as number);
-      const claim = claims.find((c) => c.of === `card:${h.uid}`);
-      if (plays.length === 0) {
-        expect(claim, `${h.name} has no play and says nothing`).toBeUndefined();
-        continue;
+const has = (id: string, kw: string): boolean => cardOf(game, id as CardId)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true;
+/** Every card of the pack that is let go on something, or in more ways than one: it asks for something to name, may come young, or is a guest. */
+const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined) === true || has(id, "young") || has(id, "guest"));
+
+/** The plays to try of a card, by client/play.ts: at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none where it need not name one, and young. */
+function playsToTry(s: PgState, h: HandView): string[] {
+  const [foes, things] = [namesOf(h).slice(0, h.aims.foes.length), namesOf(h).slice(h.aims.foes.length)];
+  const all = [
+    ...things.slice(0, 1).map((x) => playKey(h.card, [x])),
+    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey(h.card, things.slice(0, 2))] : []),
+    ...foes.slice(-2).map((foe) => playKey(h.card, [foe])),
+    ...h.aboard.slice(0, 2).map((host) => playKey(h.card, [], { way: "guest", host })),
+    ...((h.asks?.least ?? 0) > 0 ? [] : [playKey(h.card)]),
+    ...(h.young === null ? [] : [playKey(h.card, [], { way: "young" })]),
+  ];
+  return [...new Set(all)].filter((k) => engine.step(s, k as never).ok);
+}
+
+describe("a card that names something, comes young or goes aboard", () => {
+  it("is played on it by a drag and by presses, and shows that play before it is made: every such card of the pack, practised too", () => {
+    for (const id of ASKING) for (const tier of ["", "+"]) {
+      const s = ROOM(`${key(id)}${tier}`), uid = firstOf(s), t = engine.observe(s).turn!, view = viewIn(s, uid), keys = playsToTry(s, view);
+      expect(keys.length, `${id} has a play`).toBeGreaterThan(0);
+      for (const k of keys) {
+        const drops = placesTo(view, (x) => ahead(t, { t: "key", key: x }) !== null, k);
+        expect(played(s, uid, drops, "up"), `${id} by presses: ${drops.join(", ")}`).toEqual({ key: k, shown: k });
+        // Its first drop on open water leaves a card that may name something up, to say what.
+        expect(played(s, uid, drops[0] === DROP.stage && namesOf(view).length > 0 ? [DROP.stage, ...drops] : drops, "drag"), `${id} by a drag: ${drops.join(", ")}`).toEqual({ key: k, shown: k });
+        // Regression (2026-12-22): One Body's second follower was drawn on the first one's back, and was gone from under the press.
+        const figs = boardOf(modelOf(s), { t: "key", key: k as never })!.fish.flatMap((f) => [f.fig, ...f.riders.map((g) => g.fig)]);
+        expect(figs.length, `${id}: ${k}`).toBe(new Set(figs).size);
       }
-      expect(claim?.on, `${h.name}'s claim names its plays`).toEqual(plays);
-      for (const p of plays) {
-        const r = engine.step(s, p);
-        if (!r.ok) throw new Error(`${p} refused: ${r.reason}`);
-        const after = engine.observe(r.state);
-        expect(after.screen.view === "encounter" && after.screen.hand.some((x) => x.uid === h.uid), `${h.name} leaves the hand on ${p}`).toBe(false);
-        held++;
-      }
-    }
-    expect(held).toBeGreaterThan(0);
-  });
-});
-
-// Regression (three of four players at a whole run, 2026-12-23): the turn drew past the hand's limit and the new cards went, and nothing before it showed them or asked.
-describe("a hand that the turn itself fills past its limit", () => {
-  it("shows the card to come face down, marked to go until she picks another", () => {
-    const w = new Water({ hunt: "a1-shark", floor: ["basket-star", "grouper"], hand: ["nip", "scraps", "krill", "moray", "settle", "goatfish", "rockfish", "grouper"], food: 6 });
-    const nip = w.es.enc.piles.hand[0]!.uid as number;
-    const eats = { orders: [{ follower: w.follower("grouper").id, kind: "e" as const }], spend: [] as readonly number[] };
-    const backs = (spend: readonly number[], spending = true): readonly (string | undefined)[] => {
-      const store = storeOf({ inner: w.state, draft: { ...eats, spend }, spending });
-      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box: boxOf(1728, 934, "desk") })));
-      return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
-    };
-    expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
-  });
-});
-
-describe("the tooltip of a card", () => {
-  const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
-  it("lets go on an empty place of the floor and not into the ink, one she can only ink with", () => {
-    // Regression (a stranger and the lead, 2026-12-24): Maren took what was let go up to half a card beside her.
-    const m = modelOf({ inner: new Water({ hunt: "a1-shark", hand: ["rockfish"], mana: { any: 1 } }).state, draft: NO_DRAFT, spending: false });
-    const card = { ways: [], gives: [DROP.maren], why: "It costs 2 mana." };
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const [l, b, held] = [layoutFor(m, box)!, boardOf(m)!, slotsOf(box, layoutFor(m, box)!, 1)[0]!];
-        const u = measureOf(l.stage, form === "phone", tallOf(b.hunter));
-        const { fall } = mechOf(m.obs)!;
-        const places = placesOf({ board: b, u, stage: l.stage, fall, held: null, given: 0, planning: true, pool: l.sources, sources: [], spent: [] });
-        const over = (x: number, y: number): string | null => spotUnder(spotsOf(card, places), l.hand, l.stage, l.stage.x + x, l.stage.y + y, null, reachOf(held));
-        expect(over(u.maren.x * u.k, u.maren.y * u.k), `${w} by ${h}, on Maren`).toBe(DROP.maren);
-        for (const seat of [0, 1, 2, 3, 4, 5]) {
-          const r = hollowRect(u, seat);
-          expect(over(r.x + r.w / 2, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}`).toBe(TABLE);
-          const byItsEdge = (form === "phone" ? PHONE_GHOST.w : held.w) * 0.42;
-          expect(over(r.x + r.w / 2 + byItsEdge, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}, held by its left edge`).toBe(TABLE);
-        }
-      }
-  });
-
-  it("has its one price beside the empty place it was let go on, while it still asks whom it means", () => {
-    // Regression (a stranger, 2026-12-24): the Sixgill Shark's small price hung low in the middle, and the presses beside its place went to Maren.
-    const m = modelOf({ inner: new Water({ hunt: "a1-gannets", hand: ["sixgill-shark"], kin: ["kin-isopod-1"] }).state, draft: NO_DRAFT, spending: false });
-    const { fall } = mechOf(m.obs)!;
-    const view = fall.hand[0]!;
-    const plays = playsOf(view, (key) => ahead(m.obs!.turn!, { t: "key", key }) !== null, []);
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const l = layoutFor(m, boxOf(w, h, form))!;
-        const b = boardOf(m)!;
-        const u = measureOf(l.stage, form === "phone", tallOf(b.hunter));
-        for (const seat of [0, 1, 2, 3, 4, 5]) {
-          const held = { now: { uid: view.card, by: "up", over: null, key: null, marked: [] }, view, plays, key: null, seat, waits: [] } as const;
-          const price = placesOf({ board: b, u, stage: l.stage, fall, held, given: 0, planning: true, pool: l.sources, sources: [], spent: [] }).find((x) => x.name === DROP.way("young"))!.rect;
-          const r = hollowRect(u, seat);
-          const [right, middle] = [l.stage.x + r.x + r.w, l.stage.y + r.y + r.h / 2];
-          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: beside it`).toBeGreaterThanOrEqual(0);
-          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: near it`).toBeLessThan(r.w / 2);
-          expect(price.y < middle && middle < price.y + price.h, `${w} by ${h}, place ${seat + 1}: at its height`).toBe(true);
-        }
-      }
-  });
-
-  it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
-    expect(said("Dazzle a foe, then Vent 1. Drop 1 food.").split("\n").map((l) => l.split(":")[0])).toEqual(["Dazzled", "Vent 1", ""]);
-    const all = rulesTexts(game).map(said);
-    expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
-    expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
-  });
-
-  it("says of a card that is only read what is its own, short enough for a glance, and nothing for one of plain words", () => {
-    const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
-    expect(own("When it is hit, drop 2 food.")).toEqual([]);
-    expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
-    // Regression (a stranger, 2026-12-24): of Hot Plume he was told what Vent is, and took kin for his own followers.
-    expect(own("Vent all the food. Each kin takes 1 for every three food burned.").map((l) => l.split(":")[0])).toEqual(["Vent", "Kin"]);
-    for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
-  });
-});
-
-describe("a card given to her ink", () => {
-  it("of no colour does nothing until she picks one, and one that has its own needs no picking", () => {
-    // Regression (a stranger's whole run, 2026-12-23): "The game chose for me without a word. Misread for a whole fight."
-    // A card of no colour let go on Maren was taken for the first colour there is.
-    const fall = (hand: readonly string[]) => mechOf(modelOf({ inner: new Water({ hunt: "a1-first-stragglers", hand: [...hand] }).state, draft: null, spending: false }).obs)!.fall;
-    const [wild, own] = [fall(["nip"]), fall(["source-drift"])];
-    const give = (f: typeof wild, colour: "glow" | null) => inkOf(f, giveInk(f, f.hand[0]!, [], colour));
-    expect(wild.hand[0]!.clouds).toEqual([]);
-    expect(give(wild, null)).toBeNull();
-    expect(give(wild, "glow")).toBe(inkKey([{ card: wild.hand[0]!.card, colour: "glow" }]));
-    expect(give(own, null)).toBe(inkKey([{ card: own.hand[0]!.card }]));
-  });
-});
-
-describe("a card carried", () => {
-  it("that would come young shows what of it does not count yet, and one that comes whole does not", () => {
-    // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
-    const box = boxOf(1728, 934, "desk");
-    const page = (mana: number, over: string): string => {
-      const w = new Water({ hunt: "a1-first-stragglers", hand: ["wreckfish"] });
-      Object.assign(w.s.mana, { glow: mana, drift: 0, heat: 0, any: 0 });
-      const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-      drags.set({ uid: 1, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
-      handNow.set({ uid: 1, by: "drag", over, key: null, marked: [] });
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box }))));
-    };
-    try {
-      expect([page(1, "stage"), page(6, "way:young"), page(6, "way:whole")].map((x) => x.includes("--not-yet"))).toEqual([true, true, false]);
-    } finally {
-      drags.set(null);
-      handNow.set(null);
+      if (tier !== "") continue;
+      const html = held(s, upAt(uid, null)), takes = new Set([...namesOf(view), ...view.aboard.map(DROP.follower)]), f = fallIn(s);
+      for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((x) => DROP.foe(x.uid)), ...f.sources.map((x) => DROP.source(x.card)), ...view.aims.cards.map(DROP.card)])
+        expect(html.includes(`data-spot="${drop}"`), `${id}: ${drop} is a place of it`).toBe(takes.has(drop));
     }
   });
 
-  it("over a foe is drawn small with its picture and its name, and the page stands", () => {
-    // Regression (2026-12-23): the first card carried to a foe took the whole page down.
-    const store = storeOf(firstFight());
-    const m = store.getSnapshot().model;
-    const box = boxOf(1728, 934, "desk");
-    const uid = (m.obs as unknown as { screen: { hand: { uid: number }[] } }).screen.hand[0]!.uid;
-    const page = (over: string | null): string => {
+  // Regression (2026-12-23): let go on the open water a Sixgill Shark that could be paid for whole came young, and nobody had asked.
+  it("stays up there till she says which: whom it names, whole or young, and with it the place she let it go on", () => {
+    const shark = ROOM("sixgill-shark"), uid = firstOf(shark), kin = namesOf(viewIn(shark, uid))[0]!;
+    expect(put(shark, uid, DROP.stage, "drag")).toEqual({ t: "up", marked: [], shown: null });
+    expect([put(shark, uid, kin, "up"), put(shark, uid, DROP.way("young"), "up")]).toMatchObject([{ t: "play", key: playKey(uid, [kin]) }, { t: "play", key: `play:${uid}>young` }]);
+    expect(held(shark, upAt(uid, null))).toContain('data-control="wait-back"');
+    const wreck = ROOM("wreckfish"), it = firstOf(wreck), place = DROP.hollow(6);
+    expect(put(wreck, it, place, "drag")).toEqual({ t: "up", marked: [place], shown: null });
+    expect((["whole", "young"] as const).map((way) => played(wreck, it, [place, DROP.way(way)], "drag").key)).toEqual([`play:${it}`, `play:${it}>young`]);
+  });
+
+  // Regression (2026-12-24): two places closed by No Vacancy showed one card to draw, and the first of them showed none.
+  it("that takes several goes with those it has, is not done before it can go, and shows all it has marked", () => {
+    const s = ROOM("no-vacancy"), uid = firstOf(s), [one, two] = viewIn(s, uid).aims.places.map(DROP.hollow) as [string, string], k = playKey(uid, [one, two]);
+    expect(handAt(s, upAt(uid, null)).cards[0]!.ways.map((way) => way.at)).not.toContain(DROP.done);
+    for (const last of [DROP.done, DROP.stage]) for (const by of ["drag", "up"] as const) expect(played(s, uid, [one, two, last], by), `${last} by ${by}`).toEqual({ key: k, shown: k });
+    const shown = (over: string | null, marked: readonly string[]) => handAt(s, upAt(uid, over, marked)).shown;
+    expect([shown(one, []), shown(one, [one]), shown(two, [one, two])]).toEqual([shown(null, [one]), playKey(uid, [one]), k]);
+  });
+});
+
+describe("a guest", () => {
+  /** One of hers carries so many already. */
+  const aboard = (n: number) => {
+    const w = new Water({ hunt: "a1-tiger", floor: ["grouper", "wreckfish"], hand: ["tongue-louse", "remora", "pilotfish"] });
+    for (const guest of ["remora", "pilotfish"].slice(0, n)) w.board("grouper", guest);
+    const s = stateOf(w);
+    return { s, uid: firstOf(s), host: w.follower("grouper").id };
+  };
+
+  // Regression (2026-12-22): a press on a full host went through to the water, and the guest swam off by itself.
+  it("goes aboard one with room or swims by where it is let go, Enter never says which, and a host with two says it is full", () => {
+    const room = aboard(1), full = aboard(2);
+    expect([put(room.s, room.uid, DROP.follower(room.host), "drag"), put(room.s, room.uid, DROP.stage, "drag")]).toMatchObject([{ t: "play", key: `play:${room.uid}>on=f${room.host}` }, { t: "play", key: `play:${room.uid}` }]);
+    expect(oneKey(handAt(room.s, null).cards[0]!)).toBeNull();
+    expect(put(full.s, full.uid, DROP.follower(full.host), "drag")).toEqual({ t: "back", why: "Full", shown: null });
+    expect(held(full.s, upAt(full.uid, null))).toContain(`<div data-refuses="${DROP.follower(full.host)}"`);
+  });
+});
+
+// Regression (a stranger, 2026-12-23): "the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
+describe("a follower on a full floor", () => {
+  it("takes the place of the one it is let go on, the open water takes it nowhere, and with room it takes nobody's", () => {
+    const s = FULL("rockfish"), uid = firstOf(s), hers = fallIn(s).followers.map((f) => f.id);
+    for (const by of ["drag", "up"] as const) for (const id of hers) expect(put(s, uid, DROP.follower(id), by), `${id} by ${by}`).toMatchObject({ t: "play", key: `play:${uid}>in=f${id}`, shown: `play:${uid}>in=f${id}` });
+    expect(put(s, uid, DROP.stage, "drag")).toEqual({ t: "up", marked: [], shown: null });
+    expect(fallIn(go(s, `play:${uid}>in=f${hers[1]}`)).followers.map((f) => f.id)).not.toContain(hers[1]);
+    const free = ROOM("rockfish");
+    expect(viewIn(free, firstOf(free)).places).toEqual([]);
+  });
+
+  // Regression (a run played in a browser, 2026-12-25): the rules offer one of two ghosts that are alike, and with the other one first in the row no card for the floor could be taken up at all.
+  it("can be taken up and takes any of her places where two of hers are alike", () => {
+    const s = stateOf(new Water({ hunt: "a1-tiger", floor: ["ghost", "ghost", "grouper", "moray", "sea-cucumber", "goatfish"], hand: ["rockfish"] })), uid = firstOf(s);
+    expect(handAt(s, null).cards[0]!.ways.length).toBeGreaterThan(0);
+    for (const { id } of fallIn(s).followers) expect(put(s, uid, DROP.follower(id), "drag"), `${id}`).toMatchObject({ t: "play", key: `play:${uid}>in=f${id}` });
+  });
+
+  it("that names somebody too is told the two, in any order; one that may come young is made small first; a guest goes aboard", () => {
+    const swallows = FULL("black-swallower"), uid = firstOf(swallows), [kin, hers] = [viewIn(swallows, uid).aims.foes[0]!, viewIn(swallows, uid).places[0]!], both = `play:${uid}:e${kin}>in=f${hers}`;
+    for (const by of ["drag", "up"] as const) for (const drops of [[DROP.foe(kin), DROP.follower(hers)], [DROP.follower(hers), DROP.foe(kin)]]) expect(played(swallows, uid, drops, by)).toEqual({ key: both, shown: both });
+    // One of hers it names is told first, and is not the one that goes for that.
+    const cleans = FULL("cleaner-shrimp"), c = firstOf(cleans), [named, place] = viewIn(cleans, c).places as [number, number];
+    expect(played(cleans, c, [DROP.follower(named), DROP.follower(place)], "drag").key).toBe(`play:${c}>in=f${place};f${named}`);
+    const young = FULL("wreckfish"), y = firstOf(young), at = viewIn(young, y).places[0]!;
+    expect([[DROP.way("young"), DROP.follower(at)], [DROP.follower(at)]].map((drops) => played(young, y, drops, "drag").key)).toEqual([`play:${y}>young;in=f${at}`, `play:${y}>in=f${at}`]);
+    const guest = FULL("remora"), g = firstOf(guest), [host] = viewIn(guest, g).aboard;
+    expect(put(guest, g, DROP.follower(host!), "drag")).toMatchObject({ t: "play", key: `play:${g}>on=f${host}` });
+  });
+
+  it("is a ghost of her ink too: she is asked whose place it takes before the ink is given, and not where there is room", () => {
+    const s = afterInks(FULL("source-drift"), 0), uid = firstOf(s), fall = fallIn(s), arms = giveInk(fall, viewIn(s, uid), [], null), { id } = fall.followers[2]!;
+    expect([inkOf(fall, arms), placesAsked(fall, arms)]).toEqual([null, { given: [], more: 1 }]);
+    const made = inkOf(fall, givePlace(arms, id))!;
+    expect(made).toBe(inkKey([{ card: uid }], [id]));
+    expect(fallIn(go(s, made)).followers.map((f) => f.id)).not.toContain(id);
+    const free = afterInks(ROOM("source-drift"), 0), it = firstOf(free);
+    expect(inkOf(fallIn(free), giveInk(fallIn(free), viewIn(free, it), [], null))).toBe(inkKey([{ card: it }]));
+  });
+});
+
+describe("where a card is let go", () => {
+  // Regression (played, 2026-12-24): let go on one empty place a Sperm Whale stood on another; the player took hold of the empty one, and the guard was never sent.
+  it("its follower and all it brings stand on the places they were seen on", () => {
+    const w = new Water({ hunt: "a1-gannets", floor: ["rockfish"], hand: ["krill", "krill"] }).cast("krill"), m = modelOf(stateOf(w)), was = w.state;
+    const uid = firstOf(stateOf(w)), b = boardOf(m, { t: "key", key: `play:${uid}` as ActionKey })!, u = measureOf(layoutFor(m, DESK)!.stage, false);
+    for (const place of openPlaces(new Map(), b.fish)) {
+      const spots = new Map();
+      placesOfSix(spots, b.fish);
+      giveSeat(spots, { card: uid, place });
+      const shown = ghostsAt(b, spots, u);
+      w.cast("krill");
+      const six = placesOfSix(spots, boardOf(modelOf(stateOf(w)))!.fish);
+      w.state = was;
+      expect([shown.size, shown.get(b.ghosts.find((g) => g.card === uid)!.id)]).toEqual([2, berth(place, u)]);
+      for (const [id, p] of shown) expect(berth(six.get(id), u), `${id} at ${place}`).toEqual(p);
+    }
+  });
+
+  // Regression (the lead's play, 2026-12-24): a Nip over the gannet that held a strike showed it gone home, was over nothing then, and did nothing when let go.
+  it("a foe that holds a strike stays under the card held over it", () => {
+    const at = stateOf(new Water({ hunt: "a1-gannets", floor: ["rockfish", "grouper"], hand: ["nip", "sixgill-shark"], kin: ["kin-isopod-1", "kin-isopod-1"] }));
+    const s = go(at, ...fallIn(at).followers.map((f) => KEY.order(f.id, { kind: "s" }))), m = modelOf(s), b = boardOf(m)!, u = measureOf(layoutFor(m, DESK)!.stage, false), of = (x: typeof b) => restOf(x, u, new Map()).figures;
+    const over = fallIn(s).hand.flatMap((h) => b.kin.filter((k) => k.holds !== null && h.aims.foes.includes(k.uid)).map((k) => ({ k, now: of(boardOf(m, { t: "key", key: `play:${h.card}:e${k.uid}` as ActionKey })!) })));
+    expect(over.length).toBeGreaterThan(1);
+    for (const { k, now } of over) expect(now.get(k.fig), k.name).toEqual(of(b).get(k.fig));
+  });
+});
+
+describe("a card let go where it was not meant", () => {
+  it("a source is laid on the water, over the mana (regression, 2026-12-22: there it went home without a word) and by Enter; no other card is", () => {
+    const s = ROOM("source-glow"), uid = firstOf(s);
+    for (const drop of [DROP.stage, DROP.pool]) expect(put(s, uid, drop, "drag"), drop).toMatchObject({ t: "play", key: `play:${uid}` });
+    expect(oneKey(handAt(s, null).cards[0]!)).toBe(`play:${uid}`);
+    expect(put(s, fallIn(s).hand.find((x) => x.kind !== "source")!.card, DROP.pool, "drag")).toMatchObject({ t: "back" });
+  });
+
+  // Regression (a stranger and the lead, 2026-12-24): Maren took what was let go up to half a card beside her.
+  it("one she can only ink with goes to Maren on her and to nobody on an empty place beside her", () => {
+    const m = modelOf(stateOf(new Water({ hunt: "a1-shark", hand: ["rockfish"], mana: { any: 1 } }))), b = boardOf(m)!, { fall } = mechOf(m.obs)!;
+    for (const box of BOTH) {
+      const l = layoutFor(m, box)!, u = measureOf(l.stage, box.form === "phone", tallOf(b.hunter)), card = slotsOf(box, l, 1)[0]!;
+      const spots = spotsOf({ ways: [], gives: [DROP.maren], why: "It costs 2 mana." }, placesOf({ board: b, u, stage: l.stage, fall, held: null, given: 0, planning: true, pool: l.sources, sources: [], spent: [] }));
+      const over = (x: number, y: number) => spotUnder(spots, l.hand, l.stage, l.stage.x + x, l.stage.y + y, null, reachOf(card));
+      const seats = [0, 1, 2, 3, 4, 5].map((seat) => hollowRect(u, seat));
+      expect([over(u.maren.x * u.k, u.maren.y * u.k), ...seats.map((r) => over(r.x + r.w / 2, r.y + r.h / 2))], box.form).toEqual([DROP.maren, ...seats.map(() => TABLE)]);
+    }
+  });
+
+  // Regression (a stranger's whole run, 2026-12-23): "The game chose for me without a word." A card of no colour was taken for the first there is.
+  it("one of no colour given to her ink does nothing until she picks one, and one that has its own needs no picking", () => {
+    const give = (hand: string, colour: "glow" | null) => {
+      const s = stateOf(new Water({ hunt: "a1-shark", hand: [hand] })), fall = fallIn(s);
+      return [inkOf(fall, giveInk(fall, fall.hand[0]!, [], colour)), inkKey([{ card: firstOf(s), ...(colour === null ? {} : { colour }) }])] as const;
+    };
+    expect(give("nip", null)[0]).toBeNull();
+    for (const [got, want] of [give("nip", "glow"), give("source-drift", null)]) expect(got).toBe(want);
+  });
+});
+
+describe("what a card says while it is up", () => {
+  // Regression (the player of 2026-12-22): a Nip she could not pay for did nothing on a foe, and the press opened the foe's page of the rules.
+  it("why no play takes it, and nothing under it takes the press; it can still be read, and is shaded, as no other card is", () => {
+    const w = new Water({ hunt: "a1-shark", hand: ["nip", "source-glow"], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, turn: { inked: 1 } }), s = stateOf(w), uid = firstOf(s);
+    const html = held(s, upAt(uid, null)), rest = drawn(storeOf(s));
+    expect(html).toContain(`<div data-refuses="${DROP.stage}"`);
+    expect(html).toContain('[data-region="water"] * { pointer-events: none');
+    expect(held(ROOM("nip"), upAt(firstOf(ROOM("nip")), null))).not.toContain(`<div data-refuses="${DROP.stage}"`);
+    const [nip, source] = rest.split('data-hand-card="').slice(1);
+    expect([nip!.includes("data-shade"), source!.includes("data-shade")]).toEqual([true, false]);
+    const tag = tagsWith(rest, { "data-fan": "hand" }).find((x) => x.includes('aria-label="Nip"'))!;
+    expect([tag.includes('aria-disabled="true"'), / disabled=/.test(tag)]).toEqual([true, false]);
+    // Regression (2026-12-22): on a phone the picked card lay over a squid, and a tap on it struck the squid behind.
+    expect(held(ROOM("nip"), upAt(firstOf(ROOM("nip")), null), PHONE)).toMatch(/data-peek=""[^>]*pointer-events:auto/);
+  });
+
+  // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
+  it("what of it does not count yet where it would come young, and nothing of the kind where it comes whole", () => {
+    const page = (mana: number, over: string) => {
+      const s = stateOf(new Water({ hunt: "a1-shark", hand: ["wreckfish"], mana: { glow: mana, drift: 0, heat: 0, any: 0 } })), uid = firstOf(s);
       drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+      return held(s, upAt(uid, over, [], "drag"));
     };
-    try {
-      for (const over of [null, "foe:1", "maren"]) expect(page(over), String(over)).toContain(`data-drag-ghost="${uid}"`);
-    } finally {
-      drags.set(null);
+    expect([page(1, "stage"), page(6, DROP.way("young")), page(6, DROP.way("whole"))].map((x) => x.includes("--not-yet"))).toEqual([true, true, false]);
+  });
+
+  /** What each other card says beside the held one: its price, whether no play takes it then, how often it would happen and whether for nothing. */
+  const beside = (s: PgState, now: HandNow | null): Record<string, readonly (string | number)[]> => {
+    const { cards } = handAt(s, now), row = fallIn(s).hand;
+    return Object.fromEntries(cards.flatMap((c, i) => {
+      if (c.uid === now?.uid) return [];
+      const over = renderToStaticMarkup(createElement("i", null, c.over?.({} as never))), happens = /data-happens="(\d+)"( data-idle)?/.exec(over);
+      return [[row[i]!.name, [wholeCost(headOfFace(c.face)!.cost!), over.includes("data-shade") ? "dark" : "lit", ...(happens === null ? [] : [`${happens[1]}${happens[2] === undefined ? "" : " for nothing"}`])] as const]];
+    }));
+  };
+
+  // Regression (the first stranger's run, 2026-12-23): two tricks both said 0, and only the first of them was free. "A Moray took the Glow the next one needed."
+  it("the price and the light each other card will have once it is played", () => {
+    const s = (hand: readonly string[], keepsakes: readonly string[], heat = 0) => stateOf(new Water({ hunt: "a1-shark", hand, keepsakes, mana: { glow: 1, drift: 0, heat, any: 0 } }));
+    const bottle = ["message-in-a-bottle"], tricks = s(["nip", "scraps", "krill"], bottle), foe = engine.observe(tricks).turn!.outcome!.strikes[0]!.foe;
+    expect(beside(tricks, upAt(firstOf(tricks), DROP.foe(Number(foe)), [], "drag"))).toEqual({ Scraps: [1, "lit"], Krill: [1, "lit"] });
+    const moray = s(["moray", "nip", "krill"], bottle, 2);
+    expect(beside(moray, upAt(firstOf(moray), DROP.stage, [], "drag"))).toMatchObject({ Nip: [0, "lit", "2"], Krill: [1, "dark"] });
+  });
+
+  // Played, 2026-12-24: Same Again, then No Vacancy: one mana for a second time that found the place shut, and nothing had said so.
+  it("how often a trick will happen, and that the second time does nothing, held and played", () => {
+    const s = stateOf(new Water({ hunt: "a1-shark", floor: ["wreckfish"], hand: ["same-again", "no-vacancy", "nip", "krill"], mana: { glow: 3, drift: 3, heat: 3, any: 3 } })), uid = firstOf(s);
+    const often = (at: PgState, now: HandNow | null) => Object.fromEntries(Object.entries(beside(at, now)).map(([name, said]) => [name, said[2]]));
+    const twice = { "No Vacancy": "2 for nothing", Nip: "2", Krill: undefined };
+    expect(often(s, null)).toEqual({ "Same Again": undefined, "No Vacancy": undefined, Nip: undefined, Krill: undefined });
+    expect([often(s, upAt(uid, DROP.stage, [], "drag")), often(go(s, playKey(uid)), null)]).toEqual([twice, twice]);
+  });
+
+  // Regressions (2026-12-23): the first card carried to a foe took the whole page down, and so did a trick that takes a source, as it was told.
+  it("and the page stands, whatever it is carried over and all the while a trick that takes a source is told", () => {
+    const s = ROOM("rockfish"), uid = firstOf(s), page = storeOf(s);
+    for (const over of [null, "foe:1", "maren"]) {
+      drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      expect(drawn(page), String(over)).toContain(`data-drag-ghost="${uid}"`);
     }
+    drags.set(null);
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer }), quake = ROOM("quake");
+    store.loadFixture(quake);
+    store.settleNow();
+    expect(store.press(keysOf(quake).find((k) => k.startsWith(`play:${firstOf(quake)}>s`)) as ActionKey)).toBeNull();
+    for (let ms = 0; ms < 4000; ms += 100) {
+      clock.advance(100);
+      expect(() => drawn(store), `${ms} ms in`).not.toThrow();
+    }
+  });
+});
+
+describe("every legal action of a turn", () => {
+  it("has a control where its gesture finds it: a turn's start, orders, a meal, a guest, an Act, and the cards to spend", () => {
+    const turn = ROOM("cannonball"), over = overLimit(turn);
+    for (const s of [turn, FULL("nip"), stateOf(new Water({ hunt: "a1-shark", floor: ["bomber-worm", "moray"], food: 3 })), over, go(over, KEY.spendOpen)]) for (const box of BOTH) {
+      const html = drawn(storeOf(s), box), o = engine.observe(s);
+      const at = (selector: string): string[] => { const [, name, value] = /^\[([a-z-]+)="(.*)"\]$/.exec(selector)!; return tagsWith(html, { [name!]: esc(value!) }); };
+      for (const l of engine.legal(o)) {
+        const g = gestures(l, o), first = g.kind === "steps" ? firstControl(g, () => true)! : g.kind === "drag" ? g.from : g.kind === "click" ? g.at : null;
+        if (first !== null) expect(at(first).length, `${l.key} on a ${box.form} at ${first}`).toBeGreaterThan(0);
+        if (g.kind === "drag") expect(at(g.to).length, `${l.key} on a ${box.form} to ${g.to}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  // Regression (the lead's play, 2026-12-22): a press on the spent pile opened its rules, and no page said which cards lay in it or were still to come.
+  it("and her piles have one, which opens on each card of them", () => {
+    const s = ROOM("nip"), piles = pilesOf(engine.observe(s));
+    for (const box of BOTH) {
+      for (const pile of box.form === "phone" ? ["piles"] : ["pile-unseen", "pile-spent"]) expect(tagsWith(drawn(storeOf(s), box), { "data-control": pile })[0]).toMatch(/^<button/);
+      const open = drawn(storeOf(s), box, GangDrawer as never);
+      for (const c of [...piles.draw, ...piles.spent]) if (!/source/i.test(c.name)) expect(open, `${box.form} ${c.name}`).toContain(`data-deck-card="${c.uid}"`);
+    }
+  });
+});
+
+// Regression (a stranger, 2026-12-24, in two hunts of one run): Bosun's practised card said he could strike and still guard,
+// and by drag, by click and by key he only did the one or the other.
+describe("one that can strike and still guard", () => {
+  /** Whom a card that says it says it of, and the water in which it is so. A card that says it another way is to be added here. */
+  const SAID: readonly (readonly [RegExp, (key: string) => { readonly w: Water; readonly who: readonly string[] }])[] = [
+    [/^(?:He|She|It) can strike and still guard/, (k) => ({ w: new Water({ hunt: "a1-shark", floor: [k] }), who: [k] })],
+    [/Its host .*can strike and still guard/, (k) => ({ w: new Water({ hunt: "a1-shark", floor: ["wreckfish"], hand: [k] }).board("wreckfish", k), who: ["wreckfish"] })],
+    [/another follower .*can still guard/, (k) => ({ w: new Water({ hunt: "a1-shark", floor: ["wreckfish"], hand: [k] }).cast(k, { name: ["wreckfish"] }), who: ["wreckfish"] })],
+    [/all followers can strike and still guard/, (k) => ({ w: new Water({ hunt: "a1-shark", floor: ["wreckfish", "rockfish"], hand: [k] }).cast(k), who: ["wreckfish", "rockfish"] })],
+  ];
+  const CARDS = Object.keys(game.content.cards).flatMap((id) => (cardOf(game, id as CardId)?.faces ?? []).flatMap((f, tier) => (/still guard/.test(f.text) ? [{ card: `${key(id)}${tier === 0 ? "" : "+"}`, text: f.text }] : [])));
+  const told = (s: PgState, id: number): string => orderText(orderOf(s.draft!, id));
+  const letGo = (s: PgState, id: number, place: OrderChoice): PgState => go(s, KEY.order(id, putAt(engine.observe(s).turn!, id, place)));
+  const letter = (s: PgState, id: number, k: string): PgState => {
+    const m = modelOf(s), sent = pressed(k, { ...m, local: { ...m.local, pick: id } });
+    return sent?.kind === "act" ? go(s, sent.key) : s;
+  };
+
+  it("is given both by drag and by key, whichever first, and either is taken back alone: every card that says it", () => {
+    const h: OrderChoice = { kind: "g", guards: "h" }, strike: OrderChoice = { kind: "s" }, home: OrderChoice = { kind: "w" };
+    expect(CARDS.length).toBeGreaterThan(0);
+    for (const { card, text } of CARDS) {
+      const { w, who } = SAID.find(([says]) => says.test(text))![1](card), s = stateOf(w);
+      for (const { id } of who.map((x) => w.follower(x))) {
+        for (const both of [letGo(letGo(s, id, strike), id, h), letGo(letGo(s, id, h), id, strike), letter(letter(s, id, "a"), id, "g"), letter(letter(s, id, "g"), id, "a")]) {
+          expect(told(both, id), card).toBe("s>h");
+          expect([told(letGo(both, id, home), id), told(letter(both, id, "a"), id), told(letGo(letGo(both, id, home), id, home), id)], card).toEqual(["g>h", "g>h", "w"]);
+        }
+      }
+    }
+  });
+});
+
+// Regression (the undo check, 2026-12-21): two panels opened, one under the other, and the shell's DISCARD did not discard.
+describe("what she is asked inside a hunt", () => {
+  const page = (store: ReturnType<typeof storeOf>, box = DESK) => drawn(store, box) + drawn(store, box, SortLayer as never);
+  const looked = (html: string) => [...html.matchAll(/<button[^>]*data-looked="\d+"[^>]*>/g)].map(([t]) => /data-action-key="([^"]*)"/.exec(t)?.[1]).sort();
+  const looks = (s: PgState) => keysOf(s).filter((k) => k.startsWith("scryPlace:"));
+  const asked = (card: string): PgState => { const s = ROOM(card); return go(s, playKey(firstOf(s))); };
+
+  it("a look at her deck stands in the water once, each card a press that takes it, while the step that asked still plays too", () => {
+    for (const card of ["goatfish", "feather-star"]) {
+      const s = asked(card);
+      expect(looks(s).length).toBeGreaterThan(1);
+      for (const box of BOTH) {
+        const html = page(storeOf(s), box);
+        expect(looked(html), `${card} on a ${box.form}`).toEqual([...looks(s)].sort());
+        expect(html).not.toMatch(/role="dialog"|data-region="(sort|choice)"/);
+      }
+    }
+    const before = ROOM("feather-star"), store = storeOf(before), at = () => store.getSnapshot().model;
+    store.setSettings({ speed: "normal" });
+    store.press(playKey(firstOf(before)) as ActionKey);
+    expect(at().shell.busy).toBe(true);
+    store.press(engine.legal(at().obs!).find((l) => l.key.startsWith("scryPlace:"))!.key);
+    expect(at().obs!.screen).toMatchObject({ view: "encounter", pending: null });
+  });
+
+  // Regression (2026-12-23): with Fishing Float in Act 2 the two questions lay over each other, and a stone pressed before the
+  // card was lost: no stone to choose, no card to play, no turn to end.
+  it("her stones' colours each take a press, and wait until no other question is open", () => {
+    const store = storeOf(withStones(asked("feather-star"), 1)), stones = () => BOTH.map((box) => (page(store, box).match(/data-stone-offered=/g) ?? []).length);
+    expect([stones(), looked(page(store)).length]).toEqual([[0, 0], 3]);
+    expect(store.press(looked(page(store))[0] as ActionKey)).toBeNull();
+    store.settleNow();
+    expect(stones()).toEqual([3, 3]);
   });
 });

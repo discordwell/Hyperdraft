@@ -4,8 +4,7 @@
 // narration, numbered and as a log. Words moved into a game's tables (X3), or a mechanic's words moved behind the
 // mechanic contract (X4), must leave it unchanged; a sentence that stops reading the game's words changes it.
 //
-// bin/text-digest.ts plays every item, to record before a refactor and compare after. `pnpm game` holds a record of
-// contents that stand still (test/text-digest.test.ts): a live game's changes by the hour and takes its text along.
+// bin/text-digest.ts plays every item, to record before a refactor and compare after.
 
 import { createHash } from "node:crypto";
 import type { EventBlock, Game, GameState, Observation } from "@yard/core";

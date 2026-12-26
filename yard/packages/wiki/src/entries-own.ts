@@ -8,8 +8,15 @@
 //
 // Browser-safe: it imports types only.
 
-import type { GameState } from "@yard/core";
+import type { Action, GameState } from "@yard/core";
 import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, PageEntry, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+
+/**
+ * Where a foe that no fight sends is met all the same: the game itself brings it into `fight`, and `from` makes of that
+ * fight as it begins the moment just before. The table on its page is played from there, since a fight can add to its hits
+ * and a move of its can need who is there with it. `ends`: which of the ways to end a turn is taken there, if not the first.
+ */
+export type ComesInto = { readonly fight: string; readonly from: (begun: GameState) => GameState; readonly ends?: (ways: readonly Action[]) => Action | undefined };
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -22,9 +29,15 @@ export type OwnFoe = {
   /** What it has its eye on, by the ids of `aims`, beside what its signs say (`aimOf`). */
   readonly aims?: readonly string[];
   readonly asks?: readonly string[];
-  /** No table of its turns in any fight: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
+  /** No table of its turns, in a fight or on its own page: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
   readonly turns?: false;
+  readonly comesInto?: ComesInto;
+  /** Where it comes from, and the page of that outside the game: a work it is taken from. */
+  readonly from?: { readonly says: string; readonly page: string };
 };
+
+/** A relic with a story of its own: what is told of it, and the work it is taken from with that work's page outside the game. */
+export type OwnRelic = { readonly told?: readonly string[]; readonly source?: { readonly says: string; readonly page: string } };
 
 export type OwnEntries = {
   readonly say?: Say;
@@ -68,7 +81,7 @@ export type OwnEntries = {
    * head over the ones that give it and over the ones that use it. Absent: every word that both have, as "These give Flame".
    */
   readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
-  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
+  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. A card no run is offered (core `Content.notOffered`) has none by itself, and no row names one of these. */
   readonly without?: Readonly<Record<Address, string>>;
   /** Where a rule's old address leads that a sign of the game's still names, if not to the word with the fewest rules that has it (made/moved.ts). */
   readonly moved?: Readonly<Partial<Record<Address, Address>>>;
@@ -83,7 +96,10 @@ export type OwnEntries = {
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 
+  /** What a card's name is taken from, by the card's id: the last line of its page. */
+  readonly cardsFrom?: Readonly<Record<string, string>>;
   readonly foes?: Readonly<Record<string, OwnFoe>>;
+  readonly relics?: Readonly<Record<string, OwnRelic>>;
   /** What foes have their eye on, by id: "your front carriage". */
   readonly aims?: Readonly<Record<string, string>>;
   /** What a sign over a foe has its eye on, by an id of `aims`; read from each of its turns. */
@@ -121,3 +137,6 @@ export type OwnEntries = {
   /** Signs of the game's page with their names and lines. What foes show beside them is added, with the names and lines the wiki has for it. */
   readonly signs?: readonly SignEntry[];
 };
+
+/** Whether a thing has an entry of its own in the game's wiki: everything has but for what is left out by name (`without`). */
+export const standsIn = (own: Pick<OwnEntries, "without">, to: Address): boolean => own.without?.[to] === undefined;

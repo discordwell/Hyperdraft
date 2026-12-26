@@ -69,6 +69,9 @@ function Once(props: { readonly of: string; readonly url: string; readonly act: 
     const t = setTimeout(() => setOver(true), lasts(act) * pace + 60);
     return () => clearTimeout(t);
   }, [on, over]);
+  // On the page that stands before the script (packages/shell/src/app/early-story.ts) nothing acts: there it is whole, as it is
+  // painted. In its pieces it stood as the act begins, and the King's shell had no crack (seen 2026-12-25).
+  if (typeof document === "undefined") return <img src={url} alt="" draggable={false} />;
   const lives = LIVES[props.of];
   if (over && lives !== undefined) return <Lively of={props.of} url={url} w={w} limbs={lives.limbs} whole={lives.whole} style={{ transformOrigin: "50% 100%" }} />;
   // Never half of it: on a slow line each opening picture came down its page from the top, in its pieces (filmed, 2026-12-24).

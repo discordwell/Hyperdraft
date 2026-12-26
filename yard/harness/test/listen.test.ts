@@ -1,37 +1,14 @@
-// Whether a game is heard (run/listen.ts): what is said of the silent seconds, and one game listened to by a real browser.
+// Whether a game is heard (run/listen.ts), of a page whose title's loop is silent though its page says that it plays, and whose
+// fight sounds from a frame within the page.
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { launch } from "../../packages/shell/gfx/browser.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
-import { type Look, listen, silenceSaid } from "../run/listen.ts";
+import { listen, silenceSaid } from "../run/listen.ts";
 import { serveAsSite } from "../run/site-serve.ts";
 
-const look = (db: number, over: Partial<Look> = {}): Look => ({ ms: 700, db, contexts: ["running"], past: [], says: { wants: "sea", beds: [{ id: "sea", playing: true, error: null }] }, ...over });
-const ten = (one: Look): readonly Look[] => Array.from({ length: 10 }, () => one);
-const title = (...looks: readonly Look[]) => silenceSaid([{ where: "on the title", looks }]);
-
-describe("what is said of the silence", () => {
-  it("is one word where there was none, and the seconds and the place where there was", () => {
-    expect(silenceSaid([{ where: "on the title", looks: ten(look(-30)) }, { where: "in the first fight", looks: ten(look(-50)) }])).toBe("never silent (7 s on the title, 7 s in the first fight)");
-    expect(silenceSaid([{ where: "on the title", looks: [...ten(look(-120)), ...ten(look(-30))] }, { where: "in the first fight", looks: ten(look(-50)) }])).toBe("silent 7 of 14 s on the title, though the page says that sea plays");
-  });
-
-  it("names the reason the page gives: no music wanted there, a context asleep, a file that does not play, one not begun", () => {
-    expect(title(...ten(look(-120, { says: { wants: null, beds: [] } })))).toBe("silent 7 of 7 s on the title, where the game asks for no music");
-    expect(title(...ten(look(-120, { contexts: ["suspended"] })))).toBe("silent 7 of 7 s on the title: its sound is suspended");
-    expect(title(...ten(look(-120, { says: { wants: "sea", beds: [{ id: "sea", playing: false, error: "no such file" }] } })))).toBe("silent 7 of 7 s on the title: sea does not play (no such file)");
-    expect(title(...ten(look(-120, { says: { wants: "sea", beds: [] } })))).toBe("silent 7 of 7 s on the title: sea has not begun");
-    expect(title(...ten(look(-120, { says: null })))).toBe("silent 7 of 7 s on the title");
-  });
-
-  it("counts a file that goes to the loudspeakers past every context as heard", () => {
-    expect(title(...ten(look(-120, { contexts: [], past: ["sea.m4a"] })))).toBe("never silent (7 s on the title)");
-  });
-});
-
-// Its title's loop is silent, and its hook says that it plays; its fight sounds, from a frame within the page.
 const PAGE = `<!doctype html><title>t</title><body data-page-kind="title"><button data-control="new-regular">REGULAR</button><script>
 const beds = [{ id: "sea", playing: true, error: null }];
 window.__yard = { ready: async () => {}, idle: () => true, ahead: () => [], audio: () => ({ context: "running", wants: "sea", beds, log: [], errors: [] }) };

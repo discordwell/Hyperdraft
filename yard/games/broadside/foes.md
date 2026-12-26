@@ -56,3 +56,15 @@ What they cost of 12 with a deck from the middle of the act, 8 seeds each. *One 
 | Railguns and the mass | 0.4 | 3.4 | 2.3 | 0.5 | 0.3 |
 
 The one-turn player pays 11.9 against Railguns because he does not look at a line that falls in two turns; the page shows it. A Boarder only held its bay at first, and six of them cost nothing. Deck Guard makes Boarders harmless; that is what it is for.
+
+**On Hard they come in a form of their own** (24 December; `hard` beside the fight's own foes in `road.mjs`). As above they cost the strongest player nothing in nine fights of ten: with a deck of Act 2 or 3 she breaks six to ten of size a turn, whatever comes needs two turns to bite, and it is told two turns before, so it was gone before it did anything. More of them, or in other places, changed nothing. So some of them have a **shell**: closed, twice their size breaks them, and they are open only in the turn in which they strike. What breaks them has to be there in that turn, and what opens in the same turn cannot all be broken. She crushes, shoves, holds and boards them as ever.
+
+| Fight | What comes on Hard | What it asks |
+|---|---|---|
+| Small Craft, act 2 | A Boarder for each bay at once, closed Chasers behind her | Which bays does she give up, to have a blow left for the Chaser when it opens? |
+| Escorts, act 2 | A closed Breaker ahead, closed Chasers one after another behind | Bow or stern? What breaks the one is not there for the other |
+| Escorts, act 2 | Three closed Gunships down one side, and a turn later three down the other | Three open together. Which of them, and is she still where the others aim? |
+| Ordnance, act 2 | Two lines on one side, and on the other two closed Gunships that open while a line falls | Out of the line and into the guns, or stay and break them? |
+| Small Craft, act 3 | A closed Breaker on each side, and a Boarder for each bay before they strike | What goes out before the bays are held is all there is when the Breakers open. What goes out first? |
+| Escorts, act 3 | A closed Breaker on each side in the same turn, the mass ahead, and two more later | One of the two can be broken. Which way does she turn from the other? |
+| Ordnance, act 3 | Two lines across the only way, then a closed Breaker, then a Chaser | Which way round, when somebody is waiting there? |

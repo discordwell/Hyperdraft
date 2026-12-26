@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { BrowserClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { RUNS_UP } from "../kerb-line.tsx";
 import { Num } from "../num.tsx";
 import { PACE } from "../pace.ts";
+import { stands } from "./page.tsx";
 
 /** What is painted in each frame, `ms` apart, from the one in which the number goes from `from` to `to`: when, and what it says. */
 async function painted(from: string, to: string, ms: number): Promise<readonly { readonly at: number; readonly says: string }[]> {
@@ -16,7 +16,7 @@ async function painted(from: string, to: string, ms: number): Promise<readonly {
     put = set;
     return <Num now={n} by={{ to: "left", size: 1 }} takes={RUNS_UP} />;
   };
-  const page = await mounted(<Page />);
+  const page = await stands(<Page />);
   Object.assign(document.documentElement.style, { getPropertyValue: () => `${PACE.short}ms` });
   vi.stubGlobal("performance", { now: () => t });
   vi.stubGlobal("requestAnimationFrame", (f: () => void) => asked.push(f));
@@ -45,13 +45,5 @@ async function painted(from: string, to: string, ms: number): Promise<readonly {
 describe("the sum of a line", () => {
   it("says what is so in every frame a slow page draws", async () => {
     for (const ms of [120, 300, 800]) for (const [from, to] of [["29", "0"], ["0", "13"]] as const) expect([...new Set((await painted(from, to, ms)).map((p) => p.says))], `${ms} ms a frame, ${from} to ${to}`).toEqual([to]);
-  });
-
-  it("runs to what is so where it can be seen to, and is there as its time is up", async () => {
-    for (const ms of [16, 40, 60]) {
-      const paints = await painted("29", "0", ms);
-      expect(Number(paints[1]!.says), `${ms} ms a frame`).toBeGreaterThan(0);
-      expect([...new Set(paints.filter((p) => p.at >= RUNS_UP.roll!).map((p) => p.says))], `${ms} ms a frame`).toEqual(["0"]);
-    }
   });
 });

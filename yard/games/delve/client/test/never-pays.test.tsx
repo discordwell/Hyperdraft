@@ -1,8 +1,6 @@
 // As asked, 2026-12-24: "A CLICK NEVER SPENDS": over every page of the scripted run, every event and every site that is dug, no
 // press on anything but a button named as paying (`data-pays`) takes ore, gold, health, a card or a keepsake from her. The
 // ways of a fight's own turn are not of it: cards laid, and Work.
-//
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/never-pays.test.tsx
 
 import { describe, expect, it, vi } from "vitest";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -58,7 +56,8 @@ describe("a press on a thing never pays for it", () => {
     faults.length = 0;
     const before: Pressed = new Map();
     let goods = 0;
-    for (const f of script(null).frames) if (f.save !== null) goods += await walk(f.id, rich(f.save as DelveState), form, { before });
+    // In a fight nothing is for sale: one page of one is enough.
+    for (const f of script(null).frames) if (f.save !== null && (f.id === "fight" || (f.save as DelveState).inner.screen.screen !== "encounter")) goods += await walk(f.id, rich(f.save as DelveState), form, { before });
     expect([...before].filter(([, pressed]) => pressed.size === 0).map(([page]) => page), "pages with nothing to press").toEqual([]);
     expect(faults).toEqual([]);
     expect(goods, "things that cost something").toBeGreaterThan(10);
@@ -79,6 +78,32 @@ describe("a press on a thing never pays for it", () => {
     expect(goods, "things that cost something").toBeGreaterThan(10);
   }, 600_000);
 });
+
+// 2026-12-12: a raise's price stood in a metal the act does not give. As asked, 2026-12-24: "a button that says what it does ("BUY 90")".
+it.each(["desk", "phone"] as const)("a thing taken up says on its button what it then takes, as its tag and its tile did, %s", async (form) => {
+  const seen = { tag: 0, tile: 0, button: 0 }, number = (k: { readonly textContent: string }): number => Number(/\d+/.exec(k.textContent)?.[0] ?? NaN);
+  for (const id of ["trader", "rest"]) {
+    const s = rich(script(null).frames.find((f) => f.id === id)!.save as DelveState), { page } = await stoodAt(client, s, form);
+    /** The gold or the ore an action takes. */
+    const takes = (key: string): number => {
+      const r = engine.step(s, engine.legal(engine.observe(s)).find((l) => l.key === key)!.key), was = purse(s).numbers;
+      if (!r.ok) throw new Error(key);
+      return Object.entries(purse(r.state).numbers).reduce((n, [k, x]) => n + (k === "gold" || k.startsWith("ore ") ? was[k]! - x : 0), 0);
+    };
+    const all = () => (document.body as unknown as { readonly all: () => readonly ReturnType<typeof page.pressable>[number][] }).all();
+    for (const tag of all().filter((k) => k.attrs.has("data-price-tag") && k.attrs.has("data-says-on"))) expect([number(tag), Number(tag.attrs.get("data-says-n"))], `the tag ${++seen.tag}`).toEqual(Array(2).fill(takes(decodeURIComponent(tag.attrs.get("data-says-on")!.split(" ")[0]!))));
+    for (const key of page.pressable().flatMap((k) => k.attrs.get(ATTR.goods) ?? [])) {
+      const thing = page.pressable().find((k) => k.attrs.get(ATTR.goods) === key)!, tile = (thing as unknown as ReturnType<typeof all>[number] & { readonly all: typeof all }).all().find((k) => k.attrs.has("data-tile-ore"));
+      if (tile !== undefined) expect(number(tile), `${key}: its tile ${++seen.tile}`).toBe(takes(key));
+      await page.pressOn(thing, form === "desk" ? "mouse" : "touch");
+      const pays = page.pressable().find((k) => k.attrs.has(ATTR.pays) && k.attrs.get(ATTR.actionKey) === key);
+      expect(pays === undefined ? null : number(pays), `${key}: its button ${++seen.button}`).toBe(takes(key));
+    }
+    await page.away();
+    vi.useRealTimers();
+  }
+  expect([seen.tag > 4, seen.tile > 3, seen.button > 8], JSON.stringify(seen)).toEqual([true, true, true]);
+}, 600_000);
 
 // Regression, 2026-12-24: a card taken up at the rest, then the page left, and "The page stopped."
 it.each(["desk", "phone"] as const)("a card taken up at the rest stops nothing as the page is left, %s", async (form) => {

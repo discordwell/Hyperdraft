@@ -20,7 +20,7 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL("index.html", values.at).href);
   const url = await page.evaluate(
-    async ({ file, side, quality }) => ((await import(file)) as { faceShot(side: number, quality: number): string }).faceShot(side, quality),
+    async ({ file, side, quality }) => ((await import(file)) as { faceShot(side: number, quality: number): Promise<string> }).faceShot(side, quality),
     { file: `/@fs${join(SKIN, "face-shot.ts")}`, side: SIDE, quality: QUALITY },
   );
   const jpeg = Buffer.from(url.split(",")[1]!, "base64");

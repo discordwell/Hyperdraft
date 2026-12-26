@@ -7,11 +7,11 @@
 //   (`aim.ts`), read again at each hit, so a second hit goes on to the next foe once the first fells one.
 // - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained; and to its
 //   Heat and its cards where something has them do so (`cowsGiving`).
-// - Every act stops once the fight is over, but one that outlives a fight just won (rows.ts `outlives`).
+// - Every act stops once the fight is over.
 
-import type { Act, ActOf, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
+import type { Act, ActOf, By, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
-import { hear, tallied } from "./hear.ts";
+import { hear, replies, tallied } from "./hear.ts";
 import { cowsAboard, held, holding, holdsNow } from "./holds.ts";
 import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
@@ -19,7 +19,7 @@ import { newChain } from "./run.ts";
 import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
 import { drunk, isBottle } from "./foe-words/bottles.ts";
 import { settleFoes } from "./foes.ts";
-import { isLastPlayed, playedActs, startsPlay } from "./family/play.ts";
+import { isLastPlayed, playedActs, startsPlay, thrownFrom } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
 import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
@@ -29,7 +29,7 @@ import { carriages, flatcarOf } from "./who.ts";
 /**
  * Where an act is done: a Play side (its card and target, none for what it left to hear later); a Couple side (its card,
  * its flatcar, whether an activation fired it and the card whose act did, the card that began its chain, and whether it is
- * an answer rather than a fire); or a fitting (its key).
+ * an answer rather than a fire); or a rule of what the run carries (its key, and its card for one a card in the deck does).
  */
 export type ActAt =
   | { readonly face: "played"; readonly card: number; readonly target: number | null }
@@ -42,7 +42,10 @@ export type ActAt =
       readonly root: number;
       readonly heard: boolean;
     }
-  | { readonly face: "bolted"; readonly key: string };
+  | { readonly face: "bolted"; readonly key: string; readonly card?: number };
+
+/** Whose an act is, as the log credits it: a card, or a fitting by its key. */
+export const byOf = ({ at }: Pick<Doing, "at">): By => (at.face === "bolted" ? (at.card ?? at.key) : at.card);
 
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
@@ -64,9 +67,8 @@ export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Ch
 /** Some acts of the side under way, in order, each told to a reading that `sees` them (plays-now.ts, marks.ts). */
 export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
   for (const act of acts) {
-    const row = actRow(act.do);
-    if (ctx.port.over() && !(row.outlives === true && ctx.port.health() > 0)) continue;
-    const does = (): void => row.does(ctx, act as never, d);
+    if (ctx.port.over()) return;
+    const does = (): void => actRow(act.do).does(ctx, act as never, d);
     if (ctx.sees === undefined) does();
     else ctx.sees.act(act, d, does);
   }
@@ -77,7 +79,10 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
-  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  const does = (): void => void doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  const by = thrownFrom(ctx, card);
+  if (by === null) does();
+  else replies(ctx, by, does);
   if (isBottle(ctx, card)) drunk(ctx, card);
   settleFoes(ctx);
   isLastPlayed(ctx, card);

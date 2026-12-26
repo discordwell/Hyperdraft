@@ -42,6 +42,9 @@ const FILES: readonly (readonly [name: string, part: Part | "lib", wish: RegExp]
   ["sounds", "game", /\/audio\//],
   ["page", "game", /\/shared\/ui\//],
   ["run", "game", /./],
+  // Two small things the wiki shares with the title's picture and the fight lie apart from both, or it waits for the 300 KB of them.
+  ["lent", "picture", /\/shell\/src\/app\/held\.ts$/],
+  ["lent", "scene", /\/wiki\/src\/meant\.ts$/],
   ["figures", "picture", /./],
   // What the opening shares with the fight under it lies apart from the fight, or its words wait for all of that.
   ["opening", "opening", /./],

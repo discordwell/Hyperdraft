@@ -15,11 +15,17 @@ generated.
 | `two-hands.jpg` | The Grey Man and SCP-682, each drawn by Codex and by Opus |
 | `lineup.jpg` | All 53 foes of the game at their own sizes, act by act |
 | `acts-2026-12-22.jpg` | His act for each of the 127 cards, just after its blow lands |
+| `gate-two-2026-12-26.jpg` | The two whom the Doorman Unlocked lets in, the Celebrant and the piece of SCP-457, each drawn by Codex and by Opus |
 
 Codex (`gpt-6.3-astra`, xhigh) drew all of them but one: the Grey Man in the game is Opus's (Opus 5.6, xhigh). The two
 figures that are not in the game are kept: Codex's Grey Man on `play/beast-figures-bosses`
 (`yard/games/beast/client/skin/grey_man.ts`), Opus's SCP-682 on `play/beast-figures-opus2`
 (`yard/games/beast/client/skin/elites3.ts`). To swap one, take that file.
+
+The two small ones of 2026-12-26 were drawn twice as well, and each hand has one of them in the game: the Celebrant is Opus's, the
+piece of SCP-457 Codex's. The other two are kept: Codex's Celebrant on `play/two-small-astra`
+(`yard/games/beast/client/skin/fodder/celebrant.ts`, `celebrant_metal.ts`, `sprinkles.ts`, `vestment.ts`), Opus's piece of SCP-457 on
+`play/two-small-opus` (`burning_piece.ts` and `blaze.ts` in the same folder).
 
 To take the sheets again: `node games/beast/look/figures.mjs` from `yard/` (its head says how). Restart the dev server first:
 it can hold on to an older figure after a checkout.

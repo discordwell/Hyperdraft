@@ -2,7 +2,7 @@
 // game goes, what decks win, what beginners get wrong, and what helps against each foe (the owner, 2026-12-24: "If it
 // provides gameplay hints I think that's actually good."). It says what follows from the numbers in content/ and from
 // counted runs (yard/playtests/readings/mothlight.md); a rule that changes takes its line here with it.
-// test/hints.test.ts holds every foe to a line and every id to a card, a relic or a foe.
+// `pnpm wiki:check` holds every foe to a line and every id to a card, a relic or a foe; test/wiki.test.ts every number to the foe's own.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { cardKey } from "../content/cards.ts";

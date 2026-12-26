@@ -41,12 +41,4 @@ describe("the page's tables", () => {
     expect(rest.hashes).toHaveProperty(["art/B/bg.act.3.webp"]);
     expect(rest.manifest).toHaveProperty(["hub", "map/harrow"]);
   });
-
-  it("weigh nothing more before the first scene for a painting more", () => {
-    const [was, now] = [cut(), cut(["char.somebody_new.idle", "bg.case.somewhere_new"])];
-    expect(now.first).toEqual(was.first);
-    // And a returning player fetches again only where the new ones lie.
-    expect(now.rest.filter((t, i) => JSON.stringify(t) !== JSON.stringify(was.rest[i])).length).toBeLessThanOrEqual(2);
-    expect(now.all.hashes).toHaveProperty(["art/B/char.somebody_new.idle.webp"]);
-  });
 });

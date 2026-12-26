@@ -53,7 +53,7 @@ export class FirstTimer implements Bot {
 }
 
 /** The first play the hand offers, in the hand's order, at the first thing it can be aimed at. */
-export function firstPlay(legal: readonly LegalAction[]): LegalAction | null {
+function firstPlay(legal: readonly LegalAction[]): LegalAction | null {
   return legal.find((l) => l.action.t === "play") ?? null;
 }
 

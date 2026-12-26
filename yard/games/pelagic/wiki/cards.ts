@@ -1,8 +1,8 @@
 // What a card's page says beside its words: what it is good with and why, and what is true of its animal in the sea.
 //
-// Each line is told by the lines of the cards it names, and test/wiki-cards.test.ts plays it: change one and its proof
-// together. The animals' facts stand on the cards themselves (content/pool/*.ts `fact`). A card that is not in the game yet
-// has no page, and no line here may name it. The plain sources have nothing to say.
+// Each line is told by the lines of the cards it names: who changes a card reads its line here again. The animals' facts
+// stand on the cards themselves (content/pool/*.ts `fact`). A card that is not in the game yet has no page, and no line
+// here may name it. The plain sources have nothing to say.
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import type { Cards } from "../content/pool/form.ts";

@@ -13,14 +13,14 @@ import { ChipRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { ScreenPlan } from "./plan.ts";
-import { sceneIntent, useSceneChips } from "./WayChips.tsx";
+import { sceneMove, useSceneChips } from "./WayChips.tsx";
 
 export function SceneChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const { m, plan } = props;
   const { enc, layout } = m;
   const r = layout.scene;
-  const intent = sceneIntent(m, plan, snap.intents);
+  const { intent, justIn } = sceneMove(m, plan, snap.intents);
   const scene = useSceneChips(m, intent);
   const chips = enc.scene.at === null ? scene.chips : [];
   return (
@@ -31,9 +31,10 @@ export function SceneChips(props: { readonly m: EncounterModel; readonly plan: S
         <ChipRow
           m={m}
           chips={chips}
+          justIn={justIn}
           slot={{ x: r.x, w: r.w, foot: r.y + r.h, over: r.x + r.w / 2, align: "centre" }}
           reduced={props.reduced}
-          row={{ "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }}
+          row={{ "aria-label": `${enc.scene.name}: ${justIn ? "next turn: " : ""}${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }}
           cursor="pointer"
         />
       )}

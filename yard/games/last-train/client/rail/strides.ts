@@ -29,12 +29,13 @@ export const strideOf = (id: string): Stride | undefined => (ROWS as unknown as 
 export type Loop = { readonly turn: number; readonly wide: number; readonly high: number };
 
 /** One stride, in ms of `Travel.stride`. */
-export const STRIDE_MS = 420;
+const STRIDE_MS = 420;
 /** Which drawing is seen, and until when in the stride: pushing off, stretched, landing, gathered. */
 const SHOWN = [[1, 0.3], [2, 0.5], [3, 0.8], [0, 1]] as const;
 export const STRETCHED = 2;
+export const LANDING = 3;
 /** How fast the ground under a foe passes at the cruise, in px of the page for each ms: nearer to us than the rails are. */
-export const PASSES = CRUISE * 1.33;
+const PASSES = CRUISE * 1.33;
 /** The furthest a foot swings to either side of where it is painted, as a share of how wide the figure is. */
 const SWINGS = 0.08;
 /** The legs bend from here down, as a share of the figure's height from its top. */
@@ -70,11 +71,12 @@ export const bentAt = (down: number): number => Math.min(1, Math.max(0, (down - 
 /** Where in its stride a figure is, in strides: each has its own step. */
 export const strideAt = (stride: number, salt: number): number => stride / (STRIDE_MS * (0.97 + 0.06 * frac(salt * 7.31))) + frac(salt * 0.73);
 
-/** Where in a stride a foot that slips comes down: as it lands. */
-const SLIPS = 0.52;
-/** How many ms of the stride further on it comes down so. */
-export function toLanding(stride: number, salt: number): number {
-  const u = SLIPS - frac(strideAt(stride, salt));
+/** Where in a stride a foot slips: a fore one as it lands, a hind one as it pushes off; and where it has them all gathered under it. */
+const SLIPS = { fore: 0.52, hind: 0.02, gathered: 0.82 } as const;
+export type Foot = keyof typeof SLIPS;
+/** How many ms of the stride further on that is. */
+export function toSlip(stride: number, salt: number, foot: Foot): number {
+  const u = SLIPS[foot] - frac(strideAt(stride, salt));
   return (u < 0 ? u + 1 : u) * STRIDE_MS * (0.97 + 0.06 * frac(salt * 7.31));
 }
 

@@ -28,7 +28,7 @@ describe("names with an article on screen", () => {
     const v = screen(noir, s!);
     expect(v.beats.flatMap((b) => b.steps).map((x) => x.text)).toContain("Defeat the Peacoat");
     expect(v.scene.tell?.text).toBe("The Peacoat comes in");
-    expect(renderObservation(observe(noir, s!))).toContain("then the Peacoat comes in at the end of the enemy turn (rule 179)");
+    expect(renderObservation(observe(noir, s!))).toContain("then the Peacoat comes in at the end of the enemy turn");
   });
 
   it("no case's steps, Scene or intents put a capital 'The' after another word, on the observation or the text screen", () => {

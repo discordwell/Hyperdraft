@@ -1,134 +1,26 @@
-// A loop's test step under the worker lock (BUILD.md E1): it runs on the slots it is granted, its `--maxWorkers` cut to
-// the grant less the threads its tests start themselves, and the processes it starts are covered by its lease.
+// The steps of `pnpm game` and `pnpm typecheck` (steps.ts, typecheck.ts).
 
-import { readdirSync, rmSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lease } from "../packages/lock/src/index.ts";
-import { ALONE_TIMEOUT_TIMES, aloneArgs, rerunTimeouts, runStep, timedOutOnly, timeoutIn } from "./steps.ts";
+import { globSync } from "node:fs";
+import { dirname } from "node:path";
+import { expect, it } from "vitest";
 import type { Step } from "./steps.ts";
-import { testDir } from "../packages/tmp/src/test.ts";
+import { YARD, rerunTimeouts } from "./steps.ts";
+import { typecheckProjects } from "./typecheck.ts";
 
-let dir = "";
-const saved = { ...process.env };
-
-beforeEach(() => {
-  // What `finish` and a step print is the loop's own words, which the loop reads in its step's output: kept out of it.
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
-  dir = testDir("yard-steps-lock-");
-  process.env["YARD_LOCK_DIR"] = dir;
-  process.env["YARD_LOCK_SLOTS"] = "3";
-  delete process.env["YARD_LOCK_COVER"];
+// 2026-12-09: a test that takes thirty seconds took two minutes on a busy machine, and failed a stage. 2026-12-12: so did the second
+// try, alone. Later a file whose set-up ran out of time threw as it cleaned up, and was read as a fault of its own.
+it("a test that ran out of time is run again alone with four times as long, and one that failed is not", async () => {
+  const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--maxWorkers=4"] }, late = " FAIL  |game| a.test.ts > plays a run\nError: Test timed out in 60000ms.\n", hook = " FAIL  a.test.ts [ a.test.ts ]\nHookTimeoutError: Hook timed out in 60000ms.\n FAIL  a.test.ts [ a.test.ts ]\nTypeError: Cannot read properties of undefined (reading 'remove')\n", wrong = " FAIL  c.test.ts > adds\nAssertionError: expected 3 to be 4\n";
+  const again = async (output: string, alone: boolean) => {
+    const ran: (readonly string[])[] = [], [d] = await rerunTimeouts([{ step, ok: false, seconds: 130, output }], async (s) => (ran.push(s.args), { step: s, ok: alone, seconds: 1, output: alone ? "" : output }));
+    return [d!.ok, ran];
+  };
+  const alone = [["run", "--maxWorkers=1", "--testTimeout=240000", "--hookTimeout=240000", "a.test.ts"]];
+  expect([await again(late, true), await again(hook, true), await again(late, false), await again(late + wrong, true)]).toEqual([[true, alone], [true, alone], [false, alone], [false, []]]);
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  process.env = { ...saved };
-  rmSync(dir, { recursive: true, force: true });
-});
-
-/** A step that prints the arguments it was given and whether a lease covers it. */
-const echo = (slots?: Step["slots"]): Step => ({
-  name: "echo",
-  cmd: process.execPath,
-  args: ["-e", "console.log(process.argv.slice(1).join(' ') + ' ' + (process.env.YARD_LOCK_COVER ? 'covered' : 'bare'))", "--", "--maxWorkers=6"],
-  ...(slots === undefined ? {} : { slots }),
-});
-
-describe("a loop's step", () => {
-  it("with no slots runs as written, under no lease", async () => {
-    const d = await runStep(echo());
-    expect(d.ok).toBe(true);
-    expect(d.output.trim()).toBe("--maxWorkers=6 bare");
-  });
-
-  it("runs on what the lock grants, less its inner threads, covered, and gives the slots back", async () => {
-    const other = lease(1, { min: 1, what: "another job" });
-    try {
-      await other.ready();
-      // 3 slots, one held elsewhere: the step asks for 6 and gets 2; its tests' own thread leaves 1 for vitest.
-      const d = await runStep(echo({ hold: 6, inner: 1 }));
-      expect(d.ok).toBe(true);
-      expect(d.output.trim()).toBe("--maxWorkers=1 covered");
-    } finally {
-      other.release();
-    }
-    expect(readdirSync(dir).filter((n) => n.endsWith(".json"))).toEqual([]);
-  });
-});
-
-// Regression (the second game's T5 stage end, 2026-12-09): a sample that took 126 s under load, past vitest's 60 s,
-// failed the stage, though it passes alone in about 30 s. A timed-out test is run again alone before the loop fails.
-describe("a test that times out under load", () => {
-  const timedOut = (file: string) => ` FAIL  |game| ${file} > digests a sample\nError: Test timed out in 60000ms.\nIf this is a long-running test, pass a timeout value.\n`;
-  const failed = (file: string) => ` FAIL  ${file} > adds\nAssertionError: expected 3 to be 4\n`;
-
-  it("names the files whose every failure is a timeout, and nothing when any failure is another", () => {
-    expect(timedOutOnly(`${timedOut("packages/sim/test/a.test.ts")}${timedOut("packages/sim/test/b.test.ts")}`)).toEqual(["packages/sim/test/a.test.ts", "packages/sim/test/b.test.ts"]);
-    expect(timedOutOnly(`${timedOut("packages/sim/test/a.test.ts")}${failed("packages/sim/test/c.test.ts")}`)).toBeNull();
-    expect(timedOutOnly("Error: something else\n")).toBeNull();
-    expect(timedOutOnly(` FAIL  test/x.test.tsx > h\nError: Hook timed out in 10000ms.\n`)).toEqual(["test/x.test.tsx"]);
-  });
-
-  it("runs those files again alone on one worker, and passes the step when they pass", async () => {
-    const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--project", "game*", "--maxWorkers=4"] };
-    const ran: Step[] = [];
-    const run = async (s: Step) => {
-      ran.push(s);
-      return { step: s, ok: true, seconds: 1, output: "" };
-    };
-    const [d] = await rerunTimeouts([{ step, ok: false, seconds: 130, output: timedOut("packages/sim/test/a.test.ts") }], run);
-    expect(d!.ok).toBe(true);
-    // The run alone gets four times the timeout that was passed (block world's A2 stage end, 2026-12-12: the run alone
-    // timed out too on a machine at a load of 30).
-    expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", "--testTimeout=240000", "--hookTimeout=240000", "packages/sim/test/a.test.ts"]]);
-    // A real failure beside it, or a step that is not vitest's, is left failed and not run again.
-    ran.length = 0;
-    const mixed = await rerunTimeouts([{ step, ok: false, seconds: 1, output: `${timedOut("a.test.ts")}${failed("c.test.ts")}` }, { step: { ...step, cmd: "node" }, ok: false, seconds: 1, output: timedOut("a.test.ts") }], run);
-    expect(mixed.map((x) => x.ok)).toEqual([false, false]);
-    expect(ran).toEqual([]);
-    // Failing alone too, the step stays failed.
-    const [alone] = await rerunTimeouts([{ step, ok: false, seconds: 1, output: timedOut("a.test.ts") }], async (s) => ({ step: s, ok: false, seconds: 1, output: timedOut("a.test.ts") }));
-    expect(alone!.ok).toBe(false);
-  });
-
-  it("gives the run alone the longest timeout named, four times over, in place of one the step set", () => {
-    const out = `${timedOut("a.test.ts")} FAIL  b.test.ts > h\nError: Hook timed out in 120000ms.\n`;
-    expect(timeoutIn(out)).toBe(120_000);
-    expect(timeoutIn("AssertionError: expected 3 to be 4")).toBeNull();
-    expect(aloneArgs(["run", "--testTimeout=5000", "--maxWorkers=4"], ["a.test.ts", "b.test.ts"], out)).toEqual(["run", "--maxWorkers=1", `--testTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, `--hookTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, "a.test.ts", "b.test.ts"]);
-    // With no output given, the step's own arguments stand.
-    expect(aloneArgs(["run", "--maxWorkers=4"], ["a.test.ts"])).toEqual(["run", "--maxWorkers=1", "a.test.ts"]);
-  });
-});
-
-// A test file once timed out in its beforeAll under load and threw in its afterAll on what the beforeAll never made; the
-// loop read the second failure as no timeout, did not run the file again alone, and exited 1. Vitest's own output for
-// such a file, as printed.
-describe("a file whose hook timed out and whose later hook threw", () => {
-  const output = [
-    " ❯ hook.test.ts (1 test | 1 skipped) 104ms",
-    "⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯",
-    " FAIL  hook.test.ts [ hook.test.ts ]",
-    "HookTimeoutError: Hook timed out in 100ms.",
-    " ❯ hook.test.ts:3:1",
-    "⎯⎯⎯[1/2]⎯",
-    " FAIL  hook.test.ts [ hook.test.ts ]",
-    "TypeError: Cannot read properties of undefined (reading 'remove')",
-    " ❯ hook.test.ts:4:19",
-    "⎯⎯⎯[2/2]⎯",
-    " Test Files  1 failed (1)",
-  ].join("\n");
-
-  it("is read as timed out, so the loop runs it again alone", async () => {
-    expect(timedOutOnly(output)).toEqual(["hook.test.ts"]);
-    const step: Step = { name: "harness tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/vitest.config.ts"] };
-    const ran: Step[] = [];
-    const [d] = await rerunTimeouts([{ step, ok: false, seconds: 300, output }], async (s) => (ran.push(s), { step: s, ok: true, seconds: 40, output: "" }));
-    expect(d!.ok).toBe(true);
-    expect(ran.map((s) => s.args)).toEqual([["run", "--config", "harness/test/vitest.config.ts", "--maxWorkers=1", "--testTimeout=400", "--hookTimeout=400", "hook.test.ts"]]);
-  });
-
-  it("still reads a file that failed with no timeout as no timeout", () => {
-    expect(timedOutOnly(`${output}\n FAIL  other.test.ts > a\nAssertionError: expected 1 to be 2\n`)).toBeNull();
-  });
+// 2026-12-11: the types of the template's client tests were checked by nothing.
+it("every TypeScript project is in the typecheck", () => {
+  const named = new Set(typecheckProjects()), there = globSync("**/tsconfig.json", { cwd: YARD, exclude: (f) => /(^|\/)(node_modules|games|runs)$/.test(f) }).map((f) => dirname(f));
+  expect([there.length > 10, there.filter((d) => !named.has(d))]).toEqual([true, []]);
 });

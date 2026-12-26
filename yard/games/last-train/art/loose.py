@@ -1,6 +1,6 @@
 """Cuts out what a blow takes off a foe, as it is painted beside it in its struck drawing (client/rail/loose.json).
 
-The boot in the Heeler's face, the Fence Rider's post, the Gandy Dancer's rose and the Outrider's hat are each painted in
+The boot in the Heeler's face, the Fence Rider's post, the Gandy Dancer's rose and an Outrider's hat are each painted in
 the air. One that lies on the ground lies there without it, and it comes down after him as a thing of its own
 (client/rail/down.ts). `of` is its outline; `out` is what his drawing leaves out for it, a little more than that and
 nothing of him, with the glints painted round it. Both in px of that drawing as it faces left (`round`: it is painted the other
@@ -23,7 +23,7 @@ LOOSE = {
     'heeler': [(535, 120), (675, 162), (597, 232), (667, 230)],
     'fence_rider': [(619, 189)],
     'gandy_dancer': [(465, 248)],
-    'outrider': [(1308, 64)],
+    'outrider': [(1366, 66)], 'outrider_white': [(1375, 66)], 'outrider_yellow': [(1393, 67)],
 }
 RING = 34
 PAD = 60

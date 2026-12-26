@@ -1,13 +1,12 @@
-// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-13; round 4, 2026-12-20): a fresh fight of a
-// case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a step by an action's
-// key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
-// lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
+// Fights through the engine: a fresh fight of a case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a
+// hand that holds just these cards; a step by an action's key; the modules' states. The page's tests use these too.
 
 import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { caseLineOf } from "../../mechanics/line/data.ts";
-import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
-import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
+import type { BlessingId, DebtRun, DebtState, Kind, LineState } from "../../mechanics/types.ts";
+import { BLESSINGS, DEBT, LINE } from "../../mechanics/types.ts";
 
 export type FightOpts = {
   readonly seed?: number;
@@ -66,10 +65,48 @@ export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc
 export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
 export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
 
+/** Her debts as a run's stops left them: she holds these gifts, the last `owed` of them not paid for. */
+export const holding = (ids: readonly BlessingId[], owed = ids.length): NonNullable<FightOpts["debt"]> => (r) => {
+  const blessings = ids.map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 }));
+  return { ...r, blessings, owed: blessings.slice(ids.length - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: 1, from: "stash" as const })), nextId: ids.length + 1 };
+};
+/** The first gift of a god. */
+export const giftOf = (god: Kind): BlessingId => BLESSINGS.find((id) => blessingDef(id).god === god)!;
+
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
   const c = cloneState(s);
   change(read(game, c));
+  return c;
+}
+
+/**
+ * A copy of the state whose hand holds exactly these cards, in this order (each the first card of its key not already
+ * taken, wherever it was), the rest of its hand put back on the draw pile, and `energy` to play them with. A planted
+ * state for an example that must know its hand.
+ */
+export function plantHand(game: Game, s: GameState, keys: readonly string[], energy = 9): GameState {
+  const c = cloneState(s);
+  const es = read(game, c);
+  const piles = es.enc.piles;
+  const taken = new Set<number>();
+  const uids = keys.map((k) => {
+    const uid = Object.values(es.run.deck)
+      .filter((x) => x.card === cardId(k) && !taken.has(x.uid))
+      .map((x) => x.uid)
+      .sort((a, b) => a - b)[0];
+    if (uid === undefined) throw new Error(`plantHand: the deck holds no more ${k}`);
+    taken.add(uid);
+    return uid;
+  });
+  const out = (u: number) => !taken.has(u);
+  const back = piles.hand.map((h) => h.uid).filter(out);
+  piles.window = piles.window.filter(out);
+  piles.unseen = [...back, ...piles.unseen.filter(out)];
+  piles.discard = piles.discard.filter(out);
+  piles.exhausted = piles.exhausted.filter(out);
+  piles.hand = uids.map((uid) => ({ uid, paired: false }));
+  es.enc.player.energy = energy;
   return c;
 }
 

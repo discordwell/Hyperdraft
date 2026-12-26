@@ -26,7 +26,7 @@ export function tally(words: readonly string[]): string {
  * each room by its name where it has one, else its kind: those he went through and shut, those walked past, the hard
  * rooms walked past whose things got out, the room the video ends in, and how many he never reached.
  */
-export function pastPlanRows(plan: KeptPlan, result: PastVideo["result"], last: boolean): readonly Listed[] {
+function pastPlanRows(plan: KeptPlan, result: PastVideo["result"], last: boolean): readonly Listed[] {
   const map = plan.map;
   const shut: string[] = [];
   const passed: string[] = [];

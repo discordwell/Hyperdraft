@@ -16,13 +16,15 @@ import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { DealOffer, DealWall } from "../ui/Deals.tsx";
+import { levelName } from "../session/past.ts";
+import { HardRules, HardSteps } from "../ui/Harder.tsx";
 import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useDesignBox, useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
-import { difficultyLine } from "./starts.ts";
+import { beside } from "./starts.ts";
 
-export { HARD_LINE, REGULAR_LINE, REGULAR_UNDO, difficultyLine } from "./starts.ts";
+export { HARD_LINE, REGULAR_LINE } from "./starts.ts";
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },
@@ -46,11 +48,11 @@ function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonl
  * on the wall under them did. `says`: a line to stand under each, or under the one it is given for, read without pointing at anything.
  */
 export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: Readonly<Partial<Record<Difficulty, string>>> | undefined }) {
-  const { words } = useStore().game;
+  const store = useStore(), { words } = store.game, harder = levelName("hard", store.hard()?.at);
   return (
     <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
       {DIFFICULTY.map((d) => {
-        const button = <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
+        const button = <DifficultyButton key={d.v} d={{ ...d, ...(d.v === "hard" ? { label: harder.toUpperCase(), title: harder } : {}), line: beside(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
         return props.says === undefined ? button : (
           <div key={d.v} data-does={d.v}>
             {button}
@@ -122,6 +124,13 @@ export function NewRun(props: { readonly onHard?: string; readonly says?: Readon
         </>
       )}
       {onHard}
+      {/* On Regular too they keep their room, for what stands under them. */}
+      {store.hard() !== null && (
+        <div aria-hidden={!hard} className="col" style={{ gap: 6, alignItems: "center", maxWidth: 440, ...(hard ? {} : { visibility: "hidden" }) }}>
+          <HardSteps style={{ width: 160 }} />
+          <HardRules most={phone ? 1 : undefined} />
+        </div>
+      )}
       {!(laid && phone) && <StreakLine difficulty={difficulty} />}
       <Tunings variant={variant} onPick={setVariant} />
       <RecordNotice />

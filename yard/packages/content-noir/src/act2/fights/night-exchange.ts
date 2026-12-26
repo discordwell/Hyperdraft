@@ -3,7 +3,8 @@
 
 import type { Count, Effect, RewardGrant, Sym } from "@yard/core";
 import { caseId, leadId, personId } from "@yard/core";
-import { action, attack, cycle, says, step, symbols, together } from "../../dsl.ts";
+import type { CaseRules } from "@yard/mechanics";
+import { action, attack, cycle, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
 import { LOCAL_12, owes } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 import { RANG_BOSS, RANG_MIDPOINT } from "../flags.ts";
@@ -17,7 +18,22 @@ const CROWN_HILL_2 = "crown_hill_again";
 
 /** What a line you leave ringing does to your ear. */
 const LOUD = 8;
+const LOUD_ON_HARD = 12;
 const ringing: Count = { count: "mech", id: "case", of: "line left ringing" };
+const rings = (loud: number): Effect => [attack({ base: 0, per: loud, of: ringing })];
+
+const rule = (loud: number): CaseRules => ({
+  says: {
+    line: `Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for ${loud}.`,
+    short: `${loud} for each line left ringing`,
+    sign: { pic: "clock" },
+  },
+  rule: {
+    id: "lines",
+    rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },
+    warns: { [CROWN_HILL_1]: "Let Crown Hill ring, and it's one more man at the midpoint", [CROWN_HILL_2]: "Let Crown Hill ring, and it's one more man at the boss" },
+  },
+});
 
 const pay = (grant: RewardGrant): Effect => [{ op: "reward", grant }];
 const gold = (amount: number): Effect => pay({ grant: "gold", amount });
@@ -27,19 +43,13 @@ const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], on
 export const nightExchange: Fight = {
   kase: {
     id: NIGHT_EXCHANGE, name: "The Night Exchange", act: 2, tier: "normal", street: false,
-    mech: says(`Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, { pic: "clock" }, {
-      rule: {
-        id: "lines",
-        rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },
-        warns: { [CROWN_HILL_1]: "Let Crown Hill ring, and it's one more man at the midpoint", [CROWN_HILL_2]: "Let Crown Hill ring, and it's one more man at the boss" },
-      },
-    }),
+    mech: saysOnHard(rule(LOUD), rule(LOUD_ON_HARD)),
     place: { plate: "bg/case/the_night_exchange", mirror: false, ways: [] },
     opening: null,
     people: [{ who: OPAL, at: 0.1 }],
     enemies: [],
     waves: [],
-    scene: { name: "Harrow Telephone, Third Floor", pattern: cycle([], [action("rings_in_your_ear", "Rings in Your Ear", [attack({ base: 0, per: LOUD, of: ringing })], "reach")]) },
+    scene: { name: "Harrow Telephone, Third Floor", pattern: cycle([], [onHard(rings(LOUD_ON_HARD), action("rings_in_your_ear", "Rings in Your Ear", rings(LOUD), "reach"))]) },
     beats: [
       together(
         line("rosa_at_midnight", "Rosa", 2, ["lips", "book"], gold(12)),

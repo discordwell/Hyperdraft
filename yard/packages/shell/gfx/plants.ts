@@ -2,10 +2,9 @@
 // overlapping wrappers. Regression (ask T7-cover-wrapper, the HG check's defect 2, 2026-12-09): an element that holds a
 // card (a game's wrapper carrying the card's tooltip) and reaches over the card before it was lifted as a layer, so the
 // card inside it vanished from the second photograph: on the second game's hall at 1024, Pick and Drive Home read 0%
-// shown where about 80% showed. gfx/input/cover.spec.ts holds a fan drawn by hand on a page of its own; this lays the
-// same fan on a game's frame, so the reading is held on the game's real cards, sizes and layers (what HH-B left,
-// harness-HH.md "Not built"). The facts step lays it beside its veils (loops/facts.ts), and gfx/input/fan.spec.ts on
-// every `pnpm gfx:input`.
+// shown where about 80% showed. This lays such a
+// fan on a game's frame, so the reading is held on the game's real cards, sizes and layers (what HH-B left,
+// harness-HH.md "Not built"). The facts step lays it beside its veils (loops/facts.ts).
 
 import type { Page } from "@playwright/test";
 import type { Lifted, Pixels } from "./cover.ts";

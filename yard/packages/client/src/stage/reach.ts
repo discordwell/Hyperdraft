@@ -15,8 +15,8 @@ export type Foot = { readonly off: number; readonly comes: boolean; readonly lig
 export type Walks = { readonly ms: number; readonly lands: readonly number[] };
 
 export type StageReach = {
-  readonly step: (uid: number) => number;
-  readonly dash: (uid: number) => number;
+  readonly step: (uid: number, on?: number) => number;
+  readonly dash: (uid: number, after?: number) => number;
   /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
@@ -33,10 +33,12 @@ export type StageReach = {
   readonly walks: () => Walks | null;
   /** What is still to be heard of his steps on his way out of the room, each told once: in how many ms, and how much less than a step of his, in dB. */
   readonly leaves: () => readonly { readonly ms: number; readonly less: number }[];
+  /** How far Augie still is from where he is to stand, on his way there from his last place in the room: his bar goes along (encounter/Along.tsx). */
+  readonly strolls: () => number;
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
   readonly enters: (uid: number) => void;
-  /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */
-  readonly foot: (uid: number) => Foot | null;
+  /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). Of Augie only as he goes out of the room for good: null while he is in it. */
+  readonly foot: (who: "augie" | number) => Foot | null;
 };
 
 /** A thing told of a store, and whoever listens for it. */

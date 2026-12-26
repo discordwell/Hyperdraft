@@ -49,13 +49,6 @@ export const PHONE_FACTS_VERSION = 3;
 /** How far each way from its press point a thing's press area is read, in window px: past it, it is large enough. */
 export const REACH = 48;
 
-/**
- * The attributes the phone walker reads beyond the page contract (src/page.ts ATTR), each written by the shell: the form
- * (app/App.tsx), the ask (app/App.tsx `AskLayer`), the input (app/input.ts INPUT_ATTR), whether an anchor acts
- * (ui/Tip.tsx `data-tip-acts`), and a keyword's mark (ui/card/Card.tsx `data-keyword`; the wiki's `data-term`).
- */
-export const PHONE_ATTR = ["data-form", "data-ask", "data-input", "data-tip-acts", "data-keyword", "data-term"] as const;
-
 /** A thing a finger can press. */
 export type PressFact = {
   /** As the frame facts name a control: `move-on:<name>`, `action:<key>`, `control:<name>`, `tip:<title>`, ... */

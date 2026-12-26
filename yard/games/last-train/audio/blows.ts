@@ -61,7 +61,7 @@ const pieces = (s: Synth, at: number, span: number, count: number, freq: readonl
 
 export type Size = 0 | 1 | 2 | 3;
 export type Stuff = "iron" | "hide" | "wood" | "flesh" | "boiler";
-export const STUFFS = ["iron", "hide", "wood", "flesh", "boiler"] as const satisfies readonly Stuff[];
+const STUFFS = ["iron", "hide", "wood", "flesh", "boiler"] as const satisfies readonly Stuff[];
 const SIZES = [0, 1, 2, 3] as const;
 
 /** What every blow of a size has, whatever it lands on: how long it is, how hard it is pressed and held together, and its thump, which drops to its lowest at once and stays there. */
@@ -197,7 +197,7 @@ function steam(s: Synth, at: number, dur: number, freq: number, points: readonly
 }
 
 /** The ms of each at which its blow lands: the sound is laid so that this falls on the blow. */
-export const LANDS = { "by.iron": 90, "by.brow": 95, "by.hammer": 120, "by.steam": 110, "by.fire": 110, "by.shot": 95, "by.gun": 80, "by.jaws": 0, "by.club": 110, "by.whip": 120, "by.hook": 150, "by.stamp": 90 } as const;
+export const LANDS = { "by.iron": 90, "by.brow": 95, "by.hammer": 120, "by.steam": 110, "by.fire": 110, "by.shot": 95, "by.gun": 80, "by.jaws": 0, "by.club": 110, "by.whip": 120, "by.hook": 150, "by.stamp": 90, "by.crate": 100, "by.splat": 80 } as const;
 
 /** What crosses to the one struck, and touches it: over by the time the body of the blow is. */
 export const STRIKES = {
@@ -271,6 +271,20 @@ export const STRIKES = {
     s.burst({ at: 0, dur: 0.085, type: "bandpass", freq: 1500, to: 2600, q: 0.8, attack: 0.06, peak: 0.4 });
     s.burst({ at: 0.09, dur: 0.03, type: "lowpass", freq: 3200, q: 0.8, attack: 0.0008, peak: 1 });
     s.modal(0.09, [{ f: s.vary(340, 0.03), decay: 0.06, amp: 0.7 }]);
+  }),
+  // A crate, a barrel, a log: it comes down, hollow, and its boards spring.
+  "by.crate": fx(300, -5, (s) => {
+    swung(s, 0, 0.1, 300, 780, 0.5);
+    knock(s, 0.1, 1350, 1, 0.014);
+    hollow(s, 0.1, 405, [1, 2.21, 3.74], 0.12, 0.9);
+    s.grains({ at: 0.112, span: 0.16, count: 9, dur: [0.008, 0.026], freq: [1200, 3400], q: 2, db: [-9, 1], accel: 1.4 });
+  }),
+  // A pie, a pailful: it lets go all at once, and some of it drops off again.
+  "by.splat": fx(300, -5, (s) => {
+    swung(s, 0, 0.08, 420, 700, 0.35);
+    s.burst({ at: 0.08, dur: 0.05, type: "lowpass", freq: s.vary(1900, 0.08), to: 500, q: 0.7, attack: 0.0015, peak: 1.4 });
+    s.burst({ at: 0.09, dur: 0.12, type: "bandpass", freq: s.vary(760, 0.1), to: 290, q: 2.2, attack: 0.012, peak: 1.1 });
+    for (const [at, f] of [[0.17, 620], [0.215, 830], [0.255, 540]] as const) s.burst({ at: s.vary(at, 0.05), dur: 0.028, type: "bandpass", freq: s.vary(f, 0.12), to: f * 1.7, q: 5, attack: 0.004, peak: 0.6 });
   }),
 } as const satisfies Readonly<Record<keyof typeof LANDS, Patch>>;
 

@@ -9,6 +9,7 @@ const SIZES: readonly (readonly [RegExp, Size])[] = [
   [/^ship-(her|holds|doors-\d)$/, [0, 96, 4.4]], /* the city, before what ends in the same way as a ship */ [/^city-ink$/, [0, 88, 2]], [/^(raider|catcher|boarder|fuse|ambush|flayer|forty|muster)-ink(-great)?$|^((grinder|snatcher|lurker|scavenger|mocker|winch|infernal|absolute|appeal)-ink|sentence)-page(\.ink)?$/, [0, 42, 5]],
   [/^grip-ink-plain-/, [1, 64, 2]],
   [/^(raider|grinder|snatcher|lurker|catcher|scavenger|boarder|fuse|ambush|mocker|flayer|forty|winch|muster|runner|links)-ink/, [6, 46, 5]], [/^(fire|burst|torn|splinters|harrow-plates)\.ink$/, [6, 40, 6]],
+  /* the two old ships of the signals */ [/^(exchange|dead)$/, [7, 42, 5]],
   [/^(?!grip-).*-ink(-|$)/, [7, 42, 5]], [/^(fire-blue|pieces-glass|planter|planter-broken|fruit-.*|sentence-.*|eider-blade|(burst|torn|pieces)-bitaxi)\.ink$/, [7, 40, 6]],
   // She lies on every page, and what the first chart shows is on her sheet.
   [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d(\.ink)?$/, [0, 30, 3]], [/^jib-\d$/, [0, 160, 1]], [/^jib-hand-/, [0, 56, 1]],

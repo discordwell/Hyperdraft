@@ -127,6 +127,8 @@ export const countedEnd = (m: Pick<Measure, "food">): number => m.food.x + (COUN
 
 /** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
+/** The foot of the row a phone writes a hunter's rule in, along the top of the water (water.tsx), in px. */
+export const rowFoot = (m: Measure): number => cornerRoom(true).foot + 2 + ruleLetter(m) * 1.7;
 
 /**
  * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a

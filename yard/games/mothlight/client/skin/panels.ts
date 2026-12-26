@@ -31,10 +31,12 @@ ${PANEL} { transition: translate 180ms ease-out, opacity 180ms ease-out; }
 ${PANEL} :is(${SIGN}) { flex: none; align-self: center !important; width: 40px; height: 40px; min-width: 40px !important; min-height: 40px !important; padding: 0 !important; font-size: 17px; line-height: 1; }
 ${PANEL} [data-scroll-more] { background: none !important; border-top: 1px solid rgba(${MOON}, 0.16) !important; }
 :root:not([data-input="keys"]) ${PANEL}:focus-visible, :root:not([data-input="keys"]) ${PRESS}:focus-visible { outline: none; box-shadow: none; }
-${KEPT} { background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%) !important; border-color: rgba(${MOON}, 0.2) !important; }
-:is(${KEPT_PRESS}, ${KEPT} [data-control^="why-lost"]), ${KEPT_PRESS} > span > span { text-transform: lowercase; letter-spacing: 0.005em; }
-:is(${KEPT_PRESS}, ${KEPT} [data-control^="why-lost"])::first-letter, ${KEPT_PRESS} > span > span::first-letter { text-transform: uppercase; }
+${KEPT} > .ink { background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%) !important; border: 0 !important; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8); }
+${KEPT_PRESS}, ${KEPT_PRESS} > span > span { text-transform: lowercase; letter-spacing: 0.005em; }
+${KEPT_PRESS}::first-letter, ${KEPT_PRESS} > span > span::first-letter { text-transform: uppercase; }
 ${KEPT_PRESS} { padding-inline: 24px !important; }
+${KEPT} [data-control^="why-lost"] { text-transform: none; }
+${KEPT_PRESS}[role="tab"]:not([data-selected]) { border: 0 !important; background: var(--board) !important; color: #f3f0e4 !important; }
 [data-form="phone"] ${KEPT_PRESS} { padding-inline: 14px !important; }
 ${KEPT} [data-control="drawer-close"] { width: 44px; height: 44px; min-width: 44px; padding: 0 !important; }
 ${TIP_PRESS} { text-transform: lowercase; padding-inline: 24px; }

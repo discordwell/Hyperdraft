@@ -15,7 +15,7 @@ import type { Backdrop } from "./backdrop.ts";
 import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
 import type { Fills, Spot } from "./effects.ts";
-import { FxLayer, makeFills, pixiColor } from "./effects.ts";
+import { FxLayer, landsOn, makeFills, pixiColor } from "./effects.ts";
 import type { Graphics as CanvasGraphics } from "./graphics.ts";
 import { graphicsOf } from "./graphics.ts";
 import type { StageTokens } from "./light.ts";
@@ -507,7 +507,7 @@ export class StageApp {
     const started = performance.now();
     // The 60-a-second cap is against wall time, so it holds only on a live clock: a held clock's every step is a
     // test's.
-    if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < AMBIENT_MS) return;
+    if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < (this.deps.table.idleEvery ?? AMBIENT_MS)) return;
     const idles = this.layoutFrame(t, level);
     if (!this.dirty && !moving && !this.rolling && idles === this.idleKey) return;
     try {
@@ -589,9 +589,18 @@ export class StageApp {
     if (this.scenery === null) return;
     const step = Number.isNaN(this.scenerySeen) ? 0 : now - this.scenerySeen;
     this.scenerySeen = now;
-    this.scenery.frame({ now, dt: this.rolling ? Math.max(0, Math.min(SCENERY_STEP_MS, step)) : 0, t, level, moving: this.rolling, where: (who) => this.driver.director.whereIs(who, t) });
+    this.scenery.frame({ now, dt: this.rolling ? Math.max(0, Math.min(SCENERY_STEP_MS, step)) : 0, t, level, moving: this.rolling, where: (who) => this.driver.director.whereIs(who, t), knocks: (who, lands, light) => this.driver.director.knocks(who, lands, light, t), struck: (who, light, up) => this.struck(who, light, up, t) });
     this.camera = this.rolling ? this.scenery.camera() : null;
     this.backdrop.visible = !this.scenery.covers();
+  }
+
+  /** Where on its body a blow from over it lands, px right of its feet (`SceneryFrame.struck`). */
+  private struck(who: FigureId, light: boolean, up: number, t: number): number {
+    const r = this.driver.director.rigs.get(who), v = this.views.get(who);
+    if (r === undefined || v === undefined) return 0;
+    const s = this.driver.director.sampleOf(r, t, { now: this.idleNow, reduced: true, idles: false, level: "off", scale: (this.scene?.rect.w ?? 1440) / 1440 });
+    const spot = v.spot({ ...s, y: r.feetY, sx: 1, sy: 1, ...(light ? {} : { pose: "hit" }) }, r);
+    return landsOn({ high: up, over: true }, { ...spot, feetY: r.feetY }).x - s.x;
   }
 
   /** Who stands in their place at `t`: nobody while the scenery's camera is away from rest, so no plate waits beside a figure drawn elsewhere. */

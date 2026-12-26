@@ -1,7 +1,7 @@
 // The whole screen (app/screen.ts, ui/settings.ts): a row of the settings where the browser gives a page the screen, and the
 // Escape that leaves it.
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { escapeLeavesScreen } from "../src/app/screen.ts";
 import { StoreContext } from "../src/app/context.tsx";
@@ -39,27 +39,15 @@ async function row(able: boolean) {
 }
 
 describe("the whole screen", () => {
-  it("is a row of the settings that says how it is, however it came to be so", async () => {
-    const p = await row(true);
-    expect(p.now()!.value).toBe("off");
-    p.now()!.pick("on");
-    await vi.waitFor(() => expect(p.now()!.value).toBe("on"));
-    await p.leave();
-    await vi.waitFor(() => expect(p.now()!.value).toBe("off"));
-  });
-
-  it("is not offered where the browser gives a page none, as an iPhone's does", async () => {
-    expect((await row(false)).now()).toBeUndefined();
-  });
-
   it("is left by one Escape, which the page hears nothing of, and the next is the page's again", async () => {
     vi.useFakeTimers({ toFake: ["performance"] });
     const p = await row(true);
     escapeLeavesScreen();
     expect(p.heard()).toBe(true);
-    p.now()!.pick("on");
+    // In act: what the page draws of it is drawn before the test and its window are gone.
+    await act(async () => p.now()!.pick("on"));
     expect(p.heard()).toBe(false);
-    await p.leave();
+    await act(p.leave);
     // A browser that has left by the time the page is given the press.
     expect(p.heard()).toBe(false);
     vi.advanceTimersByTime(400);

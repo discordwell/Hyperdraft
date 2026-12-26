@@ -1,5 +1,6 @@
 // The Lake Eel (2026-12-22): its Shock is one hit for each block of the longest unbroken stretch of her row.
 
+import { rulesBlow } from "../../../content/hard.ts";
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, LaidAt } from "../../types.ts";
 import type { Foe, WorkDone } from "./foe.ts";
@@ -9,7 +10,7 @@ import type { Foe, WorkDone } from "./foe.ts";
  * 6 on Hard since 2026-12-23: at 8 a full row took 40 at once, and Out of the Lake took 34 of 70 from the strongest player in thirty whole
  * runs and ended two that came in with all 70.
  */
-export const SHOCK = [4, 6] as const;
+export const SHOCK = rulesBlow(4, 6);
 
 /**
  * What it hits for on each block in a harder fight on Hard: The Thing in the Lake, whose noise wakes it. 2026-12-23, as asked ("give the
@@ -57,6 +58,7 @@ export const eel: Foe = {
     "A block counts if you laid a card on it this Work or something of yours is on it, a wall that is down too. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",
     "The Shock is one hit, so Rise and Ravenous add to it once. Two Lake Eels that shock in one turn each run the same stretch.",
+    "In The Flooded Stair on Hard the Shock goes past your walls, and the blocks they stand on count as ever.",
     "Of two who open a fight together the second opens on Bite or on Coil, so one of them shocks each turn.",
   ],
   counted: (x, done) => {

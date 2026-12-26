@@ -9,9 +9,9 @@ import { useEffect, useMemo, useRef } from "react";
 import type { AnyEntry, Ask, HintAt, Reached, SectionId, SignEntry } from "../../../../wiki/src/entries.ts";
 import { bare, pathOf, wayAt } from "../../../../wiki/src/entries.ts";
 import { cardsAsked, cardsWith, find, shownOf, wayNamed } from "../../../../wiki/src/find.ts";
-import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
+import { CARD_W, Face, Gl, Now, Pic, Plain, Row, SmallAsk, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
-import { apartIn, cap, entry, headOf, lineOf, picOf, shutBy, signTold, untold } from "./made.ts";
+import { answersNow, apartIn, byReason, cap, entry, headOf, lineOf, picOf, shutBy, signTold, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
@@ -30,8 +30,8 @@ const NOWHERE: ReadonlySet<string> = new Set();
 
 /** What is still ahead counts for so much less: of two that answer a line alike, the one the player has met comes first. */
 const AHEAD = 0.9;
-/** And what stands on the page the player was on so much more; where the line is its name, before all others of that name: a step is asked for with the step before one's eyes. */
-const HERE = { more: 1.1, named: 1 } as const;
+/** And what stands on the page the player was on so much more; where the line is its name, before all others of that name: a step is asked for with the step before one's eyes. Of the others, the foe of this act by a little. */
+const HERE = { more: 1.1, named: 1, act: 0.01 } as const;
 
 /** What a typed line finds; null while it says nothing to look for. `here`: what is lit on the page the player was on. */
 export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>, reasons: LitPage["reasons"] = [], here: ReadonlySet<string> = NOWHERE): Results | null {
@@ -43,13 +43,13 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   // A word that names a stop leads to the stop: where both answer the line, the stop does.
   const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
   const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => {
-    const there = here.has(h.doc.to);
-    return { ...h, sum: h.exact ? h.sum + (there ? HERE.named : 0) : h.sum * (there ? HERE.more : 1) * (open(h.doc.to) ? 1 : AHEAD) };
+    const there = here.has(h.doc.to), { entry } = h.doc, act = entry?.kind === "e" && entry.it.act === at.act ? HERE.act : 0;
+    return { ...h, sum: act + (h.exact ? h.sum + (there ? HERE.named : 0) : h.sum * (there ? HERE.more : 1) * (open(h.doc.to) ? 1 : AHEAD)) };
   }).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
-  const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => open(a.ask.on)) });
+  const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => answersNow(w, a, at, opened)) });
   // Of what was asked before, that comes first which has its reason on the page now.
-  const known = new Set(reasons.map((r) => r.ask)), byReason = [...shown.asks].sort((a, b) => Number(b.exact) - Number(a.exact) || Number(known.has(b.ask.id)) - Number(known.has(a.ask.id)));
-  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: byReason.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
+  const inOrder = [...byReason(shown.asks, (a) => a.ask.id, reasons)].sort((a, b) => Number(b.exact) - Number(a.exact));
+  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: inOrder.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
   const rest = shown.groups.map((g): Part => ({
     head: headOf(w, g.section),
     asked: false,
@@ -103,12 +103,12 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
       </div>
     );
   const at = found.order[Math.min(chosen, found.order.length - 1)]!;
-  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx).
-  const ways = at.ask === undefined && w.at.get(at.to)?.kind === "v";
+  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx). So may whatever was found alone: nobody goes on from it to another row.
+  const grows = found.order.length === 1 || (at.ask === undefined && w.at.get(at.to)?.kind === "v");
   let n = 0;
   return (
     <div className={cls("wk-found", found.wide && "wk-wide")} data-wk-found="">
-      <div className={cls("wk-shown", ways && "wk-grows")} role="status" key={at.ask?.id ?? leadsTo(at)}>
+      <div className={cls("wk-shown", grows && "wk-grows")} role="status" key={at.ask?.id ?? leadsTo(at)}>
         {at.cards !== undefined ? <Listed word={at.cards} /> : at.ask === undefined ? <Preview to={at.to} way={at.way} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
       </div>
       <div className="wk-hits" ref={list}>
@@ -210,22 +210,11 @@ function Tries() {
 export function Answered(props: { readonly ask: Ask; readonly lit: LitPage }) {
   const { w } = useFrame();
   const { ask, lit } = props;
-  const x = w.at.get(ask.on), now = (lit.reasons ?? []).filter((r) => r.ask === ask.id);
+  const x = w.at.get(ask.on);
   return (
     <>
       <h2>{ask.q}</h2>
-      {now.length > 0 && (
-        <ul className="wk-reasons">
-          {now.map((r) => (
-            <li key={r.says}>
-              <em>Now</em>
-              <span>
-                <Txt text={r.says} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Now ask={ask.id} />
       <p className="wk-answer">
         <Txt text={ask.a} />
       </p>
@@ -379,7 +368,7 @@ function Signed(props: { readonly to: string; readonly sign: SignEntry; readonly
 
 /** An entry as the answer to what was typed. */
 function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; readonly lit: LitPage }) {
-  const { w, draw, form } = useFrame();
+  const { w, draw, form, reasons } = useFrame();
   const { x } = props;
   switch (x.kind) {
     case "c": {
@@ -404,7 +393,7 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     case "v":
       return (
         <>
-          <h2>{x.it.name}</h2>
+          <h2><Plain text={x.it.name} /></h2>
           <Shows of={x} />
           <WayLines of={x.it} first={props.way ?? null} />
         </>
@@ -412,7 +401,7 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     case "r":
       return (
         <>
-          <h2>{x.it.name}</h2>
+          <h2><Plain text={x.it.name} /></h2>
           <p className="wk-answer">
             <Txt text={x.it.text} />
           </p>
@@ -422,17 +411,14 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     default:
       return (
         <>
-          <h2>{cap(x.it.name)}</h2>
+          <h2><Plain text={cap(x.it.name)} /></h2>
           <p className="wk-answer">
             <Plain text={lineOf(x)} />
           </p>
           <Shows of={x} />
-          {(w.asksOn.get(x.to) ?? []).slice(0, 2).map((a) => (
+          {byReason(w.asksOn.get(x.to) ?? [], (a) => a.id, reasons).slice(0, 2).map((a) => (
             <div key={a.id} className="wk-sq">
-              <b>{a.q}</b>
-              <p>
-                <Txt text={a.a} />
-              </p>
+              <SmallAsk ask={a} />
             </div>
           ))}
         </>

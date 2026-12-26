@@ -136,6 +136,8 @@ export type CardEntry = Entry & {
   readonly art?: Pic;
   /** The line on its face that says nothing of play. */
   readonly flavor?: string;
+  /** What its name is taken from, for whoever does not know it: the last line of its page. */
+  readonly from?: string;
 };
 
 /** Cards that are about one thing: a build, a colour, a file of the game's. */
@@ -224,6 +226,8 @@ export type FoeEntry = Entry & {
   readonly later?: readonly Marked[];
   /** What the game's own book tells of it, a paragraph each: a bestiary's leaf, a file's page. It is read for its own sake. */
   readonly told?: readonly Marked[];
+  /** Where it comes from, and the page of that outside the game. */
+  readonly from?: { readonly says: string; readonly page: string };
   /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
   readonly alone?: Omit<FightRow, "foe" | "health">;
@@ -246,6 +250,9 @@ export type RelicEntry = Entry & {
   readonly goes?: readonly Row[];
   readonly seen?: readonly number[];
   readonly exact?: readonly Marked[];
+  /** What is told of it, and the work it is taken from with that work's page outside the game. */
+  readonly told?: readonly Marked[];
+  readonly source?: { readonly says: string; readonly page: string };
 };
 
 /** One way through an event: what it asks, what it gives, and where it leads (whom one then fights, what follows from it later). */
@@ -309,8 +316,8 @@ export type SignEntry = {
   readonly looks?: string;
 };
 
-/** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
-export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };
+/** One step of how a turn or a run goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
+export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[]; /** One picture twice as wide as high that fills the step's place, instead of what it `shows`. */ readonly scene?: Pic };
 
 export type How = {
   /** One line under the head. */
@@ -321,6 +328,17 @@ export type How = {
   readonly hard?: readonly Step[];
   /** How a run goes. */
   readonly run?: readonly Step[];
+  /** What runs won on Hard add to the next one there, one at a time, in their order (the shell's `GameClient.harder`): the page says of each which one it is, "Hard +2". */
+  readonly harder?: readonly Step[];
+};
+
+/**
+ * How far UNDO goes, the last thing every game's wiki tells of how a run goes (the owner, 2026-12-26: "you don't need to say
+ * for regular difficulty that you can constantly undo that can be hidden in the wiki"). The rule is the shell's (session/way.ts).
+ */
+export const UNDOES: Step = {
+  head: "UNDO",
+  text: "UNDO takes back your last step. On Regular you can go back to the start of the fight, or to when you came to a shop or an event. On Hard it stops where something new was shown to you, such as a card you drew or a foe's turn. Hold it to see how far back it goes.",
 };
 
 /** What a run can be about. */
@@ -420,6 +438,8 @@ export function readEntries(raw: unknown): Entries | null {
     if (got === undefined || got === null) continue;
     if (Array.isArray(empty) === Array.isArray(got)) out[k] = got;
   }
+  // A file without words of its own for this has the roguelikes', so what is missing here stays missing (`Entries.same`).
+  if (typeof r.same === "object" && r.same !== null && !Array.isArray(r.same)) out["same"] = r.same;
   return out as Entries;
 }
 
@@ -584,7 +604,7 @@ export function entryFaults(e: Entries): string[] {
     leads(`question ${a.id}`, [a.on]);
     texts(`question ${a.id}`, a.a);
   }
-  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
+  for (const s of [...(e.how?.turn ?? []), ...(e.how?.hard ?? []), ...(e.how?.run ?? []), ...(e.how?.harder ?? [])]) { texts(`how, ${s.head}`, s.text); leads(`how, ${s.head}`, (s.shows ?? []).filter((x) => /^[a-z]:/.test(x))); }
   for (const p of e.plans) { texts(`plan ${p.name}`, ...p.text); leads(`plan ${p.name}`, p.begins ?? []); if (p.group !== undefined && !groups.has(p.group)) out.push(`plan ${p.name}: no group has the id ${p.group}`); }
   for (const m of e.mistakes) texts(`mistake, ${m.head}`, m.text);
   return out;

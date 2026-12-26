@@ -27,7 +27,6 @@ const APART = 4;
 const BRIM = 6;
 /** The narrowest a card is drawn beside the one the pointer rests on. */
 const LEAST = 12;
-
 const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
 
 /** Where what a chosen card can do stands, and on which side of the card. */
@@ -125,6 +124,9 @@ export class HandPlaces {
   /** The turn the row was last asked for in, and whether the pointer has rested since before it: it then holds no card. */
   private turn: number | null = null;
   private rests = false;
+  /** A phone's hand: its row and whether the place of a card that left it stands open there. */
+  private area: Rect | null = null;
+  private open = false;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -203,18 +205,39 @@ export class HandPlaces {
     this.turn = m.enc.turn;
     const spots = m.hand.flatMap((_, i) => m.layout.handCards[i] ?? []);
     const now: Row<Rect> = { uids: m.hand.map((h) => h.uid as number), spots };
+    if (m.layout.phone === true) return this.underThumb(m, now);
     this.wide = m.layout.raisedW;
     this.top = m.layout.raisedTop;
     this.room = { left: m.layout.hand.x, right: m.layout.hand.x + m.layout.hand.w };
     this.brim = m.layout.clip.x - BRIM;
     this.laid = now;
     const same = this.row.uids.length === now.uids.length && now.uids.every((uid, i) => uid === this.row.uids[i]);
-    if (!this.over || m.layout.phone === true || this.pointer === null || this.up === null) this.lay(null, 0);
+    if (!this.over || this.pointer === null || this.up === null) this.lay(null, 0);
     else if (!same) this.changed(this.pointer.x);
     // How high each stands is always the layout's: one that serves the open step stands up.
     this.row = { ...this.row, spots: this.row.spots.map((s, i) => ({ ...s, y: spots[i]?.y ?? s.y })) };
     this.look();
     return new Map(this.row.uids.map((uid, i) => [uid as CardUid, this.place(i)]));
+  }
+
+  /**
+   * A phone's row. A card that leaves it leaves its place open, so the next press finds each of the others where it was seen;
+   * one that comes in and another turn lay the row anew. Regression (a first player by thumb, 2026-12-25): the hand closed up
+   * after each card, and four times the next drag took the neighbour, once for 15 health; and closing a moment later it did
+   * so under a finger on its way (a finger's play of an act, the same day, three times in a hundred cards).
+   */
+  private underThumb(m: EncounterModel, now: Row<Rect>): ReadonlyMap<CardUid, Rect> {
+    const { row, area } = this;
+    const { hand } = m.layout;
+    const alike = area !== null && area.x === hand.x && area.w === hand.w && area.h === hand.h && !this.rests;
+    const less = now.uids.length < row.uids.length;
+    this.open = alike && now.uids.length > 0 && (less || (this.open && now.uids.length === row.uids.length)) && now.uids.every((uid) => row.uids.includes(uid));
+    this.area = hand;
+    this.rests = false;
+    // How high each stands is the layout's in a row where one that serves the open step stands up.
+    const flat = new Set(now.spots.map((s) => s.x)).size === now.spots.length;
+    this.row = this.open ? { uids: now.uids, spots: now.uids.map((uid, i) => ({ ...row.spots[row.uids.indexOf(uid)]!, ...(flat ? { y: now.spots[i]!.y } : {}) })) } : now;
+    return new Map(this.row.uids.map((uid, i) => [uid as CardUid, this.row.spots[i]!]));
   }
 
   /** Cards came and went: the one under the pointer is still under it, and one that was played gives its place to the next. */

@@ -1,10 +1,11 @@
 // The debt between fights: the run's state made, a fight's state written back as it closes, Regrowth's health, and the
 // carried line. Unit `debt-fight`.
 
-import type { EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { EncSim, Game, HeldThing, RunState } from "../../../../packages/core/src/index.ts";
 import { healRun } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { DebtRun, DebtState } from "../types.ts";
+import { blessingDef } from "./blessings.ts";
 import { answerPassed } from "./hub.ts";
 import { debtTuning } from "./tuning.ts";
 
@@ -32,6 +33,10 @@ export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtR
   if (es.enc.outcome === "victory" && next.blessings.some((b) => b.id === "regrowth")) healRun(es, debtTuning(es.game).blessings.regrowth?.["heal"] ?? 0);
   return answerPassed(es.game, es.run, next);
 }
+
+/** Her blessings, with what each does. In a fight, the fight's copy, as below. */
+export const blessingsHeld = (game: Game, r: DebtRun | null, fight?: { readonly s: DebtState | null }): readonly HeldThing[] =>
+  (fight?.s?.blessings ?? r?.blessings ?? []).map((b) => (({ name, says }) => ({ name, says }))(blessingDef(b.id, debtTuning(game))));
 
 /** "owes 2: the Kick, the Catch", or null. In a fight, the fight's copy, so a debt let go stops showing at once. */
 export function debtCarried(_game: Game, r: DebtRun | null, fight?: { readonly es: EncSim; readonly s: DebtState | null }): string | null {

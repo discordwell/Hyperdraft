@@ -15,7 +15,7 @@ import { cardText } from "../mechanics/course/words.ts";
 import { keptData } from "../mechanics/course/keepsakes.ts";
 import { look } from "./art.tsx";
 import type { Model } from "./shape.tsx";
-import { pinnedOf } from "./skin.tsx";
+import { pinnedOf } from "./pins.ts";
 import { pictured } from "./skin/still.ts";
 import { TAKES } from "./skin/takes.ts";
 import type { Raster } from "./skin/voxels.ts";
@@ -30,7 +30,7 @@ const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as 
  * glyphs at the tier it fires at under the keepsakes `held`, its width its only cost.
  */
 function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]): CardFace {
-  const printed = cardData(g, def.id);
+  const printed = def.type === "junk" ? null : cardData(g, def.id);
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));

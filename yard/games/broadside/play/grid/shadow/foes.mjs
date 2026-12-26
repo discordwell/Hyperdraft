@@ -30,9 +30,9 @@ export const fid = (f) => `f${f.id}`
 export const wideOf = (f) => FOES[f.kind].wide
 export const cellsOf = (f) => { const n = wideOf(f); if (n === 1) return [[f.x, f.y]]; if (n === 2) return [[f.x, f.y], [f.x + 1, f.y], [f.x, f.y + 1], [f.x + 1, f.y + 1]]; return Array.from({ length: n * n }, (_, i) => [f.x + i % n, f.y + Math.floor(i / n)]) }
 export const midOf = (f) => { const k = (wideOf(f) - 1) / 2; return [f.x + k, f.y + k] }
-export const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, aims: 0, count: s.next % 2, slow: 0, took: 0, had: 0, to: null })
-/** What must reach it this turn. */
-export const sizeOf = (f) => FOES[f.kind].size
+export const foe = (s, kind, x, y, face, shell = 0) => ({ id: s.next++, kind, x, y, face, held: 0, aims: 0, count: s.next % 2, slow: 0, took: 0, had: 0, to: null, ...(shell && { shell, shut: 1 }) })
+/** What must reach it this turn: twice its size while its shell is shut (`shuts`). */
+export const sizeOf = (f) => FOES[f.kind].size * (f.shut ? 2 : 1)
 export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: f.hull ?? sizeOf(f), hullMax: f.whole ?? sizeOf(f), ...(FOES[f.kind].great ? { big: 1, great: FOES[f.kind].great, half: 'back', long: longOf({ bound: { half: 'back' } }), most: PARTS.bulkheads.most } : { big: FOES[f.kind].wide > 1 ? 3.1 : 2.1 }) })
 
 // ---------------------------------------------------------------- they fire
@@ -79,7 +79,7 @@ const friend = (v) => v === 3 || (v >= 55 && v < 70)
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {
   if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].through)
-  else if (v >= 70) struck(s, s.torps[v - 70]); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
+  else if (v >= 70) struck(s, s.torps[v - 70], fid(f)); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
 }
 /** Which way a hit on her side cell [x, y] flies that comes from outside. */
 const sideways = (s, x, y) => (s.face + (-(x - s.x) * D[s.face][1] + (y - s.y) * D[s.face][0] < 0 ? 1 : 3)) % 4
@@ -201,9 +201,11 @@ function aim(s, f, g = grid(s)) {
   if (K.long && !lineTold(s, f)) tell(s, f, outline(s)[2], d)
   f.aims = fires && (!K.flight || lineOf(f, g, s).length) ? 1 : 0
 }
+/** A foe with a shell (road.mjs) opens it in the turn in which it strikes at something, and in no other. */
+const opens = (s, f, g) => (FOES[f.kind].long ? lineTold(s, f)?.in === 1 : f.aims && lineOf(f, g, s).some((l) => l.v === 1 || l.v >= 40))
 /** When she has come to rest they turn to her and say what they do next. */
 export function theyAim(s) {
-  const g = grid(s); for (const f of s.foes) { f.had = f.kept ? 0 : f.took; f.took = 0; f.slow = 0; aim(s, f, g) }
+  const g = grid(s); for (const f of s.foes) { f.had = f.kept ? 0 : f.took; f.took = 0; f.slow = 0; aim(s, f, g); if (f.shell) f.shut = opens(s, f, g) ? 0 : 1 }
 }
 /** WHAT EACH OF THEM WANTS, as numbers: where it would lie, and which way it would look there.
  *  place(q): q.t and q.o say how far ahead of her middle and to her starboard, q.far how far from it. She lies there as she will when it matters to this one (`leads`).
@@ -271,12 +273,12 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
 
 // ---------------------------------------------------------------- who comes, and who breaks off
 /** Where a foe that is still to come will come up: seen from her as she lies when it is told. */
-function spotted(s, { t, kind, from: [a, o, r] }) { const n = FOES[kind].wide, [x, y] = cell(s, a, o); return { t, kind, x: Math.max(0, Math.min(W - n, x)), y: Math.max(0, Math.min(H - n, y)), face: (s.face + r) % 4 } }
+function spotted(s, { t, kind, shell, from: [a, o, r] }) { const n = FOES[kind].wide, [x, y] = cell(s, a, o); return { t, kind, shell, x: Math.max(0, Math.min(W - n, x)), y: Math.max(0, Math.min(H - n, y)), face: (s.face + r) % 4 } }
 export function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < RULES.told ? spotted(s, q) : q)) }
 export function come(s) { // who is due comes on; when something lies there, as near to it as there is room
   for (const q of s.late.slice()) if (q.t <= s.turn || (!s.him && !s.foes.length)) { // with nobody left the next one comes at once; in a match he is there, and who comes to him comes when it is due
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
-    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
+    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face, q.shell); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
   }
 }
 /** It is decided, and nobody waits for the end of it: from turn 5 on one Gunship is left, nobody is due, and no hit of it can sink her; or the Carrier is gone, and whoever was with it goes. many: a fight that began with one is fought to its end. */
@@ -284,6 +286,6 @@ const decided = (s) => { const [f] = s.foes; return (s.called && !s.foes.some((q
 /** They break off, told a turn before: when nobody large is left of those who led, or when turn RULES.long is over. A Carrier that is there keeps them all. */
 export function breakOff(s) {
   if (s.leave || decided(s)) { for (const f of s.foes.slice()) gone(s, f, 'left'); s.chains = []; s.late = [] }
-  const large = s.foes.some((f) => sizeOf(f) >= 4 && !FOES[f.kind].idle); if (large) s.led = 1; if (s.foes.some((f) => FOES[f.kind].calls)) s.called = 1
+  const large = s.foes.some((f) => FOES[f.kind].size >= 4 && !FOES[f.kind].idle); if (large) s.led = 1; if (s.foes.some((f) => FOES[f.kind].calls)) s.called = 1
   s.leave = !s.foes.length || s.called ? 0 : s.turn >= RULES.long - 1 ? 2 : !s.late.length && !large && s.led ? 1 : 0 // the small ones fire once more (the lead, 2026-12-22: no long tail once a fight is decided)
 }

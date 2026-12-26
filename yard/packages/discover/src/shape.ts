@@ -90,7 +90,7 @@ function harderPattern<P extends PatternDef | null>(pattern: P, k: number): P {
  * How many times stress fills again the room of a game whose foes stay on the board at 0 (core `atZero: "stays"`; ask
  * beast T3-routes-shape): enough for a room cleared every turn of the measure's windows, three times over.
  */
-export const REFILLS = 30;
+const REFILLS = 30;
 
 /**
  * The foes the defining module's `fellToWin` names as each case's fight opens, by enemy id: the only foes stress raises

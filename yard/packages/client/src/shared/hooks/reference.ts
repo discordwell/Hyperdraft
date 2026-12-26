@@ -68,7 +68,6 @@ export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-
 /**
  * How a reference state is reached: a seeded new run (its cold open) and the legal keys a player
  * presses after it, found once by playing the seed; or an executable example and how many of its actions are taken.
- * test/shared/reference.test.ts replays each and checks it is the moment it says.
  */
 export type ReferenceStart =
   | { readonly newRun: { readonly seed: number; readonly coldOpen: string }; readonly keys: readonly string[] }

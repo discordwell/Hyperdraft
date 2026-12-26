@@ -109,14 +109,18 @@ export const WRECKERS_CARDS = {
   twice_cooked: {
     name: "Twice Cooked", rarity: "uncommon", cost: [1, 1], paint: "ash",
     played: [
-      [{ do: "tune", who: { last: 1 } }, { do: "light", who: { last: 1 } }, { do: "activate", who: { last: 1 } }],
       [{ do: "tune", who: { last: 2 } }, { do: "light", who: { last: 2 } }, { do: "activate", who: { last: 2 } }],
+      [{ do: "tune", who: { last: 3 } }, { do: "light", who: { last: 3 } }, { do: "activate", who: { last: 3 } }],
     ],
     coupled: [
       [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "couple" }] }],
       [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "both" }] }],
     ],
-    own: { played: ["Upgrade your back carriage for this fight, set it alight and activate it.", "Upgrade your two back carriages for this fight, set them alight and activate them."] },
+    // Shorter than the row says it, so that the plain card's words stand in the lines a ticket has.
+    own: {
+      played: ["Upgrade your two back carriages for this fight, set them alight and activate them.", "Upgrade your three back carriages for this fight, set them alight and activate them."],
+      coupled: ["When another burns up, it comes back upgraded for this fight, free to couple that turn.", "When another burns up, it comes back upgraded for this fight, free that turn."],
+    },
   },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",

@@ -393,14 +393,14 @@ export function SoundSwitch({ model, send }: Pick<Props, "model" | "send">) {
 /** Everybody aboard, as far as there is room; who has none is told by the "+3". */
 function Crew({ people, phone, spare, steady }: { readonly people: readonly Held[]; readonly phone: boolean; /** So much wider the numbers beside them get while something is pointed at. */ readonly spare: number; /** Nothing beside them is wider than it will stay. */ readonly steady: boolean }) {
   const at = useRef<HTMLSpanElement>(null);
-  const [room, setRoom] = useState(0);
+  const [room, setRoom] = useState(-1);
   const now = useRef(steady);
   now.current = steady;
   useLayoutEffect(() => {
     const el = at.current;
     if (el === null) return;
     // What a press would do makes the numbers wider for a moment: the faces stay where they are, and leave room for it.
-    const measure = (): void => setRoom((was) => (!phone && now.current ? el.clientWidth - spare : phone || was === 0 ? el.clientWidth : was));
+    const measure = (): void => setRoom((was) => (!phone && now.current ? Math.max(0, el.clientWidth - spare) : phone || was < 0 ? el.clientWidth : was));
     measure();
     const eye = new ResizeObserver(measure);
     eye.observe(el);

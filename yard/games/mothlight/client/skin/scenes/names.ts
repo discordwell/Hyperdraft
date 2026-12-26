@@ -19,9 +19,9 @@ const niche = (x: number, y: number): Niche => ({ x, y });
 const OURS = niche(0.46, 1.75);
 const LOW = 0.75, MID = 1.75, TOP = 2.75;
 const HAD: readonly (readonly [Niche, (heap: Heap, it: Making) => void])[] = [
-  [niche(-2.2, TOP), cap], [niche(-1.12, TOP), dead], [niche(-0.04, TOP), clock], [niche(1.04, TOP), toy], [niche(2.12, TOP), jug],
+  [niche(-2.2, TOP), cap], [niche(-1.12, TOP), dead], [niche(-0.04, TOP), clock], [niche(1.04, TOP), toy], [niche(2.12, TOP), vase],
   [niche(-2.26, MID), books], [niche(-1.18, MID), bottle], [niche(1.58, MID), key], [niche(2.66, MID), cap],
-  [niche(-1.62, LOW), shell], [niche(-0.5, LOW), glasses], [niche(0.62, LOW), jug], [niche(1.72, LOW), clock],
+  [niche(-1.62, LOW), shell], [niche(-0.5, LOW), glasses], [niche(0.62, LOW), vase], [niche(1.72, LOW), clock],
 ];
 const ALL = [OURS, ...HAD.map(([n]) => n)];
 /** Half the breadth of the hole of a niche, `h` over its floor. */
@@ -109,9 +109,9 @@ function clock(heap: Heap): void {
   heap.ball(brass, [0, 0.2, 0.07], 0.012);
 }
 function shell(heap: Heap): void {
-  // A great whelk on its side, its mouth to us.
+  // A great whelk standing on its mouth, its spire up.
   const pale: Stuff = { color: "#d8b7a8", under: "#8a5a5c", of: "stone", rough: 0.4 }, base = heap.place.clone();
-  heap.place = base.clone().multiply(new THREE.Matrix4().makeTranslation(0.0, 0.13, 0)).multiply(new THREE.Matrix4().makeRotationZ(1.12)).multiply(new THREE.Matrix4().makeRotationY(0.5));
+  heap.place = base.clone().multiply(new THREE.Matrix4().makeTranslation(0.0, 0.2, 0)).multiply(new THREE.Matrix4().makeRotationZ(0.3)).multiply(new THREE.Matrix4().makeRotationY(0.5));
   heap.sheet(pale, 14, 120, (u, v): V3 => { const a = v * TAU * 4.4, grow = 0.012 + 0.098 * v ** 1.7, R = grow * 0.72, t = u * TAU, knob = 1 + 0.13 * max(0, sin(a * 3.5)) ** 3 * max(0, cos(t - 0.9)) * v; return [(R + grow * knob * cos(t)) * cos(a), 0.24 - 0.36 * v ** 1.15 + grow * 1.35 * sin(t) * knob, (R + grow * knob * cos(t)) * sin(a)]; }, (_x, _y, _z, u, v) => [v * 9, u * 0.6, 0], true, (u, v) => (sin(u * 30 + v * 9) > 0.55 ? "#a9685e" : "#ead2bf"));
   heap.limb({ color: "#e8a996", rough: 0.3 }, times_(12, (i): V3 => { const a = (i / 11) * 5.2 - 0.6; return [0.105 + 0.062 * cos(a), -0.12 + 0.125 * sin(a), 0.055 - 0.02 * cos(a)]; }), 0.017, 28, 7);
   heap.place = base;
@@ -154,10 +154,9 @@ function glasses(heap: Heap): void {
   }
   heap.limb(brass, [[-0.022, 0.105, 0.052], [0, 0.118, 0.055], [0.022, 0.105, 0.052]], 0.006, 6, 5);
 }
-function jug(heap: Heap): void {
-  const glaze: Stuff = { color: "#9a7f86", rough: 0.32 };
-  heap.turned(glaze, [[0, 0.004], [0.085, 0.004], [0.12, 0.05], [0.128, 0.11], [0.105, 0.18], [0.07, 0.22], [0.072, 0.262], [0.086, 0.285], [0.076, 0.285], [0.06, 0.25], [0, 0.22]], 0, 0, 0, 28);
-  heap.limb(glaze, [[0.075, 0.262, 0], [0.16, 0.25, 0], [0.175, 0.16, 0], [0.118, 0.1, 0]], 0.014, 16, 8);
+/** Tall, straight and without a handle: nothing in any picture is a kettle, or looks like one when it is small (as asked, 2026-12-25). */
+function vase(heap: Heap): void {
+  heap.turned({ color: "#7f8a9a", rough: 0.32 }, [[0, 0.004], [0.062, 0.004], [0.07, 0.02], [0.078, 0.12], [0.072, 0.2], [0.05, 0.244], [0.05, 0.262], [0.064, 0.285], [0.056, 0.285], [0.042, 0.25], [0, 0.22]], 0, 0, 0, 28);
   // What was put in it is long dry.
   times(5, (i) => { const a = i * 1.9, x = 0.05 * cos(a), z = 0.04 * sin(a), top: V3 = [x * 3.4, 0.44 + 0.03 * sin(i * 3), z * 3]; heap.limb({ color: "#6d5a3c", rough: 0.9 }, [[x * 0.4, 0.23, z * 0.4], [x * 1.6, 0.36, z * 1.4], top], 0.005, 6, 4); heap.ball({ color: "#b98a5a", of: "wool", rough: 0.95 }, top, 0.022, 0.03, 0.022, 8); });
 }

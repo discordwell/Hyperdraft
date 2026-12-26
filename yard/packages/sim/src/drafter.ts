@@ -80,7 +80,7 @@ export type Drafter = { readonly spec: DraftSpec; readonly table: LiftTable | nu
 const tables = new Map<string, LiftTable>();
 
 /** The lift table at `path`, read once a thread and checked for its shape. */
-export function loadLiftTable(path: string): LiftTable {
+function loadLiftTable(path: string): LiftTable {
   let t = tables.get(path);
   if (t === undefined) {
     const j = JSON.parse(readFileSync(path, "utf8")) as LiftTable;
@@ -115,7 +115,7 @@ function apart(a: readonly string[], b: readonly string[]): number {
 }
 
 /** The table's plain context (not a route's) whose deck is nearest `deck`, the first of equals, or null for a table with none. */
-export function nearestContext(table: LiftTable, deck: readonly string[]): LiftContext | null {
+function nearestContext(table: LiftTable, deck: readonly string[]): LiftContext | null {
   let best: { readonly c: LiftContext; readonly d: number } | null = null;
   for (const c of table.contexts) {
     if (c.route !== undefined) continue;
@@ -126,7 +126,7 @@ export function nearestContext(table: LiftTable, deck: readonly string[]): LiftC
 }
 
 /** The route contexts a run holding `deck` has started: it holds more copies of one of the route's cards than `plain`'s deck. */
-export function startedRoutes(table: LiftTable, plain: LiftContext | null, deck: readonly string[]): LiftContext[] {
+function startedRoutes(table: LiftTable, plain: LiftContext | null, deck: readonly string[]): LiftContext[] {
   const copies = (d: readonly string[], c: string): number => d.reduce((n, x) => n + (x === c ? 1 : 0), 0);
   return table.contexts.filter((r) => r.route !== undefined && Object.keys(r.cards).some((c) => copies(deck, c) > copies(plain?.deck ?? [], c)));
 }

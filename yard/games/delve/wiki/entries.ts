@@ -18,7 +18,7 @@ import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { stops } from "./events.ts";
 import { HOW } from "./hints.ts";
 import { RUN_PAGES } from "./run.ts";
-import { T, reading } from "./terms.ts";
+import { GONE, T, reading } from "./terms.ts";
 
 const { cards, relics } = game.content;
 
@@ -27,6 +27,7 @@ const { cards, relics } = game.content;
 const PLAIN: Readonly<Record<string, string>> = {
   [T.work]: "What happens when you end your turn: your cards act one after the other, from left to right. Then the foes act.",
   [T.block]: "One of the places in the row you lay your cards on. A wide card takes two or three, side by side.",
+  [T.more]: "Your row gets one place longer, and you get one card more every turn, for the whole fight.",
   [T.width]: "How much room a card takes in the row. Cards cost nothing else.",
   [T.tier]: "How strong a card is. The higher it is, the bigger the numbers on the card.",
   [T.metal]: "There are three sorts of ore, one for each act. The later ones need a stronger card to dig, and make your cards stronger too.",
@@ -36,15 +37,17 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.stays]: "It stays where you laid it for the whole fight and works again every turn. Its place is taken for as long.",
   [T.beside]: "It leaves the row after its first turn and goes on working from the side. Its place is free again.",
   [T.usedUp]: "You can use it once a fight. In the next fight you have it again.",
+  [T.firstHand]: "You have it in your hand as every fight starts.",
   [T.spike]: "It stays, and gets stronger every turn without an end. It is loud, so more foes come.",
   [T.edge]: "Picks, hammers, chisels and the like: cards that hit. Some other cards make all of them stronger.",
   [T.wall]: "It stands in front of you and takes hits until it breaks. It grows a little every turn.",
   [T.flat]: "When this wall is broken it isn't gone. It lies flat for a turn and then stands up again.",
   [T.joins]: "If the card beside this wall hits a foe, the wall hits too, as hard as it has health. That costs it half its health.",
+  [T.gains]: "With another wall beside [c:delve_rampart], you get Guard each time it gets more health. On the turn you lay it you get none.",
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
   [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
-  [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
-  [T.kinds]: "Five sorts of cards that [c:delve_kit] counts. The more different ones you have in the row, the better.",
+  [T.struck]: "With [c:delve_lode] in the row, each dig hits all foes once, and harder for every ore it gets you.",
+  [T.lifts]: "[c:delve_temper] is loud only with a tool to the right of it. If it works twice in a turn it is loud twice, but your tools get stronger once.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -74,6 +77,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.keepsake]: "Something you win and keep for the whole run. It works by itself.",
   [T.gold]: "You get it for fights you win, and spend it at a Stall.",
   [T.wager]: "A present at the start of a run on Hard, with something bad that comes with it. You keep both to the end.",
+  [T.loan]: "You can use this card in one fight. Win it and the card leaves your deck, but the card you laid after it stays stronger.",
   rise: "Every hit does this much more, for the whole fight. You can have it, and so can a foe.",
   ravenous: "A foe that is hungry in the dark. Its hits do more until you set a light.",
   cracks: "It loses this much health every turn, and that never stops. Give it more, and it loses more each time.",
@@ -85,12 +89,12 @@ const PLAIN: Readonly<Record<string, string>> = {
 const FIRST: readonly string[] = [T.work, T.block, T.front, T.guard, T.wall, T.stays, T.next, T.dig, T.ore, T.noise, T.light, T.dark, T.forge, T.tier];
 
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
-  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.tier, T.spike, T.rime] },
-  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light, T.kinds] },
+  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.more, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.firstHand, T.tier, T.spike, T.rime] },
+  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.gains, T.fold, T.behindWalls, T.lifts, T.cairn, T.light] },
   { id: "fighting", name: "Foes and hits", words: [T.front, T.guard, "cracks", "exposed", "shaken", "rise", T.statuses, T.batter, T.reach, T.behind, T.snap] },
   { id: "the-dark", name: "The dark", words: [T.dark, T.night, "ravenous", T.shy] },
   { id: "digging", name: "Digging and noise", words: [T.dig, T.face, T.seam, T.ore, T.metal, T.loose, T.beyond, T.struck, T.noise, T.ring, T.mark, T.arrival, T.level] },
-  { id: "the-run", name: "The run", words: [T.forge, T.keepsake, T.gold, T.wager] },
+  { id: "the-run", name: "The run", words: [T.forge, T.keepsake, T.gold, T.wager, T.loan] },
 ];
 
 /** The sign each word has on the page (client/glyphs.tsx). */
@@ -152,7 +156,7 @@ function does(card: string): readonly string[] {
     blinds: makes("shaken"),
     undermines: makes("exposed"),
     "harder hits": makes("rise"),
-    "raises cards": says(/^(tier\w*|edgeTier|liftEdges|edgesKeep|forgeFree|climb|statusLifts)$/),
+    "raises cards": says(/^(tier\w*|edgeTier|rework|marks|forgeFree|climb|statusLifts)$/),
     "works twice": says(/^(twice|again|fireHand|repeat|countDouble)$/),
     "more cards": says(/^(drawNext|keep|returnNext|edgesFromHand)$/),
     "more room": says(/^(widen|acrossGap)$/) || c.kind === "stands" && c.beside === true,
@@ -178,7 +182,7 @@ const STUFF: readonly { readonly of: string; readonly makes: string; readonly us
 ];
 const SIDES = STUFF.map((s) => ({ ...s, made: makers(s.of), read: readers(s.of) }));
 
-const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)];
+const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)].filter((to) => !GONE.has(to));
 const KIND_OF: ReadonlyMap<Address, string> = new Map(Object.keys(cards).map((id) => [`c:${id}`, groupOf(id)]));
 /** The first five that fit, each thing's own list beginning after itself, so that not every page names the same five; its own kind of deck first. */
 function five(to: Address, fits: (x: Address) => boolean): readonly Address[] {
@@ -209,13 +213,13 @@ const TOLD_AS_STOP: readonly (readonly [Address, Address])[] = RUN_PAGES.flatMap
 const SHOWS: Readonly<Record<string, Address>> = {
   rise: "c:delve_peg", cracks: "c:delve_wedge", exposed: "c:delve_adze", shaken: "c:delve_dazzle", block: "c:delve_prop",
   width: "c:delve_mattock", level: "c:delve_hone", next: "c:delve_chisel", activate: "c:delve_edgeonedge", stands: "c:delve_wall",
-  tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_wind",
+  tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_brace",
   batter: "e:delve_ringstone", snap: "e:delve_wolf", reach: "e:delve_pebble", shy: "e:delve_wolf", rime: "e:delve_thaw",
-  seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_cart", forge: "c:delve_commission", noise: "c:delve_hush",
+  seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_motherlode", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
-  "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
-  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",
-  "night-thing": "c:delve_pail", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
+  "to-the-right": "c:delve_cairn", "used-up": "c:delve_cavein", "in-your-first-hand": "c:delve_commission", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
+  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "one-more-block": "c:delve_foot", "what-it-gains": "c:delve_rampart", "when-it-lifts": "c:delve_temper", statuses: "r:delve_box", "thrown-down": "c:delve_topple",
+  "night-thing": "e:delve_wolf", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
 };
 
 /** The ground of each act's fights. */

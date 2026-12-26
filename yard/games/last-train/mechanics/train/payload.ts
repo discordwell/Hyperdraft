@@ -100,7 +100,7 @@ export function leverCost(ctx: TrainCtx, lever: Lever): number {
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
 
 /** Why the train does not take this end of the turn now, or null (the module's `problem`). */
-export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
+function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
   const w = written(payload);
   if (w === null) return `"${payload}" is not an end of the turn: write each card you couple as card@carriage, carriages from 1, joined by commas, and :hb last to highball or :wo for Wide open (12@1,17@3:hb)`;
   const shape = shapeFault(w.lays, name);
@@ -147,7 +147,7 @@ export function whistleEnds(ctx: TrainCtx): string[] {
  * offers it as it offers a play (T4 r1 verifier, finding 1: the text game listed no lay, and none was ever found); two
  * lays, or a lay and the lever pulled, are typed in the same words ("End turn: lay A on flatcar 1 and B on flatcar 2").
  */
-export function whistleMenu(ctx: TrainCtx): string[] {
+function whistleMenu(ctx: TrainCtx): string[] {
   return [...whistleEnds(ctx), ...singleLays(ctx, false, ["end"]).end];
 }
 
@@ -176,7 +176,7 @@ function singleLays(ctx: TrainCtx, all: boolean, notches: readonly Lever[] = LEV
 }
 
 /** The search's seeds: the ends that lay nothing, then each hand card alone on each open flatcar, at each notch of the lever in turn. */
-export function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
+function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
   const lays = singleLays(ctx, all);
   return [...whistleEnds(ctx), ...LEVERS.flatMap((l) => lays[l])];
 }
@@ -196,7 +196,7 @@ function inHandOrder(ctx: TrainCtx, hand: readonly HandCard[], lays: readonly La
 }
 
 /** Every payload one more lay makes: each hand card not yet laid on every open flatcar the payload leaves, before, between or after the cards laid. */
-export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
+function whistleGrow(ctx: TrainCtx, payload: string): string[] {
   const w = parsePayload(payload);
   if (w === null || !takes(ctx, payload)) return [];
   const hand = ctx.port.hand();
@@ -225,9 +225,9 @@ export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
 
 /**
  * What an end of the turn costs on a fight, as its name says it: the energy of its lays and its lever, and the Cinders
- * the lever's pass throws, null with the lever at `end`.
+ * the lever's pass throws off the train as it stands, null with the lever at `end`. `fewer`: what a fitting takes off them.
  */
-export type WhistlePrice = { readonly energy: number; readonly cinders: number | null };
+export type WhistlePrice = { readonly energy: number; readonly cinders: number | null; readonly fewer: number };
 
 /** The cars a highball after these lays runs: every coupled car and each laid one that does anything there (a dead carriage does among Dead Ringers), none a foe stands on and none told to sit the next pass out. */
 function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
@@ -247,15 +247,19 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 /** What `w` costs on this fight (`WhistlePrice`). */
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
   const laying = laysCost(ctx, w.lays);
-  if (w.lever === "end") return { energy: laying, cinders: null };
-  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), holding(ctx, "fewerCinders", 0)) };
+  if (w.lever === "end") return { energy: laying, cinders: null, fewer: 0 };
+  const fewer = holding(ctx, "fewerCinders", 0);
+  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), fewer), fewer };
 }
 
-/** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */
+/**
+ * A price as the name ends: " (2 energy, a Cinder for each carriage it activates)"; "" for an end that costs nothing and throws
+ * nothing. The Cinders by their rule and not counted: what is coupled first may take a carriage off the train or put one on it,
+ * and only the turn played through (forecast.ts) knows how many. Regression (three readers, 2026-12-26): it said 5, and 4 came.
+ */
 function priceWords(p: WhistlePrice | null): string {
   if (p === null || (p.energy === 0 && p.cinders === null)) return "";
-  const parts = [`${p.energy} energy`, ...(p.cinders === null ? [] : [p.cinders === 1 ? "1 Cinder" : `${p.cinders} Cinders`])];
-  return ` (${parts.join(", ")})`;
+  return ` (${p.energy} energy${p.cinders === null ? "" : `, a Cinder for each carriage it activates${p.fewer > 0 ? `, less ${p.fewer}` : ""}`})`;
 }
 
 /**
@@ -263,7 +267,7 @@ function priceWords(p: WhistlePrice | null): string {
  * what it costs: the lays' and the lever's energy and the Cinders its pass throws (promise 16; T5 r1 finding 6: every seat
  * learned the highball's price by paying it).
  */
-export function whistleName(payload: string, card: Namer, price: (w: Whistle) => WhistlePrice | null = () => null): string {
+function whistleName(payload: string, card: Namer, price: (w: Whistle) => WhistlePrice | null = () => null): string {
   const w = parsePayload(payload);
   if (w === null) return `End turn: ${payload}`;
   const paid = priceWords(price(w));
@@ -298,14 +302,14 @@ function leverTyped(typed: string): { readonly before: string; readonly lever: L
   return { before: typed, lever: "end" };
 }
 
-/** A name's price in brackets at its end, which `read` takes off: " (3 energy, 2 Cinders)". */
+/** A name's price in brackets at its end, which `read` takes off: " (3 energy, a Cinder for each carriage it activates)". */
 const PRICE = /\s*\([^()]*\)$/;
 
 /** One "<card> on flatcar <n>" of `name`'s list, after the separator before it. */
 const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+(?:carriage|flatcar)\s+([0-9]{1,3})(?=$|\s*,|\s+and\s)/iy;
 
 /** The payload a turn typed in `name`'s words names (the module's `read`), `{ refused }` for what the train never takes, or null for other text. */
-export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
+function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
   const { before, lever } = leverTyped(typed.replace(/\s+/g, " ").trim().replace(PRICE, ""));
   if (/^end turn$/i.test(before)) return NOTCH[lever];
   const m = /^end turn:\s*(?:couple|lay)\s+(.+)$/i.exec(before);
@@ -352,7 +356,7 @@ export function firesOf(ctx: TrainCtx, go: (ctx: TrainCtx) => void): PayloadFire
 }
 
 /** What the whistle on `w` fires, by running it on `ctx`: give it a copy of the fight (core's `payloadForecast` does). */
-export function forecastOn(ctx: TrainCtx, w: Whistle): PayloadFire[] {
+function forecastOn(ctx: TrainCtx, w: Whistle): PayloadFire[] {
   return firesOf(ctx, (c) => whistle(c, w));
 }
 

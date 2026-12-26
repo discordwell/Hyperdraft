@@ -106,21 +106,10 @@ const DRAWERS_CSS = (w: number): string => `[data-region^="drawer-"]:not([data-s
 /** What the shell says over a turn shown again ("Why did I lose?") stands beside that column, which stays in sight: its last button lay under the stones on a phone (2026-12-24). */
 const SAID_CSS = `[data-region="lesson"] { left: calc((100% - var(--corner-w, 0px)) / 2); max-width: calc(100% - var(--corner-w, 0px) - 12px); }`;
 
-/** The corner as the shell lays it over every page of a run (game.ts `Views.corner`). */
+/** The corner as the shell lays it over every page of a run, its last too (game.ts `Views.corner`). */
 export const RunCorner = () => (
   <>
     <style>{`${DRAWERS_CSS(STONE[useForm() === "phone" ? "phone" : "desk"].w)}\n${SAID_CSS}`}</style>
     <Stones />
   </>
-);
-
-/**
- * The same stones on a run's last page, where the shell lays no corner (its app/corner.ts `hasCorner`) and its own key to
- * the rules stands down beside any run bar. Regression (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from
- * any ending to the rules.
- */
-export const LastCorner = () => (
-  <div data-region="corner" style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}>
-    <RunCorner />
-  </div>
 );

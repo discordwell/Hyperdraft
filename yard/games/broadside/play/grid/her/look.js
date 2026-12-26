@@ -5,7 +5,6 @@ import { HERS, HIS } from './line.js'
 import { own as scars } from './scars.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
-export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 /** how high the ring lies under the cells; into how many parts a great ship can lose; how many shots are seen at once */
 export const ICE = -20, LIGHTS = 12, SHOTS = 36
 export const SUN = new T.Vector3(...LIGHT.from).normalize()

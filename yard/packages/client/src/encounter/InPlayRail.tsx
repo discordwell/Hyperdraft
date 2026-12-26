@@ -33,7 +33,7 @@ const SCREEN_WORDS = (hard: boolean): number => 1 + (hard ? 1 : 0) + 2 + 2;
  * within MAX_AT_REST, counting every hand card's name (a covered one too, so the count errs toward folding), the open
  * beat's step names and the screen's own words.
  */
-export function railShown(habits: readonly string[], hand: readonly string[], steps: readonly string[], hard: boolean): number {
+function railShown(habits: readonly string[], hand: readonly string[], steps: readonly string[], hard: boolean): number {
   const room = MAX_AT_REST - SCREEN_WORDS(hard) - hand.reduce((n, x) => n + wordsIn(x), 0) - steps.reduce((n, x) => n + wordsIn(x), 0);
   let shown = Math.min(4, habits.length);
   const cost = (n: number): number => habits.slice(0, n).reduce((w, x) => w + wordsIn(x), 0);

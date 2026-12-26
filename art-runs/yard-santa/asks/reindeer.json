@@ -1,0 +1,34 @@
+[
+ {
+  "prompt": "One reindeer alone, from the side, facing right, ready to pull a sleigh over roofs at night. A real animal with a character, dry and grown-up; no red nose, no smile, no bells, no Christmas decoration.\n\nA reindeer no bigger than a roe deer, slender, dark grey-blue coat, short simple antlers with three points each, ears up, all four hooves together on tiptoe as if it had just landed and will be gone in a moment, a thin harness strap.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../things/reindeer-haiku.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "One reindeer alone, from the side, facing right, ready to pull a sleigh over roofs at night. A real animal with a character, dry and grown-up; no red nose, no smile, no bells, no Christmas decoration.\n\nA middle-sized reindeer, warm grey and white coat, even antlers like two open hands, standing square, one foreleg lifted in the exact middle of an even step, breath in small white clouds of the same size, a well-kept harness.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../things/reindeer-sonnet.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "One reindeer alone, from the side, facing right, ready to pull a sleigh over roofs at night. A real animal with a character, dry and grown-up; no red nose, no smile, no bells, no Christmas decoration.\n\nA reindeer as big as a cart horse, black-brown, massive neck and chest with long white mane, enormous heavy antlers, hooves like buckets, head low, leaning into a broad harness with iron rings; under one hoof a cracked roof tile.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../things/reindeer-opus.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "One reindeer alone, from the side, facing right, ready to pull a sleigh over roofs at night. A real animal with a character, dry and grown-up; no red nose, no smile, no bells, no Christmas decoration.\n\nA very pale reindeer, almost white-blue, tall and thin, antlers with far too many fine branches like a winter tree, its head turned to look at us as if it had known we would come, a harness of thin white cord; no unicorn, no glow.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../things/reindeer-fable.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ }
+]

@@ -3,6 +3,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung, placed, shines } from './call.ts';
 
 /** In dots of the picture: how large one is, its middle, where a hand has it from below, half as thick as it is there, its bow, and the pane behind which it is still a little warm. */
@@ -19,6 +20,7 @@ export const nest: Call = {
       deeds: { hold: { takes: 'hand', to: { x: hold.x, y: hold.y + 0.5 * r }, on: { ...hold, r, is: 'ship', hull: 'up' }, ms: 760, rests: 980 }, push: { takes: 'hand', to: { x: bow.x - 10 * unit, y: bow.y + 18 * unit }, ms: 640, rests: 820 } },
       draw(g, art, _web, near) {
         const dark = mix(0.14, 1, soft(0, 700, t)); g.globalAlpha = 1 - soft(0.6, 1.1, off); shines(g, dark * (1 + 0.14 * Math.max(near('hold'), near('push')))); hung(g, at, turn, k, NEST.mid as P, () => g.drawImage(art('nest-ship'), 0, 0)); g.filter = 'none';
+        if (inked) return void (g.globalAlpha = 1);
         // What is left of its warmth comes and goes, a little less each time; her hand brings it back, and it runs through all of it.
         hung(g, at, turn, k, NEST.mid as P, () => {
           const [x, y] = NEST.warm, ember = 0.3 * q * (0.55 + 0.45 * Math.sin(now * 0.9) * Math.sin(now * 2.3 + 1)) * (1 - 0.5 * soft(1000, 6000, t)), much = Math.max(ember, 0.16 * near('hold'), 0.62 * holds), wide = NEST.wide * mix(0.6, 1.5, holds); g.globalCompositeOperation = 'lighter'; g.translate(x, y); g.scale(1, 0.5);

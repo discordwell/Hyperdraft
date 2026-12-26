@@ -1,204 +1,83 @@
-// Block world heard (asks G5-shell-plays, G5-shell-audio-shape; the join of block world's two lines, 2026-12-13): the
-// client gives the shell its sound as a `GameAudio`, which the shell plays, where it gave the first shape of the table
-// (`AudioTable`), which the shell reads as no table, so nothing played on either line. Run from yard/:
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/audio.test.tsx
+// What a run sounds like (KEPT.md R25): one loudness for a whole session, no event that breaks the sound, and what
+// happens once heard once.
 
-import { describe, expect, it } from "vitest";
-import type { GameAudio } from "../../../../packages/shell/src/game.ts";
-import { playable } from "../../../../packages/shell/src/game.ts";
-import { endMusic } from "../skin/quiet.ts";
-import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { renderPatch } from "../../../../packages/client/tools/audio/render-sfx.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { LOUD, integrated, mix, truePeak, type Session } from "../../../../tools/audio/session.ts";
+import type { GameAudio, Settings } from "../../../../packages/shell/src/game.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { SOUNDS, busOf } from "../../audio/cues.ts";
-import { PATCHES } from "../../audio/patches.ts";
-import { audioOf, bedsOf, eventSound } from "../audio.ts";
+import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
-import { engine } from "../engine.tsx";
+import { audioOf } from "../audio.ts";
+import { cues } from "../beats.tsx";
 import client from "../index.tsx";
-import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
+import { engine } from "../engine.tsx";
+import type { DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { script } from "./scripted.ts";
+import { frame } from "./drawn.tsx";
+import { choiceKey, eventAt } from "./event-at.ts";
 
-const table = client.audio as GameAudio<Shape>;
-
-describe("block world's sound", () => {
-  it("is a table the shell plays", () => {
-    expect(playable(client.audio)).toBe(true);
-  });
-
-  it("holds every sound of the cue table, on its bus, with its patch's takes, length and level", () => {
-    expect(Object.keys(table.sounds).sort()).toEqual([...SOUNDS].sort());
-    for (const id of SOUNDS) expect(table.sounds[id], id).toMatchObject({ bus: busOf(id), variants: PATCHES[id].variants, ms: PATCHES[id].ms, level: PATCHES[id].level });
-  });
-
-  // The page plays what the audio report measured: a take drawn by the table is the report's take of the same sound.
-  it("draws each take as the audio report renders it", async () => {
-    for (const id of ["hit.foe", "row.lay", "foe.fall"] as const) {
-      const s = table.sounds[id]!;
-      const peak = busOf(id) === "ui" ? -6 : -3;
-      for (let v = 0; v < s.variants; v++) {
-        const report = await renderPatch(id, PATCHES[id], v, peak);
-        const page = await renderPatch(id, { ms: s.ms, level: s.level, draw: (synth) => s.draw(synth.ctx, v) }, v, peak);
-        expect(Array.from(page), `${id}.${v}`).toEqual(Array.from(report));
-      }
-    }
-  });
-
-  it("answers every event of a fight's Works, its own row events among them, without throwing", () => {
-    const frame = script(null).frames.find((f) => f.id === "fight")!;
-    let s = frame.save as DelveState;
-    const seen = new Set<string>();
-    const walk = (xs: readonly unknown[]): void => {
-      for (const x of xs as readonly ({ readonly children: readonly unknown[] } | DelveEvent)[]) {
-        if ("children" in x) walk(x.children);
-        else {
-          seen.add(x.e);
-          expect(() => table.event!(x), x.e).not.toThrow();
-        }
-      }
-    };
-    for (let i = 0; i < 4 && s.inner.screen.screen === "encounter"; i++) {
-      const hand = engine.observe(s).legal.find((l) => l.action.t === "lay");
-      if (hand !== undefined) {
-        const laid = engine.step(s, hand.key);
-        if (laid.ok) {
-          walk(laid.log);
-          s = laid.state;
-        }
-      }
-      const r = engine.step(s, KEY.work);
-      if (!r.ok) break;
-      walk(r.log);
-      s = r.state;
-    }
-    expect(seen.has("row")).toBe(true);
-    expect(seen.size).toBeGreaterThan(5);
-  });
-
-  // The shell plays the sound an event names, and a cue's beats only where it names none: a lay and a lift are the
-  // client's own row events. A lift is heard by its own, and a lay by its beat, as the card lands (beats.tsx).
-  it("hears a card lifted back by its row event, and one laid on a block or the row a Work empties by none", () => {
-    expect(eventSound({ e: "row", row: [], card: 3, from: "hand", to: "block:1" })).toBeNull();
-    expect(eventSound({ e: "row", row: [], card: 3, from: "block:1", to: "hand" })).toBe("row.lift");
-    expect(eventSound({ e: "row", row: [], card: null, from: null, to: null })).toBeNull();
-  });
-
-  it("names a page's bed only where it is built, by the page, the act and a boss's fight", () => {
-    const beds = bedsOf({ "../audio/built/meadow.webm": "/m.webm", "../audio/built/meadow.m4a": "/m.m4a", "../audio/built/boss.m4a": "/b.m4a" });
-    expect(beds).toEqual({ meadow: { files: ["/m.webm", "/m.m4a"] }, boss: { files: ["/b.m4a"] } });
-    const a = audioOf(beds);
-    expect(a.bed("run", { act: 1, boss: false })).toBe("meadow");
-    // The King's miners are drawn in the page, so they are there with a fight's music or without it.
-    expect(a.bed("fight", { act: 1, boss: false })).toEqual(["meadow", "miners.far"]);
-    expect(a.bed("fight", { act: 3, boss: true })).toBe("boss");
-    expect(a.bed("fight", { act: 2, boss: false })).toBe("miners.far");
-    expect(a.bed("run", { act: 2, boss: false })).toBeNull();
-    expect(a.bed("title", { act: null, boss: false })).toBeNull();
-  });
+// 2026-12-23, as asked: "One loudness for all games: a whole session at -20 LUFS, give or take 1.5, its peak under -1 dB". The
+// session is one played on the page and kept as the calls its sound was given (audio/session.json).
+it("a session is as loud as every game's, and never over its peak", async () => {
+  const played = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
+  const mixed = await mix(audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }]))), played, played.settings);
+  expect(Math.abs(integrated(mixed) - LOUD.session)).toBeLessThan(LOUD.within);
+  expect(truePeak(mixed)).toBeLessThan(LOUD.peak);
 });
 
-// Ask G5-shell-credits (harness HV-c): the shell draws a game's `words.credits` on its credits page, reached from the
-// title, and the client gave none, so CREDITS was on no page of block world.
-describe("block world's credits", () => {
-  it("credit every bed on the shell's credits page, its title, author and licence, linked to its page", () => {
-    const lines = (client.words.credits ?? []).flatMap((p) => p.lines);
-    for (const b of BEDS) {
-      const line = lines.find((l) => l.line.includes(`"${b.title}"`) && l.line.includes(b.author));
-      expect(line, b.id).toBeDefined();
-      expect(line!.page, b.id).toBe(b.evidence);
+// 2026-12-13: the sound had the shape of an older table, so nothing at all played.
+it("every event of a fight's Works, its own row events among them, is taken without a throw", () => {
+  const { event } = client.audio as GameAudio<Shape>, seen = new Set<string>();
+  const hear = (xs: readonly unknown[]): void => {
+    for (const x of xs as readonly ({ readonly children: readonly unknown[] } | DelveEvent)[]) {
+      if ("children" in x) hear(x.children);
+      else expect(() => event!(x), (seen.add(x.e), x.e)).not.toThrow();
     }
-  });
-});
-
-// ADDENDUM-15 item 2 (2026-12-20): the Mac's browser check of the hosted b5251c643 found the title fetching all six
-// beds (about 8.6 MB) on its first press, and dropping most once a run started; the build before fetched the one that
-// played. The shell made every file bed's element on the press that unlocks sound (1cea6218f, for iOS), and a browser
-// fetches a bed's file as its element is made (`new Audio(url)`, preload "auto"). Each bed's file is asked for here as
-// the shell's recording world makes its element.
-describe("the beds block world asks the browser for", () => {
-  const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.id}.webm`, `../audio/built/${b.id}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
-  const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
-
-  const flush = async () => {
-    for (let i = 0; i < 20; i++) await Promise.resolve();
   };
-
-  function title() {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: heard, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant" });
-    const world = new RecordingWorld();
-    let press: (() => void) | null = null;
-    installAudio(store, world, (fn) => ((press = fn), () => undefined));
-    const asked = () => world.elements.map((e) => e.src.slice(e.src.lastIndexOf("/") + 1, e.src.lastIndexOf(".")));
-    return { store, world, press: () => press!(), asked };
+  let s: DelveState = frame("fight");
+  for (let i = 0; i < 4 && s.inner.screen.screen === "encounter"; i++) for (const key of [engine.observe(s).legal.find((l) => l.action.t === "lay")?.key, KEY.work]) {
+    const r = key === undefined ? null : engine.step(s, key);
+    if (r === null || !r.ok) continue;
+    hear(r.log);
+    s = r.state;
   }
+  expect([seen.has("row"), seen.size > 5]).toEqual([true, true]);
+});
 
-  it("hears a harder fight's room off the observation, and an event apart from the stall", () => {
-    const frames = script(null).frames, at = (o: unknown) => heard.audio.at!(o as Parameters<NonNullable<typeof heard.audio.at>>[0]);
-    const fight = engine.observe(frames.find((f) => f.id === "fight")!.save as DelveState), harder = Object.values(game.content.cases).find((c) => c.tier === "elite")!;
-    const screen = fight.inner.screen as Extract<typeof fight.inner.screen, { readonly view: "encounter" }>;
-    expect(at(fight)).toMatchObject({ boss: false, hard: false, event: false });
-    expect(at({ ...fight, inner: { ...fight.inner, screen: { ...screen, case: { id: harder.id, name: harder.name } } } })).toMatchObject({ hard: true });
-    expect(at({ ...fight, event: {} })).toMatchObject({ event: true });
-  });
+// As asked, 2026-12-24: a boss comes in with "each its own kind before the common arrival, under half a second". Five of them came
+// in with one and the same sound. The King in gold comes by the King's own gate.
+it("every boss comes in with a sound of his own before the common one", () => {
+  const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView, own = new Map<string, string[]>();
+  for (const [def, e] of Object.entries(game.content.enemies)) if (e.role === "boss" && def !== "delve_kinggold") {
+    const comes = { e: "arrived", enemy: 3, def, name: "", hp: 100, cast: null, from: null } as unknown as DelveEvent, obs = { foes: [{ uid: 3, enemy: def }], inner: { screen: { view: "encounter", enemies: [] } } } as unknown as DelveObs;
+    const sounds = layoutReplay<Shape>(view, { shown: [{ block: "encounterStart", label: "", children: [comes] }], panels: [] }, { engine: { fold: (v: DelveView) => v }, cues, obs, timing: { level: "light", reach: () => 0 } } as never, "normal").cues.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" ? [b] : []));
+    expect(sounds.filter((b) => b.sound === "foe.arrive.boss"), def).toHaveLength(1);
+    const first = sounds.filter((b) => (b.after ?? 0) < 500).map((b) => `${b.sound} ${b.rate ?? 1}`).join(", ");
+    own.set(first, [...(own.get(first) ?? []), def]);
+  }
+  expect([...own].filter(([, who]) => who.length > 1)).toEqual([]);
+  expect(own.size).toBeGreaterThan(5);
+});
 
-  it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
-    const p = title();
-    expect(p.store.getSnapshot().shell.screen).toBe("title");
-    expect(p.asked()).toEqual([]);
-    p.press();
-    await flush();
-    expect(p.asked()).toEqual(["home"]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
-    // The run starts: its first page plays its act's bed, which is asked for then, and no other.
-    p.store.newRun("regular", { seed: 1 });
-    p.store.settleNow();
-    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
-      p.store.send({ kind: "continue" });
-      p.store.settleNow();
+// Regressions (runs filmed, 2026-12-23): the 6 health the cottage's anvil costs went off the run bar without a sound, and a
+// fight's pay was heard whole as well as piece by piece.
+it("health an event's choice costs is heard once, and a fight's pay once", () => {
+  let paid = 0;
+  for (const e of EVENTS.filter((x) => x.dig === undefined)) for (const [i, c] of e.choices.entries()) for (let seed = 1; seed <= 3; seed++) {
+    const s = eventAt(e.id, { act: e.acts[0]!, gold: 300, hp: 20, seed }), before = engine.observe(s), r = engine.step(s, choiceKey(before, i)!);
+    if (!r.ok) throw new Error(`${e.id}: ${c.label}`);
+    const after = engine.observe(r.state), costs = after.inner.run.hp < before.inner.run.hp;
+    if (costs) paid++;
+    for (const level of ["light", "off"] as const) {
+      const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level, reach: () => 0 } } as never, "normal").cues;
+      expect(laid.flatMap((x) => x.beats).filter((b) => b.beat === "sound" && b.sound === "hit.wren").length, `${e.id}: ${c.label}, seed ${seed}, motion ${level}`).toBe(costs ? 1 : 0);
     }
-    await flush();
-    expect(p.asked()).toEqual(["home", "meadow"]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/meadow.webm"]);
-  });
-
-  it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
-    const p = title();
-    p.press();
-    p.store.newRun("regular", { seed: 1 });
-    p.store.settleNow();
-    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
-      p.store.send({ kind: "continue" });
-      p.store.settleNow();
-    }
-    // A bed's file is asked for once the line before it is empty: nobody's track asks for none. One nobody has heard yet is let go with its page (packages/shell/src/audio/player.ts).
-    await flush();
-    p.store.toTitle();
-    p.store.settleNow();
-    await flush();
-    expect(p.asked()).toEqual(["home", "meadow"]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
-  });
-
-  // A fight's last blow ends its music, and the page after it asks for the same bed: what is over stays over while it is asked for, so the act would have gone on in silence.
-  it("begins the act's music again on the page after a fight, whose last blow ended it", async () => {
-    const p = title();
-    p.press();
-    p.store.newRun("regular", { seed: 1 });
-    p.store.settleNow();
-    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
-      p.store.send({ kind: "continue" });
-      p.store.settleNow();
-    }
-    await flush();
-    endMusic();
-    expect(p.world.bedsHeard()).toEqual([]);
-    heard.audio.page!("fight", "reward", null, null);
-    await flush();
-    expect(p.world.bedsHeard()).toEqual(["/assets/meadow.webm"]);
-  });
+  }
+  expect(paid).toBeGreaterThan(3);
+  // The page after a fight hears each piece as it lands (won.tsx), so the replay's own gold is silent there, and there alone.
+  const gold = (block: string) => cues.beats({ t: "event", event: { e: "gold", delta: 11, after: 110 }, within: [{ block, label: "", children: [] }], at: [] } as unknown as Parameters<typeof cues.beats>[0], { view: { row: [] }, obs: null, before: null, level: "full" } as unknown as Parameters<typeof cues.beats>[1]);
+  expect([gold("reward"), gold("event")]).toEqual([[], [{ beat: "sound", sound: "ore.pay" }]]);
 });

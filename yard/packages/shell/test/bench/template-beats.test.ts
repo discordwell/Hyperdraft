@@ -1,84 +1,51 @@
-// The client template's cue table (harness/scaffold/client/beats.tsx), which every shell game copies, laid out by the
-// shell's own replay timeline over the bench fixture's real steps (ask T7-template-beats, three faults a game's T7
-// inherited): an attack set on its hit's own cue, so no figure wound up before it struck; a hit Block took whole never
-// seen as blocked; and a foe the step felled read from the step's last observation, where it no longer stands, so a
-// boss felled by the blow that ends its fight fell as a man. The scaffold's one foe is made a boss here, as a game's
-// would be, so its weight shows.
+// The blows of a fight as the client template plays them (harness/scaffold/client/beats.tsx), which every new game copies.
+// Three bugs that a game took over with it (2026-12-09): no figure wound up before it struck, a hit that Block took whole
+// was not seen as blocked, and a boss felled by the last blow of its fight fell as any man.
 
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { ActionKey, Beat, Log } from "../../src/game.ts";
 import type { Laid } from "../../src/stage/timeline.ts";
 import { layoutReplay } from "../../src/stage/timeline.ts";
+import { HERO } from "../../../../harness/scaffold/client/table.tsx";
+import { cues } from "./beats.tsx";
 import type { BenchState, Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
-import { cues } from "./beats.tsx";
-import { HERO } from "../../../../harness/scaffold/client/table.tsx";
 
+/** The scaffold's one foe is a boss here, so that its weight shows. */
 vi.mock("../../../../harness/scaffold/content/index.ts", async (original) => {
   const m = await original<typeof import("../../../../harness/scaffold/content/index.ts")>();
   const enemies = Object.fromEntries(Object.entries(m.game.content.enemies).map(([k, e]) => [k, { ...e, role: "boss" as const }]));
   return { ...m, game: { ...m.game, content: { ...m.game.content, enemies } } };
 });
 
-const fresh = (): BenchState => engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
-const enc = (s: BenchState) => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc : null);
-
-/** A copy of `s` changed by `edit` on its fight. */
-function edit(s: BenchState, change: (e: NonNullable<ReturnType<typeof enc>>) => void): BenchState {
-  const c = structuredClone(s) as BenchState;
-  change(enc(c)!);
-  return c;
-}
-
-/** The first strike in hand placed on the bench, then FIRE: the step's replay laid out at light motion, at Normal. */
-function fireStrike(s0: BenchState): readonly Laid<Shape>[] {
-  const o0 = engine.observe(s0);
-  const place = engine.legal(o0).find((l) => l.action.t === "place" && l.action.slot === 0);
-  if (place === undefined) throw new Error("no card to place");
-  const placed = engine.step(s0, place.key);
-  if (!placed.ok) throw new Error(placed.reason);
-  const before = engine.observe(placed.state);
-  const r = engine.step(placed.state, "fire" as ActionKey);
-  if (!r.ok) throw new Error(r.reason);
-  const after = engine.observe(r.state);
+/** The first card in hand played, on a fight changed by `change`: the step's replay laid out at Normal. */
+function strike(change: (e: { player: { block: number }; enemies: { hp: number }[] }) => void = () => {}): readonly Laid<Shape>[] {
+  const s = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+  if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+  change(s.inner.screen.enc as never);
+  const stepped = (from: BenchState, key: ActionKey) => ((r) => (r.ok ? r : (() => { throw new Error(r.reason); })()))(engine.step(from, key));
+  const placed = stepped(s, engine.legal(engine.observe(s)).find((l) => l.action.t === "place" && l.action.slot === 0)!.key).state;
+  const r = stepped(placed, "fire" as ActionKey), before = engine.observe(placed), after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after) as Log<Shape["event"]>;
-  return layoutReplay<Shape>(engine.present(placed.state), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+  return layoutReplay<Shape>(engine.present(placed), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
 }
+/** Every beat of a kind, with when it begins. */
+const all = <K extends Beat["beat"]>(laid: readonly Laid<Shape>[], kind: K) => laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: K }> => b.beat === kind).map((b) => ({ ...b, at: c.at })));
 
-const of = <K extends Beat["beat"]>(c: Laid<Shape>, kind: K) => c.beats.filter((b): b is Extract<Beat, { readonly beat: K }> => b.beat === kind);
+it("who strikes winds up before the blow lands, the player and the foe", () => {
+  const laid = strike(), ups = all(laid, "attack"), hits = all(laid, "hit");
+  for (const mine of [true, false]) {
+    const up = ups.find((b) => (b.who === HERO) === mine)!, hit = hits.find((b) => (b.who === HERO) !== mine && b.at >= up.at)!;
+    expect(hit.at).toBeGreaterThan(up.at);
+  }
+});
 
-describe("the client template's cue table", () => {
-  it("winds a figure up on the cue of its play or its act, and lands the blow on the hit's own cue", () => {
-    const laid = fireStrike(fresh());
-    const hero = laid.findIndex((c) => of(c, "attack").some((b) => b.who === HERO));
-    expect(hero).toBeGreaterThan(-1);
-    expect(laid[hero]!.cue).toMatchObject({ t: "block", edge: "start", block: { block: "play" } });
-    const blow = laid.findIndex((c, i) => i > hero && of(c, "hit").some((b) => b.who !== HERO));
-    expect(blow).toBeGreaterThan(hero);
-    expect(of(laid[blow]!, "attack")).toEqual([]);
-    expect(laid[blow]!.at).toBeGreaterThan(laid[hero]!.at);
-    expect(laid[hero]!.dur).toBe(laid[blow]!.at - laid[hero]!.at);
-    // A foe's act: the light, then its attack on the act's start, its hit after.
-    const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct" && of(c, "attack").length > 0);
-    expect(act).toBeGreaterThan(-1);
-    expect(of(laid[act]!, "attack")[0]).toMatchObject({ at: [HERO] });
-    const bite = laid.findIndex((c, i) => i > act && of(c, "hit").some((b) => b.who === HERO));
-    expect(laid[bite]!.at).toBeGreaterThan(laid[act]!.at);
-  });
+it("a hit that Block takes whole is seen as blocked, and one that hurts is not", () => {
+  const onHero = (laid: readonly Laid<Shape>[]) => all(laid, "hit").filter((b) => b.who === HERO).map((b) => b.blocked);
+  expect(new Set(onHero(strike((e) => void (e.player.block = 999))))).toEqual(new Set([true]));
+  expect(new Set(onHero(strike()))).toEqual(new Set([false]));
+});
 
-  it("marks a hit Block takes whole as blocked, and pops what reached health", () => {
-    const laid = fireStrike(edit(fresh(), (e) => void (e.player.block = 999)));
-    const onHero = laid.flatMap((c) => of(c, "hit").filter((b) => b.who === HERO));
-    expect(onHero.length).toBeGreaterThan(0);
-    for (const h of onHero) expect([h.blocked, h.amount > 0]).toEqual([true, true]);
-    const bare = fireStrike(fresh()).flatMap((c) => of(c, "hit").filter((b) => b.who === HERO));
-    for (const h of bare) expect(h.blocked).toBe(false);
-  });
-
-  it("gives a boss felled by the blow that ends its fight a boss's fall, read from the step's first observation", () => {
-    const laid = fireStrike(edit(fresh(), (e) => e.enemies.forEach((x) => void (x.hp = 1))));
-    const falls = laid.flatMap((c) => of(c, "defeat"));
-    expect(falls.length).toBeGreaterThan(0);
-    for (const f of falls) expect(f.weight).toBe("boss");
-  });
+it("a boss felled by the last blow of its fight falls as a boss", () => {
+  expect(all(strike((e) => e.enemies.forEach((x) => void (x.hp = 1))), "defeat").map((b) => b.weight)).toEqual(["boss"]);
 });

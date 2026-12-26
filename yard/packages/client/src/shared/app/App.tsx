@@ -7,6 +7,7 @@ import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { beatOf } from "./seam.ts";
 import type { Snapshot, Store } from "./store.ts";
+import { watchPressed } from "../../../../shell/src/ui/pressed.ts";
 import { StoreContext, useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
@@ -14,6 +15,7 @@ import { useLater } from "./later.tsx";
 import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { useReady } from "../assets/ready.ts";
+import { LONGEST_MS } from "./hold.ts";
 import { useOpeningFirst } from "./opening-first.ts";
 import { ComesOn } from "../ui/ComesOn.tsx";
 import { rewardPictures } from "./fetch-ahead.ts";
@@ -71,11 +73,16 @@ export function Screen(props: { readonly frame: Frame }) {
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
   const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title");
   const run = useLater(BETWEEN, !inFight && snap.screen !== "title");
-  // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
-  const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
+  // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames. It lives on meanwhile,
+  // and what he pressed fills, as for any page he waits for.
+  const { drawn } = useStore();
+  const pays = snap.screen === "reward" ? rewardPictures(snap) : [];
+  const seen = useReady(pays, LONGEST_MS);
   const fought = useRef(false);
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
+  const owed = onFight && snap.screen === "reward";
+  useLayoutEffect(() => (owed ? drawn.fills({ parts: [BETWEEN], files: () => pays }) : undefined), [owed]);
   const lies = useLiesUnder(onFight, snap.screen === "reward");
   const paid = usePaid();
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
@@ -131,7 +138,7 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
 const FILE_GOES = 260;
 
 /** The store as it stood at `at`, for a page that is left and still seen. */
-const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at } }) as Store;
+const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at }, drawn: { value: { ...store.drawn, getSnapshot: () => at } } }) as Store;
 
 /** The page of what a case paid: live while it is his, and then for as long as its file takes to go, as it last stood, over the page he has come to. */
 function usePaid(): { readonly store: Store; readonly over: boolean } | null {
@@ -189,6 +196,9 @@ export function App() {
   const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
+  // Asked for and still on its way, it shows at what he pressed, as a page does (hold.ts); pressed before the script was here, from the title's first frame.
+  useLayoutEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills({ parts: [WIKI], files: () => [] }) : undefined), [wikiAsked, wikiPart === null]);
+  useEffect(() => watchPressed(() => store.drawn.atWork()), [store]);
   useEffect(() => {
     if (wikiOpen) cancelDrags();
   }, [wikiOpen]);
@@ -245,7 +255,7 @@ export function App() {
   useEffect(() => {
     // Keys go nowhere while the window asks: the page under the ask is out of sight.
     const onKey = (e: KeyboardEvent) => {
-      if (!asking.current) pageKey(e, store);
+      if (!asking.current && !store.drawn.blocks()) pageKey(e, store);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -291,6 +301,14 @@ export function App() {
     onPointerDownCapture: (e) => {
       // A press that never clicked (let go off the window) leaves the next one its click.
       swallowClick.current = false;
+      // The next page is on its way: UNDO alone is heard.
+      if (store.drawn.blocks()) {
+        if (e.target instanceof Element && e.target.closest(".undo-press") !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swallowClick.current = true;
+        return;
+      }
       if (!store.interceptsInput()) {
         // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
         if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch")) return;

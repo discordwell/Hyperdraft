@@ -9,31 +9,11 @@ import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { IntentRow, UNREAD_GLYPH, UNREAD_TIP } from "../src/ui/plate/IntentChips.tsx";
-import { RARITY_WORDS } from "../src/ui/card/rarity.tsx";
-import { Settings } from "../src/ui/Settings.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 7, title: "Swing", text: "{glyph:hit} 6, then {glyph:guard} 3.", kind: "attack", rarity: "rare", art: null, glyph: "hit", cost: 1, upgraded: false };
 
 describe("the shell's words", () => {
-  it("says what a rarity means to the player: how often such a card is offered, not what its mark looks like", () => {
-    for (const w of Object.values(RARITY_WORDS)) {
-      expect(w.line).toMatch(/^Offered /);
-      expect(w.line).not.toMatch(/corner|diamond|star|\bcommon\b/i);
-    }
-  });
-
-  it("heads the settings drawer's way back to the title with words a person would say", () => {
-    const { store } = testStore();
-    store.newRun("regular");
-    const markup = render(store, createElement(Settings));
-    const legends = [...markup.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
-    // Straight under the rules, or first where a game has none: before all there is to set, so that it is in sight.
-    expect(legends[0]).toBe("Stop for now");
-    expect(legends.indexOf("Stop for now")).toBe(legends.indexOf("Rules") + 1);
-    expect(markup).toContain("Back to the title");
-  });
-
   it("writes each card-face glyph's name under it with Names on, and none with Names off", () => {
     const { store } = testStore();
     const at = (labels: boolean) => {

@@ -8,7 +8,7 @@ import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import { DRAW, INK } from "../skin.tsx";
-import type { Loose } from "./loose.ts";
+import type { Loose, Loses } from "./loose.ts";
 import { looseOf } from "./loose.ts";
 import { thrownTo } from "./lost.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
@@ -41,15 +41,19 @@ type Drops = {
   readonly heard: string | null;
 };
 
-const DROPS: Readonly<Record<string, Drops>> = {
+/** An Outrider's hat, on its brim. Regression (a stranger's film, 2026-12-25): it went up slower than the blow threw him, and was on his head again. */
+const HAT: Omit<Drops, "mid"> = { foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 300, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null };
+
+const DROPS: Readonly<Record<Loses, Drops>> = {
   // The boot out of his mouth springs back off him and stands by his head.
   heeler: { mid: [510, 118], foot: 92, wide: 330, turn: -17 * DEG, rounds: 1, ms: 610, high: 130, from: "end", by: -199, nearer: 34, hops: { ms: 170, high: 16, rocks: 0.16 }, heard: BOOT_HEARD },
   // The post he had under his arm falls all its length, over the horse's nose.
   fence_rider: { mid: [619, 190], foot: 40, wide: 400, turn: -113 * DEG, rounds: 0, ms: 560, high: 90, from: "end", by: 34, nearer: 74, hops: { ms: 150, high: 22, rocks: 0.07 }, heard: POST_HEARD },
   // His rose comes down last of all, and nobody hears it.
   gandy_dancer: { mid: [212, 252], foot: 30, wide: 110, turn: 14 * DEG, rounds: 0, ms: 1050, high: 0, floats: 70, from: "end", by: 120, nearer: 86, hops: null, heard: null },
-  // His hat, on its brim.
-  outrider: { mid: [1298, 74], foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 110, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null },
+  outrider: { mid: [1357, 74], ...HAT },
+  outrider_white: { mid: [1366, 74], ...HAT },
+  outrider_yellow: { mid: [1383, 75], ...HAT },
 };
 
 /** His furrow, as shares of his drawing's height: how far it goes behind him on a page that opens on him, how deep it is beside him, a clod to each so much of it, what he heaps up before him, and the line round it. */
@@ -58,11 +62,11 @@ const FURROW = { still: 0.34, deep: 0.04, clods: 0.085, heap: 0.05, line: 0.009 
 const CLODS = { n: 11, ms: 560 } as const;
 const PUFFS = { n: 4, after: 75, ms: 420, r: 0.085 } as const;
 
-type Root = { readonly x: number; readonly y: number; readonly rotation: number };
+type Root = { readonly x: number; readonly y: number; readonly rotation: number; readonly skew: { readonly x: number } };
 type Layer = { readonly pivot: { readonly x: number; readonly y: number }; readonly scale: { readonly x: number; readonly y: number } };
 
 /** Whether what is at `y`, one a frame, from the ground under it, has landed: it has come down, and comes no lower. */
-export class Lands {
+class Lands {
   private last: number | null = null;
   private drops = false;
   at(y: number): boolean {
@@ -101,7 +105,7 @@ export class Down {
 
   /** Who lies on the page now: `falls` where he is only now thrown, by the stage's time `t`. */
   place(f: StageFigure | null, falls: boolean, t: number): readonly Promise<void>[] {
-    const drops = f === null ? undefined : DROPS[foeOf(f)];
+    const drops = f === null ? undefined : (DROPS as Readonly<Record<string, Drops>>)[foeOf(f)];
     if (f === null || f.id !== this.who) {
       this.who = f?.id ?? null;
       this.root.visible = this.back.visible = false;
@@ -126,10 +130,13 @@ export class Down {
     if (!moving) this.snap();
     const mirrored = f.faces === "right";
     const [cos, sin] = [Math.cos(root.rotation), Math.sin(root.rotation)];
+    // He still leans from the blow as he is thrown, which is a skew. Regression (a stranger's film, 2026-12-25): his hat came off
+    // him where his head is when he sits straight, 22 px from the painted one, and the page had two of them.
+    const [aside, up] = [Math.sin(root.rotation - root.skew.x), Math.cos(root.rotation - root.skew.x)];
     /** A point of his drawing on the stage, in shares of it as he faces left. */
     const on = (x: number, y: number): { readonly x: number; readonly y: number } => {
       const [dx, dy] = [((mirrored ? 1 - x : x) * at.w - layer.pivot.x) * layer.scale.x, (y * at.h - layer.pivot.y) * layer.scale.y];
-      return { x: root.x + dx * cos - dy * sin, y: root.y + dx * sin + dy * cos };
+      return { x: root.x + dx * cos - dy * aside, y: root.y + dx * sin + dy * up };
     };
     const middle = on(0.5, 0.5);
     if (this.lands?.at(middle.y - ground) === true) {
@@ -142,7 +149,7 @@ export class Down {
     const lies = { x: middle.x, y: f.feet.y, left: ends[0] * tall, right: ends[1] * tall, tall };
     this.root.visible = this.back.visible = true;
     this.plough(lies, this.lands !== null ? 0 : (skid?.ploughed ?? FURROW.still * tall), t);
-    const [drops, loose] = [DROPS[foeOf(f)], looseOf(foeOf(f))];
+    const [drops, loose] = [(DROPS as Readonly<Record<string, Drops>>)[foeOf(f)], looseOf(foeOf(f))];
     this.thing.visible = this.shadow.visible = drops !== undefined && loose !== undefined;
     if (drops !== undefined && loose !== undefined) this.drop(drops, loose, f.art, lies, mirrored, tall / loose.h, skid, { ...on(drops.mid[0] / loose.w, drops.mid[1] / loose.h), turn: root.rotation }, t);
   }

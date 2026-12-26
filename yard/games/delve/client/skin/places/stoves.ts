@@ -49,8 +49,12 @@ function stove(r: Raster, u: number, foot: number, w: number, h: number, wide: n
   r.box(x+w-4, 6, z-Math.round(w*.35), 1, Math.round(h*.42), Math.round(w*.35), ink, "steel", light+1);
   const p = Math.round((w-wide)/2)-1+(seed>>>3)%3;
   pipe(r, x+p, h+2, z+2, wide, r.h, IRON[(seed>>>5)%IRON.length]!, light);
-  // Some have a pot on them yet.
-  if (seed%5 === 1) r.box(x+w-8, h+2, z+1, 6, 4, 6, I.copper, "steel", light);
+  // Ends of candles on some, all eaten down but the last of the wax (2026-12-24, as asked: nothing stands there to cook in).
+  if (seed%5 === 1) for (const [a, tall, c] of [[-9, 2, 1], [-6, 4, 0], [-3, 1, 2]] as const) {
+    r.box(x+w+a-.5, h+2, z+c-.5, 3, .5, 3, I.ash, "hide", light);
+    r.box(x+w+a, h+2, z+c, 2, tall, 2, I.paperDim, "hide", light+1);
+    r.box(x+w+a+.5, h+2+tall, z+c+.5, 1, 1, 1, I.soot, "hide", 0);
+  }
 }
 /** A pipe up to the roof, `w` wide, a ring at each joint. */
 function pipe(r: Raster, x: number, y: number, z: number, w: number, high: number, ink: string, light: number) {

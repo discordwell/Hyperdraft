@@ -1,13 +1,14 @@
 // What a board part would do for the deck she holds, before she takes it: the cards its words name, lit among the rest, and
-// for a part that goes by her coin, her gods, how few cards she has or how big she lands, what it would do as she stands. The offer draws it
+// for a part that goes by her coin, her gods or how few cards she has, what it would do as she stands. The offer draws it
 // (client/fit.tsx), a choice of parts always has one that suits her (`lineSuits`, core `Mechanic.relicSuits`), and all of it
 // is the part's own row (`parts.ts` `works`, `suits`, `now`), beside its words and its worth.
 
 import type { EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { debtRunOf, lineRunOf } from "../state.ts";
-import type { Kind, LineTuning } from "../types.ts";
+import type { Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
+import { holds } from "./bar.ts";
 import { POOL } from "./cards.ts";
 import { isOf } from "./kinds-of.ts";
 import type { Held, HeldCard, PartNow } from "./parts.ts";
@@ -27,7 +28,7 @@ export function heldOf(deck: readonly InDeck[], more: Partial<Omit<Held, "cards"
     return card === undefined ? [] : [{ key: c.card as CardKey, card, tier: c.upgraded ? 1 : 0, ...(c.free === true ? { free: true as const } : {}) }];
   });
   const many = (k: Kind): number => cards.filter((c) => isOf(k)(c.card)).length;
-  return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, over: null, ...more };
+  return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, ...more };
 }
 
 /** A strip's order: the kinds in theirs, the plain cards last. */
@@ -39,7 +40,9 @@ export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
   const row = key === null ? null : PART_ROWS[key];
   if (row === null || (row.works === undefined && row.now === undefined)) return null;
   const { works } = row;
-  const each = works === undefined ? [] : held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })).sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
+  // A Pebble is none of the pool's, and is in her deck all the same.
+  const others = Array.from({ length: held.size - held.cards.length }, () => ({ kind: null, lit: false }));
+  const each = works === undefined ? [] : [...held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })), ...others].sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
   return { each, lit: each.filter((c) => c.lit).length, now: row.now === undefined ? null : nowOf(row.now, held, t.parts) };
 }
 
@@ -74,7 +77,6 @@ export function heldBy(run: RunState): Held {
     blessings: debt?.blessings.map((b) => b.id) ?? [],
     parts: run.relics,
     startKinds: KINDS.filter((k) => starts[k] > 0).length,
-    over: line?.over ?? null,
   });
 }
 
@@ -92,3 +94,5 @@ export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolea
 
 /** What a part that goes by her run does as it stands (its row's `now`): the rule reads the number the offer shows. */
 export const partNow = (es: EncSim, key: PartKey): number => PART_ROWS[key].now?.of(heldBy(es.run), lineTuning(es.game).parts) ?? 0;
+/** The health Bail Money has her stand up at where she would die now, never over her most (`maxHp`); 0 without it, or once it has paid this turn. */
+export const bailsAt = (es: EncSim, s: LineState, maxHp = es.run.maxHp): number => (s.bailed || !holds(es, "bail_money") ? 0 : Math.min(maxHp, partNow(es, "bail_money")));

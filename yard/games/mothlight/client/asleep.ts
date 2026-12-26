@@ -3,7 +3,7 @@
 
 type Spot = { readonly x: number; readonly y: number };
 /** Of each act's cove: between Pip's face and his lantern as he sleeps in its picture, and where he is in it by day. road/skin/pictures/stands.ts and coves.ts draw them there. */
-export const COVES: Readonly<Record<string, { readonly lamp: Spot; readonly day: Spot }>> = {
+const COVES: Readonly<Record<string, { readonly lamp: Spot; readonly day: Spot }>> = {
   "cove-1": { lamp: { x: 304, y: 508 }, day: { x: 806, y: 545 } },
   "cove-2": { lamp: { x: 268, y: 466 }, day: { x: 880, y: 470 } },
   "cove-3": { lamp: { x: 634, y: 528 }, day: { x: 834, y: 526 } },

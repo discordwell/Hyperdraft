@@ -12,7 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { BossDeck } from "../content/boss-decks.ts";
 import { game } from "../content/index.ts";
 import { figureAspect, look } from "./art.tsx";
-import { Card, STILL_CSS, Still } from "./card.tsx";
+import { Card, STILL_CSS, Still, Together } from "./card.tsx";
 import type { BossPage } from "./boss-start.ts";
 import { cardOf, packName, startName } from "./boss-start.ts";
 import { bedrockOf, groundOf } from "./plan.ts";
@@ -29,8 +29,18 @@ const MOST = game.content.economy.maxHp;
 /** How much of the page's width the packs take from its left; he stands in the rest. */
 const ROOM = 0.77;
 
-/** The most of the page's width he takes: a long one stands smaller, and nobody goes past the page's side. */
-const WIDEST = 0.34;
+/** The most of the page's width he takes: a long one stands smaller, nobody goes past the page's side, and the packs end before him (2026-12-24: the Badger's head was behind the third). */
+const WIDEST = 0.31;
+/** The pack pressed comes up and the others go down, on that frame and till the page turns: the shell's own sign of a press leaves alone what holds a card (theme/css.ts). */
+const PRESSED_CSS = `[data-pack],[data-pack] [data-fan]{transition:translate 120ms ease-out,opacity 120ms ease-out}
+[data-pack]:is(:active,[data-down]) [data-fan]{translate:0 -18px;transition-duration:0s}
+[data-region="boss-packs"]:has([data-pack][data-down]) [data-pack]:not([data-down]){translate:0 14px;opacity:.35}`;
+
+/** On a phone he stands behind the last pack, over its pictures and under the page's buttons, so high. */
+const BUTTONS = 60;
+/** How wide each picture of a pack is on a phone, and how tall the rest of the pack is there: its name, its keepsakes and what is round them. */
+const pictured = (w: number): number => Math.floor((w - 20) / 3);
+const NAMED = 62;
 
 /** How a card of the three lies, by its place: fanned, and further apart while the pack is pointed at. */
 const lies = (i: number, held: boolean, w: number): CSSProperties => ({
@@ -47,25 +57,27 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
   const { deck, phone, w } = props;
   const [held, setHeld] = useState(false);
   const faces = deck.shows.map(cardOf).flatMap((c) => cardFaceAt(c.id, c.tier) ?? []);
-  const by = Math.min(1, w / 400), size = { w: Math.round(CARD.w * by), h: Math.round(CARD.h * by) }, pic = Math.floor((w - 20) / 3), keep = phone ? 22 : Math.min(44, Math.floor((w - 40) / 7));
+  const by = Math.min(1, w / 400), size = { w: Math.round(CARD.w * by), h: Math.round(CARD.h * by) }, pic = pictured(w), keep = phone ? 22 : Math.min(44, Math.floor((w - 40) / 7));
   return (
     <TipButton
       words={{ title: packName(deck), line: packSaid(props.boss, deck) }}
       data-control={startName(props.boss, deck)}
       data-move-on="new-run"
+      data-pack={deck.id}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onClick={() => props.send({ kind: "start", name: startName(props.boss, deck) })}
       style={{ width: w, minWidth: 0, minHeight: PHONE.tap, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 4 : 10, padding: phone ? "6px 6px 8px" : "0 10px 14px", textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", color: "var(--paper)" }}
     >
       {phone ? (
-        <span aria-hidden="true" style={{ display: "flex", gap: 3 }}>
+        <span aria-hidden="true" data-fan="" style={{ display: "flex", gap: 3 }}>
           {faces.map((f) => (
             <Still key={f.id} card={f.id!} w={pic} h={pic} sign={null} />
           ))}
         </span>
       ) : (
-        <span aria-hidden="true" style={{ position: "relative", display: "block", width: size.w, height: size.h + 14 }}>
+        <span aria-hidden="true" data-fan="" style={{ position: "relative", display: "block", width: size.w, height: size.h + 14 }}>
+          <Together faces={faces.map((face) => ({ face, ...CARD }))}>
           {faces.map((f, i) => (
             <span key={f.id} style={lies(i, held, w)}>
               <SmallCard layout={CARD} size={size}>
@@ -73,6 +85,7 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
               </SmallCard>
             </span>
           ))}
+          </Together>
         </span>
       )}
       <span className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
@@ -95,19 +108,21 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
 
 export function BossPacks(props: Pick<ViewProps<Shape>, "box" | "send"> & { readonly boss: BossPage; readonly onTitle: () => void }) {
   const phone = props.box.form === "phone", { w, h } = props.box.size;
-  const pad = phone ? 10 : 36, gap = phone ? 6 : 14, room = (phone ? 1 : ROOM) * w - 2 * pad, each = Math.floor(Math.min(phone ? 260 : 440, (room - 2 * gap) / 3));
   const { boss } = props, ground = GROUND[bedrockOf(groundOf(boss.place, boss.hour))];
-  const art = look.figureArt(boss.foe), wide = Math.round(Math.min(h * 0.62 * figureAspect(art), w * WIDEST)), tall = Math.round(wide / figureAspect(art));
+  const pad = phone ? 10 : 36, gap = phone ? 6 : 14, wideOf = (room: number): number => Math.floor(Math.min(phone ? 260 : 440, (room - 2 * gap) / 3)), across = w - 2 * pad;
+  // Regression (2026-12-24): a phone's page had the room and nobody in it.
+  const foot = phone ? h - 8 - NAMED - pictured(wideOf(across)) + 10 : Math.round(h * 0.86), most = phone ? { w: wideOf(across), h: foot - BUTTONS } : { w: w * WIDEST, h: h * 0.62 };
+  const art = look.figureArt(boss.foe), wide = Math.round(Math.min(most.h * figureAspect(art), most.w)), tall = Math.round(wide / figureAspect(art));
+  const left = phone ? w - pad - Math.round((wideOf(across) + wide) / 2) : Math.round(Math.min(w * (1 + ROOM) / 2 - wide / 2, w - wide));
+  const room = phone ? across : Math.min(ROOM * w - 2 * pad, left - pad), each = wideOf(room);
   const stone: CSSProperties = { background: ground.under, borderTop: `${phone ? 6 : 12}px solid ${ground.course}`, boxShadow: `inset 0 ${phone ? 4 : 8}px 0 ${ground.lip}` };
   return (
     <div data-region="boss-packs" style={{ position: "absolute", inset: 0, isolation: "isolate", color: "var(--paper)", overflow: "hidden" }}>
-      <style>{STILL_CSS}</style>
+      <style>{STILL_CSS + PRESSED_CSS}</style>
       <BossRoom place={boss.place} hour={boss.hour} />
-      {!phone && (
-        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(Math.min(w * (1 + ROOM) / 2 - wide / 2, w - wide)), top: Math.round(h * 0.86 - tall), width: wide, height: tall }}>
-          <Art artKey={art} w={wide} h={tall} fit="contain" />
-        </span>
-      )}
+      <span aria-hidden="true" data-boss={boss.foe} style={{ position: "absolute", left, top: foot - tall, width: wide, height: tall }}>
+        <Art artKey={art} w={wide} h={tall} fit="contain" />
+      </span>
       <div className="col" style={{ position: "absolute", left: pad, top: phone ? 8 : 36, gap: phone ? 2 : 8, alignItems: "flex-start" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1, textShadow: `0 ${phone ? 2 : 4}px ${INK.key}` }}>
           {boss.title}

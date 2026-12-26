@@ -23,16 +23,25 @@ export function handAt(t: LineTuning, tricks: number): Hand | null {
   return tricks < asks ? null : { greeting: tricks === asks ? "golden_five" : "fist_bump", tricks, coin };
 }
 
-/** The tricks a landing now would count for the longest line of the run: its cards that are not plain, count for something, and were in no landing before. */
+/**
+ * The tricks a landing now would count for the longest line of the run: its cards that are not plain, count for something, and were in no landing
+ * before. With those, Run It Back paid 20 coin for every turn of staying (140 in ten turns), and nothing gets better by staying.
+ */
 export const tricksIn = (s: LineState): number => s.cards.filter((c) => !c.plain && c.kept !== true && counts(c)).length;
-
-/** How many tricks the next one asks for: more than the longest line of the run so far, and never too few. */
-export const handAsks = (t: LineTuning, s: LineState): number => Math.max(t.hand.tricks, s.longest + 1);
 
 /** What the line would be given, landed now: nothing unless it is longer than every line she has landed in this run. */
 export function handFor(es: EncSim, s: LineState): Hand | null {
   const tricks = tricksIn(s);
   return tricks > s.longest ? handAt(lineTuning(es.game), tricks) : null;
+}
+
+/**
+ * The tricks of the line that stayed from a landing, where with them it would be the longest she has landed in this run and without them it isn't; else 0.
+ * Regression (somebody new, 2026-12-25): Bolts had kept one, the line was the longest she had had, and nothing said why no coin came.
+ */
+export function stayedShort(es: EncSim, s: LineState): number {
+  const all = s.cards.filter((c) => !c.plain && counts(c)).length;
+  return handFor(es, s) !== null || all <= s.longest || handAt(lineTuning(es.game), all) === null ? 0 : all - tricksIn(s);
 }
 
 /** Each greeting as a person says it. */

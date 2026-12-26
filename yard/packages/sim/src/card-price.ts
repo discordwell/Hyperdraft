@@ -92,7 +92,7 @@ function byCard(rows: readonly PriceRow[], role: TrialRole, of: Of): Map<CardId,
 }
 
 /** The price of the pool's middle card, its interval from drawing the decks again. */
-export function middlePrice(rows: readonly PriceRow[], role: TrialRole, of: Of, tries = 400): { readonly price: number; readonly lo: number; readonly hi: number; readonly cards: number; readonly costs: number } {
+function middlePrice(rows: readonly PriceRow[], role: TrialRole, of: Of, tries = 400): { readonly price: number; readonly lo: number; readonly hi: number; readonly cards: number; readonly costs: number } {
   const cards = [...byCard(rows, role, of).values()];
   const again = Array.from({ length: tries }, (_, t) => median([...byCard(rows.map((_, i) => rows[Math.floor(unit(mix(t, i)) * rows.length)]!), role, of).values()])).sort((a, b) => a - b);
   return { price: median(cards), lo: again[Math.floor(0.025 * tries)]!, hi: again[Math.floor(0.975 * tries)]!, cards: cards.length, costs: cards.filter((x) => x > 0).length };

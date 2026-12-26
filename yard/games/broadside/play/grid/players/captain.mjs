@@ -13,7 +13,10 @@ const LAST = { care: 4, bite: 14, near: 4, pull: 3, ram: 40, guns: 3, alone: 2, 
 const shipless = (s) => !M.ships(s, 1).some((p) => p.card !== 'claw') && !s.bays.some((c) => c?.what === 'out') && ![...s.hand.map((c) => c.id), ...s.deck, ...s.pile].some(M.isShip)
 const last = (s) => ({ ...s, lights: s.lights + MORE, hand: s.hand.filter((c) => c.id !== 'seal' && c.id !== 'seal2') })
 /** What stands in the state says who he is and how far he looks, when nothing is given here. */
-export function* captaining(state, temper = state.captain.temper, how = looking(state.captain.far)) { const lone = shipless(state); return (yield* thinking(M, lone ? last(state) : state, { ...weights(temper), ...(lone && LAST) }, how, true)).keys }
+export function* captaining(state, temper = state.captain.temper, how = looking(state.captain.far)) {
+  const lone = shipless(state), s = lone ? last(state) : state, T = { ...weights(temper), ...(lone && LAST) }, r = yield* thinking(M, s, T, how, true); if (r.plan.keys.length || r.plan.b < 1000) return r.keys
+  return (yield* thinking(M, { ...s, him: { ...s.him, lights: s.him.lights + MORE } }, T, how, true)).keys // she would be sunk by what is with her already, if she gave no order: so every plan had won, and the shortest was the best. She gives one each turn, and he looked on for as long: The Rake for twenty turns, with seven Corvettes out and she at 2 hull (counted, 25 December 2026). So he goes on as if she lived through it
+}
 export function captain(...of) { const it = captaining(...of); for (;;) { const r = it.next(); if (r.done) return r.value } }
 /** The one in her chair: she has seen his open orders and does not know his swing. */
 export function* answering(state, temper = PLAIN, how = HARD) { return (yield* thinking(M, state, weights(temper), how, false)).keys }

@@ -4,6 +4,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung } from './call.ts';
 
 /** In dots of the ship, that is seen the other way round, for they go her way: its middle, its engine, and how large it is drawn. */
@@ -41,7 +42,7 @@ export const directions: Call = {
           const s = seats[i]!, is = i === ONE && taken !== null ? { x: taken.at.x, y: taken.at.y + 34 * k * s.near } : s.at, turn = i === ONE && taken !== null ? s.turn * (1 - taken.go) : mix(s.turn, -0.02, 0.45 * all), burns = (0.7 + 0.2 * Math.sin(now * 21 + i * 3) + 0.5 * (1 - s.q)) * (1 - (i === ONE ? (taken?.go ?? 0) : 0));
           hung(g, is, turn, k * s.near, ROOK.mid as P, () => {
             g.translate(2 * ROOK.mid[0], 0); g.scale(-1, 1); const [fx, fy] = ROOK.fire, long = 92 * burns; g.globalAlpha = Math.min(1, 1.2 * s.q); if (burns > 0.02) g.drawImage(fire, fx - 4, fy - 24, long, 48);
-            g.filter = `brightness(${(mix(0.2, mix(0.72, 1, (s.near - 0.8) / 0.32), s.q) * (1 + 0.22 * Math.max(all, i === ONE ? near('one') : 0))).toFixed(2)})`; g.drawImage(rook, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+            g.filter = `brightness(${((inked ? 1 : mix(0.2, mix(0.72, 1, (s.near - 0.8) / 0.32), s.q)) * (1 + 0.22 * Math.max(all, i === ONE ? near('one') : 0))).toFixed(2)})`; g.drawImage(rook, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
           });
         });
       },

@@ -14,7 +14,7 @@ export type Answered = { readonly ok: "answers" | "partly" | "no" | "blind"; rea
 
 export type ChoiceFinding = {
   readonly choice: ChoiceKind;
-  /** What raised it here: `card <id>`, `relic <id>` (set on the fight), or `none` (set on the fight by `every`: no card or relic of the pack raises it yet). */
+  /** What raised it here: `card <id>`, or `relic <id>` (set on the fight). */
   readonly from: string;
   readonly page: Answered;
   readonly text: Answered;
@@ -36,4 +36,4 @@ export type ChoicesOut = {
 };
 
 /** choices.tsx `choiceScreens`, as a loaded module hands it over. */
-export type ChoicesFn = (client: GameClient<GameShape>, game: unknown, opts?: { readonly every?: boolean }) => ChoicesOut;
+export type ChoicesFn = (client: GameClient<GameShape>, game: unknown) => ChoicesOut;

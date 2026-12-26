@@ -35,7 +35,7 @@ import { game } from "../content/index.ts";
 import { BOSSES, FIGHTS, PART_KEYS, STARTER, part } from "../content/keys.ts";
 import type { PartKey } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
-import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
+import { debtRunOf } from "../mechanics/state.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 
@@ -67,8 +67,7 @@ export type Run = {
   /** The dark gods' offers she met, and each gift she took: the act she took it in, and the act its debt was paid in. */
   readonly offers?: number;
   readonly gifts?: readonly (readonly [id: string, took: number, paid: number | null])[];
-  /** How many times over each fight's last landing could have won all of it, and the coin in her purse after it; the cards she fed the Wood Chipper. */
-  readonly overs?: readonly (readonly [fight: string, over: number, coin: number])[];
+  /** The cards she fed the Wood Chipper. */
   readonly fed?: readonly string[];
   /** Every card, part and gift as she came by it: how many fights she had been through and the act she was in (`pairs.ts` reads from it what a run held together, and when). */
   readonly got?: readonly (readonly [what: string, after: number, act: number])[];
@@ -194,7 +193,6 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
   const deckOf = (): string[] => Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   const began: [number, string[], string[]][] = [];
   const paid = new Map<number, number>();
-  const overs: [string, number, number][] = [];
   const fed: string[] = [];
   const arm = armOf(row);
   let owes = arm.gives ? arm.part : null;
@@ -239,15 +237,13 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
         }
     if (open !== null && state.screen.screen !== "encounter") {
       open[2] = Math.max(0, state.run.hp);
-      const over = lineRunOf(state.run)?.over;
-      if (over !== undefined && over !== null && state.run.hp > 0) overs.push([open[0], over, state.run.gold]);
       fights.push(open);
       open = null;
     }
   }
   const gods = debtRunOf(state.run);
   const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, b.debt === 0 ? b.act : (paid.get(b.debt) ?? null)]);
-  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, overs, ...(fed.length === 0 ? {} : { fed }), got };
+  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, ...(fed.length === 0 ? {} : { fed }), got };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------

@@ -52,6 +52,13 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
+/** What is thrown at a foe, by its name in rail/fly-cuts.ts (art/flies.py): pictures of their own beside the finals. */
+const FLIES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/flies/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
+);
+/** Null in a build without it: the old shot flies in its place. */
+export const flyUrl = (name: string): string | null => FLIES[name] ?? null;
+
 /**
  * The bare flatcar cut short (art/gear.py, from the painted one): the running gear's own picture, beside the finals and
  * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
@@ -86,7 +93,7 @@ export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 export const finalUrl = (name: string): string | null => FINALS[name] ?? null;
 
 /** The art run's id of Daisy's figure: her finals are `char.player.<pose>`. */
-export const HERO_ART = "player";
+const HERO_ART = "player";
 
 /** Act 1's line, the Low Country's painting: the ground of the page of a phone held upright, and the title's where the land's own files are not here. */
 export const TITLE_PLACE = "bg/low_country/line";
@@ -189,7 +196,7 @@ export function sentShare(key: string, pose: string, w: number): number {
 export const RAIL_ROW = 0.39;
 
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact, `drink`, Doctor Sulfur with what is left him, and `fall`, a boss as he goes). */
-const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink", "fall", "hangs", "sits"] as const;
+const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink", "fall", "hangs", "sits", "air"] as const;
 
 // ---- the drawing kit ------------------------------------------------------------------------------------------------
 
@@ -422,7 +429,7 @@ function figureStandIn(id: string): Drawn {
 /** What a key stands in as, by its kind: for the look test, which holds every kind to a drawing of its own. */
 export type StandInKind = "cow" | "folk" | "foe" | Vehicle | "place" | "panel" | "card" | "fitting" | "logo" | "missing";
 
-export function standInKind(key: string): StandInKind {
+function standInKind(key: string): StandInKind {
   const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
   const id = char !== null ? char[1]! : figureId(key);
   if (id !== null) return isFolk(id) ? "folk" : id === HERO_ART || id === "herd" ? "cow" : (vehicleOf(id) ?? "foe");
@@ -489,9 +496,9 @@ export const stage: StageTable = {
   poses: (key) => (OWN_BOX[paintedId(key) ?? ""] !== undefined ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet, a beast on its haunches (the owner's pitch, BRIEF 5.37).
-  // To strike the train a dog leaps up at it, one in the air goes up to it, and a man springs from his handcar and back onto it; a machine stays on its
+  // To strike the train a dog leaps up at it, lets go and runs home beside it, one in the air goes up to it, and a man springs from his handcar and back onto it; a machine stays on its
   // rail, and what it strikes with crosses to it (beats.tsx, rail/drives.ts). A blow painted as it lands is seen from its contact on, and gone before he turns home.
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves", "legs"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs", "air"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") || isHouse(key.slice(key.indexOf("/") + 1)) ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves", "legs"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs"].includes(gaitOf(key) ?? "") ? { leaps: "drops" as const } : gaitOf(key) === "air" ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") || isHouse(key.slice(key.indexOf("/") + 1)) ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,

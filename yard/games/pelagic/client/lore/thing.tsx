@@ -104,7 +104,7 @@ export function CardPage(props: { readonly page: AskPage }) {
 export const KeepsakePicture = (props: { readonly id: string }) => <span data-lore-kept=""><Art artKey={ART.relic(props.id)} w={230} h={230} fit="contain" /></span>;
 
 /** The stops of the map that give keepsakes, any but a boss's. */
-export const GIVE = ["treasure", "hard", "shop", "unknown"] as const;
+const GIVE = ["treasure", "hard", "shop", "unknown"] as const;
 const STOPS = SIGNS.filter((s): s is Sign<{ readonly stop: (typeof GIVE)[number] }> => "stop" in s.drawn && (GIVE as readonly string[]).includes(s.drawn.stop));
 
 /** Where one gets it: the stops that may have it, as the map draws them, or the one boss that does. */

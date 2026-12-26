@@ -5,13 +5,13 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const SHELL = join(YARD, "packages/shell");
 
 /** What a file takes with it when it loads: its imports and re-exports of values, none it fetches later (`import(…)`). */
-export function takes(text: string): string[] {
+function takes(text: string): string[] {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const named = [...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:([^"';()]*?)\s+from\s+)?["']([^"']+)["']/gm)];
   return named.flatMap(([, type, names, from]) => {
@@ -25,11 +25,11 @@ export function takes(text: string): string[] {
 const MADE = /\.made\.ts$/;
 
 /** Every file and library loaded with `entry`, each with the file that takes it. */
-function loadedWith(entry: string, read: (file: string) => string = (f) => readFileSync(f, "utf8")): Map<string, string> {
+function loadedWith(entry: string): Map<string, string> {
   const by = new Map<string, string>([[entry, ""]]);
   const next = [entry];
   for (let f = next.pop(); f !== undefined; f = next.pop()) {
-    for (const from of takes(read(f))) {
+    for (const from of takes(readFileSync(f, "utf8"))) {
       const to = from.startsWith(".") ? resolve(dirname(f), from) : from;
       if (by.has(to)) continue;
       by.set(to, f);
@@ -54,41 +54,26 @@ const lateIn = (entry: string, late: RegExp): string[] => {
 
 const clients = readdirSync(join(YARD, "games")).map((id) => join(YARD, "games", id, "client/index.tsx")).filter(existsSync);
 
-describe("what loads before the title", () => {
-  it("reads a file's imports as the build does", () => {
-    expect(takes('import type { A } from "a";\nimport { type B } from "b";\nimport { c, type D } from "c";\nimport "d";\nexport { e } from "e";\nexport type { F } from "f";\nconst g = () => import("g");\n// import "h";\nimport i, {\n  j,\n} from "i";')).toEqual(["c", "d", "e", "i"]);
-  });
+/** The stage's canvas and what it draws with, in two dimensions or three; the wiki's pages and its search. */
+const LATE = /^pixi\.js|^three(?:\/|$)|stage\/canvas\.tsx$|shell\/src\/wiki\/(?:Panel|search|questions)\.tsx?$/;
+const START = join(SHELL, "src/main.tsx");
 
-  // Regression (2026-12-24, one game's lead): its title took what its starts are drawn with from a file the build makes, and this
-  // read that file's own imports, three.js among them, as if the page loaded them.
-  it("takes nothing of what makes a file the build makes", () => {
-    const files: Readonly<Record<string, string>> = { "/g/index.tsx": 'import { WAYS } from "./ways.made.ts";\nimport { say } from "./say.ts";', "/g/ways.made.ts": 'import { ways } from "three";\nexport const WAYS = ways();', "/g/say.ts": 'import "react";' };
-    expect([...loadedWith("/g/index.tsx", (f) => files[f]!).keys()].sort()).toEqual(["/g/index.tsx", "/g/say.ts", "/g/ways.made.ts", "react"]);
-  });
+it.each([START, ...clients].map((c) => [relative(YARD, c), c]))("the title does not wait for the stage, the wiki or 3D: %s", (_, entry) => {
+  expect(lateIn(entry, LATE)).toEqual([]);
+});
 
-  it("has the page's own start and its title", () => {
-    const by = loadedWith(join(SHELL, "src/main.tsx"));
-    for (const f of ["src/app/App.tsx", "src/app/Title.tsx", "src/stage/Stage.tsx", "src/ui/Tip.tsx"]) expect([...by.keys()]).toContain(join(SHELL, f));
-  });
+it("what this reads is what the page loads: its title is in it", () => {
+  expect([...loadedWith(START).keys()]).toContain(join(SHELL, "src/app/Title.tsx"));
+});
 
-  /** The stage's canvas and what it draws with, in two dimensions or three; the wiki's pages and its search. */
-  const LATE = /^pixi\.js|^three(?:\/|$)|stage\/canvas\.tsx$|shell\/src\/wiki\/(?:Panel|search|questions)\.tsx?$/;
-
-  it("leaves the stage's canvas and the wiki for behind the title", () => {
-    expect(lateIn(join(SHELL, "src/main.tsx"), LATE)).toEqual([]);
-  });
-
-  it.each(clients.map((c) => [relative(YARD, c), c]))("so does %s", (_, client) => {
-    expect(lateIn(client, LATE)).toEqual([]);
-  });
-
-  it("nor does Only Skating's take its pages between two fights or what only a phone draws (client/between.ts brings them)", () => {
-    expect(lateIn(join(YARD, "games/only-skating/client/index.tsx"), /^games\/only-skating\/client\/(?:between|views|shop|sellers|rest|stash|phone\/(?:pages|fight|line))\.tsx?$/)).toEqual([]);
-  });
-
-  // Regression (2026-12-22): a name read from Pelagic's figures in the beats, and one in the pages between fights, put
-  // every figure (100 KB packed) back before the title, two hours after they had been put behind it.
-  it("nor does Pelagic's take its figures, pictures, the pages between its fights or the fight's stage (client/later.tsx brings them)", () => {
-    expect(lateIn(join(YARD, "games/pelagic/client/index.tsx"), /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|pages|story|drawn|fight|board\/stage))\.tsx?$/)).toEqual([]);
-  });
+// Regression (2026-12-22): a name read from Pelagic's figures in the beats, and one in the pages between fights, put every
+// figure (100 KB packed) back before the title, two hours after they had been put behind it. Each brings these by itself
+// (client/later.tsx, client/between.ts).
+it.each([
+  ["pelagic", /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|pages|story|drawn|fight|board\/stage))\.tsx?$/],
+  // What moves in the story's paintings: client/alive.tsx brings it once a painting is here.
+  ["last-train", /^games\/last-train\/client\/alive\//],
+  ["only-skating", /^games\/only-skating\/client\/(?:between|views|shop|sellers|rest|stash|phone\/(?:pages|fight|line))\.tsx?$/],
+])("nor for what comes after it: %s", (id, late) => {
+  expect(lateIn(join(YARD, `games/${id}/client/index.tsx`), late)).toEqual([]);
 });

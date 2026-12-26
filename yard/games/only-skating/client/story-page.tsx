@@ -6,11 +6,13 @@
 // picture painted less wide than the story's (`Shown.wide`) stands whole on a desk too, in the middle of the page.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { hasCome } from "../../../packages/shell/src/art/coming.ts";
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import type { DesignBox, Intro, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
-import { introLine } from "../../../packages/shell/src/game.ts";
+import { introLine, introScreens } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_IN_MS, ScenePictures } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -19,9 +21,11 @@ import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
 import { storyFrom } from "./newcomer.ts";
+import { paceVars } from "./pace.ts";
 import { COSTS } from "./skin/palette.ts";
+import { useStrips } from "./under.ts";
 import { letters, u, unit, unitOf } from "./unit.ts";
-import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
+import { OnPaper, OnTail, OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
 
 /** What is said, in px of the page as drawn (unit.ts): the page's edge, the room under the last and between two, who says it and the words; beside a picture the rest is `BESIDE`. */
 const SAID = { desk: { edge: 28, foot: 14, apart: 8, by: 30, words: 25, high: 50 }, phone: { apart: 5 } } as const;
@@ -157,14 +161,49 @@ export function StoryDots(props: { readonly n: number; readonly of: number }) {
 /** The opening, drawn so: what goes on from it is the shell's own button on the tail (sheet.ts), and what leaves the rest of it lies over that on strips of paper. */
 export const drawIntro = (intro: Intro): NonNullable<Intro["draw"]> => ({ screen, box, level, skip, go }) => <Opening {...{ screen, box, level, skip, go }} n={intro.screens?.indexOf(screen) ?? 0} of={intro.screens?.length ?? 1} />;
 function Opening(props: Omit<Parameters<NonNullable<Intro["draw"]>>[0], "dots"> & { readonly n: number; readonly of: number }) {
-  const { box, screen } = props;
-  storyFrom(useStore());
+  const { box, screen } = props, store = useStore(), { settings } = useSnap().shell;
+  storyFrom(store);
   // With their words they are broader than the tail, and end where it does.
   const strip: CSSProperties = { ["--paper-of" as string]: useThing("paper"), pointerEvents: "auto", alignSelf: "flex-end", marginRight: (box.form === "phone" ? 8 : 12) * unitOf(box) };
+  // The page's root has its times from a hook (pace.ts), which nothing runs in the page that stands before the script: there
+  // the slips lay still, and slid in only on the pages after (seen 2026-12-25).
   return (
+    <div style={{ display: "contents", ...paceVars(settings) }}>
     <StoryPage box={box} picture={{ picture: screen.picture, lines: screen.lines.map(introLine) }} n={props.n} level={props.level} region="intro-picture" kerb strips>
       <Tail over={<StoryDots n={props.n} of={props.of} />}>{props.go}</Tail>
       <OverTail><span data-region="intro-leave" style={strip}>{props.skip}</span></OverTail>
     </StoryPage>
+    </div>
+  );
+}
+
+/** How often the title asks whether the opening's first picture is here, in ms. */
+const ASKS = 400;
+/**
+ * The opening's first page behind the title's picture, where the next run opens with it: strip by strip, once, as soon as
+ * its picture is here. Nobody sees or presses anything of it: what the browser paints it with is ready then for the press
+ * that brings it (under.ts).
+ */
+export function OpeningBehind(props: { readonly box: DesignBox }) {
+  const store = useStore(), { art, words } = store.game, [stands, setStands] = useState<boolean | null>(null);
+  useEffect(() => {
+    const at = setInterval(() => {
+      const next = store.storyNext[0];
+      if (next === undefined || !filesOf(art, next).every(hasCome)) return;
+      clearInterval(at);
+      setStands(true);
+    }, ASKS);
+    return () => clearInterval(at);
+  }, [store, art]);
+  const page = useStrips(stands === true, props.box.size.w, () => setStands(false));
+  const screens = words.intro === undefined ? [] : introScreens(words.intro), first = screens[0];
+  if (stands !== true || first === undefined) return null;
+  return (
+    <div ref={page} style={{ position: "absolute", inset: 0, zIndex: -1 }}>
+      <StoryPage box={props.box} picture={{ picture: first.picture, lines: first.lines.map(introLine) }} n={0} level="off" region="story-behind" kerb strips>
+        <Tail over={<StoryDots n={0} of={screens.length} />}><OnTail word="Continue" /></Tail>
+        <OverTail><OnPaper>Skip</OnPaper></OverTail>
+      </StoryPage>
+    </div>
   );
 }

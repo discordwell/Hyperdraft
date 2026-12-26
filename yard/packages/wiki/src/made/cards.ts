@@ -2,9 +2,10 @@
 // asked for by, what it costs in a shop and how many of it one starts with.
 
 import type { CardDef, Game, RelicDef } from "@yard/core";
-import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, statusTableOf, tierMark, topTier } from "@yard/core";
+import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, starterTier, statusTableOf, tierMark, topTier } from "@yard/core";
 import type { Address, CardEntry, Group, RelicEntry, Side, Tier } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
+import { standsIn } from "../entries-own.ts";
 import { typeNames } from "../model.ts";
 import { wikiVoice } from "../said.ts";
 import type { Marker } from "./mark.ts";
@@ -19,11 +20,15 @@ function costAt(game: Game, def: CardDef, tier: number): string | undefined {
 
 const sidesOf = (own: OwnEntries, text: string): readonly Side[] => own.sides?.(text) ?? [{ text }];
 
-/** Every tier of a card; one that changes nothing is left out. */
+/** The tier a run gives a card at first (core `starterTier`): nobody ever holds one under it. */
+const firstTier = (game: Game, def: CardDef): number => (def.type === "junk" ? 0 : starterTier(game));
+
+/** Every tier of a card from its first; one that changes nothing is left out. */
 function tiersOf(game: Game, own: OwnEntries, def: CardDef, mark: (s: string) => string): readonly [Tier, ...Tier[]] {
   const tc = wikiVoice(game);
-  const top = def.type === "junk" ? 0 : topTier(game);
-  const all = Array.from({ length: top + 1 }, (_, tier): Tier => {
+  const from = firstTier(game, def), top = def.type === "junk" ? 0 : topTier(game);
+  const all = Array.from({ length: top + 1 - from }, (_, i): Tier => {
+    const tier = from + i;
     const name = cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
     const cost = costAt(game, def, tier), worth = own.worth?.(def.id, tier);
     return { ...(name === def.name ? {} : { name }), ...(cost === undefined ? {} : { cost }), ...(worth === undefined ? {} : { worth }), text: sidesOf(own, cardTextAt(tc, def, tier)).map((s) => ({ ...s, text: mark(s.text) })) };
@@ -57,12 +62,12 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
   const tc = wikiVoice(game);
   const names = typeNames(game);
   const price = c.economy.cardPrice as Readonly<Record<string, number>> | undefined;
-  return Object.values(c.cards).filter((d) => own.without?.[`c:${d.id}` as Address] === undefined).map((def): CardEntry => {
+  return Object.values(c.cards).filter((d) => standsIn(own, `c:${d.id}`)).map((def): CardEntry => {
     const to = `c:${def.id}` as Address;
     const kind = typeOf?.(def.id as never) ?? names[def.type];
     const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
     const face = [...new Set(own.signsOn?.(def.id) ?? [])];
-    const words = [...new Set([...m.words(cardTextAt(tc, def, 0)), ...face])];
+    const words = [...new Set([...m.words(cardTextAt(tc, def, firstTier(game, def))), ...face])];
     const starts = c.starterDeck.filter((x) => x === def.id).length;
     const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];
@@ -70,7 +75,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     return {
       id: def.id, name: def.name, kind, rarity: def.rarity, ...(group === undefined ? {} : { group }),
       tiers: tiersOf(game, own, def, (s) => m.mark(s, to)),
-      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
+      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(own.cardsFrom?.[def.id] === undefined ? {} : { from: own.cardsFrom[def.id]! }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
     };
   });
 }
@@ -78,17 +83,20 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
 export function relicsOf(game: Game, own: OwnEntries, m: Marker): RelicEntry[] {
   const c = game.content;
   const tc = wikiVoice(game);
-  const price = c.economy.relicPrice as Readonly<Record<string, number>>;
-  return Object.values(c.relics).filter((d) => own.without?.[`r:${d.id}` as Address] === undefined).map((def: RelicDef): RelicEntry => {
+  // A shop with no shelf for them sells none.
+  const price = (c.economy.fence.relics === 0 ? {} : c.economy.relicPrice) as Readonly<Record<string, number>>;
+  return Object.values(c.relics).filter((d) => standsIn(own, `r:${d.id}`)).map((def: RelicDef): RelicEntry => {
     const to = `r:${def.id}` as Address;
     const text = relicText(tc, def);
     const words = m.words(text);
     const from = def.acts?.[0];
     const goes = own.goes?.(to) ?? [];
     const cost = price[def.rarity];
+    const { told, source } = own.relics?.[def.id] ?? {};
     return {
       id: def.id, name: def.name, text: m.mark(text, to), rarity: def.rarity, ...(cost === undefined || cost === 0 ? {} : { price: String(cost) }), ...(from === undefined || from === 1 ? {} : { from }),
       ...(words.length === 0 ? {} : { words }), ...(goes.length === 0 ? {} : { goes }),
+      ...(told === undefined ? {} : { told: told.map((line) => m.mark(line, to, 1)) }), ...(source === undefined ? {} : { source }),
     };
   });
 }

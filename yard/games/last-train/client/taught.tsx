@@ -21,7 +21,7 @@ export const PLAYS_BY = 3;
 const keyOf = (ns: string): string => `${ns}.taught`;
 
 /** What this device has been told; nothing where it keeps nothing. */
-export function readTaught(kept: { getItem(key: string): string | null } | null, ns: string): readonly Taught[] {
+function readTaught(kept: { getItem(key: string): string | null } | null, ns: string): readonly Taught[] {
   try {
     const had: unknown = JSON.parse(kept?.getItem(keyOf(ns)) ?? "[]");
     return Array.isArray(had) ? TAUGHT.filter((l) => had.includes(l)) : [];
@@ -56,7 +56,7 @@ export function useTaught(): { readonly told: readonly Taught[]; readonly tell: 
 export const HURRY = { long: 1200, after: 500, left: 350, meant: 400 } as const;
 
 /** Whether the mark stands on the lever at `t` of a turn of `total` ms. */
-export const hurryShows = ({ t, total }: { readonly t: number; readonly total: number }): boolean => total >= HURRY.long && t >= HURRY.after && total - t >= HURRY.left;
+const hurryShows = ({ t, total }: { readonly t: number; readonly total: number }): boolean => total >= HURRY.long && t >= HURRY.after && total - t >= HURRY.left;
 
 /**
  * Whether the lever shows now that a press hurries the turn on: in every turn it ended that is long enough for it to be

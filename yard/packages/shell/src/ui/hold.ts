@@ -20,7 +20,7 @@ const HEAR_MS = 80, HEARS = 2;
  *
  * Regression (the kit, 2026-12-22): a tap of 60 ms on END TURN, on a page busy for 600 ms as the finger landed, now and then
  * ran the hold's timer before the browser gave the page the finger's lift. It opened the button's words and ended no
- * turn (gfx/input/stall.touch.spec.ts; nine of 129 taps of one played run on a loaded machine).
+ * turn (nine of 129 taps of one played run on a loaded machine).
  */
 export function whenHeld(from: number, ms: number, held: () => void): () => void {
   let due = 0, late = 0;

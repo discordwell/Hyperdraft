@@ -61,7 +61,7 @@ const PYTHON = process.env["YARD_PYTHON"] ?? "python3";
  * The code a measure runs: its file, its entry function, and the modules it reads through an alias (screen.py reads
  * measure.py's functions as `M.<name>`). `whole` is the files the method was hashed whole over before (12 hex), in order.
  */
-export type MeasureCode = { readonly main: string; readonly entry: string; readonly aliases: Readonly<Record<string, string>>; readonly whole: readonly string[] };
+type MeasureCode = { readonly main: string; readonly entry: string; readonly aliases: Readonly<Record<string, string>>; readonly whole: readonly string[] };
 
 /** measure.py's measure: a picture's colour, edges and matte. */
 export const PICTURE_CODE: MeasureCode = { main: PY, entry: "measure", aliases: {}, whole: [PY] };

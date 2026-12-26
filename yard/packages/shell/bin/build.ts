@@ -125,7 +125,7 @@ export async function writePlan(m: Manifest, dist: string): Promise<string | nul
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
 
-export function buildCommand(m: Manifest): BuildCommand {
+function buildCommand(m: Manifest): BuildCommand {
   const c = clientOf(m);
   if (c === null) throw new Error(`${m.id} has no client: yard/games/${m.id}/game.json names none, and pnpm client:build needs one`);
   if (c.kind === "app") return { cwd: join(m.root, c.dir), cmd: "pnpm", args: ["run", "build"], env: {}, dist: join(m.root, c.dist) };

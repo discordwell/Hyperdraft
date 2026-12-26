@@ -24,9 +24,9 @@ const c = (label: string, key: CardKey): DeckEntry => ({ label, card: card(key),
 const many = (prefix: string, key: CardKey, n: number): DeckEntry[] => Array.from({ length: n }, (_, i) => c(`${prefix}${i + 1}`, key));
 
 /** A fight of the pack on Regular, 80 health and no money, the deck drawn in its listed order. */
-function fightOf(room: FightKey, enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[]): ExampleSetup {
+function fightOf(room: FightKey, enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[], hp = 80): ExampleSetup {
   const id: CaseId = fight(room);
-  return { case: id, difficulty: "regular", hp: 80, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies };
+  return { case: id, difficulty: "regular", hp, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies };
 }
 
 const play = (label: string, target: string | null = null): Step => ({ act: { do: "play", card: label, target } });
@@ -78,7 +78,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4),
       c("Kerosene", "kerosene"), ...many("Spare", "brace", 4),
       c("Boiler", "runaway_boiler"), c("Butt", "headbutt"), { label: "Ash", card: CINDER, upgraded: false }, ...many("Last", "brace", 8),
-    ]),
+    ], 200),
     script: [
       end("{Shovel}@1"),
       play("Kerosene"),

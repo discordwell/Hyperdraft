@@ -11,7 +11,7 @@ import type { GateDeck } from "../content/gate-decks.ts";
 import type { LastFight } from "./gate.ts";
 import { LAST_FIGHTS, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
-import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
+import { Card, SignUntil, Together, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
 import { HOLDS } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
@@ -79,11 +79,13 @@ function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; read
         </span>
       ) : (
         <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: FACE.h + 22 }}>
-          {faces.map((f, i) => (
-            <span key={f.title} style={lies(i, held)}>
-              <Card face={f} w={FACE.w} h={FACE.h} zone="gate" />
-            </span>
-          ))}
+          <Together cards={faces}>
+            {faces.map((f, i) => (
+              <span key={f.title} style={lies(i, held)}>
+                <Card face={f} w={FACE.w} h={FACE.h} zone="gate" />
+              </span>
+            ))}
+          </Together>
         </span>
       )}
       <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{GATE_WORDS.under(deck, props.at)}</span>

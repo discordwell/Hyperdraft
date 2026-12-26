@@ -40,7 +40,7 @@ export const heCantTalk: Fight = {
     beats: [together(step(TALKS, "Get him talking", [symbols(8, "lips", "book"), deed(`Skeets Marsh left alone, on 1 to ${LOW} health, as your turn ends`, `1\u2013${LOW}`, { did: "leaves", enemy: SKEETS, atMost: LOW, alone: true })], { at: 0.4, pose: "lips" }))],
     optional: null, rival: null, onClose: [{ op: "if", cond: stands, then: [setFlag(TALKED)], else: [] }], followUps: [],
     pays: [
-      { when: [stands, onHisLast], says: "He talks, with 1 health left", gold: { min: 32, max: 40 }, card: true },
+      { when: [stands, onHisLast], says: "Alone on 1 health, he talks", gold: { min: 32, max: 40 }, card: true },
       { when: [stands], says: "He talks", gold: { min: 12, max: 20 }, card: true },
       { when: [], says: "He's out cold", gold: { min: 12, max: 20 }, card: false },
     ],

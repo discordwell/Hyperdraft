@@ -14,10 +14,11 @@ import { LIGHTS_LINES } from "./lights.tsx";
 import { DIG_LINES } from "./dig.tsx";
 import { ROW_LINES } from "./row.tsx";
 import { NOISE_LINES } from "./noise.tsx";
+import { BLOCKS_LINES } from "./blocks.tsx";
 import type { Line } from "./line.tsx";
 
 /** Every pool op's line. */
-export const POOL_LINES: { readonly [K in PoolOpName]: Line<K> } = { ...COUNTS_LINES, ...STATUS_LINES, ...STONES_LINES, ...EDGES_LINES, ...WALLS_LINES, ...LIGHTS_LINES, ...DIG_LINES, ...ROW_LINES, ...NOISE_LINES };
+export const POOL_LINES: { readonly [K in PoolOpName]: Line<K> } = { ...COUNTS_LINES, ...STATUS_LINES, ...STONES_LINES, ...EDGES_LINES, ...WALLS_LINES, ...LIGHTS_LINES, ...DIG_LINES, ...ROW_LINES, ...NOISE_LINES, ...BLOCKS_LINES };
 
 /** A pool op's line at a tier, its steps read at the card's own metal (table.tsx `opLine`). */
 export const poolLine = (op: PoolOp, tier: number, t: CourseTuning, counted?: number, own: number = tier): string => (POOL_LINES[op.op] as unknown as Line<PoolOpName>)(settled(op, own, tier) as never, tier, t, counted);

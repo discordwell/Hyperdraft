@@ -20,7 +20,7 @@ import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
 import { KingSign, kingAt } from "../king-sign.tsx";
 import { usePace } from "../lively.ts";
-import { namedIn } from "../named.tsx";
+import { hers, namedIn } from "../named.tsx";
 import { Cells } from "../painted.tsx";
 import { PHONE_CSS } from "../phone/css.ts";
 import { ListedRows, listedKey, type Listed } from "../phone/hand.tsx";
@@ -302,7 +302,7 @@ export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps)
   const phone = useForm() === "phone", won = useWon(model), pay = usePay(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
-  const run = o.inner.run, fight = o.inner.screen.view === "encounter", tall = BELT[form], stands = phone ? tall + LIP.phone : tall + 9, n = run.deck.length, packW = packWidth(n, phone);
+  const run = o.inner.run, fight = o.inner.screen.view === "encounter", tall = BELT[form], stands = phone ? tall + LIP.phone : tall + 9, n = hers(run.deck).length, packW = packWidth(n, phone);
   const held = oreItems(o, model.view?.ore), first = (pay?.metals ?? []).filter((metal) => !held.some((x) => x.metal === metal)).map((metal) => ({ metal, n: 0, dug: 0 }));
   const ore = [...held, ...first].map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) + (pay?.had(`ore:${x.metal}`) ?? 0), dug: x.dug - (pay?.dug(x.metal) ?? 0) }));
   const hangs: Hangs[] = [...relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id, o), kit: true }))];

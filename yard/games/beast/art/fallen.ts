@@ -14,7 +14,7 @@
 // React types, so the shapes are written here and client/fallen.tsx holds them to the client's `FallenIn`.
 
 /** Who lies on the floor (LN203). */
-export const FALLEN_ROLES = ["dclass", "scientist", "soldier"] as const;
+const FALLEN_ROLES = ["dclass", "scientist", "soldier"] as const;
 export type FallenRole = (typeof FALLEN_ROLES)[number];
 
 /** One person on a room's floor: the client's `Fallen` (client/shape.tsx). */
@@ -31,13 +31,13 @@ export type FallenPerson = {
 
 /**
  * The chance a room holds anyone: in each of Act 1's first three rooms by the plan's row, the cold open first, and in
- * every other room. Rows 1 to 3 hold about three in four of a run's fallen (test/fallen.test.tsx reads it).
+ * every other room. Rows 1 to 3 hold about three in four of a run's fallen.
  */
 export const FIRST_ROOMS: readonly number[] = [0.9, 0.7, 0.5];
 export const LATER = 0.12;
 
 /** The most videos one of them liked. */
-export const LIKED_MOST = 300;
+const LIKED_MOST = 300;
 
 /** Invented names: none is the Foundation's, the cast's (Gus, Ruth) or on the research's belongs lists. */
 const SURNAMES: readonly string[] = [

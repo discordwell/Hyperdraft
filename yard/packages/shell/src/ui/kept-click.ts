@@ -11,9 +11,13 @@
 // row makes room for one that comes back, or closes over one that has gone. The tap is the card's it came down on.
 // Regression (the Beast by finger, 2026-12-24): a card pressed just after an UNDO slid on before the finger lifted 75 ms
 // later, and its neighbour was picked up in its place, and then played.
+//
+// A mouse's press on a card is the card's too where that card's own large picture has come up under it since. The browser
+// gives that click to what holds them both, which is no control. Regression (a game at 1024 by 768, 2026-12-24): a press
+// that came with the pointer on a card of a full hand did nothing.
 
 import { clickFor, lastPress } from "./click.ts";
-import { isTap } from "./hold.ts";
+import { TIP_SLOP, isTap } from "./hold.ts";
 
 /** What a press is on, and stays on: a control, or a card's place in the hand, whose control may be another by then. */
 const PRESSED = 'button:not(:disabled), a[href], [role=button]:not([aria-disabled=true]), [data-zone="hand"] > *';
@@ -31,19 +35,24 @@ export function clickedOn<E extends { readonly isConnected: boolean; contains(ot
 /** A card of the hand, and which it is. */
 const CARD = '[data-hand-card], [data-card-uid][data-card-zone="hand"]';
 const cardOf = (el: EventTarget | null): Element | null => (el instanceof Element ? el.closest(CARD) : null);
+/** The card whose large picture this is in. */
+const raisedOf = (el: EventTarget | null): string | null => (el instanceof Element ? (el.closest("[data-raised]")?.getAttribute("data-raised") ?? null) : null);
 const uidOf = (card: Element): string | null => card.getAttribute("data-hand-card") ?? card.getAttribute("data-card-uid");
 
-/** Gives a finger's tap on a card of the hand to that card, wherever it stands as the finger lifts. Returns the uninstall. */
+/** Whether a mouse's button came up where it went down, on the large picture of the card it went down on. */
+const onItsPicture = (down: PointerEvent, card: Element, up: PointerEvent): boolean => raisedOf(up.target) === uidOf(card) && Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) <= TIP_SLOP;
+
+/** Gives a finger's tap on a card of the hand to that card, wherever it stands as the finger lifts, and a mouse's whose large picture it lifts on. Returns the uninstall. */
 function keepTaps(win: Window): () => void {
   let tap: { readonly down: PointerEvent; readonly card: Element; up: boolean } | null = null;
   const down = (e: PointerEvent): void => {
-    const card = e.pointerType === "mouse" ? null : cardOf(e.target);
+    const card = e.pointerType === "mouse" && e.button !== 0 ? null : cardOf(e.target);
     tap = card === null ? null : { down: e, card, up: false };
   };
   const up = (e: PointerEvent): void => {
     if (tap === null || tap.down.pointerId !== e.pointerId) return;
     // A drag, a hold, or a press the page has kept from the card is no tap.
-    if (tap.down.defaultPrevented || !isTap(tap.down, e)) tap = null;
+    if (tap.down.defaultPrevented || !(e.pointerType === "mouse" ? onItsPicture(tap.down, tap.card, e) : isTap(tap.down, e))) tap = null;
     else tap.up = true;
   };
   const click = (e: MouseEvent): void => {

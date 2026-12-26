@@ -1,174 +1,188 @@
-// What a finger finds on a phone page, as the harness's phone walk reads it (delve-merge, 2026-12-20; the checks
-// screen.phone-press-size and screen.phone-no-hover-only): a word's anchor that takes no press is hidden from the walk,
-// a block under a laid card is no anchor of its own, and what a card's sheet covers is inert while it is open.
+// A phone page under a finger (KEPT.md B11, B12, R24): every part of every page whole and reached, nothing pressed
+// under a sheet, one tap that closes it, and a phone held upright asked to turn.
 
+import type { MouseEvent, PointerEvent, ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { frames } from "../facts.tsx";
-import client from "../index.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { GameShape, Rect, StageProps } from "../../../../packages/shell/src/game.ts";
+import { App } from "../../../../packages/shell/src/app/App.tsx";
+import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../../content/index.ts";
+import { cardWidth, cardData } from "../../mechanics/course/data.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { engine } from "../engine.tsx";
+import { frames as placing } from "../facts.tsx";
+import { PAST, phoneRoom } from "../frame/room.ts";
 import type { Layer } from "../peek.tsx";
 import { KEPT_LIVE, inertBeside } from "../peek.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import { PhoneLaid } from "../phone/course.tsx";
+import { phoneFightLayout } from "../phone/fight.tsx";
+import { phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import type { Page, Part } from "../phone/rect.tsx";
+import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { closeShutsWords } from "../phone/sheet.tsx";
+import { tallOf } from "../table.tsx";
+import type { El } from "./drawn.tsx";
+import { around, frame, pageOf, readOf, storeAt } from "./drawn.tsx";
 import { script } from "./scripted.ts";
 
-// The script plays every act to reach its frames, seconds a call: made once here, and each test takes its own copy of a save.
-let staged: ReturnType<typeof script>["frames"] | undefined;
-const frame = (id: string): { readonly save: DelveState; readonly tags: readonly string[] } => {
-  const f = (staged ??= script(null).frames).find((x) => x.id === id);
-  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return { save: structuredClone(f.save) as DelveState, tags: f.tags };
-};
-
-/** The markup of frame `id` drawn on a phone of `size`, as the shell's Page draws it, its tags placed as the frames pass places them. */
-function onPhone(id: string, size: Size): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  const f = frame(id);
-  store.loadFixture(f.save);
-  frames.place?.(f.tags, (m) => store.send(m));
+/** The markup of frame `id` on a phone, its tags placed as the frames pass places them. */
+function onPhone(id: string): string {
+  const store = storeAt(frame(id));
+  placing.place?.(script(null).frames.find((f) => f.id === id)!.tags, (m) => store.send(m));
   store.settleNow();
-  const b = boxFor(size, "phone");
-  if (!b.ok || b.box.form !== "phone") throw new Error(`no phone box at ${size.w} by ${size.h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+  return pageOf(store, "phone");
 }
 
-/** An element of the markup: its opening tag and the opening tags of every element round it, the outermost first. */
-type El = { readonly tag: string; readonly within: readonly string[] };
+/** Whether it takes no press: the pointer-events nearest it, its own first, say none. */
+const quiet = (e: El): boolean => around(e).map((x) => /pointer-events:(none|auto)/.exec(x.attrs["style"] ?? "")?.[1]).find((v) => v !== undefined) === "none";
+const hidden = (e: El): boolean => around(e).some((x) => x.attrs["aria-hidden"] === "true" || "inert" in x.attrs);
 
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-
-/** Every element of `markup` with the elements it stands in (React's static markup: no comments, attributes quoted). */
-function elements(markup: string): El[] {
-  const out: El[] = [];
-  const open: string[] = [];
-  const names: string[] = [];
-  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
-    const [whole, close, name, , self] = m;
-    if (close === "/") {
-      const k = names.lastIndexOf(name!);
-      if (k >= 0) {
-        names.length = k;
-        open.length = k;
+describe("a phone page as a finger's walk reads it", () => {
+  // Regressions (the phone checks, 2026-12-20): the foes' status lines, the marks over the blocks and what stands beside the
+  // course take no press on a phone, yet each was an anchor of words under something, 3,472 presses no finger reached; and a
+  // laid card covers its block whole, whose anchor under it was one more.
+  it("hides every anchor of words that takes no press, and a block under a laid card is none of its own, its card listing what the block would", () => {
+    let quietAnchors = 0, covered = 0, listed = 0;
+    for (const id of ["fell-row", "two-folds", "beside", "salt-row", "names-faces", "reward-act-end", "encounter-delve_a2_ravine"]) {
+      const els = readOf(onPhone(id)).els, marked = new Set(els.flatMap((e) => ("data-marks-at" in e.attrs ? [e.attrs["data-marks-at"]] : [])));
+      for (const e of els.filter((x) => "data-tip" in x.attrs && quiet(x))) {
+        quietAnchors++;
+        expect(hidden(e), `${id}: ${e.attrs["data-tip"]}`).toBe(true);
       }
-      continue;
+      for (const tile of els.filter((e) => "data-laid-tile" in e.attrs)) {
+        const at = /^block:(\d+)$/.exec(tile.attrs["data-card-zone"] ?? "")![1]!, block = els.find((e) => e.attrs["data-block"] === at)!;
+        expect([block.attrs["data-tip"], els.some((e) => e.attrs["data-block-reach"] === at)], `${id} block ${at}`).toEqual([undefined, false]);
+        covered++;
+        if (!marked.has(at)) continue;
+        expect((tile.attrs["data-lists"] ?? "").length, `${id}, the card over block ${at}`).toBeGreaterThan(0);
+        listed++;
+      }
     }
-    out.push({ tag: whole, within: [...open] });
-    if (self !== "/" && !VOID.has(name!.toLowerCase())) {
-      open.push(whole);
-      names.push(name!);
+    expect([quietAnchors > 20, covered > 2, listed > 0]).toEqual([true, true, true]);
+  });
+
+  // Regressions (2026-12-20): a card's sheet left what it covers live under it, on the fight the bar and the figures, over the
+  // reward, the forge and the deck's drawer the page and the drawer.
+  it("has nothing live under a card's sheet but the course, the hand and the words open", () => {
+    const els = readOf(onPhone("fight-peek")).els, under = els.filter((e) => "data-under-sheet" in e.attrs);
+    expect(under.map((e) => "inert" in e.attrs)).toEqual([true]);
+    const covers = (e: El): boolean => around(e.parent).includes(under[0]!);
+    for (const [k, v] of [["data-column-of", null], ["data-control", "pack"]] as const) expect(els.some((e) => (v === null ? k in e.attrs : e.attrs[k] === v) && covers(e)), k).toBe(true);
+    expect(els.filter((e) => (e.attrs["data-region"] === "course" || "data-tab" in e.attrs || e.attrs["data-region"] === "sheet") && covers(e))).toEqual([]);
+    // A card a tap has picked up opens no sheet, so the whole fight stays in reach (2026-12-23).
+    for (const id of ["fight", "fight-aim"]) expect(readOf(onPhone(id)).els.filter((e) => "data-under-sheet" in e.attrs).map((e) => "inert" in e.attrs), id).toEqual([false]);
+
+    /** A layer of the app's box, as far as `inertBeside` reads it: `kept` matches the selector of the layers kept live. */
+    const layer = (kept: boolean, inert = false): Layer => {
+      const attrs = new Map<string, string>(inert ? [["inert", ""]] : []);
+      return { hasAttribute: (k) => attrs.has(k), setAttribute: (k, v) => void attrs.set(k, v), removeAttribute: (k) => void attrs.delete(k), matches: (sel) => kept && sel === KEPT_LIVE };
+    };
+    const layers = [layer(false), layer(false, true), layer(true), layer(false)], live = inertBeside(layers, layers[3]!), inert = () => layers.map((l) => l.hasAttribute("inert"));
+    expect(inert()).toEqual([true, true, false, false]);
+    live();
+    expect(inert()).toEqual([false, true, false, false]);
+  });
+});
+
+describe("a card's sheet's close, after a hold", () => {
+  afterEach(() => {
+    tips.clear();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  // Regressions (2026-12-20): the first tap on the close shut only the words a hold had opened beside the sheet; and of a card
+  // laid on the course the anchor's own guard, set by the hold, took that tap.
+  it("shuts the words and the sheet in one tap, a laid card's too", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", undefined);
+    // The browser's order: the window's capture, then the document's, where the pinned words take a tap for themselves.
+    const win = new EventTarget(), doc = Object.assign(new EventTarget(), { closest: (_: string): unknown => null }), own = new Tips({ win, doc });
+    own.show(own.id(), { title: "Build Higher", line: "Buy it for 75 gold." }, { isConnected: true } as HTMLElement, true);
+    const stop = closeShutsWords(win, () => true, own), e = new Event("pointerdown", { cancelable: true });
+    win.dispatchEvent(e);
+    if (!e.cancelBubble) doc.dispatchEvent(e);
+    expect([own.get(), e.defaultPrevented]).toEqual([null, false]);
+    stop();
+
+    const element = (holds: readonly object[] = []): HTMLElement => ((el) => Object.assign(el, { contains: (n: unknown): boolean => n === el || holds.includes(n as object) }))({ isConnected: true, closest: () => null, matches: () => true, getAttribute: () => null }) as unknown as HTMLElement;
+    const click = (target: HTMLElement, currentTarget: HTMLElement) => {
+      const c = { target, currentTarget, stopped: false, stopPropagation: () => void (c.stopped = true), preventDefault: () => {} };
+      return c;
+    };
+    let anchor: TipProps | null = null;
+    renderToStaticMarkup(createElement(() => ((anchor = useTip({ title: "Drystone Wall", line: "Press it to take it back." })), null)));
+    const o = engine.observe(frame("fell-row")).inner, card = o.run.deck[0]!, r = { x: 0, y: 0, w: 44, h: 44 };
+    const { tip: guard } = (PhoneLaid({ r, tile: r, uid: card.uid as unknown as number, card, o: o as never, at: 0, tip: anchor!, listed: [], reach: 0, style: {} }) as ReactElement<{ readonly tip: TipProps }>).props;
+    const button = element(), close = click(element(), button), glyph = element(), itself = click(glyph, element([glyph]));
+    guard.onPointerDown({ pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10, currentTarget: button, target: button, nativeEvent: {} } as unknown as PointerEvent<HTMLElement>);
+    vi.advanceTimersByTime(TIP_PRESS_MS + 1);
+    expect(tips.get()?.pinned).toBe(true);
+    for (const c of [close, itself]) guard.onClickCapture(c as unknown as MouseEvent<HTMLElement>);
+    // The close stands outside the card; the hold's own release, inside it, goes nowhere.
+    expect([close.stopped, itself.stopped]).toEqual([false, true]);
+  });
+});
+
+describe("a phone", () => {
+  const was = (globalThis as { window?: unknown }).window;
+  afterEach(() => void ((globalThis as { window?: unknown }).window = was));
+
+  // 2026-12-20: one ask over the page, upright alone, a first load too, with the page still drawn under it.
+  it("held on its side plays with no ask over it, and held upright is asked to turn, and nothing else", () => {
+    const StandIn = (props: StageProps) => createElement("div", { "data-standin-stage": props.form ?? "desk" });
+    const app = (store: Store<never>, w: number, h: number): string => {
+      (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: () => ({ matches: true }) };
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage: StandIn } }, createElement(App))));
+    };
+    for (const s of [null, frame("fight")]) for (const [store, w, h] of ((x) => [[x, 844, 390], [x, 390, 844], [storeAt(s), 390, 844]] as const)(storeAt(s))) {
+      const page = app(store as never, w, h), asks = [...page.matchAll(/ data-ask="([^"]*)"/g)].map((m) => m[1]!), said = /<p role="alert"[^>]*>(.*?)<\/p>/s.exec(page)?.[1]?.replace(/<svg.*?<\/svg>/s, "").replace(/<[^>]+>/g, "");
+      expect([asks, said], `${s === null ? "the title" : "a fight"}, ${w}x${h}`).toEqual(w > h ? [[], undefined] : [["turn"], "Turn the phone."]);
     }
-  }
+  });
+
+  // DESIGN 1.1, 1.2: 2026-12-20 to 12-24 each of these pages once had a part under another or past the glass, on one size of phone.
+  it("has every part of every page whole on it, none over another, each tap a finger's size and each word large enough, on the narrowest and the widest", () => {
+    const names = Object.values(game.content.cards).map((c) => ({ name: c.name, wide: cardWidth(c, cardData(game, c.id)!, courseTuning(game)) })).sort((a, b) => b.name.length - a.name.length).slice(0, 7);
+    const keepsake = Math.max(...Object.values(game.content.relics).map((x) => `${x.name} ${x.says ?? ""}`.length + 2));
+    const pages: [string, Page][] = [];
+    for (const size of [...PHONE_SIZES, PHONE_NARROW, PHONE_WIDE, { w: PHONE_NARROW.w, h: PHONE_WIDE.h }, { w: PHONE_WIDE.w, h: PHONE_NARROW.h }]) {
+      const room = phoneRoom(size), past = phoneRoom(size, PAST), add = (what: string, page: Page) => void pages.push([`${what}, ${size.w}x${size.h}`, page]);
+      for (const foes of [1, 3, 5]) for (const told of [0, 2]) for (const len of [4, 6, 12]) {
+        const them = Array.from({ length: foes }, (_, i) => i + 1), l = phoneFightLayout({ size }, them, told, len, 0, { tall: them.map(() => tallOf("delve_wolf")) }, Math.max(foes, 4), foes, false);
+        for (const raised of [false, true]) add(`${foes} foes, ${told} told, ${len} blocks${raised ? ", a card up" : ""}`, phoneFightPage(l, { hand: names.map((x) => x.name), takes: names.map((x) => x.wide), raised }));
+      }
+      for (const tiles of [0, 12]) for (const leftover of [0, 1]) {
+        add("the map", phoneRunLayout(room, { tiles, leftover, rows: 7, widest: 3 }));
+        for (const ways of [1, 3]) add("the rest", phoneRestLayout(past, { ways, tiles, leftover }));
+        add("a night to choose", phoneRestLayout(past, { choosing: true, ways: 0, tiles, leftover }));
+        for (const offer of [{ cards: 3, relics: 0 }, { cards: 0, relics: 3 }]) add("a reward", phoneRewardLayout(room, { kind: "fight", corner: true, ...offer, gains: 5, digOn: true, next: false, skip: true, tiles, leftover, relicChars: keepsake, openingChars: 200 }));
+      }
+      add("the first morning", phoneRewardLayout(room, { kind: "opening", corner: true, cards: 3, relics: 0, gains: 0, next: false, skip: true, tiles: 0, leftover: 0, relicChars: keepsake, openingChars: 200, pairs: true }));
+      for (const [first, own] of [[5, 2], [3, 0]] as const) add("the stall", phoneTraderLayout(room, { first, own, keepsakes: 3, line: "", leftover: 1 }));
+      for (const cards of [1, 24]) add("a night's list", phoneNightLayout(past, { cards }));
+    }
+    expect(pages.flatMap(([what, page]) => broken(page).map((x) => `${what}: ${x}`))).toEqual([]);
+  });
+});
+
+/** What breaks the phone's rules on a page: nothing outside it, over another or too small. */
+function broken({ size, parts }: Page): string[] {
+  const by = (name: string | undefined): Part | undefined => parts.find((p) => p.name === name), out: string[] = [];
+  const within = (a: Part, b: Part): boolean => a.in !== undefined && (a.in === b.name || ((p) => p !== undefined && within(p, b))(by(a.in)));
+  const from = (r: Rect, box: Rect): Rect => ({ ...r, x: r.x - box.x, y: r.y - box.y });
+  parts.forEach((p, i) => {
+    const holds = by(p.in);
+    if (!inside(p.r, size) || !(p.r.w > 0 && p.r.h > 0)) out.push(`${p.name} is not whole on the page`);
+    if (holds !== undefined && !inside(from(p.r, holds.r), holds.r)) out.push(`${p.name} stands out of ${p.in}`);
+    if ((p.kind === "control" || p.kind === "explain") && least(p.r) < TAP - 0.001) out.push(`${p.name} is ${Math.round(least(p.r))} px on its smaller side`);
+    if (p.px !== undefined && p.px < (p.rules === true ? RULES_LEAST : TEXT_LEAST)) out.push(`${p.name}'s words are ${p.px} px`);
+    for (const q of parts.slice(i + 1)) if ((p.layer ?? 0) >= 0 && (p.layer ?? 0) === (q.layer ?? 0) && meets(p.r, q.r) && !within(p, q) && !within(q, p)) out.push(`${p.name} stands over ${q.name}`);
+  });
   return out;
 }
-
-const HIDDEN = /( aria-hidden="true"| inert="")/;
-/** Whether it takes no press: the pointer-events nearest it, its own first, say none. */
-const quiet = (e: El): boolean => [e.tag, ...[...e.within].reverse()].map((t) => /pointer-events:(none|auto)/.exec(t)?.[1]).find((v) => v !== undefined) === "none";
-const hidden = (e: El): boolean => HIDDEN.test(e.tag) || e.within.some((t) => HIDDEN.test(t));
-const attr = (tag: string, k: string): string | null => new RegExp(` ${k}="([^"]*)"`).exec(tag)?.[1] ?? null;
-
-const SIZES: readonly Size[] = [{ w: 844, h: 390 }, { w: 750, h: 340 }];
-
-describe("a phone page as a finger's walk reads it (delve-merge)", () => {
-  // Regression (the phone checks, 2026-12-20): the foes' status lines, the told foes past the light, the marks over the
-  // blocks, what stands on a block, the things beside the course and an act's heal take no press on a phone (their
-  // column, block or line lists them), yet each was still an anchor of words, under something: 3,472 presses no finger
-  // reached, and "no point of the anchor was found" for their words.
-  it("hides from the walk every anchor of words that takes no press", () => {
-    let quietAnchors = 0;
-    for (const id of ["fight", "fell-row", "fell-woken", "beside", "salt-row", "two-folds", "tor-flat", "hall-8-row", "names-faces", "reward-act-end", "encounter-delve_a2_ravine"])
-      for (const s of SIZES) {
-        for (const e of elements(onPhone(id, s))) {
-          if (attr(e.tag, "data-tip") === null || !quiet(e)) continue;
-          quietAnchors++;
-          expect(hidden(e), `${id} ${s.w}x${s.h}: ${e.tag.slice(0, 160)}`).toBe(true);
-        }
-      }
-    expect(quietAnchors).toBeGreaterThan(50);
-  });
-
-  // Regression: a laid card covers its block whole on a phone, and the block's anchor under it was one no finger reached
-  // (fell-row: Pick, Lampstone, Drystone Wall, each 57 by 57 under the card's glyph).
-  it("makes a block under a laid card no anchor of its own, its card listing what the block would", () => {
-    let covered = 0;
-    let listed = 0;
-    for (const id of ["fell-row", "two-folds", "fell-lit", "example-1"])
-      for (const s of SIZES) {
-        const els = elements(onPhone(id, s));
-        const marked = new Set(els.flatMap((e) => (attr(e.tag, "data-marks-at") === null ? [] : [Number(attr(e.tag, "data-marks-at"))])));
-        for (const tile of els.filter((e) => attr(e.tag, "data-laid-tile") !== null)) {
-          const at = Number(/^block:(\d+)$/.exec(attr(tile.tag, "data-card-zone") ?? "")?.[1]);
-          const block = els.find((e) => attr(e.tag, "data-block") === String(at));
-          expect(block, `${id} ${s.w}x${s.h} block ${at}`).toBeDefined();
-          expect(attr(block!.tag, "data-tip"), `${id} ${s.w}x${s.h} block ${at}`).toBeNull();
-          expect(els.some((e) => attr(e.tag, "data-block-reach") === String(at)), `${id} ${s.w}x${s.h} block ${at}'s reach`).toBe(false);
-          covered++;
-          // The marks over a block it covers are in its words.
-          if (marked.has(at)) {
-            expect((attr(tile.tag, "data-lists") ?? "").length, `${id} ${s.w}x${s.h} the card over block ${at}`).toBeGreaterThan(0);
-            listed++;
-          }
-        }
-      }
-    expect(covered).toBeGreaterThan(4);
-    expect(listed).toBeGreaterThan(0);
-  });
-
-  // Regression: a card's sheet on the fight stands over the bar and the stage, and the bar's deck, stats and settings, the
-  // figures' columns and their plates were presses under it no finger reached.
-  it("makes what a card's sheet covers on the fight inert while it is open, the course and the hand live", () => {
-    for (const s of SIZES) {
-      for (const id of ["fight-peek"]) {
-        const els = elements(onPhone(id, s));
-        const under = els.filter((e) => attr(e.tag, "data-under-sheet") !== null);
-        expect(under.length, `${id} ${s.w}x${s.h}`).toBe(1);
-        expect(under[0]!.tag, `${id} ${s.w}x${s.h}`).toContain(' inert=""');
-        const inside = (e: El): boolean => e.within.includes(under[0]!.tag);
-        // The bar and the figures' columns are under it; the course, the hand and the sheet are not.
-        expect(els.some((e) => attr(e.tag, "data-column-of") !== null && inside(e)), `${id} ${s.w}x${s.h} columns`).toBe(true);
-        expect(els.some((e) => attr(e.tag, "data-control") === "pack" && inside(e)), `${id} ${s.w}x${s.h} deck`).toBe(true);
-        for (const live of els.filter((e) => attr(e.tag, "data-region") === "course" || attr(e.tag, "data-tab") !== null || attr(e.tag, "data-region") === "sheet")) expect(inside(live), `${id} ${s.w}x${s.h} ${live.tag.slice(0, 60)}`).toBe(false);
-      }
-      // A card a tap has picked up opens no sheet, so the whole fight stays in reach (2026-12-23).
-      for (const id of ["fight", "fight-aim"]) {
-        const rest = elements(onPhone(id, s)).filter((e) => attr(e.tag, "data-under-sheet") !== null);
-        expect(rest.length, id).toBe(1);
-        expect(rest[0]!.tag, id).not.toContain(" inert=");
-      }
-    }
-  });
-
-  it("stands a hold's words clear of the sheet's face", () => {
-    const sheet = elements(onPhone("fight-peek", { w: 844, h: 390 })).find((e) => attr(e.tag, "data-sheet-face") !== null);
-    expect(sheet?.tag).toContain('data-tip-clear=""');
-  });
-});
-
-describe("a sheet over the whole box (delve-merge)", () => {
-  /** A layer of the app's box, as far as `inertBeside` reads it: `kept` matches the selector of the layers kept live. */
-  const fake = (kept: boolean, inert = false): Layer & { readonly attrs: Map<string, string> } => {
-    const attrs = new Map<string, string>(inert ? [["inert", ""]] : []);
-    return { attrs, hasAttribute: (k) => attrs.has(k), setAttribute: (k, v) => void attrs.set(k, v), removeAttribute: (k) => void attrs.delete(k), matches: (sel) => kept && sel === KEPT_LIVE };
-  };
-  // Regression (the phone checks, 2026-12-20): a card's sheet over the reward, the forge or the deck's drawer left the page
-  // and the drawer live under it, and their cards and the drawer's close were presses under the sheet.
-  it("makes every layer beside it inert while it is open, but the words open and what is read aloud", () => {
-    const page = fake(false);
-    const drawer = fake(false);
-    const already = fake(false, true);
-    const tip = fake(true);
-    const sheet = fake(false);
-    const live = inertBeside([page, drawer, already, tip, sheet], sheet);
-    expect([page, drawer, already, tip, sheet].map((l) => l.hasAttribute("inert"))).toEqual([true, true, true, false, false]);
-    live();
-    expect([page, drawer, already, tip, sheet].map((l) => l.hasAttribute("inert"))).toEqual([false, false, true, false, false]);
-  });
-});

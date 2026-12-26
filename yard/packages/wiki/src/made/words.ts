@@ -4,6 +4,7 @@
 import { moduleRules } from "../ask.ts";
 import type { EntriesFrom } from "../build-entries.ts";
 import type { Address, CardEntry, WordEntry } from "../entries.ts";
+import { standsIn } from "../entries-own.ts";
 import { heldApart } from "../own.ts";
 import type { GameTerm } from "../registry.ts";
 import type { Marker } from "./mark.ts";
@@ -59,7 +60,7 @@ export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup
     const sign = own.wordSigns?.[t.id] ?? t.glyph ?? (draws?.(`glyph:${t.id}`) === true ? t.id : undefined);
     const first = firsts.indexOf(t.id) + 1;
     const thing = own.shows === undefined ? (asked.has(to) ? purest(t, cards) : undefined) : own.shows[t.id];
-    const shows = thing !== undefined && waits(thing) && !ends.has(t.id) ? undefined : thing;
+    const shows = thing === undefined || !standsIn(own, thing) || (waits(thing) && !ends.has(t.id)) ? undefined : thing;
     const { open: exact, later } = apart(t.page.filter((x) => x !== t.short));
     return { id: t.id, name: own.called?.[t.id] ?? t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), ...(own.known?.includes(t.id) === true ? { known: true as const } : {}), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }), ...(shows === undefined ? {} : { shows }) };
   });

@@ -23,16 +23,6 @@ import { SYMBOLS } from "@yard/core";
 /** What a spend puts on the case: real symbols (wilds from cards already removed) and wilds. */
 export type Pool = { readonly symbols: readonly Sym[]; readonly wilds: number };
 
-/** Where symbols go: the steps left to right, and the optional step, first if marked and otherwise with what the case has no use for. */
-export type Allocation = {
-  readonly optional: number;
-  readonly steps: readonly { readonly key: StepKey; readonly n: number }[];
-  /** Rule 28: symbols no open step takes that later steps hold. */
-  readonly held: number;
-  /** Rule 28: symbols neither the case nor the optional step can use. */
-  readonly lost: number;
-};
-
 /** The symbols one placement uses. */
 export type Take = { readonly symbols: readonly Sym[]; readonly wilds: number };
 
@@ -44,7 +34,7 @@ export type Take = { readonly symbols: readonly Sym[]; readonly wilds: number };
 export type Wish = { readonly key: StepKey; readonly take: Take; /** Wilds the cards put there make between them (a Hunch, the Floor), which go with them. */ readonly made: number };
 const NO_WISH: readonly Wish[] = [];
 
-/** An Allocation that also says which symbols go where, so a caller can apply one step and re-plan with the exact rest. */
+/** Where symbols go: the steps left to right, and the optional step, first if marked and otherwise with what the case has no use for. It says which, so a caller can apply one step and re-plan with the exact rest. */
 export type PlacementPlan = {
   readonly optional: Take;
   /**
@@ -59,30 +49,14 @@ export type PlacementPlan = {
 };
 
 /**
- * Rule 27, as a pure function: the allocation that finishes the most steps,
- * then leaves the most progress on the steps that end up open, ties going to
- * the leftmost step. Order of cards never matters. Only the open beat's steps
- * take progress (31, 183); when its last step fills the rest moves on to the
- * next beat (33), where a step that does not take symbols takes none unless it
- * fills at once (a Defeat already true, `defeatDoneKeys` lists those, 35).
- * The step marked `first` takes what it can before any other, the optional one
- * too (42); not marked, that one takes what the case has no use for, never one
- * it could use.
- */
-export function planPlacement(progress: CaseProgress, pool: Pool, first: StepKey | null, defeatDoneKeys: readonly StepKey[]): Allocation {
-  const plan = planPlacementDetail(progress, pool, first, defeatDoneKeys);
-  return {
-    optional: takeSize(plan.optional),
-    steps: plan.steps.map((s) => ({ key: s.key, n: takeSize(s.take) })),
-    held: takeSize(plan.held),
-    lost: plan.lost,
-  };
-}
-
-/**
- * planPlacement with the symbols of each placement. Ties go to the plan that uses fewer wilds, so wilds stay for a
- * re-plan. `hold` is whether the placement holds (ruling 16), read by holdsNow as it starts; a caller that plans again
- * part way through a placement passes the value it started with. `wishes` and then `first` come before the rest of rule 27's order.
+ * Rule 27, as a pure function: the placement that finishes the most steps, then leaves the most progress on the steps that
+ * end up open, ties going to the leftmost step and then to the plan that uses fewer wilds, so wilds stay for a re-plan.
+ * Order of cards never matters. Only the open beat's steps take progress (31, 183); when its last step fills the rest moves
+ * on to the next beat (33), where a step that does not take symbols takes none unless it fills at once (a Defeat already
+ * true, `defeatDoneKeys` lists those, 35). The step marked `first` takes what it can before any other, the optional one too
+ * (42); not marked, that one takes what the case has no use for, never one it could use. `hold` is whether the placement
+ * holds (ruling 16), read by holdsNow as it starts; a caller that plans again part way through a placement passes the value
+ * it started with. `wishes` and then `first` come before the rest of rule 27's order.
  */
 export function planPlacementDetail(progress: CaseProgress, pool: Pool, first: StepKey | null, defeatDoneKeys: readonly StepKey[], hold = holdsNow(progress, defeatDoneKeys), wishes = NO_WISH): PlacementPlan {
   const bag = bagOf(pool);

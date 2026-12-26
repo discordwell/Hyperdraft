@@ -75,7 +75,7 @@ export function carries(within: Element): readonly Animation[] {
   const it = figure.cloneNode(true) as HTMLElement, times = { duration: flight.ends - flight.starts, delay: flight.starts - now } as const;
   // What stands before him in a painting is that painting's, and so is the water that gives him back.
   for (const x of it.querySelectorAll("canvas, .fig-mirror, .fig-shade")) x.remove();
-  if (figure.closest('[data-lamp="out"]') !== null) it.dataset["lamp"] = "out";
+  if (figure.closest('[data-lamp="out"]') !== null) it.dataset["unlit"] = "";
   it.setAttribute("aria-hidden", "true");
   Object.assign(it.style, { left: `${(r.left - a.left) / k}px`, top: `${(r.top - a.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, zIndex: "4", pointerEvents: "none", transformOrigin: `${fx} ${fy}` });
   home.append(it);
@@ -159,7 +159,8 @@ const WAYS: Readonly<Record<string, Way>> = {
       clouds.style.zIndex = "3";
       for (const x of [el, clouds, ...(was === null ? [] : [was])]) x.style.transformOrigin = from;
       play("lift", { rate: 1 / Math.max(0.7, pace) });
-      const parts = clouds.animate([{ scale: 0.55, opacity: 0, easing: "linear" }, { opacity: 0.95, offset: 0.24 }, { opacity: 0.8, offset: 0.4 }, { scale: 2.7, opacity: 0 }], times);
+      // Never so small that their own straight edge lies in the page: it did, for three frames (filmed 2026-12-24).
+      const parts = clouds.animate([{ scale: 0.9, opacity: 0, easing: "linear" }, { opacity: 0.95, offset: 0.24 }, { opacity: 0.8, offset: 0.4 }, { scale: 2.7, opacity: 0 }], times);
       gone(clouds, parts);
       // The page left goes down from under him, and the sea under it grows wide.
       const sinks = was === null ? [] : [was.animate([{ scale: 1, opacity: 1, easing: "cubic-bezier(0.4, 0, 0.7, 0.4)" }, { opacity: 1, offset: 0.16 }, { scale: 0.45, opacity: 0, offset: 0.5 }, { scale: 0.45, opacity: 0 }], times)];

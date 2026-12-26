@@ -7,7 +7,7 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RelicId, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
 import {
   LAST_STOP,
   UNKNOWN_STOP,
@@ -32,6 +32,7 @@ import {
   orList,
   relicText,
   relicWord,
+  restOn,
   rewardCards,
   seed,
   shopOnlyCards,
@@ -455,7 +456,7 @@ function closing(r: Reader, def: CaseDef): { readonly offers: readonly Offer[]; 
   const grants = [...def.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(endsFor(def)?.gives ?? []).filter((g) => g.grant === "card")];
   for (const g of grants) {
     if (g.grant === "gold") gives.push(`${def.name} pays ${sumSaid(wordsOf(r.game), g.amount)} more.`);
-    else if (g.grant === "relic" && g.tier === "normal") offers.push({ how: "given", draws: [relicDraw(POOL.found, 1)] });
+    else if (g.grant === "relic" && g.tier !== "boss") offers.push({ how: "given", draws: [{ ...relicDraw(POOL.found, 1), ...(g.tier === "common" ? { odds: { [relicRarity("common")]: 1 } } : {}) }] });
     else if (g.grant === "relic") offers.push({ how: "choose", draws: [relicDraw(POOL.boss, r.game.content.economy.offerSize)] });
     else if (g.grant === "card") {
       const draws = pageDraws(r, g.tier, takes(def) ? def.tier : undefined);
@@ -567,11 +568,13 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const relics = Object.values(game.content.relics);
   const waits = waitsFor(game, own.late?.(run) ?? run, apartOf(own));
   const leaves = game.content.economy.leftLast === true ? "left" : "owned";
+  // One that is offered once a run (core `RelicDef.is`), wherever it stands.
+  const unique = (id: RelicId): { readonly unique?: true } => (game.content.relics[id]?.is === undefined ? {} : { unique: true });
   const poolOf = (from: readonly RelicDef[]): Pool => ({
     leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
-      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }), ...unique(d.id) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
@@ -589,7 +592,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const ofCards = (cards: readonly { readonly id: string; readonly onlyMakes?: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id), ...(c.onlyMakes === undefined ? {} : { weight: 0, leans: { once: spendsIt(c.onlyMakes), weight: 1, beside: true as const } }) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
-    [POOL.cards]: ofCards(rewardCards(game)),
+    [POOL.cards]: { ...ofCards(rewardCards(game)), ...(economy.raresLeftLast === true ? { leftLast: "rare" } : {}) },
     [POOL.shelf]: ofCards(rewardCards(game)),
     [POOL.attacks]: ofCards((economy.fence.attacks ?? 0) > 0 ? rewardCards(game).filter((c) => c.type === "attack") : []),
     [POOL.own]: ofCards(shopOnlyCards(game)),
@@ -606,8 +609,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     ...Object.fromEntries(placed.map((id) => [ofCase(id), poolOf(relics.filter((d) => d.place?.at === "case" && d.place.cases.includes(id)))])),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
     [POOL.firstPartners]: partnerPool(game),
-    [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
-    [POOL.sureRelics]: { leaves: "owned", holds: (firstChoice?.sureRelics ?? []).map((id) => ({ id: relicId(id) })) },
+    [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id), ...unique(id) })) },
+    [POOL.sureRelics]: { leaves: "owned", holds: (firstChoice?.sureRelics ?? []).map((id) => ({ id: relicId(id), ...unique(id) })) },
     ...own.pools,
   };
   const rarity = new Map<string, Rarity>([
@@ -710,8 +713,9 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
 
 /** The heal of a rest: a share of the most health she has. */
 const restWords = (game: Game): string => {
-  const { restHeal, maxHp } = game.content.economy;
-  return `${shareWords(restHeal)} of your full health (${mulBps(maxHp, restHeal)} as you start)`;
+  const { economy } = game.content;
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => restOn(economy, on));
+  return `${shareWords(regular!)} of your full health (${mulBps(economy.maxHp, regular!)} as you start)${hard === regular ? "" : `, or ${shareWords(hard!)} on Hard (${mulBps(economy.maxHp, hard!)})`}`;
 };
 const studyWords = (game: Game): string => {
   const n = game.content.economy.studyUpgrades;
@@ -779,14 +783,18 @@ function bossHeals(game: Game): string[] {
   const groups = healGroups(game);
   const [first] = groups;
   if (first === undefined) return [];
-  const hard = (g: typeof first, of = ""): string => (g.hard === g.regular ? "" : ` (${lostShare(g.hard)}${of} on Hard)`);
-  if (first.into.length === healsBetween(game).length) {
-    if (!healsAll(game)) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
+  const hard = (g: typeof first): string => (g.hard === g.regular ? "" : ` (${lostShare(g.hard)} on Hard)`);
+  const into = (g: typeof first): string => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))}`;
+  if (healsAll(game)) {
+    if (groups.every((g) => g.hard >= ALL)) return ["Heals all the health you have lost."];
+    // Hard's share, by the act where those differ (2026-12-24, Delve!: half as Act 3 starts).
+    const left = (of: string): string => (groups.length === 1 ? `${lostShare(first.hard)}${of}` : andList(groups.map((g, i) => `${lostShare(g.hard)}${i === 0 ? of : " of it"} ${into(g)}`)));
     // The little that every fight heals is said nowhere here (`fightGives`), and where the boss does not heal all of it that is news.
     const before = acts(game).filter((a) => a !== lastAct(game)) as ActNo[];
-    return [`Heals all the health you have lost${fightsHeal(game, "hard") && first.hard < ALL ? `. On Hard it heals ${fightHealSaid(game, "hard", "nothing", before)}, then ${lostShare(first.hard)} of the rest` : hard(first, " of it")}.`];
+    return [`Heals all the health you have lost${fightsHeal(game, "hard") ? `. On Hard it heals ${fightHealSaid(game, "hard", "nothing", before)}, then ${left(" of the rest")}` : ` (${left(" of it")} on Hard)`}.`];
   }
-  const lines = groups.map((g, i) => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
+  if (first.into.length === healsBetween(game).length) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
+  const lines = groups.map((g, i) => `${into(g)} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
   return [`${capitalize(lines.join(", "))}.`];
 }
 

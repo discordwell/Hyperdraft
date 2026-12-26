@@ -69,7 +69,7 @@ const beater = (s: GameState): string | null => {
  * hunter opened the next turn held by a kin and dying, and END TURN alone would have killed it. One let go frees the kin
  * that held it, so the rest are read again. A turn that wins as it stands is left as it stands.
  */
-export function safely(d: FallPayload | null, inner: GameState): FallPayload | null {
+function safely(d: FallPayload | null, inner: GameState): FallPayload | null {
   let now = d;
   for (;;) {
     if (now === null || now.orders.length === 0) return now;

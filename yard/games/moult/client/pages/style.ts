@@ -123,7 +123,6 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told nav button, .m-told nav button:hover { text-decoration: underline ${INK.horn} 3px; text-underline-offset: 7px; } .m-told nav button:hover { text-decoration-thickness: 5px; }
 /* In her book it lies on the leaf; the tabs are for the page it lies over. */
 body:has(.m-told[data-bound]) [data-region="run-bar"] button:is(.m-tab, [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
-.m-upright .m-standing { left: 18px; bottom: 190px; }
 .m-dots { display: flex; gap: 7px; }
 .m-dots i { width: 9px; height: 9px; border: 1.5px solid ${INK.iron}; }
 .m-dots i[data-on] { background: ${INK.iron}; }
@@ -180,6 +179,7 @@ const MAP = `
 .m-map .m-stop[data-stop-been="next"][data-stop-kind="hard"] i { --on: ${INK.umber}; box-shadow: inset 0 0 0 calc(3.4 * var(--u)) ${INK.horn}; }
 .m-map .m-stop[data-stop-been="next"] i svg { width: 62%; height: 62%; }
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
+.m-map .m-stop[data-mark][data-stop-been="next"] i { outline-color: ${INK.lobster}; }
 .m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
 /* What the climb to it costs, under the stop: on her Climbing Irons all four looked alike (a stranger, 2026-12-23). */

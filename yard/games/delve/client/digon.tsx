@@ -65,7 +65,7 @@ function OutOfDark(props: { readonly long: number; readonly z: number; readonly 
  * What a press does, in words: the ore, and what it makes of him who waits, or whom it wakes. As asked (2026-12-24): "what
  * she gets, what it makes of him; the rest to the wiki", which has how often she may, the price and when he steps in.
  */
-export function digOnWords(f: OpenFace): string {
+function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This seam is dug out.";
   const { who, was } = f.more;
   const makes =
@@ -135,6 +135,24 @@ function useDug(face: OpenFace): Dug {
   return seen;
 }
 
+/** The sign in the dark way goes and comes back in so long, in slow moves. */
+const ASIDE = 0.4;
+/** What the sign in the dark way wears while `face` is dug at: it goes aside as what a dig on wakes comes out there, which had it on its chest, and stands again when that has gone (as asked, 2026-12-24). The way itself is pressed all the while. `out`: she goes out there herself. */
+export function useWaySign(face: OpenFace | undefined, out: boolean): CSSProperties {
+  const lively = useLively(), made = face?.made ?? 0, dug = useRef(made), [aside, setAside] = useState(false);
+  useEffect(() => {
+    const wakes = made > dug.current && lively;
+    dug.current = made;
+    if (!wakes) return setAside(false);
+    const goes = setTimeout(() => setAside(true), slowMs() * (DIG.comes - ASIDE)), back = setTimeout(() => setAside(false), slowMs() * DIG.gone);
+    return () => {
+      clearTimeout(goes);
+      clearTimeout(back);
+    };
+  }, [made, lively]);
+  return { ...(aside || out ? { opacity: 0 } : {}), transition: `opacity calc(var(--t-slow) * ${ASIDE})` };
+}
+
 /** She in the room a fight was won in (slabs.tsx), whether or not its face stands open. */
 export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: boolean): OpenRoom {
   const name = face === undefined ? undefined : TIER_NAMES[face.metal];
@@ -149,7 +167,7 @@ export const holeOf = (r: Rect): Rect => ({ ...r, w: Math.round(r.w * HOLE) });
 /** How tall he stands by the hole, in px, with his own health and with eight times as much or more, and how large his number is, which stands in a line with what the hole gives. */
 const TALL = { desk: { own: 72, most: 136, px: 22 }, phone: { own: 27, most: 50, px: 13 } } as const;
 /** He with `hp`, whose own is `own`: how tall, and how long his teeth are (skin/cast.ts `fed`). Each dig is seen on both till he has eight times his own. */
-export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readonly h: number; readonly teeth: number } {
+function fedOn(hp: number, own: number, form: "desk" | "phone"): { readonly h: number; readonly teeth: number } {
   const u = Math.min(1, Math.max(0, Math.log2(hp / own) / 3)), t = TALL[form];
   return { h: Math.round(t.own + (t.most - t.own) * u ** 0.8), teeth: Math.ceil(u * MOST_FED) };
 }

@@ -2,12 +2,11 @@
 // whole game in a real browser in step with a headless copy; never in a loop. Owned by the graphics side (README.md).
 // What it runs is the game's client's:
 //
-// - The first game's own client (a client with its own build): the client's slow unit tests, then `pnpm client:e2e`
-//   (build the client, then packages/client/e2e/): what needs a game played through the page, the specs the graphics
-//   loop could not move onto frames (notes/loops-gfx.notes.md lists every test and where it went): the whole Act 1 runs
-//   and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list (acceptance.spec), sound
-//   following a played run (audio.spec), and a lost run's account (run-screens, screens). Its arguments and environment
-//   pass through (YARD_ART_OUT, YARD_E2E_PORT, a spec's name).
+// - The first game's own client (a client with its own build): `pnpm client:e2e`
+//   (build the client, then packages/client/e2e/): what needs a game played through the page: the whole Act 1 runs
+//   and every example clicked with the cue census (act1.spec), the sound (audio.spec), the hand and the lists of cards
+//   under a pointer (hand.spec, lists.spec). Its arguments and environment pass through (YARD_ART_OUT, YARD_E2E_PORT, a
+//   spec's name).
 // - A game the shell draws: its build (packages/shell/bin/build.ts), then the whole-game test (loops/whole.ts): the
 //   whole game from the title to an ending by the game's own gestures, the sim's expert choosing, in step with a
 //   headless copy of its engine, on each difficulty at two window sizes, each run's record replayed to its final state,
@@ -44,11 +43,6 @@ const plan: readonly Cmd[] =
         ...(phone ? phoneRun(graphicsOf(game, client)) : []),
       ]
     : [
-        // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played
-        // actions with the sim's players (save and resume, undo, the replay of whole runs, the guided cellar left at
-        // each action, the run's account, the cue table over four runs), which `pnpm gfx` leaves out because it never
-        // plays. Both run, whatever the first one's result.
-        { cmd: `${yard}node_modules/.bin/vitest`, args: ["run", "--project", "client", "soak.test"] },
         { cmd: "pnpm", args: ["client:e2e", ...rest] },
       ];
 

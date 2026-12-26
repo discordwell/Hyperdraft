@@ -1,10 +1,10 @@
-# PONDEROUS: 713e98237 (live), read by 21:50 UTC on 24 December 2026
+# PONDEROUS on Hard (live 81cc93738), read by 14:45 UTC on 25 December 2026
 
-- **A strong human should win about half the runs on Hard**, as before the eleven new cards. Our strongest test player won 21 of 40, and 22 of the same 40 before them. Somebody on a first evening wins 2 of 40, and most of the others end in Act 1 or Act 2.
-- **Act 1 costs more than it did and Act 3 less.** The strongest loses four runs in Act 1 now, nine in Act 2 and six in Act 3.
-- **Interceptor is the hardest captain of Act 1.** He takes a third of a full hull on average and ended three runs. Spearhead ended as many in Act 2.
-- **No single card carries the game.** With Sidestep taken out of the offers the same starts give 23 wins.
-- **Worth taking among the new cards:** Sidestep, Loose Cannon, Hit and Run, Jettison and Barrel Roll go into the deck about every second time they are offered. No Time to Weld, Wrecking Ball and Called It are nearly always left for something else.
-- **Close Gun and Boarding Pod are never taken** when there is anything beside them, Gun and Grapple hardly ever.
-- **What to change first:** Interceptor.
-- How: 40 whole runs on Hard by the game's own strongest test player, 40 by one who plays as on a first evening, and 40 more of the strongest with Sidestep left out, all from the same starts as the build before (3007d1e237, whose fights are those of the live one). Regular was not played. Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).
+- **For a first run Hard is where it should be.** Somebody who knows such games and has never seen this one won 1 of 40; 2 to 8 of 100 is the aim. 12 ended in Act 1, 18 in Act 2 and 9 in Act 3.
+- **The strongest player still wins too often:** 16 of 40, where 20 to 30 of 100 is the aim. 5 ended in Act 1, 6 in Act 2 and 13 in Act 3. By habit it was 9 of 40, on an older build.
+- **A careful reader won three of three and was hardly hurt.** A language model that had never seen the game played with everything the page tells and as much time as it liked. A fight took less than one hull of twelve in every act, and all nine last fights of an act began with a whole hull.
+- **What it did:** it stopped his blows with small ships or stayed out of his reach for a few turns, then put everything on one side of him in one turn. All three had Bulkheads by the last captain.
+- **Where it was close:** Long Fuse in Act 1, whose torpedo and ram arrived in the same turn, and The Other One, who took 7 hull of the run that lay with her bare stern to his bow.
+- **Regular is where it should be:** 60 of 200 first runs won, on d750b09e9.
+- **What to change first:** one place where the words still leave a reader alone, of ten, in [broadside-words.md](broadside-words.md). No number: the owner is asked what Hard shall be for an attentive player who does not know the game.
+- How: whole runs on a959c927b, whose numbers the live build keeps, each of our players from the same forty starts; the careful reader one start for each run, without tools. Every game beside the others: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).

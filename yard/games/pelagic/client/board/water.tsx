@@ -70,7 +70,7 @@ import { RULE_BACK, Struck, useCrossing, whyNot } from "./crossed.tsx";
 import { LentRow, REACHED, reached } from "./lent.tsx";
 import { FIRST_CORNER, markSize, saysOnlyThen, stepAside, stepsOf, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
+import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, openSpot, restOf, statusesOn, hunterSize, unlit, pastAt } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -861,8 +861,7 @@ function placesOf(b: Board, m: Measure, ways: readonly LaneWay[], rest: Rest): {
   add({ kind: "w" }, box(m.wait.x - 10, m.wait.y, m.wait.rx * 1.5, m.wait.ry * 1.7));
   add({ kind: "e" }, box(m.food.x - 116, m.food.y - 14, 200, 92));
   for (const w of ways) {
-    const n = b.fish.filter((f) => (f.pulled ?? f.order.guards ?? null) === w.lane.ref && rest.figures.has(f.fig)).length;
-    const q = guardSpot(w, n, n + 1, m);
+    const q = openSpot(b.fish.filter((f) => rest.figures.has(f.fig)), w, m);
     add({ kind: "g", guards: w.lane.ref }, box(q.x, q.y, 130, w.rows > 4 ? 40 : 64));
   }
   return out;
@@ -1108,7 +1107,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const tip = useTip(words, { page });
   const lands = useTip(words, { page, focusable: false });
   const from = tagOf(b, props.u, w);
-  const end = along(w.way, w.way.len - 46);
+  const end = pastAt(w.way);
   const says = tagged(b, lane);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };
   const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;

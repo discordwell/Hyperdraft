@@ -10,7 +10,7 @@
 // `--here`: this tree is such a copy itself (land-check.ts), so it is built as it stands, and nothing in its place.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -74,6 +74,24 @@ export function copyOut(root: string, tree: string, paths: readonly string[], di
 export function lackingIn(root: string, game: string): readonly string[] {
   const r = run("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--", `yard/games/${game}`], root);
   return r.out.split("\n").filter((f) => f !== "" && !/(?:^|\/)(?:node_modules|dist|out|\.cache|test-results)(?:\/|$)|\.tsbuildinfo$|\.DS_Store$/.test(f));
+}
+
+/**
+ * What a site's build of the game lacks of its wiki: the file the wiki in the game is drawn from, and the wiki's own page.
+ * A wiki that cannot be made holds no build back (cmd/shelf-build.ts), so whoever builds or tries one says this.
+ */
+export const wikiLacking = (m: Manifest, site: string): readonly string[] =>
+  [...(existsSync(join(m.root, `yard/games/${m.id}/wiki/entries.ts`)) ? ["wiki/entries.json"] : []), ...(m.wiki === undefined ? [] : ["wiki/index.html"])].filter((f) => !existsSync(join(site, f)));
+
+/** A few pictures a wiki may still lack before it is said: more, and its pages look unfinished. */
+const FEW = 5;
+/** What the pages of a site's build of the wiki show as empty frames, in words, where those are more than a few pictures; null, or no wiki, and nothing is to be said. */
+export function wikiBare(site: string): string | null {
+  const dir = join(site, "wiki"), pages = existsSync(dir) ? readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html")) : [];
+  const all = new Set<string>(), bare = new Set<string>();
+  // A page names each picture by its key, and only a build that has it writes where it is (packages/wiki/src/pictures.ts `fillPictures`).
+  for (const page of pages) for (const [img, key] of readFileSync(join(dir, page), "utf8").matchAll(/<img [^>]*data-art="([^"]+)"[^>]*>/g)) (all.add(key!), / src="/.test(img) || bare.add(key!));
+  return bare.size <= FEW ? null : `${bare.size} of the ${all.size} pictures its pages name (${[...bare].slice(0, 3).join(", ")} and so on)`;
 }
 
 /** What a copy of the yard holds for one game: the art folder beside yard/ too, as the text of the game's release pin names it. */

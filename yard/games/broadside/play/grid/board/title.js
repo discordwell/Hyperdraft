@@ -11,10 +11,10 @@ const WORLD = [1190, 160, 330] // where the world of the act lies in the picture
 /** shows(): it is drawn for the first time. leaves(): somebody else has the stage. */
 export function title({ R, cam, space, ship, calm, her, him }, { shows = () => {}, leaves = () => {} } = {}) {
   const lay = him && { x: him.at0.x, z: him.at0.z, turn: him.at0.turn, burn: him.at0.burn }, ice = him && titleGap({ her, him, ship, calm }); if (ice) { ice.frame(0); space.scene.add(ice.g) }
-  const sky = space.scene.children.find((o) => o.name === 'sky'), rim = sky?.children[2] /* two rocks that lie under the hand in a match (../her/sky.js): here the name and the buttons are there */, stays = new Set([her, him, ice?.g, sky, ...(ship.stays?.() ?? [])]), away = new Set(), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', seen = false, made = false
+  const sky = space.scene.children.find((o) => o.name === 'sky'), stays = new Set([her, him, ice?.g, sky, ...(ship.stays?.() ?? [])]), away = new Set(), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', seen = false, made = false
   Promise.race([compiled(R, space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true)) // its shaders are made beside the page, so that a press on it is answered meanwhile
   /** Whatever else stands in the space is not seen here, and what is put there later neither: the dark mass of his fight came a picture after this and stood in the middle of him (2026-12-24). */
-  const put = (is) => { if (is) { for (const o of away) o.visible = true; away.clear() } else for (const o of space.scene.children) if (o.visible && !o.isLight && !stays.has(o) && o.type !== 'Object3D') { o.visible = false; away.add(o) } if (rim) rim.visible = is }; put(false)
+  const put = (is) => { if (is) { for (const o of away) o.visible = true; away.clear() } else for (const o of space.scene.children) if (o.visible && !o.isLight && !stays.has(o) && o.type !== 'Object3D') { o.visible = false; away.add(o) } }; put(false)
   function stand() {
     const w = innerWidth, h = innerHeight, k = Math.max(w / WIDE, h / HIGH), [x, y, z] = [her.position.x, 0, her.position.z]
     cam.fov = FOV; cam.near = 20; cam.far = 9000; cam.aspect = WIDE / HIGH; cam.setViewOffset(WIDE * k, HIGH * k, (WIDE * k - w) * AT[0], (HIGH * k - h) * AT[1], w, h)

@@ -14,6 +14,7 @@
 // always right. Its lid snaps shut on her every turn too, harder each time, so that nobody stands and waits, and it
 // batters: her walls alone took a plain Snap whole, however hard.
 
+import { onHardToo, rulesBlow } from "../../../content/hard.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { notchesBehind } from "./foe.ts";
 
@@ -24,7 +25,7 @@ export const GEODE_MOVES = { throws: "Throw", shuts: "Snap" } as const;
  * and the health an ore takes that is `dug`, and one that a hit has `knocked` out: Regular and Hard. Its bar is in `parts`:
  * one more ore at each notch.
  */
-export const GEODE = { throws: [9, 13], snaps: [20, 30], harder: [8, 12], dug: [14, 25], knocked: [22, 40], parts: 6 } as const;
+export const GEODE = { throws: rulesBlow(9, 13), snaps: rulesBlow(20, 30), harder: rulesBlow(8, 12), dug: [14, 25], knocked: [22, 40], parts: 6 } as const;
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */
@@ -52,8 +53,8 @@ export const geode: Foe = {
   more: [
     `An ore you dig takes ${GEODE.dug[0]} of its health, ${GEODE.dug[1]} on Hard, and is yours when you win. One that a hit knocks out takes ${GEODE.knocked[0]}, or ${GEODE.knocked[1]} on Hard, and is lost. That makes no noise.`,
     "It opens in the middle of your Work, as the last ore goes. Every hit after that goes in, so lay what digs to the left and your biggest hit to the right.",
-    `As its turn comes it throws what is left, one hit of ${GEODE.throws[0]} for each ore, or of ${GEODE.throws[1]} on Hard. They fly over your walls, and only your Guard meets them.`,
-    `Then its lid snaps shut on you, for ${GEODE.snaps[0]}, or ${GEODE.snaps[1]} on Hard, and ${GEODE.harder[0]} or ${GEODE.harder[1]} harder each time. It batters your walls, and what a wall strikes back goes in.`,
+    `As its turn comes it throws what is left, one hit of ${GEODE.throws[0]} for each ore${onHardToo(GEODE.throws, `, or of ${GEODE.throws[1]} on Hard`)}. They fly over your walls, and only your Guard meets them.`,
+    `Then its lid snaps shut on you, for ${GEODE.snaps[0]}${onHardToo(GEODE.snaps, `, or ${GEODE.snaps[1]} on Hard`)}, and ${GEODE.harder[0]} harder each time${onHardToo(GEODE.harder, `, or ${GEODE.harder[1]} on Hard`)}. It batters your walls, and what a wall strikes back goes in.`,
     `Its health bar has ${GEODE.parts - 1} notches. For each one it has come past there is one more ore in it, from the next time it shuts.`,
     "Cracks bite it shut or open.",
     "When it loses its move, it stays as it is: what is left stays in it, and empty it stays open for your next turn.",

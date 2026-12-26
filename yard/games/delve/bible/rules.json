@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
+      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too, and so does a Cairn under a Capstone. Walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",
@@ -95,7 +95,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Ring Wall stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and Ring Wall is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Ring Wall. A wall hits for none of the health it gains. With two Ring Walls standing, what each gives adds up, and each rings.",
+      "text": "While Ring Wall stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and Ring Wall is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself. A second Ring Wall is another wall to it. A wall hits for none of the health it gains. With two Ring Walls standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -183,7 +183,7 @@
     {
       "id": "course.first-hand",
       "by": "course",
-      "text": "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead.",
+      "text": "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead. A card that says In your first hand is always there as well.",
       "kind": "pile",
       "examples": [
         "first-hand",
@@ -228,6 +228,24 @@
       ]
     },
     {
+      "id": "course.on-thing",
+      "by": "course",
+      "text": "Some cards are laid on a thing that stands. One Last Job goes on any thing, a Capstone on a Cairn. A wall that is also a Cairn takes one too, and beside the blocks it is no wall any more. A Heaped Cairn takes any card, and the Anvil a tool: that card does nothing itself. A thing holds one card a turn.",
+      "kind": "behaviour",
+      "examples": [
+        "on-thing"
+      ]
+    },
+    {
+      "id": "course.on-block",
+      "by": "course",
+      "text": "The marks of tools (Keld's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
+      "kind": "behaviour",
+      "examples": [
+        "on-block"
+      ]
+    },
+    {
       "id": "course.stone",
       "by": "course",
       "text": "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one.",
@@ -239,7 +257,7 @@
     {
       "id": "course.frozen",
       "by": "course",
-      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "text": "A frozen block takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
       "kind": "behaviour",
       "examples": [
         "frozen"
@@ -486,7 +504,7 @@
     },
     {
       "n": 4,
-      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the levels Keld's Mark gives the tools last the fight.",
+      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the marks Keld's Mark has tools leave on a block last the fight.",
       "rules": [
         "course.tier"
       ],
@@ -786,7 +804,7 @@
       "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Ring Wall, Temper, Light the Room, Burst the Vein, Crack It Open), each with one of the three cards that feed it, all drawn by the run.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 31"
+      "test": "test/promises.test.ts: promise 31"
     },
     {
       "n": 32,
@@ -820,56 +838,56 @@
       "text": "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 34"
+      "test": "test/promises.test.ts: promise 34"
     },
     {
       "n": 35,
       "text": "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/quarry.test.ts: promise 35: a Wedge's Cracks take the foe's health as its turn starts, past its Guard, and stay for the next turn (they never fall)"
+      "test": "test/promises.test.ts: promise 35"
     },
     {
       "n": 36,
       "text": "A light counts where it stands, on the course or beside it, in the one count of lights lit, which every card that makes or reads a light uses and the fight page shows.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/counts.test.ts: promise 36: light counts every light set this fight, on the course and beside it (S10)"
+      "test": "test/questions/rules.ts: how-many-lights (promise 36)"
     },
     {
       "n": 37,
       "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"
+      "test": "test/questions/asked.ts: heaped-what (promise 37)"
     },
     {
       "n": 38,
       "text": "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/cairn.test.ts: promise 38: S23 cairnfall: two Cairns thrown down to the discard pile, their blocks free, and every foe takes rise(2) separate hits of 2M"
+      "test": "test/promises.test.ts: promise 38"
     },
     {
       "n": 39,
       "text": "No reward offer holds a card of the starter's kinds.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/rules.test.ts: promise 39: LN77: no offer of any fight holds a starter kind, over many rolls"
+      "test": "test/promises.test.ts: promise 39"
     },
     {
       "n": 40,
       "text": "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/rules.test.ts: promise 40: B5.14-rarity-boss: a boss offers rares only"
+      "test": "test/promises.test.ts: promise 40"
     },
     {
       "n": 41,
       "text": "The course has no top: a prop always adds its blocks.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/roads.test.ts: promise 41: cap 5: every Fold standing counts (foldCopies), and cap 1: the course has no top"
+      "test": "test/promises.test.ts: promise 41"
     }
   ]
 }

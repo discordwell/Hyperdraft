@@ -113,12 +113,18 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
 }
 
 /** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. `as`: a size as the player has it (TEXT in Settings). */
-export const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
+const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
 /** Whether a foe's column is one of a crowd's (table.tsx `COLUMN`). */
 export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
 /** A foe's bar beside that number: how high and at most how wide it is, the gap before it, his shield over its left end, in the drawn page's px. */
 const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
+
+/** What is stuck on one of them: of how much of its size, and whether it stands before his body, where nobody else does, and not on it. */
+function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
+  const h = MARK_H[phone ? "phone" : "desk"], of = Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(marks, h))));
+  return { of, aside: before !== undefined && marksWide(marks, h * of) * k <= before.room };
+}
 
 /**
  * A foe's health on the stone under him (sheet.ts), his column centred under his feet: its number as hers is sprayed there,
@@ -126,13 +132,13 @@ const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone
  * his Block's shield over its left end, and neither takes anything of it. What the end of the turn she looks at would leave
  * him is on his bar (`left`). `k`: a px of the page as drawn. On a phone the strip comes where the bar is.
  */
-export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: number; /** How wide his part of the stone is and how high down to where it all has its foot, where `rect` does not say. */ readonly wide?: number; readonly high?: number; /** On a phone, where his body begins, from his part's left, and how much of the stage is free before it. */ readonly before?: { readonly to: number; readonly room: number }; readonly left?: Left | null | undefined; /** A card held can be played on him. */ readonly aimed?: boolean }) {
+export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: number; /** How wide his part of the stone is and how high down to where it all has its foot, where `rect` does not say. */ readonly wide?: number; readonly high?: number; /** On a phone, where his body begins, from his part's left, and how much of the stage is free before it. */ readonly before?: { readonly to: number; readonly room: number } | undefined; readonly left?: Left | null | undefined; /** A card held can be played on him. */ readonly aimed?: boolean }) {
   const { k, wide: across, high: tallest, before, left, aimed, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, high = rest.rect?.h ?? tallest ?? 0, phone = useForm() === "phone", b = BAR[phone ? "phone" : "desk"];
   const as = useTextPx(), px = foeFigures(k, wide, phone, as), figures = String(p.hp).length * FIGURE * px;
   const bar = Math.floor(Math.max(0, Math.min(b.most * k, wide - figures - (b.gap + 6) * k))), tall = Math.round(b.high * k);
   const u = rest.u ?? (phone ? Math.min(PHONE.u, 1) : k);
   // A phone has them over the iron, where they would lie across his shins: they stand before his feet, where nobody else does.
-  const h = MARK_H[phone ? "phone" : "desk"], of = Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(p.statuses, h)))), aside = before !== undefined && marksWide(p.statuses, h * of) * k <= before.room;
+  const { of, aside } = marksStand(p.statuses, phone, k, wide, before);
   const drawn = (
     <>
       <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none" }}>
@@ -140,7 +146,7 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
       </span>
       {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={Math.min(as(b.says), b.high * 0.95) * k} />}
       <BlockOn figure={p.figure} n={p.block} h={b.shield} style={{}} />
-      <MarkRow figure={p.figure} marks={p.statuses} phone={phone} k={k} of={of} {...(aside ? { style: { left: "auto", right: `calc(50% + ${Math.round(wide / 2 - before.to)}px)`, translate: "none" } } : {})} />
+      <MarkRow figure={p.figure} marks={p.statuses} phone={phone} k={k} of={of} {...(aside && before !== undefined ? { style: { left: "auto", right: `calc(50% + ${Math.round(wide / 2 - before.to)}px)`, translate: "none" } } : {})} />
     </>
   );
   const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px` };

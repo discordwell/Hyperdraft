@@ -16,6 +16,7 @@ type Box = { readonly uid: string; readonly up: boolean; readonly l: number; rea
 
 /** The first hand of a case in which two cards hang on a chain. */
 async function chained(page: Page, query: string): Promise<Locator> {
+  // With its canvas always: over and under the cards the pointer rests on that.
   await page.goto(`index.html?hooks=1${query}`);
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
@@ -29,7 +30,7 @@ async function chained(page: Page, query: string): Promise<Locator> {
 test("one card at a time stands up under the pointer, and none is covered more for it", async ({ page }) => {
   const errors = watchErrors(page);
   // Nothing takes time on a frozen page: a card stands where it goes at once.
-  await chained(page, "&frozen=1");
+  await chained(page, "&frozen=1&sharp=0.4");
 
   const boxes = (): Promise<readonly Box[]> =>
     page.locator("[data-hand-uid]").evaluateAll((all) =>

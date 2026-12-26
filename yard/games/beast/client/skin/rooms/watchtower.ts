@@ -1,11 +1,12 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { light as shines, shown, spell, steam, swing, type Part } from "../moves.ts";
+import { drip, light as shines, spell, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { dusk, placed } from "./strokes.ts";
+import { TAU, dusk, placed } from "./strokes.ts";
 import { sky } from "./yard.ts";
 
 // The Old Watchtower (2026-12-23): it stands by itself against the first of the morning, on four legs and none of them straight.
-// Its searchlight is dark, since its plug hangs out of the window: whoever is on watch has needed the socket for the kettle.
+// Its searchlight is dark and its cable hangs down torn. Nobody is in it: the light is on, and a wet ship's rope goes over its
+// sill and down to the grass, with the anchor's ring still on it. Barnacles sit on the ladder as high as the rope goes (2026-12-24).
 
 const { deep, light, signal } = ROOM_INKS.watchtower;
 
@@ -39,7 +40,7 @@ function tower(b: Brush, pen: Pen): void {
   b.shape(ink, [x - half - 56, top + 14], [x - 40, 122], [x + 52, 116], [x + half + 52, top + 6]); b.shape("#3a4c48", [x - half - 38, top + 5], [x - 34, 132], [x + 48, 126], [x + half + 34, top - 2]);
   for (let k = 1; k < 9; k++) b.stroke("#22302e", 4, [x - 30 + k * 8, 134], [x - half - 38 + k * ((half * 2 + 72) / 9), top + 3]);
 }
-/** The window: warm, with steam in it, a kettle, two mugs, somebody's hat on its nail; and a plug out over the sill. */
+/** The window: warm, somebody's hat on its nail, a chair on its back with its legs up; and the rope out over the sill. */
 function pane(b: Brush, pen: Pen): void {
   const { x, half, top, foot } = PANE, ink = "#0c1a1c";
   b.rect(x - half - 10, top - 10, half * 2 + 20, foot - top + 20, ink);
@@ -47,8 +48,7 @@ function pane(b: Brush, pen: Pen): void {
   b.within(new Path2D(`M${x - half} ${top}H${x + half}V${foot}H${x - half}Z`), () => {
     b.glow(x - 20, top + 30, 120, 80, "#fff4c0a0");
     b.form("#5c2c18", "M-34 0H34V-6H18C18 -30 10 -34 0 -34C-10 -34 -18 -30 -18 -6H-34Z", x + 74, top + 42, 1);
-    b.form("#4a2014", "M-34 0C-42 -30 -28 -56 0 -56C28 -56 42 -30 34 0ZM-8 -56H8V-66H-8ZM32 -20L58 -46L64 -40L38 -6Z", x - 34, foot, 1); pen.strokeStyle = "#4a2014"; pen.lineWidth = 7; pen.beginPath(); pen.arc(x - 34, foot - 48, 27, Math.PI, 0); pen.stroke();
-    for (const dx of [54, 88]) { b.rect(x + dx - 11, foot - 25, 22, 25, "#4a2014"); pen.lineWidth = 5; pen.beginPath(); pen.arc(x + dx + 12, foot - 13, 8, -1.4, 1.4); pen.stroke(); }
+    for (const [from, to] of [[[-86, -6], [-74, -62]], [[-60, -6], [-44, -58]], [[-28, -6], [-10, -50]], [[-92, -8], [-18, -8]], [[-80, -36], [-52, -34]]] as const) b.stroke("#4a2014", 8, [x + from[0], foot + from[1]], [x + to[0], foot + to[1]]);
   });
   b.rect(x - half - 22, foot + 2, half * 2 + 44, 13, ink); b.rect(x - half - 17, foot + 4, half * 2 + 34, 6, "#c8b88a");
 }
@@ -60,8 +60,25 @@ function searchlight(b: Brush, pen: Pen): void {
   b.oval(x - 38, y, 25, 80, ink); b.oval(x - 40, y, 18, 70, "#1e3434"); b.stroke("#5c8480", 5, [x - 48, y - 34], [x - 44, y - 50]);
   for (const [w, c] of [[11, ink], [5, "#c8483a"]] as const) { pen.strokeStyle = c; pen.lineWidth = w; pen.lineCap = "round"; pen.beginPath(); pen.moveTo(x + 66, y + 6); pen.bezierCurveTo(x + 116, y + 90, x + 40, y + 190, x + 74, y + 232); pen.stroke(); }
 }
-/** The plug, its cable's end at 0,0. */
-const plug = (b: Brush): void => { b.stroke("#0c1a1c", 11, [0, 0], [0, 18]); b.round(-19, 14, 38, 36, 9, "#0c1a1c"); b.round(-14, 18, 28, 27, 6, "#e8e0c8"); for (const dx of [-9, 4]) b.rect(dx, 48, 6, 17, "#f0c860"); };
+/** The cable's end at 0,0: torn through, three bare wires. */
+const plug = (b: Brush): void => { b.stroke("#0c1a1c", 11, [0, 0], [2, 22]); b.stroke("#c8483a", 5, [0, 0], [2, 20]); for (const [dx, long] of [[-9, 46], [2, 54], [12, 42]] as const) b.stroke("#f0c860", 3.5, [2, 20], [dx * 0.6, 32], [dx, long]); };
+
+/** The rope: as thick as an arm, out of the window, over the sill and down beside the ladder into the grass; and barnacles. */
+function rope(b: Brush, pen: Pen, random: () => number): void {
+  const { x, foot } = PANE, ink = "#0c1a1c", way = new Path2D(`M${x + 44} ${foot - 26}C${x + 52} ${foot - 40} ${x + 78} ${foot - 30} ${x + 80} ${foot + 6}C${x + 84} ${foot + 90} ${x + 62} ${foot + 150} ${x + 78} ${foot + 220}C${x + 88} ${foot + 270} ${x + 70} ${foot + 300} ${x + 40} ${foot + 330}C${x - 10} ${FLOOR + 6} ${x - 100} ${FLOOR - 24} ${x - 150} ${FLOOR - 6}`);
+  pen.lineCap = "round";
+  for (const [w, c] of [[25, ink], [17, "#8c8a5c"], [6, "#d8d8a0"]] as const) { pen.strokeStyle = c; pen.lineWidth = w; pen.stroke(way); }
+  pen.setLineDash([5, 11]); pen.lineCap = "butt"; pen.strokeStyle = "#4a5238"; pen.lineWidth = 17; pen.stroke(way); pen.setLineDash([]);
+  // Weed on it, and the ring at its end.
+  for (const [dx, dy, long] of [[80, 40, 44], [74, 130, 56], [82, 236, 40]] as const) for (const k of [-1, 0, 1]) b.stroke("#2f7a5c", 6, [x + dx + k * 5, foot + dy], [x + dx + k * 9 + 4, foot + dy + long * 0.6], [x + dx + k * 6, foot + dy + long]);
+  pen.strokeStyle = ink; pen.lineWidth = 17; pen.beginPath(); pen.arc(x - 178, FLOOR - 26, 25, 0, TAU); pen.stroke(); pen.strokeStyle = "#a08868"; pen.lineWidth = 9; pen.stroke();
+  // Barnacles on the rungs and the near leg.
+  for (let k = 0; k < 40; k++) {
+    const leg = k % 3 === 0, y = 430 + random() * 270, r = 5 + random() * 6, bx = leg ? CABIN.x - 112 - ((y - CABIN.foot) / (FLOOR - CABIN.foot)) * 74 + (random() - 0.5) * 24 : CABIN.x + (random() - 0.5) * 74;
+    const by = leg ? y : [430, 462, 494, 558, 590, 654, 686][k % 7]! + (random() - 0.6) * 9;
+    b.form("#d8dcc0", "M-10 5L-4 -6H4L10 5Z", bx, by, r / 8, [ink, 3]); b.oval(bx, by - r * 0.7, r * 0.42, r * 0.24, ink);
+  }
+}
 
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.watchtower), random = randomSource(199), { x } = PANE;
@@ -74,6 +91,7 @@ function wall(pen: Pen): void {
   b.rect(CABIN.x - CABIN.half, CABIN.top, CABIN.half * 2, CABIN.foot - CABIN.top, "#0c1a1c70");
   b.glow(x, 300, 300, 190, `${signal}60`);
   pane(b, pen);
+  rope(b, pen, random);
   b.rect(-1920, 640, 3840, 68, b.shade(640, FLOOR, `${deep}00`, `${deep}80`));
 }
 
@@ -92,8 +110,8 @@ export const watchtower: Room = {
   }`,
   moves: [
     { w: 60, h: 90, at: [DISH.x + 74, DISH.y + 226], hold: [30, 4], fine: 2, does: spell({ every: 17, from: 0.4, to: 8.4 }, swing({ by: 0.12, every: 4 })), paint: (pen) => placed(pen, 30, 4, 0, 1, () => plug(brush(pen, ROOM_INKS.watchtower))) },
-    // Out of its spout, along under the lintel, and away by the window's top.
-    ...[0, 1, 2].map((k): Part => ({ w: 36, h: 36, at: [PANE.x + 28, PANE.foot - 48], color: "#fff4d8", does: shown({ every: 17, from: 8.4, to: 17 }, steam({ up: 130, sways: 24, every: 4.2, late: k / 3, seen: 0.5, grows: 2.4 })) })),
+    // The rope drips from the sill.
+    { w: 7, h: 24, at: [PANE.x + 96, PANE.foot + 20], hold: [3.5, 0], color: "#d8fff0", does: drip({ falls: 250, every: 5.4 }) },
     { w: 600, h: 400, at: [PANE.x, PANE.top + 50], color: signal, lit: true, does: shines({ seen: 0.14, by: 0.02, every: 5.7 }) },
   ],
 };

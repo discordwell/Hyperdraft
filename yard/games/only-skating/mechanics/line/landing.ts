@@ -16,19 +16,22 @@ import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packag
 import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
-import { KINDS, LINE, LINE_EV, emptyBar, kindsOn } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { GODS, keepsOut, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
+import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
-import { heldUp, partsLeft, wouldTake } from "./park.ts";
+import { cardsOut, heldUp, partsLeft } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotAdds, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
+import { numberWord } from "./words.ts";
+import type { Falls } from "./spot-verbs.ts";
 import { callOff, lotsLeft, theirs } from "./spot-verbs.ts";
+import { offLine } from "./foes.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -79,32 +82,73 @@ export function heldPuts(s: LineState): Bar[] {
 }
 
 /**
+ * The same with what its own words put there besides (`LineCard.also`), for what the page says of each card. Regression
+ * (2026-12-25, somebody new to it): the spins Tre Flip lays by its words stood before the first card, so the line seemed to
+ * have begun at more than twice what it had, and Tre Flip to have brought next to nothing.
+ */
+const saidPuts = (s: LineState): readonly Bar[] => heldPuts({ ...s, cards: s.cards.map((c) => (c.also === undefined ? c : { ...c, put: Object.fromEntries(KINDS.map((k) => [k, c.put[k] + c.also![k]])) as Bar })) });
+
+/** The bar as each card of the line went onto it, and as the last left it: first what lies there and no card of the line put there (a landing left it, a blessing brought it). */
+function barsOf(s: LineState): readonly Bar[] {
+  const bar = { ...s.bar }, puts = saidPuts(s);
+  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
+  return [{ ...bar }, ...puts.map((put) => {
+    for (const k of KINDS) bar[k] += put[k];
+    return { ...bar };
+  })];
+}
+
+/**
+ * The line with its first `n` cards in it: what the others brought beside their symbols is not there yet, which is a Grip for
+ * each hand trick and what their words gave, what they have put on the multiplier, and what holds while they lie there.
+ */
+function lineWith(s: LineState, bars: readonly Bar[], n: number): LineState {
+  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave };
+  let { mult } = s;
+  for (const { uid } of rest) {
+    if (cards.some((c) => c.uid === uid)) continue;
+    mult -= gave[String(uid)] ?? 0;
+    delete gave[String(uid)];
+  }
+  const grips = bars.at(-1)!.hands - bars[n]!.hands + rest.reduce((g, c) => g + (c.grips ?? 0), 0);
+  return { ...s, cards, mult, gave, grip: Math.max(0, s.grip - grips) };
+}
+
+/** What the multiplier is made of with the first `n` cards of the line in it, and what the place adds there (`hour`). */
+function partsWith(es: EncSim, s: LineState, bars: readonly Bar[], n: number, hour: number): readonly TimesPart[] {
+  const line = lineWith(s, bars, n), read = barCounted(es, bars[n]!), spins = spinsCounted(es, line, read);
+  return timesParts(lineTuning(es.game), read, spins, spotPays(s, "spin"), timesMore(es, line, read, spins, hour));
+}
+
+/**
  * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
- * once each card was in it (`heldPuts`); what is on the bar and
- * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
- * own points and parts.
+ * once each card was in it (`barsOf`); what no card of the line put on the bar is there from the first. The last step is
+ * the landing's own points and parts, and what the place adds comes in with it.
  */
 export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
-  const t = lineTuning(es.game);
-  const spot = spotPays(s, "spin");
-  const bar = { ...s.bar };
-  const puts = heldPuts(s);
-  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
+  const bars = barsOf(s);
   let tricks = 0;
   let plain = 0;
   const all = plainCounts(es, s);
   return s.cards.map((c, i) => {
-    for (const k of KINDS) bar[k] += puts[i]![k];
     if (c.plain) {
       plain += all ? 0 : c.points - (c.into ?? 0);
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
-    const last = i === s.cards.length - 1;
-    const read = barCounted(es, bar);
-    const spins = spinsCounted(es, s, read);
-    const parts = last ? whole : timesParts(t, read, spins, spot, timesMore(es, s, read, spins, s.cards.slice(0, i + 1)));
+    const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars, i + 1, 0);
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
   });
+}
+
+/**
+ * What the multiplier was made of before each card of the line, as everything but the line stands now: from one to the next,
+ * and from the last to the whole, is what a card brought to it. A trick's hour is its own; one that stayed from an earlier
+ * landing has none, since the hand has dropped. Regression (somebody who foretold every line of Act 1, 2026-12-25): at the
+ * Town Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
+ */
+export function timesWas(es: EncSim, s: LineState): readonly (readonly TimesPart[])[] {
+  const bars = barsOf(s);
+  return s.cards.map((_, i) => partsWith(es, s, bars, i, spotAdds(es, s, s.cards.slice(i).filter((c) => c.kept !== true && barSize(c.put) > 0).length)));
 }
 
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
@@ -140,7 +184,21 @@ export const landingOf = (es: EncSim, s: LineState, foe: number | null, on: Thin
 /** The same with no play-back in it (`tally`), for whoever reckons with a landing and shows it to nobody: that is a third of its price. */
 export const landingUntold = (es: EncSim, s: LineState, foe: number | null, on: ThingNow | null = null): Landing => landed(es, s, foe, on, false);
 
-function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null, told: boolean): Landing {
+/** Whom a landing keeps out by the cards of its line, a lot for each without which the room wouldn't clear; null where none asks, nobody is to come, or it doesn't clear with them either. */
+function doorOf(es: EncSim, s: LineState, clears: (line: LineState) => boolean): NonNullable<Landing["door"]> | null {
+  const toCome = lotsLeft(es), ask = toCome === 0 ? [] : keepers(es, s);
+  if (ask.length === 0 || !clears(s)) return null;
+  const without = (c: LineCard): LineState => {
+    const rest = { ...s, cards: [...s.cards], bar: { ...s.bar } };
+    offLine(rest, c);
+    return rest;
+  };
+  const shuts = Math.min(toCome, ask.filter((c) => !clears(without(c))).length);
+  return { shuts, says: shuts === 0 ? "Whoever is next comes in, for the room would clear anyway." : shuts === 1 ? "Whoever is next stays out." : `The next ${numberWord(shuts)} lots stay out.` };
+}
+
+/** What the line comes to, item by item, and what that does to them. */
+function comesTo(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null) {
   const t = lineTuning(es.game);
   const items: LandingItem[] = [];
   const bar = barCounted(es, s.bar);
@@ -208,7 +266,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));
-    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for the mark` });
+    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for Off Balance` });
   }
   if (s.sand > 0) {
     const n = Math.min(deals, s.sand);
@@ -224,8 +282,13 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     items.push({ what: "thing", n: deals, whole: true, words: falls.words });
   }
 
-  const carry = reckon(es, s, foe as EnemyUid | null, deals, falls !== null);
-  const toCome = lotsLeft(es), door = carry.spare === undefined || toCome === 0 ? null : keepsOut(es, s, carry.spare), shuts = Math.min(toCome, door?.shuts ?? 0), endsFight = carry.clears && toCome === shuts;
+  return { deals, comes, falls, items, line, parts, times, seven20, carry: reckon(es, s, foe as EnemyUid | null, deals, falls) };
+}
+
+function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null, told: boolean): Landing {
+  const { deals, comes, falls, items, line, parts, times, seven20, carry } = comesTo(es, s, foe, on);
+  const door = doorOf(es, s, (x) => (x === s ? carry : comesTo(es, x, foe, on).carry).clears), endsFight = carry.clears && lotsLeft(es) === (door?.shuts ?? 0);
+  const from = told && s.cards.length > 0 ? timesOf(partsWith(es, s, barsOf(s), 0, 0)) : 1;
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -233,6 +296,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     times,
     parts,
     tally: told ? tallyOf(es, s, parts, line) : [],
+    ...(from === 1 ? {} : { from }),
     seven20,
     items,
     fells: carry.fells,
@@ -240,11 +304,11 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     takes: carry.takes,
     hurts: carry.hurts,
     endsFight,
-    ...(door === null ? {} : { door: { spare: carry.spare!, most: door.most, shuts } }),
+    ...(door === null ? {} : { door }),
     heldLands: endsFight ? 0 : s.held,
     ...(on === null ? {} : { comes }),
-    ...(falls === null ? {} : { pours: falls.pours }),
-    ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
+    ...(falls === null ? {} : { pours: falls.pours, ...(falls.rest === undefined ? {} : { rest: falls.rest }) }),
+    ...(carry.putsDown ? { keeps: ((out) => ({ n: out.takes.length, hand: out.held }))(cardsOut(es, s.cards)) } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
 }
@@ -252,15 +316,21 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
 /** What it lands on each of them it reaches, and that as the one landing it is: each has the whole of it against his own Block, and nothing carries on. Reads, never writes. */
 const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingUntold(es, s, e.uid) }));
 export function landingOnAll(es: EncSim, s: LineState): Landing {
-  const each = onEach(es, s), first = each[0]!.landing;
-  const fells = each.filter((x) => x.landing.fells.includes(x.uid)).map((x) => x.uid), up = fells.filter((uid) => each.find((x) => x.uid === uid)!.landing.up.includes(uid));
-  const endsFight = each.some((x) => x.landing.endsFight) || (up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || fells.includes(e.uid)) && es.enc.waves.every((w) => w.came > 0));
-  return { ...first, fells, up, endsFight, heldLands: endsFight ? 0 : s.held };
+  const each = onEach(es, s), { door: _, ...first } = each[0]!.landing, { fells, up } = felledBy(each);
+  const clears = (x: ReturnType<typeof felledBy>): boolean => x.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || x.fells.includes(e.uid));
+  const door = doorOf(es, s, (x) => clears(felledBy(x === s ? each : onEach(es, x))));
+  const endsFight = each.some((x) => x.landing.endsFight) || (clears({ fells, up }) && lotsLeft(es) === (door?.shuts ?? 0));
+  return { ...first, fells, up, endsFight, ...(door === null ? {} : { door }), heldLands: endsFight ? 0 : s.held };
+}
+/** Whom such a landing fells, each by his own blow, and who of them gets back up. */
+function felledBy(each: ReturnType<typeof onEach>): { readonly fells: EnemyUid[]; readonly up: EnemyUid[] } {
+  const own = each.filter((x) => x.landing.fells.includes(x.uid));
+  return { fells: own.map((x) => x.uid), up: own.filter((x) => x.landing.up.includes(x.uid)).map((x) => x.uid) };
 }
 
-/** What the line as it stands lands on the first of the fight's own, or null with nothing on it: for whatever goes by its size, whoever it is on. */
+/** What the line as it stands lands on the first of the fight's own, or with none of them up on whoever else stands there, or null with nothing on it: for whatever goes by its size, whoever it is on. */
 export function landsNow(es: EncSim, s: LineState): Landing | null {
-  const first = theirs(es)[0];
+  const first = theirs(es)[0] ?? es.enc.enemies.find((e) => e.hp > 0)?.uid;
   return s.cards.length === 0 || first === undefined ? null : landingUntold(es, s, first);
 }
 
@@ -274,8 +344,11 @@ const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? e
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number))];
+  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number, at as number))];
 }
+
+/** What of a landing on a thing is over once all of it has gone over, on this one of them. */
+const restOn = (falls: Pick<Falls, "rest"> | null, uid: EnemyUid): number => (falls?.rest?.foe === (uid as number) ? falls.rest.n : 0);
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
 function hitOn(es: EncSim, foe: EnemyUid, base: number): number {
@@ -335,8 +408,8 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing `tips` it comes down on whoever stood behind it too); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, tips = false): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly spare?: number; readonly putsDown: boolean } {
+/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing tips (`falls`) it comes down on whoever stood behind it too, and what is over goes on into the one of them it says); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, falls: Falls | null = null): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly putsDown: boolean } {
   const out = heldUp(es)?.uid;
   let putsDown = false;
   const fells: EnemyUid[] = [];
@@ -345,10 +418,9 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
   const bosses = bossesHere(es, s) as readonly EnemyUid[], over = (): boolean => bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
   let left = deals;
   let takes = 0;
-  let spare = 0;
-  for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
+  for (const uid of at === null ? under(es, s, falls !== null) : carryOrder(es, s, at)) {
     if (left <= 0) break;
-    const r = onFoe(es, s, uid, left);
+    const r = onFoe(es, s, uid, left + restOn(falls, uid));
     const e = enemyByUid(es, uid)!;
     putsDown ||= uid === out || (r.fells && partsLeft(es, s, e).length > 0);
     const off = r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
@@ -361,7 +433,6 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
-    spare = r.on;
     // With him down, or the last of two like him, the rest go home, and nothing falls on anybody any more.
     if (over()) break;
     if (at === null) continue;
@@ -369,7 +440,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (isVelvet(es, uid)) break;
   }
   const clears = over() || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
-  return { fells, up, takes, hurts, clears, ...(clears && at !== null ? { spare: Math.floor(spare) } : {}), putsDown };
+  return { fells, up, takes, hurts, clears, putsDown };
 }
 
 /**
@@ -408,15 +479,18 @@ export function landingShares(es: EncSim, s: LineState): { readonly card: CardUi
   return [...byCard].filter(([, n]) => n > 0).map(([card, share]) => ({ card, share }));
 }
 
+/** Whoever the landing keeps out doesn't come: settled before the blow, or the room it clears has let them in already. */
+function shutOut(es: EncSim, { door }: Landing, foe?: EnemyUid): void {
+  if (door === undefined || door.shuts === 0) return;
+  callOff(es, door.shuts);
+  emitMech(es, LINE, LINE_EV.shut, door.shuts, undefined, foe === undefined ? {} : { foe });
+}
+
 /** Deals the landing `landingOf` gives through each foe's Block, carrying on; Velvet's health stops at 1 and nothing carries past her (promise 30). Returns it. */
 export function deal(es: EncSim, s: LineState, foe: number): Landing {
   const l = landingUntold(es, s, foe);
   beforeBlow(es, s, l);
-  const shuts = l.door?.shuts ?? 0;
-  if (shuts > 0) {
-    callOff(es, shuts);
-    emitMech(es, LINE, LINE_EV.shut, shuts, undefined, { foe: foe as EnemyUid });
-  }
+  shutOut(es, l, foe as EnemyUid);
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
@@ -436,12 +510,13 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
 export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   const l = landingUntold(es, s, null, on);
   if (on.all === undefined) beforeBlow(es, s, l);
+  shutOut(es, l);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
   const row = under(es, s, on.all !== undefined);
   if (l.pours !== undefined) {
-    pourOver(es, s, row, l.pours);
+    pourOver(es, s, row, l.pours, l);
     return l;
   }
   for (const uid of row) {
@@ -453,12 +528,12 @@ export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
 
 /**
  * What was in the thing comes down on the row, one of them after another where a landing tips several: each time a hit on
- * whoever still stands there, and together what the landing said (`onFoe` of all of it), whoever it fells. None of it is
- * her own landing: no fat spits back at it.
+ * whoever still stands there, and together what the landing said (`onFoe` of all of it), whoever it fells; and what is over
+ * goes on into the one of them it says, behind the last. None of it is her own landing: no fat spits back at it.
  */
-function pourOver(es: EncSim, s: LineState, row: readonly EnemyUid[], pours: readonly number[]): void {
+function pourOver(es: EncSim, s: LineState, row: readonly EnemyUid[], pours: readonly number[], falls: Pick<Falls, "rest">): void {
   const all = pours.reduce((n, x) => n + x, 0);
-  const onEach = row.flatMap((uid) => (enemyByUid(es, uid) === null ? [] : [{ uid, blow: reachedBy(es, s, uid, all) }]));
+  const onEach = row.flatMap((uid) => (enemyByUid(es, uid) === null ? [] : [{ uid, blow: reachedBy(es, s, uid, all + restOn(falls, uid)) }]));
   let gone = 0;
   for (const heat of pours) {
     for (const { uid, blow } of onEach) {
@@ -468,6 +543,8 @@ function pourOver(es: EncSim, s: LineState, row: readonly EnemyUid[], pours: rea
     }
     gone += heat;
   }
+  const on = onEach.find((x) => restOn(falls, x.uid) > 0), over = (on?.blow.dealt ?? 0) - gone;
+  if (on !== undefined && over > 0 && es.enc.outcome === null && enemyByUid(es, on.uid) !== null) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid: on.uid }, over, true);
   for (const { blow } of onEach) blow.over();
 }
 
@@ -503,9 +580,10 @@ function reachedBy(es: EncSim, s: LineState, uid: EnemyUid, left: number): { rea
  * Blood In is paid once, and the foes it fells are all of them it fells.
  */
 export function dealAll(es: EncSim, s: LineState): Landing {
-  const each = onEach(es, s);
+  const each = onEach(es, s), { door } = landingOnAll(es, s);
   const was = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
   beforeBlow(es, s, each[0]!.landing);
+  if (door !== undefined) shutOut(es, { ...each[0]!.landing, door });
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   const fells: EnemyUid[] = [];
   for (const { uid, landing } of each) {
@@ -515,7 +593,7 @@ export function dealAll(es: EncSim, s: LineState): Landing {
     if (r.fells) fells.push(uid);
   }
   // What it keeps is by the blow on it or on her: the others' carry on to nobody here.
-  const { keeps: _, ...first } = each[0]!.landing;
+  const { keeps: _, door: __, ...first } = each[0]!.landing;
   const keeps = each.find((x) => x.landing.keeps !== undefined && ["velvet", "receiver"].includes(foeLineOf(es.game, was.get(x.uid)!)?.role ?? ""))?.landing.keeps;
-  return { ...first, ...(keeps === undefined ? {} : { keeps }), fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), hurts: Object.assign({}, ...each.map((x) => x.landing.hurts)), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
+  return { ...first, ...(keeps === undefined ? {} : { keeps }), ...(door === undefined ? {} : { door }), fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), hurts: Object.assign({}, ...each.map((x) => x.landing.hurts)), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
 }

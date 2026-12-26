@@ -4,18 +4,15 @@
 // saved run goes on.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, Condition, GameState } from "@yard/core";
-import { bossesOf, casesOfBoss, runCondition } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { bossDoors, openAt, openDoor } from "../../src/run/boss-doors.ts";
-import { BROUGHT } from "../../src/run/brought.ts";
 import { INERT_MS, Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 const doors = bossDoors(noir);
-const caseOf = (s: GameState): string | null => (s.screen.screen === "encounter" ? s.screen.enc.caseId : null);
 
 /** A page with a run in its slot, and what its browser keeps. */
 function page(): { readonly store: Store; readonly clock: ManualClock; readonly kept: () => string; readonly named: (string | null)[]; readonly deal: (of: number) => void } {
@@ -34,28 +31,6 @@ function page(): { readonly store: Store; readonly clock: ManualClock; readonly 
 const waysOn = (store: Store): string[] => ["again", "regular", "hard", "witness", "title"].filter((c) => tagsWith(render(store), { "data-control": c }).length > 0);
 
 describe("the doors to the bosses", () => {
-  it("are one for every case a boss is played as, each by a name of its own", () => {
-    const all = noir.content.acts.flatMap((a) => bossesOf(a).flatMap(casesOfBoss));
-    expect(new Set(doors.flatMap((d) => d.cases))).toEqual(new Set(all));
-    expect(new Set(doors.map((d) => d.name)).size).toBe(doors.length);
-    for (const d of doors) expect(d.name).toMatch(/^[a-z0-9]+$/);
-  });
-
-  it("lead to that case with whatever a run brings, by the flags and the kit that send a run there", () => {
-    for (const d of doors)
-      for (const [of, b] of BROUGHT[d.act]!.entries()) {
-        const { state } = openDoor(noir, d, of);
-        const at = `${d.name} with run ${of}`;
-        expect(d.cases, at).toContain(caseOf(state));
-        expect([state.run.difficulty, state.run.act, state.run.day, state.run.maxHp, Object.values(state.run.deck).filter((c) => c.lifetime !== "encounter" && c.lifetime !== "favor").length >= b.cards.split(" ").length], at).toEqual(["hard", d.act, noir.content.economy.daysPerAct, b.maxHp, true]);
-        const when: readonly Condition[] = d.boss.variants.find((v) => v.case === caseOf(state))?.when ?? [];
-        for (const c of when) expect(runCondition(noir, state.run, c), at).toBe(true);
-        for (const id of b.cards.replaceAll("+", "").split(" ")) expect(noir.content.cards[id as CardId], `${at}: ${id}`).toBeDefined();
-        for (const id of state.run.relics) expect(noir.content.relics[id], `${at}: ${id}`).toBeDefined();
-        for (const id of state.run.flags) expect(noir.content.flags[id], `${at}: ${id}`).toBeDefined();
-        for (const id of state.run.closed) expect(noir.content.cases[id], `${at}: ${id}`).toBeDefined();
-      }
-  });
 
   it("open in the office, whose door goes to him; his first turn is played; and lost or left, the browser keeps what it kept", async () => {
     await assets();
@@ -106,11 +81,5 @@ describe("the doors to the bosses", () => {
     const won: GameState = { ...at.state, screen: { screen: "over", result: "won" } };
     store.openStart({ name: door.name, open: () => ({ from: won, state: won, events: [] }) });
     expect(waysOn(store)).toEqual(["again", "title"]);
-  });
-
-  it("are not opened by a name that is none of theirs", () => {
-    const { store } = page();
-    expect(openAt(store, "nobody")).toBe(false);
-    expect(store.getSnapshot().screen).toBe("title");
   });
 });

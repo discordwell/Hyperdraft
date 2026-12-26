@@ -3,19 +3,23 @@
 // stops dead.
 
 import { useEffect, useRef, useState } from "react";
+import type { EncounterView } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { wayOf } from "../content/keys.ts";
-import type { BossIn, SkateObs } from "./shape.tsx";
+import type { BossIn } from "./shape.tsx";
 import { weightOf } from "./table.tsx";
 import { paceOf } from "./pace.ts";
 import { INK_EDGE, clamp01, useSince } from "./sum.tsx";
 
-/** The boss of the fight on the page, by his name, and the way he fights, where he has more than one; "" for a fight with none. */
-export const bossName = (o: SkateObs): { readonly uid: number | null; readonly name: string; readonly way: string | null } => {
-  const boss = o.screen.view === "encounter" ? o.screen.enemies.find((e) => weightOf(e.enemy) === "boss") : undefined;
-  return { uid: (boss?.uid as number | undefined) ?? null, name: boss?.name ?? "", way: boss === undefined || o.screen.view !== "encounter" ? null : wayOf(String(o.screen.case.id)) };
+/**
+ * The boss among the foes a page lays out (table.tsx `laidFoes`), by his name, and the way he fights, where he has more than one; "" for a fight with none. The page's
+ * own observation still has the one who fell while the next one stands in his place, and the layout has none for him.
+ */
+export const bossName = (enc: EncounterView): { readonly uid: number | null; readonly name: string; readonly way: string | null } => {
+  const boss = enc.enemies.find((e) => weightOf(e.enemy) === "boss");
+  return { uid: (boss?.uid as number | undefined) ?? null, name: boss?.name ?? "", way: boss === undefined ? null : wayOf(String(enc.case.id)) };
 };
 /** The way's name, under his: of his letters' size, and how far under, of its own. */
 const WAY = { size: 0.42, under: 0.15 } as const;

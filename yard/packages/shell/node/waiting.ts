@@ -12,7 +12,7 @@ const ROOT = '<div id="root"></div>';
 const NAME = "<title></title>";
 
 /** The waiting page's markup: whole in itself, for nothing else has loaded when it is read. */
-export const waitingPage = (title: string, inks: WaitingInks): string => renderToStaticMarkup(createElement(Waiting, { title, inks, at: "fixed" }));
+const waitingPage = (title: string, inks: WaitingInks): string => renderToStaticMarkup(createElement(Waiting, { title, inks, at: "fixed" }));
 
 /** A game's page with the waiting page in it (`page`: the game's own), under the game's name in the browser's tab. A page with no empty root is refused: the game would open on nothing. */
 export function withWaitingPage(html: string, title: string, inks: WaitingInks, page: string = waitingPage(title, inks)): string {

@@ -1,16 +1,17 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { bubble, drip, light as shines, steam, twitch, type Part } from "../moves.ts";
+import { breath, drip, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk, placed } from "./strokes.ts";
 
-// Feeding Time (2026-12-23): the block's kitchen. The guard who feeds them has nodded off, and nobody has turned the gas down:
-// the big pot is boiling over, and what they get for breakfast is getting out by itself.
+// Feeding Time (2026-12-23): the block's kitchen. The guard who feeds them has nodded off, and nobody has turned the gas down. The big pot lies on
+// its side, empty and licked out, and whoever had what was in it has walked off over the front of the range on four small round paws, green up to
+// the ankles (2026-12-25; until then the pot boiled over, and it told of nobody).
+// Party Leftovers is the same kitchen with the lamp on a table: a hundredth birthday, and an animal somebody was still blowing up (SCP-4743).
 
 const { deep, light, signal } = ROOM_INKS.kitchen;
 
 /** The pot: the middle of its foot, half its width, how tall; the range it stands on. */
 const POT = { x: 884, foot: 488, half: 172, tall: 204 } as const, RANGE = { x0: 540, x1: 1270, top: 506 } as const;
-const RIM = POT.foot - POT.tall, LID = { w: POT.half * 2 + 30, h: 116 } as const;
 
 function tiles(b: Brush, pen: Pen, random: () => number): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#c4848c", "#d8979a", "#8a5660"));
@@ -60,32 +61,54 @@ function range(b: Brush, pen: Pen): void {
   }
   for (const dx of [-150, -50, 50, 150]) b.rect(POT.x + dx - 7, POT.foot - 2, 14, 20, "#1c0c14");
 }
-/** The pot, and what comes over its rim. */
+/** The pot on its side, its mouth to the left, and what is left of the porridge in it and before it. */
 function pot(b: Brush, pen: Pen): void {
-  const { x, foot, half } = POT;
-  for (const s of [-1, 1]) { pen.strokeStyle = "#1c0c14"; pen.lineWidth = 24; pen.beginPath(); pen.ellipse(x + s * (half + 6), RIM + 74, 32, 26, 0, 0, TAU); pen.stroke(); pen.strokeStyle = "#c8845c"; pen.lineWidth = 11; pen.stroke(); }
-  b.round(x - half - 7, RIM - 4, half * 2 + 14, foot - RIM + 10, 26, "#1c0c14");
-  b.round(x - half, RIM, half * 2, foot - RIM, 22, b.across(x - half, x + half, "#8a4a30", "#f0a874", "#c87850", "#7a3c28", "#4c2220"));
-  b.shape(b.shade(foot - 70, foot, "#4a8af000", "#4a9aff90"), [x - half + 4, foot - 70], [x + half - 4, foot - 70], [x + half - 16, foot - 2], [x - half + 16, foot - 2]);
-  for (const dy of [34, 160]) b.rect(x - half + 2, RIM + dy, half * 2 - 4, 6, "#5a2c2060");
-  b.round(x - half - 12, RIM - 14, half * 2 + 24, 24, 11, "#1c0c14"); b.round(x - half - 7, RIM - 10, half * 2 + 14, 14, 7, b.across(x - half, x + half, "#c87850", "#ffd0a0", "#8a4a30"));
-  // Porridge: green, and in no hurry.
-  for (const [grow, color] of [[5, "#1c2c14"], [0, "#b4d848"]] as const) {
-    pen.fillStyle = color; pen.beginPath();
-    pen.moveTo(x - half + 6 - grow, RIM - 10);
-    pen.bezierCurveTo(x - half + 6 - grow, RIM - 40 - grow, x + half - 6 + grow, RIM - 40 - grow, x + half - 6 + grow, RIM - 10);
-    for (const [at, w, long] of [[126, 22, 74], [84, 16, 38], [38, 26, 126], [-14, 15, 46], [-62, 24, 92], [-118, 28, 168], [-152, 12, 58]] as const) { pen.lineTo(x + at + w + grow, RIM + 8); pen.lineTo(x + at + w * 0.7 + grow, RIM + long); pen.arc(x + at, RIM + long, w * 0.78 + grow, 0, Math.PI); pen.lineTo(x + at - w - grow, RIM + 8); }
-    pen.closePath(); pen.fill();
-  }
-  for (const [at, y, l] of [[-126, 20, 110], [30, 16, 74], [118, 14, 40], [-68, 18, 48]] as const) b.stroke("#f0ffa8", 6, [x + at, RIM + y], [x + at - 1, RIM + y + l]);
-  b.oval(x - 130, RANGE.top + 2, 54, 7, "#1c2c14"); b.oval(x - 130, RANGE.top, 48, 6, "#b4d848");
+  const { x, foot, half, tall } = POT, y = foot - half + 26, l = x - tall * 0.62, r = x + tall * 0.6, ink = "#1c0c14", green = "#b4d848";
+  b.round(l, y - half - 7, r - l + 8, half * 2 + 14, 30, ink); b.round(l, y - half, r - l, half * 2, 26, b.shade(y - half, y + half, "#f0a874", "#c87850", "#7a3c28", "#4c2220"));
+  for (const dx of [40, 178]) b.rect(l + dx, y - half + 2, 7, half * 2 - 4, "#5a2c2060");
+  b.oval(l, y, 54, half + 13, ink); b.oval(l, y, 47, half + 6, b.shade(y - half, y + half, "#ffd0a0", "#c87850", "#8a4a30")); b.oval(l + 3, y, 37, half - 6, "#2c1218");
+  b.form(green, `M-24 ${half - 40}C-10 ${half - 62} 18 ${half - 60} 30 ${half - 44}C26 ${half - 18} 8 ${half - 6} -4 ${half - 8}Z`, l + 3, y, 1);
+  // The board that kept it in, and one of its bricks, on the floor; the other went further.
+  b.form(ink, "M-6 -8L330 -22L334 6L-2 18Z", l - 270, FLOOR - 8, 1); b.form("#c08850", "M2 -2L324 -15L327 1L4 11Z", l - 270, FLOOR - 8, 1); b.round(l - 150, FLOOR - 62, 112, 40, 5, ink); b.round(l - 145, FLOOR - 57, 102, 30, 3, "#dc7c5c");
+  // Out of it over the enamel, in long runs, and a pool.
+  pen.fillStyle = "#1c2c14"; pen.beginPath(); pen.ellipse(l - 26, foot + 16, 118, 17, 0, 0, TAU); pen.fill(); pen.fillStyle = green; pen.beginPath(); pen.ellipse(l - 26, foot + 13, 111, 13, 0, 0, TAU); pen.fill();
+  for (const [dx, w, long] of [[-96, 13, 70], [-48, 18, 138], [2, 12, 54], [44, 15, 92]] as const) { b.round(l - 26 + dx - w - 4, foot + 14, w * 2 + 8, long + 8, w + 4, "#1c2c14"); b.round(l - 26 + dx - w, foot + 10, w * 2, long + 6, w, green); b.stroke("#f0ffa8", 5, [l - 32 + dx, foot + 24], [l - 32 + dx, foot + long - 10]); }
+  // Small round paws, away to the right, fainter with every step.
+  for (let k = 0; k < 11; k++) { const px = l + 96 + k * 47, py = RANGE.top + (k % 2 ? 40 : 66) + k * 4, seen = Math.round(235 - k * 17).toString(16).padStart(2, "0"); b.oval(px, py, 13, 11, `${green}${seen}`); for (const [dx, dy] of [[-13, -13], [-4, -18], [7, -18], [16, -12]] as const) b.oval(px + dx, py + dy, 5, 5.4, `${green}${seen}`); }
 }
-/** The lid, by the middle of its rim at 0,0; a ladle is caught under it. */
-function lid(b: Brush): void {
-  const h = POT.half - 4;
-  b.form("#1c0c14", `M${-h - 7} 8C${-h * 0.9} -52 ${-h * 0.4} -70 0 -70C${h * 0.4} -70 ${h * 0.9} -52 ${h + 7} 8Z`, 0, 0, 1);
-  b.form(b.across(-h, h, "#8a4a30", "#ffc090", "#c87850", "#5a2c22"), `M${-h} 2C${-h * 0.86} -48 ${-h * 0.4} -63 0 -63C${h * 0.4} -63 ${h * 0.86} -48 ${h} 2Z`, 0, 0, 1);
-  b.round(-26, -94, 52, 34, 14, "#1c0c14"); b.round(-20, -89, 40, 23, 10, "#4a3038"); b.stroke("#ffe8d0", 6, [-h * 0.66, -30], [-h * 0.34, -48]);
+
+/** The table of the party: a cloth with its hem in points, a cake, the hats, and at its end the steel bottle and what hangs on it. */
+const PARTY = { x: 800, top: 520, half: 330 } as const, BOTTLE = { x: 1040, y: 330 } as const;
+function table(b: Brush, pen: Pen, random: () => number): void {
+  const { x, top, half } = PARTY, ink = "#1c0c14";
+  for (const dx of [-half + 40, half - 40]) b.rect(x + dx - 9, top, 18, FLOOR - top, ink);
+  const hem = Array.from({ length: 12 }, (_, k): readonly [number, number][] => { const at = x + half - (k * half) / 6; return [[at, top + 96], [at - half / 12, top + 132]]; }).flat();
+  b.shape(ink, [x - half - 8, top - 6], [x + half + 8, top - 6], [x + half + 6, top + 100], ...hem.map(([hx, hy]): readonly [number, number] => [hx, hy + 8]), [x - half - 6, top + 100]);
+  b.shape(b.shade(top, top + 130, "#ffe9c8", "#f0b888", "#b8705c"), [x - half, top], [x + half, top], [x + half, top + 94], ...hem, [x - half, top + 94]);
+  for (let k = 0; k < 22; k++) disc(pen, x - half + 20 + random() * (half * 2 - 40), top + 16 + random() * 74, 6, ["#e85a6c", "#58a8d8", "#f0c040"][k % 3]!);
+  // Two tiers of it left, a slice gone, and a candle bent down by the heat.
+  b.round(x - 210, top - 66, 176, 66, 9, ink); b.round(x - 204, top - 60, 164, 57, 6, "#fff2e4"); b.rect(x - 204, top - 38, 164, 13, "#e8788a"); b.round(x - 176, top - 122, 108, 60, 8, ink); b.round(x - 170, top - 116, 96, 52, 5, "#fff2e4"); b.rect(x - 170, top - 96, 96, 11, "#e8788a");
+  b.shape("#7a3c2c", [x - 84, top - 60], [x - 40, top - 60], [x - 40, top - 4], [x - 62, top - 4]); for (let k = 0; k < 4; k++) b.oval(x - 158 + k * 24, top - 119, 10, 8, "#fff");
+  for (let k = 0; k < 9; k++) { const cx = x - 164 + k * 10.5; b.rect(cx, top - 146 - (k % 3) * 4, 4, 26, k % 2 ? "#58a8d8" : "#e85a6c"); }
+  // Hats, one on its side; plates; a fork stood in the cloth with rubber on it.
+  for (const [hx, turn, c] of [[x - 286, 0, "#58a8d8"], [x + 34, 1.35, "#e85a6c"], [x + 116, 0, "#f0c040"]] as const) placed(pen, hx, top - (turn > 1 ? 20 : 0), turn, 1, () => { b.shape(ink, [-33, 4], [33, 4], [0, -84]); b.shape(c, [-25, -2], [25, -2], [0, -72]); disc(pen, 0, -80, 10, "#fff2e4"); for (let k = 0; k < 3; k++) disc(pen, (k - 1) * 11, -16 - (k % 2) * 18, 4, "#ffffffb0"); });
+}
+/** A balloon by its middle: `long` of it, its neck where it is tied. */
+function balloon(b: Brush, x: number, y: number, r: number, long: number, turn: number, pen: Pen, color: string): void {
+  placed(pen, x, y, turn, 1, () => { b.oval(0, 0, r + 4, long + 4, "#1c0c14"); b.oval(0, 0, r, long, color); b.oval(-r * 0.36, -long * 0.42, r * 0.2, long * 0.24, "#ffffffa0"); });
+}
+/** The steel bottle on its foot, its gauge, and what is on its spout: four legs and a body blown, the neck and the head still limp. */
+function bottle(b: Brush, pen: Pen): void {
+  const { x, y } = BOTTLE, ink = "#1c0c14";
+  b.round(x - 52, y, 104, FLOOR - y - 4, 44, ink); b.round(x - 45, y + 7, 90, FLOOR - y - 14, 38, b.across(x - 45, x + 45, "#5c7a94", "#c8e0ec", "#7896ac", "#3c5468")); b.rect(x - 45, y + 96, 90, 34, "#f0c040"); b.rect(x - 45, y + 136, 90, 8, ink);
+  b.rect(x - 13, y - 36, 26, 42, ink); b.rect(x - 7, y - 32, 14, 38, "#d8a850"); disc(pen, x + 34, y - 26, 21, ink); disc(pen, x + 34, y - 26, 16, "#fff2e4"); b.stroke("#e85a6c", 3.4, [x + 34, y - 26], [x + 44, y - 35]); b.stroke(ink, 12, [x - 6, y - 26], [x - 56, y - 30]); b.stroke("#d8a850", 6, [x - 6, y - 26], [x - 58, y - 30]);
+}
+/** The animal on the spout, by its tail at 0,0. */
+function animal(b: Brush, pen: Pen): void {
+  const c = "#f57a18", d = "#d8500f";
+  for (const [x, y, r, long, a, color] of [[-98, 62, 12, 42, 0.12, d], [-190, 62, 12, 42, -0.14, d], [-74, 66, 13, 45, -0.1, c], [-168, 66, 13, 45, 0.12, c], [-122, 6, 31, 88, Math.PI / 2, c], [-16, -8, 10, 26, 1.1, d]] as const) balloon(b, x, y, r, long, a, pen, color);
+  // Its neck and its head have not been reached yet.
+  b.form("#1c0c14", "M-206 -6C-226 6 -232 40 -226 74C-222 98 -236 112 -252 106C-266 100 -262 82 -250 84C-246 60 -252 22 -232 -12Z", 0, 0, 1); b.form(d, "M-208 -1C-222 10 -227 42 -221 74C-219 92 -236 104 -248 100C-256 96 -254 90 -245 90C-240 60 -246 26 -228 -6Z", 0, 0, 1);
 }
 
 function wall(pen: Pen): void {
@@ -101,7 +124,6 @@ function wall(pen: Pen): void {
   range(b, pen);
   b.form(b.shade(RANGE.top + 20, FLOOR, "#1c0c1420", "#1c0c14a0"), `M${RANGE.x0} ${RANGE.top + 20}H${RANGE.x1}V${FLOOR}H${RANGE.x0}Z`, 0, 0, 1);
   pot(b, pen);
-  b.glow(POT.x, POT.foot + 8, 260, 70, "#4a9aff70");
   b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}90`));
 }
 
@@ -119,15 +141,36 @@ export const kitchen: Room = {
     return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    ...[[-78, 0.34], [70, 0]].map(([dx, late]): Part => ({ w: 200, h: 200, at: [POT.x + dx!, RIM - 50], color: "#f4ffd8", does: steam({ up: 180, sways: 26, every: 5.4, late: late!, seen: 0.17, grows: 1.3 }) })),
-    // It lifts its lid at one side, and lets it down, and lifts it at the other.
-    { w: LID.w, h: LID.h, at: [POT.x, RIM - 30], hold: [LID.w / 2, LID.h - 14], does: twitch({ turn: 0.055, down: -13, every: 2.8, times: 3, about: true }), paint: (pen) => placed(pen, LID.w / 2, LID.h - 14, -0.03, 1, () => lid(brush(pen, ROOM_INKS.kitchen))) },
-    ...[[-104, 17, 2.3, 0.2], [14, 22, 3.1, 0], [98, 15, 2.7, 0.6]].map(([dx, r, every, late]): Part => ({
-      w: 60, h: 60, at: [POT.x + dx!, RIM + 12], hold: [30, 56], does: bubble({ every: every!, late: late! }),
-      paint(pen) { disc(pen, 30, 56 - r!, r! + 4, "#1c2c14"); disc(pen, 30, 56 - r!, r!, "#b4d848"); disc(pen, 30 - r! * 0.35, 56 - r! * 1.4, r! * 0.24, "#f0ffa8"); },
-    })),
-    { w: 20, h: 30, at: [POT.x + 126, RIM + 90], hold: [10, 2], does: drip({ falls: RANGE.top - RIM - 100, every: 3.6 }), paint: (pen) => brush(pen, ROOM_INKS.kitchen).form("#b4d848", "M10 2C12 10 17 15 17 20C17 25 14 28 10 28C6 28 3 25 3 20C3 15 8 10 10 2Z", 0, 0, 1, ["#1c2c14", 4]) },
-    { w: 520, h: 130, at: [POT.x, POT.foot + 5], color: "#4a9aff", lit: true, does: shines({ seen: 0.34, by: 0.07, every: 0.9 }) },
+    // The last of it, by the drop.
+    { w: 20, h: 30, at: [POT.x - POT.tall * 0.62 - 74, POT.foot + 156], hold: [10, 2], does: drip({ falls: FLOOR - POT.foot - 176, every: 3.6 }), paint: (pen) => brush(pen, ROOM_INKS.kitchen).form("#b4d848", "M10 2C12 10 17 15 17 20C17 25 14 28 10 28C6 28 3 25 3 20C3 15 8 10 10 2Z", 0, 0, 1, ["#1c2c14", 4]) },
     { w: 760, h: 620, at: [POT.x, 330], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.014, every: 2.8 }) },
+  ],
+};
+
+/** The same kitchen, the lamp on the table of a party nobody stayed for. */
+function leftovers(pen: Pen): void {
+  const b = brush(pen, ROOM_INKS.party), random = randomSource(743), { x } = PARTY;
+  tiles(b, pen, random);
+  pans(b, pen);
+  bowls(b);
+  // Flags across it on a string, some of them down.
+  b.stroke("#2a121a", 5, [-1920, 40], [-900, 150], [100, 60], [760, 196], [1300, 70], [1920, 150]);
+  for (let k = 0; k < 44; k++) { const at = -1880 + k * 86, u = [[-1920, 40], [-900, 150], [100, 60], [760, 196], [1300, 70], [1920, 150]] as const, i = u.findIndex(([ux]) => ux > at), [x0, y0] = u[Math.max(0, i - 1)]!, [x1, y1] = u[Math.max(1, i)]!, y = y0 + ((y1 - y0) * (at - x0)) / (x1 - x0); if (k % 7 !== 3) b.shape(["#e85a6c", "#58a8d8", "#f0c040", "#fff2e4"][k % 4]!, [at - 26, y], [at + 26, y + 2], [at + 2, y + 62]); }
+  dusk(pen, "28 11 20", { x: x + 40, y: 400, w: 440, h: 290 }, { top: 0.44, low: 0.4, side: 0.13, most: 0.88 });
+  b.glow(x, 380, 480, 320, `${light}30`);
+  table(b, pen, random);
+  bottle(b, pen);
+  // Rubber, burst, on the floor all about.
+  for (let k = 0; k < 26; k++) placed(pen, x + (random() + random() - 1) * 620, FLOOR - 6 - random() * 8, random() * TAU, 0.5 + random() * 0.6, () => b.form(["#1f63d6", "#f57a18", "#23a047", "#e85a6c"][k % 4]!, "M-20 0C-14 -10 -2 -6 6 -12C16 -10 22 0 14 6C6 4 -6 12 -20 0Z", 0, 0, 1, ["#1c0c14", 2.4]));
+  b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}90`));
+}
+export const party: Room = {
+  wall: leftovers,
+  tints: { ...kitchen.tints, gas: "#ff9a6c" },
+  floor: kitchen.floor.replaceAll((POT.x / 100).toFixed(2), (PARTY.x / 100).toFixed(2)),
+  moves: [
+    { w: 820, h: 640, at: [PARTY.x + 20, 380], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.014, every: 3.4 }) },
+    // It is still being blown up, very slowly, and lets it all out again.
+    { w: 330, h: 250, at: [BOTTLE.x - 58, BOTTLE.y - 30], hold: [300, 80], does: breath({ wide: 0.03, tall: 0.05, every: 4.6 }), paint(pen) { pen.translate(300, 80); animal(brush(pen, ROOM_INKS.party), pen); } },
   ],
 };

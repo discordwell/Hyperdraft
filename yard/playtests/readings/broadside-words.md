@@ -1,0 +1,9 @@
+# PONDEROUS: where its words mislead (live 81cc93738), 25 December 2026
+
+- **Nine of the ten points of three careful first readers are answered in 81cc93738,** and so are the two seen beside them: the hull row of The Halves, and turns that were counted in two ways. Each was looked for in the difference between the builds; none was tried on the page.
+- **One is open: a torpedo's line can change when a swing of hers is ordered, and no reason is given.** Two torpedoes under way went from "meets him" to "meets nobody" that way. Her swing moves her own hull and also the ice of the turn after, and a torpedo does not turn when something lies in between. Its card says that last part now; the line itself is redrawn without a word (`play/grid/shadow/ships.mjs`, `heading`; `play/grid/shadow/rules.mjs`, the forecast).
+- **Every reason is the true one.** "Way blocked" is said only where somebody stands in the way. Where rubble or Free Fall makes the way longer, it says so and how many spaces are missing. A flight that is held is no longer told that this keeps it from coming home.
+- **The Other One of the Ice Wall says from the first turn that he gets his Bulkheads as well as his Ram,** and the Interceptor only that he goes a space faster, not that he comes for her.
+- **Said now where it is needed:** what lies in a bay of his takes the whole hit; the Ram does not count bow to bow; the Throttle's speed stays; when a torpedo turns; and her own torpedo that she comes over has its cross before it is lost.
+- **What to change first:** the open one, if it is cheap. No number was turned, so what is counted in [broadside.md](broadside.md) stands.
+- How: three whole runs on Hard by a language model that had never seen the game, in text; a second one held their 43 remarks against the code. The runs: [careful-reader.md](careful-reader.md).

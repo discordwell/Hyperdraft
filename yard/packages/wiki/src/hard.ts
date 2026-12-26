@@ -4,7 +4,7 @@
 // game heals 12, and nothing on it said that a foe has more health.
 
 import type { ActNo, Bps, CaseId, EnemyDef, Game } from "@yard/core";
-import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, orList, seed, sumSaid, wordsOf } from "@yard/core";
+import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, orList, restOn, seed, sumSaid, wordsOf } from "@yard/core";
 import { changesOnHard, healthMet } from "./behaviour.ts";
 import { healthSaid, tierSaid } from "./cases.ts";
 import { fightHealSaid, healsBetween } from "./heals.ts";
@@ -45,11 +45,15 @@ export function healGroups(game: Game): readonly { readonly into: readonly ActNo
   return [...by.values()];
 }
 
-/** What he heals on Hard, where that is less. */
+/** What he heals on Hard, where that is another number. */
 function heals(game: Game): string[] {
   const w = wordsOf(game);
   const [regular, hard] = (["regular", "hard"] as const).map((on) => fightHealSaid(game, on, "nothing"));
-  const after = hard === regular ? [] : [`After a ${w.fight} you heal ${hard}, not ${regular}.`];
+  const [slept, sleeps] = (["regular", "hard"] as const).map((on) => restOn(game.content.economy, on));
+  const after = [
+    ...(hard === regular ? [] : [`After a ${w.fight} you heal ${hard}, not ${regular}.`]),
+    ...(sleeps === slept ? [] : [`A ${w.dayOffName.rest} heals ${sleeps! / 100}% of your full health, not ${slept! / 100}%.`]),
+  ];
   const groups = healGroups(game);
   const other = groups.filter((g) => g.regular !== g.hard);
   const [only] = groups;

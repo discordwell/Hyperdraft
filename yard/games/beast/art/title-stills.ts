@@ -34,7 +34,7 @@ try {
   const names = positionals.length > 0 ? positionals : await asked(() => page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file));
   mkdirSync(join(SKIN, "title"), { recursive: true });
   for (const name of names) {
-    const url = await asked(() => page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): string }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST }));
+    const url = await asked(() => page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): Promise<string> }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST }));
     const jpeg = Buffer.from(url.split(",")[1]!, "base64");
     if (jpeg.length > MOST) throw new Error(`${name} is ${jpeg.length} bytes, and ${MOST} is the most`);
     writeFileSync(join(SKIN, "title", `${name}.jpg`), jpeg);

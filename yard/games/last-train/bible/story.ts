@@ -549,7 +549,8 @@ export const story: Bible = {
     { path: "chart/key/pick-up", text: "Pick-up", story: false },
     { path: "chart/key/unknown", text: "Unknown", story: false },
     { path: "chart/key/wreck", text: "Wreck", story: false },
-    { path: "chart/key/water", text: "Station", story: false },
+    // 2026-12-23, the owner: "The rest stops are Cowtrain stations". The railway's name is written as in the rest of the game.
+    { path: "chart/key/water", text: "CowTrain station", story: false },
     { path: "chart/key/shop", text: "Shop", story: false },
     // LN276 (T2 referee finding 4): his hands call the Devil the Boss, the cattle trade's word for the owner and an old
     // call for a cow (`a1-sorry`), so the chart names its last stop by the line's end, and the boss there by name.

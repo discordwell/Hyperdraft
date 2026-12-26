@@ -3,7 +3,7 @@
 // second START stands behind it). Which is lit, what a press does and what it asks first is the shell's (app/Starts.tsx);
 // where all of it stands is the sheet's (skin/title-page.ts). What else the title holds stands small at its foot.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Way as Start } from "../../../packages/shell/src/app/Starts.tsx";
 import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
@@ -18,6 +18,7 @@ import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { Stressed } from "../../../packages/shell/src/ui/Stressed.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import type { Over } from "./skin/title-page.ts";
 
@@ -29,6 +30,12 @@ function Block({ way }: { readonly way: Start }) {
       <span aria-live="polite">{way.asking ? way.asks : way.word}</span>
     </button>
   );
+}
+
+/** On a phone, where a saved run's button stands in the place of his last runs: the marks that open a run he kept, once there is one. */
+function KeptMarks() {
+  const { shelf } = useStore(), kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
+  return kept.length === 0 ? null : <LastRuns most={2} />;
 }
 
 export function TitlePage(props: { readonly box: DesignBox }) {
@@ -71,12 +78,12 @@ export function TitlePage(props: { readonly box: DesignBox }) {
           <StartLine way={onward} />
         </button>
       ) : (
-        <div className="over">{over === "small" ? (stale ?? seeEnding) : over === "past" ? past : <p data-words="story">{(words.hook ?? "").replaceAll("*", "")}</p>}</div>
+        <div className="over">{over === "small" ? (stale ?? seeEnding) : over === "past" ? past : <p data-words="story"><Stressed line={words.hook ?? ""} /></p>}</div>
       )}
       <Block way={regular} />
       <Block way={hard} />
       {tutorial !== null && <Block way={tutorial} />}
-      {/* As asked, 2026-12-24, word for word, each under its own button: how far back UNDO goes on Regular, and what Hard does (words.starts). */}
+      {/* As asked, 2026-12-24, word for word: what Hard does (words.starts). Under Regular nothing stands: how far UNDO goes is told in the wiki (BRIEF 5.196). */}
       {[regular, hard].map((way) => (
         <p key={way.id} data-does={way.id}>
           {way.rests}
@@ -92,6 +99,7 @@ export function TitlePage(props: { readonly box: DesignBox }) {
           {/* The mark that says what opens the wagers, until he has met one. */}
           {deals !== null && deals.offered.length === 0 && !deals.wall.some((m) => m.seen) && <DealWall />}
           {!phone && seeEnding}
+          {phone && over !== "past" && <KeptMarks />}
           <TipButton words={SETTINGS_TIP} className="less" data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             SETTINGS
           </TipButton>

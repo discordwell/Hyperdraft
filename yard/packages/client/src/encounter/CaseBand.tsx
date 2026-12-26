@@ -15,7 +15,7 @@
 // the runner's face on it and what it costs at its end.
 
 import type { CardSymbol, CardUid, EndTurnPlan } from "@yard/core";
-import { SYMBOLS } from "@yard/core";
+import { EVERYTHING, SYMBOLS } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -53,6 +53,7 @@ import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
+import { chipBox } from "./LineBubble.tsx";
 
 /**
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
@@ -64,7 +65,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const laid = useLaid(props.m, props.laidThen ?? null);
-  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(enc.given === undefined ? {} : { given: new Set(store.currentSession()?.plan([], false, {})?.landing.steps.map((x) => x.step)) }), ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, leaves: props.leaves === true, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(enc.given === undefined ? {} : { given: new Set(store.currentSession()?.plan([], false, {})?.landing.steps.map((x) => x.step)) }), ...(props.laidThen == null ? {} : { put: props.laidThen.put, owes: props.laidThen.owes }), meterNext: props.preview?.meter ?? null, leaves: props.leaves === true, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -147,7 +148,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} fit={fit} u={u} phone={phone} reduced={reduced} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} signs={m.layout.chips.map((c) => chipBox(c, u))} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"
@@ -196,7 +197,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
+      <UnderFile key={m.enc.case.id} m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -296,6 +297,9 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
   // On a phone a step says the joins it stands in (`joinLines`).
   const joins = useForm() === "phone" && props.joins !== undefined && props.joins.length > 0 ? joinLines(props.joins) : "";
   const comes = t.state === "done" ? null : (props.coming?.says ?? null);
+  // What goes of it as this turn ends: a step that fills first keeps all of it.
+  const taken = props.coming?.later === true ? undefined : props.coming?.empties;
+  const goes = t.state !== "open" || t.ghostDone ? 0 : taken === "all" ? EVERYTHING : (taken ?? 0) + t.ebbs;
   // While he means to sleep on it, the first card on the case costs him that, and a step that would take it says so.
   const wakes = props.wakes === true && props.spot !== undefined && props.spot.goes.zone !== "now";
   const line = [wakes ? COSTS_TOMORROW : "", t.tip.line, comes, joins].filter((x) => x !== null && x !== "").join(" ");
@@ -362,7 +366,7 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
             {t.ways.map((w, i) => (
               <Fragment key={i}>
                 {i > 0 && <span className="enc-way-or" aria-hidden="true" />}
-                <WayView w={w} m={m} step={t.key} folded={props.folded === true} reduced={props.reduced} />
+                <WayView w={w} m={m} step={t.key} goes={goes} folded={props.folded === true} reduced={props.reduced} />
               </Fragment>
             ))}
           </div>
@@ -391,11 +395,17 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
         </span>
       )}
       {props.coming !== undefined && t.state !== "done" ? (
-        // A Rewrite somebody makes as this turn ends, or in grey the turn after: the dashed pencil, how many more the step
-        // will take, and the card to give him for it.
-        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-against={props.coming.against ? "true" : undefined} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
-          <Sym name="rewrite" size={16 * u} />
-          {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
+        // What somebody does to it as this turn ends, or in grey the turn after: how many of its circles he empties, or the
+        // dashed pencil and how many more the step will take, and the card to give him for it.
+        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : signed(props.coming.n)} data-empties={props.coming.empties} data-against={props.coming.against ? "true" : undefined} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
+          {props.coming.empties !== undefined && (
+            <>
+              <Sym name="emptied" size={16 * u} />
+              <span className="num">{props.coming.empties}</span>
+            </>
+          )}
+          {(props.coming.n !== null || props.coming.empties === undefined) && <Sym name="rewrite" size={16 * u} />}
+          {props.coming.n !== null && <span className="num">{signed(props.coming.n)}</span>}
           {props.coming.stop !== null && (
             <span className="enc-tile-stop">
               <Sym name={CARD_SYMBOL[props.coming.stop]} size={14 * u} />
@@ -493,7 +503,7 @@ function PutHere(props: { readonly step: Tile["key"]; readonly m: EncounterModel
   );
 }
 
-function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly step: string; readonly folded: boolean; readonly reduced: boolean }) {
+function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly step: string; /** So many of its circles are empty again once this turn is over. */ readonly goes: number; readonly folded: boolean; readonly reduced: boolean }) {
   const { w, m } = props;
   const u = m.layout.u;
   if (w.way === "defeat") {
@@ -530,7 +540,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           {w.pic === undefined ? <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span> : <Drawing svg={ruleDrawing(w.pic.pic)} size={24 * u} name={w.pic.pic} />}
           {w.pic?.n !== undefined && <span className="display num" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.pic.n}</span>}
         </span>
-        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
+        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />}
       </span>
     );
   // Where a room's rule turns every card into wilds (its `now` says so), a step that takes anything shows the one they show.
@@ -546,7 +556,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           {w.count - w.placed}
         </span>
       ) : (
-        <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
+        <Pips count={w.count} placed={w.placed} ghost={w.ghost} owed={w.owed} goes={Math.min(props.goes, w.placed + w.ghost)} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}${w.owed > 0 ? `, ${w.owed} more when whoever you pinned it on falls` : ""}`} scale={u} />
       )}
     </span>
   );

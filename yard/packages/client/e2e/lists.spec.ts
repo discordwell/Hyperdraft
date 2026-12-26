@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { waitIdle } from "./drive.ts";
-import { hooks, watchErrors } from "./helpers.ts";
+import { hooks, PAGE, watchErrors } from "./helpers.ts";
 
 test.use({ viewport: { width: 1728, height: 934 } });
 
@@ -63,7 +63,7 @@ async function beside(page: Page, card: string): Promise<readonly { readonly at:
 
 test("a list of cards is read at once, and the one pointed at stands large beside it", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
+  await page.goto(PAGE);
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   const found = await hooks(page, async (y) => {
@@ -115,7 +115,7 @@ test.describe("on a phone", () => {
   ] as const)
     test(`the cards of ${name === "study" ? "Study and the deck" : "the shop's take-out"} are read at once, three whole ones in sight`, async ({ page }) => {
       const errors = watchErrors(page);
-      await page.goto("index.html?hooks=1");
+      await page.goto(PAGE);
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
       let found = false;

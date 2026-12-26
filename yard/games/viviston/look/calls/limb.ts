@@ -14,14 +14,16 @@ type Made = { readonly c: HTMLCanvasElement; readonly tones: readonly Colour[] }
 const made = new WeakMap<object, Made>(), HALF = (THICK.wrist * OPEN.wide) / KNUCKLES;
 export const HAND = OPEN.picture;
 /** Where it grows out of her and which way, where its palm is and which way that reaches, in radians; `turned`: its picture is turned over; and how wide it is over its knuckles. */
-export type Limb = { readonly foot: Spot; readonly out: Spot; readonly palm: Spot; readonly aim: number; readonly turned?: true; readonly knuckles: number; /** How long its last length is, of so many knuckles. */ readonly last?: number };
+export type Limb = { readonly foot: Spot; readonly out: Spot; readonly palm: Spot; readonly aim: number; readonly turned?: true; readonly knuckles: number; /** How long its last length is, of so many knuckles. */ readonly last?: number; /** The paint of the ship it grows out of, where that is not ours. */ readonly paint?: string };
 const copied = (im: Parameters<typeof slender>[0]): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true })!.drawImage(im, 0, 0); return c; };
-export function limb(g: G, art: Art, { foot, out, palm, aim, turned, knuckles, last = 3 }: Limb): void {
+export function limb(g: G, art: Art, { foot, out, palm, aim, turned, knuckles, last = 3, paint }: Limb): void {
   const im = art(OPEN.picture); if (im.width === 0) return;
   let it = made.get(im); if (it === undefined) { const c = newBody ? copied(im) : slender(im, OPEN.wrist, OPEN.whole, HALF, OPEN.ends); it = { c, tones: coloursAt(c, OPEN.whole, HALF) }; if ('naturalWidth' in im) made.set(im, it); }
   const k = knuckles / (2 * OPEN.wide), unit = knuckles / KNUCKLES, side = turned === true ? -1 : 1, into = { x: Math.cos(aim), y: Math.sin(aim) }, back = (OPEN.palm[0] - OPEN.whole[0]) * k, low = (OPEN.whole[1] - OPEN.palm[1]) * k * side;
   const end = { x: palm.x - into.x * back - into.y * low, y: palm.y - into.y * back + into.x * low }, { line, bend } = boom(foot, out, end, into, last * knuckles, unit);
+  const lit = g.filter; if (paint !== undefined) g.filter = lit === 'none' || lit === '' ? paint : `${lit} ${paint}`;
   g.save(); (newBody ? inkJib : jib)(g, g.getTransform().a, { line, bend, from: 0, unit, post: true, her: () => foot.y, tones: TONES, hand: turned === true ? it.tones.toReversed() : it.tones, light: 1, spent: 0 }); g.restore();
   // The hand begins where the arm ends.
   g.save(); g.translate(palm.x, palm.y); g.rotate(aim); g.scale(k, side * k); g.beginPath(); g.rect(OPEN.whole[0] - OPEN.palm[0] - 1, -900, 1800, 1800); g.clip(); g.drawImage(it.c, -OPEN.palm[0], -OPEN.palm[1]); g.restore();
+  if (paint !== undefined) g.filter = lit;
 }

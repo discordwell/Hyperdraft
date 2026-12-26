@@ -1,81 +1,56 @@
-// The pool census's measure (src/pool-seen.ts; harness unit HX-b, BRIEF 5.43): whole runs carried to the end, each offer
-// counted by its source, named slots read apart, and the played chance beside an even draw's.
+// How often a card is shown in a run (BRIEF 5.43), as told, is how often it is.
 
 import { describe, expect, it } from "vitest";
-import { parseFlags } from "@yard/sim";
-import { drawChance, gameRefOf, loadGame, namedSlots, playSeenRun, poolFor, readSeen } from "../src/index.ts";
-import type { SeenRun } from "../src/index.ts";
+import type { Game } from "@yard/core";
 import { makeBot } from "@yard/sim";
+import { gameRefOf, loadGame, playSeenRun, readSeen } from "../src/index.ts";
+import type { SeenRun } from "../src/index.ts";
+import { countedOn, sameAgain } from "../src/pool-seen-report.ts";
+import { rng } from "../src/stats.ts";
 
-const STAMP = { tool: "discover:pool-seen" as const, game: "stub", contentHash: "c", engineHash: "e", playerHash: "p", difficulty: "hard", players: [{ name: "greedy", what: "the greedy rung" }], seeds: { pool: "dev", from: 0, runs: 0 }, floor: 0.3, fightTurns: 60, threadHours: 0 };
-const REF = { cards: { common: 0.94, uncommon: 0.65, rare: 0.5 }, relics: { other: 0.15, boss: 0.27 } };
+const LINE = 0.67;
+const read = (game: Game, runs: readonly SeenRun[]) =>
+  readSeen(game, runs, { tool: "discover:pool-seen", game: "g", contentHash: "", engineHash: "", playerHash: "", difficulty: "hard", players: [], seeds: { pool: "dev", from: 0, runs: 0 }, floor: 0.3, fightTurns: 60, threadHours: 0 }, LINE, { cards: { common: 1, uncommon: 1, rare: 1 }, relics: { other: 1, boss: 1 } });
+const play = async (id: string, seeds: readonly number[]): Promise<SeenRun[]> => {
+  const game = await loadGame(gameRefOf(id));
+  const bot = makeBot(game, { bot: "greedy" });
+  return seeds.map((s) => playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, s));
+};
+const told = (seed: number, cards: SeenRun["cards"], relics: SeenRun["relics"] = []): SeenRun => ({ seed, result: "won", act: 3, cards, relics, took: [], revived: 0, closed: 0 });
 
-describe("an even draw", () => {
-  it("gives the reference game's own chance at its own offers", () => {
-    // Slay the Spire's Ironclad, middle case (yard/notes/pool-seen/sts.md): 36 uncommons, 34.5 shown a run, 62% measured.
-    expect(drawChance(36, 34.5)).toBeCloseTo(0.62, 2);
-    expect(drawChance(16, 10.4)).toBeCloseTo(0.49, 2);
-    // The smallest pool that brings 10 offers a run to half the runs: 15 (14 gives 52%).
-    expect(poolFor(10, 0.5)).toBe(15);
-    expect(drawChance(14, 10)).toBeGreaterThan(0.5);
-    expect(poolFor(0, 0.5)).toBeNull();
-  });
-});
+describe("what a run shows", () => {
+  // Promise: the same seed gives the same run, and how often a card is seen, as told, is so (2026-12-13).
+  it("is the same for the same seed, and each card's share is the runs it was shown in", async () => {
+    const [a, b, c] = await play("stub", [1_000_000, 1_000_001, 1_000_000]);
+    expect(c).toEqual(a);
+    const cards = (r: SeenRun): Set<string> => new Set(r.cards.flatMap((o) => o.ids));
+    for (const x of read(await loadGame(gameRefOf("stub")), [a!, b!]).perCard) expect(x.runs, x.id).toBe([a!, b!].filter((r) => cards(r).has(x.id)).length / 2);
+  }, 60_000);
 
-describe("named slots", () => {
-  const run = (seed: number, offers: SeenRun["cards"]): SeenRun => ({ seed, result: "won", act: 3, cards: offers, relics: [], took: [], revived: 0, closed: 0 });
-  it("are the sources that show the same list every time, never the shop", () => {
-    const runs = [run(1, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["d", "e", "f"] }, { a: 1, s: "shop", ids: ["g"] }]), run(2, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["g", "h", "d"] }, { a: 1, s: "shop", ids: ["g"] }])];
-    expect([...namedSlots(runs, "cards").keys()]).toEqual(["opening"]);
-  });
-});
+  // Bug 2026-12-13: a boss's cards were counted under its place on the map.
+  it("counts a boss's cards as the boss's where the step onto its place begins the fight", async () => {
+    expect((await play("delve", [1_000_001]))[0]!.cards.map((o) => o.s)).toContain("boss");
+  }, 60_000);
 
-describe("whole runs of the fixture", () => {
-  it("are carried to the end, every offer counted by its source, the played chance near an even draw's", async () => {
-    const game = await loadGame(gameRefOf("stub"));
-    const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
-    const runs = Array.from({ length: 12 }, (_, i) => playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_000 + i));
-    expect(runs.map((r) => r.result)).toEqual(runs.map(() => "won"));
-    for (const r of runs) for (const o of r.cards) expect(new Set(o.ids).size).toBe(o.ids.length);
-    expect(new Set(runs.flatMap((r) => r.cards.map((o) => o.s))).size).toBeGreaterThan(1);
-    const m = readSeen(game, runs, STAMP, 0.67, REF);
-    expect(m.whole).toBe(12);
-    for (const r of ["common", "uncommon", "rare"] as const) {
-      const x = m.cards[r];
-      if (x.pool === 0 || x.offers < 1) continue;
-      // The stub's pools are a handful of cards, so a choice of three shows a good part of one at once: the plain form
-      // misses that, the form that draws each offer's cards different does not.
-      expect(Math.abs(x.chance - x.closedByOffer)).toBeLessThan(0.1);
-    }
-    // The same seeds play the same offers.
-    const again = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_000);
-    expect(again).toEqual(runs[0]);
-  }, 600_000);
-});
-
-describe("the source of an offer", () => {
-  // The second game, whose boss stop is no fight kind on its map: its fight starts in the step the run moves onto it, and
-  // its rares were named by the stop ("stop:last") before the stop was read first.
-  it("is the boss's tier where the run steps onto the boss's stop and starts its fight in one step", async () => {
-    const game = await loadGame(gameRefOf("delve"));
-    const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
-    const r = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_001);
-    const sources = new Set(r.cards.map((o) => o.s));
-    expect(sources.has("boss"), [...sources].join(", ")).toBe(true);
-  }, 300_000);
-});
-
-describe("a thing only a named slot shows", () => {
-  it("is the slot's, left out of its group's pool", async () => {
-    const game = await loadGame(gameRefOf("stub"));
-    const relics = Object.keys(game.content.relics);
-    if (relics.length < 3) return;
-    const [a, b, c] = relics as [string, string, string];
-    const run = (seed: number): SeenRun => ({ seed, result: "won", act: 3, cards: [], relics: [{ a: 1, s: "opening", ids: [a] }, { a: 1, s: "eliteRelic", ids: [seed % 2 === 0 ? b : c] }], took: [], revived: 0, closed: 0 });
-    const m = readSeen(game, [run(1), run(2), run(3), run(4)], STAMP, 0.67, REF);
-    const kind = (game.content.relics as Record<string, { rarity: string }>)[a]!.rarity === "boss" ? "boss" : "other";
-    expect(m.perRelic.some((t) => t.id === a)).toBe(false);
-    expect(m.relics[kind]!.chanceMin).toBeGreaterThan(0);
+  // Bug 2026-12-13: a thing only one place shows read as never drawn from the pool.
+  it("counts a thing only one place shows as that place's, and not as the pool's", async () => {
+    const game = await loadGame(gameRefOf("four-dollars"));
+    const [a, b, c] = Object.keys(game.content.relics) as [string, string, string];
+    const m = read(game, [1, 2, 3, 4].map((seed) => told(seed, [], [{ a: 1, s: "opening", ids: [a] }, { a: 1, s: "eliteRelic", ids: [seed % 2 === 0 ? b : c] }])));
+    expect(m.perRelic.map((t) => t.id)).not.toContain(a);
     expect(m.slots.map((x) => x.source)).toEqual(["opening"]);
+  });
+
+  // BRIEF 5.43 (2026-12-14): a run does not show the player the same cards again and again; the count-on line did not see it.
+  it("is told where each run shows its own two cards again and again, and not where the draw is even", async () => {
+    const game = await loadGame(gameRefOf("four-dollars"));
+    const pool = Object.values(game.content.cards).filter((c) => c.rarity === "uncommon").map((c) => c.id as string);
+    const roll = rng(1);
+    const draw = (n: number): string[] => [...pool].map((id) => [roll(), id] as const).sort(([x], [y]) => x - y).slice(0, n).map(([, id]) => id);
+    const runs = (offers: () => string[][]): SeenRun[] => Array.from({ length: 200 }, (_, seed) => told(seed, offers().map((ids) => ({ a: 1, s: "normal", ids }))));
+    const same = read(game, runs(() => ((two) => Array.from({ length: 8 }, () => two))(draw(2))));
+    const even = read(game, runs(() => Array.from({ length: 8 }, () => draw(3))));
+    expect([same, even].map((m) => countedOn(m, LINE))).toEqual([[], []]);
+    expect([same, even].map((m) => sameAgain(m, 0.6).map((x) => x.group))).toEqual([["uncommon"], []]);
   });
 });

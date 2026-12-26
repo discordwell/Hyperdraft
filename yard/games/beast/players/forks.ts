@@ -44,7 +44,7 @@ import { Slow } from "./slow.ts";
 export type Arm = { readonly name: string; readonly sets: Readonly<Record<string, Json>>; readonly sizes?: BossSizes };
 export type ForkDef = { readonly id: string; readonly measure: string; readonly direction: string; readonly arms: readonly Arm[] };
 
-export const FORKS_FILE = new URL("../bible/forks.json", import.meta.url);
+const FORKS_FILE = new URL("../bible/forks.json", import.meta.url);
 
 function fail(why: string): never {
   throw new Error(why);
@@ -62,7 +62,7 @@ function sizesOf(raw: unknown, where: string): BossSizes {
 }
 
 /** bible/forks.json read at the boundary: T5's own reading (each fork's id, measure and direction), then each fork's arms. */
-export function readForks(raw: unknown): readonly ForkDef[] {
+function readForks(raw: unknown): readonly ForkDef[] {
   const { forks } = forksJob(raw, "bible/forks.json");
   const list = (raw as { forks: unknown[] }).forks;
   return forks.map((f, i) => {
@@ -92,7 +92,7 @@ function shapeOf(v: unknown): string {
  * exist or the value is not of the kind the path holds (a number for a number, the same keys for a record, a list for a
  * list).
  */
-export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name: string): Game {
+function applySets(game: Game, sets: Readonly<Record<string, Json>>, name: string): Game {
   const entries = Object.entries(sets);
   if (entries.length === 0) return game;
   const faults = entries.flatMap(([path, value]) => {
@@ -107,12 +107,12 @@ export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name
 }
 
 /** The arm's game: the pack (or `base`) with the arm's sets. Its sizes, where it carries them, are applied as each act is sized. */
-export function armGame(fork: ForkDef, arm: Arm, base: Game): Game {
+function armGame(fork: ForkDef, arm: Arm, base: Game): Game {
   return applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
 }
 
 /** The probe pack, loaded when a chunk plays: the forks file, its arms and its populations are read without it. */
-export const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
+const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
 
 // ---- the players ----------------------------------------------------------------------------------------------------
 
@@ -164,10 +164,10 @@ export type Population = {
 export const FIGHTS: readonly CaseId[] = FIGHT_KEYS.map(fightId);
 
 /** The ordinary rooms: the five plain fights of the eight. */
-export const PLAIN_FIGHTS: readonly CaseId[] = FIGHT_KEYS.filter((k) => FIGHT_TIERS[k] === "normal").map(fightId);
+const PLAIN_FIGHTS: readonly CaseId[] = FIGHT_KEYS.filter((k) => FIGHT_TIERS[k] === "normal").map(fightId);
 
 /** An act in order (sim.py `ACT`): six fights, then a rest before the boss. The Hall Monitor's fight is not in it. */
-export const ACT_ORDER: readonly FightKey[] = ["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"];
+const ACT_ORDER: readonly FightKey[] = ["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"];
 
 const fightUnits = (seeds: readonly number[], decks: readonly DeckName[], size: ActNo, players: readonly PlayerName[], cases: readonly string[]): Unit[] =>
   seeds.flatMap((seed) => decks.flatMap((deck) => cases.flatMap((caseId) => players.map((player): Unit => ({ kind: "fight", size, caseId, deck, player, seed })))));
@@ -184,7 +184,7 @@ export const NAMES: M.Names = {
 const PLAIN_AND_ROUTES: readonly DeckName[] = [...PLAIN_DECKS, "show", "volume"];
 
 /** Each fork's population and measure, as forks.json words them. */
-export const POPULATIONS: Readonly<Record<string, Population>> = {
+const POPULATIONS: Readonly<Record<string, Population>> = {
   "door-price": {
     about: "the starter x an act of Act 1's size in order (moths, chairs, drain, guards, drains, eyes, a rest, the boss) with health and the modules' run state carried, for the careless player and the reference player",
     units: (seeds) => actUnits(seeds, ["starter"], 1, ["careless", "reference"]),
@@ -232,10 +232,10 @@ export function deckOf(game: Game, name: DeckName): DeckEntry[] {
 }
 
 /** A fight's run seed: the pool's seed, the case and the deck's size; never the arm, the player or the act's size. */
-export const fightSeed = (unit: Unit, caseId: string): number => mix(unit.seed, mixString(caseId), mixString(pairOf(unit.deck)));
+const fightSeed = (unit: Unit, caseId: string): number => mix(unit.seed, mixString(caseId), mixString(pairOf(unit.deck)));
 
 /** The seats a thread plays from, one for each player and act size, each made when first asked for. */
-export class Seats {
+class Seats {
   private readonly made = new Map<string, { readonly game: Game; readonly bot: Bot }>();
   private readonly arm: Game;
   private readonly boss: BossSizes | undefined;
@@ -258,7 +258,7 @@ export class Seats {
 const maxHpOf = (game: Game): number => game.content.economy.maxHp;
 
 /** Plays one unit. */
-export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
+function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
   const seat = seats.seat(unit.size, unit.player);
   const { game } = seat;
   const deck = deckOf(game, unit.deck);
@@ -276,7 +276,7 @@ export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
  * (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed). A forfeit owed from the fight
  * before lands as the next one starts and can take his last health there: that fight is lost before its first turn.
  */
-export function playAct(seat: Seat, deck: readonly DeckEntry[], meta: FightMeta, seedOf: (caseId: CaseId) => number): ActRecord {
+function playAct(seat: Seat, deck: readonly DeckEntry[], meta: FightMeta, seedOf: (caseId: CaseId) => number): ActRecord {
   const { game } = seat;
   const maxHp = maxHpOf(game);
   const fights: FightRecord[] = [];
@@ -306,7 +306,7 @@ export function playUnits(arm: Game, boss: BossSizes | undefined, units: readonl
 }
 
 /** The records of a population, sorted by what each is. */
-export function sortRecords(units: readonly Unit[], records: readonly (FightRecord | ActRecord)[]): Records {
+function sortRecords(units: readonly Unit[], records: readonly (FightRecord | ActRecord)[]): Records {
   const of = <T>(kind: Unit["kind"]): T[] => records.filter((_, i) => units[i]!.kind === kind) as T[];
   return { fights: of<FightRecord>("fight"), acts: of<ActRecord>("act") };
 }

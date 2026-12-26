@@ -3282,7 +3282,7 @@ export class Stage {
       else for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < lit, fresh = caught ? shuts : on && lit < Math.min(pull, grip) + 0.01 && i >= lit - 1.5 && lit < grip ? 1 : 0; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? (fresh > 0 ? "#fff6ea" : C.flesh) : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 + 6 * fresh : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
       t.restore();
     }
-    const built = f.kind === HANGS || f.kind === HAS_GATES ? /* those are walls, and their pieces blocks of them */ null : rules.pieces(this.view as Fight, f); if (built !== null) hullRing(round, p, r + 1.5 * z, z, built);
+    const built = f.kind === HANGS || f.kind === HAS_GATES ? /* those are walls, and their pieces blocks of them */ null : rules.pieces(this.view as Fight, f); if (built !== null) { round.save(); this.openRing(round, f, end); hullRing(round, p, r + 1.5 * z, z, built); round.restore(); }
     // Another ship guards it: its ring is shut, comes apart into its notches as that one is caught, and begins to as soon as the hand that is dragged would catch it (asked for so, 2026-12-24).
     const shut = rules.guarded(v, f), need = then === undefined || after === undefined || (pull === null && !shut) ? pull : (rules.pull(then, after) ?? pull), bar = this.bars(f.id, shut);
     barred(round, p, r + 15 * z, z, need ?? 1, shut && need !== null ? Math.max(0.3, bar) : bar, () => this.openRing(round, f, end)); if (round !== t) round.restore();
@@ -3362,7 +3362,7 @@ export class Stage {
     if (how.only) { const all = more.map((q) => (q === how.loosens && q.icon === undefined ? { ...q, icon: "loose" as const, n: undefined, size: 1, dots: 1 } : q)); if (all.length > 0) { this.saidOf.add(f.id); this.puts(t, f, all, this.overIt(f, "said")); } else this.saidOf.delete(f.id); return; }
     // It begins where what the turn leaves of the ship ends, whether that stands there now or not.
     const apart = (this.drags(f.id) ? [] : (this.besides_.get(f.id) ?? [])).filter((q) => q.apart === true), all = [...(is === null ? [] : [is]), ...more.filter((q) => !(apart as readonly unknown[]).includes(q))]; if (all.length + apart.length === 0) return;
-    const least = this.leftOf(f) === null || /* there it stands under the number */ this.besideFile(f) !== null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * this.small(f) * z, px = this.iconPx(), wide = broad(t, all, px), left = this.besideNumbers(f, how.as, never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), at.y, wide, px), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
+    const least = this.onBlock(f) !== null ? /* its sign stood on the marks of its pieces (found 2026-12-26) */ ((q) => q.x + q.w + 8 * z)(this.numberBox(f, how.as)) : this.leftOf(f) === null || /* there it stands under the number */ this.besideFile(f) !== null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * this.small(f) * z, px = this.iconPx(), wide = broad(t, all, px), left = this.besideNumbers(f, how.as, never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), at.y, wide, px), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
     // Where the number stands lower than the top of the ring, that is to the right of its line.
     if (apart.length > 0) { const p = this.p(f.id), r = this.radius(f.id), up = p.y - at.y, line = Math.abs(up) < r ? p.x + Math.sqrt(r * r - up * up) : -Infinity; this.puts(t, f, apart, { x: Math.max(all.length === 0 ? left : left + wide + 0.9 * px, line + 0.6 * px), y: at.y }, "left", px); }
     // Pulled along itself it says nothing of it. Kept all the same, as a place that was none, that stopped the board for good: a caught ship was taken up that is free next turn (2026-12-24).
@@ -3381,8 +3381,11 @@ export class Stage {
   /** The room that a ship's number takes, with what this turn leaves of it. */
   private numberBox(f: Foe, end: Fight | null): Stands {
     const { x, y } = this.mark(f), k = this.small(f) * this.z, { is, beyond } = this.stake(f), left = end === null ? is : Math.max(0, (foeOf(end, f.id)?.hull ?? 0) - beyond);
-    return { x: x - 24 * k, y: y - 20 * k, w: (left === is ? 24 : this.after(f)) + 24 * k + (left === is ? 24 * k : 54 * k), h: 40 * k };
+    const half = Math.max(24 * k, is > 99 ? this.after(f) : 0), its = this.onBlock(f) === null ? null : this.o.rules.pieces(this.view as Fight, f);
+    return { x: x - half, y: y - 20 * k, w: half + (its !== null ? /* there the marks of its pieces stand beside it, and what the turn leaves of it under it */ 0.62 * this.after(f) + (6 + 10.5 * its.many) * k : left === is ? half : this.after(f) + 54 * k), h: 40 * k };
   }
+  /** Where the number of each ship stands on the page, with what this turn leaves of it. */
+  hullNumbers(): readonly Stands[] { const v = this.view, end = this.outlook?.end?.state ?? null; return v === null ? [] : v.foes.filter((f) => !this.felled.has(f.id) && !this.drags(f.id)).map((f) => this.numberBox(f, end)); }
   /** Where the signs on the top of a ring begin: at `x`, or beside the number of another ship that stands there, for two ships that Appeal lets out can stand so close (asked for so, 2026-12-25). */
   private besideNumbers(f: Foe, end: Fight, x: number, y: number, wide: number, px: number): number {
     const v = this.view as Fight, gap = 1.1 * px, there = v.foes.filter((q) => !this.felled.has(q.id) && !this.drags(q.id)).map((q) => ({ own: q === f, ...this.numberBox(q, end) })).filter((q) => Math.abs(q.y + q.h / 2 - y) < q.h / 2 + 0.5 * px);

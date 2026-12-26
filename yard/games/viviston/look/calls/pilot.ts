@@ -3,12 +3,13 @@ import { AT } from '../../client/signals/moments.ts';
 import { clamp, comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { bowed, type Call, type Doing, dyed, hung } from './call.ts';
 
 /** In dots of his boat, that is seen the other way round: its size, its round window; and how large it is. */
 const BOAT = { mid: [200, 105], window: [170, 105], k: 0.28 } as const;
 /** The wrecks: in dots of the broken ship, that is one of them, and of the torn pieces; how near each is to us, from the middle of the one that is pushed aside. */
-const NEAR = { w: 1185, h: 242, k: 0.86, turn: -0.62 } as const;
+const NEAR = inked ? ({ w: 1185, h: 470, k: 0.56, turn: -0.42 } as const) : ({ w: 1185, h: 242, k: 0.86, turn: -0.62 } as const);
 /** How high each arm is stretched, from the one by her tail on, and how far to his side. */
 const UP = [[46, 268], [30, 322], [58, 286], [34, 338], [84, 296]] as const;
 export const pilot: Call = {
@@ -33,20 +34,21 @@ export const pilot: Call = {
         shout: { takes: 'thing', by: UP.length - 1, from: side, r: 0.5 * NEAR.h * NEAR.k * unit * 0.8, to: { x: side.x + 150 * unit, y: side.y + 120 * unit }, ms: 900, rests: 500, heavy: 260, heard: 'iron' },
       },
       behind(g, art, near) {
-        const seen = soft(0, 700, t), torn = dyed(art('torn'), 'brightness(.34)'); g.globalAlpha = seen;
+        const seen = soft(0, 700, t), torn = inked ? art('torn') : dyed(art('torn'), 'brightness(.34)'); g.globalAlpha = seen;
         // Wrecks far off, no more than their outline against the dark.
         ([[1020, 96, 0.5, 0.5, 0, 0], [1196, 250, -0.4, 0.34, 300, 0], [700, 118, 1.9, 0.4, 0, 170]] as const).forEach(([x, y, turn, k, sx, sy], i) => hung(g, { x: side.x + (x - 1500 + 6 * Math.sin(now * 0.13 + i)) * unit, y: mid.y + (y - 166) * unit }, turn + 0.02 * Math.sin(now * 0.11 + i), k * unit, [130, 80], () => g.drawImage(torn, sx, sy, 270, 160, 0, 0, 270, 160)));
-        const his = dyed(art('pod-wilf'), 'sepia(1) hue-rotate(292deg) saturate(1.5) brightness(.94)'), k = BOAT.k * unit * far; hung(g, boat, tilt, k, BOAT.mid as P, () => {
+        const his = inked ? art('pod-wilf') : dyed(art('pod-wilf'), 'sepia(1) hue-rotate(292deg) saturate(1.5) brightness(.94)'), k = BOAT.k * unit * far; hung(g, boat, tilt, k, BOAT.mid as P, () => {
           g.save(); g.translate(2 * BOAT.mid[0], 0); g.scale(-1, 1); g.drawImage(his, 0, 0, 400, his.width > 0 ? (400 * his.height) / his.width : 210); g.restore();
+          if (inked) return;
           const [x, y] = BOAT.window, light = g.createRadialGradient(x, y, 0, x, y, 210); light.addColorStop(0, `rgba(255,236,196,${((0.7 + 0.3 * near('fold')) * seen).toFixed(2)})`); light.addColorStop(0.24, `rgba(255,206,150,${(0.4 + 0.3 * near('fold')).toFixed(2)})`); light.addColorStop(1, 'rgba(255,170,150,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = light; g.beginPath(); g.arc(x, y, 210, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
         });
         g.globalAlpha = 1;
       },
       draw(g, art, _web, near) {
-        const seen = soft(0, 500, t), ship = art('corvette-broken'), [edge, side_] = [dyed(ship, 'brightness(.72)'), dyed(ship, 'brightness(.16)')], slides = 60 * (1 - comes(0, 900, t)); g.globalAlpha = seen;
+        const seen = soft(0, 500, t), ship = art('corvette-broken'), [edge, side_] = inked ? [ship, ship] : [dyed(ship, 'brightness(.72)'), dyed(ship, 'brightness(.16)')], slides = 60 * (1 - comes(0, 900, t)); g.globalAlpha = seen;
         // These are before her, so near that no light falls on the side we see: only their upper edge has some.
-        for (const [at, turn, k, more] of [[{ x: wreck.x + slides * unit, y: wreck.y }, NEAR.turn + 0.3 * (pushed?.go ?? 0), NEAR.k, near('shout')], [{ x: side.x - (1310 + slides) * unit, y: side.y + 176 * unit }, 0.36, 0.7, 0]] as const) {
-          hung(g, { x: at.x, y: at.y - 3 * unit }, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => g.drawImage(edge, 0, 0)); hung(g, at, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => { g.drawImage(side_, 0, 0); if (more > 0.01) { g.globalAlpha = seen * 0.2 * more; g.drawImage(ship, 0, 0); g.globalAlpha = seen; } });
+        for (const [at, turn, k, more] of [[{ x: wreck.x + slides * unit, y: wreck.y }, NEAR.turn + 0.3 * (pushed?.go ?? 0), NEAR.k, near('shout')], [{ x: side.x - (1310 + slides) * unit, y: side.y + 176 * unit }, 0.36, inked ? 0.44 : 0.7, 0]] as const) {
+          if (!inked) hung(g, { x: at.x, y: at.y - 3 * unit }, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => g.drawImage(edge, 0, 0)); hung(g, at, turn, k * unit, [NEAR.w / 2, NEAR.h / 2], () => { g.drawImage(side_, 0, 0); if (!inked && more > 0.01) { g.globalAlpha = seen * 0.2 * more; g.drawImage(ship, 0, 0); g.globalAlpha = seen; } });
         }
         g.globalAlpha = 1;
       },

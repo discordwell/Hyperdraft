@@ -5,8 +5,10 @@
 // alone: a picture the page fetches by code, for a drawing or a 3D stage, stands in no markup, and a file on its way may be
 // one that nobody waits for yet. So the page also tells how each picture was asked for (`Asked`).
 //
-// Half is: a page that says it is loading, a frame whose picture is on its way or that shows a stand-in, a ground or an edge
-// whose picture is on its way, and a picture that code fetches for a canvas. The last is the least sure: a game fetches ahead
+// Half is: a page that says it is loading, a frame whose picture is on its way or that shows a drawing made in code, a ground
+// or an edge whose picture is on its way, and a picture that code fetches for a canvas. A frame in which the picture's own
+// small copy stands is not half (shell, art/small.ts; one game's lead, 2026-12-25: "seen half for 11 s", of a page whose
+// every place was filled). The last is the least sure: a game fetches ahead
 // by code too. It counts if a canvas is in sight, the picture was asked for by the time the page stood, and the game did not
 // give it low priority. What lies under a story is not seen, and counts for nothing.
 
@@ -99,13 +101,15 @@ export function watch(): void {
     return r !== null && there && (e.closest("[inert]") === null || !hidden(r, 3));
   };
   const HALF = '[data-art-coming], [data-art-status="coming"], [data-art-waits]';
+  /** Its own very small copy stands in its place: painted, where the drawing made in code is an SVG. */
+  const hasCopy = (e: Element): boolean => e.matches("img[data-art-coming]") && /url\("?data:image\/(?!svg)/.test(getComputedStyle(e).backgroundImage);
   const pictures = (): string[] => {
     const names = new Set<string>();
     for (const e of document.querySelectorAll<HTMLElement>(`img, ${HALF}`)) {
       const url = e instanceof HTMLImageElement ? e.src : "", file = isFile(url);
       if (file) rowOf(url).page = true;
       if (!(file && !(e as HTMLImageElement).complete) && !e.matches(HALF)) continue;
-      if (inSight(e)) names.add(file ? url : (e.dataset["art"] ?? "a stand-in"));
+      if (inSight(e) && !hasCopy(e)) names.add(file ? url : (e.dataset["art"] ?? "a stand-in"));
     }
     return [...names].slice(0, 12);
   };
@@ -136,8 +140,10 @@ export function watch(): void {
   let last = "", next = 0;
   const look = (): void => {
     requestAnimationFrame(look);
-    const at = performance.now(), body = document.body as HTMLElement | null;
-    if (body === null || at < next) return;
+    // The page that stands before the script is a body of its own over the script's, and the story is told on it already.
+    const bodies = document.querySelectorAll<HTMLElement>("html > body");
+    const at = performance.now(), body = [...bodies].findLast((b) => b.checkVisibility({ visibilityProperty: true })) ?? bodies[0];
+    if (body === undefined || at < next) return;
     next = at + 40;
     for (const { img, url, at: since } of given) {
       const row = rowOf(url);
@@ -147,7 +153,7 @@ export function watch(): void {
     }
     given = [];
     const over = body.dataset["pageOver"] ?? null, waiting = document.querySelector("[data-loading-page]");
-    const app = document.querySelector('[data-region="app"]'), all = over === null ? null : app === null ? new DOMRect(0, 0, innerWidth, innerHeight) : inWindow(app);
+    const app = body.querySelector('[data-region="app"]'), all = over === null ? null : app === null ? new DOMRect(0, 0, innerWidth, innerHeight) : inWindow(app);
     const now: Omit<Seen, "at"> = {
       title: wayIn() !== null,
       early: document.querySelector("[data-early]") !== null,
@@ -184,7 +190,8 @@ export const isPicture = (g: Got): boolean => g.type === "Image" || (["Fetch", "
 /** Whether a page of the run stands, and not the title or the page a run is chosen on. */
 const inRun = (s: Seen): boolean => !s.waits && (s.kind === null ? !s.title && !s.early : !["title", "newRun"].includes(s.kind) || s.over?.startsWith("intro") === true);
 
-const isMusic = (g: Got): boolean => g.type === "Media" || /\.(?:m4a|mp3|ogg|webm|wav|opus|flac)(?:$|\?)/.test(g.url);
+/** What the buttons before the script are heard by (shell, app/early-sound.ts) is none. */
+const isMusic = (g: Got): boolean => (g.type === "Media" || /\.(?:m4a|mp3|ogg|webm|wav|opus|flac)(?:$|\?)/.test(g.url)) && nameOf(g.url) !== "press.wav";
 /** A file of music or of a long sound, ms from the press: asked for, here, and first heard (null: not by the end). */
 export type Tune = { readonly name: string; readonly bytes: number; readonly from: number; readonly to: number | null; readonly heard: number | null };
 
@@ -200,6 +207,8 @@ export type SlowRead = {
   readonly page: string | null;
   /** The longest time a page of the run was seen half, and what of it was not here; null where none was. */
   readonly half: Stretch | null;
+  /** Pictures that the game's own code asked for and not as something for later, which came after the page was taken for whole: where they are drawn, neither witness can tell. */
+  readonly unplaced: readonly string[];
   /** What had come by the title, and between the press and the whole page, the heaviest first. */
   readonly forTitle: readonly Got[];
   readonly forPage: readonly Got[];
@@ -216,7 +225,7 @@ export type SlowRead = {
 export function readVisit(w: Watched, got: readonly Got[], until: number): SlowRead {
   const title = w.seen.find((s) => s.title)?.at ?? null, press = w.pressed[0] ?? null;
   const came = (from: number, to: number): readonly Got[] => got.filter((g) => g.to !== null && g.to > from && g.to <= to && g.bytes > 0).sort((a, b) => b.bytes - a.bytes);
-  const none: SlowRead = { title, press, answered: null, whole: null, page: null, half: null, forTitle: title === null ? [] : came(0, title), forPage: [], music: [], idle: 0, until: press === null ? 0 : until - press, lacks: [] };
+  const none: SlowRead = { title, press, answered: null, whole: null, page: null, half: null, unplaced: [], forTitle: title === null ? [] : came(0, title), forPage: [], music: [], idle: 0, until: press === null ? 0 : until - press, lacks: [] };
   if (press === null) return none;
 
   /** The pictures that stand in no markup, each from when the page waited for it. */
@@ -257,12 +266,14 @@ export function readVisit(w: Watched, got: readonly Got[], until: number): SlowR
   const first = stretches.find((x) => x.is !== null), whole = stretches.find((x) => x.is === "whole" && x.to - x.from >= HOLDS_MS);
   const half = stretches.filter((x) => x.is === "half" && x.to - x.from > FRAMES_MS).sort((a, b) => b.to - b.from - (a.to - a.from))[0];
   const stands = (whole ?? first)?.s ?? null, end = whole?.from ?? until;
+  const seenHalf = new Set(half?.of), unplaced = whole === undefined ? [] : others.filter((o) => o.low === null && !o.worn && (o.g.to ?? until) > whole.from).map(({ g }) => nameOf(g.url));
   return {
     ...none,
     answered: first === undefined ? null : first.from - press,
     whole: whole === undefined ? null : whole.from - press,
     page: stands === null ? null : (stands.over ?? stands.kind ?? "a page of its own"),
     half: half === undefined ? null : { from: half.from - press, to: half.to - press, of: [...half.of] },
+    unplaced: [...new Set(unplaced)].filter((name) => !seenHalf.has(name)),
     forPage: came(press, end),
     music: tunesOf(w, got, press),
     idle: idleIn(got, press, end),
@@ -322,6 +333,7 @@ export function madeOf(r: SlowRead): readonly string[] {
     `press ${secs(r.press - r.title)} s after the title; ${answered}${r.whole === null || r.answered === null ? "" : r.whole - r.answered < 50 ? ", whole at once" : `, whole ${secs(r.whole - r.answered)} s later`}`,
     `until then ${kb(sum(r.forPage))} in ${r.forPage.length} files, the heaviest ${heaviest(r.forPage)}; nothing was on the line for ${secs(r.idle)} s of it`,
     r.music.length === 0 ? "no music was asked for" : `music, from the press: ${kb(r.music.reduce((n, t) => n + t.bytes, 0))} in ${r.music.length} file${r.music.length === 1 ? "" : "s"}: ${r.music.map(tuneSaid).join("; ")}`,
-    ...(r.half === null ? ["nothing was seen half"] : [`half for ${secs(r.half.to - r.half.from)} s, from ${secs(r.half.from)} s after the press: ${r.half.of.join(", ")}`]),
+    ...(r.half === null ? [`nothing was seen half${r.unplaced.length === 0 ? "" : ", as far as can be told"}`] : [`half for ${secs(r.half.to - r.half.from)} s, from ${secs(r.half.from)} s after the press: ${r.half.of.join(", ")}`]),
+    ...(r.unplaced.length === 0 ? [] : [`the game's own code asked for ${r.unplaced.length} picture${r.unplaced.length === 1 ? "" : "s"} that came after the page was taken for whole, and does not say what for (packages/shell/src/art/coming.ts \`askFor\`): ${r.unplaced.slice(0, 4).join(", ")}${r.unplaced.length > 4 ? ` and ${r.unplaced.length - 4} more` : ""}. The pictures of --out show whether they stand on it`]),
   ];
 }

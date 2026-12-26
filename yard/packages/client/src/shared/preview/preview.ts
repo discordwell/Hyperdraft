@@ -7,8 +7,8 @@
 // Ending the turn is core's own plan (session.ts `plan`, core's endTurnPlan),
 // not a preview cut here.
 
-import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepKey, StepResult } from "@yard/core";
-import { clearedBy, createLog, defeatEnemy, encSim, observe, publicSample, seed, settle, step, supposeHidden, waysHidden } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepKey, StepResult } from "@yard/core";
+import { clearedBy, createLog, defeatEnemy, encSim, moveTold, observe, publicSample, seed, settle, step, supposeHidden, waysHidden } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
 
@@ -32,8 +32,6 @@ export type Preview = {
    * a fill after its kill included. It names only what a player may know: types, counts and the way the case closed.
    */
   readonly cleared: IfClearedView | null;
-  /** The card the case makes better for good as the step closes it (a kind of lead's: core run/off-duty.ts `betteredByClose`), or null. */
-  readonly betters: CardUid | null;
 };
 
 /** The reveal an event is, or null (SPEC §6.4's list). */
@@ -49,7 +47,7 @@ export function revealOf(e: GameEvent): Reveal | null {
     case "intent":
       // A move that stood on the page already is no news. Regression (played on Hard, 2026-12-24): a card of several hits over a
       // mourner at the Funeral said what its first hit leaves him, for with that one the room's moves change.
-      return e.second === true || e.again === true || e.goaded === true ? null : "intent";
+      return moveTold(e) ? null : "intent";
     case "arrived":
       // Whom a card calls in it names beforehand, at the door.
       return e.told === true ? null : "arrival";
@@ -80,12 +78,6 @@ function cut(entries: readonly LogEntry[], out: CutState, within: readonly Event
     }
   }
   return kept;
-}
-
-/** The card made better by a close among these events, its last pay: what upgrades one in the fight itself is no case's doing. */
-export function betteredIn(events: readonly LogEntry[]): CardUid | null {
-  for (const { e, within } of eventsOf(events as readonly EventBlock[])) if (e.e === "cardUpgraded" && within.includes("encounterEnd")) return e.card;
-  return null;
 }
 
 /**
@@ -125,7 +117,7 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
     if (!r.ok) return null;
     const out: CutState = { cut: null, within: null };
     const events = cut(r.events, out, []) as EventBlock[];
-    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
+    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)) };
   };
   let said = run(0);
   // Regression (2026-12-24): with Smoked Glasses on, Mutual Friend+ said what a blow nobody had seen would leave each of them.
@@ -137,22 +129,28 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
 }
 
 /**
- * How many symbols lie on each step once the man this play pins it on has fallen, were he to fall now (Pin It on Him): on
- * those his fall opens too, and nowhere where it closes the case.
+ * How many more symbols each step gets once everybody you have pinned it on is down, were they to fall now (Pin It on Him),
+ * with this play made first where there is one: on the steps their fall opens too, and none where it closes the case.
  */
-export function pinPays(game: Game, state: GameState, action: Extract<Action, { readonly t: "play" }>): ReadonlyMap<StepKey, number> {
+export function pinsOwe(game: Game, state: GameState, action: Extract<Action, { readonly t: "play" }> | null): ReadonlyMap<StepKey, number> {
   const out = new Map<StepKey, number>();
-  const r = step(game, publicSample(game, state, PREVIEW_SEED), action);
-  if (!r.ok || r.state.screen.screen !== "encounter" || action.target === null) return out;
-  const es = encSim({ game, state: r.state, log: createLog(true) });
+  const copy = publicSample(game, state, PREVIEW_SEED);
+  const r = action === null ? null : step(game, copy, action);
+  const then = r === null ? copy : r.ok ? r.state : null;
+  if (then === null || then.screen.screen !== "encounter") return out;
+  const es = encSim({ game, state: then, log: createLog(true) });
   es.log.open("play", "");
-  defeatEnemy(es, action.target, "killed");
-  settle(es);
+  for (const { uid } of es.enc.enemies.filter((e) => e.pinned !== undefined)) {
+    if (es.enc.outcome !== null) break;
+    defeatEnemy(es, uid, "killed");
+    settle(es);
+  }
   es.log.close();
   let paid = false;
   for (const { e } of eventsOf(es.log.take())) {
     if (e.e === "pinPaid") paid = true;
-    else if (paid && e.e === "placed" && !e.optional) out.set(e.step, e.after);
+    else if (e.e === "defeated") paid = false;
+    else if (paid && e.e === "placed" && !e.optional) out.set(e.step, (out.get(e.step) ?? 0) + e.n);
   }
   return out;
 }
@@ -161,8 +159,7 @@ export function pinPays(game: Game, state: GameState, action: Extract<Action, { 
 function inBoth(a: Preview, b: Preview): Preview {
   const out: CutState = { cut: a.cut, within: a.cutWithin };
   const events = alike(a.events, b.events, out, []) as EventBlock[];
-  const same = <K extends "cleared" | "betters">(k: K): Preview[K] | null => (JSON.stringify(a[k]) === JSON.stringify(b[k]) ? a[k] : null);
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: same("cleared"), betters: same("betters") };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: JSON.stringify(a.cleared) === JSON.stringify(b.cleared) ? a.cleared : null };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

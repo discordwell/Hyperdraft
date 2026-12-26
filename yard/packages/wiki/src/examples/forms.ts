@@ -12,7 +12,7 @@ const NINTH = "ninth_street_shakedown";
 const ninthFoes = { Mugger: 1, Pickpocket: 2 };
 
 /** F1: Shot Glass adds to a scry only while your Drunk is 2 or more. Snoop scries 3 sober, and 5 after two drinks. */
-export const scryMoreWhenDrunk: RunExample = {
+const scryMoreWhenDrunk: RunExample = {
   kind: "run",
   id: "scry-more-when-drunk",
   title: "A scry bonus that waits on your Drunk",
@@ -108,7 +108,7 @@ export const wheneverYouGainGrit: RunExample = {
 };
 
 /** F5: a Habit is in play as its own text happens, so Hothead's own 2 Grit sets off its "Whenever you gain Grit". */
-export const habitHearsItsOwnText: RunExample = {
+const habitHearsItsOwnText: RunExample = {
   kind: "run",
   id: "a-habit-answers-its-own-text",
   title: "A Habit answers what it does as you play it",
@@ -136,7 +136,7 @@ export const habitHearsItsOwnText: RunExample = {
  * Booth's scry is the last step of the Drink card's own play, so it comes before Bar Tab's draw, which watches for the
  * card. The draw then takes the card the scry put in front.
  */
-export const drinkThenScry: RunExample = {
+const drinkThenScry: RunExample = {
   kind: "run",
   id: "a-drink-that-scries",
   title: "A relic's scry inside a Drink card's play",

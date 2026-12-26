@@ -30,6 +30,9 @@ export function saysOf(id: TermId): { readonly title: string; readonly line: str
   return { title: `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}`, line: t.short };
 }
 
+/** Block on a plate: your own, and a foe's, which goes as it makes its next move (a reader's run, 2026-12-25). */
+export const BLOCK = { word: "Block", line: saysOf("block").line, foe: "Taken off a hit before health. What is left is gone as this foe makes its next move." } as const;
+
 /** What each kind of card means, on its face's kind line: the terms' own words. */
 export const KINDS: Readonly<Record<string, string>> = { attack: saysOf("attack").line, skill: saysOf("skill").line, power: saysOf("power").line, junk: saysOf("junk").line };
 
@@ -125,7 +128,7 @@ export function thingPage(title: string): string | null {
 // ---- a card that can't be played ---------------------------------------------------------------------------------------------
 
 /** Why a hand card can't be played now, as a person would say it. `needs`: what the card itself asks for and does not find. */
-export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
+function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
   if (card.cost === null) return `${card.name} can't be played.`;
   if (energy < card.cost) return `It costs ${card.cost} energy, and you have ${energy === 0 ? "none" : energy}.`;
   return needs ?? "It can't be played now.";

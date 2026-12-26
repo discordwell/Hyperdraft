@@ -314,8 +314,7 @@ export function SignalPage(props: Props) {
   const words = signalWords(page.id);
   return (
     <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
-      <h1>{words.name}</h1>
-      {words.says.map((line) => <p key={line}>{line}</p>)}
+      <header><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
       <div className="hf-choices">
         {page.choices.map((c) => { const short = c.open ? null : shortOf(obs, c.pays); return (
           <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...shows(c.gives)} send={send}>

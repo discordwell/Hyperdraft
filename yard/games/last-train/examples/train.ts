@@ -633,7 +633,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       play("Head3", "Gang"),
       end("{Crew}@4"),
       { expect: [{ check: "enemyHp", enemy: "Gang", is: EXAMPLE.foeHp - 44 }, { check: "hp", is: 60 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
-      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and three Cinders in the ash pan. Turn 4's sixth card shuffles them in.
+      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and three Cinders in the discard pile. Turn 4's sixth card shuffles them in.
       play("Head5", "Gang"),
       play("Head1", "Gang"),
       end(":hb"),

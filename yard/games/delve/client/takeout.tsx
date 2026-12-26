@@ -4,7 +4,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -14,14 +15,15 @@ import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
-import { Card } from "./card.tsx";
+import { ALONE, Card } from "./card.tsx";
 import { OverPage } from "./frame/over.tsx";
 import { LISTED, STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
+import type { OnFace } from "./reckon.ts";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
-import { laidAs } from "./wide.ts";
+import { across, laidAs } from "./wide.ts";
 import { widthOf } from "./plays.ts";
 import { faceOf, playedGame } from "./table.tsx";
 import { SmallCard } from "./views.tsx";
@@ -96,6 +98,9 @@ function DeckAfter(props: { readonly name: string; readonly n: number; readonly 
 export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly by: keyof typeof TAKE_OUT_WORDS; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
+  // Every card of the list as it is laid out there, `h` tall (the shell's `listLay`, `spanned`).
+  const faces = props.cards.map(({ card }) => ({ face: faceOf(card, uidOf(card), props.o.inner).face, n: widthOf(card.card) }));
+  const inList = (h: number): readonly OnFace[] => faces.map(({ face, n }) => ({ face, ...outAt({ w: across(Math.round(h / DECK_LIST.tall), n, DECK_LIST.apart.x), h }) }));
   return (
     <div style={ON_DECK}>
       <OverPage>
@@ -112,7 +117,7 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
           first={props.first ?? null}
           onBack={props.onBack}
           list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
-          draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+          draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} among={at.large ? ALONE : inList(at.h)} />}
         />
       </OverPage>
     </div>
@@ -122,16 +127,19 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
 /** What a card of the opened deck answers with: which cards go with it, and that its button takes it. */
 const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} : { ...changes({ drops: goes ?? [uidOf(card)] }, large), ...(large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] })) });
 
-/** A card of the opened deck on a desk, in the list or large beside it. */
-function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
+/** What one drawn so large is laid out at. */
+const outAt = (at: Size): Size => (at.h < LISTED.h ? { w: at.w, h: at.h } : laidAs(at, LISTED));
+
+/** A card of the opened deck on a desk, in the list or large beside it; `among`: those it is read with. */
+function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs; readonly among: readonly OnFace[] }) {
   const { at, going } = props, { card, key, alike = 1 } = going, phone = useForm() === "phone";
-  const f = faceOf(card, uidOf(card), props.o.inner), layout = at.h < LISTED.h ? at : laidAs(at, LISTED);
+  const f = faceOf(card, uidOf(card), props.o.inner), layout = outAt(at);
   const tip = useListed(f.said, cardPage(f.face));
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
     <span {...tip} {...goes(going, at.large)} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }}>
       <SmallCard layout={layout} size={at}>
-        <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick={key !== null} tips kindWord={false} />
+        <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick={key !== null} tips kindWord={false} among={props.among} />
       </SmallCard>
       {/* On a phone the large card's column has no room over it for the tag: it was cut by the page's top. */}
       <Alike n={alike} {...(phone ? {} : { hangs: "over" })} />
@@ -148,7 +156,7 @@ function OutStrip(props: { readonly going: Going; readonly selected: boolean; re
   return (
     <span {...tip} {...goes(going, false)} style={{ display: "block", height: "100%", borderRadius: 8, ...(props.selected ? { outline: "3px solid var(--focus)" } : {}) }}>
       <Strip card={card} o={o.inner} alike={alike}>
-        {key === null && <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{staysWhy(card, playedGame(o.inner))}</span>}
+        {key === null && <span data-words="rules" style={{ fontSize: asText(15), lineHeight: 1.2 }}>{staysWhy(card, playedGame(o.inner))}</span>}
       </Strip>
     </span>
   );

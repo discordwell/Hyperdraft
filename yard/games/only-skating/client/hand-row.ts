@@ -2,6 +2,8 @@
 // words whole; past that they overlap, all by the same width, and each shows its cost, its name and its picture in what is
 // in sight of it (hand-slim.tsx). Either way the row keeps the room one card needs to come up large, so nobody beside it
 // ever loses more of itself than it had covered: on a phone, whose cards are small, no more than a fifth of what it shows.
+// (The owner's look, 2026-12-23: a card pointed at grew over half of both its neighbours, the cards beside it lay unevenly,
+// and a card drawn meanwhile took the one pointed at from under the pointer.)
 //
 // Whose place the pointer is on, who goes aside for the card come up and how far, and the row while cards come and go under
 // a resting pointer are the shell's (ui/hand/row.ts), asked here of her rows. Nothing here reads a page.

@@ -2,12 +2,12 @@
 // beside a thing or to what was typed. An answer has an end: as many stand there as there is room for, each whole, and how
 // many more there are leads to the page.
 
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
 import { wayName } from "../../../../wiki/src/entries.ts";
 import { Plain, Things, To, Txt, cls } from "./bits.tsx";
-import { cap, untold } from "./made.ts";
+import { cap, costs, untold } from "./made.ts";
 import { useFrame } from "./state.ts";
 
 const PEEK = "[data-wk-peek]";
@@ -15,7 +15,7 @@ const PEEK = "[data-wk-peek]";
  * Hides of a list what does not fit in the box it stands in, from the last up, each whole; the list's own last line says how
  * many those are. It is done on the page before anything is seen, and before the box finds its place by its size (Peek.tsx).
  */
-function useFits(): RefObject<HTMLUListElement | null> {
+function useFits() {
   const { form } = useFrame();
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -37,10 +37,11 @@ function useFits(): RefObject<HTMLUListElement | null> {
   return list;
 }
 
-const Asks = ({ way }: { readonly way: Way }): ReactNode =>
+/** What it asks: on its page beside its name, over what it gives; `inLine`, where the two stand one behind the other. */
+const Asks = ({ way, inLine }: { readonly way: Way; readonly inLine?: true }): ReactNode =>
   way.asks !== undefined && (
     <i className="wk-asks">
-      <Txt text={cap(way.asks)} />
+      <Txt text={inLine === true ? costs(way.asks) : cap(way.asks)} />
     </i>
   );
 
@@ -106,7 +107,7 @@ export function WayLines(props: { readonly of: EventEntry; readonly first?: stri
               <b>
                 <Plain text={wayName(way)} />
               </b>{" "}
-              <Asks way={way} /> <Txt text={cap(way.gives)} />
+              <Asks way={way} inLine /> <Txt text={cap(way.gives)} />
             </li>
           ))}
           <li hidden>

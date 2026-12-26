@@ -18,6 +18,7 @@ import { ROW_OPS, rowPort } from "./row.ts";
 import { STATUS_OPS, statusPort } from "./status.ts";
 import { STONE_OPS } from "./stones.ts";
 import { WALL_OPS } from "./walls.ts";
+import { BLOCK_OPS } from "./blocks.ts";
 
 /** The families, by the name the client's files and the contract's tests use. */
 export const FAMILIES = {
@@ -30,19 +31,12 @@ export const FAMILIES = {
   dig: DIG_OPS,
   row: ROW_OPS,
   noise: NOISE_OPS,
+  blocks: BLOCK_OPS,
 } as const;
 export type FamilyName = keyof typeof FAMILIES;
 
 /** Every pool op's handler. */
-export const OPS: { readonly [K in PoolOpName]: OpHandler<K> } = { ...COUNT_OPS, ...STATUS_OPS, ...STONE_OPS, ...EDGE_OPS, ...WALL_OPS, ...LIGHT_OPS, ...DIG_OPS, ...ROW_OPS, ...NOISE_OPS };
-
-/** Each pool op's family. A test holds that no op is in two. */
-export const FAMILY_OF: Readonly<Record<PoolOpName, FamilyName>> = Object.fromEntries(
-  (Object.entries(FAMILIES) as [FamilyName, Readonly<Record<string, unknown>>][]).flatMap(([f, ops]) => Object.keys(ops).map((op) => [op, f])),
-) as Record<PoolOpName, FamilyName>;
-
-/** The ops the course fired before the pool, which work.ts, words.ts and value.ts read themselves (P-roads). */
-export const TODAY_OPS: readonly TodayOp["op"][] = ["hit", "hitStanding", "hitPer", "guard", "tier", "twice", "widen", "muffle", "topple", "stone", "light", "edgeTier", "foldMend", "loose", "oreHits"];
+export const OPS: { readonly [K in PoolOpName]: OpHandler<K> } = { ...COUNT_OPS, ...STATUS_OPS, ...STONE_OPS, ...EDGE_OPS, ...WALL_OPS, ...LIGHT_OPS, ...DIG_OPS, ...ROW_OPS, ...NOISE_OPS, ...BLOCK_OPS };
 
 /** Whether an op is one of the pool's. */
 export const isPoolOp = (op: { readonly op: OpName }): op is PoolOp => Object.hasOwn(OPS, op.op);

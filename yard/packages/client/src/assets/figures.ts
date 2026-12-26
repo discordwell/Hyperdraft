@@ -829,9 +829,6 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, OWN_FIGURES[drawnAs(art)]!])),
 };
 
-/** Every character id with its own drawing. A test fails when content has an enemy missing here. */
-export const DRAWN_CHARACTERS: readonly string[] = Object.keys(FIGURES);
-
 /** A stand-in for any character not drawn yet: a hatted figure whose height and width come from its role. */
 const byRole: (role: string) => Figure = (role) => (pose, k) => {
   const wide = role === "boss" || role === "elite" ? 1.3 : role === "swarm" ? 1.6 : 1;

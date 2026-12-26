@@ -2,8 +2,9 @@
 // each does his job as he stands there"). What a man does in the fight he does with the very thing he carries here.
 
 import { INK as I } from "../skin.tsx";
-import { about, over, shut, type Body, type Stance } from "./joints.ts";
+import { about, legAt, over, shut, type Body, type Stance } from "./joints.ts";
 import { king } from "./king-body.ts";
+import { boardIn } from "./slate.ts";
 import { load } from "./taken.ts";
 import type { Model } from "./voxels.ts";
 
@@ -19,7 +20,8 @@ const BITES = 4;
  * back it lies beyond his hand.
  */
 function poised(s: Stance, { arm, lean, long, haft: tool, from: [x, y] }: Raised, hip: number) {
-  const down = within(-s.tilt/10), blow = Math.max(down, within(Math.abs(s.wrist)/150)), lies = over(s);
+  // As he leans into his walk it stays up.
+  const down = s.legs === undefined ? within(-s.tilt/10) : 0, blow = Math.max(down, within(Math.abs(s.wrist)/150)), lies = over(s);
   const hangs = Math.max(down, within(-s.arm/40));
   let a = Math.max(s.arm, arm)*(1-hangs)+s.arm*hangs;
   const angle = (lean*(1-blow)+(s.arm+s.wrist)*blow)*(1-lies)-6*lies, wrist = angle-a;
@@ -30,13 +32,22 @@ function poised(s: Stance, { arm, lean, long, haft: tool, from: [x, y] }: Raised
   }
   return { arm: a, wrist };
 }
+/** The Foreman's arm and hammer as he sets its block down or stands by it (hauls.ts): so that the block is there, however he leans over it. */
+function reaches(s: Stance, { long, haft: tool, from: [x, y], arm }: Pick<Raised, "arm" | "long" | "haft" | "from">, hip: number, { ahead, up }: { readonly ahead: number; readonly up: number }) {
+  const turn = Math.PI/180, tilt = s.tilt*turn, rest = arm*turn;
+  const shoulder = { x: x*Math.cos(tilt)+y*Math.sin(tilt), y: hip+y*Math.cos(tilt)-x*Math.sin(tilt) };
+  const to = { x: x-long*Math.sin(rest)-ahead-shoulder.x, y: up-s.up-shoulder.y }, far = Math.min(long+tool-.2, Math.hypot(to.x, to.y));
+  const upper = Math.atan2(-to.x, -to.y)+Math.acos(Math.max(-1, Math.min(1, (long**2+far**2-tool**2)/(2*long*far))));
+  const lower = Math.atan2(to.x+long*Math.sin(upper), to.y+long*Math.cos(upper));
+  return { arm: upper/turn-s.tilt, wrist: (lower > Math.PI/2 ? lower-2*Math.PI : lower)/turn-upper/turn };
+}
 /** His two legs about the hips: their left edges, how wide, and how high the hips are. */
 function legs(m: Model, s: Stance, lefts: readonly [number, number], w: number, hip: number, ink: string) {
-  lefts.forEach((x, i) => about(m, x+w/2,hip, i ? -s.stride : s.stride, () => {
-    m.add(ink, x,2,1, w,Math.max(1,hip-1),6, "weave");
-    m.add(I.peat, x-1,0,-2, w+1,4,9, "hide");
-    m.add(I.oak, x-1,3,-2, w+1,1,9, "grain");
-    m.add(I.coal, x-1,0,-2, w+1,1,9);
+  lefts.forEach((x, i) => legAt(m, s, i ? "far" : "near", x+w/2,hip, i ? -s.stride : s.stride, up => {
+    m.add(ink, x,2+up,1, w,Math.max(1,hip-1-up),6, "weave");
+    m.add(I.peat, x-1,up,-2, w+1,4,9, "hide");
+    m.add(I.oak, x-1,3+up,-2, w+1,1,9, "grain");
+    m.add(I.coal, x-1,up,-2, w+1,1,9);
   }));
 }
 type Eyes = "open" | "lit" | "slits";
@@ -274,7 +285,8 @@ function hornBlower(m: Model, s: Stance, empty: boolean) {
       }
     }));
   });
-  if (!empty) m.joint(LIPS.x+s.hand,LIPS.y+(blast > 0 ? 3*blast : 0),-5, () => about(m, 0,0, -over, () => greatHorn(m)));
+  // On his way he has it up off the ground.
+  if (!empty) m.joint(LIPS.x+s.hand,LIPS.y+(s.legs !== undefined ? 3 : blast > 0 ? 3*blast : 0),-5, () => about(m, 0,0, -over, () => greatHorn(m)));
   // His arm goes round it.
   about(m, 5,hip, s.tilt-leans, () => about(m, 0,neck-2, empty ? s.arm : 62+blast*20, () => {
     b(I.copper, -2.4,neck-12,-7, 4.4,11,5, "weave");
@@ -292,14 +304,14 @@ const DIGITS: Readonly<Record<number, readonly string[]>> = {
 /** On two cut stones, his shoulders like a lintel, and his hammer standing on its head beside him: the Foreman. The number he calls is chalked on the slate he holds up. */
 function foreman(m: Model, s: Stance, empty: boolean) {
   const sole = 11, hip = sole+9-s.low, neck = hip+17, b = m.add.bind(m);
-  [0, 9].forEach((x, i) => about(m, x+3,hip, i ? -s.stride : s.stride, () => {
-    b(I.trouser, x,sole+2,1, 6,Math.max(1, hip-sole-1),6, "weave");
-    b(I.peat, x-1,sole,-2, 7,4,9, "hide");
-    b(I.oak, x-1,sole+3,-2, 7,1,9, "grain");
-    b(I.coal, x-1,sole,-2, 7,1,9);
-    b(I.stone, x-2,0,-4, 9,sole,13, "rock", i);
-    b(I.ash, x,0,-4.6, 2,sole+4,1, "weave");
-    b(I.ash, x,sole-.5,-4.6, 2,1,13, "weave");
+  [0, 9].forEach((x, i) => legAt(m, s, i ? "far" : "near", x+3,hip, i ? -s.stride : s.stride, up => {
+    b(I.trouser, x,sole+2+up,1, 6,Math.max(1, hip-sole-1-up),6, "weave");
+    b(I.peat, x-1,sole+up,-2, 7,4,9, "hide");
+    b(I.oak, x-1,sole+3+up,-2, 7,1,9, "grain");
+    b(I.coal, x-1,sole+up,-2, 7,1,9);
+    b(I.stone, x-2,up,-4, 9,sole,13, "rock", i);
+    b(I.ash, x,up,-4.6, 2,sole+4,1, "weave");
+    b(I.ash, x,sole-.5+up,-4.6, 2,1,13, "weave");
   }));
   about(m, 7,hip, s.tilt, () => {
     b(I.oak, 0,hip,0, 15,6,8, "weave");
@@ -311,13 +323,13 @@ function foreman(m: Model, s: Stance, empty: boolean) {
       b(I.granite, x,neck-2,-2, 9,4,13, "steel");
       b(I.iron, x,neck-2,-2.6, 9,1.4,14, "steel");
     }
-    b(I.oak, 19,neck-4,3, 6,7,6, "weave");
-    b(I.skin, 19,neck+2,2, 6,5,6, "hide");
-    m.joint(16,neck+5,2, () => {
+    const { n: calls, low } = boardIn(s.doing) ?? { n: 0, low: 0 };
+    b(I.oak, 19,neck-4-Math.round(low*.6),3, 6,7,6, "weave");
+    b(I.skin, 19,neck+2-low,2, 6,5,6, "hide");
+    m.joint(16,neck+5-low,2, () => {
       b(I.oak, 0,0,0, 15,19,2, "grain");
       b(I.key, 1,1,-1, 13,17,1);
-      const calls = DIGITS[Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0)];
-      calls?.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
+      DIGITS[calls]?.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
     });
     m.joint(2+s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
       b(I.crown, 0,0,0, 11,9,9, "weave");
@@ -330,7 +342,8 @@ function foreman(m: Model, s: Stance, empty: boolean) {
       b(I.crown, 0,10,-1, 11,4,10, "steel");
       b(I.iron, 3,9,-3.6, 4,4,3, "steel");
     }));
-    const p = poised(s, { arm: 58, lean: -180, long: 15, haft: 27, from: [-14,15] }, hip);
+    const his = { arm: 58, lean: -180, long: 15, haft: 27, from: [-14,15] } as const, own = poised(s, his, hip), at = s.sets === undefined ? own : reaches(s, his, hip, s.sets), much = s.sets?.much ?? 0;
+    const p = { arm: own.arm+(at.arm-own.arm)*much, wrist: own.wrist+(at.wrist-own.wrist)*much };
     about(m, -7,neck-2, p.arm, () => {
       b(I.oak, -10,neck-15,-2, 6,14,7, "weave");
       m.joint(-7+s.hand+s.reach,neck-17+s.rise,-2, () => {

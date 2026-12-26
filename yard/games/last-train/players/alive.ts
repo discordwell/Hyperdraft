@@ -28,7 +28,7 @@ import { game } from "../content/index.ts";
 import { FLAGGED } from "../content/foes.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, STARTER, card } from "../content/keys.ts";
-import { ashIn } from "../mechanics/ash/pan.ts";
+import { ashIn } from "../mechanics/ash/cinders.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
 import { ASH, TRAIN, countOf } from "../mechanics/types.ts";

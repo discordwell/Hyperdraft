@@ -12,10 +12,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
-import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
+import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
+import { exhibitSaid, fightHeal, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
+import { leaves } from "../shared/app/air.ts";
 import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
@@ -43,11 +44,12 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
+import { stageReach } from "../stage/reach.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
-import { Clip } from "../shared/ui/His.tsx";
+import { Clip, favorTip } from "../shared/ui/His.tsx";
 import FILE from "../shared/ui/his/file.webp";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
@@ -78,8 +80,12 @@ const endedAs = (r: CaseReceipt): string => (r.way === "unpaid" ? "EMPTY-HANDED"
 /** How long the stamp takes from the fight's file to the receipt's head, in ms at Normal, and how far the paper gives under it. */
 const STAMP = { fly: 240, give: 60, down: 4 } as const;
 
-/** The stamp the fight left on its file (ui/ClosedStamp.tsx) goes to the receipt's head and lands there, on the receipt's own. */
-function StampComes(props: { readonly size: Size; readonly text: string }) {
+/**
+ * The stamp the fight left on its file (ui/ClosedStamp.tsx) goes to the receipt's head and lands there, on the receipt's own.
+ * Whoever went out of the room before it closed was seen nowhere as it healed him: his leaf counts that as the stamp lands.
+ */
+function StampComes(props: { readonly size: Size; readonly text: string; readonly heal: number }) {
+  const store = useStore();
   const at = closedAt(props.size).stamp;
   const el = useRef<HTMLDivElement>(null);
   const [down, setDown] = useState(() => paced(1) === 0);
@@ -98,13 +104,16 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
     const y = (to.top + to.height / 2 - page.top) / zoom - at.y;
     const small = (parseFloat(getComputedStyle(head).fontSize) * (Number(head.parentElement?.style.zoom) || 1)) / at.letters;
     const goes = el.current.animate([{ translate: "0 0", scale: "1", rotate: "0deg" }, { translate: `${x}px ${y}px`, scale: String(small), rotate: `${STAMP_TURN - at.turn}deg` }], { duration: paced(STAMP.fly), easing: "cubic-bezier(0.4, 0, 0.9, 0.7)", fill: "forwards" });
+    const healed = props.heal > 0 && (stageReach(store).get()?.foot("augie") ?? null) !== null ? leaves("heart", props.heal) : null;
     const lands = () => {
       head.style.visibility = "";
       setDown(true);
+      healed?.();
     };
     goes.finished.then(() => {
       lands();
       sound("stamp");
+      if (healed !== null) sound("heal");
       paper.animate([{ translate: "0 0" }, { translate: `0 ${STAMP.down}px` }, { translate: "0 0" }], { duration: paced(STAMP.give) });
     }, lands);
     return () => goes.cancel();
@@ -144,11 +153,13 @@ function useBeforeTabs(): RefObject<HTMLDivElement | null> {
   return receipt;
 }
 
-export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; /** The cards on offer are the optional step's. */ readonly beside?: boolean; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
+  const { game } = useStore();
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
-  const favors = useStore().game.content.favors ?? {};
+  const favors = game.content.favors ?? {};
+  const rack = useSnap().obs?.run.favors ?? [];
   const edge = useBeforeTabs();
   return (
     <div ref={edge} data-region="receipt" className="receipt">
@@ -169,21 +180,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
-      {/* The heal; one of 0 only where something took it away (The Float), never at full HP. */}
-      <div className="receipt-facts">
-        {(r.heal > 0 || r.hpAfter < r.maxHp) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
-        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
-        {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
-      </div>
-      {/* The card it was closed with, as it is now, what changed on it marked; the stamp falls on it as the slip comes. */}
-      {r.bettered !== undefined && (
-        <div className="receipt-better" data-bettered={r.bettered.now.uid}>
-          <ScaledCard face={r.bettered.now} was={r.bettered.was} act={props.act} />
-          <span className="plus-stamp" aria-hidden="true">
-            <Sym name="upgrade" size={34} />
-          </span>
-        </div>
-      )}
+      <PaidFacts r={r} act={props.act} beside={props.beside === true} />
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (
@@ -199,7 +196,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
           {(r.favors ?? []).map((f) => (
-            <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
+            <Fact key={f} sym="owed" tip={rack.some((x) => x.favor === f) ? favorTip(rack.find((x) => x.favor === f)!) : { page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
               <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"}</span>
             </Fact>
           ))}
@@ -236,7 +233,7 @@ function Giver(props: { readonly from: { readonly name: string; readonly by: str
  * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit, and the one that went out for it struck
  * through; or the find the kit did not take, struck through, and the gold it paid instead. Names under the pointer.
  */
-export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
+function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
   const f = props.find;
   if ("took" in f && f.took.kind === "book") {
     // The book goes in as page one's picture at reading size (BUILD-WORDS 3, C8: "the book's find is page one's picture,
@@ -270,14 +267,33 @@ const PAGE_ONE = { w: 220, h: 119 } as const;
 /** A kit piece's look: its picture, else its kind's. */
 const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string; readonly picture?: string | undefined }): PieceLook => ({ kind: p.kind, name: p.name, picture: p.picture ?? `piece/${p.kind}` });
 
-/** The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. */
-function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[] }) {
+/** What the case gave on the spot: his health, the money, the optional step's. On its receipt, and at the head of a page where he picks the work it paid besides (PaidWork.tsx). */
+export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo; readonly beside?: boolean }) {
+  const { r } = props;
+  const healing = fightHeal(useStore().game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
+  return (
+    // The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP.
+    <div className="receipt-facts">
+      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
+      {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
+    </div>
+  );
+}
+
+/**
+ * The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. `now`:
+ * the cards on offer are what it paid, and it stands lit, with its name. Regression (a newcomer on Hard, 2026-12-25): a
+ * second offer looked just like the first, and nothing said what it was for.
+ */
+function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[]; readonly now: boolean }) {
   const pays = props.parts.filter((p) => p.part !== "flag");
   const line = pays.map((p) => partLine(p, (k) => k)).filter((l): l is string => l !== null).join(" ");
   const marks = rewardMarks(pays);
   if (marks.length === 0) return null;
   return (
-    <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")}>
+    <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")} data-now={props.now ? "true" : undefined}>
+      {props.now && <b>{props.name}</b>}
       {marks.map((m, i) => (
         <Fact key={i} sym={m.sym} n={m.n} tip={{ page: "t:optional-step", title: `${props.name} · optional`, line }} />
       ))}
@@ -288,10 +304,10 @@ function OptionalPaid(props: { readonly name: string; readonly parts: readonly P
 /** The gap between two card offers. */
 const OFFER_GAP = 28;
 /** What an offer's button adds to its face's width: `.ware`'s 6 px of padding and its hairline border, each side. */
-export const OFFER_WARE = 16;
+const OFFER_WARE = 16;
 
 /** Whether the case's sheet lies beside the offers, on the file's left side; it goes along the file's upper edge on a narrow page and where more than three lie in it, so a card is never smaller for it. */
-export const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
+const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
 /** From this width on three cards at their whole size fit beside it. */
 const SHEET_FROM = 1420;
 
@@ -302,7 +318,7 @@ const SHEET_FROM = 1420;
  * the middle column (the receipt's column at least 190 beside it); below, the screen's width. Past 1440 the faces grow
  * with the page, so three cards hold as much of a wide one.
  */
-export function rewardFaceScale(boxWidth: number, n: number): number {
+function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
   const his = hisPlaces({ w: boxWidth, h: 900 });
@@ -346,7 +362,7 @@ export type Row = { readonly page: number; readonly left: number; readonly place
  * empty and the others lie where they lay. Regression (a stranger on a phone, 2026-12-24): of a job that pays two cards
  * the ones left moved up as the first was taken, and the second tap took a card he had not meant.
  */
-export function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
+function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
   const lay = was?.places.filter((o) => o !== null).length;
   if (was !== null && lay !== undefined && ((left === was.left && options.length === lay) || (left === was.left - 1 && options.length === lay - 1))) {
     // From the end: of two alike the first is the one that goes.
@@ -544,9 +560,11 @@ export function Reward(props: { readonly frame: Frame }) {
   const sheet = !filed ? undefined : !phone && sheetBeside(props.frame.size.w, choice.choice === "card" ? n : choice.options.length) ? "side" : "edge";
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n, filed) : rewardFaceScale(props.frame.size.w, n);
   const floor = phone ? phoneTextFloor(faceK) : undefined;
+  // Then they stand close, and the next one shows by a good part. Regression (somebody new by thumb, 2026-12-25): of five
+  // cards the fifth was a strip at the page's edge.
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK, filed);
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
-  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} />;
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} beside={choice.choice === "card" && choice.beside === true} />;
   // How many of them you take: over them; on a phone, whose cards leave no room there, in the foot, and then where the
   // first one lay. The button on a card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
   const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
@@ -569,7 +587,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={row.current?.page ?? JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={row.current?.page ?? JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: scrolls ? 0 : phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? [...places.map((o, i) => {
                   if (o === null) return <Taken key={`taken.${i}`} k={faceK}>{phone && i === places.indexOf(null) && <>TAKE<br />{left} MORE</>}</Taken>;
@@ -592,7 +610,7 @@ export function Reward(props: { readonly frame: Frame }) {
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>
-      {obs.screen.from === undefined && r !== null && !(phone && leads) && <StampComes size={props.frame.size} text={endedAs(r)} />}
+      {obs.screen.from === undefined && r !== null && !(phone && leads) && <StampComes size={props.frame.size} text={endedAs(r)} heal={r.heal} />}
     </RunScreen>
   );
 }

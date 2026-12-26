@@ -71,7 +71,7 @@ export function tipsBack(marks: Marks, o: { readonly n: number; readonly ink: st
 function blued(t: Texture): Texture {
   const c = document.createElement("canvas");
   [c.width, c.height] = [t.width, t.height];
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { willReadFrequently: true });
   if (g === null) return t;
   g.drawImage(t.source.resource as HTMLCanvasElement, 0, 0, c.width, c.height);
   const paint = g.getImageData(0, 0, c.width, c.height);

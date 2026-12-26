@@ -25,12 +25,8 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 ## 4. Let go elsewhere it goes home and nothing is spent
 - `drop` gives an order only when `placeOf` has one; else `nowhere()` says why and the thing goes back (`sc.drops`, `cardsOf`).
 
-## What proves it: grid/board/held.check.mjs, by name
-
-`node grid/board/held.check.mjs page.html quick` runs the six that every build should pass, in about a minute: a ship is taken up where it is seen, it goes to the part of him it is let go on, and a card goes into its bay.
-- 1: "a bay that is hit next turn has its red rim", "the box of a ship that is taken up"
-- 2: "a card that is held over its place", "a ship that is held lies already", "one of hers held over a space"
-- 3: "what a finger carries goes", "a finger: any point of a ship", "the mouse: any point of a ship", "goes to that end, taken up"
-- 4: "the mouse: what missed", "a finger: what missed", "a card dropped on nothing", "the right button puts down"
-- grid/shadow/mouse.check.mjs plays with real presses; its finger looks at where the thing hangs, not at itself.
-- They read colours: the test of that rim counts red points (over 190, under 110, under 130). New colours need new limits there.
+## What proves it: grid/board/held.check.mjs, by name, with the mouse and with a finger
+- 2: "let go, a ship and a card do what was shown while they were held"
+- 3: "any point of a ship is that ship", and "let go" for the ends of him
+- 4: "what missed is put down"
+- 1 is a look and has no test: open the page and take something up.

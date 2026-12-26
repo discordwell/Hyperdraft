@@ -133,7 +133,6 @@ const MODELS = {
 } as const satisfies Record<string, (m: Model) => void>;
 
 export type FoeThing = keyof typeof MODELS;
-export const FOE_THINGS = Object.keys(MODELS) as readonly FoeThing[];
 /** A thing as it is drawn: its picture's size in cells, and where its foot is in it, from the left and up from its lowest cell. */
 export type Drawn = { readonly svg: string; readonly w: number; readonly h: number; readonly x: number; readonly y: number };
 

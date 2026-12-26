@@ -110,7 +110,7 @@ export function blowOf(card: string): Blow {
 }
 
 /** The blow of a card as it is written, in the game or not yet. */
-export function blowOfDef(def: CardDef | undefined): Blow {
+function blowOfDef(def: CardDef | undefined): Blow {
   if (def === undefined || def.type === "junk") return shape("", "glow", [], []);
   return shape(def.id, planned.get(def.id), def.base.effect, def.type === "habit" ? def.base.passives.triggers.flatMap((t) => t.effect) : []);
 }

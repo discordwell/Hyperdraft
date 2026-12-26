@@ -2,9 +2,8 @@
 // tooltip's line, a reason. A line of the story is no such sentence and is drawn as it is: its "door" is a door.
 //
 // The owner, 2026-12-18: "mechanics should be keyworded and if I hover over them it pulls up a popout and if I click on
-// the keyword it opens up the wiki page for that mechanic." Since 2026-12-24 a click holds the popout and a press on the
-// popout opens the page. Tip.tsx says how each press answers: on a card or in a control a word takes none, and its card's
-// or control's explanation, held, has the word to go in to.
+// the keyword it opens up the wiki page for that mechanic." Tip.tsx says how each press answers: on a card or in a
+// control a word takes none, and its card's or control's explanation, held, has the word to go in to.
 
 import type { ReactNode } from "react";
 import type { CompiledTerm } from "../../../../wiki/src/registry.ts";

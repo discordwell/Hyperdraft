@@ -6,6 +6,9 @@ import LOOSE from "./loose.json" with { type: "json" };
 /** Px of his struck drawing, `w` by `h`, as he faces left (`round`: it is painted the other way about): the thing's outline, and what that drawing leaves out for it; x and y in turn. */
 export type Loose = { readonly w: number; readonly h: number; readonly round?: boolean; readonly of: readonly number[]; readonly out: readonly number[] };
 
+/** The foes who lose something. */
+export type Loses = keyof typeof LOOSE;
+
 export const looseOf = (foe: string): Loose | undefined => (LOOSE as Readonly<Record<string, Loose>>)[foe];
 
 /** What of `foe`'s drawing is left out where he lies (packages/shell/src/game.ts `Lies.cut`). */

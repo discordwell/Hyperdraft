@@ -1,5 +1,5 @@
 // The inks of the chart's country (sheet/land.tsx), an act each: the game's own (../skin.tsx) are the machines', the
-// line's and the furniture's. Every colour of the client lives in a skin file (test/art.test.tsx).
+// line's and the furniture's. Every colour of the client lives in a skin file.
 
 /** An act's land: the sky's top and foot, five steps of ground from the far edge to the near, a mark on it and a pale one, its stone. */
 export type LandInks = { readonly sky: readonly [string, string]; readonly ground: readonly string[]; readonly mark: string; readonly pale: string; readonly field: string };

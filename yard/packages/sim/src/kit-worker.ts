@@ -20,7 +20,7 @@ export const NICE = "YARD_KIT_NICE";
 if (process.env[NICE] !== undefined) setPriority(Number(process.env[NICE]));
 
 const say = (m: FromWorker): void => void process.send!(m);
-const lines = (e: Error): string => (e.stack ?? "").split("\n").filter((l) => l.startsWith("    at ")).slice(0, 4).join("\n");
+const lines = (e: Error): string => (e.stack ?? "").split("\n").filter((l) => l.startsWith("    at ")).slice(0, 14).join("\n");
 const why = (e: unknown): string => (e instanceof Error ? `${e.message}\n${lines(e)}`.trim() : String(e));
 
 let player: Player | null = null;

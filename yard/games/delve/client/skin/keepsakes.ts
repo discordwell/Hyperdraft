@@ -459,8 +459,10 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     b(I.iron, 0, 0, 0, 14, 11, 10, "steel");
     b(I.slate, 0, 2, 0, 14, 2, 10, "steel");
     b(I.moss, 0, 10, 0, 14, 1, 10, "glass");
-    for (const x of [0, 12]) b(I.stone, x, 11, 3, 2, 5, 2, "steel");
-    b(I.wood, 0, 15, 3, 14, 2, 2, "grain");
+    // Open, a trowel standing in it (2026-12-24, as asked: no handle over it).
+    b(I.slateDeep, 3, 10, 4, 6, 3, 1, "steel");
+    b(I.slateDeep, 5, 13, 4, 2, 2, 1, "steel");
+    b(I.wood, 4, 15, 3, 4, 5, 3, "grain", 1);
   },
   colour: (_, b) => {
     b(I.folk, 0, 0, 0, 12, 12, 9, "weave");

@@ -11,6 +11,7 @@ import type { GameShape } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
+import { struck } from "../ui/struck-out.tsx";
 import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
@@ -51,7 +52,7 @@ export function WhyLost(props: { readonly labels?: { readonly ask: string; reado
     <section data-region="why-lost" data-end={told?.end ?? undefined} data-form={phone ? "phone" : "desk"} aria-label={ASK.title} style={props.box ?? props.style}>
       <div aria-live="polite">
         {(failed ? [FAILED] : (told?.lines ?? [])).map((line) => (
-          <p key={line}>{line}</p>
+          <p key={line}>{struck(line)}</p>
         ))}
       </div>
       {thinking !== null && <Looking>{told === null ? LOOKING.first : LOOKING.more}</Looking>}

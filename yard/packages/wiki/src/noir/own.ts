@@ -31,13 +31,17 @@ function whenLine(g: Growth): string {
 
 type Line = { readonly line: string; readonly more?: string };
 const whole = (s: Line): string => (s.more === undefined ? s.line : `${s.line} ${s.more}`);
+/** What of it is otherwise on Hard: the line is said once where it is the same. */
+const otherwise = (s: Line, hard: Line): string => (hard.line === s.line && hard.more !== undefined ? hard.more : whole(hard));
 
 /** A fight's odd rule, as the fight says it at its start, and the day its people have grown by. */
 function caseParts(id: string, game: Game): readonly OwnPart[] {
   const c = game.content.cases[id as CaseId];
   const room = c?.mech?.["case"] as { readonly says?: Line; readonly hard?: { readonly says?: Line } } | undefined;
+  const says = room?.says, hard = room?.hard?.says;
+  const onHard = hard === undefined ? [] : [`On Hard: ${says === undefined ? whole(hard) : otherwise(says, hard)}`];
   return [
-    ...(room?.says === undefined ? [] : [{ title: "The odd rule", lines: [whole(room.says), ...(room.hard?.says === undefined ? [] : [`On Hard: ${whole(room.hard.says)}`])] }]),
+    ...(says === undefined && hard === undefined ? [] : [{ title: "The odd rule", lines: [...(says === undefined ? [] : [whole(says)]), ...onHard] }]),
     ...(c?.grows === undefined ? [] : [{ title: "Early and late", lines: [whenLine(c.grows)] }]),
   ];
 }

@@ -16,14 +16,15 @@ const PUFF = 'float puff(vec2 p){ return texture2D(smog,p*.31).b*1.5+texture2D(s
 
 /**
  * Something with no surface, on a pane that faces us: `draw` sets `c` (its colour) and `a` (how much of it) at `st`, 0 to 1
- * each way from the lower left. `add`: light, laid over what is there; else it covers it. `push` is the set's to turn.
+ * each way from the lower left. `add`: light, laid over what is there; else it covers it. `push` is the set's to turn, and
+ * so are the numbers of its own that it reads by name (`more`).
  */
-export function sheet(p: T.Object3D, w: number, h: number, at: Pt, clock: Clock, add: boolean, draw: string): Sheet {
+export function sheet(p: T.Object3D, w: number, h: number, at: Pt, clock: Clock, add: boolean, draw: string, more: Readonly<Record<string, number>> = {}): Sheet {
   const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide, blending: add ? T.AdditiveBlending : T.NormalBlending,
-    uniforms: { time: clock, smog: { value: soot() }, push: { value: 1 } },
+    uniforms: { time: clock, smog: { value: soot() }, push: { value: 1 }, ...Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { value }])) },
     vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D smog; uniform float time,push; varying vec2 st; ${PUFF} void main(){ vec2 q=st*2.-1.; vec3 c=vec3(0.); float a=0.; ${draw} gl_FragColor=${add ? 'vec4(c*a,1.)' : 'vec4(c,clamp(a,0.,1.))'}; }`,
+    fragmentShader: `uniform sampler2D smog; uniform float ${['time', 'push', ...Object.keys(more)].join()}; varying vec2 st; ${PUFF} void main(){ vec2 q=st*2.-1.; vec3 c=vec3(0.); float a=0.; ${draw} gl_FragColor=${add ? 'vec4(c*a,1.)' : 'vec4(c,clamp(a,0.,1.))'}; }`,
   }));
   m.position.set(...at); m.renderOrder = add ? 3 : 2; m.frustumCulled = false; p.add(m);
   return m;

@@ -4,6 +4,8 @@
 
 import { TITLE_PHONE } from "../shared/layout/run-phone.ts";
 import { asText } from "../shared/theme/text.ts";
+import { COVER_WIDE } from "../shared/layout/title-picture.ts";
+import { TOLD_CSS } from "./ToldFirst.tsx";
 import { ROW, frontCss } from "./front.ts";
 
 export const PAGE_CSS = `.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }`;
@@ -81,6 +83,11 @@ button.front-choice, a.front-choice {
 [data-form="phone"] .front-called > button { flex: 1 1 0; min-width: 0; padding: 0; gap: 8px; display: flex; align-items: center; min-height: ${TITLE_PHONE.row}px; font-size: 17px; line-height: 1; text-align: left; overflow: hidden; }
 [data-form="phone"] .front-called > button[data-asks] { padding: 0 16px; }
 [data-form="phone"] .front-called .front-face { width: ${TITLE_PHONE.row - 4}px; }
+${TOLD_CSS}
+/* On the title it lies beside the menu, over the picture. */
+.front > .told-first { left: calc(${64 + ROW.wide + 28}px * var(--k)); bottom: calc(60px * var(--k)); width: calc(520px * var(--k)); font-size: max(17px, calc(${asText(24)} * var(--k))); }
+[data-region="title"] > .told-first { left: calc(${COVER_WIDE} + env(safe-area-inset-left, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: ${TITLE_PHONE.pad}px; max-width: 400px; max-height: calc(100% - ${2 * TITLE_PHONE.pad}px); overflow-y: auto; font-size: ${asText(18)}; }
+.front-called > [data-lit] > .front-face { box-shadow: inset 0 0 0 3px var(--spot); }
 
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming]:not(img, [data-press-fills]) { animation: yard-coming 700ms ease-in-out infinite alternate; }

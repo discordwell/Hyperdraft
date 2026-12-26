@@ -11,6 +11,9 @@ export type NumberOf = "hit" | "blocked" | "guard" | "heal";
 /** A number to be placed. `at`: where the shell would have it, the middle of the top of the figure's plate. */
 export type NumberSaid = { readonly who: FigureId; readonly of: NumberOf; readonly n: number; readonly at: Point };
 
+/** Where a number stands, and whose it is. */
+export type NumberStands = Rect & { readonly who: FigureId; readonly of: NumberOf };
+
 /** A number as it is drawn now, over whom, in a box as large as its place: how old it is and how long it has left, ms at Normal. `still`: at motion off it only stands. `next`: how long ago the next blow's number came over the same figure, in the same; absent while there is none. */
 export type NumberDrawn = { readonly who: FigureId; readonly of: NumberOf; readonly n: number; readonly w: number; readonly h: number; readonly age: number; readonly left: number; readonly still: boolean; readonly next?: number };
 
@@ -19,8 +22,11 @@ export type NumberLook = {
   readonly stands: number;
   /** How long after what Block held of a blow (a `hit`'s `held`) what went through is said, ms at Normal. Absent: with it. */
   readonly then?: number;
-  /** Where a number stands, in design px, given where those that stand still are; null for none. */
-  readonly place: (said: NumberSaid, taken: readonly Rect[]) => Rect | null;
+  /**
+   * Where a number stands, in design px, given where those that stand still are; null for none. One laid over an earlier
+   * one of the same figure takes its place: two blows on one read as two numbers, never as one over the other.
+   */
+  readonly place: (said: NumberSaid, taken: readonly NumberStands[]) => Rect | null;
   readonly Draw: ComponentType<NumberDrawn>;
 };
 

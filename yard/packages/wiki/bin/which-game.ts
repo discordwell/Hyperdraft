@@ -14,7 +14,7 @@ import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
 import { packWiki } from "../src/pack.ts";
 import type { Cells, Draw, DrawSmall, FaceArt, Imaged } from "../src/pictures.ts";
-import { CARD_CELLS, cardIn, cellsImage, cellsPicture, faceGlyph, finalName, finalsIn, framed, glyphPicture, pointersIn, svgOf } from "../src/pictures.ts";
+import { CARD_CELLS, cardIn, faceGlyph, finalName, finalsIn, framed, glyphPicture, imagedOf, pointersIn, svgOf } from "../src/pictures.ts";
 import { keptBy } from "./kept.ts";
 
 /** Where a game's wiki came from: the module its manifest names (its whole wiki, or its data on its pack), or its pack alone. */
@@ -66,7 +66,7 @@ type ClientGlyph = { readonly svg: string; readonly title: string };
 export type DrawingClient = {
   readonly art: { picture(key: string): string | null; standIn(key: string): (size: { readonly w: number; readonly h: number }) => string };
   readonly glyphs?: Readonly<Record<string, ClientGlyph>>;
-  readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null; readonly cardPicture?: (id: string, w: number, h: number) => Cells | null };
+  readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null; readonly cardPicture?: (id: string, w: number, h: number) => Cells | Imaged | null };
 };
 
 /** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by and all that table draws with. */
@@ -86,7 +86,7 @@ export function drawOf(manifest: Pick<Manifest, "id">, what: string, client: Dra
   const { art } = client;
   return (key, size) => {
     const cells = cellsOf(client, key, CARD_CELLS.face);
-    if (cells !== null) return cellsPicture(cells, size);
+    if (cells !== null) return framed(imagedOf(cells), size);
     const g = faceGlyph(key, client.wiki?.cardFace);
     const body = g === null ? undefined : glyphs[g]?.svg;
     if (body !== undefined) return glyphPicture(body, size);
@@ -114,7 +114,7 @@ async function cardDrawer(manifest: Manifest, module: string): Promise<{ readonl
   const drawn = (key: string, of: { readonly w: number; readonly h: number }, size: { readonly w: number; readonly h: number }): string | null => {
     const picture = keep(`${finalName(key)}.${of.w}x${of.h}`, () => {
       const cells = cellsOf({ wiki }, key, of);
-      return cells === null ? null : { w: cells.w, h: cells.h, image: cellsImage(cells) };
+      return cells === null ? null : imagedOf(cells);
     });
     return picture === null ? null : framed(picture, size);
   };
@@ -124,10 +124,10 @@ async function cardDrawer(manifest: Manifest, module: string): Promise<{ readonl
 /** The small pictures of the cards a client draws in cells: the page a run is planned from has all of them (2026-12-23). */
 export const smallOf = (client: Pick<DrawingClient, "wiki">): DrawSmall => (key) => {
   const cells = cellsOf(client, key, CARD_CELLS.small);
-  return cells === null ? null : cellsPicture(cells, CARD_CELLS.small);
+  return cells === null ? null : framed(imagedOf(cells), CARD_CELLS.small);
 };
 
-const cellsOf = (client: Pick<DrawingClient, "wiki">, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | null => {
+const cellsOf = (client: Pick<DrawingClient, "wiki">, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | Imaged | null => {
   const card = cardIn(key);
   return card === null ? null : (client.wiki?.cardPicture?.(card, w, h) ?? null);
 };
