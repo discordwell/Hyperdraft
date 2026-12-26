@@ -1,14 +1,14 @@
 {
- "commit": "46da3583c82c6333a46c361a587a7520f3164979",
+ "commit": "b24863ecbc6ae07922643370c589ce47eee56bcb",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-26T04:06:12Z",
+ "moved": "2026-12-26T09:55:04Z",
  "news": {
-  "said": "A card you throw from a full hand is drawn whole",
-  "at": "2026-12-26T04:06:12Z"
+  "said": "Cards that hit later now show the damage they really do, also with Scale Up or the rubber duck in play. On small phones nothing lies on top of anything else any more.",
+  "at": "2026-12-26T09:55:04Z"
  }
 }
