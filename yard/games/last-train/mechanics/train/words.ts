@@ -45,6 +45,9 @@ export function noHandSaid({ dealt, after, keeps }: NextTurn): string {
 /** And how often the train activates then. */
 export const passesSaid = ({ passes, after }: NextTurn): string => (passes === 0 ? "Your train doesn't activate as your next turn starts." : `Your train activates ${times(passes)} as ${after.passes === passes ? "each" : "your next"} turn starts.`);
 
+/** What a carriage says while a foe stands on it. */
+export const boardedSaid = (who: string): string => `${who} stands on it: a hit on this carriage that gets past your Block destroys it.`;
+
 /** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `activates`: how often it will in the next pass; 0 where it won't. `goesOut`: its fire goes out then, and it stays. */
 export function aflame(ends: number | undefined, activates: number, goesOut = false): string {
   if (ends === undefined) return "";
@@ -159,6 +162,9 @@ export function carWords(game: Game, key: string, tier: number, place: Place): s
   const d = dataOf(game)(key);
   return d === null ? null : `${sideWords(withBlow(d, place.blow), "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
 }
+
+/** A card's Play side at its tier, as its face has it; "" for a card with no train data. */
+export const playWords = (game: Game, key: string, tier: number): string => ((d) => (d === null ? "" : `Play: ${sideWords(d, "played", tierOf(tier), trainTuning(game), ashTuning(game))}`))(dataOf(game)(key));
 
 /**
  * What of a coupled card's words goes on while its carriage sits out (side.ts `goesOn`), to stand after why it does; "" where all

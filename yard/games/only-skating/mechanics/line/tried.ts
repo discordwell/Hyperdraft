@@ -12,11 +12,14 @@ import type { ActKey, Bar, Clause, LineCard, LineState, Tried } from "../types.t
 import { KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { askedAs, clausesOf, countsFirst, standing } from "./effects.ts";
+import { timesNow } from "./landing.ts";
+import type { Piece } from "./multiplier.ts";
+import { pieceOf } from "./multiplier.ts";
 import { spotCounts, spotCountsSays } from "./spots.ts";
 import { counts, shareNext, worn } from "./stale.ts";
 
 /** What her play brings, whatever it comes from: the Block she gained, the cards she drew, the energy she got, the health she lost, and what hit her for it. */
-type Heard = { block: number; draw: number; energy: number; lost: number; hits: number };
+type Heard = { block: number; draw: number; energy: number; lost: number; hits: number; /** A card nobody has seen came up. */ turned: boolean };
 
 function hears(heard: Heard): EventLog {
   let short = false;
@@ -26,6 +29,7 @@ function hears(heard: Heard): EventLog {
       // What she pays in health for want of energy is the card's cost, and stands there.
       const cost = short;
       short = e.e === "mech" && e.by === LINE && e.ev === LINE_EV.fired && e.about?.relic === "blood_tape";
+      if (e.e === "cardMoved" && (e.from === "unseen" || e.from === "window")) heard.turned = true;
       if (e.e === "block" && e.unit.unit === "player" && e.delta > 0) heard.block += e.delta;
       else if (e.e === "cardMoved" && (e.from === "unseen" || e.from === "window") && e.to === "hand") heard.draw += 1;
       else if (e.e === "energy" && e.delta > 0) heard.energy += e.delta;
@@ -68,14 +72,16 @@ function answered(copy: EncSim, log: EventLog): EncSim {
 const saysBlock = (clauses: readonly Clause[], effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "block") || clauses.some((c) => c.on === "play" && c.do.some((d) => d.act === "block" && d.per === undefined));
 
 /** A card of her hand played on a copy: what that comes to; how many times over the place counts each of the times it then lies in the line, none for one that lies there for nothing; and what the place says of one it counts otherwise than once. */
-export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; readonly says: string | null };
+export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; readonly says: string | null; /** What it adds to the multiplier; null for nothing, and where that hangs on an answer of hers or on a card nobody has seen. */ readonly piece: Piece | null };
 /** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net or the prices of the place take for it, which its stamp says. */
 export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number, netted: number): Played {
-  const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0 };
-  let copy = es;
+  const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0, turned: false };
+  let copy = es, asks = false;
   const told = askedAs(uid, () => {
     const log = hears(heard);
-    copy = answered(playOnCopy(es, uid, log), log);
+    copy = playOnCopy(es, uid, log);
+    asks = copy.enc.pending !== null;
+    copy = answered(copy, log);
   });
   // Each time as it lies in the line once all of it is done; a card that has landed the line by then lay behind what was in it.
   const s = lineOf(copy), mine = (all: LineState | null): readonly LineCard[] => (all?.cards ?? []).filter((c) => c.uid === (uid as number));
@@ -85,6 +91,9 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
   const odd = laid.find(({ card }) => !card.plain && place(card) !== 1);
   const put: Bar = emptyBar();
   for (const { card } of laid) for (const k of KINDS) put[k] += card.put[k];
+  // The line she had lies there yet, with this card on it and no other.
+  const lies = s !== null && stays && s.cards.length === was.cards.length + laid.length, before = timesNow(es, was), after = lies ? timesNow(copy, s) : before;
+  const unsure = asks || (heard.turned && [...before, ...after].some((p) => p.what === "hand")), piece = lies && !unsure ? pieceOf(before, after) : null;
   const inst = es.run.deck[uid]!, def = defOf(es.game, es.run, uid), face = def.type === "junk" ? null : inst.tier > 0 ? def.upgraded : def.base;
   const clauses = clausesOf(es, uid), pays: ActKey | null = cardLineOf(es.game, def)?.reader?.pays ?? countsFirst(clauses)?.d.act ?? null;
   const count = told.counted.reduce((n, x) => n + (pays === "points" && x.to !== null ? x.n * over(laid[told.laid.findIndex((y) => y.card === x.to)]?.card ?? x.to) : x.n), 0);
@@ -108,5 +117,6 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
     over: laid.map((x) => over(x.card)),
     hushed: laid.flatMap((x, i) => (x.card.stale === true ? [i] : [])),
     says: odd === undefined ? null : spotCountsSays(at, line, odd.card),
+    piece: piece === null || piece.adds === 0 ? null : piece,
   };
 }

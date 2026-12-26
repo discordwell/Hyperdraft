@@ -412,12 +412,12 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.055, 120, 0.12, 0.7);
     for (const [at, f, amp] of [[0.27, 5200, 0.3], [0.36, 4600, 0.2], [0.44, 4900, 0.12]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp }]);
   }),
-  // A front door's bell, two notes down, and the keys to it put in somebody's hand.
+  // A front door's bell, two notes down, and the door's latch.
   "house.won": fx(860, -6, (s) => {
     const f = s.vary(659, 0.02);
     bell(s, 0, f, 0.5, 0.9);
     bell(s, 0.2, f * 0.794, 0.6, 0.9);
-    for (let i = 0; i < 6; i++) s.modal(0.44 + (i === 0 ? 0 : s.between(0.01, 0.2)), [{ f: s.between(3200, 6400), decay: s.between(0.04, 0.09), amp: s.between(0.15, 0.4) }]);
+    latch(s, 0.5, 0.7);
   }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {

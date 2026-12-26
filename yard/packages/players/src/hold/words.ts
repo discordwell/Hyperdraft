@@ -131,7 +131,7 @@ function runOffers(h: Hold, s: RunState, obs: Seen): Offer[] {
  * words of an act are, so that an id is only ever taken as that act and as no other.
  */
 export const idOf = (key: string): string => (key.includes(":") ? key : `${key}:`);
-const IS_ID = /^[a-z]+:[^\s;]*$/;
+export const IS_ID = /^[a-z]+:[^\s;]*$/;
 const keyOf = (id: string): string => (/^[a-z]+:$/.test(id) ? id.slice(0, -1) : id);
 
 /** All that can be done now, the listed ones in the order in which the screen numbers them. */

@@ -17,7 +17,7 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, throwsItself, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
@@ -444,6 +444,8 @@ export type FallView = {
   readonly steals: StealView | null;
   /** Who sinks by then because the floor is full, and the names of those of hers in all these that do not stand yet. */
   readonly crowded: readonly number[];
+  /** Whom the hunter's ring leaves no place as her next turn starts, for the orders shown. */
+  readonly ringed: readonly number[];
   readonly names: Readonly<Record<string, string>>;
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
@@ -784,7 +786,7 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
 export type EndView = {
   readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly heals: number; readonly bait: BaitView; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
   readonly own: OwnView | null; readonly counted: number | null; readonly met: readonly { readonly follower: number; readonly ref: StrikeRef }[]; readonly unfound: readonly number[]; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly bitten: readonly BiteView[]; readonly pack: readonly PackView[]; readonly arrivals: FallView["arrivals"]; readonly enters: readonly number[]; readonly meals: readonly MealView[]; readonly steals: StealView | null; readonly covers: readonly CoverView[];
-  readonly crowded: readonly number[]; readonly names: Readonly<Record<string, string>>;
+  readonly crowded: readonly number[]; /** Whom the hunter's ring leaves no place as her next turn starts. */ readonly ringed: readonly number[]; readonly names: Readonly<Record<string, string>>;
 };
 
 /**
@@ -818,6 +820,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   ];
   return {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
+    ringed: a.ring?.sinks ?? [],
     names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, it]) => [id, creatureName(es.game, it.key, it.tier)])),
     eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: baitOf(es, after) * after.ledger.turn.bled }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     counted: a.told.find((t) => t.ev === FALL_EV.smells || t.ev === FALL_EV.crowds)?.n ?? null,
@@ -952,6 +955,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     loot: (s.loot ?? []).flatMap((uid) => lootOf(es, uid) ?? []),
     steals: end?.steals ?? null,
     crowded: end?.crowded ?? [],
+    ringed: end?.ringed ?? [],
     names: end?.names ?? {},
     proposed,
     keepsakes: es.run.relics.map((id) => {
@@ -1126,23 +1130,31 @@ function kinLine(k: KinView, striker: (id: number) => string, passes: string): s
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }
 
+/** What becomes of one the hunter's ring leaves no place. */
+export const NO_PLACE = "has no place left as your next turn starts, and it sinks";
+/** What a strike that goes through a guard leaves for Maren behind this one. */
+export const behindSaid = (guard: string, n: number): string => `with ${guard}, ${n} reaches you`;
+/** Whoever of hers guards nothing as yet and would stop the most of a strike. Those that strike or eat count too: the orders shown are only the first way the turn can end. */
+const freeGuard = (v: FallView): FollowerView | null => v.followers.filter((f) => f.guards === null && !f.tapped && !f.last).reduce<FollowerView | null>((best, f) => (best === null || f.plate.toughness > best.plate.toughness ? f : best), null);
+
 /** The fall's lines for the text game: the hunt, the food and who will eat it, her mana, her floor, her arms and her ink. */
-export function fallNarrate(view: Json, words: Words): readonly string[] {
+export function fallNarrate(view: Json, words: Words, es: EncSim): readonly string[] {
   void words;
   const v = view as unknown as FallView;
   const mine = new Map(v.followers.flatMap((f) => [f, ...f.guests]).map((f) => [f.id, f.name]));
   const named = (ids: readonly number[]): string => andList(ids.map((id) => `${mine.get(id) ?? v.names[id] ?? "one of yours"} ${id}`));
-  const lines: string[] = [...hunterLines(v)];
+  const lines: string[] = [...hunterLines(v)], free = freeGuard(v), its = free === null ? null : byId(fallOf(es)!, free.id);
+  // What it takes off a strike that goes through it, its Shell too (block.ts).
+  const stops = (free?.plate.toughness ?? 0) + (its === null ? 0 : staticOf(es, fallOf(es)!, its, "shell")) + (fallTuning(es.game).through[0] ?? 0);
   for (const [i, x] of v.strikes.entries()) {
-    const bitten = v.bitten.find((b) => b.foe === x.ref);
+    const bitten = v.bitten.find((b) => b.foe === x.ref), pack = v.pack.find((p) => p.foe === x.ref);
     // Regression (a player by hand, 2026-12-23): the third strike read as guarded, and a Beckon in the second had pulled that guard away.
     const pulled = new Set(v.strikes.slice(0, i).flatMap((y) => y.pulls ?? []));
     const stand = [...(x.pulls === null ? [] : [x.pulls]), ...x.guards.filter((id) => !pulled.has(id) && id !== x.pulls)];
     const from = x.pulls === null ? undefined : v.strikes.slice(i + 1).find((y) => y.guards.includes(x.pulls!));
-    const guards = x.pulls !== null ? `its Beckon pulls ${named([x.pulls])} in its way${from === undefined ? "" : ` and off ${from.says}`}${stand.length < 2 ? "" : `, then ${named(stand.slice(1))}`}` : stand.length === 0 ? (bitten === undefined ? "nothing guards it" : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${stand.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
+    const guards = x.pulls !== null ? `its Beckon pulls ${named([x.pulls])} in its way${from === undefined ? "" : ` and off ${from.says}`}${stand.length < 2 ? "" : `, then ${named(stand.slice(1))}`}` : stand.length === 0 ? (bitten === undefined ? `nothing guards it${free === null || x.n === null || pack !== undefined || !x.flags.includes("through") || x.flags.includes("beckon") || x.flags.includes("squeeze") ? "" : `: ${behindSaid(`${free.name} ${free.id}`, Math.max(0, x.n - stops))}`}` : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${stand.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
     const flags = [...(x.lit ? ["halved"] : []), ...x.flags.map((f) => FLAG_WORD[f])].join(", ");
     const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that is not tired"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
-    const pack = v.pack.find((p) => p.foe === x.ref);
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${pack === undefined ? "" : `${goesSaid(pack, v.hunter?.name ?? "the hunter")}, `}${guards}${marks}.`);
   }
   const strikers = v.followers.filter((f) => f.order === "s");
@@ -1166,6 +1178,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} power and ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),
     ...(v.crowded.length === 0 ? [] : [`${named(v.crowded)} ${v.crowded.length === 1 ? "finds" : "find"} your floor full, and ${v.crowded.length === 1 ? "sinks" : "sink"} to make room.`]),
+    ...v.ringed.map((id) => `${named([id])} ${NO_PLACE}.`),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
     ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "No" : v.fallAfter} food will lie there as your next turn starts.`]),
     ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? v.names[x.follower] ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),

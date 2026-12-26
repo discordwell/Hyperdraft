@@ -49,6 +49,9 @@ import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOp
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import type { Spoken } from "./hear.ts";
 import { hearWon } from "./hear.ts";
+import { leavesOf } from "./leaves.ts";
+import { trainThings } from "./coming.ts";
+import { trainAtStop } from "../road/stop-words.ts";
 import { blowOf } from "./hire.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
@@ -59,9 +62,9 @@ import { trainRules } from "./rulebook.ts";
 import { trainTell } from "./tells.ts";
 import type { ObservedCard, TrainView } from "./view.ts";
 import { trainNarrate, trainObserve } from "./view.ts";
-import { cardWords, relicWords } from "./words.ts";
+import { cardWords, playWords, relicWords } from "./words.ts";
 import { trainScales } from "./scales.ts";
-import { berthCards, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
+import { berthCards, ridersAboard, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
 import { fightCloses, fightStarts, roadHub, roadNumber, seesUnknown, settleRoad, tabTakes } from "../road/index.ts";
 import { standsUp } from "./family/road.ts";
 import { carsAimed, ctxOf, inItsPlace, kindOf, portOf, trainIn } from "./port.ts";
@@ -208,7 +211,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     noteHeat(es, s);
     return s;
   },
-  run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), settle: settleRoad },
+  run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), holds: ridersAboard, atStop: trainAtStop, settle: settleRoad },
   hub: roadHub,
   sees: seesUnknown,
   economy: roadNumber,
@@ -290,6 +293,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     cards: (payload) => payloadsWithNoGame().cards(payload),
     read: (typed, card) => payloadsWithNoGame().read?.(typed, card) ?? null,
     forecast: (es, payload) => payloadsIn(es.game).forecast?.(es, payload) ?? null,
+    leaves: (es, payload) => leavesOf(es, payload, (uid) => foeLabel(es, uid)),
     search: {
       seeds: (es, all) => payloadsIn(es.game).search.seeds(es, all),
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
@@ -354,7 +358,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
   observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s), heatHere(es, s)),
-  narrate: (view, words) => trainNarrate(view, words),
+  things: (_view, es) => trainThings(es),
+  narrate: (view, words, es) => trainNarrate(view, words, {
+    onIt: (flatcar) => ((foe) => (foe === undefined ? null : foeLabel(es, foe)))((es.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.boarders[at(flatcar)]),
+    played: ({ uid, key }) => playWords(es.game, key, es.run.deck[uid as CardUid]?.tier ?? 0),
+  }),
   tell: (ev, words) => trainTell(ev, words),
 };
 

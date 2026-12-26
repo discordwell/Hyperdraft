@@ -18,6 +18,7 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardSymbol, CardUid, CardView, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { wildSaid } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { slipRects, spendSlotRects } from "../shared/layout/encounter.ts";
@@ -374,8 +375,7 @@ export function wildRow(w: { readonly comes: number; readonly near: { readonly c
   if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || rule.threshold > 5 || (w.phone && kinds.size === 0)) return null;
-  const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} or more cards give you ${w.floorRule.wilds} too, if none of them fits a step.`;
-  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " Wilds don't count." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: wildSaid(rule, w.floorRule, w.wild) }, attrs: { "data-hunch-has": kinds.size } };
 }
 
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {

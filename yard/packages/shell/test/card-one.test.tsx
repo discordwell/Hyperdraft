@@ -19,6 +19,15 @@ describe("one size for the words of all cards", () => {
   });
 });
 
+// Regression (2026-12-26): what a game pins at a face's left edge, beside its picture, lay over the first letters of a face whose words had left it none.
+describe("words beside what is pinned at a face's left edge", () => {
+  it("are fitted to the room they have there on a face with no picture, and lose nothing on one that has it", () => {
+    const beside = (letters: number) => shareFace({ ...words(letters), bare: words(1.5 * letters).at }, 204, 160, 120, 16, undefined, true), bare = beside(80);
+    expect([share(40, true).high > 0, beside(40)]).toEqual([true, share(40, true)]);
+    expect([share(80, true).high, bare.high, words(1.5 * 80).at(bare.px, 1)!.tall <= 160]).toEqual([0, 0, true]);
+  });
+});
+
 describe("a name on one line", () => {
   it("has its letters closer, then smaller by half a px, and never a second line", () => {
     const steps = lineNameSteps(16);

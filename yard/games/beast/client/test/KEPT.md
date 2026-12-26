@@ -31,7 +31,7 @@ game's code, and a test of that line went red. The rules have a list of their ow
   Shown by `stops` "can be answered on the page, in the text game and by the test players", `every-page` "has a control for everything the rules let him do". Before: 10 tests in 5 files.
 - **B11** The piles count and list the cards that lie in them, those he kept on top too, and those kept come in the order the page says. (2026-12-15, 12-17, 12-20 (three))
   Shown by `layout` "opens each pile from its count" and "the cards played this turn and those used up", `stops` "keeps the cards he left on top in his order". Before: 6 tests in 5 files.
-- **B12** While a step is told, the page shows that moment: nobody is there before he comes, no number before the blow, no cage open again round one shut in, nothing gone comes back, and the page he leaves stays whole till it goes. (2026-12-14, 12-15 (four), 12-17 (three), 12-19, 12-22 (three), 12-23 (fourteen), 12-24 (sixteen), 12-25 (five))
+- **B12** While a step is told, the page shows that moment: nobody is there before he comes, no number before the blow, no cage open again round one shut in, nothing gone comes back, and the page he leaves stays whole till it goes. (2026-12-14, 12-15 (four), 12-17 (three), 12-19, 12-22 (three), 12-23 (fourteen), 12-24 (sixteen), 12-25 (five), 12-26)
   Shown by `while-told` "nobody is there before he comes or again once he is gone" and "a fight has its own bars and Hype from the first moment it stands there", `replay` "keeps its own controls and is drawn whole", "leaves the cage empty and the snake as large as it was", "stands under END TURN until the first blow lands", "lays him out by the blow that ends his run", "that breaks a thing is told whole before it runs into the cage", "is seen on a thing that waited at the gate only from what lands on it", "stamps no count and no Cornered", "bars drop in one after another as they are put up" and "is left by every kind of step there is off a page between fights", `layout` "on the door that wins stands them shut" and "has the cage empty once its burst is told", `last-room` "have every limb shut in stay so" and "have those the last door shuts in the middle of their cell", `figures` "sit from the first picture they are in", `saves` "with no number of the fight in it". Before: 77 tests in 34 files.
 - **B13** What a step tells ends where the fight is, in every turn: bars, Hype, health, who is in the cage. (2026-12-22, 12-23, 12-24, 12-25 (two))
   Shown by `while-told` "have nowhere left to go once a step is told, in any room", `saves` "each step told ends on the page after it", `replay` "pops once, whoever falls falls once". Before: 3 tests in 2 files.
@@ -182,6 +182,9 @@ game's code, and a test of that line went red. The rules have a list of their ow
   Shown by `plan` "lights at a room he points at". Newer than that commit.
 - **R51** What a turn or a way is weighed by on the page is told in the text game too, in the same words: a thing's moves in order, who keeps it out of the cage, what the turn's end leaves, what the cage pays, what a way walks past, what the next card costs. (BRIEF 5.174, 2026-12-25)
   Shown by `every-page` "that a turn or a way is weighed by". Newer than that commit.
+
+- **R52** The hand lies as he lays it, and what the turn's end does by its order it does by that one: with Butler's Hand Bell the card dragged to the first place, Mr. Deeds' tray, is the one in his hand next turn. (BRIEF 5.182, 2026-12-25)
+  Shown by `hand` "keeps the card he drags onto Mr. Deeds' tray". Newer than that commit.
 
 ## Promises
 

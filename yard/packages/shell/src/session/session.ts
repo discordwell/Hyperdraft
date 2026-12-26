@@ -12,7 +12,7 @@
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
-import { ENVELOPE_VERSION } from "../game.ts";
+import { ENVELOPE_VERSION, offeredAs } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
@@ -398,7 +398,7 @@ export class Session<G extends GameShape> {
   /** A step's name, or with `done` what a player did by it ("you played Brace"), read on the page it was taken on; a stretch's by its first, where this build still has that one there. */
   private stepName(i: number, done = false): string {
     const { obs } = this.way.moments[i]!, { key, over } = this.way.steps[i]!;
-    if (over !== undefined && !this.engine.legal(obs).some((l) => l.key === key)) return "what you did there";
+    if (over !== undefined && !this.engine.legal(obs).some((l) => l.key === offeredAs(key))) return "what you did there";
     return done ? `you ${didBy(this.engine, obs, key).did}` : this.engine.name(obs, key);
   }
 

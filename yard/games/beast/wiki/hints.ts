@@ -66,8 +66,6 @@ export const hints: Hints = {
     beast_guard: "He shuts the door the moment anyone else runs in, so have your bars up first. With the last of them in the cage, the door is yours again.",
     beast_hands: "The one behind his shield can't run in before he does. Break them in the same turn, and both go in together.",
     beast_rats: "It pushes 2 harder for each card you've played this turn. Bring it close to breaking, then break it in the next turn with as few cards as you can.",
-    beast_eyes: "It only hits and pushes, and no map holds it now. Have 11 bars up in the turn it breaks.",
-    beast_monitor: "It only hits and pushes, and no map holds it now. Have 13 bars up in the turn it breaks.",
     beast_grey: "Every second card you play costs you another from your hand, so play the one you need most first. He pushes with 23: put bars up in the turns before he breaks, and the empty cage keeps them.",
     beast_third_chair: "He rams you each time a door shuts without him. Break him first, or take everyone with one door.",
     beast_captain: "He pushes 2 alone and 2 more for everyone in the cage with him, and the prize money grows with them too. Put up the bars for all of them, or let him go in alone.",

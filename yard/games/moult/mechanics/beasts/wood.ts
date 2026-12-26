@@ -1,6 +1,6 @@
 // The rules of Act 1's beasts, Hanger Wood.
 
-import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, dealHit, enemyDef, intentNow, loseBlock, opsIn, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING, holdsRule } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
@@ -51,6 +51,14 @@ export const weighs = (a: At, r: Ball): number => r.heavy + a.mine.more;
 export function ballIn(a: At): { readonly foe: At["e"]["uid"]; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null {
   const r = ballOf(a);
   return r === null ? null : { foe: a.e.uid, n: a.mine.n, far: r.far, weight: weighs(a, r), back: r.back };
+}
+/** What a beast of two blows does if she ends the turn the other way, `soft` or in Shell, all of it in words; null where it does the same. */
+export function otherwiseIn(a: At): { readonly foe: At["e"]["uid"]; readonly soft: boolean; readonly says: string } | null {
+  const r = ruleIn(a, "either"), shown = shows(a.e), now = soft(a.es);
+  if (r === null || shown === null) return null;
+  const picked = a.order(), other = now ? picked : (r.soft[picked] ?? picked);
+  const says = other === shown ? null : (intentNow(a.es, a.e.uid, actionId(other))?.text ?? null);
+  return says === null ? null : { foe: a.e.uid, soft: !now, says };
 }
 /** The ball is there, and the beast gets it: once in each of her turns, however hard she goes on. */
 function rollsOnIt(a: At, r: Ball): void {
