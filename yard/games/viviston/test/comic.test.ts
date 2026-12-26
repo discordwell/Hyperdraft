@@ -63,7 +63,7 @@ describe("the comic of a run", () => {
     const wanting: string[] = [], bosses = new Map<string, number>();
     for (let seed = 1; seed <= 60; seed++) engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "regular" : "hard", variant: null }, engine.profiles.fresh)).bosses.forEach((id, i) => bosses.set(id, i + 1));
     for (const [id, act] of bosses) {
-      if (act > 1 && !pagesOf({ act: act - 1, shape: "fair", seed: 1, day: 9, scenes: [{ s: "opens", act: act - 1, day: 9, boxes: 3, at: [0, 4, 12] }, { s: "waits", id, slots: {} }] }).flatMap((p) => p.panels).some((p) => p.picture.of.startsWith("wait-"))) wanting.push(`${id} is not awaited`);
+      if (act > 1 && !pagesOf({ act: act - 1, shape: "fair", seed: 1, day: 9, scenes: [{ s: "opens", act: act - 1, day: 9, boxes: 3, at: [0, 4, 12] }, { s: "waits", id, slots: {} }] }).flatMap((p) => p.panels).some((p) => p.id.endsWith("waits"))) wanting.push(`${id} is not awaited`);
       if (act === 3 && !arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship: id })[1]!.panels.some((p) => p.id === "A2.5")) wanting.push(`${id} does not come to the city`);
       if (act === 3 && lastPage({ how: "won", lights: 40, flagship: id }).panels.length < 2) wanting.push(`${id} has no end`);
     }

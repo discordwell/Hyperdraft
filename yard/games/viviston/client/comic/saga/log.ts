@@ -115,7 +115,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   const on = (id: string): readonly string[] => [...holds].flatMap(([arm, what]) => (what === id ? [arm] : [])), put = (who: Who | null, deed: Deed, n: number): void => { if (who !== null && n > 0) did.push([who, deed, n]); };
   const share = (id: string, deed: Deed, n: number, ids = on(id)): void => { const all = ids.reduce((s, a) => s + Math.max(1, grip.get(a) ?? 1), 0); for (const a of ids) put(hand(a), deed, (n * Math.max(1, grip.get(a) ?? 1)) / all); };
   let person: string | null = null, squeezed: Ev | null = null, thrower: string | null = null, struck: { readonly id: string; readonly by: Who | null } | null = null; const fired = new Set<string>();
-  for (const e of said) {
+  for (const [i, e] of said.entries()) {
     if (e.t === "person") { person = e.id ?? null; continue; }
     if (["part", "aim", "act", "draw", "spent", "bleed", "foe"].includes(e.t)) person = null;
     switch (e.t) {
@@ -140,7 +140,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       }
       case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); put(e.arm !== undefined ? hand(e.arm) : struck?.id === e.id ? struck!.by : null, "broke", 1); } break; }
       case "block": { fired.add(e.by ?? ""); const id = e.id ?? ""; if (kinds.has(id)) put("ship", "stopped", e.n ?? 0); else if (things.get(id) === "crate") put("box", "stopped", e.n ?? 0); if (on(id).length > 0) share(id, "stopped", e.n ?? 0); break; }
-      case "blank": fired.add(e.by ?? ""); if (person !== null) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
+      case "blank": fired.add(e.by ?? ""); /* what comes right after somebody's name is theirs; a blow later in the same breath may be nothing of theirs */ if (person !== null && ["person", "blank"].includes(said[i - 1]?.t ?? "")) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
       case "still": if (person !== null) put(`p:${person}`, "blows", 1); break;
       case "again": case "back": case "born": if (person !== null) put(`p:${person}`, "hands", 1); break;
       case "room": case "more": if (person !== null) put(`p:${person}`, "hands", e.n ?? 0); break;
