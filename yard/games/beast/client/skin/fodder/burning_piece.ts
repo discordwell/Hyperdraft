@@ -39,6 +39,16 @@ export const burningPiece: Build = kit => {
   sparks.frustumCulled = false;
   body.add(sparks);
 
+  // The stage turns him once more after the stride when he runs off.
+  const update = body.updateMatrix;
+  body.updateMatrix = function () {
+    update.call(this);
+    const face = -this.rotation.y - (this.parent?.parent?.rotation.y ?? 0);
+    crown.rotation.y = forelock.rotation.y = smoke.rotation.y = face;
+    fire.rotation.y = core.rotation.y = face;
+    streamers[0]!.mesh.rotation.y = streamers[1]!.mesh.rotation.y = face;
+  };
+
   kit.move((time, attack, hit) => {
     const t = move.at(kit, time, attack, hit) + who * 1.83;
     const { cage, sleep, run, walk, phase, hurt, stroke } = move;
@@ -102,16 +112,15 @@ export const burningPiece: Build = kit => {
     }
     for (let k = 0; k < tie.length; k++) tie[k]!.rotation.set((k === 0 ? 2.49 * sleep : 0) - .4 * run + .06 * sin(t * 3.9 - k), 0, (.08 + .07 * k) * sin(t * 3.3 - k * .9) * live);
     tie[1]!.scale.y = .72 + .28 * flare + .11 * sleep;
-    const yaw = -body.rotation.y;
+    const wind = mood.across === 0 ? mood.flees : -run;
     neck.updateMatrix(); head.updateMatrix();
     p.set(0, 18, -1).applyMatrix4(head.matrix).applyMatrix4(neck.matrix).applyMatrix4(matrix);
     smoke.position.copy(p);
     smoke.visible = sleep > .54;
-    smoke.rotation.y = yaw;
     smoke.scale.setScalar(step(.54, 1, sleep));
     crown.position.copy(p); forelock.position.copy(p);
     forelock.position.z += 4;
-    crown.rotation.set(0, yaw, sin(t * 3.5) * .08 + (away - run * .5) * 2.24 - .86 * hurt, 'YXZ');
+    crown.rotation.set(0, 0, sin(t * 3.5) * .08 - wind * 1.12 - .86 * hurt, 'YXZ');
     forelock.rotation.copy(crown.rotation);
     crown.scale.set(.87 + .24 * flare, (.85 + .51 * flare + flicker + .18 * run) * live, 1);
     forelock.scale.copy(crown.scale);
@@ -121,16 +130,15 @@ export const burningPiece: Build = kit => {
     for (let n = 0; n < 2; n++) {
       const mesh = streamers[n]!.mesh, points = mesh.geometry.getAttribute('position'), rows = points.count / 2 - 1;
       mesh.visible = live > .02;
-      mesh.rotation.y = yaw;
       p.set(n ? 10 : -11, 6, -9).applyMatrix4(hips.matrix);
       mesh.position.copy(p);
       for (let k = 0; k <= rows; k++) {
         const v = 1 - k / rows, wave = t * (2.8 + .33 * n) - v * 5.1 + 2 * n;
         const out = (n ? 1 : -1) * (16 + 5 * flare) * sin(v * 2.21);
-        const x = out + v * (6 * sin(wave) + 2.7 * sin(wave * 2.2)) + (76 * mood.flees + 25 * hurt) * v * v;
+        const x = out + v * (6 * sin(wave) + 2.7 * sin(wave * 2.2)) + (76 * wind + 25 * hurt) * v * v;
         const y = (87 + 32 * flare + 6 * sin(t * 4 + n) - 33 * run) * v * (.23 + .77 * live);
         const w = (6 + 7 * sin(v * PI) + 4 * flare) * live;
-        const dx = w * (1 - .46 * v * run), dy = w * v * mood.flees;
+        const dx = w * (1 - .46 * v * run), dy = w * v * wind;
         points.setXYZ(k * 2, x - dx, y + dy, -5); points.setXYZ(k * 2 + 1, x + dx, y - dy, -5);
       }
       points.needsUpdate = true;
@@ -143,7 +151,7 @@ export const burningPiece: Build = kit => {
     p.set(0, -11, 4).applyQuaternion(palm.quaternion).add(to);
     p.x -= far; p.y += 12 * sin(far * .025); p.z += .55 * far;
     fire.position.copy(p); core.position.copy(p);
-    fire.rotation.set(0, yaw, -1.34 * flying + .1 * drift, 'YXZ');
+    fire.rotation.set(0, 0, -1.34 * flying + .1 * drift, 'YXZ');
     core.rotation.copy(fire.rotation);
     fire.scale.setScalar(lit * (.92 + flicker + .26 * pitch));
     core.scale.copy(fire.scale);
