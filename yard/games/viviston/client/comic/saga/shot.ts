@@ -40,7 +40,7 @@ export type Thing =
 export type Shot = {
   readonly w: number; readonly h: number; readonly sky: Sky;
   /** The place that is in the middle of the panel, how many units of the page a dot takes there, and how far the camera leans. */
-  readonly at: Point; readonly k: number; readonly turn?: number;
+  readonly at: Point; readonly k: number; readonly turn?: number; /** Seen from her other side: her bow at the left. */ readonly mirror?: true;
   readonly things: readonly Thing[];
 };
 const MARK = "shot:";
@@ -63,12 +63,15 @@ type Draws = { readonly size: Size; /** Units of the page to a dot, where this i
 const poly = (points: readonly Point[], fill: string, k: number, line = 1): string => `<path d="M${points.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}Z" fill="${fill}"${line === 0 ? "" : ` stroke="${INK}" stroke-width="${n((PEN * line) / k)}" stroke-linejoin="round"`}/>`;
 const image = (src: string, x: number, y: number, w: number, h: number): string => `<image href="${src}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="none"/>`;
 
+/** Those that are drawn by the board, and have one picture that stands for all of them; and their halves. */
+const WHOLE: Readonly<Record<string, readonly [name: string, w: number, h: number, halves?: Readonly<Record<"bow" | "stern", readonly [string, number, number]>>]>> = { muster: ["muster-ink-great", 1400, 652, { bow: ["muster-ink-ram-bow", 420, 332], stern: ["muster-ink-ram-stern", 421, 261] }], sentence: ["sentence-page", 900, 267, { bow: ["sentence-block", 288, 266], stern: ["sentence-block", 288, 266] }] };
 /** Where the picture of a ship has what it strikes with, from its middle, as a share of its length; and how high it is for its length. */
 export function shapeOf(kind: string): { readonly bow: Point; readonly high: number } | null {
-  const s = FLEET[kind], it = hullOf(kind, undefined); return s === undefined || it === null ? null : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
+  const s = FLEET[kind], it = hullOf(kind, undefined); return it === null ? null : s === undefined ? { bow: [-0.42, 0.1], high: it.h / it.w } : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
 }
 /** The picture of a ship that is asked for: its name and its measure, and where its middle is in it. */
 function hullOf(kind: string, as: "strikes" | "bow" | "stern" | undefined): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
+  const one = WHOLE[kind]; if (one !== undefined) { const part = as === "bow" || as === "stern" ? one[3]?.[as] : undefined; return part === undefined ? { name: one[0], w: one[1], h: one[2], mid: [one[1] / 2, one[2] / 2], whole: one[1] } : { name: part[0], w: part[1], h: part[2], mid: [part[1] / 2, part[2] / 2], whole: 1.6 * part[1] }; }
   const s = FLEET[kind]; if (s === undefined) return null;
   const { made, left } = s, w = s.w, h = s.high;
   if ((as === "bow" || as === "stern") && typeof left === "object") {
@@ -172,11 +175,11 @@ function goes({ from, to, wide, n: many }: Extract<Thing, { t: "goes" }>, d: Dra
 
 /** All of it as it is drawn; null while a picture of it is not here. */
 export function shotArt(shot: Shot, size: Size): Art | null {
-  const { w, h, sky, at, k, turn = 0, things } = shot;
+  const { w, h, sky, at, k, turn = 0, mirror, things } = shot;
   if (filesOfShot(shot).some((src) => size(src) === null)) return null;
   const uid = `sh${[...JSON.stringify(shot)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)}`, d: Draws = { size, k, uid }, flat = FLAT[sky], act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   // The painted sky fills the panel, and what lies below in it stays below.
   const wide = Math.max(w, (h * 1672) / 941), high = (wide * 941) / 1672, ground = flat !== undefined ? `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${flat[0]}"/><stop offset="1" stop-color="${flat[1]}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${uid}g)"/>` : act === undefined ? "" : `<image href="${act}" x="${n(w - wide)}" y="${n(h - high)}" width="${n(wide)}" height="${n(high)}" preserveAspectRatio="none"/>`;
   const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
-  return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
+  return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(mirror === true ? -k : k)} ${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
 }

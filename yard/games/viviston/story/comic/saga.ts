@@ -17,8 +17,9 @@ export const PRONOUN: Readonly<Record<PersonId, Says>> = {
 export const TELLS = {
   opens: ["Day {day}. {boxes}"],
   // Whoever or whatever will matter comes aboard.
-  freed: ["Day {day}. We got {who} out of {foe}.", "Day {day}. {who} sat in a cell of {foe}. We took {them} along."],
-  pod: ["Day {day}. We picked {who} up.", "Day {day}. {who} was adrift. We took {them} in."],
+  /** "We rescued Ulla Brandt": the owner's own words. */
+  freed: ["Day {day}. We rescued {who} from {foe}."],
+  pod: ["Day {day}. We rescued {who}.", "Day {day}. {who} was adrift. We took {them} in."],
   came: ["Day {day}. {who} came aboard."],
   cut: ["Day {day}. We cut the {who} off {foe}.", "Day {day}. We took the {who} off {foe}."],
   bought: ["Day {day}. We bought the {who}."],
@@ -31,6 +32,8 @@ export const TELLS = {
   meetsFirst: ["Day {day}. We met {foe}."],
   meetsMany: ["{Later} there were {foes}."], meetsManyThen: ["Then came {foes}."],
   meetsManyFirst: ["Day {day}. There were {foes}."],
+  /** Another fight that was close. */
+  near: ["Day {day}. {Foe}. We had {n} blood left."],
   /** It had cost her blood before. */
   before: ["Day {day}. {Foe} took {n} blood off us."],
   again: ["{Later} there was another one."],
@@ -48,9 +51,9 @@ export const TELLS = {
   boss: ["Day {day}. {Foe}."], bossTurns: ["It took {n} turns."], bossOne: ["It took one turn."], bossCost: ["It cost us {n} blood."], bossFree: ["It never touched us."],
   thrown: ["We had thrown {n} containers at them.", "{n} containers were gone."], thrownAll: ["We had no container left."],
   // Nobody could touch us.
-  easy: ["Day {day}. {Foes}."], easyAll: ["Nobody touched us."], easyFew: ["All of them together cost us {n} blood."], sits: ["The captain never got up."],
+  easy: ["Day {day}. {Foes}."], easyAll: ["Nobody touched us."], easyFew: ["All of them together cost us {n} blood."], sits: ["The captain never got up."], looks: ["Nobody aboard looked up."], sleeps: ["We slept well."],
   // How it ended.
-  lost: ["We had {n} blood left. It hit us for {m}."], lostMuch: ["{n} blood left, and one more blow."], out: ["Everybody got out."],
+  lost: ["We had {n} blood left. It hit us for {m}."], lostMuch: ["{n} blood left, and one more blow."], lostNext: ["The next blow did {m}."], lostLast: ["The next one was the last."], out: ["Everybody got out."],
 } as const satisfies Record<string, readonly string[]>;
 export type Tells = keyof typeof TELLS;
 

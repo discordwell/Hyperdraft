@@ -213,7 +213,7 @@ export const restsIn = (steps: Log["steps"]): readonly Extract<Note, { n: "rest"
 export const cutsIn = (l: Log): Log["cuts"] => [...l.cuts, ...l.steps.flatMap((s) => s.notes ?? []).filter((x): x is Log["cuts"][number] => x.n === "cut")];
 
 /** The act is told, or not: what comes next is written from here on, and its fights are kept for what they say later. */
-export const turned = (l: Log, now: Observation): Log => ({ ...l, act: now.act, whole: true, from: print(now), steps: [], cuts: cutsIn(l), past: [...l.past, ...foughtIn(l.steps, l.act).map((f) => ({ ...f, turns: f.turns.filter((t) => t.blood === f.low).slice(0, 1) }))] });
+export const turned = (l: Log, now: Observation): Log => ({ ...l, act: now.act, whole: true, from: print(now), steps: [], cuts: cutsIn(l), past: [...l.past, ...foughtIn(l.steps, l.act).map((f) => ({ ...f, turns: f.turns.filter((t, i) => i === 0 || t.blood === f.low).slice(0, 2) }))] });
 export const tells = (l: Log, told: Told): Log => ({ ...l, told: [...l.told.filter((t) => t.act !== told.act), told] });
 
 /** A log out of a save. One of an older build is put into this form as far as it goes: it knew of fights only what they cost, and its pages were made of other things. */
