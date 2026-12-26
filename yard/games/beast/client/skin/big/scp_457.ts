@@ -261,7 +261,8 @@ function face(x: number, y: number): number {
   return nose - 2.5 * both(3.1, 173.6, 1.9, 1.35) + 1.1 * both(3.4, 176, 2.7, .95) + 1.0 * both(4.6, 170.6, 1.7, 1.5) - 1.5 * both(4.5, 166.8, 1.7, 2.2) + .7 * g(0, 165.6, 2.8, .7) + .8 * g(0, 163.9, 2.2, .6) - 1.0 * g(0, 164.75, 2.9, .28) - .5 * both(2.9, 164.6, .7, .7) + 1.1 * g(0, 161.9, 2.2, 1.1) - .4 * both(1.6, 167.6, .6, .6) - .5 * g(0, 180, 4, 1.4) * .4;
 }
 
-function man(it: Forge, b: Man457): void {
+/** His shapes, on his bones. */
+export function man(it: Forge, b: Man457): void {
   const { hips, chest, neck, head, hair, arms, legs, tails, tie, lids } = b, J = JOINTS, throwOf = dice(1945);
   const spine = (y: number): Hold => (y < 100 ? [[hips, 1]] : y < 124 ? [[hips, 1 - step(100, 124, y)], [chest, step(100, 124, y)]] : y < 150 ? [[chest, 1]] : [[chest, 1 - step(150, 158, y)], [neck, step(150, 158, y)]]);
   const over = (kind: number, g: THREE.BufferGeometry, id = 0): void => it.soft(kind, 0xffffff, g, (_x, y) => spine(y), { id });
@@ -395,15 +396,21 @@ export type Bones457 = { readonly house: THREE.Bone; readonly door: THREE.Bone; 
 /** Where he is in the arch as he was shaped, and how far in. */
 export const PLACE = [-1.6, 12, -34] as const;
 
-/** All of it on its bones. */
-export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; readonly bones: Bones457 } {
-  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), J = JOINTS, house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
+/** The man's own bones, hung from where he stands: also those of the piece of him that walks about (../fodder/burning_piece.ts). */
+export function manOn(it: Forge, stands: THREE.Bone): Man457 {
+  const J = JOINTS;
   const at = (v: Vec, of: Vec = V()): Point => [v.x - of.x, v.y - of.y, v.z - of.z], hips = it.bone(at(J.hips), stands), chest = it.bone(at(J.chest, J.hips), hips), neck = it.bone(at(J.neck, J.chest), chest), head = it.bone(at(J.head, J.neck), neck), lids = it.bone([0, 173.5 - J.head.y, 6.4], head), hair = it.bone([0, 180 - J.head.y, -1], head);
   const three = (a: Vec, b: Vec, c: Vec): readonly [THREE.Bone, THREE.Bone, THREE.Bone] => [it.bone(at(a), stands), it.bone(at(b), stands), it.bone(at(c), stands)];
   const arms = [0, 1].map(n => three(J.shoulder[n]!, J.elbow[n]!, J.wrist[n]!)), legs = [0, 1].map(n => three(J.hip[n]!, J.knee[n]!, J.ankle[n]!));
   const tails = TAILS.map(line => line.reduce<THREE.Bone[]>((chain, p, k) => [...chain, it.bone(at(p, k === 0 ? J.hips : line[k - 1]!), k === 0 ? hips : chain[k - 1]!)], [])), tie = [0, 1, 2].map(() => null as unknown as THREE.Bone);
   for (let k = 0; k < 3; k++) tie[k] = it.bone(k === 0 ? at(TIED[0]!, J.chest) : at(TIED[k]!, TIED[k - 1]!), k === 0 ? chest : tie[k - 1]!);
-  const bones: Bones457 = { house, door, wheel, stands, man: { hips, chest, neck, head, lids, hair, arms, legs, tails, tie } };
+  return { hips, chest, neck, head, lids, hair, arms, legs, tails, tie };
+}
+
+/** All of it on its bones. */
+export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; readonly bones: Bones457 } {
+  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
+  const bones: Bones457 = { house, door, wheel, stands, man: manOn(it, stands) };
   it.stands();
   if (it.first) {
     furnace(it, house, door, wheel);
