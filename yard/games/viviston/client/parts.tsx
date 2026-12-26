@@ -20,7 +20,7 @@ import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import { FourSigns } from "./corner.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { cardName, nameOf } from "./engine.ts";
-import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
+import { faceOf, lineOf, linesOf, newIn, waysOf } from "./face.ts";
 import type { PartFace } from "./face.ts";
 import { gape } from "./fight/gape.ts";
 import type { Told } from "./ship.ts";
@@ -272,14 +272,14 @@ function Ways({ box, foot, low }: { readonly box: DesignBox; readonly foot: bool
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
   const ways = waysOf(card.id), from = low ? 176 : 226, room = Math.floor((box.size.w - from - (foot ? 254 : 34) - WAY.gap) / 2);
-  const w = low ? Math.min(room, 640) : Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
+  const w = low ? Math.min(room, 640) : Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(newIn(faceOf(c)), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
   const most = box.size.w - both - (foot ? 254 : 34);
   const r = el?.getBoundingClientRect();
   const at = r === undefined ? most : Math.max(from, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
   return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} low={low} />)}</>;
 }
 function Further({ card, w, left: at, says, low }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string; readonly low: boolean }) {
-  const face = faceOf(card);
+  /* what it does now stands over it already: three long texts at once were read by nobody (2026-12-26) */ const face = newIn(faceOf(card));
   const { h } = WAY, left = beginsAt(face.places);
   const size = wayLetters(face, w) || 13, family = card.way === "metal" ? "taken" : "grown";
   return (
