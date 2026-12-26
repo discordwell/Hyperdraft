@@ -1,7 +1,7 @@
 // What every fight of the road takes from the same decks: runs are kept before a fight of each act, and each of them then fights every group of that act.
 //
 //   node players/each.ts --gather starts.json [--runs 60] [--seed 1] [--difficulty hard] [--taste known|looks] [--only melk|bitaxi|court]
-//   node players/each.ts --with starts.json [--acts 1,2,3] [--rank fight,hard,boss] [--only group,group] [--who TWO] [--most 40] [--keep rows.jsonl] [--try '{"KINDS.grinder.n.hit":6}'] [--set '{"grinder.hull":30,"grinder.pull":9}']
+//   node players/each.ts --with starts.json [--acts 1,2,3] [--rank fight,hard,boss] [--only group,group] [--who TWO] [--most 40] [--keep rows.jsonl] [--try '{"KINDS.grinder.n.hit":6}'] [--set '{"grinder.hull":30,"grinder.n.hit":9}']
 //
 // Both take [--workers 3] [--seconds 900]. The starts of one build are good for the next, so what a fight took before a change and takes after it is asked of the same decks.
 // A row says for a group: won, turns, blood lost on average and in the tenth, the middle and the ninetieth of a hundred (a lost fight counts all she had), containers and lights lost, wrecks held at the end.
@@ -55,7 +55,14 @@ if (!isMainThread) {
   const { trial, sets, difficulty, taste, only, who, file } = workerData as { only: string; trial: string; sets: string; difficulty: Difficulty; taste: "looks" | "known"; who: Fighter; file: string };
   tryOut(trial);
   // What `--try` cannot reach, for the engine reads it once.
-  for (const [path, n] of Object.entries(JSON.parse(sets) as Record<string, number>)) { const [id = "", field = ""] = path.split("."), { known } = book.door as unknown as Door; for (const kinds of [known.foes, known.hard]) { const it = kinds.get(id) as Record<string, number> | undefined; if (it?.[field] === undefined) throw new Error(`--set: there is no ${path}`); it[field] = n; } }
+  // As the ships are on the difficulty that is counted: some have a hull and numbers of their own on Hard, which --try does not reach.
+  for (const [path, n] of Object.entries(JSON.parse(sets) as Record<string, number>)) {
+    const [id = "", ...way] = path.split("."), { known } = book.door as unknown as Door, kinds = difficulty === "hard" ? known.hard : known.foes, last = way.pop() ?? "";
+    const it = way.reduce<unknown>((x, k) => (x as Record<string, unknown> | undefined)?.[k], kinds.get(id)) as Record<string, number> | undefined;
+    if (it?.[last] === undefined) throw new Error(`--set: there is no ${path}`);
+    console.error(`${path} ${it[last]} -> ${n}`);
+    it[last] = n;
+  }
   const kept = file === "" ? [] : (JSON.parse(readFileSync(file, "utf8")) as Kept[]);
   parentPort!.on("message", (job: Job | null) => { if (job === null) process.exit(0); parentPort!.postMessage(job.t === "gather" ? gather(job.seed, difficulty, taste, only) : fights(kept[job.kept]!, job.group, who)); });
 } else if (import.meta.main) {

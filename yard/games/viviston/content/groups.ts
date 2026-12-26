@@ -71,7 +71,7 @@ const DEALT: Readonly<Record<string, Group>> = {
   ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["tick", "bosun", "picket", "picket"], [2, 2], [3, 3]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
   // On Hard there are two of those (asked for so, 2026-12-24), the second from turn 3 on (counted, asked for so, 2026-12-25).
-  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"], [2, 3]),
+  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"], [2, 2]),
   // It takes the strong hand that would have shifted it out of the small one's way.
   // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24). The last comes on turn 3 (counted, asked for so, 2026-12-25).
   ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 3]),
