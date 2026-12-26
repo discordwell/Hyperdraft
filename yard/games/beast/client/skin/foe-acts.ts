@@ -837,6 +837,8 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gorilla: { Slingshot: "braced", "Bucket on the Door": "braced_2", "Glitter Bomb": "braced_3" },
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
+  // Whom the Doorman lets in (2026-12-26).
+  celebrant: "braced", scp_457: "braced",
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
   squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: { Screech: "braced", Thunderclap: "braced_2" }, hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
   squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },

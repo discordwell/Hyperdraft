@@ -416,6 +416,9 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_scp_035: 0.95,
   beast_a3_scp_682: 1.25,
   beast_a3_gate_two: 1.34,
+  // Whom he lets in (2026-12-26): a man in a helmet, and the one in his furnace again at half the size.
+  beast_a3_celebrant: 1.0,
+  beast_a3_scp_457: 0.68,
   beast_a3_spider: 0.9,
   beast_a3_terminal: 0.72,
   beast_a3_portal: 1.0,

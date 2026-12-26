@@ -235,7 +235,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   // The men, and whoever stands and goes as one (2026-12-24).
   hall_moth: "trained", office_chair: "trained", chair: "trained", office_guard: "trained", drain_hands: "trained", third_chair: "trained", captain: "trained",
   security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained", patient: "trained", scp_049: "trained", ruth: "trained",
-  crawler: "trained", big_moth: "trained", storm_arm: "trained", gate_guard: "trained",
+  crawler: "trained", big_moth: "trained", storm_arm: "trained", gate_guard: "trained", celebrant: "trained",
   shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
   kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
   scp_939: "ears",
@@ -255,7 +255,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   // Those out of paintings (2026-12-24; big/).
   director: "upright", villain: "polite", scp_106: "tar", scp_096: "limbed", scp_035: "limbed",
   // SCP-3125, what comes through after it, and the Doorman unlocked (2026-12-24; big/): each answers a blow, a run and a door with its own limbs.
-  scp_3125: "small", spider: "small", gate_two: "small",
+  scp_3125: "small", spider: "small", gate_two: "small", scp_457: "small",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));

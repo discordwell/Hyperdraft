@@ -659,6 +659,25 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     idle: `hangs and tips while the eye goes from bolt to bolt; ${LEFT}`,
     caged: "feels along the hinges, tries each screw and turns none",
   }),
+  // Whom the Doorman lets in where he comes with SCP-2317, and with the fire (2026-12-26, BRIEF 5.69).
+  beast_a3_celebrant: actThing({
+    name: "The Celebrant", act: 3, height: 1, noun: "man",
+    kind: "The Celebrant, who leads the rite at SCP-2317's door",
+    look: "A man in a long plain vestment of undyed cloth over a grey suit, with no sign on it of any kind. A heavy round sealed helmet hides his whole head: one narrow dark pane to see out of, and a round grille where his voice comes out. In his right hand is a short staff with a pierced silver ball at its end, in his left a small silver pail.",
+    idle: `stands upright and still with the staff before his chest, and dips its ball into the pail; ${LEFT}`,
+    contact: `flings the wet ball out at arm's length and drops fly off it, ${LEFT}`,
+    caged: "stands straight in the cage with the pail held to his chest and shakes a few drops over the bars",
+    fits: TALL_CAGE,
+  }),
+  beast_a3_scp_457: actThing({
+    name: "Piece of SCP-457", act: 3, height: 0.68, noun: "burning man",
+    kind: "a piece of SCP-457, the burning man in the Doorman's furnace",
+    look: "The burning man out of the furnace a second time, half as tall and on his own feet on the floor: a slight, upright, grown man whose legs are split charcoal with fire in the cracks, in a tailcoat that is fire itself. His hair, his tie and the tails of that coat fall upwards from him.",
+    idle: `stands upright with one hand in the small of his back, all of him that is fire going up; ${LEFT}`,
+    contact: `one arm thrown out with a handful of fire in it, ${LEFT}`,
+    caged: "stands in the middle of the cage and touches none of it, burning low",
+    fits: TALL_CAGE,
+  }),
   // Fourteen more numbers of the wiki (2026-12-24), figures of the 3D cast as well (client/skin/scps).
   beast_squonk: actThing({
     name: "SCP-9192", act: 1, height: 0.36, noun: "weeping pig",
