@@ -61,7 +61,7 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
   const { game } = useStore();
   const home = (import.meta.env as Readonly<Record<string, unknown>>)["VITE_YARD_HOME"] as string | undefined;
   return (
-    <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)", color: "var(--paper)" }}>
+    <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
         <Cover />
       </div>
