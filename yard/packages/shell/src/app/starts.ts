@@ -7,7 +7,7 @@
 
 import type { Difficulty, GameShape, GameWords } from "../game.ts";
 import type { GivenUp } from "../session/past.ts";
-import { DIFFICULTY_NAME } from "../session/past.ts";
+import { DIFFICULTY_NAME, levelName } from "../session/past.ts";
 import type { HeldKey } from "../ui/click.ts";
 import type { Store } from "./store.ts";
 
@@ -59,7 +59,7 @@ export function pressOn<W extends string>(asking: Asking<W> | null, on: W, at: n
 
 /** The question (2026-12-24, the owner, word for word: "You have a run in act 2 on Hard. Press again to give it up"), and the row of wins that ends with the run. */
 export function givesUpQuestion(g: GivenUp): string {
-  const has = `You have a run ${g.where === null ? "" : `${g.where} `}on ${DIFFICULTY_NAME[g.difficulty]}. Press again to give it up`;
+  const has = `You have a run ${g.where === null ? "" : `${g.where} `}on ${levelName(g.difficulty, g.level)}. Press again to give it up`;
   return g.ends >= 2 ? `${has}, and your ${g.ends} in a row` : has;
 }
 

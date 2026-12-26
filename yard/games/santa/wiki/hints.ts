@@ -81,7 +81,7 @@ export const hints: Hints = {
   ],
   ways: [
     { name: "Down to 0 tokens", lines: ["Spend all your tokens on purpose. Use It or Lose It turns the ones you have left into damage, Do Not Disturb gives you Block each time you drop to 0 tokens, and Workaround and Write It by Hand can be played only then."], cards: ["useit", "dnd", "workaround", "byhand"], relics: ["bao"] },
-    { name: "Pay once", lines: ["Cached cards go back into your draw pile and cost 0 until the next reset. Play them on the full turn, and you still have cards to play on the dry turn. With Warm Cache they cost 0 for the rest of the fight."], cards: ["refresh", "samefix", "seen", "warm"], relics: ["oksana"] },
+    { name: "Pay once", lines: ["Cached cards go back into your draw pile and cost 0 until the next reset. Play them on the full turn, and you still have cards to play on the dry turn. With Warm Cache they cost 0 for the rest of the fight, and the better Memoize makes any card Cached."], cards: ["refresh", "samefix", "seen", "warm", "memoize"], relics: ["oksana"] },
     { name: "Everybody back at once", lines: ["Send subagents on the full turn, and they do their jobs when you have few tokens left. With Sync Up each one that comes back also hits every foe, and Stand-up brings them all back at once."], cards: ["delegate", "review", "sync", "standup"], relics: ["walkie"] },
     { name: "The dry turn", lines: ["Make your weakest turn your best. Hotfix costs 0 on it, Schedule a Task gives you Block, and with Crunch Time all your attacks cost less and hit harder."], cards: ["hotfix", "alarm", "crunch"], relics: ["candle", "nomvula"] },
     { name: "Open them", lines: ["Open your presents yourself, all in the right place. Launch Day deals double damage on a turn you opened one, Party Cracker hits every foe each time, and Get a Refund puts one back. You give fewer away, so you get fewer gifts."], cards: ["launch", "refund", "heavy"], relics: ["cracker", "haruka"] },
@@ -104,7 +104,8 @@ export const hints: Hints = {
     standup: { cards: ["delegate", "review"], line: "It brings back every subagent that is still away." },
     dnd: { cards: ["useit"], line: "It takes you to 0 tokens whenever you like." },
     crunch: { cards: ["hotfix", "refactor", "commit"], line: "Attacks you can still pay for on the dry turn." },
-    warm: { cards: ["refresh", "samefix", "seen"], line: "They cost 0 after the next reset too." },
+    warm: { cards: ["memoize", "refresh", "samefix", "seen"], line: "They cost 0 after the next reset too. The better Memoize makes any card Cached." },
+    memoize: { cards: ["warm", "refactor"], line: "The better Memoize makes a card Cached, and Warm Cache then keeps it at 0." },
     pushback: { cards: ["freeze", "lights"], line: "It deals damage for all the Block you have." },
     logging: { cards: ["commit"], line: "Every single hit counts." },
     stash: { cards: ["think"], line: "It comes back at the next reset and costs 1 less." },

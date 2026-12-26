@@ -68,7 +68,7 @@ export function Bar(props: Dressed) {
           <BehindItem o={o} />
         </>
       }
-      // Which lines his list has stands on the title (ridge.tsx); the shell would call it a tuning here.
+      // The bar says itself which lines his list has ("Hard +2"); as a variant it would be called a tuning.
       variant={null}
     />
   );
