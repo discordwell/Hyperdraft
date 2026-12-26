@@ -38,7 +38,7 @@ export class Steps {
     // A throw has one short lunge, even when several hits follow.
     if (t === 0 || attack <= 0) this.struck = false;
     this.since = t === 0 ? 10 : this.since + elapsed;
-    if (t > 0 && attack > .006 && !this.struck && this.stroke > .45 && kit.mood.eyes < 1.1) {
+    if (t > 0 && attack > .006 && !this.struck && this.stroke > .45 && !this.cage && !this.run && !this.sleep) {
       this.since = 0;
       this.struck = true;
       this.count = hits;

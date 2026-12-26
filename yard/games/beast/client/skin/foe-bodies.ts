@@ -255,7 +255,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   // Those out of paintings (2026-12-24; big/).
   director: "upright", villain: "polite", scp_106: "tar", scp_096: "limbed", scp_035: "limbed",
   // SCP-3125, what comes through after it, and the Doorman unlocked (2026-12-24; big/): each answers a blow, a run and a door with its own limbs.
-  scp_3125: "small", spider: "small", gate_two: "small", scp_457: "small", celebrant: "small",
+  scp_3125: "small", spider: "small", gate_two: "small", scp_457: "limbed", celebrant: "limbed",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));

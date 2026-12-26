@@ -47,7 +47,7 @@ export function sprinkles(body: THREE.Group) {
     }
     for (let k = 0; k < 4; k++) {
       const when = 3.95 + .23 * k;
-      if (idle > .9 && lap >= when && last < when) {
+      if (time > 0 && idle > .9 && lap >= when && lap - when < .22 && last < when) {
         at.copy(ball); at.x += sin(4 * k); at.y -= 3.6;
         letGo(time, at, .82 - .08 * k, .46, -6, -8, 1);
       }

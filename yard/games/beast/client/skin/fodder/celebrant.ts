@@ -30,7 +30,7 @@ export const celebrant: Build = kit => {
     const incage = cage * free, beat = (t + .8) % 2.16;
     const flick = step(.36, .46, beat) * (1 - step(.58, .95, beat));
     const breath = sin(1.72 * t), sway = sin(.85 * t + .22), shift = sin(.64 * t);
-    const lap = t % 7.8, idle = still * (1 - move.ready) * (1 - step(0, .2, attack));
+    const lap = t % 7.8, idle = still * (1 - move.ready) * step(.34, .92, move.stroke) * (1 - blow);
     const gather = idle * step(1.69, 2.84, lap) * (1 - step(4.08, 5.3, lap));
     const dip = idle * step(2.86, 3.26, lap) * (1 - step(3.6, 4.01, lap));
     const speed = max(run, .67 * walk), swing = sin(phase) * speed;
