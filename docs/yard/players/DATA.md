@@ -56,9 +56,10 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   whether it was refused, what was not done) and then `page`, the page after it.
 - **What the page hides** is left out or stands as hidden, with why: a foe's move (`"is":"hidden"`, and `hides`), a stop
   of the map. The piles are sorted by name; how they lie is not in it, and neither is the seed.
-- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are. It is
-  asked for because it takes time: in the middle 0.03 to 0.5 seconds for a page, by game, and 8 seconds for the longest
-  hand we met (202 acts, Harrow).
+- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are: first
+  what happens, line by line, and then what is otherwise on the page after it, with what it was before ("(was 12)"). It
+  is asked for because it takes time: in the middle 0.1 to 1 second for a page, by game, and 12 seconds for the longest
+  hand we met (199 acts, Harrow).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.
 - **What a page says only where one points** stands beside what it is about: a card's `kind`, how near the turn is to a wild
   (`you.wild`), what a foe's blows come to where that is not what its move says (`move.lands`), why it calls no more (`move.limit`),
@@ -77,4 +78,8 @@ names each. Its `acts` are all there are. The text leaves out those that are `al
 are `unlisted` (another container, another cubicle: a choice of their own); one with `undoes` takes back the last act. An id
 belongs to its page: `home:c1` is another act at another stop, and a call stops where another page comes.
 
-Put It Down and PONDEROUS have sessions of their own and no `--json` yet.
+**Put It Down** too, `node packages/players/bin/put-it-down-session.ts`. What only this game has (who sits where on the lid and
+on which slope he slides, both ends with their rungs, who is still behind the doors, the lift, what ending the turn would break and who comes then) is
+named in [`yard/packages/players/src/pid/page.ts`](../../../yard/packages/players/src/pid/page.ts). `tried` has what a key or a pull would do, without `--does`.
+
+PONDEROUS has a session of its own and no `--json` yet.

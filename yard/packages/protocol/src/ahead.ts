@@ -6,10 +6,14 @@
 // where one is still there to act. Regression (a test player of Delve!, 2026-12-25): it was said of a foe who had just come
 // in, and under a turn that wins the fight.
 
-import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
+import type { Action, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, StepResult } from "@yard/core";
+import { SCREEN_SEED, andList, enemyDef, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
+import type { Told } from "./changes.ts";
+import { changesOf, together } from "./changes.ts";
 import { actionNames, nameActions, parseCommand, refusedWhy } from "./names.ts";
 import { foundOutLater, narrate } from "./narrate.ts";
+import { pageOf } from "./page-of.ts";
+import type { Page } from "./page.ts";
 
 /** The events short of a new turn. */
 function thisTurn(blocks: readonly EventBlock[]): readonly EventBlock[] {
@@ -29,60 +33,124 @@ const shuffledIn = (xs: readonly LogEntry[]): readonly number[] => xs.flatMap((x
 
 /** Whether something in it is found out only by doing it. */
 const findsOut = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? findsOut(x.children) : foundOutLater(x)));
+/** Whether the next turn starts in it. */
+const goesOver = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? goesOver(x.children) : x.e === "turnStarted"));
 
-/** One way it could go: its lines, no card named that nobody has seen, whether a foe acted whose move is hidden, and whether it finds something out; or why the engine refuses it. */
-type Way = { readonly lines: readonly string[]; readonly hiddenActs: boolean; readonly finds: boolean };
+/** Those who are held back from their move. */
+const heldBack = (s: GameState): readonly EnemyUid[] => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => e.intent?.hesitate === true).map((e) => e.uid) : []);
 
-function wayOf(game: Game, state: GameState, obs: Observation, action: Action, way: number): Way | { readonly refused: string } {
-  const unseen = state.screen.screen === "encounter" ? new Set(state.screen.enc.piles.unseen.map(Number)) : new Set<number>();
+/** The page of a state as whoever asks is told it (players screen.ts `pageNow`), for what is another on it after an act. */
+export type PageAt = (state: GameState, obs: Observation) => Page;
+const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
+
+/** The fight with everything that is hidden laid in one way, and the page before the act; what is another on that page with no act done, only for the hidden being laid so; and the page that the plainest end of the turn brings. */
+type Copy = { readonly state: GameState; readonly page: () => Page; readonly laid: () => readonly string[]; readonly ended: () => Page | null };
+
+/** One way it could go: its lines, no card named that nobody has seen; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
+type Way = { readonly lines: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
+type Refused = { readonly refused: string };
+
+/** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. For several acts of one moment, which are tried on the same copies. */
+export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: PageAt = plainPage): (action: Action) => readonly string[] | Refused {
+  const known = state.screen.screen === "encounter" ? state.screen.enc.piles.unseen.map(Number) : [];
   const hidden = new Set(obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => e.intentHidden === true).map((e) => e.uid) : []);
-  const sample = publicSample(game, state, SCREEN_SEED);
-  redrawOtherwise(sample, way);
-  const out: string[] = [];
-  let [hiddenActs, finds] = [false, false];
-  let [at, before, next]: [GameState, Observation, Action | undefined] = [sample, obs, action];
-  while (next !== undefined) {
-    const r = step(game, at, next, { events: true, betweenTurns: (es) => es.enc.enemies.forEach((e) => {
+  const plainEnd = obs.legal.flatMap((l) => (l.action.t === "endTurn" ? [l.action] : [])).sort((a, b) => a.payload.length - b.payload.length)[0];
+  /** The engine's step, in which a foe whose move is hidden makes none; `acts` is called where one would have. */
+  const stepOf = (at: GameState, action: Action, acts: () => void): StepResult =>
+    step(game, at, action, { events: true, betweenTurns: (es) => es.enc.enemies.forEach((e) => {
       if (!hidden.has(e.uid)) return;
-      hiddenActs ||= es.enc.outcome === null && !e.justIn && e.hp > 0;
+      if (es.enc.outcome === null && !e.justIn && e.hp > 0) acts();
       e.intent = null;
     }) });
-    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? refusedWhy(next, before) ?? "illegal") : r.rejected.reason };
-    const after = observe(game, r.state);
-    finds ||= findsOut(thisTurn(r.events));
-    out.push(...narrate(thisTurn(r.events), before, after, { unseen, content: game.content, asListed: true }));
-    for (const uid of shuffledIn(r.events)) unseen.add(uid);
-    [at, before] = [r.state, after];
-    // A look at the deck is hers to answer: another card in each way.
-    const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
-    next = looks[way % Math.max(1, looks.length)]?.action;
-  }
-  return { lines: out, hiddenActs, finds };
+  // The first way has its own page before the act, for what a page has of a thing that nobody can know yet is then the same after it.
+  // The others are held against the page that is on the screen, so that "(was 12)" is what stands there.
+  let shown: Page | undefined;
+  const onScreen = (): Page => (shown ??= pageAt(state, obs));
+  const copies = new Map<number, Copy>();
+  const copyOf = (way: number): Copy => {
+    const had = copies.get(way);
+    if (had !== undefined) return had;
+    const sample = publicSample(game, state, SCREEN_SEED);
+    redrawOtherwise(sample, way);
+    // Which move a foe is held back from no page shows, and a card can let it go again: another one in each way. Regression
+    // (counted over Santa Claude's runs, 2026-12-26): "now Gives under you 9" of a foe that then slipped for 8.
+    if (sample.screen.screen === "encounter") for (const e of sample.screen.enc.enemies) if (e.intent?.hesitate === true) {
+      const { actions } = enemyDef(game.content, e.enemy).pattern;
+      e.intent = { ...e.intent, action: actions[way % actions.length]!.id };
+    }
+    let page: Page | undefined, laid: readonly string[] | undefined, ended: Page | null | undefined;
+    const pageOfIt = (s: GameState): Page => pageAt(s, observe(game, s));
+    const end = (): Page | null => {
+      const r = plainEnd === undefined ? undefined : stepOf(sample, plainEnd, () => {});
+      return r?.ok === true ? pageOfIt(r.state) : null;
+    };
+    const copy: Copy = { state: sample, page: () => (way > 0 ? onScreen() : (page ??= pageOfIt(sample))), laid: () => (laid ??= way > 0 ? changesOf(onScreen(), pageOfIt(sample), { lines: [] }) : []), ended: () => (ended === undefined ? (ended = end()) : ended) };
+    copies.set(way, copy);
+    return copy;
+  };
+
+  const wayOf = (action: Action, way: number): Way | Refused => {
+    const copy = copyOf(way), unseen = new Set(known), out: string[] = [];
+    let [over, hiddenActs, finds] = [false, false, false];
+    let [at, before, next]: [GameState, Observation, Action | undefined] = [copy.state, obs, action];
+    while (next !== undefined) {
+      const r = stepOf(at, next, () => (hiddenActs = true));
+      if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? refusedWhy(next, before) ?? "illegal") : r.rejected.reason };
+      const after = observe(game, r.state), now = thisTurn(r.events);
+      over ||= goesOver(r.events);
+      finds ||= findsOut(now);
+      out.push(...narrate(now, before, after, { unseen, content: game.content, asListed: true }));
+      for (const uid of shuffledIn(r.events)) unseen.add(uid);
+      [at, before] = [r.state, after];
+      // A look at the deck is hers to answer: another card in each way.
+      const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
+      next = looks[way % Math.max(1, looks.length)]?.action;
+    }
+    const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : "payload" in action ? { named: (action.payload.match(/\d+/g) ?? []).map(Number) } : {}) };
+    // Every end of the turn brings the next turn with it. This one's own doing is what the plainest would not have brought.
+    // What the first way has left of it the others need only have too.
+    const ended = over && way === 0 ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
+    // A foe that was held back from a move nobody sees would have made this another page.
+    const after = pageAt(at, before), changes = hiddenActs ? [] : changesOf(copy.page(), after, told).filter((c) => !anyway.includes(c));
+    const still = heldBack(at), freed = over || after.at.place !== "fight" ? [] : after.at.foes.filter((f) => heldBack(copy.state).some((uid) => uid === f.id) && !still.some((uid) => uid === f.id)).map((f) => f.name);
+    return { lines: out, changes, after, over, hiddenActs, finds, freed };
+  };
+
+  return (action) => {
+    const all: Way[] = [];
+    for (let way = 0; way < waysUnseen(state); way++) {
+      const went = wayOf(action, way);
+      if ("refused" in went) return went;
+      all.push(way > 0 && went.over ? { ...went, changes: went.changes.filter((c) => all[0]!.changes.includes(c)) } : went);
+    }
+    const lines = inCommon(all.map((w) => w.lines)), changes = all[0]!.changes.filter((c) => all.every((w) => w.changes.includes(c)));
+    // One of them does more than that. What is another there with no act done does not count: the page of Santa Claude names
+    // who sleeps in the house, and that comes from the seed, so every act seemed to turn on a card (2026-12-26). It takes a page more, so it is asked last.
+    const beyond = (w: Way, way: number): boolean => {
+      const own = w.changes.filter((c) => !changes.includes(c));
+      return own.length > 0 && !own.every((c) => copyOf(way).laid().includes(c));
+    };
+    const more = all.some((w) => w.lines.length > lines.length) || all.some(beyond);
+    const sure = [...lines, ...together(changes, all[0]!.after)], freed = all[0]!.freed, some = freed.length === 0 && more;
+    return [
+      ...(sure.length > 0 || freed.length > 0 ? sure : [more ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
+      ...(freed.length === 0 ? [] : [`${andList(freed)} ${freed.length === 1 ? "makes its move" : "make their moves"} after all. You see which once you have done it.`]),
+      ...(sure.length > 0 && some ? ["What else comes turns on cards you have not seen."] : []),
+      // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
+      ...(all.some((w) => w.finds) ? ["You find out more as you do it, and it can change this."] : []),
+      ...(all.some((w) => w.hiddenActs) ? ["A foe whose intent is hidden acts too, and what it does is not told here."] : []),
+    ];
+  };
 }
 
-/** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. */
-export function aheadOf(game: Game, state: GameState, obs: Observation, action: Action): readonly string[] | { readonly refused: string } {
-  const all: Way[] = [];
-  for (let way = 0; way < waysUnseen(state); way++) {
-    const went = wayOf(game, state, obs, action, way);
-    if ("refused" in went) return went;
-    all.push(went);
-  }
-  const ways = all.map((w) => w.lines), sure = inCommon(ways);
-  return [
-    ...(sure.length === 0 ? [ways.every((w) => w.length === 0) ? "Nothing would change." : "All of it turns on cards you have not seen."] : sure),
-    ...(sure.length > 0 && ways.some((w) => w.length > sure.length) ? ["What else comes turns on cards you have not seen."] : []),
-    // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
-    ...(all.some((w) => w.finds) ? ["You find out more as you do it, and it can change this."] : []),
-    ...(all.some((w) => w.hiddenActs) ? ["A foe whose intent is hidden acts too, and what it does is not told here."] : []),
-  ];
-}
+/** The same of one act. */
+export const aheadOf = (game: Game, state: GameState, obs: Observation, action: Action, pageAt?: PageAt): readonly string[] | Refused => aheadIn(game, state, obs, pageAt)(action);
 
-export function aheadText(game: Game, state: GameState, typed: string): string[] {
+export function aheadText(game: Game, state: GameState, typed: string, pageAt?: PageAt): string[] {
   const obs = observe(game, state);
   if (obs.screen.view !== "encounter") return ["There is no fight on the screen to try it in."];
   const parsed = parseCommand(typed, actionNames(obs), obs, game);
   if (!parsed.ok) return [parsed.error];
-  const would = aheadOf(game, state, obs, parsed.legal.action);
+  const would = aheadOf(game, state, obs, parsed.legal.action, pageAt);
   return "refused" in would ? [`rejected: ${would.refused}`] : [`It would go so (nothing has changed): ${nameActions(game, state, [parsed.legal])[0]?.name ?? typed}`, ...would.map((l) => `  ${l}`)];
 }

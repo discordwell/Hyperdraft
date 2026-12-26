@@ -100,13 +100,17 @@ describe("the hand in the player's order", () => {
     expect(p.seen()).toBe("3 2 1 4");
   });
 
-  it("is laid so where the cards keep their places for the turn, an empty one among them", async () => {
+  it("is laid so where the cards keep their places for the turn, an empty one among them, and stays over a page loaded anew", async () => {
+    const places = (nth: number, order: readonly number[], at: readonly number[]) => () => ({ spots: layHand(order.length, row.w, LAY), keeps: { nth, order, at } });
     // The second of four has been played, and its place stays.
-    const p = await page([1, 3, 4], undefined, () => ({ spots: layHand(4, row.w, LAY), keeps: { nth: 1, order: [0, 1, 2, 3], at: [0, 2, 3] } }));
+    const kept = { is: null }, p = await page([1, 3, 4], kept, places(1, [0, 1, 2, 3], [0, 2, 3]));
     await p.key("1");
     await p.key("ArrowRight", true);
     await p.key("ArrowRight", true);
     expect(p.seen()).toBe("3 1 4");
+    await p.away();
+    // Regression (Put It Down, 2026-12-26): such a page counts its places anew, and put other cards into the places he had laid.
+    expect((await page([1, 3, 4], kept, places(1, [0, 1, 2], [0, 1, 2]))).seen()).toBe("3 1 4");
   });
 
   // Regression (2026-12-26): a tab on Last Train's phone is as wide as its card's name, and a long name laid where a short

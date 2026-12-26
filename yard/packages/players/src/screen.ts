@@ -8,8 +8,8 @@
 import * as core from "@yard/core";
 import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
 import type { Game, GameState, Observation } from "@yard/core";
-import type { Page, Unlisted } from "@yard/protocol";
-import { aheadOf, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
+import type { Page, PageAt, PageOptions, Unlisted } from "@yard/protocol";
+import { aheadIn, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, namesIn, owesId, saidOf, thingsGiven, wordsIn } from "./words.ts";
@@ -101,10 +101,25 @@ function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[]
 }
 
 /** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
-function doesOf(game: Game, state: GameState, obs: Observation): ReadonlyMap<string, readonly string[]> {
+function doesOf(game: Game, state: GameState, obs: Observation, book: PageWords | null): ReadonlyMap<string, readonly string[]> {
   if (obs.screen.view !== "encounter") return new Map();
-  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
+  const ahead = aheadIn(game, state, obs, pageNow(game, book));
+  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(ahead(action))]));
 }
+
+/** What a page has of a state beside the observation: each game's own lines and rules. */
+const besideOf = (game: Game, state: GameState, obs: Observation, book: PageWords | null): PageOptions => ({
+  viewsSaid: true,
+  wordsTold: book !== null,
+  hides: hidesOf(game, obs, book),
+  lines: linesOf(game, state, obs),
+  ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state, obs)].map(([uid, x]) => [uid, x.now])) }),
+  ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
+  clearedOtherwise: clearedOtherwise?.(game, state),
+});
+
+/** The page that `try` compares before an act and after it: as the screen tells it, with nothing left out for having been told. */
+export const pageNow = (game: Game, book: PageWords | null): PageAt => (state, obs) => pageOf(obs, besideOf(game, state, obs, book));
 
 /**
  * The cards that may still be drawn. Whoever saw the others leave the deck knows which these are, and every page shows them
@@ -124,18 +139,12 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const made = pageOf(obs, {
     line,
     all,
-    viewsSaid: true,
-    wordsTold: book !== null,
-    hides: hidesOf(game, obs, book),
+    ...besideOf(game, state, obs, book),
     ...(draw === undefined ? {} : { toDraw: draw }),
     more: unlistedIn(game, obs),
-    lines: linesOf(game, state, obs),
-    ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
-    ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
-    clearedOtherwise: clearedOtherwise?.(game, state),
     ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
   });
-  const does = o.does === true ? doesOf(game, state, obs) : null;
+  const does = o.does === true ? doesOf(game, state, obs, book) : null;
   const bare: Page = {
     ...made,
     ...(does === null ? {} : { acts: made.acts.map((a) => ((would) => (would === undefined ? a : { ...a, does: would }))(does.get(a.id))) }),

@@ -536,8 +536,9 @@ export function Hand(props: HandProps) {
   // The places from left to right as the player has laid them, and as they lie while he holds a card over the row: one with a card that keeps its place for the turn, or the cards themselves.
   const { keeps: seated } = props, ordered = props.ordered !== false;
   const ruled = seated === undefined ? byRule : placeIds(seated.nth, seated.order);
-  const { seen: laid0, lay } = useOwnOrder(ruled, ordered), laidOut = apart === null ? laid0 : laid0.filter((x) => x !== apart);
   const idOf = (uid: number): number => (seated === undefined ? uid : (ruled[seated.at[byRule.indexOf(uid)] ?? -1] ?? -1));
+  const cardIn = seated === undefined ? undefined : new Map(byRule.map((uid) => [idOf(uid), uid]));
+  const { seen: laid0, lay } = useOwnOrder(ruled, ordered, cardIn), laidOut = apart === null ? laid0 : laid0.filter((x) => x !== apart);
   const ids = to === null || drag === null || !byRule.includes(drag) ? laidOut : movedTo(laidOut, idOf(drag), to);
   const inRow = props.cards.filter((c) => joins || c.uid !== apart).sort((a, b) => ids.indexOf(idOf(a.uid)) - ids.indexOf(idOf(b.uid)));
   /** All of the hand, the row's cards from left to right and then the one beside it. */
