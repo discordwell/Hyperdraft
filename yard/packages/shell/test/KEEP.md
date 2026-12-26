@@ -51,6 +51,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
 - A drag the browser takes away puts the card back; a wide hand slides and still lets a card go (the Beast's phone, 2026-12-22): drag, gfx/drag.touch
 - A finger that lifted a card opens no words over it (2026-12-19): drag
+- A card dragged on a page that lies sideways in a phone held upright goes with the finger to its end (Pelagic, 2026-12-26): gfx/framed.touch
 - A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch

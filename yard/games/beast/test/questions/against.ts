@@ -471,7 +471,7 @@ export const PROOFS: Proofs = {
   },
   "undo-end-turn": {
     says: "fact",
-    shows: "On Regular a turn ended, the fight won, the card taken after it and the way to the next stop are taken back one by one, and the page is what it was at the start; the boss of Act 1 beaten ends it. On Hard the turn ended stands, and so does a stop once he sets out. A card taken after a fight, a tray bought and a card taken out in the Shop can be taken back there; the trophy of a Hard fight, with the cards after it still unseen, can't.",
+    shows: "On Regular a turn ended, the fight won and the card taken after it are taken back one by one, and the page is what it was as the fight began, with the boss of Act 1 beaten too; once he has set out for the next stop nothing of it goes back. On Hard the turn ended stands, and so does a stop once he sets out. A card taken after a fight, a tray bought and a card taken out in the Shop can be taken back there; the trophy of a Hard fight, with the cards after it still unseen, can't.",
     run: async () => {
       const page = await pageOf();
       const walk = (from: GameState, ...is: readonly ((a: Action) => boolean)[]) => {
@@ -489,9 +489,10 @@ export const PROOFS: Proofs = {
       const ends = (a: Action): boolean => a.t === "endTurn" && a.payload === "press";
       const [takes, goes] = (["takeCard", "travel"] as const).map((t) => (a: Action): boolean => a.t === t) as [(a: Action) => boolean, (a: Action) => boolean];
       const caught = allIn(onto("fight"));
-      expect(walk(caught, ends, takes, goes)).toEqual({ depth: 3, back: true });
+      expect(walk(caught, ends, takes)).toEqual({ depth: 2, back: true });
+      expect(walk(caught, ends, takes, goes).depth).toBe(0);
       expect(walk(onto("fight"), ends, ends)).toEqual({ depth: 2, back: true });
-      expect(walk(allIn(atBoss(1, HP)), ends)).toEqual({ depth: 0, back: false });
+      expect(walk(allIn(atBoss(1, HP)), ends)).toEqual({ depth: 1, back: true });
       expect(walk(on(onto("fight"), "hard"), ends)).toEqual({ depth: 0, back: false });
       const paid = on(won(onto("fight")), "hard");
       expect(walk(paid, takes)).toEqual({ depth: 1, back: true });

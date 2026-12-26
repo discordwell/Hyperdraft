@@ -389,7 +389,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "forecast-true", q: "Can the health it shows me before I end the turn turn out wrong?", a: "No. The game plays the whole turn ahead with the orders you have given, so what it shows is what happens. Change an order, and the number changes with it.", also: ["Is the number after the arrow exact?", "Can I trust YOU DIE?", "Does the preview count everything?"] },
   ],
   "u:fall.turn-end": [
-    { id: "undo-turn", q: "Can I take back a turn I already ended?", a: "Yes, on Regular. Each press of UNDO goes back one step, over draws, ended turns and whole fights, as far as the last boss you beat. On Hard an ended turn stays, and so does a step that drew a card.", also: ["Why can't I undo?", "Can I undo after I drew a card?", "I pressed End Turn too early"] },
+    { id: "undo-turn", q: "Can I take back a turn I already ended?", a: "Yes, on Regular. Each press of UNDO goes back one step, over draws and ended turns, to where the fight began. On Hard an ended turn stays, and so does a step that drew a card.", also: ["Why can't I undo?", "Can I undo after I drew a card?", "I pressed End Turn too early"] },
     { id: "undo-lost", q: "I died. Can I go back?", a: "Yes, on Regular: UNDO takes back the turn you died in. On Hard the run is over.", also: ["Can I undo losing?", "Is my run over when my health is gone?", "Can I retry the last fight?"] },
     { id: "undo-same-draw", q: "If I undo a draw and draw again, do I get other cards?", a: "No. The same cards come again, and the hunter does the same again.", also: ["Can I reroll my draw with undo?", "Is it random again after undo?", "Will the enemy do something else if I go back?"] },
   ],

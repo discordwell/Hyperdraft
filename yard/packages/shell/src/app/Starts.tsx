@@ -14,7 +14,7 @@ import { useAsLeft } from "./as-left.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import type { Asking, StartId } from "./starts.ts";
-import { START_CONTROL, START_WORD, beginOn, beside, dealsFirst, difficultyLine, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
+import { START_CONTROL, START_WORD, beginOn, beside, dealsFirst, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
 
 /** One way to begin, as it stands now. */
 export type Way = {
@@ -94,11 +94,11 @@ export function useStarts(own: OwnStarts = {}): Starts {
     takeBack();
     begin();
   };
-  const line = own.under === false ? difficultyLine : beside, under = (d: Difficulty): string | null => (own.under === false ? null : underIt(words, d));
+  const under = (d: Difficulty): string | null => (own.under === false ? null : underIt(words, d));
   const tips: Readonly<Record<StartId, ReturnType<typeof useTip>>> = {
     continue: useTip(going?.words ?? NO_WORDS),
-    regular: useTip({ title: START_WORD.regular, line: line(words, "regular") }),
-    hard: useTip({ title: START_WORD.hard, line: line(words, "hard"), extra: own.hard }),
+    regular: useTip({ title: START_WORD.regular, line: beside(words, "regular") }),
+    hard: useTip({ title: START_WORD.hard, line: beside(words, "hard"), extra: own.hard }),
     tutorial: useTip(lesson),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));

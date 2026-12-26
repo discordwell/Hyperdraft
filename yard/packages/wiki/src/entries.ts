@@ -330,6 +330,15 @@ export type How = {
   readonly run?: readonly Step[];
 };
 
+/**
+ * How far UNDO goes, the last thing every game's wiki tells of how a run goes (the owner, 2026-12-26: "you don't need to say
+ * for regular difficulty that you can constantly undo that can be hidden in the wiki"). The rule is the shell's (session/way.ts).
+ */
+export const UNDOES: Step = {
+  head: "UNDO",
+  text: "UNDO takes back your last step. On Regular you can go back to the start of the fight, or to when you came to a shop or an event. On Hard it stops where something new was shown to you, such as a card you drew or a foe's turn. Hold it to see how far back it goes.",
+};
+
 /** What a run can be about. */
 export type Plan = { readonly name: string; readonly text: readonly Marked[]; /** The group of cards it is built on. */ readonly group?: string; /** What to look for first. */ readonly begins?: readonly Address[] };
 export type Mistake = { readonly head: string; readonly text: Marked; readonly pic?: Pic };

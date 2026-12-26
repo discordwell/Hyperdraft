@@ -13,6 +13,7 @@ import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { undoKey } from "../app/machine.ts";
 import { undoStands } from "../game.ts";
+import { CAME_IN } from "../session/lines.ts";
 import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
@@ -26,14 +27,14 @@ import { TAKES_RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
  * game's slice, 2026-12-09): at every fight's start it read "Nothing to take back: the last step showed something new.",
  * where nothing had been played, and the reason was the engine's.
  */
-export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
+export function undoLine(leads: Leads | null, why: "yet" | "kept" | "came" | "changed" | "end"): string {
   if (leads !== null) {
     // What a step costs and gives is left out of what was done (session/did.ts), and of a bargain what is owed for it, a sentence or
     // two of its own ("More, for Land 4 flips in one line, or ..."); a card's name may end its sentence itself.
     const { to } = leads, did = leads.before.replace(/, for .+$/, ""), before = /[.!?]$/.test(did) ? did : `${did}.`;
     return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
-  if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
+  if (why === "came") return `${CAME_IN} You can't go back further.`;
   if (why === "changed") return "This is as far back as you can go: the game has changed since.";
   if (why === "end") return "This is as far back as you can go.";
   return why === "kept" ? "You can't take back your last move, because it showed you something you hadn't seen." : "Nothing to undo yet.";

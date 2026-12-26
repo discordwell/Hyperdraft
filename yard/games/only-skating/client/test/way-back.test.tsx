@@ -1,6 +1,6 @@
-// The way back on Regular (packages/shell/src/session/way.ts), in this game: a run gone back to any of its pages since an
-// act's boss, from its ending and after a reload too. Each page says what it said (what a fight paid, what the run counts,
-// where its story was told), and the same presses lead to the same run.
+// The way back on Regular (packages/shell/src/session/way.ts), in this game: a run gone back to any of its pages since its
+// fight or its stop began, from its ending and after a reload too. Each page says what it said (what a fight paid, what the
+// run counts, where its story was told), and the same presses lead to the same run.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -45,7 +45,7 @@ function plays(page: Store<Shape>, seed: number, stop: (s: GameState, way: Way) 
     press(page, key);
     way.keys.push(key as string);
     way.moments.push(here(page));
-    // An act's boss is down: the way back begins here.
+    // A fight or a stop begins, and the way back with it.
     if (page.getSnapshot().shell.undoDepth === 0) [way.moments, way.keys] = [way.moments.slice(-1), []];
   }
   throw new Error("the run goes on for ever");
@@ -56,11 +56,12 @@ describe("a run of Regular gone back into", () => {
     const r = rand(3), storage = begun(14, 40_000), page = resumed(storage);
     goesOn(page);
     let way: Way | undefined;
+    // From a fight to the map after it, and from a boss over his act's end.
     for (const act of [1, 2]) {
-      // The second act from the first's boss on, over its end, some fights into the next.
-      way = plays(page, act * 7, (s, w) => s.run.act === act && w.moments.length > 40 && s.screen.screen !== "encounter", way);
+      way = plays(page, act * 7, (s, w) => s.run.act === act && w.moments.length > 12 && s.screen.screen !== "encounter", way);
       const { moments, keys } = way, last = moments.length - 1, again = resumed(storage);
       expect([stateOf(page).screen.screen === "over", page.getSnapshot().shell.undoDepth]).toEqual([false, last]);
+      expect(moments[0]!.state.screen.screen).toBe("encounter");
       const pays = moments.flatMap((m, i) => (["reward", "study"].includes(m.state.screen.screen) || i === 0 ? [i] : []));
       for (const at of [...pays, ...Array.from({ length: 4 }, () => r.below(last))])
         for (const [who, p] of [["the page", page], ["the page after a reload", again]] as const) {
@@ -94,13 +95,13 @@ describe("a run of Regular gone back into", () => {
     expect([later.past.last.length, later.past.streaks.regular.runs]).toEqual([1, runs]);
   }, 60_000);
 
-  // Regression (2026-12-24): gone back to the map before its first fight and given up there, a lost run had never been.
-  it.each([["on the page", false], ["after a reload", true]])("that is lost, and given up from before its first fight, is a run lost, %s", (_, reloads) => {
-    const storage = begun(5, 40), page = resumed(storage);
+  // Regression (2026-12-24): gone back to before its first blow and given up there, a lost run had never been.
+  it.each([["on the page", false], ["after a reload", true]])("that is lost in its first fight, and given up from that fight's start, is a run lost, %s", (_, reloads) => {
+    const storage = begun(5, 5), page = resumed(storage);
     goesOn(page);
     plays(page, 5, () => false);
     goTo(page, 0);
-    expect([stateOf(page).screen.screen, page.past.last]).toEqual(["board", []]);
+    expect([stateOf(page).screen.screen, page.past.last]).toEqual(["encounter", []]);
     const there = reloads ? resumed(storage) : page;
     there.newRun("regular", { seed: 6, intro: false });
     expect(there.past.last).toMatchObject([{ won: false, left: true }]);
