@@ -40,7 +40,7 @@ export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readon
     {
       id: "A1", comes: "settles",
       panels: [
-        { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.34], w: 0.5 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down on to a bare field outside the city, all her arms reaching for the ground like legs, dust going away from her in a ring. People with trolleys hold on to their hats." },
+        { id: "A1.1", box: [48, 48, 1104, 600], picture: { of: `arrive-land-${was}`, lays: [{ put: `quarters:${lights.before}`, at: [0.5, 0.4], w: 1.02 }, { put: "arrive-her" }] }, sees: "From the ground, very low: she comes down on to a bare field outside the city, all her arms reaching for the ground like legs, dust going away from her in a ring. People with trolleys hold on to their hats." },
         { id: "A1.2", box: [48, 666, 420, 420], picture: { of: "arrive-brock" }, sees: "From above, over the edge of her hand: Brock Johnson, a terrato almost as round as a ball, in dress blues cut like a tent, alone on the bare ground, all six eyes turned up at us.", says: [{ who: WHO.brock, text: ARRIVED.asks, at: [208, 722], to: [[236, 846]], wide: 220 }] },
         unloads[brings], then,
       ],
@@ -48,7 +48,7 @@ export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readon
     {
       id: "A2", comes: "turns",
       panels: [
-        { id: "A2.1", box: [48, 48, 543, 400], picture: { of: "arrive-shut" }, sees: "A shelter with a red double door, shut. Out of it comes one enormous ragged balloon with nothing in it but a furious scrawl. Two dockers study the ground.", says: [{ who: "", kind: "scrawl", text: "", at: [332, 146], wide: 420, to: [[322, 262]] }, { who: WHO.brock, text: ARRIVED.rage, at: [188, 394], to: [[52, 372]], wide: 220, bend: 0 }] },
+        { id: "A2.1", box: [48, 48, 543, 400], picture: { of: "arrive-shut" }, sees: "A shelter with a red double door, shut. Out of it comes one enormous ragged balloon with nothing in it but a furious scrawl. Two dockers study the ground.", says: [{ who: "", kind: "scrawl", text: "", at: [332, 146], wide: 420, to: [[322, 262]] }, { who: WHO.brock, text: ARRIVED.rage, at: [188, 378], to: [[52, 356]], wide: 220, bend: 0 }] },
         { id: "A2.2", box: [609, 48, 543, 400], picture: { of: "arrive-open" }, sees: "The door is open, and Jennifer Holdstal stands in it, arms folded, not a hair out of place." },
         { id: "A2.3", box: [48, 466, 686, 430], picture: { of: `arrive-talk-${now}` }, sees: "Jennifer from the side. She looks up into the large eye, which has come down to her.", says: [{ who: WHO.jennifer, text: ARRIVED.stands[band], at: [250, 534], to: [[206, 646]], wide: 340 }, { who: WHO.jennifer, text: brings === "none" ? ARRIVED.nothing : ARRIVED.keep[band], at: [250, 834], to: [[232, 716]], wide: 360, bend: 0 }] },
         { id: "A2.4", box: [752, 466, 400, 430], picture: { of: `arrive-mast-${now}` }, sees: "Straight up a lookout mast: a thin terrato at the top, held on by three limbs, the fourth stretched out as far as it goes, with an eye at the end of it.", says: [{ who: WHO.lookout, text: ARRIVED.seen, at: [866, 520], to: [[958, 612]] }, { who: WHO.jennifer, text: ARRIVED.good, at: [820, 850], to: [[756, 862]], bend: 0 }] },

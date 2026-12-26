@@ -13,6 +13,8 @@ export type Open = {
   readonly on: string;
   /** The page it opens at; left out, the first. */
   readonly at?: number;
+  /** It can be saved, under this name. */
+  readonly saves?: string;
   /** What comes after it, however it was left. */
   readonly then?: () => void;
 };

@@ -27,6 +27,7 @@ import { Node } from '../client/node.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Page, Tile, Undo, isPhone } from '../client/parts.tsx';
 import { undoStands } from '../../../packages/shell/src/ui/UndoButton.tsx';
+import { ReadRun } from '../client/comic/open.tsx';
 import { KeepRun } from '../../../packages/shell/src/kept/Keep.tsx';
 import { passed } from '../client/road.ts';
 import { bledOf } from '../client/say.ts';
@@ -187,7 +188,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo, obs.difficulty), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
   const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, set = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall), seats = phone ? roomy(set, tall, signsAt(box, won)) : set;
   return (
-    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<KeepRun labels={END.keep} className="hf-plain lk-quiet" box={REFUSED} /><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<ReadRun obs={obs} className="hf-plain lk-quiet" /><KeepRun labels={END.keep} className="hf-plain lk-quiet" box={REFUSED} /><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
         <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>

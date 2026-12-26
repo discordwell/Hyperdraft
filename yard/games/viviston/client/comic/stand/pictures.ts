@@ -5,6 +5,7 @@ import { INK, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 import * as long from "./long.ts";
 import { ARRIVING } from "./arrival.ts";
+import { LASTS } from "./last.ts";
 import { PIECES } from "./pieces.ts";
 import * as quay from "./quay.ts";
 import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
@@ -212,6 +213,7 @@ export const STANDS: Readonly<Record<string, Stand>> = {
   "8.3": { w: 1104, h: 846, svg: leaves },
   ...PIECES,
   ...ARRIVING,
+  ...LASTS,
 };
 const made = new Map<string, { readonly w: number; readonly h: number; readonly svg: string }>();
 /** The stand-in of a picture, or null where there is none. */

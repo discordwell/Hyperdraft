@@ -7,7 +7,7 @@ export const PAGE = { w: 1200, h: 1600 } as const;
 export type Point = readonly [x: number, y: number];
 export type Box = readonly [x: number, y: number, w: number, h: number];
 
-/** `say` an ordinary balloon, by radio too where the radio is seen; `radio` its edge crackles, for a voice nobody is seen with; `shout` a balloon with points; `calm` one with air round it, for one word that weighs; `tell` the narrator's box; `print` no balloon, words that stand on a thing in the picture; `court` a square balloon, the Court's; `scrawl` a ragged one `wide` across with nothing in it but black lines; `broad` a flat one `wide` across, whatever little is said in it: several mouths with one voice. */
+/** `say` an ordinary balloon, by radio too where the radio is seen; `radio` its edge crackles, for a voice nobody is seen with; `shout` a balloon with points; `calm` one with air round it, for one word that weighs; `tell` the narrator's box; `print` no balloon, words that stand on a thing in the picture; `court` a square balloon, the Court's; `scrawl` a ragged one `wide` across with nothing in it but black lines; `broad` one `wide` across, whatever little is said in it: several mouths with one voice. */
 export type Kind = "say" | "radio" | "shout" | "calm" | "tell" | "print" | "court" | "scrawl" | "broad";
 
 export type Balloon = {
@@ -21,6 +21,8 @@ export type Balloon = {
   readonly wide?: number;
   /** Where its tails end, near the mouths. None: a balloon whose speaker is not to be found. */
   readonly to?: readonly Point[];
+  /** Tails that part in two: each comes down between two who say it together, and points to both. */
+  readonly forks?: readonly (readonly [Point, Point])[];
   /** How far a tail bends, in shares of its length; less than 0, the other way. */
   readonly bend?: number;
   /** It hangs on the one before it by a neck: the same speaker goes on. */

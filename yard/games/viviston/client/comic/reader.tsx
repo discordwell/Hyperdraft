@@ -6,6 +6,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { INTRO } from "../../story/comic/intro.ts";
+import { type As, save } from "./save.ts";
 import { type Open, closeAlbum } from "./album.ts";
 import { artOf, isReady, ready } from "./art.ts";
 import { ALBUM_CSS } from "./css.ts";
@@ -26,7 +27,7 @@ type Mode = "desk" | "across" | "tall";
 type At = { readonly page: number; readonly stop: number | null };
 type Room = { readonly w: number; readonly h: number; readonly x: number; readonly y: number };
 
-const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next" } as const;
+const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next", picture: "Save as a picture", pdf: "Save as a PDF", saves: "Saving", failed: "It could not be saved here" } as const;
 const ALL: Box = [0, 0, PAGE.w, PAGE.h];
 
 const useWindow = (): { readonly w: number; readonly h: number } => {
@@ -73,6 +74,12 @@ const Aloud = ({ page }: { readonly page: Page }): ReactNode => (
   <ol className="hf-unseen">{page.panels.map((p) => <li key={p.id}>{p.sees}{(p.says ?? []).filter((b) => b.faint !== true).map((b, i) => <span key={i}>{b.who === "" ? ` ${plain(b.text)}` : ` ${b.who}: “${plain(b.text)}”`}</span>)}</li>)}</ol>
 );
 
+/** Both ways to keep it, at the foot of the ground beside the page. */
+function Saves({ pages, name }: { readonly pages: readonly Page[]; readonly name: string }): ReactNode {
+  const [at, set] = useState<As | "failed" | null>(null);
+  const keep = (as: As): void => { set(as); void Promise.all(pages.map(ready)).then(() => save(pages, name, as)).then(() => set(null), () => set("failed")); };
+  return <span className="hf-album-saves">{(["picture", "pdf"] as const).map((as) => <button key={as} type="button" disabled={at === "picture" || at === "pdf"} onClick={() => keep(as)}>{at === as ? `${WORDS.saves}…` : WORDS[as]}</button>)}{at === "failed" && <i role="status">{WORDS.failed}</i>}</span>;
+}
 const Way = ({ to }: { readonly to: "back" | "next" }): ReactNode => <svg viewBox="0 0 30 44" aria-hidden="true"><path d={to === "back" ? "M22 5L7 22L22 39" : "M8 5L23 22L8 39"} /></svg>;
 
 export function Reader({ open, motion = 1 }: { readonly open: Open; readonly motion?: number }): ReactNode {
@@ -165,10 +172,12 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       {last && <button type="button" className="hf-album-on" onClick={closeAlbum}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
       <button type="button" className="hf-album-off" onClick={closeAlbum}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
+      {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
     </div>,
     document.body,
   );
 }
 export { INTRO };
-export { actEnds, pageFor } from "./chapter/told.ts";
+export { actEnds, runPages } from "./chapter/told.ts";
+export { arrival } from "../../story/comic/pages/arrival.ts";
