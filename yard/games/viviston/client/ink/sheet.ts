@@ -140,5 +140,6 @@ ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-
 /* On the desk too the heading of a wreck field stands over Undo: the slips of parts that were made better reach up to the strip. */ ${IN} .hf:not([data-form="phone"]) .lk-field-head { left: 54px; top: auto; bottom: 80px; width: 128px; display: block; } ${IN} .hf:not([data-form="phone"]) .lk-field-head h1 { font-size: 25px; line-height: 1; margin-bottom: 5px; } ${IN} .hf:not([data-form="phone"]) .lk-field-head :is(.hf-swap, em) { font-size: 16.5px; line-height: 1.18; }
 /* On a phone the slips of a wreck field have no room for what a people's word means: the word tells it when it is held. */ ${IN} .hf[data-form="phone"][data-made="field"] .hf-remind { display: none; }
 /* Small ships of the Court stand in the third sky, behind the words of a dock: there these lie on paper. */ :root[data-dress="ink"]:has(#hf-under .hf-water[data-act="3"]) .hf[data-page="port"]:not([data-form="phone"]) :is(.lk-says, .lk-name) { background: ${paper}; box-shadow: 0 0 0 5px ${paper}; }
+/* The longest name of a signal keeps in its slip. */ ${IN} .hf[data-form="phone"] .lk-call > header > h1 { font-size: 20.5px; letter-spacing: -.01em; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

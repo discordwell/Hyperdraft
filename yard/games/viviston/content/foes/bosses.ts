@@ -60,7 +60,7 @@ const sends = (n: Lances): Act => ({ t: "call", of: "porter", most: n.porters, a
  * could answer in time (counted, asked for so, 2026-12-25).
  */
 export const properDistance = foe({
-  act: 2, hull: 80, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2, taut: 3 },
+  act: 2, hull: 92, pull: 23, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2, taut: 3 },
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
   hard: {

@@ -6,7 +6,8 @@ OF = {'signals-1': {'box-knocked': ((20, 30, 560, 280), None), 'sprout': ((562, 
       'signals-2': {'dummy': ((30, 40, 830, 365), (9, 20, 1271, 460)), 'dummy-warm': ((845, 40, 1660, 365), (9, 20, 1271, 460)), 'sentry': ((30, 415, 1160, 575), None), 'hire-tag': ((1170, 430, 1650, 550), None), 'usher-boat': ((95, 595, 510, 910), None), 'usher-hammer': ((725, 590, 1575, 915), None)},
       'signals-3': {'nest-ship': ((10, 10, 910, 380), None), 'calf': ((975, 5, 1640, 395), None), 'whale-2': ((25, 355, 975, 640), (0, 0, 1490, 388)), 'rook': ((1040, 395, 1620, 595), None), 'mirror-taut': ((95, 660, 525, 941), None), 'mirror-slack': ((690, 660, 1130, 941), None)},
       'signals-4': {'pod': ((10, 10, 612, 440), None), 'pod-wilf': ((645, 30, 1235, 330), None), 'court-ribbon': ((1315, 5, 1580, 570), None), 'appeal-page': ((12, 490, 1175, 765), None), 'appeal-shut': ((1240, 580, 1620, 905), None), 'box-supper': ((40, 765, 550, 935), None)},
-      'signals-5': {'hand-open': ((40, 50, 890, 520), None), 'fight-finger': ((1015, 25, 1440, 620), None)}}
+      'signals-5': {'hand-open': ((40, 50, 890, 520), None), 'fight-finger': ((1015, 25, 1440, 620), None)},
+      'signals-6': {'box-asleep': ((25, 5, 945, 470), None), 'box-full': ((720, 470, 1640, 938), None)}}
 def run(sheet):
     S = Image.open(f'{PAINT}/{sheet}.png').convert('RGBA'); a = np.asarray(S).copy(); a[..., 3] = np.where(a[..., 3] < 60, 0, a[..., 3]); S = Image.fromarray(a)
     for name, (at, to) in OF[sheet].items():

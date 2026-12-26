@@ -2,6 +2,7 @@
 import type { Spot } from '../../client/fight/arms-types.ts';
 import { inked } from '../dress.ts';
 import { TONES } from '../flank.ts';
+import { inkJib } from '../ink-jib.ts';
 import { boom, coloursAt, jib, KNUCKLES, slender, THICK } from '../jib.ts';
 import type { Colour, Tones } from '../hide.ts';
 import type { Art, G } from './call.ts';
@@ -20,7 +21,7 @@ export function limb(g: G, art: Art, { foot, out, palm, aim, turned, knuckles, l
   let it = made.get(im); if (it === undefined) { const c = slender(im, OPEN.wrist, OPEN.whole, HALF, OPEN.ends); it = { c, tones: coloursAt(c, OPEN.whole, HALF) }; if ('naturalWidth' in im) made.set(im, it); }
   const k = knuckles / (2 * OPEN.wide), unit = knuckles / KNUCKLES, side = turned === true ? -1 : 1, into = { x: Math.cos(aim), y: Math.sin(aim) }, back = (OPEN.palm[0] - OPEN.whole[0]) * k, low = (OPEN.whole[1] - OPEN.palm[1]) * k * side;
   const end = { x: palm.x - into.x * back - into.y * low, y: palm.y - into.y * back + into.x * low }, { line, bend } = boom(foot, out, end, into, last * knuckles, unit);
-  g.save(); jib(g, g.getTransform().a, { line, bend, from: 0, unit, post: true, her: () => foot.y, tones: HIDE, hand: turned === true ? it.tones.toReversed() : it.tones, light: 1, spent: 0 }); g.restore();
+  g.save(); (inked ? inkJib : jib)(g, g.getTransform().a, { line, bend, from: 0, unit, post: true, her: () => foot.y, tones: HIDE, hand: turned === true ? it.tones.toReversed() : it.tones, light: 1, spent: 0 }); g.restore();
   // The hand begins where the arm ends.
   g.save(); g.translate(palm.x, palm.y); g.rotate(aim); g.scale(k, side * k); g.beginPath(); g.rect(OPEN.whole[0] - OPEN.palm[0] - 1, -900, 1800, 1800); g.clip(); g.drawImage(it.c, -OPEN.palm[0], -OPEN.palm[1]); g.restore();
 }
