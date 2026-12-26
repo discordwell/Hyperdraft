@@ -629,6 +629,16 @@ export function edgeNames(game: Game): string {
   return said;
 }
 
+/** The place beside the hand where the cards that stay lie, her coat's pocket (BRIEF 5.182, 2026-12-26). */
+export const POCKET_NAME = "Coat pocket";
+/** What it says of itself where it `holds` so many cards and `lie` lie in it. */
+export const pocketWords = (holds: number, lie: number): string =>
+  lie === 0
+    ? "A card you leave in here stays in your hand as the turn ends."
+    : holds === 1
+      ? "The card in here stays in your hand as the turn ends. Drag another card here to keep that one."
+      : "The cards in here stay in your hand as the turn ends. Drag a card here to keep it.";
+
 /** What a card the King lent says of itself (deals.ts `isLent`); its term says what it means (wiki/terms.ts `loan`). */
 export const ON_LOAN = "On loan.";
 
