@@ -30,7 +30,6 @@ import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow, UNREAD_GLYPH, UNREAD_TIP, chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";

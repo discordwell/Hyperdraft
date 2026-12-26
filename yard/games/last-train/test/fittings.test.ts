@@ -6,7 +6,7 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { deckCards, legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, RATTLED } from "../content/foes.ts";
+import { RATTLED } from "../content/foes.ts";
 import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";

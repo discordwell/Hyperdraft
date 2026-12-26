@@ -196,7 +196,6 @@ const MOONS = healthOf("devil_moon");
 const [BITE, KEPT] = [blow("devil_moon", 1), FOES.devil_moon.data.moon!.kept];
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
-const GANG = { Gang: 1 };
 const MODELS = { Town: 1, Model1: 2, Model2: 3 };
 /** The same with one model built when the Town throws its house. */
 const THROWN = { Town: 1, Model1: 2, House: 3 };

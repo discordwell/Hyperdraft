@@ -23,8 +23,8 @@ import { parsePayload } from "../../mechanics/train/payload.ts";
 import type { Said } from "../../mechanics/train/shape.ts";
 import { rulesProblem, sideProblem } from "../../mechanics/train/shape.ts";
 import { trainValue } from "../../mechanics/train/value.ts";
-import type { Act, ActKind, AshState, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
-import { ASH, HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
+import type { Act, ActKind, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
+import { HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { done, encOf, hold, holdFire, holdNow, keeps } from "./ahead.ts";
 

@@ -334,7 +334,6 @@ export function TicketFace(props: CardDrawn): ReactNode {
   });
   const { corner, notch, disc, side } = cut;
   const tear = one || low ? null : now.tear;
-  const deep = phone ? 7 : 14;
   const line = phone ? 1.6 : 2.6;
   const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   const no = !props.playable;
