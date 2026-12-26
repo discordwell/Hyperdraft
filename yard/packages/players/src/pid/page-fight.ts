@@ -126,7 +126,8 @@ export function fightPart(p: Pid, f: Fight, name: string, all: boolean): PidFigh
     ends: both((e) => only<PidFight["ends"][number]>({ name: endName(e), rung: f.h[e], spends: { now: f.breath[e], turn: p.door.BREATH[e] }, free: f.just[e === 0 ? "full0" : "full1"] > 0 ? true : undefined, crate: f.prop[e] > 0 ? f.prop[e] : undefined })),
     ladder: TOP, slope: { n: Math.abs(k), ...(k === 0 ? {} : { down: endName(k > 0 ? 0 : 1) }) }, throws: f.tips,
     grows: tires === null ? undefined : `The piano grows heavier. ${tires} it weighs 1 more at each end. It does so every ${TIRE} turns: their arms tire.`,
-    counts: some([...p.counts.countedIn(f), ...p.counts.heldIn(f)].map((c) => ({ name: c.title, says: c.line }))),
+    // Keep Playing has no sign of its own on the page: what it takes stands over each head there, with the turn's end.
+    counts: some([...[...p.counts.countedIn(f), ...p.counts.heldIn(f)].map((c) => ({ name: c.title, says: c.line })), ...(f.stay["tune"]! > 0 ? [{ name: `${p.words.words.name("tune")} holds for this fight`, says: `When a turn ends there is music: everybody on the piano wants it ${f.stay["tune"]} less.` }] : [])]),
     // Once as the fight begins, and where everything is asked for.
     kinds: f.turn === 1 || all ? kindsIn(p, f, all) : undefined,
     hand: handOf(p, f), piles: { draw: { n: f.draw.length, hidden: f.draw.length, cards: pileOf(p, f, f.draw) }, discard: { n: f.gone.length, cards: pileOf(p, f, f.gone) } },

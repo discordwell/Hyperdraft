@@ -13,19 +13,21 @@
 //   summary --dir D                     how the run stands or ended, as JSON
 //   look    --dir D ["c1; c2" ...]      how a fight goes on if you do these now; with no line, the best few it finds
 //   weigh   --dir D                     between fights: the answers on this page, each tried in fights
+//   wiki    --dir D [--json] "the boy"  what the game's own wiki says of a thing by its name: a person with his turns, a key, a word, a question
 
 import { join } from "node:path";
 import { splitCommands } from "../src/hold/play.ts";
 import { laidOut } from "../src/laid-out.ts";
-import { GAME, newRun, openPid } from "../src/pid/game.ts";
+import { GAME, newRun, openPid, openWiki } from "../src/pid/game.ts";
 import type { Pid } from "../src/pid/game.ts";
 import { pidPage } from "../src/pid/page-of.ts";
 import type { PidPage } from "../src/pid/page.ts";
 import { play, summarize } from "../src/pid/play.ts";
-import { create, load, record, refuse } from "../src/pid/store.ts";
+import { create, load, record, refuse, stateOf } from "../src/pid/store.ts";
 import type { Knows, Meta, Way } from "../src/pid/store.ts";
 import { tell } from "../src/pid/tell.ts";
 import { FILES, StoreError } from "../src/store.ts";
+import { tellWiki, wikiOf } from "../src/wiki.ts";
 
 const USAGE = `usage:
   put-it-down-session new     --dir D --seed N [--hard] [--knows page|all|none]
@@ -34,10 +36,11 @@ const USAGE = `usage:
   put-it-down-session summary --dir D
   put-it-down-session look    --dir D ["<command>; <command>; ..." ...]
   put-it-down-session weigh   --dir D
+  put-it-down-session wiki    --dir D [--json] "<name or question>"
 A command is a line of the screen's list in its words, as in "Shove at the boy B; her end down to rung 3; end the turn", or its id in the data. The first one of a call may be its number.`;
 class UsageError extends Error {}
 
-const VERBS = ["new", "act", "show", "summary", "look", "weigh"] as const;
+const VERBS = ["new", "act", "show", "summary", "look", "weigh", "wiki"] as const;
 type Verb = (typeof VERBS)[number];
 type Args = { readonly verb: Verb; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
 
@@ -132,6 +135,15 @@ async function cmdWeigh(a: Args, p: Pid): Promise<void> {
   for (const l of (await weigh(p, way, knows)).lines) out(l);
 }
 
+/** `wiki`: what the game's own wiki says of a thing. Nothing in it waits until somebody has been met. */
+async function cmdWiki(a: Args, p: Pid): Promise<void> {
+  const asked = a.rest.join(" ").trim(), { meta, way } = load(p, a.dir), { act, place } = stateOf(way);
+  if (asked === "") throw new UsageError('wiki needs a name or a question, as in wiki --dir D "The boy"');
+  if (meta.knows === "page") throw new UsageError("this run knows only what its own pages have shown, and not the wiki");
+  const answer = wikiOf(await openWiki(), asked, { hard: meta.difficulty === "hard", fight: place.at === "fight" ? place.group : undefined, reached: { act, met: new Set() } });
+  out(a.flags.has("--json") ? laidOut(answer) : tellWiki(answer));
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv), p = await openPid();
@@ -140,6 +152,7 @@ async function main(argv: readonly string[]): Promise<number> {
     else if (a.verb === "show") await cmdShow(a, p);
     else if (a.verb === "summary") cmdSummary(a, p);
     else if (a.verb === "look") await cmdLook(a, p);
+    else if (a.verb === "wiki") await cmdWiki(a, p);
     else await cmdWeigh(a, p);
     return 0;
   } catch (e) {

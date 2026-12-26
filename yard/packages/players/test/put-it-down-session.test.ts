@@ -188,6 +188,19 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(pid("act", "back", "undo").said).toContain('Not done, "undo"');
   }, 60_000);
 
+  // Found 2026-12-26 beside the page: how much somebody wants it further up stood in the wiki alone, and that Keep Playing holds over each head alone.
+  it("gives out the game's wiki by name, and says that Keep Playing holds and what it takes", async () => {
+    for (const [run, knows] of [["asks", "all"], ["shut", "page"]] as const) pid("new", run, "--seed", "9", "--hard", "--knows", knows);
+    expect(pid("wiki", "asks", "the boy").said).toMatch(/^The boy .*\n(.*\n)*.*on the first floor and \d+ on the eleventh/);
+    expect(JSON.parse(pid("wiki", "asks", "--json", "the boy").said)).toMatchObject({ pages: [{ kind: "foe", name: "The boy" }] });
+    expect(pid("wiki", "shut", "the boy")).toMatchObject({ ok: false, said: expect.stringContaining("only what its own pages have shown") });
+    const p = await openPid(), start = structuredClone(stateOf(play(p, { difficulty: "hard", start: newRun(p, { seed: 9, difficulty: "hard" }), steps: [] }, ["1"], 1).way)), way: Way = { difficulty: "hard", start, steps: [] };
+    expect(screenOf(p, way, false)).not.toContain("Keep Playing holds");
+    (start.place as unknown as { fight: { stay: { tune: number } } }).fight.stay.tune = 14;
+    expect(screenOf(p, way, false)).toMatch(/Keep Playing holds for this fight.*14 less/);
+    expect(play(p, way, ["End the turn"], 1).lines.flatMap((l) => l.happened).join("\n")).toContain("14");
+  }, 60_000);
+
   // The owner's rule of 2026-12-26: on Regular UNDO goes back to where the fight began, over ended turns, what the fight paid and a lost run, or to
   // where they came to the stop they are at, and further only over what showed nothing hidden, as on Hard. The session went back to the street.
   it("goes back on Regular to where the fight or the stop began", async () => {
