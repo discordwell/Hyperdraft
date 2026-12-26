@@ -3,6 +3,8 @@
 import { type Build, type Kit, Piece } from '../kit.ts';
 import { makeFist, makeGiant } from '../scp_2317.ts';
 import { makeFire } from '../scp_457.ts';
+import { burningPiece } from '../fodder/burning_piece.ts';
+import { celebrant } from '../fodder/celebrant.ts';
 import { forgedSoFar } from './forge.ts';
 import { oldAI } from './scp_079.ts';
 import { sculpture } from './scp_173.ts';
@@ -14,7 +16,7 @@ function shapes(build: Build): void {
   build({ body, facing: -1, who: 0, joint: (parent: Piece, x = 0, y = 0, z = 0) => { const p = new Piece(); p.position.set(x, y, z); parent.add(p); return p; }, turn: quiet, move: quiet, face: quiet, reaches: quiet, goes: quiet, stands: () => 0, wears: () => 0 } as unknown as Kit);
 }
 const told = new Set<string>();
-for (const make of [() => shapes(sculpture), () => shapes(clockworks), () => shapes(oldAI), () => makeGiant('', () => null), () => makeFist('', () => null), () => makeFire('', () => null), () => makeGiant('', null)]) {
+for (const make of [() => shapes(sculpture), () => shapes(clockworks), () => shapes(oldAI), () => makeGiant('', () => null), () => makeFist('', () => null), () => makeFire('', () => null), () => makeGiant('', null), () => shapes(celebrant), () => shapes(burningPiece)]) {
   make();
   for (const it of forgedSoFar(told)) postMessage(it, { transfer: [...new Set([it.index.buffer, ...it.all.map(([, numbers]) => numbers.buffer)])] });
 }

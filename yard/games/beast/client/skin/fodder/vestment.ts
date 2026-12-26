@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import type { Kit } from '../kit.ts';
+import { folds, loft } from '../man.ts';
+import { along } from '../big/flesh.ts';
+import { Forge, TAU, V, box, plate, skin, step, turned } from '../big/forge.ts';
+import { FINISH, LEATHER, LINEN, SUIT, helmet, pail, sprinkler } from './celebrant_metal.ts';
+
+const { abs, sin, cos, max, floor, PI } = Math;
+const linen = 0xebe0c8, grey = 0x61636a, glove = 0x554c45;
+const around = 12;
+const cut = [
+  [6, 18.5, 14.7, 0], [20, 16.5, 13.6, 0], [35, 14, 11.7, .6], [50, 12.5, 9.6, 0],
+  [61, 11.85, 8.8, .1], [70, 13.68, 9.07, .3], [77, 14.6, 7.8, -.3], [80, 12.8, 6.2, -.3],
+  [81.9, 8, 5.7, 0], [82.4, 6.1, 4.7, .4],
+];
+type Bone = THREE.Bone;
+
+// One cut, from shoulder to ankle. Narrow valleys split below the chest and
+// widen into heavy pleats. Only the last inch turns back under the hem.
+function vestment(it: Forge, hips: Bone, chest: Bone, knees: Bone[], hem: Bone[]): void {
+  const across = 104, rows = 52, profile: number[] = [], creases: number[] = [], lengths: number[] = [];
+  const g = skin(across, rows, (u, v) => {
+    const i = v * rows, up = 82.4 - 76 * (1 - max(0, (i - 2) / (rows - 2))) ** 1.37;
+    along(cut, up, profile);
+    const a = u * TAU, c = cos(a), s = sin(a), fall = step(80, 8, up);
+    const t = a + .027 * sin(a * 4 + .9) + .027 * sin(a * 3 - .049 * up) + .04 * fall * sin(a * 2 + .3);
+    const pleats = sin(t * 11 + .8) * .73 + .32 * cos(t * 17 - fall * 1.5) + .28 * sin(6 * a + fall * 3);
+    const valley = max(0, -pleats);
+    const depth = (pleats - .52 * valley * valley) * (.36 + .82 * fall + .37 * step(82, 78, up));
+    const pull = sin(.49 * up + s * 4.5 + c * 3) * .32 * step(54, 73, up) * step(82, 73, up);
+    const corner = step(0, 1, i) * (1 - step(1, 2, i));
+    const r = depth + pull - .65 * (1 - step(0, 2, i)) - .16 * corner;
+    const wave = (.62 * sin(5 * a) + .43 * sin(9 * a + .33) + .55 * pleats + .8 * c) * fall;
+    creases.push((1 - .5 * valley) * (.72 + .32 * step(0, 3, i)) * (1 - .24 * step(77, 82, up)));
+    lengths.push(up - 6.4);
+    return [s * (profile[0]! + r), up + wave + .84 * (1 - step(0, 1, i)), c * (profile[1]! + r) + profile[2]!];
+  });
+  let k = 0;
+  it.soft(LINEN, linen, g, (_x, y, _z, n) => {
+    if (y > 51) { const w = step(51, 68, y); return [[hips, 1 - w], [chest, w]]; }
+    const col = (n % (across + 1)) / across * around, a = floor(col) % around, b = (a + 1) % around, f = col - floor(col);
+    const h = step(51, 30, y), low = step(30, 7, y);
+    if (low === 0) return [[hips, 1 - h], [knees[a]!, (1 - f) * h], [knees[b]!, f * h]];
+    return [[knees[a]!, (1 - f) * (1 - low)], [knees[b]!, f * (1 - low)], [hem[a]!, (1 - f) * low], [hem[b]!, f * low]];
+  }, { tint: () => creases[k++]!, at: n => [0, lengths[n]!] });
+}
+
+function collar(it: Forge, chest: Bone): void {
+  it.put(chest, SUIT, 0x40434c, turned([[0, 25], [4.7, 25], [5.35, 19.6], [6, 16]], 28));
+  it.put(chest, SUIT, 0xd7d7d3, turned([[4.62, 23.73], [4.92, 23.66], [5.43, 19.3]], 28));
+  it.put(chest, SUIT, grey, turned([[5.1, 23.45], [5.69, 23.83], [6.74, 20.2], [8.2, 17.9]], 36, .4, .39, TAU - .39));
+  for (const s of [-1, 1]) {
+    it.put(chest, SUIT, 0x777880, plate([[-2.85, 2.38], [-2.65, .64], [1.24, -3.6], [3.7, -.49], [2.77, 1.44]], .51, .1)
+      .scale(s, 1, 1).rotateX(-.46).rotateY(s * .45).translate(s * 4.35, 20.64, 4.8));
+  }
+}
+
+/** The gloves curl round a rod along y. */
+function fist(it: Forge, on: Bone, side: number): void {
+  const make = (g: THREE.BufferGeometry) => it.put(on, LEATHER, glove, g, { bare: true });
+  make(new THREE.SphereGeometry(1, 16, 12).scale(2.2, 2.92, 1.74).translate(0, 0, -1.92));
+  make(new THREE.SphereGeometry(1, 14, 10).scale(2, 2.3, 1.97).translate(0, -.45, -3.06));
+  for (let k = 0; k < 4; k++) {
+    const y = (1.5 - k) * 1.31, l = 1 - .05 * abs(k - 1);
+    const line = new THREE.CatmullRomCurve3([V(-side, y, -2), V(1.54 * side, y, -1.87), V(2.03 * side, y, .12), V(1.36 * side, y, 1.54), V(-.45 * side, y - .16, 1.54)]);
+    make(new THREE.TubeGeometry(line, 12, .79 * l, 8));
+    make(new THREE.SphereGeometry(.75 * l, 8, 6).translate(-.45 * side, y - .16, 1.54));
+  }
+  const thumb = new THREE.CatmullRomCurve3([V(-1.25 * side, .45, -2.31), V(-2.01 * side, 1.8, -.71), V(-1.8 * side, 2.46, 1.08), V(-.55 * side, 1.27, 2.12)]);
+  make(new THREE.TubeGeometry(thumb, 12, 1.02, 8));
+  make(new THREE.SphereGeometry(.99, 10, 7).translate(-.55 * side, 1.27, 2.12));
+}
+
+type Limb = readonly [Bone, Bone, Bone];
+function dress(it: Forge, [upper, fore, hand]: Limb, [thigh, shin, foot]: Limb, side: number): void {
+  const bent = folds(side, .66, [.76, .24, .8]);
+  it.put(upper, LINEN, linen, loft([[4.6, 1, 1], [3.48, 4.17, 4.1], [.6, 5.92, 6.16], [-6, 5.15, 5.32], [-13, 5, 5.19], [-17.4, 5, 5], [-20.6, 2.03, 2.07]],
+    { fold: (a, t, h) => bent(a, t, h) + .35 * sin(6 * a + t * 1.45), round: 28, steps: 4 }));
+  it.put(fore, LINEN, linen, loft([[3.5, 2.64, 2.76], [1.14, 4.88, 4.99], [-4, 5.05, 5.12], [-9.8, 5.52, 5.6], [-11.65, 5.83, 5.92], [-11.93, 5.47, 5.65]],
+    { fold: (a, t, h) => bent(a, 1 - t, h) + .5 * t * sin(7 * a - .52 * t), round: 32, steps: 4 }), { tint: (_x, y) => y < -11.8 ? .57 : 1, at: () => [0, 5] });
+  it.put(fore, SUIT, grey, turned([[3.66, -10], [3.43, -14.47], [3.1, -14.79], [2.48, -14.7]], 22));
+  it.put(fore, SUIT, 0xe1ded8, turned([[2.76, -14], [2.62, -15.43], [2, -15.55]], 18));
+  it.put(fore, LEATHER, glove, turned([[2.19, -14.7], [2.26, -16.4], [1.82, -17.2], [0, -17.3]], 16));
+  fist(it, hand, side);
+  it.put(thigh, SUIT, grey, loft([[1, 4.8, 4.8], [-11, 4.7, 4.8], [-23, 4, 4]]));
+  it.put(shin, SUIT, 0x474a52, loft([[3, 3.9, 3.8], [-5, 4.12, 4.23], [-15, 3.45, 3.46], [-19.84, 3.71, 3.66], [-21.8, 3.52, 3.58]], { fold: folds(3 + side, .5, [.8, .15, .6]) }));
+  const sole = [[-2.3, -4.17], [-2.94, -2], [-2.92, 3.8], [-3.43, 7.2], [-2.82, 10.75], [-1.5, 11.75], [1.11, 11.9], [2.98, 10.21], [3.27, 7.2], [2.95, 2], [2.8, -3], [1.5, -4.17]] as const;
+  it.put(foot, LEATHER, 0x10131a, plate(sole, 1.13, .21).rotateX(PI / 2).translate(0, -4.4, 0));
+  it.put(foot, LEATHER, 0x171820, box(5.62, 1.82, 5).translate(0, -4.37, -1.5));
+  it.put(foot, LEATHER, 0x202129, loft([[-4, 1.38, 1.8, 2.4], [-2.7, 2.83, 2.91, 1.2], [1, 3, 3, 1.2], [4, 2.9, 2.26, 1.89], [8, 3.25, 1.9, 2.28], [10.8, 2.65, 1.65, 2.5], [11.74, 1.1, 1.1, 2.88]], { round: 22 }).rotateX(PI / 2));
+}
+
+export function robed(kit: Kit) {
+  const it = new Forge(kit, 'celebrant', .46, FINISH);
+  const hips = it.bone([0, 51, 0]), chest = it.bone([0, 11, 0], hips), head = it.bone([0, 23.4, 0], chest);
+  const circle = (y: number) => Array.from({ length: around }, () => it.bone([0, y, 0]));
+  const knees = circle(30), hem = circle(7);
+  const both = (x: number, y: number, mid: number, end: number, z: number) =>
+    [-1, 1].map((s): Limb => [it.bone([s * x, y, 0]), it.bone([s * x, mid, z]), it.bone([s * x, end, 0])]);
+  const arms = both(12.4, 77, 60, 44, -1), legs = both(5.8, 49, 26, 5.2, 2);
+  const can = it.bone([23, 39, 16]), bow = it.bone([0, 0, 0], can);
+  it.stands();
+  if (it.first) {
+    vestment(it, hips, chest, knees, hem);
+    collar(it, chest);
+    helmet(it, head);
+    for (let k = 0; k < 2; k++) dress(it, arms[k]!, legs[k]!, k ? 1 : -1);
+    sprinkler(it, arms[0]![2]);
+    pail(it, can, bow);
+  }
+  it.material.side = THREE.DoubleSide;
+  it.finish(68, [[-25, 0, -14], [25, 106.3, 14]]);
+  return { hips, chest, head, knees, hem, arms, legs, can, bow };
+}

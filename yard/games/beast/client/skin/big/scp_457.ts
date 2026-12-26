@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Point } from '../kit.ts';
+import type { Kit, Point } from '../kit.ts';
 import { ARCH } from '../fire-now.ts';
 import { type Bead, type Flat, Forge, type Hold, type Recipe, TAU, V, type Vec, bar, box, dice, mix, nut, plate, rivet, set, skin, step, turned } from './forge.ts';
 
@@ -397,13 +397,8 @@ export const PLACE = [-1.6, 12, -34] as const;
 
 /** All of it on its bones. */
 export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; readonly bones: Bones457 } {
-  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), J = JOINTS, house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
-  const at = (v: Vec, of: Vec = V()): Point => [v.x - of.x, v.y - of.y, v.z - of.z], hips = it.bone(at(J.hips), stands), chest = it.bone(at(J.chest, J.hips), hips), neck = it.bone(at(J.neck, J.chest), chest), head = it.bone(at(J.head, J.neck), neck), lids = it.bone([0, 173.5 - J.head.y, 6.4], head), hair = it.bone([0, 180 - J.head.y, -1], head);
-  const three = (a: Vec, b: Vec, c: Vec): readonly [THREE.Bone, THREE.Bone, THREE.Bone] => [it.bone(at(a), stands), it.bone(at(b), stands), it.bone(at(c), stands)];
-  const arms = [0, 1].map(n => three(J.shoulder[n]!, J.elbow[n]!, J.wrist[n]!)), legs = [0, 1].map(n => three(J.hip[n]!, J.knee[n]!, J.ankle[n]!));
-  const tails = TAILS.map(line => line.reduce<THREE.Bone[]>((chain, p, k) => [...chain, it.bone(at(p, k === 0 ? J.hips : line[k - 1]!), k === 0 ? hips : chain[k - 1]!)], [])), tie = [0, 1, 2].map(() => null as unknown as THREE.Bone);
-  for (let k = 0; k < 3; k++) tie[k] = it.bone(k === 0 ? at(TIED[0]!, J.chest) : at(TIED[k]!, TIED[k - 1]!), k === 0 ? chest : tie[k - 1]!);
-  const bones: Bones457 = { house, door, wheel, stands, man: { hips, chest, neck, head, lids, hair, arms, legs, tails, tie } };
+  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
+  const bones: Bones457 = { house, door, wheel, stands, man: skeleton(it, stands) };
   it.stands();
   if (it.first) {
     furnace(it, house, door, wheel);
@@ -413,4 +408,35 @@ export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; r
   it.material.side = THREE.DoubleSide;
   it.finish(56);
   return { it, bones };
+}
+
+/** The second wick has less fuel. Red coals stay alive in the splits even in sleep. */
+export function splitOff(kit: Kit, heat: Heat): Man457 {
+  const it = new Forge(kit, 'scp_457 piece', .48, {
+    ...FIRE, uniforms: heat,
+    made: FIRE.made + `
+      m.lit *= mix(vec3(1., .48, .25), vec3(1.), fire.x);
+      if (kind != ${CHAR} && kind != ${SHOE}) {
+        m.c *= mix(vec3(.18, .12, .10), vec3(1.), smoothstep(.12, .82, fire.z));
+        m.lit *= smoothstep(.12, .32, fire.z);
+      }
+      m.rim = min(m.rim, .04);
+    `,
+  });
+  const bones = skeleton(it, it.root);
+  it.stands();
+  if (it.first) man(it, bones);
+  it.material.side = THREE.DoubleSide;
+  it.finish(52, [[-36, -.7, -16], [36, 209, 16]]);
+  return bones;
+}
+
+function skeleton(it: Forge, stands: THREE.Bone): Man457 {
+  const J = JOINTS;
+  const at = (v: Vec, of: Vec = V()): Point => [v.x - of.x, v.y - of.y, v.z - of.z], hips = it.bone(at(J.hips), stands), chest = it.bone(at(J.chest, J.hips), hips), neck = it.bone(at(J.neck, J.chest), chest), head = it.bone(at(J.head, J.neck), neck), lids = it.bone([0, 173.5 - J.head.y, 6.4], head), hair = it.bone([0, 180 - J.head.y, -1], head);
+  const three = (a: Vec, b: Vec, c: Vec): readonly [THREE.Bone, THREE.Bone, THREE.Bone] => [it.bone(at(a), stands), it.bone(at(b), stands), it.bone(at(c), stands)];
+  const arms = [0, 1].map(n => three(J.shoulder[n]!, J.elbow[n]!, J.wrist[n]!)), legs = [0, 1].map(n => three(J.hip[n]!, J.knee[n]!, J.ankle[n]!));
+  const tails = TAILS.map(line => line.reduce<THREE.Bone[]>((chain, p, k) => [...chain, it.bone(at(p, k === 0 ? J.hips : line[k - 1]!), k === 0 ? hips : chain[k - 1]!)], [])), tie = [0, 1, 2].map(() => null as unknown as THREE.Bone);
+  for (let k = 0; k < 3; k++) tie[k] = it.bone(k === 0 ? at(TIED[0]!, J.chest) : at(TIED[k]!, TIED[k - 1]!), k === 0 ? chest : tie[k - 1]!);
+  return { hips, chest, neck, head, lids, hair, arms, legs, tails, tie };
 }

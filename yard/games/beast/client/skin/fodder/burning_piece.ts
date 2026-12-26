@@ -1,18 +1,153 @@
-import type { Build } from '../kit.ts';
-import { drill, like } from '../drill.ts';
-import { cloth, hard, lit, man } from '../man.ts';
-import { EASY, THROWN, fist, legs, shirt, type Look } from '../mtf.ts';
-import { sides } from '../kit.ts';
+import * as THREE from 'three';
+import type { Build, Piece } from '../kit.ts';
+import { Bend } from '../big/bend.ts';
+import { V, mix, step } from '../big/forge.ts';
+import { type Heat, JOINTS as J, Ribbon, flames, ribbons, sheet, smokes, splitOff } from '../big/scp_457.ts';
+import { Steps } from './gate_steps.ts';
 
-// A piece of SCP-457 (2026-12-26, after its page: https://scp-wiki.wikidot.com/scp-457): STAND-IN, a man in orange until his
-// figure is built.
-const EMBER: Look = { cloth: lit(0xc8641e, .6), dark: cloth(0x1b1512), gear: hard(0x2a1c14, .1), web: cloth(0x2a1c14), glove: lit(0xf0b060, .6), boot: hard(0x1b1512, .1), hood: lit(0xf0b060, .6) };
+const { sin, cos, max, abs, PI } = Math;
 
+// The same man, standing clear of the furnace. The fire is all on him.
 export const burningPiece: Build = kit => {
-  const him = man(kit, .6), look = EMBER;
-  legs(him, look, { pads: false }); shirt(him, look, { pads: false });
-  sides.forEach((side, k) => fist(him.hands[k]!, side, look.glove, null, 1));
-  him.head.ball(look.hood, 0, 8, 0, 7);
-  kit.face(him.head);
-  drill(kit, him, { easy: EASY, ready: EASY, blow: like(EASY, { chest: [.3, 0, 0] }), hit: THROWN, runs: EASY, caged: () => EASY, before: 'braced' });
+  const { body, mood, who } = kit;
+  kit.turn(.48 + .1 * who);
+  const heat: Heat = { fire: { value: new THREE.Vector4() }, clock_: { value: 0 } };
+  const { hips, chest, neck, head, lids, arms, legs, hair, tie, tails } = splitOff(kit, heat);
+  kit.face(head as unknown as Piece);
+  kit.reaches(-94);
+  const shoulders = J.shoulder.map(p => p.clone().sub(J.chest)), sockets = J.hip.map(p => p.clone().sub(J.hips));
+  const sleeves = arms.map((bones, n) => new Bend(bones, { hip: J.shoulder[n]!, knee: J.elbow[n]!, ankle: J.wrist[n]! }));
+  const strides = legs.map((bones, n) => new Bend(bones, { hip: J.hip[n]!, knee: J.knee[n]!, ankle: J.ankle[n]! }));
+  const from = V(), to = V(), out = V(), p = V(), matrix = new THREE.Matrix4();
+  const move = new Steps();
+  const tongues = flames(heat), threads = ribbons(heat);
+  tongues.forceSinglePass = threads.forceSinglePass = true;
+  const flame = (w: number, h: number, id: number, white: number) => {
+    const mesh = new THREE.Mesh(sheet(w, h, id, white, 1.55 + .25 * sin(id), .6), tongues);
+    mesh.renderOrder = 2;
+    body.add(mesh);
+    return mesh;
+  };
+  const crown = flame(38, 45, 1, .2), forelock = flame(24, 37, 2, .38);
+  const fire = flame(49, 59, 9, .15), core = flame(28, 34, 11, .55);
+  const streamers = [new Ribbon(threads, 22, 1, 1.05), new Ribbon(threads, 24, 2, 1.2)];
+  body.add(streamers[0]!.mesh, streamers[1]!.mesh);
+  const smoke = new THREE.Mesh(new THREE.PlaneGeometry(36, 99).translate(0, 49.5, 0), smokes(heat));
+  smoke.renderOrder = 3;
+  body.add(smoke);
+  const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xff842c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 16);
+  sparks.frustumCulled = false;
+  body.add(sparks);
+
+  kit.move((time, attack, hit) => {
+    const t = move.at(kit, time, attack, hit) + who * 1.83;
+    const { cage, sleep, run, walk, phase, hurt, since } = move;
+    const away = max(0, -mood.flees), free = (1 - cage) * (1 - sleep) * (1 - hurt) * (1 - run);
+    const pitch = step(.12, .82, attack) * free, ready = move.ready * free * (1 - pitch);
+    const flare = max(pitch, away), low = max(.76 * cage, hurt), live = (1 - .7 * low) * (1 - sleep);
+    const breath = sin(t * 1.7), drift = sin(t * .84), flicker = .08 * sin(t * 9.7) + .07 * sin(t * 13.3 + 2);
+    heat.fire.value.set(.08 + .87 * flare + .16 * ready, 0, .13 + .87 * live, 0);
+    heat.clock_.value = t % 600;
+
+    // The hand behind his back comes free as he breaks into a run.
+    const speed = max(run, walk * .7), swing = sin(phase) * speed, bend = .39 * run + .47 * hurt + .24 * pitch;
+    hips.position.set(.9 * drift - 8 * pitch + 4 * ready, mix(96 - 16 * hurt - 5 * pitch - 4 * ready - 5 * speed + 5 * speed * abs(cos(phase)), 14, sleep), 5 * pitch - 4 * hurt - 10 * sleep);
+    hips.rotation.set(.1 * run - .11 * sleep, .18 * swing - .14 * ready + .18 * pitch, .035 * pitch);
+    chest.rotation.set(bend + .012 * breath + .52 * sleep, -.06 - .32 * swing - .27 * ready + .48 * pitch, -.12 * hurt - .11 * ready + .23 * pitch + .016 * drift);
+    neck.rotation.set(.17 * hurt + .23 * sleep - .24 * bend, .15 * ready - .26 * pitch, .05 * ready - .12 * pitch);
+    head.rotation.set(.045 + .03 * sin(t * .92) + .24 * ready - .16 * pitch + .35 * sleep, -.34 + .09 * sin(t * .63) + .19 * run - .24 * pitch + .18 * ready, -.04 * drift - .1 * pitch);
+    lids.rotation.x = -.6 + .74 * max(0, sin(t * .71 + 1)) ** 240 + .36 * hurt + .69 * sleep;
+    hips.updateMatrix(); chest.updateMatrix();
+    matrix.multiplyMatrices(hips.matrix, chest.matrix);
+    for (let n = 0; n < 2; n++) {
+      const side = n ? 1 : -1, ahead = -side * swing, up = max(0, -side * cos(phase)) * speed;
+      from.copy(sockets[n]!).applyMatrix4(hips.matrix);
+      to.set(side * (9.6 + 2 * who + 4 * ready + 4 * pitch - 3 * cage), 8 + 26 * up + 6 * max(0, -ahead), -side * (5 + 9 * pitch + 6 * ready) + 39 * ahead);
+      to.lerp(p.set(side * 14, 8, 38 - n * 6), sleep);
+      strides[n]!.lay(from, to, 0, out.set(side * (.16 + .46 * sleep + .35 * hurt), .9 * sleep, .85));
+      legs[n]![2].rotation.x = .91 * max(0, -ahead) + .28 * up;
+    }
+    from.copy(shoulders[1]!).applyMatrix4(matrix);
+    to.set(7, -19, -16).applyMatrix4(matrix);
+    to.lerp(p.copy(from).add(out.set(13, -39 + 18 * swing, 34 * swing + 6)), run);
+    to.lerp(p.set(11, 41, 43), sleep);
+    sleeves[1]!.lay(from, to, 1, out.set(1.2, -.4, -.83 + sleep));
+    from.copy(shoulders[0]!).applyMatrix4(matrix);
+    to.set(-32 - 4 * who, 113 + 3 * breath + 3 * who, 33 + 2 * drift);
+    to.lerp(p.set(-41, 150 + 2 * breath, 15), ready);
+    to.lerp(p.set(-71, 130, 44), pitch);
+    to.lerp(p.set(-21, 93, 39), hurt);
+    to.lerp(p.set(-23, 93 + 2 * breath, 17), cage);
+    to.lerp(p.copy(from).add(out.set(-10, -36 - 14 * swing, 10 - 35 * swing)), run);
+    to.lerp(p.set(-12, 42, 45), sleep);
+    sleeves[0]!.lay(from, to, 1, out.set(-.55, -1.65, -.84));
+    const palm = arms[0]![2];
+    palm.rotation.set(-1.12 - .62 * ready - .38 * pitch + .86 * run + .68 * cage + .62 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
+
+    // The tips follow the draught after the roots. The tie falls back to his shirt in sleep.
+    hair.scale.set(1, .23 + (.52 + .5 * flare + flicker) * live, 1);
+    hair.rotation.set(-.96 * run - .7 * sleep, 0, .08 * sin(t * 3.8) - .38 * hurt);
+    for (let n = 0; n < tails.length; n++) {
+      const chain = tails[n]!;
+      for (let k = 0; k < chain.length; k++) {
+        const lag = t * (3.5 + .4 * n) - k * .85 + n * 1.7;
+        chain[k]!.rotation.set((k === 0 ? -1.12 * run - 1.67 * sleep - .39 * hurt : .05 * k * sin(lag * .8) * live), 0,
+          (.05 + .04 * k) * sin(lag) * live - .12 * pitch + (k === 0 ? (n < 2 ? 1 : -1) * .13 - .31 * hurt : 0));
+      }
+      chain[0]!.scale.set(.96, .32 + live * (.43 + .4 * flare), 1);
+    }
+    for (let k = 0; k < tie.length; k++) tie[k]!.rotation.set((k === 0 ? 2.49 * sleep : 0) - .4 * run + .06 * sin(t * 3.9 - k), 0, (.08 + .07 * k) * sin(t * 3.3 - k * .9) * live);
+    const yaw = -body.rotation.y;
+    neck.updateMatrix(); head.updateMatrix();
+    p.set(0, 18, -1).applyMatrix4(head.matrix).applyMatrix4(neck.matrix).applyMatrix4(matrix);
+    smoke.position.copy(p);
+    smoke.visible = sleep > .54;
+    smoke.rotation.y = yaw;
+    smoke.scale.setScalar(step(.54, 1, sleep));
+    crown.position.copy(p); forelock.position.copy(p);
+    forelock.position.z += 4;
+    crown.rotation.set(0, yaw, sin(t * 3.5) * .08 + (away - run * .5) * 2.24 - .86 * hurt, 'YXZ');
+    forelock.rotation.copy(crown.rotation);
+    crown.scale.set(.82 + .35 * flare, (.78 + .65 * flare + flicker) * live, 1);
+    forelock.scale.copy(crown.scale);
+    crown.visible = forelock.visible = live > .03;
+
+    // Two ribbons use the furnace's shader, with the width across the view even in profile.
+    for (let n = 0; n < 2; n++) {
+      const mesh = streamers[n]!.mesh, points = mesh.geometry.getAttribute('position'), rows = points.count / 2 - 1;
+      mesh.visible = live > .02;
+      mesh.rotation.y = yaw;
+      p.set(n ? 12 : -12, 7, -15).applyMatrix4(hips.matrix);
+      mesh.position.copy(p);
+      for (let k = 0; k <= rows; k++) {
+        const v = 1 - k / rows, wave = t * (2.8 + .33 * n) - v * 5.1 + 2 * n;
+        const x = (n ? 1 : -1) * (14 + 4 * flare) * sin(v * 1.84) + v * (5 * sin(wave) + 2.5 * sin(wave * 2.2)) + (80 * mood.flees + 25 * hurt) * v * v;
+        const y = (94 + 36 * flare + 7 * sin(t * 4 + n) - 37 * run) * v * (.25 + .75 * live);
+        const w = (9.5 + 5 * flare) * live;
+        points.setXYZ(k * 2, x - w, y, -4); points.setXYZ(k * 2 + 1, x + w, y, -4);
+      }
+      points.needsUpdate = true;
+    }
+
+    // A coal grows on the open palm, then its wake points back at his fingertips.
+    const flying = step(.58, 1, pitch), lit = max(ready, step(0, .56, pitch)) * (1 - step(.17, .32, since) * flying);
+    p.set(0, -11, 4).applyQuaternion(palm.quaternion).add(to);
+    p.x -= 35 * flying; p.y += 11 * sin(flying * PI); p.z += 22 * flying;
+    fire.position.copy(p); core.position.copy(p);
+    fire.rotation.set(0, yaw, -1.34 * flying + .1 * drift, 'YXZ');
+    core.rotation.copy(fire.rotation);
+    fire.scale.setScalar(lit * (.92 + flicker + .26 * pitch));
+    core.scale.copy(fire.scale);
+    fire.visible = core.visible = lit > .01;
+    sparks.visible = live > .25;
+    for (let k = 0; k < sparks.count; k++) {
+      const age = (t * (.48 + .26 * sin(5 * k)) + k * .618) % 1, cast = k < 5;
+      const r = (cast ? lit : live) * (.74 + .64 * flare) * sin(PI * age);
+      matrix.makeScale(r, r * 1.86, r);
+      if (cast) matrix.setPosition(p.x + 11 * sin(k * 2) + flying * age * 24, p.y + age * 34 - 6, p.z + 8);
+      else matrix.setPosition(31 * sin(k * 5) + 5 * sin(7 * age + k), 114 + 91 * age * live, -7 - run * age * 80);
+      sparks.setMatrixAt(k, matrix);
+    }
+    sparks.instanceMatrix.needsUpdate = true;
+  });
 };
