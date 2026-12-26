@@ -6343,3 +6343,34 @@ the private copy of his words and in no file of this repository.)
 
 - **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
   phone: cards offered, relics held, statuses, a shop's shelves.
+
+### 5.194 Santa Claude: how hard a Christmas game is (2026-12-26)
+
+> well he had two phases and they were both super tanky! Honestly it's Christmas Day people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk.
+
+> in the build I played, which maybe should have been refreshed, it feels like the Act 3 bosses and some enemies are super underwhelming (some, like the office with the copier, are fine). Krampus, especially dual-phase Krampus, is a huge difficulty spike vs. the rest of the lategame and I don't think that's fun--he shouldn't give you so many many presents or scale quite so hard. Like if you don't have some means of ramping your block and damage IDK how you're supposed to win.
+
+- Krampus has one phase. The third act and its bosses come up to him, evenly. A little broken is fine, a walk is not.
+- **All games:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
+  goes by the time people have for it: one that comes out for a holiday is won in a few tries.
+
+### 5.195 Santa Claude: how subagents climb (2026-12-26)
+
+> Like I see what you did with subagent scaling; maybe we can tone down that specific combo to triangular # of subagents landing in one turn (e.g. the first one scales you once, then after two more you scale again, then after 3 more you scale again)
+
+- What grows with each subagent that comes back in one turn grows at the 1st, 3rd, 6th and 10th.
+- **All games:** a combination that runs away gets its brake where the two meet, not on the cards around it.
+
+### 5.196 Three lines on the list, and no word on undo (2026-12-26)
+
+> Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
+
+- The naughty list is his three lines, also after a win; nothing gets harder by itself after one.
+- **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
+
+### 5.197 How far UNDO goes on Regular (2026-12-26)
+
+> honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight." My main frustration was buying something and running out of money because I wasn't being thoughtful but the shop undos have largely been resolved.
+
+- **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
+  further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
