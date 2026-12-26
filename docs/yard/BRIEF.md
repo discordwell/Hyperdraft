@@ -6395,3 +6395,11 @@ the private copy of his words and in no file of this repository.)
   faster.
 - **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
   health alone.
+
+### 5.200 Santa Claude: no end to how subagents climb (2026-12-26)
+
+> okay very nice! Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!
+
+- The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
+- **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
+  ends it.
