@@ -79,7 +79,7 @@ export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: stri
   );
 }
 /** In ink four people work at a dock, each of a trade of their own (`body/trades.py`), and each holds out what is theirs to give (asked for so, 2026-12-26): in dots of the picture, with the wrist in the middle column. The nurse's bag is a piece of its own, for that is carried off. */
-const TRADES = { fitter: { w: 134, h: 466, x: 59 }, nurse: { w: 153, h: 454, x: 47 }, keeper: { w: 159, h: 336, x: 54 }, docker: { w: 190, h: 436, x: 78 } } as const, BAG = { w: 113, h: 230, x: 40 } as const, DOTS = 470;
+const TRADES = { fitter: { w: 134, h: 466, x: 59 }, nurse: { w: 153, h: 454, x: 47 }, keeper: { w: 159, h: 336, x: 54 }, docker: { w: 190, h: 436, x: 78 } } as const, BAG = { w: 113, h: 230, x: 40 } as const, DOTS = 505;
 export type Trade = keyof typeof TRADES;
 /** How far one goes to both sides of the wrist, for the height of the row. */
 export const tradeOut = (trade: Trade): readonly [left: number, right: number] => { const { w, x } = TRADES[trade]; return [x / DOTS, (w - x) / DOTS]; };
