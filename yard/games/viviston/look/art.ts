@@ -5,7 +5,7 @@ import { type Painting, painting } from './softly.ts';
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
 /** What there is, by name. */
 export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
-export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
+export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined || (inked && ART[`./art/${name}.ink.webp`] !== undefined);
 const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length)]));
 /** The name of the picture at this address. */
 export const nameOf = (src: string): string | null => NAMED.get(src) ?? null;
