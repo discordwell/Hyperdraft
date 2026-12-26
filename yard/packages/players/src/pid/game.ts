@@ -2,6 +2,7 @@
 // packages/run, so nothing of the game is imported here: `openPid` loads it, and what is taken of it is named below.
 
 import type { Act, Observation, RunEvent, RunState as Run } from "../../../run/src/index.ts";
+import type { Entries } from "../../../wiki/src/entries.ts";
 
 export const GAME = "put-it-down";
 /** The first day of a player: the page has two keys among the first ones offered to whoever has not finished a run yet. */
@@ -101,6 +102,9 @@ export async function openPid(): Promise<Pid> {
   const [content, client, words, says, events, door, beam, foes, means, outcomes, counts, behind, hints, wiki, run] = await Promise.all(["content/index.ts", "client/engine.ts", "content/words.ts", "content/says.ts", "content/events.ts", "fight/door.ts", "fight/beam.ts", "fight/foes.ts", "fight/means.ts", "fight/outcomes.ts", "fight/counts.ts", "fight/behind.ts", "wiki/hints.ts", "wiki/pages.ts", "../../packages/run/src/index.ts"].map(at));
   return { run: content.game.rules, book: content.book, turnMinutes: content.TURN_MINUTES, client, words, says, events: events.EVENTS, door, beam, foes, means, outcomes, counts, behind, play: hints.hints.play, pages: wiki.ask.pages, undoSpan: run.undoSpan };
 }
+
+/** The game's own wiki, as its page has it. Every fight is played for it, so it is made only where it is asked for. */
+export const openWiki = async (): Promise<Entries> => ((await import(new URL("wiki/book.ts", HOME).href)) as { readonly entries: Entries }).entries;
 
 export const newRun = (p: Pid, o: { readonly seed: number; readonly difficulty: Difficulty }): RunState => p.client.engine.newRun(o, FIRST_RUN);
 /** The fight as the page has it, without the order of the pile; null where a question or another place is the page. */
