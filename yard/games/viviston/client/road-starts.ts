@@ -1,5 +1,5 @@
 // Every fight before the last stop of an act, opened directly, for whoever changes or paints one: `?trial&start=road-<group>` stands one press before it,
-// as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met. `iron-<group>`, `pale-<group>` and `white-<group>`
+// as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met, `road-quiet`, `road-port` and `road-graveyard` before such a stop on day 40. `iron-<group>`, `pale-<group>` and `white-<group>`
 // are the same with a deck of her first hands and the weapons of one people, `mixed-<group>` with some of each and Claire aboard: so one sees what their words do. The made-up run of its act is that of client/boss-runs.json.
 
 import { book } from "../content/game.ts";
@@ -26,5 +26,7 @@ const fights = Object.entries(GROUPS).filter(([, g]) => g.rank !== "boss" && g.a
 export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries(fights.flatMap(([id, g]) => Object.entries(ARMED).map(([name, who]) => [`${name}-${id}`, () => armed(at(g.act, (x) => ({ ...x, kind: g.rank, group: id })), who)]))),
   ...Object.fromEntries(fights.map(([id, g]) => [`road-${id}`, () => at(g.act, (x) => ({ ...x, kind: g.rank, group: id }))])),
+  // Quiet water, a dock and a field, late in the run, with parts that she has fed for long.
+  ...Object.fromEntries((["quiet", "port", "graveyard"] as const).map((kind) => [`road-${kind}`, (): RunState => { const run = at(3, (x) => ({ ...x, kind, group: null })); return { ...run, day: 40, lights: 0, blood: 40, deck: run.deck.map((c, i) => (c.way === null ? c : { ...c, fed: 4 * (i + 1) })) }; }])),
   ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); return { ...run, shown: { ...run.shown, signals: Object.keys(SIGNALS).filter((x) => x !== id) } }; }])),
 };
