@@ -40,4 +40,4 @@ q = np.where((bay > 0)[..., None], P['shut'], p); q[..., 3] *= 1-soft(wider(zone
 for i, n in enumerate(MOMENTS): q = P[n].copy(); q[..., 3] *= leaves*(1-soft(mask(f'in-{n}', -2))); put(q, f'ship-doors-{i}')
 q = p.copy(); q[..., 3] *= soft(mask('in-open', 4)); put(q, 'ship-holds'); print(WIDE, 'by', h, 'dots, the ribs at', [q['x'] for q in wounds], 'crate', out['crate'])
 if (AT/'nap-arms-cut.png').exists():              # three arms asleep for the title, and where the model sees them
-    q = np.asarray(load('nap-arms-cut').crop(box)).astype(float).copy(); q[..., 3] *= soft(mask('nap-mask', 3)); put(q, 'ship-naps')
+    q = np.asarray(load('nap-arms-cut').crop(box)).astype(float).copy(); q[..., 3] *= soft(mask('nap-mask', 4)); al = Image.fromarray(np.clip(q[..., 3], 0, 255).astype(np.uint8)); line = Image.new('RGBA', al.size, (36, 33, 44, 255)); line.putalpha(al.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.8))); line.alpha_composite(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA')); put(np.asarray(line), 'ship-naps')      # a firm line round them, for they lie on a hull of their own colour
