@@ -14,7 +14,7 @@ import { dims, drifts } from '../ship/dead.ts';
 import { backOf, clamp, has, hash, herBack, layer, type Painting, picture, pictureFirst, url } from './art.ts';
 import { painting as asThere, whenSharp } from './softly.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
-import { LIFTS, plateOver } from './closed.ts';
+import { LIFTS, plateOver, shutter } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, grownAt, GULPS, gulpedAt, knockedAt, knocksFor, lasts, type Now, nowAt, settles, shades } from './doors.ts';
 import { dips } from './hauled.ts';
@@ -263,6 +263,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     for (let bay = 0; bay < BAYS; bay++) for (const low of [false, true]) if (postless !== null && machines.has(`${bay} ${low}`)) { const q = bays.at[bay]!.storeys[low ? 0 : 1], x = q.x - q.wide / 2 - 10, y = q.y - q.high / 2 - (low ? 4 : 30), wide = q.wide + 20, high = q.high + (low ? 14 : 38); g.clearRect(x, y, wide, high); g.drawImage(postless, x, y, wide, high, x, y, wide, high); }
     const all = cells(), found = [0, 1, 2, 3].flatMap((bay) => (bay > 0 ? [bay * IN_BAY + 3] : []));
     found.forEach((n, i) => { const c = bays.cubicles[n]!; if (all[n]!.is === 'hers') frame(g, { x: c.x, y: c.y, wide: c.wide + 9, high: c.high + 9 }, makeOf(i)); });
+    /* a body without a picture of them has a shutter there, drawn: bare, they were taken for free ones (2026-12-26) */ if (F.closed === undefined) all.forEach((c, n) => { if (c.is === 'shut' && !machines.has(`${Math.floor(n / IN_BAY)} ${n % IN_BAY > 1}`)) shutter(g, bays.cubicles[n]!); });
     const now = performance.now() / 1000; for (const [n, q] of plates) { const since = lifting.get(n); if (!machines.has(`${Math.floor(n / IN_BAY)} true`) && (all[n]!.is === 'shut' || since !== undefined)) plateOver(g, q.cells, q, since === undefined ? 0 : clamp((now - since) / LIFTS)); }
   }
   /** The doors over her back as they are now, and what they make of the light in her. */

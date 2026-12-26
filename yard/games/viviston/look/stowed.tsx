@@ -9,13 +9,14 @@ import { Wreck } from "../client/fight/wreck.tsx";
 import { her } from "../client/her-layer.tsx";
 import { Face } from "../client/marks.tsx";
 import { sound } from "../client/sound/mouth.ts";
+import { inked } from "./dress.ts";
 import { shipOf } from "./ships.ts";
 import type { Berths } from "./stows.ts";
 
 /** Its picture beside the cubicle, as in the fight: so much broader, and so much farther to the left, that its broken end is seen, and the rest is behind her wall. */
 const BROAD = 2.7, ASIDE = 0.2;
 /** What is left of the Adjutant or of Rank is one whole block, with no broken end: all of it stands there, as high as the cubicle, in its middle (asked for so, 2026-12-24). */
-const standsAs = (foe: string | null): { readonly broad: number; readonly aside: number } => (foe !== null && shipOf(foe, 0)?.level === true ? { broad: 1.1, aside: 0 } : { broad: BROAD, aside: ASIDE });
+const standsAs = (foe: string | null): { readonly broad: number; readonly aside: number } => (foe !== null && shipOf(foe, 0)?.level === true ? { broad: 1.1, aside: 0 } : /* in ink all of it is seen, as in the fight */ inked ? { broad: 1.75, aside: 0 } : { broad: BROAD, aside: ASIDE });
 /** Where all of it is as it stands there, on the screen, and how broad. `foe`: of which ship it is left, null for a container. Null: she is not there yet. */
 export function inCubicle(at: number, foe: string | null): (Spot & { readonly w: number }) | null {
   const p = her()?.place(`cubicle:${at}`); const { broad, aside } = standsAs(foe); return p?.wide === undefined ? null : { x: p.x - aside * p.wide, y: p.y, w: broad * p.wide };

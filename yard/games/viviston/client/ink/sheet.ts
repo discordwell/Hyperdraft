@@ -76,7 +76,7 @@ ${IN} .pl-ways .lies { stroke: ${blue}; stroke-width: 2.4; stroke-dasharray: 5 6
 ${IN} .pl-head :is(h1, span) { text-shadow: var(--rim-of); color: ${black}; } ${IN} .pl-head > span { font-style: normal; font-family: var(--font-body); }
 ${IN} :is(.pl-hint, .pl-ends) { color: ${black}; text-shadow: var(--rim-of); }
 ${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; } /* the arm of what hangs there fades by itself */ ${IN} .pl-carried > span:has(> img) { mask-image: none; }
-${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
+${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; white-space: nowrap; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
 /* Who lies before the city is an old dark picture, a black box on this paper: left out until the new one is there (asked for so, 2026-12-26). */ ${IN} .lk-before { display: none; }
 ${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
 
@@ -147,5 +147,6 @@ ${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; p
 /* On a phone the slips of a wreck field have no room for what a people's word means: the word tells it when it is held. */ ${IN} .hf[data-form="phone"][data-made="field"] .hf-remind { display: none; }
 /* Small ships of the Court stand in the third sky, behind the words of a dock: there these lie on paper. */ :root[data-dress="ink"]:has(#hf-under .hf-water[data-act="3"]) .hf[data-page="port"]:not([data-form="phone"]) :is(.lk-says, .lk-name) { background: ${paper}; box-shadow: 0 0 0 5px ${paper}; }
 /* The longest name of a signal keeps in its slip. */ ${IN} .hf[data-form="phone"] .lk-call > header > h1 { font-size: 20.5px; letter-spacing: -.01em; }
+/* All of a wreck that is stowed is seen in its cubicle, in its own colours. */ ${IN} .hf-stowed-room { background: none; } ${IN} .hf-stowed-room > span { filter: none; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

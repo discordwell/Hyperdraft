@@ -19,6 +19,8 @@ import { her } from "../client/her-layer.tsx";
 import { Face, Mark } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
 import { Exchange, Page, isPhone } from "../client/parts.tsx";
+import type { Rest } from "../client/mouse.ts";
+import { mouseAt, pointsAt } from "../client/mouse.ts";
 import { pace } from "../client/move/pace.ts";
 import { Named, Picked } from "../client/picked.tsx";
 import type { Will } from "../client/point.ts";
@@ -145,7 +147,10 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
   const letters = lettersOf(up, phone);
   const off = (t: HandSpot): object => (looked !== null && looked.id !== t.id ? { "data-off": "" } : {});
-  const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch") nears(t.id); }, onPointerMove: (e: Pointed) => { if (e.pointerType !== "touch" && e.buttons === 0) nears(t.id); }, onPointerLeave: (e: Pointed) => { if (e.pointerType !== "touch") nears(null); }, onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: (e: FocusEvent) => { if (e.relatedTarget !== null && !e.currentTarget.contains(e.relatedTarget)) nears(null); } });
+  // The next wreck comes under a mouse that has just pressed: what lies there is picked once that points at it, and not before.
+  const rest = useRef<{ at: Rest; readonly of: number }>({ at: null, of: -1 }); if (rest.current.of !== shown) rest.current = { at: mouseAt(), of: shown };
+  const meant = (e: Pointed): boolean => { const is = pointsAt(rest.current.at, e); if (is) rest.current.at = null; return is; };
+  const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch" && meant(e)) nears(t.id); }, onPointerMove: (e: Pointed) => { if (e.pointerType !== "touch" && e.buttons === 0 && meant(e)) nears(t.id); }, onPointerLeave: (e: Pointed) => { if (e.pointerType !== "touch") nears(null); }, onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: (e: FocusEvent) => { if (e.relatedTarget !== null && !e.currentTarget.contains(e.relatedTarget)) nears(null); } });
   return (
     <Page {...props} at="wrecks" stand={standsOf(box)} rest={box.size.h * 0.42} without="touch">
       <Hands things={come ? hands : []} arms={arms} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} before={carried?.by === "pull" || carried?.by === "mouse" || (now !== null && goal !== null)} at={at} leaves={leaves} />

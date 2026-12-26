@@ -8,6 +8,7 @@ import type { CityHangs, Lying } from '../../client/berths.ts';
 import { useSea } from '../../client/her-layer.tsx';
 import { CHART } from '../../client/words.ts';
 import type { Observation } from '../../rules/observe.ts';
+import { inked } from '../dress.ts';
 import { Icon } from '../icon.tsx';
 import { Brought } from './brought.tsx';
 import { BeforeCity } from './stands.tsx';
@@ -30,7 +31,7 @@ export function CityOnMap({ box, obs, lights, to, her, stop, at, over, phone }: 
         ? createPortal(picture(w * box.scale, 1, { position: 'absolute', left: left * box.scale + box.offset.x, top: top * box.scale + box.offset.y }), sheet)
         : <div className="lk-viviston" {...tip} style={{ left, top }}>{picture(w, box.scale, {})}</div>}
       <BeforeCity last={obs.last} at={at} stop={stop} shown={box.scale} of={obs.lightsMax} drawn={obs.city} lit={lit} />
-      <b className="lk-viviston-left" {...tip} style={{ left: number.x, top: number.y }}><Icon id="light" size={phone ? 15 : 24} />{lit}</b>
+      <b className="lk-viviston-left" {...tip} style={{ left: number.x, top: number.y }}>{/* a window with rays and a number was read by none of three (2026-12-26) */ inked ? CHART.lit(lit) : <><Icon id="light" size={phone ? 15 : 24} />{lit}</>}</b>
       {her !== null && <Brought her={her} at={at} shown={box.scale} of={obs.lightsMax} drawn={obs.city} />}
     </>
   );

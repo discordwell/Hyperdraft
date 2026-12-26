@@ -26,14 +26,16 @@ export function comesBack(c: C, a: Hand, before?: (id: string) => void): void {
   c.more(c.placesOf(a), a.id);
 }
 
+/** Whether another hand holds a ship with it. */
+const besides = (c: C, a: Hand): boolean => c.held(a).some((id) => c.foe(id) !== undefined && c.holders(id).length > 1);
 /** The hand it would send again, if it is put on this one. */
 export const orders = (c: Pick<C, "hand" | "s">, a: Pick<Hand, "id">, id: string): Hand | undefined => { const b = c.hand(id); return b !== undefined && b.id !== a.id && b.acted && b.out <= 0 && b.stuck === null && b.memo["ordered"] !== c.s.turn ? b : undefined; };
 export const TRAITS: Readonly<Record<Maker, Trait>> = {
   melk: trait({
-    // That it only did not tire was worth a third of what coming back is (counted 2026-12-26), and nobody would have seen it; with 1 a turn it was still the least of the three.
-    // On a ship only: on a container two of them grew for nothing, for as many turns as one cared to wait (one fight of the count had no end).
-    name: "Holds on", text: "While another hand holds the same ship, it gets 2 stronger each turn instead of tiring.",
-    on: { tire: (c, a, _n, t) => { if (!c.held(a).some((id) => c.foe(id) !== undefined && c.holders(id).length > 1)) return t; c.grip(a, 2); return 0; } },
+    // It stays, and yet a new hand comes: what counts is how many hands act, not how strong one gets. As long as it kept its place, who had only iron won 26 of 100 whole runs on Hard, with only ceramic
+    // 61, however fast the iron grew (counted 2026-12-26). On a ship only: on a container two of them stayed for nothing, for as many turns as one cared to wait.
+    name: "Holds on", text: "While another hand holds the same ship, it doesn't tire, and a new hand comes in its place.",
+    on: { places: (c, a, _n, p) => (besides(c, a) ? 0 : p), tire: (c, a, _n, t) => (besides(c, a) ? 0 : t) },
   }),
   bitaxi: trait({
     name: "Comes back", text: "As the turn ends it lets go of its ship. Next turn it is there again beside your new hands, 1 weaker.",
@@ -42,8 +44,9 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
   }),
   court: trait({
     // Without the 3 an order was worth nothing: it only spends one hand's act on another (counted 2026-12-26). A fixed number, since two that gave each other their grip would double it.
-    name: "Gives orders", text: "Put it on a hand that has acted, and that hand gets 3 stronger and can act again. Each hand once a turn.",
+    name: "Gives orders", text: "Put it on a hand that has acted: that hand gets 3 stronger and can act again, once a turn. A new hand comes in this one's place.",
     on: {
+      places: (c, a, _n, p) => (c.hand(a.on) !== undefined ? 0 : p),
       canGrab: (c, a, _n, id) => (orders(c, a, id) === undefined ? undefined : true),
       grab: (c, a, _n, id) => { const b = orders(c, a, id); if (b === undefined) return; c.memo(b, "ordered", c.s.turn); c.grip(b, 3); c.again(b); },
     },

@@ -1,6 +1,7 @@
 // Where the taken parts are found: what each wreck may carry, and the parts that have one place of their own. A foe's
 // record takes its `parts` from CARRIES; the run asks `mayShow` before it shows a part anywhere but on a wreck.
 
+import { MADE } from "./peoples.ts";
 import type { SIGNALS } from "../../story/signals.ts";
 import type { StopKind } from "../../rules/types.ts";
 
@@ -133,5 +134,10 @@ export function mayShow(id: string, at: Extract<StopKind, "port" | "quiet" | "gr
   if (!place) return true;
   return at === "port" ? !!place.port : at === "signal" && place.signal === "shown";
 }
+/**
+ * The Court's weapons come off its ships, and those are in the last act: who wanted to build on them had her first hands and what she grew until then (counted, asked for so by the lead,
+ * 2026-12-26). So each dock and each wreck field of act 2 has one of them.
+ */
+export const sure = (at: "port" | "graveyard", act: number): string[] => (act === 2 ? MADE.court.filter((id) => mayShow(id, at) && !rests(id as FoundId)) : []);
 /** Grown parts that a graveyard of this act may show beside the taken ones that `mayShow` allows it. */
 export const lies = (act: number): string[] => Object.entries<Place>(PLACED).filter(([, at]) => at.graveyard !== undefined && act >= at.graveyard).map(([id]) => id);
