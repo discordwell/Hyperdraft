@@ -193,8 +193,6 @@ const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he get
 const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that breaks him.` };
 /** What his second form is called, and the Fright it takes to run it in, in each of the three ways he fights: more than his first form's 190 (2026-12-26, BRIEF 5.69). */
 const UNLOCKED = "The Doorman Unlocked", UNLOCKED_NERVE = 210;
-/** Whose turn it is where he comes with the chains or with the fire (mechanics/cage/gate.ts `takeTurns`), as his wiki page says it. */
-const WAITS_FOR_HIM = { name: "One at a Time", says: "On a turn he hits, whoever he let in makes no move. On the turn between they do." };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -387,7 +385,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
       { name: "Seven Chains", says: "Each turn he takes another chain off SCP-2317, which then pushes harder. He throws every second lock at you." },
       HUNDRED_DAYS_ON.gate_chains,
     ],
-    rules: [SWINGS_BACK, { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` }, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [
+      SWINGS_BACK,
+      { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` },
+      // His lock hits too, and on its turn they do move (mechanics/cage/gate.ts `takeTurns`).
+      { name: "One at a Time", says: "On the turn of his big hit, whoever he let in makes no move. On the turn he throws a lock they do." },
+      bagTrait(FREE_CARDS),
+      OUT_AGAIN,
+    ],
   },
   // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
   scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
@@ -402,7 +407,13 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     opener: [lets(windsFor("Light the Fire", FIRE), 0), FIRE],
     moves: [lets(windsFor("Stoke the Fire", FIRE), 1), FIRE],
     traits: [HUNDRED_DAYS_ON.gate_fire],
-    rules: [{ name: FIRE.name, says: `It hits for ${FIRE.hit}, plus the number of each card he has burned.` }, SWINGS_BACK, WAITS_FOR_HIM, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [
+      { name: FIRE.name, says: `It hits for ${FIRE.hit}, plus the number of each card he has burned.` },
+      SWINGS_BACK,
+      { name: "One at a Time", says: "On a turn he hits, whoever he let in makes no move. On the turn between they do." },
+      bagTrait(FREE_CARDS),
+      OUT_AGAIN,
+    ],
   },
   // And there (2026-12-26, BRIEF 5.69): SCP-457 splits in two when it has burned enough, as its page has it, and the smaller one walks out of the furnace.
   scp_457: {

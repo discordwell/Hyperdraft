@@ -1451,7 +1451,7 @@ export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | 
   paired: { id: "paired", name: "Paired", tip: "It has someone in there with it, so only its extra push counts." },
   leftOver: { id: "leftOver", name: "Left over", tip: "It has nobody in there with it, so it pushes twice as hard, extra push too." },
   // The Doorman Unlocked and what he let in take turns (2026-12-22; gate.ts `takeTurns`).
-  turn: { id: "turn", name: "Waits its turn", tip: "The Doorman hits this turn, so it makes no move." },
+  turn: { id: "turn", name: "Waits its turn", tip: "The Doorman's big hit comes this turn, so it makes no move." },
   // In the cage almost no card can aim at it (promise 3; Trick or Treat does), so its hint says what holds there (T5 r7, looker-screen S8).
   hidingCaged: { id: "hiding", name: "Hiding", tip: "Its intent stays hidden while it is in the cage, where almost no card can be aimed at it." },
 };

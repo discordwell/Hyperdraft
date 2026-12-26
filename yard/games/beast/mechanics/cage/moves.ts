@@ -102,7 +102,7 @@ export function shotsAhead(cage: CageView, signs: readonly FoeSign[]): CageView 
 const WHY_LOST = {
   prize: "It holds a prize",
   stopped: "It stopped 1 short of breaking",
-  turn: "The Doorman hits this turn",
+  turn: "The Doorman's big hit comes this turn",
   watched: "You look at it",
   fell: "It fell off whoever ran in",
   writes: "His slip is full and he's writing it down",
