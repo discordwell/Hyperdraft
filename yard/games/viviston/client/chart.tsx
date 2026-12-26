@@ -49,7 +49,7 @@ import { hangsDown } from "./hold-hand.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
-import { point } from "./point.ts";
+import { point, waits } from "./point.ts";
 import { COMES_BACK, beginWords } from "./say.ts";
 import { floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
@@ -254,6 +254,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   }, [open]);
   // The bar says no more what going there would cost, whoever closed it.
   useEffect(() => { if (stopAt === null) point.leave(); }, [stopAt]);
+  /* a stop that a finger has picked is put down by Undo, and nothing is taken back yet */ useEffect(() => (touch && seen === undefined && stopAt !== null ? waits(() => turnTo(null)) : undefined), [touch, stopAt, seen === undefined]);
   if (obs === null || lying === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;

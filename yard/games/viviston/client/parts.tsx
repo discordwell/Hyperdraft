@@ -37,7 +37,7 @@ import { mouseAt, pointsAt } from "./mouse.ts";
 import { leaving } from "./move/leave.ts";
 import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
-import { point, usePoint } from "./point.ts";
+import { point, putsDown, usePoint, waits } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
@@ -171,6 +171,8 @@ export function Undo() {
   const both = on ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerLeave?.(e); tip.onPointerLeave(e); }, onPointerMove: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerMove?.(e); if (e.pointerType === "mouse") tip.onPointerMove(e); } } : {};
   const press = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
+    // Eat a container was tapped once, which only shows what it costs; Undo then went back into the signal before it, and the part left there was lost (found by a player on a phone, 2026-12-26).
+    if (putsDown()) return;
     point.leave();
     if (depth === 0 || (e.target as Element).closest("[data-way-arrow]") !== null) open(e.currentTarget); else store.send({ kind: "undo" });
   };
@@ -230,7 +232,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       /* A button that is off hears no click. */
       onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
-      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
+      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); const on = el.current; waits(() => point.leave(on), () => on !== null && on.isConnected && point.get().el === on); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
       <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}><Picked.Provider value={picked}>{props.children}</Picked.Provider></ActionButton>
