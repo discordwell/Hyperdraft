@@ -3,7 +3,7 @@ export const AT = {
   'blade': { end: 454, at: 278 },
   'broadside': { end: 474, at: 300 },
   'command': { end: 494, at: 268 },
-  'driver': { end: 512, at: 269 },
+  'driver': { end: 476, at: 282 },
   'engine': { end: 506, at: 275 },
   'fist': { end: 246, at: 288 },
   'flail': { end: 499, at: 120 },

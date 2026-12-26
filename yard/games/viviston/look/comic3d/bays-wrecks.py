@@ -1,6 +1,5 @@
 # The containers pressed in and torn, in the six colours, and the crates that were in them: client/art/box/*.ink.webp. python3 wrecks.py
 import json; import numpy as np; from PIL import Image
-from cut import rimmed
 B = '../../look/yard/games/viviston/client/art/box/'; A = '../../look/yard/games/viviston/look/art/'; AT = json.load(open('at.json'))['wrecked']; im = Image.open('wrecked-cut.png').convert('RGBA'); base = np.array([232, 219, 203.])
 part = lambda n: im.crop((AT[n][0], AT[n][1], AT[n][0]+AT[n][2], AT[n][1]+AT[n][3]))
 part('parcels').convert('RGBa').resize(Image.open(B+'parcels.webp').size, Image.LANCZOS).convert('RGBA').save(B+'parcels.ink.webp', quality=90, method=6)
