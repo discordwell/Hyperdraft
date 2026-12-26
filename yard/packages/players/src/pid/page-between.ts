@@ -14,10 +14,13 @@ export function keyOf(p: Pid, { id, level }: InDeck, deck: readonly InDeck[], tu
   const { words: w } = p.words, of = (n: number): Face => only<Face>({ cost: costOf(p.door.costOf(id, n)), says: w.card(id, n).text });
   return only<Key>({ name: p.client.cardName(id, level), ...of(level), comes: p.door.comesTo(id, level, deck) ?? undefined, better: tuned && w.more(id, level) ? of(level + 1) : undefined });
 }
-/** The keys of the deck with these numbers, each as its acts call it. */
-export function deckKeys(p: Pid, deck: Seen["deck"], which: readonly string[] = deck.map((c) => c.uid), tuned = true): readonly Key[] {
+/** The keys of the deck. `asked`: those that can be picked now, each as its act calls it. */
+export function deckKeys(p: Pid, deck: Seen["deck"], asked?: { readonly of: readonly string[]; readonly tuned: boolean }): readonly Key[] {
   const names = deckNames(p, deck);
-  return deck.filter((c) => which.includes(c.uid)).map((c) => { const { name, first } = names(c.uid); return only<Key>({ id: c.uid, ...keyOf(p, c, deck, tuned), name, like: first === c.uid ? undefined : first }); });
+  return deck.filter((c) => asked === undefined || asked.of.includes(c.uid)).map((c) => {
+    const { name, first } = names(c.uid), key = keyOf(p, c, deck, asked?.tuned);
+    return only<Key>({ id: c.uid, ...key, name: asked === undefined ? key.name : name, like: first === c.uid ? undefined : first });
+  });
 }
 export const thingOf = (p: Pid, id: string): Thing => ({ name: p.words.words.name(id), says: p.words.words.artifactWords(id) });
 const kindOf = (p: Pid, kind: string): Thing => { const { name, says } = p.words.STOPS[kind]!; return { name, says }; };
@@ -40,7 +43,7 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
   const act = (is: (a: Does) => boolean): string | undefined => { const a = o.legal.find(is); return a === undefined ? undefined : idOf(a.key); };
   const shut = (why: string | null): string | undefined => (why === null ? undefined : (w.SHUT[why] ?? why));
   if ("ask" in page) {
-    if (page.ask === "pick") return { place: "work", choose: `${w.PICKS[page.why]!.ask} ${w.PICKS[page.why]!.gone}`, left: page.left, cards: deckKeys(p, o.deck, page.cards, page.why === "upgrade") } satisfies Choosing;
+    if (page.ask === "pick") return { place: "work", choose: `${w.PICKS[page.why]!.ask} ${w.PICKS[page.why]!.gone}`, left: page.left, cards: deckKeys(p, o.deck, { of: page.cards, tuned: page.why === "upgrade" }) } satisfies Choosing;
     const { cards, artifacts } = page;
     return cards !== null
       ? ({ place: "reward", choose: `${says.BOARD.offer}, or none.`, offers: cards.map((c) => only<Offer>({ card: keyOf(p, c, [...o.deck, c]), act: act((a) => a.do === "take" && a.card === c.id) })) } satisfies Offered)

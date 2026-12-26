@@ -37,7 +37,10 @@ export type PidRun = Pick<Run, "act" | "difficulty" | "health" | "relics"> & {
 
 /** What a key does, and `cost`: the black keys it takes; absent for one that can never be played. */
 export type Face = { readonly cost?: Cost; readonly says: string };
-/** A key of the piano, which is a card: "+" behind its name once it is tuned. */
+/**
+ * A key of the piano, which is a card: "+" behind its name once it is tuned. In your hand, and where you pick one, it is called as its acts
+ * call it, with its number behind it where another is called the same; in your deck by its name alone.
+ */
 export type Key = Face & Pick<Card, "name"> & {
   /** Its number in your deck. A key on offer has none. */
   readonly id?: string;
