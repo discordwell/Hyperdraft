@@ -1,6 +1,6 @@
 // What the list says once a night has been won on Hard (under.md, "When it has been won on Hard"): a line more for each night won, on Hard alone, and each line is one rule
-// harder. A line is a named tuning of the game (core's tunings.ts) with all the lines above it in it; the page picks it by the nights won
-// (client/index.tsx `startsUnder`), and a run keeps the one it began with.
+// harder. A line is a named tuning of the game (core's tunings.ts) with all the lines above it in it; the shell keeps how many are open and how many he plays with
+// (client/index.tsx `harder`), and a run keeps the one it began with.
 
 import type { Content, EnemyDef, NamedTuning, NonEmpty, TuningValue, Tunings } from "../../../packages/core/src/index.ts";
 
@@ -47,7 +47,5 @@ export const levels = (base: Content): Tunings => ({
     ...LINES.map((l, i): NamedTuning => ({ name: l.name, title: l.line, about: l.says, sets: Object.assign({}, ...LINES.slice(0, i + 1).map((x) => x.sets(base))) }))],
 });
 
-/** How many lines more his list has after so many nights won. */
-export const linesAfter = (won: number): readonly Line[] => LINES.slice(0, Math.max(0, won));
-/** The tuning the next night is played under. */
-export const tuningAfter = (won: number): string => linesAfter(won).at(-1)?.name ?? "night";
+/** The lines as every page but the list itself says them, where no three stand before them: "The cookies." */
+export const RULES = LINES.map(({ name, line, says }) => ({ variant: name, name: line.replace(/^\d+\. /, ""), says }));

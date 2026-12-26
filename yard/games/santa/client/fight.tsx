@@ -281,6 +281,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           </>
         }
         variant={null}
+        {...(phone ? { level: false } : {})}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16 + (phone ? wideOnPhone(away) : 0), top: l.stage.y + (phone && away.length > 0 ? 4 : last !== null && !phone ? 68 : 16), maxWidth: phone ? l.stage.w / 2 : l.limit.x - LIGHTS_W / 2 - l.stage.x - 24 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} phone={phone} />}
