@@ -47,8 +47,8 @@ function cameUp(m: Model, kind: string): boolean {
 
 /**
  * How many waves are left and what they wake, then what makes one. As asked (2026-12-23), word for word: "3 more waves wake it:
- * 61 health, each hit 4 harder. Digging and noise make waves." What a wave holds is drawn by the seam, and why he is heavier
- * is in the wiki.
+ * 61 health, each hit 4 harder. Digging and noise make waves." So it says "it" of a Hall Miner too, and so do the lines that stand
+ * with it. What a wave holds is drawn by the seam, and why he is heavier is in the wiki.
  */
 const wavesLeft = (n: number, he: NonNullable<NoiseView["next"]>): string => `${n} more ${n === 1 ? "wave wakes" : "waves wake"} it: ${he.hp} health${he.rise > 0 ? `, each hit ${he.rise} harder` : ""}.`;
 

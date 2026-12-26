@@ -804,6 +804,8 @@ export const course: Mechanic = {
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
   canPlay: () => "each card is laid on a block, and activates when you Work",
+  // Rubble is laid as every card is (data.ts `RUBBLE`), so the text game says of it what it says of them.
+  junkFace: () => ({ cost: 1, keywords: [], effect: [] }),
   endTurn: {
     none: () => "",
     menu: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],

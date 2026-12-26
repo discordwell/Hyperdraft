@@ -650,7 +650,7 @@ export const takesBlocks = (width: number): string => `Takes ${width} blocks.`;
  * the blocks it takes, its only cost (rule course.width). `own` is the card's own metal where the row lifts it to `tier` (tiers.ts `amountAt`).
  */
 export function cardText(game: Game, card: CardDef, tier: number, held: readonly string[] = [], own: Tier = tier): string | null {
-  // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
+  // Hard's Rubble is junk, and on no screen did it say what it does (T5 r3, LN32 (3)).
   if (card.type === "junk") return junkText(game, card);
   const printed = cardData(game, card.id);
   if (printed === null) return null;
@@ -662,11 +662,11 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   return `${courseText(data, tier + faceTiers(held, card.id, data), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""}${width > 1 ? ` ${takesBlocks(width)}` : ""}`;
 }
 
-/** A junk card's words: that it is never laid, and how long it stays. */
+/** A junk card's words: that it does nothing and goes once it is laid, and how long it stays. */
 function junkText(_game: Game, card: Extract<CardDef, { type: "junk" }>): string {
   // A3 r2 (the true-text C9): Clear the Rubble takes it out of a fight, so what stays is the deck's.
-  const leaves = card.leaves === "never" ? "It stays in your deck" : card.leaves === "act" ? "It leaves your deck when the act's boss falls" : "It leaves your deck when the fight ends";
-  return `You can't lay it. ${leaves}.`;
+  const leaves = card.leaves === "never" ? "It stays in your deck for good" : card.leaves === "act" ? "It leaves your deck when the act's boss falls" : "It leaves your deck when the fight ends";
+  return `Does nothing. Once a fight. ${leaves}.`;
 }
 
 /** X4b's `tell`: the narration's words for one of the course's events, or null for another module's. */
@@ -719,7 +719,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "bridged":
       return `A hit of ${n} falls into the gap.`;
     case "dropped":
-      return `A foe drops down the hole. It stands in your next fight with ${n} health.`;
+      return `A foe drops down the hole, to stand in your next fight with ${n} health.`;
     case "rolled":
       return "A thing that stands rolls on.";
     case "rolledOff":
@@ -859,7 +859,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "sentBack") return `${foe} goes to the end of the line${card === undefined ? "" : `, sent there by ${card}`}.`;
-    if (ev === "dropped") return `${foe} drops down the hole. It stands in your next fight with ${n} health.`;
+    if (ev === "dropped") return `${foe} drops down the hole, to stand in your next fight with ${n} health.`;
     if (ev === "turnsOn") return `${foe} turns on the front foe.`;
     if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
