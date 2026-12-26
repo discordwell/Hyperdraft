@@ -18,11 +18,22 @@ import { ATTR } from "../page.ts";
 /** The media query of a page a finger can touch: the overscroll rule's (`TOUCH_CSS`) and the pinch's (`installTouchPage`). */
 export const FINGER_MEDIA = "(any-pointer: coarse)";
 
+/**
+ * What a list lets the browser do with a finger, in a sheet's words: go along it, down or across. A browser reads those as
+ * the window's own down and across, whatever way the list is turned in it (Chromium and Safari, 2026-12-25), so on a page
+ * that lies sideways in its window (app/sideways.ts, `TURNED` on its root) each is the other. The wiki's frame, which also stands
+ * alone, writes them out (wiki/frame/css.ts).
+ */
+export const PAN_X = "var(--pan-x)", PAN_Y = "var(--pan-y)";
+export const TURNED = "data-turned";
+
 /** What one writes in, or draws along: every press on it is the browser's. */
 const FIELD = ':is(input, textarea, [contenteditable="true"])';
 
 /** The touch rules' stylesheet, part of every skin's (theme/css.ts `skinCss`). */
-export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+export const TOUCH_CSS = `:root { --pan-x: pan-x; --pan-y: pan-y; }
+:root[${TURNED}] { --pan-x: pan-y; --pan-y: pan-x; }
+html, body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media ${FINGER_MEDIA} { html, body { overscroll-behavior: none; } }
 :root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }

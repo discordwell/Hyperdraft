@@ -21,6 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal, flushSync } from "react-dom";
 import type { CardFace, Point, Rect } from "../../game.ts";
 import { saysAttrs } from "../../page.ts";
+import { PAN_X } from "../../theme/touch.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { inputKind, useInputKind } from "../../app/input.ts";
@@ -1370,7 +1371,7 @@ export function Hand(props: HandProps) {
             the row closed up a press there met nothing. */}
         {inTurn.map(([c, i]) => {
           const [s, hit] = [spotAt(i), hitAt(i)];
-          return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad - above, width: hit.w, height: s.h + above, pointerEvents: inFlight(c.uid) ? "none" : "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none" }} />;
+          return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad - above, width: hit.w, height: s.h + above, pointerEvents: inFlight(c.uid) ? "none" : "auto", touchAction: scrolls && c.answer !== undefined ? PAN_X : "none" }} />;
         })}
         {inTurn.map(([c, i]) => {
           const [s, hit] = [spotAt(i), hitAt(i)];
@@ -1399,7 +1400,7 @@ export function Hand(props: HandProps) {
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
               onPointerDown={press(c)}
               onClick={click(c)}
-              style={{ position: "absolute", left: s.x, top: s.y + pad - (out ? outBy : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "none", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...((drag === c.uid && aimed === null) || home === c.uid ? { opacity: 0.35 } : {}) }}
+              style={{ position: "absolute", left: s.x, top: s.y + pad - (out ? outBy : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "none", touchAction: scrolls && c.answer !== undefined ? PAN_X : "none", ...((drag === c.uid && aimed === null) || home === c.uid ? { opacity: 0.35 } : {}) }}
             >
               {/* A card that stands out of its row answers at its foot still: the press that took it up puts it back from the same point. */}
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)} ringed={!isUp && !isRaised} by={() => raisedEl(c.uid)} box={{ left: hit.x - s.x, width: hit.w, height: s.h + (out && beside ? outBy : 0), pointerEvents: there ? "auto" : "none" }}>

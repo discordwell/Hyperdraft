@@ -9,7 +9,7 @@ import type { Asked, EarlyPage, EarlyStory, EarlyTitles, Grid, Kept, Row, Told }
 import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { EarlySounds } from "../src/app/early-sound.ts";
-import type { GameClient, GameShape } from "../src/game.ts";
+import type { GameClient, GameShape, Namespace } from "../src/game.ts";
 import { playable } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
@@ -27,6 +27,7 @@ import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 export const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
 const STAND = join(SHELL, "src/app/early.ts");
+const LIE = join(SHELL, "src/app/sideways.ts");
 
 export type Client = GameClient<GameShape> & ShellClient;
 export type Draw = typeof import("../src/app/early-draw.tsx");
@@ -513,9 +514,9 @@ export function withStart(html: string, script: string, next: readonly string[] 
   return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
 }
 
-/** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */
-export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
-  const id = "virtual:yard-early";
+/** The script that stands them, whole in itself, as an inline script may hold it. A game's name alone: its page waits without a title. */
+export async function scriptOf(of: EarlyTitles | Namespace): Promise<string> {
+  const id = "virtual:yard-early", titles = typeof of === "string" ? null : of, ns = typeof of === "string" ? of : of.ns;
   const built = await build({
     root: SHELL,
     configFile: false,
@@ -526,7 +527,7 @@ export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\n${titles === null ? "" : `try { standEarly(${JSON.stringify(titles)}, root); } finally `}{ startScript(root); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript, uprightUnder } from ${JSON.stringify(STAND)};\nimport { standSideways, standsSideways } from ${JSON.stringify(LIE)};\nconst root = document.getElementById("root"), titles = ${JSON.stringify(titles)};\nif (!standSideways(${JSON.stringify(ns)}, root, () => titles && uprightUnder(titles))) try { if (titles) standEarly(titles, root); } finally { startScript(root); standsSideways(); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },
