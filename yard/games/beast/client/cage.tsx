@@ -56,7 +56,7 @@ import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, burstClause, burstSaid, c
 import type { DoorTrophies } from "../mechanics/cage/end-words.ts";
 import { MONEY } from "../mechanics/cage/pay-words.ts";
 import { bellyTip } from "../mechanics/cage/sign-tips.ts";
-import { MARKS, cageLine, firstSentence, harder, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
+import { MARKS, PAST_BLOCK, cageLine, firstSentence, harder, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
 import { EMPTY_DOOR, handNow } from "../mechanics/dare/empty.ts";
@@ -997,7 +997,7 @@ function doorSaid(o: EndOffer): string {
 }
 
 /** What a held door takes, for its price's own words. */
-const doorTakes = (o: Pick<EndOffer, "takes" | "hype">): string => (o.hype.pays === 0 ? `${o.takes}, past your Block` : o.takes === 0 ? `${o.hype.pays} Hype` : `${priceSaid(o.hype.pays, o.takes)}, past your Block`);
+const doorTakes = (o: Pick<EndOffer, "takes" | "hype">): string => (o.hype.pays === 0 ? `${o.takes}, ${PAST_BLOCK}` : o.takes === 0 ? `${o.hype.pays} Hype` : `${priceSaid(o.hype.pays, o.takes)}, ${PAST_BLOCK}`);
 
 /**
  * The words behind an end's price: the number, then what it is made of, and what the sign beside it stands for.

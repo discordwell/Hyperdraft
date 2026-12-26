@@ -41,6 +41,7 @@ import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
+import { DRAWING } from "./kind.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { PRIZE_DOES } from "./ops/aims.ts";
 import { FOOT_IN, ajarNow, boutNow, doorBars } from "./ops/build.ts";
@@ -861,7 +862,7 @@ export function biggestOn(es: EncSim, uid: CardUid): number {
 export const GONE_FOR_GOOD = "Gone for good.";
 
 /** The cage's words that draw, or count what the card has drawn. */
-const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByGiven", "drawTraded", "barsByDrew", "barsByDrawn"]);
+const DRAWS: ReadonlySet<string> = new Set([...DRAWING, "barsByDrew", "barsByDrawn"]);
 
 /** A share in basis points as a person says it of how hard a thing hits: "half again as hard", "25% harder". */
 export const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);
@@ -1329,6 +1330,9 @@ export function handAtEnd(es: EncSim): number {
   const door = atTheDoor(es);
   return handAtDoor(stateOf(door)!, cagePort(door, null));
 }
+
+/** Said beside a price in health that Block does not stop: a held door's, on the page (client/cage.tsx `doorTakes`) and in the text game. */
+export const PAST_BLOCK = "past your Block";
 
 /** What holding the door takes, his Hype first (`DoorForecast.hype`): "take 4", "pay 3 Hype", "pay 3 Hype, take 4". */
 const holdTakes = (f: Pick<DoorForecast, "hold" | "hype">): string => (f.hype === undefined ? `take ${f.hold}` : `pay ${f.hype} Hype${f.hold === 0 ? "" : `, take ${f.hold}`}`);
@@ -1983,7 +1987,7 @@ export function cageNarrate(view: Json, words: Words, told: Told = NOTHING_MORE)
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Many-Armed Coat`;
     // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
     const slips = nameList(v.things.filter((x) => v.door.slips?.includes(x.uid) === true).map((x) => x.name));
-    const held = `hold the door (${holdTakes(v.door)}${v.door.hold === 0 ? "" : key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
+    const held = `hold the door (${holdTakes(v.door)}${v.door.hold === 0 ? "" : `, ${PAST_BLOCK}${key}`})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   // Past the door: on the same line with one end of the turn, and on a line for each where he may hold the door.

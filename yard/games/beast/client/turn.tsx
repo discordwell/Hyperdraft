@@ -19,6 +19,7 @@ import { fieldAhead, fieldStands } from "../mechanics/cage/field.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
+import { shotsAhead } from "../mechanics/cage/moves.ts";
 import { READS_USED } from "../mechanics/cage/box.ts";
 import { ALONE, strikesAlone } from "../mechanics/cage/ops/dread.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
@@ -175,24 +176,6 @@ function aheadOf(game: Game, state: GameState): Ahead {
   // A hand that stays whole says nothing of any one card.
   const hand = es.enc.piles.hand.length;
   return { moves, signs, typed, alone, tramples, runs, kept: turn.kept.length > 1 && turn.kept.length >= hand ? [] : turn.kept.map((u) => u as unknown as number), doors: doors?.said() ?? null };
-}
-
-/**
- * The cage's view with whom each SCP-3198 shoots (mechanics/cage/foes `shoots`) as the turn's end plays it, `signs`, and not as the row stands
- * now. Regression (played, 2026-12-24): the first squad's shot broke the man in front of both, and the second still said it would shoot him; and
- * with him in a cage that was going to burst it showed a fist with 0, and then shot him.
- */
-function shotsAhead(cage: CageView, signs: readonly FoeSign[]): CageView {
-  const shots = new Map(signs.flatMap((s) => (s.kind === "shoots" && "thing" in s.on ? [[s.foe, { on: s.on.thing, n: s.n ?? 0 }] as const] : [])));
-  if (shots.size === 0 && cage.things.every((x) => x.foe?.shoots === undefined)) return cage;
-  return {
-    ...cage,
-    things: cage.things.map((x) => {
-      if (x.foe === undefined) return x;
-      const { shoots: _now, ...foe } = x.foe, shot = shots.get(x.uid);
-      return { ...x, foe: shot === undefined ? foe : { ...foe, shoots: shot } };
-    }),
-  };
 }
 
 /** The cards a field took from his hand among some events. */

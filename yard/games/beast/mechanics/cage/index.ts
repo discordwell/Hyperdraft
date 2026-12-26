@@ -62,7 +62,7 @@ import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playe
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
 import { goesOn } from "./to-come.ts";
-import { cageTells, mapTells, runTells } from "./tells.ts";
+import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
@@ -886,6 +886,7 @@ export const cage: Mechanic = {
     ...(gateView(es, cageOf(s)) as unknown as Record<string, Json>),
   }),
   narrate: cageTells,
+  intentText: shotText,
   tell: cageTell,
 };
 

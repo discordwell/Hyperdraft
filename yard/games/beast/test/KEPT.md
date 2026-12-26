@@ -75,6 +75,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 61 | What is said of SCP-3125 before he goes in is what stands there: how much Fright it takes, and how hard it hits. | 2026-12-25 | `last-fights` "say before he goes in what stands there" |
 | 62 | A card that says "this fight, loose things" holds for whoever is loose only later. | 2026-12-25 | `card-rules` "Nowhere to Hide holds for whoever is loose only later"; the proof `marks-after-burst` |
 | 63 | A turn's end typed in words does what it says, or is refused. | 2026-12-13 | `words` "a turn's end typed in words is refused" |
+| 64 | The text game says of each end of the turn what comes of it, and nothing of the other's; and of SCP-3198 whom it then shoots, him or another. | 2026-12-26 | `words` "tells of each end of the turn what comes of it" |
 
 ## Rulings
 

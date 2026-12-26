@@ -15,6 +15,9 @@ export const PILE_TIPS = {
   box: { title: "In the box", line: "They come back as your next turn starts, besides your five." },
 } as const;
 
+/** Said beside the cards played this turn where the discard pile's number has them in it already, as core counts it and the page does not (client/table.tsx `presentedHand`). */
+export const COUNTED_THERE = "Discard counts them already.";
+
 /** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
 export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): SignWords {
   const words = PILE_TIPS[pile];

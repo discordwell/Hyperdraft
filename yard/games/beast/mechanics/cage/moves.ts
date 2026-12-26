@@ -5,11 +5,12 @@
 import type { ActionId, EnemyDef, Game } from "../../../../packages/core/src/index.ts";
 import { foeOrder, movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import { calledWhen } from "../../content/act3/script.ts";
+import type { FoeSign } from "../types.ts";
 import { thingDataOf } from "./data.ts";
 import { FOES, keyOf } from "./foes/index.ts";
 import { BLAST } from "./foes/penguin.ts";
 import { asWho } from "./who.ts";
-import type { CageThing } from "./words.ts";
+import type { CageThing, CageView } from "./words.ts";
 
 const defOf = (g: Game, enemy: string): EnemyDef | undefined => (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
 
@@ -56,6 +57,24 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still"> | null): Lo
   if (own === "asked") return { asked: BLAST.hit + (x?.foe?.grown ?? 0) };
   if (x?.still !== undefined) return { still: x.still.n, turns: x.still.turns, by: own ?? (["prize", "stopped", "turn"] as const).find((id) => x.marks.some((m) => m.id === id)) ?? null };
   return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (shot === undefined ? null : { shoots: shot.n });
+}
+
+/**
+ * The cage's view with whom each SCP-3198 shoots (mechanics/cage/foes `shoots`) as the turn's end plays it, `signs`, and not as the row stands
+ * now. Regression (played, 2026-12-24): the first squad's shot broke the man in front of both, and the second still said it would shoot him; and
+ * with him in a cage that was going to burst it showed a fist with 0, and then shot him.
+ */
+export function shotsAhead(cage: CageView, signs: readonly FoeSign[]): CageView {
+  const shots = new Map(signs.flatMap((s) => (s.kind === "shoots" && "thing" in s.on ? [[s.foe, { on: s.on.thing, n: s.n ?? 0 }] as const] : [])));
+  if (shots.size === 0 && cage.things.every((x) => x.foe?.shoots === undefined)) return cage;
+  return {
+    ...cage,
+    things: cage.things.map((x) => {
+      if (x.foe === undefined) return x;
+      const { shoots: _now, ...foe } = x.foe, shot = shots.get(x.uid);
+      return { ...x, foe: shot === undefined ? foe : { ...foe, shoots: shot } };
+    }),
+  };
 }
 
 const WHY_LOST = {
