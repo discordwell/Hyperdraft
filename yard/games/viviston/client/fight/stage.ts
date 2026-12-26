@@ -3965,7 +3965,7 @@ export class Stage {
     const who = this.keepers.get(id);
     if (who !== undefined) this.puts(t, { id }, [this.facedBy(who)], at);
     else if (this.unpaid.has(id)) this.puts(t, { id }, [{ icon: "box", n: 0, color: "#ffb3a5", says: "Pays nothing if the fight ends with this turn." }], at);
-    else if (goes) this.puts(t, { id }, [{ icon: "loose", color: "#ffb3a5", says: "Comes loose as this turn ends." }], at);
+    else if (goes) this.puts(t, { id }, [{ icon: /* the ship that breaks out of a ring was read by nobody at a wreck (2026-12-26): a hand that opens, and what falls out of it */ inked ? "drops" : "loose", color: "#ffb3a5", says: "Comes loose as this turn ends." }], at);
   }
   /** The face of whoever keeps it, a little larger than an icon. */
   private facedBy(who: string): Token & { readonly says: string } { return { face: who, size: 1.5, says: `${this.o.rules.who(who)} keeps it if the fight ends with this turn.` }; }
@@ -4474,6 +4474,8 @@ export class Stage {
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
     t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;
     t.beginPath(); t.arc(0, 0, 5.5 * z, 0, 7); t.fill(); t.beginPath(); t.arc(0, 0, 17 * z, 0, 7); t.stroke();
+    // A dotted way and a ring said nothing by themselves (three of five, 2026-12-26): what it shows has its two or three words. The lesson has its own sentence.
+    if (inked && !leads()) { const deed = move.verb === "throw" ? "Throw it" : move.verb === "stow" ? "Stow it" : move.verb === "put" ? "Set it here" : move.verb === "move" ? "Move the hand" : foeOf(v, move.to) !== undefined || isWound(move.to ?? "") ? "Hold it" : "Take it"; write(t, deed, 0, -30 * z, Math.max(this.phone ? 13 : 16, 19 * z), C.lamp); }
     t.restore();
   }
   /** Where one would press to pull at this: a hand on a ship that can be taken somewhere itself is had by its arm, below the ring. */
