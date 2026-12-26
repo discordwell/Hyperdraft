@@ -311,7 +311,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^\d+ cards? back in your hand/, by: /^Your hand holds \d+ cards/, why: "cards that come back, counted against the hand's limit" },
       { says: /^Your hand holds (\d+) at most\.$/, by: /^Your hand holds (\d+) cards at most/, why: "the text's line under the hand" },
       { says: /^You see what it is when you (?:get there|reach it)/, by: /^ *Unknown: /, why: "the word Unknown" },
-      { says: /\bplayed now it does nothing\.$/i, by: /Nothing would change/, why: "what trying it says" },
+      { says: /\bplayed now it does nothing\.$/i, by: /nothing (?:else )?would change/i, why: "what trying it says" },
       { says: /^As (?:the foes act|it burns up): (?<n>\d+) to (?<foe>[^,.(]+?)(?: \(\w+\))?[,.]/, by: /^(?<foe>.+?)(?: \d)? is hit for (?<n>\d+)\b/, why: "what trying to end the turn says, a line for each foe" },
       { says: /^It sits out as your next turn starts\.$/, by: /^Carriage \d+ will sit out once\.$/, why: "the same" },
       { says: /^It tips now: your next hand needs a shuffle\.$/, by: /^Your ash pan: .*Your next draw shuffles/, why: "the text's line of the ash pan" },

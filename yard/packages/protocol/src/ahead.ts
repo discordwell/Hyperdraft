@@ -52,6 +52,9 @@ const comesTo = (kind: Kind, xs: readonly LogEntry[]): boolean => xs.some((x) =>
 /** Those who are held back from their move. */
 const heldBack = (s: GameState): readonly EnemyUid[] => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => e.intent?.hesitate === true).map((e) => e.uid) : []);
 
+/** Of a card that does nothing and is used up. Regression (2026-12-26): "Nothing would change." stood under Buffering, which is played to be rid of it. */
+const GONE_ALONE = "The card is gone until the fight ends, and nothing else would change.";
+
 /** The page of a state as whoever asks is told it (players screen.ts `pageNow`), for what is another on it after an act. */
 export type PageAt = (state: GameState, obs: Observation) => Page;
 const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
@@ -59,8 +62,8 @@ const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
 /** The fight with everything that is hidden laid in one way, and the page before the act; what is another on that page with no act done, only for the hidden being laid so; and the page that the plainest end of the turn brings. */
 type Copy = { readonly state: GameState; readonly page: () => Page; readonly laid: () => readonly string[]; readonly ended: () => Page | null };
 
-/** One way it could go: its lines, no card named that nobody has seen, and those of them that tell the `fight`; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
-type Way = { readonly lines: readonly string[]; readonly fight: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
+/** One way it could go: its lines, no card named that nobody has seen, and those of them that tell the `fight`; what is another on the page `after` it (changes.ts); whether the next turn started; whether the card played is used up; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
+type Way = { readonly lines: readonly string[]; readonly fight: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly gone: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
 type Refused = { readonly refused: string };
 
 /** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. For several acts of one moment, which are tried on the same copies. */
@@ -129,7 +132,8 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
     // A foe that was held back from a move nobody sees would have made this another page.
     const after = pageAt(at, before), changes = hiddenActs ? [] : changesOf(copy.page(), after, told).filter((c) => !anyway.includes(c));
     const still = heldBack(at), freed = over || after.at.place !== "fight" ? [] : after.at.foes.filter((f) => heldBack(copy.state).some((uid) => uid === f.id) && !still.some((uid) => uid === f.id)).map((f) => f.name);
-    return { lines: out, fight, changes, after, over, hiddenActs, finds, freed };
+    const gone = action.t === "play" && at.screen.screen === "encounter" && at.screen.enc.piles.exhausted.includes(action.card);
+    return { lines: out, fight, changes, after, over, gone, hiddenActs, finds, freed };
   };
 
   return (action) => {
@@ -151,7 +155,7 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
     const fight = inCommon(all.map((w) => w.fight)), more = all.some((w) => w.fight.length > fight.length) || all.some(beyond);
     const sure = [...lines, ...together(changes, all[0]!.after)], freed = all[0]!.freed, some = freed.length === 0 && more;
     return [
-      ...(sure.length > 0 || freed.length > 0 ? sure : [more ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
+      ...(sure.length > 0 || freed.length > 0 ? sure : [more ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : all.every((w) => w.gone) ? GONE_ALONE : "Nothing would change."]),
       ...(freed.length === 0 ? [] : [`${andList(freed)} ${freed.length === 1 ? "makes its move" : "make their moves"} after all. You see which once you have done it.`]),
       ...(sure.length > 0 && some ? ["What else comes turns on cards you have not seen."] : []),
       // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."

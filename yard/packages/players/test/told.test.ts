@@ -336,6 +336,14 @@ describe("what trying an act says", () => {
     for (const { name, lines } of sights) expect(lines.some((l) => l.startsWith(`${name.slice("Set the sight on ".length)}: `)), name).toBe(true);
   });
 
+  // Hard's own card does nothing and is played to be rid of it (BRIEF 5.202, 2026-12-26).
+  it("has the card go where that is all it does", () => {
+    let state = opens(beast, "beast_drains", 1);
+    while (!actionNames(observe(beast, state)).some((n) => n.name.startsWith("play Buffering"))) state = endTurn(beast, state);
+    const all = tried(beast, state, /^play Buffering/);
+    expect(all.map((a) => a.lines)).toEqual([["The card is gone until the fight ends, and nothing else would change."]]);
+  });
+
   it("has the same way to win while a foe can't be hit again this turn", () => {
     const [hit] = tried(santa, opens(santa, "web", 2), / -> Heisenbug/);
     const goal = (x: Fight | { place: string }) => ("goal" in x ? x.goal : undefined);
@@ -429,7 +437,7 @@ describe("a run played by chance", () => {
           const at = pageNow(game, page), would = aheadOf(game, state, obs, action, at), other = step(game, publicSample(game, state, seed(x)), action);
           const [was, ...after] = [state, r.state, ...(other.ok ? [other.state] : [])].map((s) => at(s, observe(game, s)).at) as Fight[];
           const same = (of: (f: Fight) => unknown): boolean => after.some((f) => JSON.stringify(of(f)) === JSON.stringify(of(was!))) || new Set(after.map((f) => JSON.stringify(of(f)))).size > 1;
-          if (Array.isArray(would) && would.includes("Nothing would change.") && !same(({ foes, incoming, you, own }) => [foes, incoming, you.block, you.statuses, own])) wrong.add(`said to change nothing: ${named[x % named.length]!.name}`);
+          if (Array.isArray(would) && would.some((l) => /nothing (?:else )?would change\.$/i.test(l)) && !same(({ foes, incoming, you, own }) => [foes, incoming, you.block, you.statuses, own])) wrong.add(`said to change nothing: ${named[x % named.length]!.name}`);
           const hits = (f: Fight): number | undefined => (f.incoming !== undefined && "past" in f.incoming ? f.incoming.past : undefined);
           if (Array.isArray(would) && !same(hits) && !would.some((l) => new RegExp(`\\b${hits(after[0]!) || "(?:0|nothing)"}\\b`).test(l))) wrong.add(`the blow to come not told: ${named[x % named.length]!.name}`);
         }
