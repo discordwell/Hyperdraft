@@ -7,8 +7,9 @@ export const NUMBERS: Numbers = {
   acts: 3,
   start: { blood: 70, racks: 16, containers: 9, lights: WHOLE, arms: 5 },
   rules: { shown: 0, eat: 1, strip: 1, heal: 1, price: 0, grown: 3, feasts: 0, bothWays: 0, foeHits: 1, foeHull: 1 },
-  // Act by act. On Regular the first act is the kind one, and from the second on a ship strikes as it does on Hard: of 100 first runs about 30 are to be won there (counted, asked for so, 2026-12-25).
-  foeHits: { hard: [1.3, 1.3, 1.3], regular: [0.6, 1.3, 1.3] },
+  // Act by act. On Regular the first act is the kind one, and of 100 first runs 30 to 45 are to be won there (counted, asked for so by the lead, 2026-12-26). There a ship has the numbers it has on Hard
+  // in fewer cases since then, so its blows are multiplied by more.
+  foeHits: { hard: [1.3, 1.3, 1.3], regular: [0.6, 1.5, 1.7] },
   // For what the people and parts of that day add in acts 2 and 3; the first act stays as it was (asked for so, 2026-12-23).
   strikes: [1, 1.2, 1.3],
   // A step more hull after the parts were set right: of 60 runs on Hard who goes by looks won 62 and who knows 90 in a hundred (2026-12-24).
