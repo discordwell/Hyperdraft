@@ -16,6 +16,7 @@ import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -629,6 +630,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * the page says of it when it is pointed at. `fight`: as `carried` has it. Absent: nothing.
      */
     readonly holds?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }) => readonly HeldThing[];
+    /**
+     * What the map says of a stop still ahead when it is pointed at, beside its name and what it pays: who waits there and
+     * what the place does. Out of the stop as the map shows it, so what the map hides stays hidden. Absent, or null: nothing.
+     */
+    readonly atStop?: (game: Game, r: R, run: RunState, map: MapView, stop: MapStopView) => string | null;
     /**
      * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
      * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
@@ -2676,6 +2682,13 @@ export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
 /** What each module's run state holds that does something all through the run (`run.holds`), defining first. */
 export const heldOf = (game: Game, run: RunState, es?: EncSim): readonly HeldThing[] =>
   modulesOf(game).flatMap((m) => m.run?.holds?.(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) }) ?? []);
+
+/** What the modules say of each stop still ahead on the act's map (`run.atStop`), by its id. */
+export const stopsTold = (game: Game, run: RunState, map: MapView): ReadonlyMap<string, string> =>
+  new Map(map.stops.flatMap((s) => {
+    const says = s.been !== undefined ? [] : modulesOf(game).flatMap((m) => m.run?.atStop?.(game, mechRunState(run, m), run, map, s) ?? []);
+    return says.length === 0 ? [] : [[s.id as string, says.join(" ")] as const];
+  }));
 
 /** The defining module's payload rules. Throws for a game whose defining module has none: it could never end a turn. */
 export function payloadsOf(game: Game): EndTurnPayloads {

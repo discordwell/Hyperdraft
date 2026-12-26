@@ -117,7 +117,7 @@ export type Card = {
   readonly rarity?: "common" | "uncommon" | "rare";
   /** Its text with the numbers as they are now. Left out where you were told it. */
   readonly says?: string;
-  /** What making it better would make of it, in "all" for the cards of your deck and those on offer; absent where it can't be made better. */
+  /** What making it better would make of it, in "all" for the cards of your deck, those on offer, and one in your hand whose numbers now are not those your deck has; absent where it can't be made better. */
   readonly better?: { readonly cost?: number | string; readonly symbols?: readonly string[]; readonly says: string };
 };
 
@@ -421,6 +421,8 @@ export type Stop = {
   readonly to?: readonly string[];
   /** What it holds and pays, for one that is still ahead. */
   readonly says?: string;
+  /** Who waits there and what the place does, in "all"; else once, of the stops you may go to next, the last one and one that ends a side road. */
+  readonly there?: string;
   /** Its kind is not known yet. */
   readonly hidden?: true;
 };

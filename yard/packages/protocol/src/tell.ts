@@ -150,7 +150,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(page.form === "brief" ? ["(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)"] : []),
     ...(f.drawn === undefined ? [] : [f.drawn]),
     why !== undefined ? `Hand (${why}):` : f.free === true ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:",
-    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${h.adds === undefined ? "" : ` [${h.adds.to} ${signed(h.adds.n)}${whyOf(h.adds)}]`}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
+    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${betterSaid(h, calls)}${h.adds === undefined ? "" : ` [${h.adds.to} ${signed(h.adds.n)}${whyOf(h.adds)}]`}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
     ...(f.handMost === undefined ? [] : [`Your hand holds ${f.handMost} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`]),
     ...(f.owed === undefined ? [] : ["Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...f.owed.map((x) => `  ${x.name}${x.symbols === undefined ? "" : ` [${x.symbols.join(" ")}]`}: ${x.says ?? ""}${x.cannot === undefined ? "" : ` [cannot ask: ${x.cannot}]`}`)]),
     ...(f.window === undefined ? [] : f.window.length === 0 ? ["Window: empty"] : ["Window:", ...f.window.map((c) => `  ${cardLine(c, calls.power)}`)]),
@@ -224,6 +224,9 @@ export function mapTold(m: ActMap): string[] {
   const alike = [...says].filter(([, kind]) => !byPlace(kind) && !kind.has(""));
   if (alike.length > 0) lines.push(`  Ahead: ${alike.map(([word, kind]) => `${word}, ${[...kind.keys()][0]!}`).join("; ")}.`);
   for (const [word, kind] of says) if (byPlace(kind)) for (const [said, ids] of kind) if (said !== "") lines.push(`  ${word} ${ids.join(", ")}: ${unstopped(said.replace(/\n+/g, " "))}.`);
+  const there = new Map<string, string[]>();
+  for (const s of m.stops) if (s.there !== undefined) there.set(s.there, [...(there.get(s.there) ?? []), s.id]);
+  for (const [said, ids] of there) lines.push(`  ${ids.join(", ")}: ${said}`);
   const { hidden: h } = m;
   if (h !== undefined) lines.push(`  ${h.n} ${h.n === 1 ? "stop is" : "stops are"} ${h.kind} ${h.until}${h.may === undefined ? "" : `: ${h.n === 1 ? "it" : "each"} may be ${h.may}`}.`);
   lines.push(...of(m.owes).map((x) => `  ${x}`));

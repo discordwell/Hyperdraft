@@ -496,6 +496,8 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
         // What one of them comes in to do is said with it, where it is a move told ahead.
         first: some(tell.arrivals.flatMap((a) => (a.first === undefined ? [] : [{ name: a.name, move: moveOf(a.first, false, names) }]))),
       });
+  // The better form of a card of the hand is told with it only where its numbers now are others than your deck has them.
+  const deckHas = new Map(obs.run.deck.map((c) => [c.uid, c.upgrade?.to.text])), betterNow = (h: CardView): Card["better"] => (whole && h.upgrade !== null && h.upgrade.to.text !== deckHas.get(h.uid) ? betterOf(h) : undefined);
   const read = v.drinking.thisTurn, standing = v.standing?.length ?? 0, whole = o.all === true;
   const front: Omit<Fight, "hand" | "piles"> = only<Omit<Fight, "hand" | "piles">>({
     place: "fight",
@@ -541,7 +543,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
     // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
     drawn: v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0) ? `This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.` : undefined,
-    hand: v.hand.map((h) => ((now) => only<HandCard>({ ...card(h), marks: some([...(marksOf(h, v) ?? []), ...now.flatMap((x) => x.says ?? [])]), adds: now.flatMap((x) => x.adds ?? [])[0], cannot: h.why ?? undefined }))((o.things ?? []).flatMap((t) => t.cards?.[String(h.uid)] ?? []))),
+    hand: v.hand.map((h) => ((now) => only<HandCard>({ ...card(h), better: betterNow(h), marks: some([...(marksOf(h, v) ?? []), ...now.flatMap((x) => x.says ?? [])]), adds: now.flatMap((x) => x.adds ?? [])[0], cannot: h.why ?? undefined }))((o.things ?? []).flatMap((t) => t.cards?.[String(h.uid)] ?? []))),
     // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is
     // free. And (a check of the data, the same day): Pelagic has no energy either, and its cards cost mana (`head`).
     free: !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null) && v.hand.every((h) => h.cost === null && h.head === undefined) ? true : undefined,

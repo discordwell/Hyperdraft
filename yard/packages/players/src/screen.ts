@@ -16,7 +16,7 @@ import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
 
 // These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
 // left out there. Imported by name, a missing one would stop every command.
-const { clearedOtherwise, heldOf, intentNow, movesSaid }: Partial<Pick<typeof core, "clearedOtherwise" | "heldOf" | "intentNow" | "movesSaid">> = core;
+const { clearedOtherwise, heldOf, intentNow, movesSaid, stopsTold }: Partial<Pick<typeof core, "clearedOtherwise" | "heldOf" | "intentNow" | "movesSaid" | "stopsTold">> = core;
 
 /** Names the encounter on screen, so the brief form forgets texts when a new one starts. */
 export function encounterId(state: GameState): string | null {
@@ -121,6 +121,18 @@ function thingsOf(game: Game, state: GameState, { screen }: Observation): readon
   return modulesOf(game).flatMap((m) => (m.things === undefined || mech?.[m.id] === undefined ? [] : [m.things(mech[m.id]!, es)]));
 }
 
+/**
+ * What the map says of the stops ahead (core `stopsTold`): with `all` of every one, and else, where the way is chosen, of
+ * those you may go to next, of the last one, and of one at whose end a side road holds something, each once. `ids`: what was told.
+ */
+function thereOf(game: Game, state: GameState, { screen, run: { map } }: Observation, all: boolean, told: readonly string[]): { readonly there: ReadonlyMap<string, string>; readonly ids: readonly string[] } {
+  if (map === undefined || stopsTold === undefined || (!all && screen.view !== "board")) return { there: new Map(), ids: [] };
+  const id = (stop: string, says: string): string => `stop:${state.run.act}:${stop}:${says}`;
+  const near = new Set<string>([...map.next, ...map.stops.filter((s) => s.kind === core.LAST_STOP || s.holds !== undefined).map((s) => s.id)]);
+  const there = [...stopsTold(game, state.run, map)].filter(([stop, says]) => all || (near.has(stop) && !told.includes(id(stop, says))));
+  return { there: new Map(there), ids: there.map((x) => id(...x)) };
+}
+
 /** Why a move is hidden: a relic of yours that hides them all, by its name and its words; else what the game's word for it says. */
 function hidesOf(game: Game, { run }: Observation, book: PageWords | null): string | undefined {
   const by = run.relics.find((r) => game.content.relics[r.relic]?.passives.statics.some((s) => s.mod === "hideIntents") === true);
@@ -164,6 +176,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
   const things = thingsOf(game, state, obs), here = things.flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
   const held = book === null || all ? [] : [...holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })), ...here].filter((x) => !was.includes(x.id));
+  const stops = thereOf(game, state, obs, all, was);
   const made = pageOf(obs, {
     line,
     all,
@@ -176,6 +189,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     things,
     struck: struckOf(game, state, obs),
     holds,
+    there: stops.there,
     leaves: endsLeave(game, state, obs, all),
     ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
     ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
@@ -199,6 +213,6 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   return {
     page,
     text: tell(page),
-    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...up.ids, ...own.ids, ...(tells.id === null ? [] : [tells.id])])] },
+    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...up.ids, ...own.ids, ...stops.ids, ...(tells.id === null ? [] : [tells.id])])] },
   };
 }

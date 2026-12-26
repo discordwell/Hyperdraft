@@ -44,6 +44,8 @@ export type PageOptions = {
   readonly lines?: Readonly<Record<string, readonly string[]>>;
   /** What each module says of single cards and foes as the fight stands (core mechanic.ts `things`). */
   readonly things?: readonly ThingsNow[];
+  /** What the map says of a stop beside its name and its pay, by its id (core `stopsTold`). */
+  readonly there?: ReadonlyMap<string, string>;
   /** What the run holds beside cards and relics, and what it does (core `heldOf`). */
   readonly holds?: readonly Word[];
   /** What an end of the turn leaves when the player next acts, by its action's key (core mechanic.ts `EndTurnPayloads.leaves`). */
@@ -135,7 +137,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
     at,
     acts: actsOf(obs, named, viewsSaid, at, o.leaves),
     more: some(o.more ?? []),
-    map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words) : undefined,
+    map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words, o.there) : undefined,
   });
   if (!viewsSaid) return page;
   // Core's own sentences cite rules and name flags for the tools that read them.
