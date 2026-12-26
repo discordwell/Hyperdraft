@@ -46,18 +46,22 @@ export function hitOf(es: Pick<EncSim, "game" | "run">, foe: string, move: strin
 
 type Role = "regular" | "elite" | "boss";
 /** What Hard makes of a foe's health and of its hits, act by act. The first act is the same one on both, but for a little health: whoever loses there has seen nothing yet. */
-const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ health: 1.15, hits: 1 }, { health: 1.15, hits: 1.15 }, { health: 1.15, hits: 1.15 }, { health: 1.2, hits: 1.1 }];
+const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ health: 1.15, hits: 1 }, { health: 1.15, hits: 1.15 }, { health: 1.15, hits: 1.15 }, { health: 1.2, hits: 1.15 }];
 const hardOf = (act: ActNo) => HARD[act - 1]!;
 /** What Regular leaves of its hits as they are written, act by act: 5 of 40 won there, for a way hardly gentler than Hard's and a last fight that ended 9 of 14 (2026-12-26, wanted are 25 to 45 of 100). */
 const REGULAR = [1, 0.85, 0.85, 0.85] as const;
+/** A hit so many times as hard, whatever it counts; anything else as it is. */
+const hit = (times: number) => (op: Op): Op => {
+  const more = (n: number): number => Math.round(n * times);
+  if (op.op !== "attack") return op;
+  const { amount } = op;
+  return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
+};
+/** One foe with numbers of its own on each difficulty: health and hits as the first has them on Regular, as the second has them on Hard. The moves are the same, in the same order. */
+export const twoWays = (regular: EnemyDef, hard: EnemyDef): EnemyDef => ({ ...regular, hardBaseHp: hard.hardBaseHp!, pattern: { ...regular.pattern, actions: regular.pattern.actions.map((m, i) => { const { hardEffect } = hard.pattern.actions[i]!; return hardEffect === undefined ? m : { ...m, hardEffect }; }) as never } });
 /** A move as each difficulty has it in this act: its hits, whatever they count, and the rest of it as it is. */
 function harder(m: ActionDef, act: ActNo): ActionDef {
-  const by = hardOf(act).hits, soft = REGULAR[act - 1]!, hit = (times: number) => (op: Op): Op => {
-    const more = (n: number): number => Math.round(n * times);
-    if (op.op !== "attack") return op;
-    const { amount } = op;
-    return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
-  };
+  const by = hardOf(act).hits, soft = REGULAR[act - 1]!;
   return (by === 1 && soft === 1) || !m.effect.some((op) => op.op === "attack") ? m : { ...m, effect: m.effect.map(hit(soft)) as unknown as ActionDef["effect"], hardEffect: m.effect.map(hit(by)) };
 }
 /** The two kinds of foe there are, for those who stand in these acts. */
@@ -74,6 +78,9 @@ export function foesOf(...acts: readonly ActNo[]) {
 
 /** The same foe with a move that is not in its order: its own rule puts it in (its way's `move`). */
 export const aside = (def: EnemyDef, ...more: readonly ActionDef[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: [...def.pattern.actions, ...more.map((m) => harder(m, def.acts[0]!))] as never } });
+
+/** The same foe with these moves of its own first, each once, before its order begins. */
+export const first = (def: EnemyDef, ...moves: readonly string[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, opener: moves.map(actionId) } });
 
 /** A fight of an act: who stands in it, from left to right; `["cron", 80]`: with that much health in this room. In the first act that is so on Hard too. */
 export const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly (string | readonly [string, number])[]): CaseDef => ({

@@ -34,16 +34,17 @@ describe("whoever is sent", () => {
   });
 
   // The owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again".
-  it("subagents that come back in one turn climb at the 1st, the 3rd and the 6th: what Sync Up deals, and what Onboarding teaches", () => {
+  // Regression (players, 2026-12-26): it went on climbing at the 15th, the 21st and the 28th, and a wave of 29 took 660 from Krampus in turn 2.
+  it.each([[8, 1 + 1 + 2 + 2 + 2 + 3 + 3 + 3, 3], [16, 1 + 1 + 2 + 2 + 2 + 3 * 4 + 4 * 7, 4]])("%i subagents that come back in one turn climb at the 1st, the 3rd, the 6th and the 10th and no further: what Sync Up deals, and what Onboarding teaches", (sent, deals, steps) => {
     let s = into("clock", ["sync", "allhands", "standup", "onboard", "fix"]);
     enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900;
-    s = play(play(s, "sync"), "onboard"); enc(s).player.energy = 8;
+    s = play(play(s, "sync"), "onboard"); enc(s).player.energy = sent;
     s = play(s, "allhands"); enc(s).player.energy = 1;
     const was = health(s), none = structuredClone(s);
     enc(none).piles.habits.splice(0);
     const alone = was - health(play(none, "standup")), all = was - health(play(s, "standup"));
-    expect(all - alone).toBe(3 * (1 + 1 + 2 + 2 + 2 + 3 + 3 + 3));
-    expect(fightOf(play(s, "standup"))!.deeds.taught).toBe(2 * 3);
+    expect(all - alone).toBe(3 * deals);
+    expect(fightOf(play(s, "standup"))!.deeds.taught).toBe(2 * steps);
   });
 
   // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.
