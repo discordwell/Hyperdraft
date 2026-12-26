@@ -72,18 +72,18 @@ export const burningPiece: Build = kit => {
     }
     from.copy(shoulders[1]!).applyMatrix4(matrix);
     to.set(7, -19, -16).applyMatrix4(matrix);
-    to.lerp(p.copy(from).add(out.set(13, -34 + 17 * swing, 37 * swing + 9)), run);
+    to.lerp(p.copy(from).add(out.set(9, -26 + 15 * swing, 31 * swing + 15)), run);
     to.lerp(p.set(11, 41, 43), sleep);
-    sleeves[1]!.lay(from, to, 1, out.set(1.2, -.4, -.83 + sleep));
+    sleeves[1]!.lay(from, to, 1, out.set(1.2 - .49 * run, -.4, -.83 + sleep - 1.4 * run));
     from.copy(shoulders[0]!).applyMatrix4(matrix);
     to.set(-30 - 6 * who, 117 + 2 * breath - 6 * who, 32 + 2 * drift);
     to.lerp(p.set(-38 - 7 * who, 151 + 2 * breath - 10 * who, 22), ready);
     to.lerp(p.set(-71, 130, 44), pitch);
     to.lerp(p.set(-21, 93, 39), hurt);
     to.lerp(p.set(-23, 93 + 2 * breath, 17), cage);
-    to.lerp(p.copy(from).add(out.set(-10, -34 - 17 * swing, 9 - 37 * swing)), run);
+    to.lerp(p.copy(from).add(out.set(-8, -26 - 15 * swing, 15 - 31 * swing)), run);
     to.lerp(p.set(-12, 42, 45), sleep);
-    sleeves[0]!.lay(from, to, 1, out.set(-.55, -1.65, -.84));
+    sleeves[0]!.lay(from, to, 1, out.set(-.55, -1.65 + .85 * run, -.84 - 1.17 * run));
     const palm = arms[0]![2];
     palm.rotation.set(-1.42 - .23 * ready - .13 * pitch + .82 * cage + .85 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
     palm.quaternion.slerp(arms[0]![1].quaternion, run);
@@ -154,7 +154,12 @@ export const burningPiece: Build = kit => {
       const r = (cast ? lit : live) * (.74 + .64 * flare) * sin(PI * age);
       matrix.makeScale(r, r * 1.86, r);
       if (cast) matrix.setPosition(p.x + 11 * sin(k * 2) + flying * age * 24, p.y + age * 34 - 6, p.z + 8);
-      else matrix.setPosition(31 * sin(k * 5) + 5 * sin(7 * age + k), 114 + 91 * age * live, -7 - run * age * 80);
+      else {
+        const side = sin(k * 5), trailing = age * (76 + 18 * side);
+        matrix.setPosition(31 * side + 5 * sin(7 * age + k),
+          hips.position.y + 15 + (91 - 33 * run + 22 * flare) * age * live,
+          -10 - run * trailing);
+      }
       sparks.setMatrixAt(k, matrix);
     }
     sparks.instanceMatrix.needsUpdate = true;
