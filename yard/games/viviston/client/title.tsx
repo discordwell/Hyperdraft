@@ -1,7 +1,7 @@
 // Before a run: the name, the one line, her in the dark, and the ways on.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -20,7 +20,7 @@ import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { COMIC_WORDS, introComes, readsIntro, tellsFirst } from "./comic/open.tsx";
-import { introRead } from "./comic/album.ts";
+import { hear, introRead } from "./comic/album.ts";
 import { First } from "./first/first.tsx";
 import { pictured } from "./first/stands.ts";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
@@ -106,6 +106,8 @@ export function Title({ box, model, send }: Props) {
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  // The intro has one take a crane for scenery until it is seen to be a hand, and everybody knew it before: the title had shown her arms asleep on her roofs. So as long as nobody here has read it she lies there shut, a ship and nothing else (2026-12-26).
+  const told = useSyncExternalStore(hear, introRead, introRead) || !newBody;
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { pressed, leaves, go } = useLeaves(shown !== null);
   const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => (introRead() ? awaits(null) : introComes()), () => tellsFirst((after) => { if (after) atOnce(); send({ kind: "newRun", difficulty, variant: way }); }));
@@ -130,8 +132,8 @@ export function Title({ box, model, send }: Props) {
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? newBody ? <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
+      {shown !== null ? newBody ? told && <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
