@@ -202,7 +202,7 @@ const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next),
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 /** What the fire hits for before it has burned a card. */
-const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
+const FIRE = move("Open the Furnace", "flame", 8, 1, swing(DOOR_SWINGS));
 /** The Celebrant's one move: a sprinkle for every chain that is off (mechanics/cage/foes/celebrant.ts). */
 const SPRINKLE = move("Holy Water", "water", 1);
 const STAB_DOWN = move("Put Its Foot Down", "club", 14);

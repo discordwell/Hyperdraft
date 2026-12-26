@@ -67,7 +67,7 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
  * while only small cards have burned, and a strong deck shuts him in after one hit or two.
  */
-const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 4, fire: 3 };
 /** The same for the front gate's own data. */
 export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 
