@@ -79,7 +79,7 @@ export type TrainView = {
   readonly built: number;
   readonly repeats: number;
   readonly drawnPast: number;
-  /** The cows waiting in the cab for the next card coupled. */
+  /** The cows waiting in the cab: as a turn ends they climb aboard the front card coupled in it (couple.ts `stand`). */
   readonly cab: number;
   /** The foe the player set the sight on, or null: the train takes the weakest it can reach (aim.ts `aimOf`). */
   readonly aim: number | null;
@@ -266,7 +266,7 @@ export function trainNarrate(view: Json, words: Words, { onIt, played }: OfTheFi
     else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}${boarded(f)}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
-  if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
+  if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow. As your turn ends, it climbs" : `${v.cab} cows. As your turn ends, they climb`} aboard the front card you coupled this turn.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);

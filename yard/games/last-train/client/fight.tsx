@@ -1226,6 +1226,8 @@ export function Fight(props: Props) {
   const lines = turn === null || phone !== null ? [] : workLines(turn, rests, cars, l);
   const lever = phone === null ? leverPlace(box.size) : phone.phone.lever;
   /** The card on a carriage that is lost, and when; whether what stands there now is alight. */
+  /** The cows in the cab and the card laid this turn that they will climb aboard: the first to be told of as the laid cards couple. */
+  const boards = (fight?.train.cab ?? 0) === 0 ? undefined : turn?.cows.find((c) => c.when === "laid" && c.card !== null);
   const goneFrom = (f: FlatcarCards) => (f.marked !== null ? goneAt(turn, f.marked.uid, null) : f.coupled === null || f.coupled.goesOut ? null : goneAt(turn, f.coupled.uid, f.coupled.alight));
   const plates: readonly Rect[] = [l.hero.plate, ...l.foes.map((f) => f.plate)];
   const form = phone === null ? "desk" : "phone";
@@ -1442,7 +1444,7 @@ export function Fight(props: Props) {
             {moveKey === null && lineMarks(top?.uid)}
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
-            <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} gives={f.coupled?.gives} />
+            {f.marked !== null && f.marked.uid === boards?.card ? <CowsMark n={boards.n} herd={boards.n} boards /> : <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} gives={f.coupled?.gives} />}
             {f.coupled !== null && f.marked === null && movesNow(f.coupled.uid) !== null && <MoveMark moves={movesNow(f.coupled.uid)!} under={heldBy(f) !== null} />}
           </>
         );

@@ -49,12 +49,12 @@ export const FITTINGS = {
   fire_bucket: { name: "Fire Bucket", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "rattle", n: 1, to: "all" }] }, { do: "while", what: "spareFires", n: 2 }] },
   nose_ring: { name: "Nose Ring", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 8 }] }], says: "Start each fight with {next} Block." },
   crash_helmet: { name: "Crash Helmet", rarity: "common", rules: [{ do: "on", hears: "lost", then: [{ do: "block", n: 4 }] }] },
-  salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. They climb aboard the first card you couple." },
+  salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. As your turn ends, they climb aboard the front card you coupled this turn." },
   // 2026-12-24: Sand Dome before, a railwayman's word. Butter on the axles, and the first Drag slides off.
   sand_dome: {
     name: "Butter Dish", rarity: "common",
     rules: [{ do: "on", hears: "coupled", first: 1, inFight: true, then: [{ do: "activate", who: "heard" }] }, { do: "while", what: "dragSlips", n: 2 }],
-    says: "The first card you couple each fight activates once more. The first {dragSlips} Drag each fight do nothing.",
+    says: "The first time you couple cards each fight, the front one activates once more. The first {dragSlips} Drag each fight do nothing.",
   },
   hay_bale: { name: "Hay Bale", rarity: "common", rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 4 }] }], says: "Heal {heal} more after each fight." },
   turnstile: { name: "Turnstile", rarity: "common", rules: [{ do: "on", hears: "boarded", first: 1, inFight: true, then: [{ do: "hit", n: 12, to: "heard" }, { do: "throwOff", to: "heard" }] }], says: "The first foe to climb aboard each fight takes {hit} damage and is thrown off." },

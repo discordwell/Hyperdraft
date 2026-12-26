@@ -35,7 +35,7 @@ import { client } from "../index.tsx";
 import { handSpots } from "../layout.tsx";
 import type { FightObs, LtState, Model, Shape } from "../shape.tsx";
 import { enemyPlate, layoutOfModel, presentedHand } from "../table.tsx";
-import { boxAt } from "./page-at.tsx";
+import { boxAt, redrawOver } from "./page-at.tsx";
 import { begun, changed, dice, encOf, keysOf, press, rolled, storeOn } from "./play.ts";
 
 const DESK = boxAt({ w: 1728, h: 934 }, "desk");
@@ -376,6 +376,15 @@ describe("what the page says of the turn's end", () => {
     holdsTo("laid behind it", read(page), s.inner, s.inner, "", client.engine.observe(s).fight!.end!);
     expect(read(page).torn).toEqual([torn]);
     expect(wrong).toEqual([]);
+  });
+
+  // 26 December, ten first players: five coupled in the wrong order for the cows in the cab, and nothing on the train said so.
+  it.each([["the front card laid last", ["lay:1@2", "lay:2@1"]], ["the front card laid first", ["lay:1@1", "lay:2@2"]]] as const)("is the card the cows in the cab climb aboard, %s", (_, lays) => {
+    const s = lays.reduce(press, begun("a1_heelers", ["headbutt", "headbutt", "headbutt", "brace", "brace"], { fittings: ["salt_lick"] }));
+    const page = redrawOver(storeOn(s), { w: 1728, h: 934 }, "desk");
+    const marked = page.slice(0, page.indexOf(" data-boards=")).match(/ data-card-zone="lay:\d+"/g)?.at(-1);
+    const left = trainOf(press(s, "endTurn:").inner)!;
+    expect([marked, page.split(" data-boards=").length - 1]).toEqual([` data-card-zone="lay:${Object.keys(left.cars).find((f) => left.cows[String(left.cars[f])] !== undefined)}"`, 1]);
   });
 
   // 22 December, a player: after a Highball the page went on with the numbers of the notch the mouse still stood on.

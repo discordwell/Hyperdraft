@@ -135,7 +135,7 @@ export const terms: GameTerms = {
       name: "carriage",
       kind: "keyword",
       forms: ["carriages?"],
-      short: "A place on your train for one card. The card you couple there activates as you end your turn, then every turn.",
+      short: "A place on your train for one card. The card you couple there activates as you end your turn, then at the start of every turn.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and a rider brings ${t.pickUpAtCap} money instead.`,
         `${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
@@ -172,7 +172,7 @@ export const terms: GameTerms = {
       name: "Couple",
       kind: "keyword",
       forms: ["[Cc]ouple[sd]?", "(?<![Tt]he )[Cc]oupling"],
-      short: "What the card does as a carriage. Put it on an empty one, and it activates as you end your turn, then every turn.",
+      short: "What the card does once you put it on an empty carriage. It activates as you end your turn, then at the start of every turn.",
       page: [
         "Drag the card onto an empty carriage, or tap the card and then the carriage. Until you end your turn you can take it back, and its energy with it.",
         `Coupling costs the same as playing, but never less than ${t.layFloor} unless the card says so: a card that costs 0 to play costs ${t.layFloor} to couple. With ${fit("flying_switch")} the first card you couple each turn is free.`,
@@ -207,11 +207,14 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.firstCard,
-      name: "the first card you couple",
+      name: "the front card you coupled",
       kind: "term",
-      forms: ["(?<=[Tt]he )first card you couple(?! each turn)"],
-      short: `A card that starts the fight coupled is the first. The card ${card("carry_on")} brings comes before ${card("carry_on")} itself, and the one in a ${fit("first_class_berth")} after both.`,
-      page: [`${fit("salt_lick")}'s cows climb aboard that card, and ${fit("sand_dome")} has it activate once more.`, "Of the cards you couple in one turn, the one nearest the front is the first."],
+      forms: ["(?<=[Tt]he )front card you coupled this turn", "(?<=[Tt]he )front one(?= activates once more)"],
+      short: "Of the cards you couple in one turn, the one nearest the locomotive. It doesn't matter which you put down first.",
+      page: [
+        `${fit("salt_lick")}'s cows climb aboard that card, and ${fit("sand_dome")} has it activate once more.`,
+        `A card that starts the fight coupled comes before any you couple yourself. The card ${card("carry_on")} brings comes before ${card("carry_on")} itself, and the one in a ${fit("first_class_berth")} after both.`,
+      ],
       rules: ["train.lay", "train.berth"],
     }),
     row({
@@ -394,12 +397,12 @@ export const terms: GameTerms = {
       name: "cows aboard",
       kind: "keyword",
       forms: ["[Cc]ows?(?: (?:(?:climbs? )?aboard|in the cab))?", "(?<=(?:in|to) the )cab"],
-      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line.",
+      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn.",
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
-        `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab for the next card you couple.`,
+        `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab. As your turn ends, it climbs aboard the front card you coupled this turn.`,
         `Cows change damage and Block only, not the Heat a carriage generates or the cards it draws. ${card("cowpower")} has them add to those too.`,
-        "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they wait in the cab, and climb aboard the next card you couple.",
+        "When the carriage is destroyed, its cows climb aboard the next one behind, or else the one ahead. With no carriage left they go to the cab.",
         "They leave when the fight ends.",
       ],
       rules: ["train.cows", "train.leaves"],

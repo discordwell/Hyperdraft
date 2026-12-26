@@ -150,7 +150,7 @@
     {
       "id": "train.cows",
       "by": "train",
-      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple. A carriage has room for 99 cows, and any more wait in the cab too.",
+      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab. As your turn ends, they climb aboard the front card you coupled this turn. A carriage has room for 99 cows, and any more wait in the cab too.",
       "kind": "exact",
       "examples": [
         "cows-climb"

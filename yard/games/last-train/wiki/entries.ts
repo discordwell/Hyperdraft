@@ -266,7 +266,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again. You can still take it back until you end your turn.",
   "first-coupled": "The first cards you put on your train in this fight, counted from the front. They work like their better versions.",
   "free-coupled": "The first cards you put on your train yourself in this fight. You pay nothing for them.",
-  "first-card": "The card that is on your train first in this fight. One that starts there comes before any you put there.",
+  "first-card": "Of the cards you put on your train this turn, the one nearest the front. It doesn't matter which you put there first.",
   pass: "Once every turn, just after you draw, your whole train goes to work: each card on it does its lower line, from the front to the back.",
   activate: "A card on your train does its lower line. It costs nothing.",
   repeat: "A card on your train does its lower line again in the same turn.",

@@ -116,7 +116,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Your cards become a train",
-        text: "You can couple a card on an empty carriage instead of playing it. It activates as you end your turn, and every turn from then on. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
+        text: "You can couple a card on an empty carriage instead of playing it. It activates as you end your turn, and at the start of every turn from then on. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
