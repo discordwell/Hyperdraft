@@ -101,7 +101,7 @@ def body(which, state='fight', arms='stand', crates=9, scale=1.):
     if six:
         S = np.load(f'{HERE}/mesh/six-arms.npz'); SJ = json.load(open(f'{HERE}/mesh/six.json'))['boxes']
         for a in six:
-            mesh('arm', S[a+'_v'], S[a+'_f'], [M['hide']], None, P, False)
+            mesh('arm', S[a+'_v'], S[a+'_f'], [M['hide']], None, P, J['roots'][int(a[-1])] if a.startswith('wait') else False)
             if a in SJ: crate(tuple(SJ[a]), tuple(J['crate']), BOXCOL.get(a, CR[0]), P)
     for a in ([f'{arms}{i}' for i in range(J.get('arms', 5))] if arms and ',' not in arms and arms[-1:].isalpha() else [a for a in arms.split(',') if a]): mesh('arm', B[a+'_v'], B[a+'_f'], [M['hide'], M['bone']], None, P, True if 'fold' in a else J['roots'][int(a[-1])])
     P.scale = (scale,)*3; return P

@@ -6,7 +6,7 @@ ROSE, SLATE, BONE = '#dcbfb2', '#8f9db4', '#efdcb4'
 clear(); her.CR[:] = ['#cf5a3f', '#5b84a8', '#e0ac3c', '#e2d8c0', '#81935a', '#cf5a3f', '#5b84a8', '#e2d8c0', '#e0ac3c']
 _m = her.mat; swap = {'#c99a94': ROSE, '#6d7a94': SLATE, '#efe4cc': BONE}
 her.mat = lambda n, c: _m(n, swap.get(c, c)); P = her.body('b', 'bare', '', 9); rose, slate = her.mat('rose', '#c99a94'), her.mat('slate', '#6d7a94')
-J = json.load(open(f'{HERE}/mesh/b.json')); s = bpy.context.scene; at, to, lens, o = her.VIEW['side']; camera((-3, -300, 6.5), (-3, 0, 6.5), 50, ortho=119)
+J = json.load(open(f'{HERE}/mesh/b.json')); s = bpy.context.scene; at, to, lens, o = her.VIEW['side']; camera((-7, -300, 6.8), (-7, 0, 6.8), 50, ortho=127)
 tone = lambda c: np.where(c[:, 2] > 1.2+.02*c[:, 0]+.5*np.sin(c[:, 0]*.18), 1, 0)
 A = np.load(f'{HERE}/mesh/b-body.npz'); e = lambda t: (lambda t: t*t*(3-2*t))(min(1, max(0, t)))
 for n in range(N):
