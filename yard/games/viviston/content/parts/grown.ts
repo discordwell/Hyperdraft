@@ -216,7 +216,7 @@ export const idleHands = part({
 const coils = (a: Hand): number => num(a.memo["coils"]) + a.turns;
 export const boa = part({
   id: "boa", name: "Constrictor", family: "grown", rarity: "uncommon", looks: "spine", grip: 4, places: 2, n: { x: 2, most: 4, all: 2 },
-  text: "Each turn on the same ship, its grip there squeezes and catches {x:times} as hard, up to {most:times}. It still tires.",
+  text: "Each turn on the same ship, its grip there squeezes and catches {x:times} as hard, up to {most:times}. The number on it still falls.",
   job: "pays for not moving",
   on: {
     // For catching as well, and never more than `most` (the lead, 2026-12-22).
@@ -265,7 +265,7 @@ const gasps = (n: { readonly last: number; readonly x: number }, b: Hand, g: num
 export const lastGasp = part({
   id: "lastGasp", name: "Final Cramp", family: "grown", rarity: "uncommon", looks: "lung", grip: 3, places: 1, n: { last: 1, x: 10 },
   text: "While its grip is down to {last}, it holds and squeezes with {x}.",
-  job: "worth more tired",
+  job: "worth more when it is weak",
   on: { counts: (_c, a, n, g, b) => (b.id === a.id ? gasps(n, b, g) : g) },
   own: {
     name: "Common Cramp", text: "So does every other hand whose grip is down to {last}.",
@@ -277,7 +277,7 @@ export const lastGasp = part({
 
 export const milkTeeth = part({
   id: "milkTeeth", name: "Budding Palm", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { fingers: 4, one: 1 },
-  text: "When it slips, {fingers:word} Fingers come: each has a grip of {one} and takes no place.",
+  text: "When its grip runs out, {fingers:word} Fingers come: each has a grip of {one} and takes no place.",
   job: "the hand one wants to run out",
   on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (let i = 0; i < n.fingers; i++) c.born("finger", { way: a.way }); } },
   own: { name: "Bundle", grip: 3, text: "Each Finger adds the grip of every other Finger on what it holds." },
@@ -399,7 +399,7 @@ export const badBlood = part({
 const ghost = (a: Hand): boolean => a.memo["free"] === 1;
 export const phantomLimb = part({
   id: "phantomLimb", name: "Phantom Limb", family: "grown", rarity: "rare", looks: "nerve", grip: 3, places: 1, n: { one: 1, pull: 2, least: 1 },
-  text: "Instead of slipping, it holds on for good at grip {one}, and takes no place.",
+  text: "When its grip runs out, it holds on for good with {one}, and takes no place.",
   job: "the one hold that outlives the hand",
   on: {
     drawn: (c, a) => c.memo(a, "first", a.grip),
@@ -415,7 +415,7 @@ export const phantomLimb = part({
   },
   own: { name: "Full Memory", grip: 4, text: "Its grip is then the one it had when it grabbed, not {one}." },
   metal: {
-    name: "Cold Spot", grip: 4, text: "A ship it holds on to so loses {pull} pull a turn.",
+    name: "Cold Spot", grip: 4, text: "From then on its ship takes {pull} less grip to catch each turn.",
     on: {
       night: (c, a, n) => {
         for (const id of ghost(a) ? c.held(a) : []) {
@@ -430,7 +430,7 @@ export const phantomLimb = part({
 export const tantrum = part({
   id: "tantrum", name: "Spasm", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
   text: "While it holds, a container, wreck, missile or caught ship that another hand lets go of or loses is thrown at the ship with the least hull.",
-  job: "every slip is a throw, and nothing can be put down",
+  job: "whatever a hand loses is thrown, and nothing can be put down",
   on: {
     otherLetGo: (c, a, n, _b, l) => {
       if (a.on === null || !["drop", "slip", "made"].includes(l.why) || c.holders(l.id).length > 0) return;
@@ -441,7 +441,7 @@ export const tantrum = part({
       if (to) c.hurl(l.id, to.id, has(a, "tantrum", "own") && l.why === "slip" ? n.twice : 1);
     },
   },
-  own: { name: "Slip Spasm", grip: 5, text: "After a slip, {twice:times} as large." },
+  own: { name: "Slip Spasm", grip: 5, text: "{twice:times} as large, if that hand's grip ran out." },
   metal: {
     name: "Full Spasm", grip: 4, text: "When it grabs, so is every container, wreck and missile adrift.",
     on: {
@@ -525,7 +525,7 @@ const signs = (c: C, a: Hand, f: SeenFoe): void => {
 };
 export const welcomeAboard = part({
   id: "welcomeAboard", name: "Graft Bed", family: "grown", rarity: "rare", looks: "hook", grip: 3, places: 1, n: {},
-  text: "A ship that breaks in it becomes a hand for this fight, not a wreck. Its pull is the hand's grip.",
+  text: "A ship that breaks in it becomes a hand for this fight, not a wreck. The grip that caught it is the hand's grip.",
   job: "the pay, now instead of later",
   on: {
     broke: (c, a, _n, what) => {
@@ -538,7 +538,7 @@ export const welcomeAboard = part({
   },
   own: { name: "Old Reflexes", text: "That hand strikes the ship with the least hull each turn, for its largest blow as a ship." },
   metal: {
-    name: "Early Graft", text: "The ship breaks once its hull is less than its pull.",
+    name: "Early Graft", text: "The ship breaks once its hull is less than the grip that catches it.",
     on: { hurtHeld: (c, a, _n, f) => signs(c, a, f) },
   },
 });
@@ -570,7 +570,7 @@ export const gullet = part({
   now: { text: "Digested in {turns|turn|turns}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left }; } },
   seat: { bays: (c) => c.emptyBays(), text: "Digested in {turns|turn|turns}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left }; } },
   own: { name: "Appetite", grip: 5, text: "After the first ship of a fight, each one needs only {few:word} turn." },
-  metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the ship's pull, too." },
+  metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the grip that catches the ship, too." },
 });
 
 /** The words a hand keeps when Growing Pains, grown her own way, has become something else. No deck holds it. */

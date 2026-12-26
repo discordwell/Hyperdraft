@@ -46,7 +46,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
   const n = (x: ReactNode): ReactNode => <b>{x}</b>, drop = <span style={{ color: inked ? INKS.red : "#e0405a", display: "grid" }}><Icon id="bleeds" size={26 * k} /></span>;
   switch (id) {
     case "hull": return <b style={{ fontSize: "1.8em" }}>54</b>;
-    case "pull": return <Ring size={76 * k}><b style={{ fontSize: "1.02em" }}>7/12</b></Ring>;
+    case "ring": return <Ring size={76 * k}><b style={{ fontSize: "1.02em" }}>7/12</b></Ring>;
     case "caught": return <span style={{ color: inked ? INKS.blue : "#ffe6a3" }}><Icon id="caught" size={30 * k} /></span>;
     case "never": case "far": return <Icon id={id} size={30 * k} />;
     case "dots": return <><Icon id="edge" size={28 * k} />{n(9)}<small>{wordOf(2)}</small></>;
