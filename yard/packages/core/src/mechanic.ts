@@ -1010,6 +1010,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
   /**
+   * The run as whoever plays it by hand has it, from its first step on: what the module follows an advice in for a search, it asks of a player (Pelagic: who
+   * stays at home for a card taken). Pelagic's page and a model player's session (`RunSetup.byHand`) begin with it. Absent: nothing is chosen for anybody.
+   */
+  readonly byHand?: (run: RunState) => RunState;
+  /**
    * A foe's body in the game's words, for a foe its health alone does not say (Pelagic's kin are creatures, with power
    * and toughness: "1/5"; its hunter is a player with a life total, and gives null). `now`: as it stands in a fight;
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
