@@ -6403,3 +6403,12 @@ the private copy of his words and in no file of this repository.)
 - The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
 - **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
   ends it.
+
+### 5.201 Santa Claude: Memoize's better form (2026-12-26)
+
+> the "this card costs 0 until reset" card the upgrade should be "adds cached. used up" instead of making it persistent. We have a keyword and this makes a great combo with the caching forever card
+
+- Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
+  for the rest of the fight.
+- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+  about it, rather than take away its price.
