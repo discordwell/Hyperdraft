@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import type { State } from "../fight/types.ts";
 import { KINDS } from "../content/foes.ts";
 import { fullHull } from "../fight/types.ts";
+import { EACH } from "../rules/siege.ts";
 import { allowed, ask, board, type Board, end, night, press } from "./board.ts";
 
 const HE = KINDS["talok"]!, hits = HE.n["hit"] as number;
@@ -39,7 +40,7 @@ it("ready for holding: no hand's squeeze hurts any of his ships, though it catch
   const o = { habit: HELD, on: { a0: "f1", a1: "f1", a2: "f2" } }, s = at({ ...o, lights: 1 });
   expect([ask(s).caught(his(s)), ask(s).caught(s.foes[1]!)]).toEqual([false, true]);
   const none = night(s); expect([lost(s, none), none.foes[1]?.hull]).toEqual([0, 90]);
-  const sent = at({ ...o, lights: 12, battle: "f1" }); expect(lost(sent, night(sent))).toBe(6);
+  const sent = at({ ...o, lights: 6 * EACH, battle: "f1" }); expect(lost(sent, night(sent))).toBe(6);
   // Not ready for it, the same hands hurt.
   const other = at({ ...o, habit: KEPT }); expect(lost(other, night(other))).toBeGreaterThan(0);
 });
