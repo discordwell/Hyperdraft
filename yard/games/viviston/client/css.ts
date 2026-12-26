@@ -71,7 +71,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-vessel > i[data-to="bad"] { background: var(--game-hurt); border-radius: 0 9px 9px 0; animation: hf-breathe 1s infinite alternate; }
 @keyframes hf-breathe { from { opacity: .55; } to { opacity: 1; } }
 .hf-racks { gap: 3px !important; }
-.hf-racks .hf-turns { margin-left: 6px; } .hf-bar[data-wide="true"] .hf-racks > .hf-turns { min-width: 60px; } .hf-bar[data-wide="true"] .hf-day > .hf-turns { min-width: 66px; }
+.hf-racks .hf-turns { margin-left: calc(6px + var(--over, 0px)); } .hf-bar[data-wide="true"] .hf-racks > .hf-turns { min-width: 60px; } .hf-bar[data-wide="true"] .hf-day > .hf-turns { min-width: 66px; }
 .hf-rack { position: relative; width: 24px; height: 20px; display: grid; place-items: center; border-bottom: 2px solid ${T("flesh", 55)}; border-left: 1px solid ${T("flesh", 24)}; border-right: 1px solid ${T("flesh", 24)}; }
 .hf-bud { width: 17px; height: 14px; border-radius: 58% 46% 52% 44%; background: radial-gradient(circle at 34% 28%, #fbeee4, #d49a98 55%, #7c3b52); }
 .hf-bud[data-family="taken"] { border-radius: 2px 5px 1px 4px; background: linear-gradient(150deg, #8da0b3, #2b333d 50%, #14171c); }

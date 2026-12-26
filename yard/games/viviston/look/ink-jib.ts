@@ -43,7 +43,7 @@ export function inkJib(g: CanvasRenderingContext2D, d: number, { line, bend, fro
   }
   g.stroke(); g.restore();
   if (from <= at && to >= at) {
-    const r = JOINT * unit; g.beginPath(); g.arc(c.x, c.y, r, 0, 7); g.fillStyle = css(INK); g.arc(c.x, c.y, r, 0, 7); g.fill(); g.beginPath(); g.arc(c.x, c.y, r - rim, 0, 7); g.fillStyle = base; g.fill();
+    const r = JOINT * unit; g.beginPath(); g.arc(c.x, c.y, r, 0, 7); g.fillStyle = css(INK); g.arc(c.x, c.y, r, 0, 7); g.fill(); g.beginPath(); g.arc(c.x, c.y, /* she can be so small that its line is all there is of it (reported 2026-12-26) */ Math.max(0, r - rim), 0, 7); g.fillStyle = base; g.fill();
     g.save(); g.clip(); g.fillStyle = shade; g.beginPath(); g.arc(c.x - LIGHT.x * r * 0.55, c.y - LIGHT.y * r * 0.55, r * 1.05, 0, 7); g.arc(c.x + LIGHT.x * r * 0.25, c.y + LIGHT.y * r * 0.25, r, 0, 7, true); g.fill('evenodd'); g.restore();
     g.strokeStyle = css(INK); g.lineWidth = Math.max(0.6, 0.85 * unit); g.beginPath(); g.arc(c.x, c.y, r * 0.46, 0, 7); g.stroke(); g.fillStyle = css(INK); g.beginPath(); g.arc(c.x, c.y, r * 0.15, 0, 7); g.fill();
   }
