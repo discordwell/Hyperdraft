@@ -25,7 +25,8 @@ def back(sheet,name,want,**how):
         ys,xs=np.where(lab==i); cy,cx=ys.mean(),xs.mean()
         if m*.5<cx<w+m*1.5 and m*.5<cy<h+m*1.5 and len(ys)>60: keep|=lab==i
     b=np.asarray(c).copy(); b[~keep]=0; ys,xs=np.where((b[...,3]>110)); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; bx,by,bx1,by1=p['box']; W,Hh=p['size']; off=(round(x0-m),round(y0-m),x1-x0-w,y1-y0-h)
-    t=Image.fromarray(b,'RGBA').crop((x0,y0,x1,y1)).convert('RGBa').resize((bx1-bx,by1-by),Image.LANCZOS).convert('RGBA'); o=Image.new('RGBA',(W,Hh),(0,0,0,0)); o.paste(t,(bx,by)); print(sheet,name,'moved',off); return drawn(o,want,name,room=min(12,want*.4) if sheet.startswith('hands') else 5,**how)
+    if abs(x1-x0-w)>.05*w or abs(y1-y0-h)>.05*h: x0,x1=(m,m+w) if abs(x1-x0-w)>.05*w else (x0,x1); y0,y1=(m,m+h) if abs(y1-y0-h)>.05*h else (y0,y1); print(sheet,name,'not stretched',off)      # a crumb of today's made its box larger than what is seen: it stays where it lies on the sheet
+    t=Image.fromarray(b,'RGBA').crop((x0,y0,x1,y1)).convert('RGBa').resize((bx1-bx,by1-by),Image.LANCZOS).convert('RGBA'); o=Image.new('RGBA',(W,Hh),(0,0,0,0)); o.paste(t,(bx,by)); print(sheet,name,'moved',off); return drawn(o,want,name,room=min(12,want*.4) if sheet.startswith(('hands','parts')) else 5,**how)
 def save(im,path): im.save(path,quality=90,method=6,alpha_quality=96)
 SEEN=1.8        # how thick a line is in the fight, in pixels of a window 1500 wide
 if __name__=='__main__':
@@ -33,18 +34,17 @@ if __name__=='__main__':
         if s=='ships':      # shown so many times smaller than their canvas
             for n,k in (('snatcher-ink',.17),('raider-ink',.21),('grinder-ink',.19),('lurker-ink',.2)): save(back(s,n,SEEN/k),ART+n+'.a.webp')
         if s=='pieces':
-            for n in PL[s]: k={'s':.17,'r':.21,'g':.19,'l':.2}[n[0]]; save(back(s,n,SEEN/k),ART+n+'.a.webp')
+            for n in PL[s]: k={'s':.17,'r':.21,'g':.19,'l':.2}[n[0]]*(1.85 if n.endswith(('-bow','-stern')) else 1); save(back(s,n,SEEN/k),ART+n+'.a.webp')
         if s=='boxes':
             for n in PL[s]: save(back(s,n,SEEN/.24,inner=0),ART+n+'.a.webp')
-        if s.startswith('hands'):
+        if s.startswith(('hands','parts')):
             for n in PL[s]:
                 im=back(s,n,1.5/(.095*(1.5 if n=='greatArm' else 1)))          # 1080 wide; seen as large as 236 of 540 dots are 43 pixels
                 q=im.convert('RGBa').transpose(Image.ROTATE_90).resize((520,540),Image.LANCZOS).convert('RGBA'); save(q,ART+f'grip-ink-{n}.a.webp'); save(q.transpose(Image.ROTATE_90),ART+f'part-ink-{n}.a.webp')
                 if n=='plain-bare': save(q,ART+'grip-ink-plain.a.webp'); save(q.transpose(Image.ROTATE_90),ART+'part-ink-plain.a.webp')
-                if n=='plain-hold':
-                    t=np.asarray(q).copy(); m=np.asarray(Image.open(ART+'grip-ink-plain-hold-thumb.webp').convert('RGBA'))[...,3].astype(float)/255; t[...,3]=(t[...,3]*np.clip(nd.gaussian_filter(nd.grey_dilation(m,5),.7),0,1)).astype(np.uint8); t=Image.fromarray(t,'RGBA'); save(t,ART+'grip-ink-plain-hold-thumb.a.webp'); save(t.transpose(Image.ROTATE_90),ART+'part-ink-plain-hold-thumb.a.webp')
+                # the thumb of plain-hold is a picture of its own: look/comic3d/style-a/thumb.py
         if s in ('ships2','pieces2'):
-            for n in PL[s]: k={'c':.197,'s':.2,'b':.18,'f':.18}[n[0]]; save(back(s,n,SEEN/k),ART+n+'.a.webp')
+            for n in PL[s]: k={'c':.197,'s':.2,'b':.18,'f':.18}[n[0]]*(1.85 if n.endswith(('-bow','-stern')) else 1); save(back(s,n,SEEN/k),ART+n+'.a.webp')
         if s=='pages':       # on the chart and in the wiki they are smaller
             for n in PL[s]: save(back(s,n,SEEN/.17),ART+n+'.a.webp')
         if s=='small':
