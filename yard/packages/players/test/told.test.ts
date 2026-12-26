@@ -132,6 +132,14 @@ describe("what a foe of Last Train has of its own", async () => {
     expect(told).toBeGreaterThan(0);
   });
 
+  it("comes with what a hit does to a carriage, from the first turn of a fight in which one is hit later", () => {
+    const state = opens(lastTrain, "a1_heelers", 1), view = observe(lastTrain, state).screen, told = text(state).text;
+    const now = view.view === "encounter" ? view.enemies.flatMap((e) => e.intent?.parts ?? []) : [];
+    expect(JSON.stringify(now)).not.toContain('"car:');
+    expect(told).toContain("(on your back carriage)");
+    expect(told).toContain(modulesOf(lastTrain).flatMap((m) => rulesOf(lastTrain, m)).find((r) => r.id === "train.car-hit")!.text);
+  });
+
   it("is on the screen every turn where it changes from turn to turn, and else told once", () => {
     let state = opens(lastTrain, "a3_devil_moon", 3), seen = text(state);
     const under = (x: string): string => x.split("\n")[x.split("\n").findIndex((l) => /^ {2}The Devil Himself: health/.test(l)) + 1]!;
@@ -163,6 +171,21 @@ describe("what a foe of Last Train has of its own", async () => {
     }
     expect(held).toEqual([held[0], held[0]! - 1, held[0]]);
   });
+});
+
+// 2026-12-26, four readers of Last Train: one bought a fitting that counts the colours on the train, and no card said its colour
+// before it was coupled; then it was called "azure", which the word list calls blue.
+it("a card of Last Train says its colour in the hand, in the deck and on the train, as the word list names it", () => {
+  const colour = trainTerms.terms.find((t) => t.name === "colour")!.short, page = pageWords(lastTrain, "Last Train", { terms: trainTerms });
+  const all = (state: GameState): string => sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page, all: true }).text;
+  const state = opens(lastTrain, "a1_drive", 1);
+  const lines = all(state).split("\n").filter((l) => /^ +(Headbutt|Brace)\b.*: Play:/.test(l)), said = lines.map((l) => /, (\w+)(?=: Play:)/.exec(l)?.[1]);
+  expect(new Set(said)).toEqual(new Set(["blue", "white"]));
+  for (const c of new Set(said)) expect(colour).toContain(c);
+  const obs = observe(lastTrain, state), lay = parseCommand(`Couple ${/^ +(\w+ #\d+)/.exec(lines[0]!)![1]!} on carriage 1`, actionNames(obs), obs, lastTrain);
+  const r = lay.ok ? step(lastTrain, state, lay.legal.action) : lay;
+  if (!r.ok) throw new Error("the card was not coupled");
+  expect(all(r.state)).toMatch(/Carriage 1: (Headbutt \(blue\)|Brace \(white\))/);
 });
 
 // 2026-12-26, the page beside the text: a carriage works as the turn ends and again as the next one starts, and the text told

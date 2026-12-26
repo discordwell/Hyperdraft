@@ -9,6 +9,7 @@
 import type { Answer, CaseTier, Gold, PassPay } from "../content.ts";
 import { goldBounds, goldText } from "../run/economy.ts";
 import { mulBps } from "../math.ts";
+import type { CardId } from "../ids.ts";
 import type { HealsView } from "../observe.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
@@ -335,8 +336,8 @@ export type Words = {
   readonly refusesAt?: string;
   /** A foe's blow often comes to another number than its move says (halved, missed, meant for somebody else), and the game shows that one on it. */
   readonly landsOtherwise?: true;
-  /** What the game's cards call their kinds, where a card shows its kind. */
-  readonly kinds?: Readonly<Partial<Record<"attack" | "skill" | "habit" | "junk", string>>>;
+  /** What the game's cards call their kinds, where a card shows its kind; under a card's own id, what that one shows (its colour). */
+  readonly kinds?: Readonly<Partial<Record<"attack" | "skill" | "habit" | "junk" | CardId, string>>>;
 };
 
 /** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */
