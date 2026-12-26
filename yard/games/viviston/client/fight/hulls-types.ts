@@ -10,6 +10,8 @@ import type { Taking } from "./takes.ts";
 
 /** One ship, or the piece of one that is left. */
 export type Hull = {
+  /** It comes back for the Court, in the Court's white, with its own shape (Appeal; asked for so, 2026-12-26). */
+  readonly white?: true;
   readonly id: string;
   /** The foe's id in `content/foes`: the painting is `foe/<kind>`. */
   readonly kind: string;
