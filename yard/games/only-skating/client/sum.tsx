@@ -16,7 +16,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { cut, figure, ofCards, power } from "../mechanics/line/multiplier.ts";
+import { cut, figure, ofCards, partsSaid, power } from "../mechanics/line/multiplier.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";

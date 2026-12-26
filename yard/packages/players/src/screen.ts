@@ -44,7 +44,8 @@ const shareSaid = (bps: number): string => ({ 10000: "all", 7500: "three quarter
 
 /**
  * What the run tells beside its choice. What each won fight gives back and what the end of an act does, once (`told`), from
- * the first screen after the run's own first choice: whether to rest before the act's last fight hangs on it. At a won
+ * the first screen after the run's own first choice; and the end of an act once more in each, where the last fight is the
+ * next stop: whether to rest before it hangs on that. At a won
  * fight's reward: that the act ends with this choice, and with it what the next one starts with; which fight that is stays
  * the game's to say. And who owes you one for the fight, who is on the page's receipt beside the cards and in the run only
  * once one is taken. Regression (test players of Delve!, 2026-12-25): health came back without a word on why, and acts 2
@@ -55,11 +56,12 @@ function runTells(game: Game, state: GameState, told: readonly string[]): { read
   if (screen.view === "over" || (screen.view === "reward" && screen.opening === true)) return { lines: [], ids: [] };
   const w = wordsOf(game), { acts } = game.content, next = acts[acts.findIndex((a) => a.act === state.run.act) + 1];
   const heals = economyValue(game, state.run, "healAfterCase"), back = next === undefined ? 0 : (next.healsIn ?? game.content.economy.bossHealMissing)[state.run.difficulty];
+  const last = screen.view !== "encounter" && run.map?.stops.some((s) => s.kind === core.LAST_STOP && run.map!.next.includes(s.id)) === true;
   const news = [
-    ...(heals > 0 ? [{ id: `heals:${heals}`, line: `Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.` }] : []),
-    ...(back > 0 ? [{ id: `back:${back}`, line: `As the next act starts you get back ${shareSaid(back)} the ${heroHealthWord(w)} you have lost.` }] : []),
-  ].filter((x) => !told.includes(x.id));
-  const healed = { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
+    ...(heals > 0 ? [{ ids: [`heals:${heals}`], line: `Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.` }] : []),
+    ...(back > 0 ? [{ ids: [`back:${back}`, ...(last ? [`back before the last of act ${state.run.act}`] : [])], line: `As the next act starts you get back ${shareSaid(back)} the ${heroHealthWord(w)} you have lost.` }] : []),
+  ].filter((x) => x.ids.some((id) => !told.includes(id)));
+  const healed = { lines: news.map((x) => x.line), ids: news.flatMap((x) => x.ids) };
   if (screen.view !== "reward") return healed;
   const choice = legal.find((l) => l.action.t === "skipCard") ?? legal.find((l) => l.action.t === "takeCard");
   const went = choice === undefined ? null : step(game, state, choice.action, { events: false });
