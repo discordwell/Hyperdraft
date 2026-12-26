@@ -148,6 +148,8 @@ type Captain = Readonly<Record<"answer" | "captain", (s: Fight, temper: Temper, 
 const CARE = 12;
 /** How wide the players' own search is at its quickest (looks.mjs WIDTH, match.mjs REGULAR). */
 const NARROW = { ships: 6, sets: 2, cards: 3, first: 8, second: 0, third: 0, again: 0 }, BRIEF = { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 };
+/** And a captain's in a dealt fight. */
+const HIS = { ...BRIEF, far: 2 };
 /** In `playOut`: a quarter of a second a fight in place of a half, and hardly more of them lost. */
 const SLIGHT = { ...NARROW, ships: 4, sets: 1, cards: 2, first: 4 };
 /** And where a whole turn is to be found: `turns` has the time for it, a tenth of a second for each. */
@@ -341,18 +343,18 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   }
 
   /**
-   * On so many turns in one he does not think, but gives orders by the quick hand with which the game's own captains think of the turns to come, and
-   * dice for all that it never does: so anything he can do may come. On the others he thinks as the game's captains do, in one of their ways for the
-   * whole deal, for which is his no page says. By that hand alone he was so weak that a line was won on 40 of 40 deals and lost against
-   * his own head 3 times in 12 (2026-12-25).
+   * He thinks as the game's captains do, in one of their ways for the whole deal, for which is his no page says. How well he does it is what the
+   * look's risks hang on. On 22 recorded turns, most of them with her at five hull, the game's own heads on both sides lost her 20 fights of 100. Against
+   * a captain who thought on half of his turns, and by the quick hand on the others, it was 11; on all of them, no further than the turn, 16; and as
+   * here, with the turn after it, 20 (2026-12-26). `hasty`: by that quick hand alone, with dice for what it never does.
    */
-  const THINKS = 2, WAYS = [PLAIN, ...Object.values(TEMPERS)];
+  const WAYS = [PLAIN, ...Object.values(TEMPERS)];
   /** His orders of one turn, as rules.mjs lets him give them. */
   function answers(s: Fight, die: Dice): void {
     them(s, (his) => {
       S.onward(his);
-      if (s.hasty || die.of(THINKS) === 0) hand(his, die);
-      else for (const key of captain(veiled(his), dice(s.guess!, FOR.his).one(WAYS), BRIEF)) if (!M.act(his, key)) break;
+      if (s.hasty) hand(his, die);
+      else for (const key of captain(veiled(his), dice(s.guess!, FOR.his).one(WAYS), HIS)) if (!M.act(his, key)) break;
     });
     s.waits = 0;
     for (const p of s.him!.ships) p.back = null;
@@ -654,7 +656,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
         const late = s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0);
         return { you: Math.max(0, s.lights), youMax: s.lightsMax, foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), late), foesMax: (s.him?.lightsMax ?? 0) + s.foes.reduce((n, f) => n + C.FOES[f.kind]!.size, late) };
       },
-      foes: (s) => (s.over !== null ? [] : [...(s.him === null ? [] : [{ id: "him", name: s.captain?.name ?? "He", health: Math.max(0, s.him.lights) }]), ...s.foes.map((f) => ({ id: `${f.id}`, name: `${nameOf(f.kind)} ${f.id}`, health: strength(f) }))]),
+      foes: (s) => (s.over !== null ? [] : [...(s.him === null ? [] : [{ id: "him", name: s.captain?.name ?? "He", health: Math.max(0, s.him.lights) }]), ...s.foes.map((f) => ({ id: `${f.id}`, name: `${nameOf(f.kind)} ${f.id}`, kind: nameOf(f.kind), health: strength(f) }))]),
     },
   };
 }

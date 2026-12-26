@@ -2,6 +2,7 @@
 // know what the page shows and nothing else, and a line of keys tried behind the door can be played on the page.
 
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { lookAhead } from "../src/ahead.ts";
 import type { Fight, Ponderous } from "../src/doors/broadside.ts";
 import { ponderous } from "../src/doors/broadside.ts";
 import { twin } from "./broadside-twin.ts";
@@ -130,5 +131,25 @@ it("whole fights by any keys through the door are the page's own, and a position
       mine = next;
     }
     expect(door.over(mine) === null ? door.legal(mine).length > 0 : door.legal(mine).length === 0).toBe(true);
+  }
+});
+
+// 2026-12-25: whoever comes later has the number of its turn to come, so one number was a Flight on one deal and a Gunship on the next, and the look
+// told a Flight with the health of a Gunship.
+it("a look over many deals tells whoever comes in later by what it is, and with its own health", () => {
+  const s = rules.start(5, "road.gunline", "hard"), kinds = new Map<string, Set<string>>(), healths = new Map<string, Set<number>>();
+  const add = <T>(to: Map<string, Set<T>>, key: string, value: T): unknown => to.set(key, new Set([...(to.get(key) ?? []), value]));
+  for (let n = 1000; n < 1008; n++) for (let i = 0, d = door.might(s, n); i < 3 && door.over(d) === null; i++) {
+    d = door.play(d, "end");
+    for (const f of door.foes(d)) if (!s.foes.some((q) => `${q.id}` === f.id)) { add(kinds, f.id, f.kind!); add(healths, f.kind!, f.health); }
+  }
+  // Else nothing here could be mixed up.
+  expect(Math.max(...[...kinds.values()].map((x) => x.size))).toBeGreaterThan(1);
+  const [look] = lookAhead(door, s, [["end"]], { deals: 8, more: 8, long: 3 }), came = look!.turns.flatMap((t) => t.foes.filter((f) => f.came));
+  expect(new Set(came.map((f) => f.name)).size).toBeGreaterThan(1);
+  for (const { name, health } of came) {
+    const kind = [...healths.keys()].find((k) => name.includes(k));
+    expect(kind, name).toBeDefined();
+    for (const n of [health.low, health.high]) expect([...healths.get(kind!)!], name).toContain(n);
   }
 });

@@ -1,7 +1,7 @@
 // The two tools a player may be given: the look ahead in a fight, and the weighing of a stop's answers between two fights. Both are
 // @yard/sim's (ahead.ts, weigh.ts); here is what they need of PONDEROUS.
 
-import type { LookDid, Outlook } from "../../../sim/src/ahead.ts";
+import type { LookDid, LookFor, Outlook } from "../../../sim/src/ahead.ts";
 import { findLinesBy, lookAheadBy, tellLook } from "../../../sim/src/ahead.ts";
 import type { Fight, Her } from "../../../sim/src/doors/broadside.ts";
 import { ponderous } from "../../../sim/src/doors/broadside.ts";
@@ -26,9 +26,16 @@ const HERE = [["health", "hull"], ["in plain fights", "in short fights"], ["in h
 const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
 
 /** A long fight against the last captains takes the quick player a second, and 64 deals of three lines took half a minute by themselves: so fewer deals, and fewer still where a fight takes ten turns. */
-const ASK = { deals: 12, more: 32, most: 600, few: 6 };
+const ASK = { deals: 12, more: 32, most: 600, few: 6, close: true };
+/**
+ * Seconds after which no more of it is begun, so that a look is over within a minute however busy the machine is: one took 67 where another job held
+ * the threads (2026-12-25). More deals for two lines that lie close are worth less of a wait than those that show how likely a death is.
+ */
+const UNTIL: Readonly<Record<LookFor["what"], number>> = { begin: 10, glance: 16, round: 26, close: 18, danger: 38 };
 
-export async function look(g: Ship, run: Run, typed: readonly string[]): Promise<string[]> {
+/** `hurries`: it keeps to UNTIL. */
+export async function look(g: Ship, run: Run, typed: readonly string[], hurries = true): Promise<string[]> {
+  const begins = performance.now();
   if (inFight(run) === null) throw new CannotError("look needs a fight on the screen");
   const at = run.fight as unknown as Fight, door = doorOf(g, await ponderous(), run);
   // Nothing that was done before this look can be taken back in it, so no Undo is offered.
@@ -44,11 +51,19 @@ export async function look(g: Ship, run: Run, typed: readonly string[]): Promise
     });
   };
   const lines = typed.map(keysOf);
-  const looks = await withThreads<Order, Did, Outlook[]>(THREADS, (work) => {
-    const hands: Parameters<typeof findLinesBy>[2] = async (pieces, goes) => (await work(pieces.map((piece) => ({ run, piece, goes })))) as readonly LookDid[];
+  let cut = false;
+  const looks = await withThreads<Order, Did, Outlook[]>(THREADS, (_, within) => {
+    const hands: Parameters<typeof findLinesBy>[2] = async (pieces, goes, { what, least }) => {
+      const did = (await within(pieces.map((piece) => ({ run, piece, goes })), hurries ? begins + 1000 * UNTIL[what] : Infinity, least)) as readonly (LookDid | undefined)[];
+      cut ||= what === "begin" && did.includes(undefined);
+      return did;
+    };
     return lines.length === 0 ? findLinesBy(door, at, hands, ASK) : lookAheadBy(door, at, lines, hands, ASK);
   });
-  return tellLook(door, at, looks, (now, key) => offersOn(g, on(now)).find((o) => o.key === key)?.words ?? door.says(now, key)).map(said);
+  return [
+    ...(cut || looks[0]!.deals < ASK.deals ? [`The machine is busy, so there was not the time for all that a look does: these are ${looks[0]!.deals} deals. Asked again later it may say more.`] : []),
+    ...tellLook(door, at, looks, (now, key) => offersOn(g, on(now)).find((o) => o.key === key)?.words ?? door.says(now, key)).map(said),
+  ];
 }
 
 // ---------------------------------------------------------------------------
