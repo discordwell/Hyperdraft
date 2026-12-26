@@ -32,7 +32,7 @@ a place of the game's own says `w.end(false)`. It is won with the last act's bos
 | Key | What comes with it |
 |---|---|
 | `map: rows({...})` | a chart of rows, its stops by weight, what every way across it meets, how forks differ. Any `{ kinds, draw, ahead }` stands in for it |
-| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it, and the first of a run out of `offers.first`, each of another `build`; after a boss only where `offers.boss` says of what rarity |
+| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it, and the first of a run out of `offers.first`, each of another `build`; no second one of a card that is `single`, here or in a shop; after a boss only where `offers.boss` says of what rarity |
 | `gold`, `shop` | what a won fight pays, and where it goes |
 | `artifacts`, `prizes` | what lasts, and where it comes from: `find`, `hard` fights, the `opening`, after a `boss`. What `prizes` leaves out gives none |
 | `rest` | what a rest offers, one of them each time |
