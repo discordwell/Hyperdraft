@@ -29,7 +29,7 @@ const word = (x: number): string => fill("{x:word}", { x }).toLowerCase();
 const nth = (x: number): string => fill("{x:nth}", { x }).toLowerCase();
 const times = (x: number): string => fill("{x:times}", { x }).toLowerCase();
 const up = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
-/** A name in the middle of a sentence: "the Harrow". */
+/** A name in the middle of a sentence: "the Muster". */
 const amid = (id: string): string => nameOf(id).replace(/^The /, "the ");
 const an = (name: string): string => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 const ship = (foe: string, key: string): number => Number(KINDS[foe]!.n[key]);
@@ -54,7 +54,7 @@ const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; readonly ha
 /** A caught ship that is free next turn, as the page writes it: the grip two hands of 6 will have on it then, and its pull. */
 export const NEXT = { grip: 10, pull: 12 } as const;
 /** A ship that strikes twice, and the lights at which its blows are told. */
-const DARKER = { foe: "greaser", lights: 20 } as const;
+const DARKER = { foe: "wrecker", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
 const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
@@ -83,7 +83,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is limp.", also: ["move switch swap change release full"] },
   ],
   "t:grip": [
-    { id: "grip-lasts", q: "Does a hand that got stronger in the fight stay stronger?", a: "Only for that fight. Every hand begins the next one with the grip on its card.", also: ["do I keep the extra grip", "is the grip from a fruit permanent", "does the bonus carry over to the next fight"] },
+    { id: "grip-lasts", q: "Does a hand that got stronger in the fight stay stronger?", a: "Only for that fight. Every hand begins the next one with the grip on its card.", also: ["do I keep the extra grip", "is the grip from The Haul permanent", "does the bonus carry over to the next fight"] },
   ],
 
   // ---- holding, catching, throwing ------------------------------------------------------------------------------------
@@ -148,7 +148,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "bleed-after-last", q: "Do my wounds still bleed on the turn the last ship breaks?", a: "Yes. As that turn ends every wound bleeds what your hands have left of it, and only then have you won. It can't kill you any more: 1 blood is left.", also: ["why did I lose blood after I won", "can I die on the turn I win", "what comes first, bleeding or winning", "draw tie die win"] },
   ],
   "t:scrape": [
-    { id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, if its line says \"caught or not\". It goes on until that ship breaks. Few ships burn you at all, and a fruit that is picked burns no more.", also: ["graze blood held or not"] },
+    { id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, if its line says \"caught or not\". It goes on until that ship breaks. Few ships burn you at all, and a load you take off its hooks burns no more.", also: ["graze blood held or not"] },
   ],
   "t:blood": [
     { id: "die-outside", q: "Can I die outside a fight?", a: "No. Whatever happens there, 1 blood is left.", also: ["event kill dark lights"] },
@@ -211,20 +211,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "keelhaul-guards", q: "Do my containers get out of the way when I drag a ship past them?", a: `No. They stay at their bays, and ${vise} squeezes harder by them on the way. Only the one at the bay where you let go of the ship changes places with it.`, also: [`does ${keelhaul} break my containers`, `can I drag a ship past a container`, `does ${vise} work with ${keelhaul}`] },
   ],
   "c:inTow": [
-    { id: "tow-loose", q: "Why do my hands take their places again next turn?", a: `Either ${tow} slipped, for it tires like any hand, or nothing stands by your tail any more: a ship came loose there, or a container broke.`, also: [`why did ${tow} not work`, `why did I get no new hands with ${tow}`, "the ship by my tail came loose"] },
-    { id: "tow-uncaught", q: `Does ${tow} work on a ship that can't be caught?`, a: "Yes. Put a container or a wreck in front of the bay nearest your tail, and no hand on that ship takes a place.", also: [`can I tow a ship I can't catch`, `${tow} on a ship that isn't caught`, "how do I get more hands on a ship I can't catch"] },
-    { id: "tow-when", q: `Do I get new hands at once with ${tow}?`, a: "No. The places are free at once, and new hands come into them as the next turn begins.", also: [`when do the new hands come with ${tow}`, `${tow} and no new hands this turn`] },
-    { id: "tow-other-hand", q: `Does ${tow} have to hold that ship itself?`, a: "Yes. Hands on a ship that it doesn't hold take their places as always. What stands by your tail can be anything.", also: [`where do I put ${tow}`, `can ${tow} hold a container`] },
+    { id: "tow-other-hand", q: `Does ${tow} have to hold that ship itself?`, a: "Yes. It brings back the hands that are on its own ship as the turn ends, and no others.", also: [`where do I put ${tow}`, `can ${tow} hold a container`] },
+    { id: "tow-new-hands", q: `Do I get new hands beside those ${tow} brings back?`, a: "Yes, as many as if they had all gone.", also: [`why do I have more hands than arms with ${tow}`, `how many hands with ${tow}`] },
   ],
   "c:coldHands": [
     { id: "stopper-emptied", q: `How do I get something out of a ${stopper}?`, a: `Grab the same ship, container or wreck with another hand, and throw it next turn. The ${stopper} is off it then, too. A container or a wreck it can also stow itself, but not on the turn it grabbed it.`, also: [`my ${stopper} is stuck on a wreck`, `can another hand throw the ship my ${stopper} holds`, `${stopper} can't throw, is the ship stuck`, `does ${stopper} ever let go`, `can I ever free ${stopper}`] },
-    { id: "stopper-shaken-off", q: `Can a ship make my ${stopper} let go?`, a: `No. It holds on when ${nameOf("wipeYourFeet")} passes over you, and when a ${slick} slides out of your other hands. But a ${snatcher} can take the container out of it, and a ${nameOf("pressBoat")} the hand itself.`, also: [`does ${nameOf("wipeYourFeet")} open ${stopper}`, `does ${stopper} slide off a ${slick}`, `does ${harrow} shake off ${stopper}`] },
+    { id: "stopper-shaken-off", q: `Can a ship make my ${stopper} let go?`, a: `No. It stays when ${nameOf("wipeYourFeet")} passes over you, and when a ${slick} slides out of your other hands. But at no grip it slips, a ${snatcher} can take the container out of it, and a ${nameOf("pressBoat")} the hand itself.`, also: [`does ${nameOf("wipeYourFeet")} open ${stopper}`, `does ${stopper} slide off a ${slick}`, `does ${harrow} shake off ${stopper}`] },
   ],
   "c:goodBoots": [
-    { id: "engine-needs-a-hand", q: `Does ${engine} do anything if I put it on a ship?`, a: `No. There it is a plain hand with ${grip("goodBoots")} grip. It works on a hand that holds something, and so do ${perch} and ${feeder}.`, also: [`where do I put ${engine}`, "why does my ship not get squeezed twice", `do ${perch} and ${feeder} work on a ship`] },
+    { id: "engine-comes-back", q: `Does a hand that comes back as the turn ends make ${engine} squeeze?`, a: "Yes. It lets go of its ship as the turn ends, and that is a letting go like any other.", also: [`what makes ${engine} squeeze`, `does ${engine} work with Bitaxi weapons`] },
   ],
   "c:bootScraper": [
-    { id: "ram-head-no-hold", q: `Can ${ram} hit a ship that no hand can grab?`, a: `Yes. No hand gets hold of ${capstan}, and ${ram} hits it all the same. Only a ship that is out of reach can't be hit, as a ${lurker} behind another ship.`, also: [`can I hit ${capstan}`, "can I throw at a ship I can't hold", `does ${ram} work on a ship out of reach`] },
+    { id: "ram-head-alone", q: `Is ${ram} worth anything with no other hand on the ship?`, a: "It hits by its own grip then, and holds on. Put it there last: each hand that is on the ship before it makes the hit larger.", also: [`when do I use ${ram}`, `does ${ram} count itself`, `does ${ram} work on a wound`] },
   ],
   "c:frontDoor": [
     { id: "plate-other-throws", q: `Does ${plate}'s extra damage work if another hand throws the container?`, a: `Yes, if ${plate} is still on it as it flies, for a throw belongs to every hand on what is thrown. If the other hand took it over, the extra is lost.`, also: [`who has to throw for ${plate}`, `can ${sling} throw what ${plate} holds`, "do I lose the stopped blow if a different hand throws"] },
@@ -321,7 +319,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "catcher-left-over", q: `Do I have to beat the ${catcher} to win the fight?`, a: `No. The fight is won once every other ship is broken. What the ${catcher} has kept since an earlier turn is lost then, unless you caught or broke it before.`, also: [`the ${catcher} is still there, why is the fight over`, "do I get my containers back if the fight ends without it", `can I leave the ${catcher} alone`] },
   ],
   "e:usualChannels": [
-    { id: "harrow-late", q: `Which of my acts does ${harrow} hold up?`, a: `Until it is caught, your first ${word(ship("usualChannels", "late"))} grabs or throws of a turn, whatever they are for: a ship, a wound or a container. They happen only as the next turn begins. A hit, as from ${ram}, comes at once.`, also: [`does ${harrow} hold up my throws too`, `does putting a hand on a wound come a turn late against ${harrow}`, `why did my container not fly at ${harrow}`, `is a throw a hit for ${harrow}`, `can I heal in time against ${harrow}`, "does taking a container count as one of the first two"] },
+    { id: "harrow-late", q: `Which of my acts does ${harrow} hold up?`, a: `Until it is caught, your first ${word(ship("usualChannels", "late"))} grabs or throws of a turn, whatever they are for: a ship, a wound or a container. They happen only as the next turn begins.`, also: [`does ${harrow} hold up my throws too`, `does putting a hand on a wound come a turn late against ${harrow}`, `why did my container not fly at ${harrow}`, `is a throw a hit for ${harrow}`, `can I heal in time against ${harrow}`, "does taking a container count as one of the first two"] },
     { id: "hand-that-waits", q: `My hand has to wait a turn at ${harrow}. Does it squeeze next turn?`, a: "Yes. It takes hold as the next turn begins and squeezes as that turn ends. It keeps its place until then, so no new hand comes for it.", also: ["what does the dotted line on my grey hand mean", "does a late hand take up a place", "is a hand that waits lost"] },
   ],
   "e:capstan": [
@@ -341,7 +339,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "triple-and-eider", q: `Does ${triple} get round the ${eider}'s limit?`, a: `Yes. The limit holds for each squeeze by itself, so every squeeze of ${triple} can take that much, and so can every one that ${command} sets off.`, also: [`is ${triple} one hit or many against the ${eider}`, "does the limit count for each squeeze or each hand", `does ${command} help against the ${eider}`] },
   ],
   "e:orchard": [
-    { id: "fruit-hand", q: "Can the hand that picked a fruit do anything else this turn?", a: "No, picking it is that hand's act. A container it picked can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does picking a fruit use up my hand", "can I throw the container I just picked", "does the hand stay after I pick a fruit"] },
+    { id: "fruit-hand", q: "Can the hand that took a load off its hooks do anything else this turn?", a: "No, taking it is that hand's act. A container it took can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does taking a load use up my hand", "can I throw the container I just took", "does the hand stay after I take the blood"] },
   ],
   "t:boss": [
     { id: "last-caught", q: "Can I catch the last ship?", a: `That depends on the ship: of the ${word(LAST.length)} that can lie there, one is caught like any other, and nothing catches the other ${word(LAST.length - 1)}.`, also: ["is it possible to hold the final boss", "does catching work in the last fight", "how do I stop the last boss from attacking"] },
@@ -412,7 +410,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:difficulty": [
     { id: "undo-on-regular", q: "How much further does Undo go on Regular?", a: "As far back as the last boss: over the ends of turns, whole fights, stops and even a lost run. On Hard it stops at the last time you saw something new.", also: ["what is different on Regular", "can I undo a whole fight", "can I undo when I died", "why can't I undo on Hard"] },
-    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
+    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `does its iron hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
     { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },

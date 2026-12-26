@@ -8,7 +8,7 @@ export type Bite = Exclude<keyof typeof SOUNDS.BITES, "letGo.look">;
 
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const BY: Readonly<Record<string, Bite>> = {
-  picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
+  picket: "raider.look", grinder: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
   bosun: "stone.look", knowYourStation: "stone.look", turretA: "stone.look", turretB: "stone.look", turretC: "stone.look", turretD: "stone.look",
   seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", capstan: "capstan.look", clerk: "runner.look", muster: "muster.look",
 };

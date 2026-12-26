@@ -146,7 +146,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
  * between what was measured for one ship and for every ship.
  */
 export const HELPS: Readonly<Record<string, number>> = {
-  lunt: 1.3, bernadette: 3.1, fatoumata: 3.0, maud: 1.8, agnieszka: 2.6, sixtieth: 1.7, ifeoma: 2.3, norm: 2.5, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, ngaire: 1.4, sunny: 1.2, warden: 1.2, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, ulla: 0.4, pim: 0.3, usher: 0.3,
+  lunt: 1.3, bernadette: 3.1, fatoumata: 3.0, maud: 1.8, agnieszka: 2.6, sixtieth: 1.7, ifeoma: 2.3, norm: 2.5, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, ngaire: 1.4, sunny: 1.2, warden: 1.2, claire: 1.5, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, ulla: 0.4, pim: 0.3, usher: 0.3,
 };
 const AVERAGE = 0.3;
 

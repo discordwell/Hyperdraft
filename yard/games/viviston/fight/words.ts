@@ -14,11 +14,12 @@ const INSTEAD = "Instead:";
 const waysOf = (p: Part, way: Face) => (way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]]);
 /** A part's words as it is, or grown one way, or both. What a way says stands under the part's own words, or in their place. */
 export function textOf(p: Part, way: Face): string {
-  if (way === "both" && p.both !== undefined) return said(p, way, p.both);
+  const word = p.trait === undefined ? "" : `${p.trait.name}. `;
+  if (way === "both" && p.both !== undefined) return word + said(p, way, p.both);
   const ways = waysOf(p, way);
   // What says "Instead:" stands first, in the place of the part's own words, and what the other way says comes after it.
   const instead = ways.find((w) => w?.text.startsWith(INSTEAD) === true), own = [instead?.text.slice(INSTEAD.length) ?? p.text, ...ways.flatMap((w) => (w === undefined || w === instead ? [] : [w.text]))].join(" ");
-  return said(p, way, own.trim());
+  return (word + said(p, way, own.trim())).trim();
 }
 /** Any text about a part with the numbers it has as it is, or grown one way, or both. */
 export function said(p: Part, way: Face, text: string): string {
@@ -166,7 +167,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     }
   }
 }
-const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
+export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
 
 /** A window that the long ship's lights pass by next turn has a plan, and will not come to it: all four were said to fire, and two do (2026-12-22). */
 const unlit = (s: State, f: SeenFoe): boolean => {

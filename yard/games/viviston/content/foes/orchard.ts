@@ -1,4 +1,5 @@
-// The Orchard: the only fight in which there is something to win.
+// The Haul: a clan's whole loot on hooks, and the only fight in which there is something to win. The rule is that of 2026-12-23, when it was a tree:
+// its ids and the names in here are still those (`fruit`, `ripe`).
 
 import { type Act, type C, foe, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
@@ -26,8 +27,8 @@ function ages(c: C, x: SeenThing, n: N, to: number): void {
   c.memo(x, "age", to);
   c.grow(x, inIt(n, x.of as Fruit, to) - x.n);
 }
-const LEFT = "Ripe. The ship takes it as this turn ends.";
-const when = (x: SeenThing, n: N): string => (ageOf(x) >= RIPE ? LEFT : `Next turn it has ${inIt(n, x.of as Fruit, ageOf(x) + 1)}. ${ageOf(x) + 1 < RIPE ? "Ripe the turn after." : "Ripe then."}`);
+const LEFT = "At the top. The ship takes it as this turn ends.";
+const when = (x: SeenThing, n: N): string => (ageOf(x) >= RIPE ? LEFT : `Next turn it has ${inIt(n, x.of as Fruit, ageOf(x) + 1)}. ${ageOf(x) + 1 < RIPE ? "At the top the turn after." : "At the top then."}`);
 /** What the ship does with a ripe one that nobody has picked, by what is in it. */
 const TAKES: Readonly<Record<Fruit, string>> = { box: "spreads", fist: "stiffens", drop: "drinks" };
 const takes = (a: Act): boolean => Object.values(TAKES).includes(a.t);
@@ -42,25 +43,25 @@ function strikes(f: SeenFoe, turn: number, roll: (k: number) => number, n: N): A
 /** Which hand is free to pick, and what do you leave it? Each fruit is of the same use to both, our blood or its hull, a hand's grip or its own, a container or one more bay it strikes; what it is to the ship has a number of its own, so that picking in time is the way out. Half gone it bears all at once, as a dying tree does; and whoever breaks it with fruit on it has that as well. */
 export const orchard = foe({
   act: 2, hull: 180, pull: 20, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
-  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Caught or not, it burns you for {burns} a turn and {burns} more for each fruit on it, and gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
+  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Caught or not, it burns you for {burns} a turn and {burns} more for each load on its hooks, and what gets to the top makes it stronger. Take a load off with a free hand, and you get what's in it.",
   plan: strikes,
   // To hold it was the answer to all of it: who knows the game held it from the second turn on, and its fruit was a gift (counted, asked for so, 2026-12-24).
   // Its blows come though it is held, so they are small ones on two bays: the fruit asks for the hands that would close the wounds (counted, asked for so, 2026-12-25).
   hard: {
     n: { each: 5, small: 4.5, bays: 2 },
-    text: "Caught or not, it strikes, and it burns you for {burns} a turn and {each} more for each fruit on it. It gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
+    text: "Caught or not, it strikes, it burns you for {burns} a turn and {each} more for each load on its hooks, and what gets to the top makes it stronger. Take a load off with a free hand, and you get what's in it.",
     plan: (f, turn, roll, n) => strikes(f, turn, roll, n).map((x) => ({ ...x, always: true })),
   },
   does: {
-    graze: { ...GRAZES.graze, text: "Burns you for {n}. Each fruit you pick takes {each} off that." },
-    spreads: { text: "Takes the ripe fruit. From then on it strikes one more bay every turn.", run: (c, f, n, act) => { gone(c, act); c.memo(f, "more", Math.min(n.most - n.bays, Number(f.memo["more"] ?? 0) + 1)); } },
-    stiffens: { text: "Takes the ripe fruit. From then on it takes {n} more grip to catch it.", run: (c, f, n, act) => { gone(c, act); c.pull(f, n.tougher); } },
-    drinks: { text: "Takes the ripe fruit, and mends {n}.", run: (c, f, n, act) => { gone(c, act); c.mendFoe(f, Math.min(n.mends, Math.max(0, f.max - f.hull))); } },
+    graze: { ...GRAZES.graze, text: "Burns you for {n}. Each load you take off its hooks takes {each} off that." },
+    spreads: { text: "Fits the container as a ram. From then on it strikes one more bay every turn.", run: (c, f, n, act) => { gone(c, act); c.memo(f, "more", Math.min(n.most - n.bays, Number(f.memo["more"] ?? 0) + 1)); } },
+    stiffens: { text: "Runs the engine. From then on it takes {n} more grip to catch it.", run: (c, f, n, act) => { gone(c, act); c.pull(f, n.tougher); } },
+    drinks: { text: "Drinks the tank, and mends {n}.", run: (c, f, n, act) => { gone(c, act); c.mendFoe(f, Math.min(n.mends, Math.max(0, f.max - f.hull))); } },
   },
   fruits: {
-    drop: { name: "Blood", text: "Pick it, and you get {x} blood. Leave it until it's ripe, and the ship mends {mends}.", when },
-    fist: { name: "Grip", text: "Pick it, and that hand has {x} more grip for this fight. Leave it until it's ripe, and it takes {tougher} more grip to catch the ship.", when },
-    box: { name: "Container", text: "Pick it, and you get a container with {x} in it. Leave it until it's ripe, and the ship strikes one more bay every turn.", when },
+    drop: { name: "Blood", text: "Take it, and you get {x} blood. Leave it until it's at the top, and the ship mends {mends}.", when },
+    fist: { name: "Grip", text: "Take it, and that hand has {x} more grip for this fight. Leave it until it's at the top, and it takes {tougher} more grip to catch the ship.", when },
+    box: { name: "Container", text: "Take it, and you get a container with {x} in it. Leave it until it's at the top, and the ship strikes one more bay every turn.", when },
   },
   on: {
     enter: (c, f, n) => { for (let age = RIPE; age >= 0; age--) sets(c, f, n, age); },

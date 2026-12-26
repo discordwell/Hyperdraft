@@ -71,7 +71,7 @@ describe("a hand that throws has thrown, also when the thing comes back to it", 
   /** Thrown at the one ship there is, by a hand with a grip of 2, among these others that hold it. The rest of the hands are for a Shed Limb to throw. */
   const thrown = (by: string, others: readonly string[], more: Partial<Parameters<typeof board>[0]> = {}): { was: State; is: State } => {
     const hand = [`${by}:2`, "palm:3", ...others], limb = by.startsWith("giveAHand");
-    const was = board({ hand, foes: [{}], crates: 1, on: { ...(limb ? {} : { a0: "c0", a1: "f1" }), ...Object.fromEntries(others.map((id, i) => [`a${i + 2}`, id.startsWith("goodBoots") ? "a1" : "f1"])) }, ...more });
+    const was = board({ hand, foes: [{}], crates: 1, on: { ...(limb ? {} : { a0: "c0", a1: "f1" }), ...Object.fromEntries(others.map((id, i) => [`a${i + 2}`, "f1"])) }, ...more });
     return { was, is: press(was, `throw:${limb ? "a1" : "c0"}:f1`) };
   };
   const hull = (s: State): number => s.foes[0]?.hull ?? 0;
@@ -86,7 +86,7 @@ describe("a hand that throws has thrown, also when the thing comes back to it", 
     const { was, is } = thrown(by, ["coldHands"]);
     expect((is.arms.find((a) => a.id === "a2")?.grip ?? 0) - (was.arms.find((a) => a.id === "a2")?.grip ?? 0)).toBe(1);
   });
-  it.each(THROWERS)("%s: a Squeeze Engine squeezes with its hand, once", (by) => { expect(adds(by, ["goodBoots"])).toBe(3); });
+  it.each(THROWERS)("%s: a Squeeze Engine squeezes, once", (by) => { expect(adds(by, ["goodBoots:3"])).toBe(3); });
   it.each(THROWERS)("%s: it is one more hand that has let go in this turn and in this fight, however often it throws", (by) => {
     const { is } = thrown(by, []);
     expect([is.now.let, is.lets]).toEqual([1, 1]);
@@ -104,13 +104,13 @@ describe("what a part calls a squeeze is one to the ship, as a hand's is", () =>
     const s = board({ hand: [`politeCough${way}:4`, "palm:1"], foes: [{ kind, hull: 100 }, { hull: 100 }], on: { a0: "f1", a1: "f2" }, blood: 900, ...more });
     return hulls(press(s, "end")).map((n) => 100 - n);
   };
-  it("a Triple Edge hurts no Halcyon, squeezes a Slick for half, and not the Edict on its turn without squeezing", () => {
+  it("a Triple Edge hurts no Pardon, squeezes a Swift for half, and not the Edict on its turn without squeezing", () => {
     expect(triple("post")).toEqual([12, 1]);
     expect(triple("hospital")[0]).toBe(0);
     expect(triple("greaser")).toEqual([6, 1]);
     expect([1, 2, 3, 4].map((turn) => triple("weDontDoThatHere", { turn })[0])).toEqual([12, 12, 0, 12]);
   });
-  it("on the chain it tears at the Capstan, and hauls in a Tether by one length, like any hand", () => {
+  it("on the chain it tears at The Winch, and hauls in a Tether by one length, like any hand", () => {
     const chained = board({ hand: ["politeCough:4", "palm:1"], foes: [{ kind: "capstan", hull: 300 }, "chain"], on: { a0: "f2", a1: "f2" }, blood: 900 });
     expect(hulls(press(chained, "end"))[0]).toBe(300 - 12 - 1);
     const tied = board({ hand: ["politeCough:4", "palm:1"], foes: ["properDistance", { kind: "cable", hull: 6 }], on: { a0: "f2", a1: "f2" }, blood: 900 });
@@ -176,7 +176,7 @@ describe("how hard a throw is does not hang on which hand came first", () => {
     const says = s.arms.flatMap((a) => /^Thrown: (\d+) now/.exec(String(tell(K, s, a.id).now))?.[1] ?? []);
     return [(s.foes[0]?.hull ?? 0) - (press(s, "throw:c0:f1").foes[0]?.hull ?? 0), says];
   };
-  it("a Casting Rod's throw lands as hard as that, with whatever else is thrown that turn on top", () => {
+  it("a Throwing Spar's throw lands as hard as that, with whatever else is thrown that turn on top", () => {
     const s = press(board({ hand: ["bigLoudOne:9", "stillTicking:9", "frontDoor:9", "sling:9"], foes: [{ hull: 999, acts: [shot(0, 5)] }], crates: 2, on: { a0: "c0", a1: "c0", a2: "c0" }, blood: 900 }), "end");
     expect(tell(K, s, "a1").now).toContain("Thrown: 19 now");
     const thrown = press(s, "throw:c0:f1"), lands = (t: State): number => (t.foes[0]?.hull ?? 0) - (press(t, "end").foes[0]?.hull ?? 0);

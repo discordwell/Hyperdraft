@@ -21,6 +21,7 @@ import type { Act, CardInDeck, CardOffer, Difficulty, RunEvent, RunState } from 
 import type { Local, Msg } from "./local.ts";
 import { signalWords } from "./say.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
+import { ROAD_STARTS } from "./road-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
@@ -262,7 +263,7 @@ export const engine: Engine<Shape> = {
   variants: [{ name: USUAL, title: "The usual start", isDefault: true }, ...Object.entries(book.starts).map(([name, { title }]) => ({ name, title, isDefault: false }))],
   variantOf: (s) => s.start ?? null,
   // A made-up run, one press before a fight with three corvettes, for the trial of the new look (asked for so, 2026-12-23).
-  starts: { look: () => broughtUp(book, look as unknown as RunState), ...BOSS_STARTS },
+  starts: { look: () => broughtUp(book, look as unknown as RunState), ...BOSS_STARTS, ...ROAD_STARTS },
   newRun: ({ seed, difficulty, variant }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant }),
   observe: (s) => run.observe(s),
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),

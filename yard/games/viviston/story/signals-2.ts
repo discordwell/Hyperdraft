@@ -6,6 +6,18 @@ import type { Signal } from "./signals.ts";
 
 export const NEW_TALES = {
   // The Approach.
+  // D'han, thrown clear as her hand came down on his boarding party, one of Talok's (asked for so, 2026-12-26). He is met this once.
+  onYourBack: {
+    acts: [1],
+    day: 5,
+    picture: "From above: somebody in a hardsuit, flat and quite still between a red and a blue container, and one of your fingers coming down to touch him.",
+    says: ["A Melk has been lying on your back since you left the station.", "He was sent to take you, and his air is running out."],
+    choices: [
+      { id: "food", label: "Give him food; ask what is ahead", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "cutters", label: "Take his cutters; he uses them first", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "jackInTheBox" }] },
+      { id: "sell", label: "Sell him to Talok, who then finds you", price: [{ v: "next", how: "seen" }], gain: [{ v: "containers", n: 3 }] },
+    ],
+  },
   bet: {
     acts: [1],
     picture: "A Raider with all four engines burning, and one of your hands shut round its bow.",
@@ -17,10 +29,10 @@ export const NEW_TALES = {
   },
   gangs: {
     acts: [1],
-    picture: "A Slick and a Boarder locked together in front of you, and neither looks at you.",
+    picture: "A Grinder and a Boarder locked together in front of you, and neither looks at you.",
     says: ["Two Melk gangs have found you at the same time.", "They have begun to fight over who may rob you."],
     choices: [
-      { id: "slick", label: "Hold the Slick for the other gang", price: [{ v: "hurt", n: 6 }], gain: [{ v: "wreck", foes: ["greaser"] }] },
+      { id: "slick", label: "Hold the Grinder for the other gang", price: [{ v: "hurt", n: 6 }], gain: [{ v: "wreck", foes: ["grinder"] }] },
       { id: "boarder", label: "Hold the Boarder for the other gang", price: [{ v: "hurt", n: 6 }], gain: [{ v: "wreck", foes: ["limpet"] }] },
       { id: "wait", label: "Wait a day; pick up what falls off", price: [{ v: "days", n: 1 }], gain: [{ v: "containers", n: 2 }] },
     ],
@@ -66,7 +78,7 @@ export const NEW_TALES = {
   bait: {
     acts: [1],
     picture: "Four stacks of cargo adrift, close together, with nobody near them.",
-    says: ["The Melk have set four stacks of cargo adrift as bait.", "One of the four blows up when it is moved."],
+    says: ["Talok has set four stacks of cargo adrift where you come past.", "One of the four blows up when it is moved."],
     choices: [{ id: "pull", label: "Pull one of the four out", price: [{ v: "risk", to: "baitBlast", of: 4 }], gain: [{ v: "leads", to: ["baitOne"] }] }],
   },
   baitOne: {

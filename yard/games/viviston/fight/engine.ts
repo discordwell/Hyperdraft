@@ -76,6 +76,12 @@ export type Known = {
 };
 /** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
 export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
+/** An act that takes turns to come, and those of them that are left a turn later. */
+const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
+const later = (acts: readonly Act[]): readonly Act[] => acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
+/** The dice a ship has for the turn it tells of: so many, each good for any number up to ten. */
+const TOLD = { many: 12, of: 2520 } as const;
+const thrown = (dice: readonly number[]): ((n: number) => number) => { let i = 0; return (n) => dice[i++ % dice.length]! % n; };
 /** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
 export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
 
@@ -97,7 +103,7 @@ const blank = (all: readonly (object | undefined)[]): object => Object.fromEntri
 /** The book, made ready once. */
 export function know(book: FightBook): Known {
   const rows = [...Object.values(book.people), ...Object.values(book.places)];
-  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
+  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on, p.trait?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
   const still = blank(Object.values(book.foes).flatMap((f) => [f.on, onHard(f).on]));
   const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
     const out = { id, ...d, on: { ...none, ...d.on } as Any, alone: [] as Def[] };
@@ -105,17 +111,19 @@ export function know(book: FightBook): Known {
     return out;
   };
   const kit = (p: Part): Kit => {
+    // What the word of its people does is asked right after its own words.
+    const word = p.trait === undefined ? undefined : def(p.id, { n: {}, on: p.trait.on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined }), named = (d: Def): Def => { if (word !== undefined) (d.alone as Def[]).push(word); return d; };
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
-      return def(p.id, {
+      return named(def(p.id, {
         n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
-      });
+      }));
     };
     const [o, m] = [p.own, p.metal];
-    const both = def(p.id, {
+    const both = named(def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
       now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
-    });
+    }));
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
@@ -266,7 +274,7 @@ export class Fight implements C {
     const d = this.def(a);
     const place = this.odd === null || a.at < 0 ? undefined : this.odd[a.at];
     if (a.learned.length === 0 && place === undefined) return d.alone;
-    return [d, ...a.learned.map((l) => this.def(l)), ...(place ? [place] : [])];
+    return [...d.alone, ...a.learned.flatMap((l) => this.def(l).alone), ...(place ? [place] : [])];
   }
   /** How often a person does what they do: once more for each hand that holds them. */
   private times(m: Mate): number {
@@ -2794,19 +2802,22 @@ export class Fight implements C {
   aim(): void {
     const { s } = this;
     const sees = this.crew.some((m) => m.d.on.foresees?.(this, null, m.d.n)) || s.arms.some((a) => this.defs(a).some((d) => d.on.foresees?.(this, a, d.n)));
-    const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
     for (const f of s.foes) {
-      if (f.acts.some(waits)) {
-        f.acts = f.acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
-        continue;
-      }
-      const k = this.kind(f);
-      const roll = (n: number): number => this.roll(n);
+      const k = this.kind(f), told = k.tells === true ? f.dice : undefined;
+      if (k.tells === true) f.dice = Array.from({ length: TOLD.many }, () => this.roll(TOLD.of));
+      if (f.acts.some(waits)) { f.acts = later(f.acts); continue; }
+      const roll = told === undefined ? (n: number): number => this.roll(n) : thrown(told);
       const acts = this.planned(f, f.next ?? k.plan(f, s.turn, roll, k.n, this));
       f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
+  }
+  /** What a ship that tells it (`tells`) will do in the turn after this one. Asked of the fight as this turn leaves it, for some of what it goes by is only settled there. */
+  ahead(f: Foe): readonly Act[] | null {
+    const k = this.kind(f);
+    if (k.tells !== true || f.dice === undefined || f.still > 0) return null;
+    return f.acts.some(waits) ? later(f.acts) : this.planned(f, k.plan(f, this.s.turn + 1, thrown(f.dice), k.n, this), this.s.turn + 1);
   }
   /** All it plans for a turn, with the numbers as they will be. What the siege adds goes on the first blow of a ship in a turn, and not on each of several (asked for so, 2026-12-23). */
   planned(f: Foe, plan: readonly Act[], turn: number = this.s.turn): Act[] {

@@ -81,7 +81,7 @@ export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.o
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
-export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
+export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly size?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
 
 export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly lights: { readonly was: number; readonly left: number; readonly grows: number; readonly out: number } };
 
@@ -159,6 +159,8 @@ export interface Rules {
   ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
+  /** Somebody aboard who stands in a bay where no blow lands, and for how many turns yet: Claire. */
+  keepsOff(f: Fight): { readonly who: string; readonly rib: number; readonly turns: number; readonly says: string } | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
   /** What comes down when the pane of the Glasshouse that is hit next breaks; null: nothing (asked for so, 2026-12-24). */
@@ -178,6 +180,8 @@ export interface Rules {
   changes(f: Fight, hand: Hand): boolean;
   /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
   forHand(hand: Hand): boolean;
+  /** Whether this hand, put on that one, lets it act again: a weapon of the Court. */
+  orders(f: Fight, hand: Hand, to: Hand): boolean;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */

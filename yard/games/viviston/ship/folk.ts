@@ -46,7 +46,7 @@ export const FOLK: Readonly<Record<string, Thing>> = {
 
   pim: quiet(FORE - PITCH * 2.35, 1.72), ulla: quiet(6.5, 1.62), keepDry: quiet(0.1, 1.66), sixtieth: quiet(5.75, 1.15), lunt: quiet(6.1, 0.42), bashir: quiet(8.75, 0.3), esperanza: quiet(1.7, 0.4), bernadette: quiet(0.6, 0.2),
   usher: quiet(5.95, 1.0), wilf: quiet(-0.7, 0.3), maud: quiet(-5.35, 1.0), doreen: quiet(0, 0.6), szabo: quiet(1.7, 1.86), petty: quiet(0, 1.75), luis: quiet(0.5, 1.9), agnieszka: quiet(4.3, 1.5), abernathys: quiet(-0.4, 0.3), nasrin: quiet(-4.9, 0.95),
-  ngaire: quiet(-1.6, 0.55), junho: quiet(2.9, 1.62), wiebke: quiet(6.4, 1.45), ifeoma: quiet(6.55, 0.8), sunny: quiet(6.9, 0.62),
+  ngaire: quiet(-1.6, 0.55), junho: quiet(2.9, 1.62), wiebke: quiet(6.4, 1.45), ifeoma: quiet(6.55, 0.8), sunny: quiet(6.9, 0.62), claire: quiet(3.4, 1.0),
 
   // ---- arms that are more than arms: a hand sits in each
   davit: { draw: (t) => { t.base(0.4, 0.24, 0.36, 5); t.limb([[0, 0, 0], [0.1, 0.55, 0.5], [0.05, 0.7, 1.3]], 0.13, { taper: 0.9, u1: 0.3 }); for (const k of [0.45, 0.78]) t.cuff(k); t.tube([[0.05, 0.7, 1.2], [0.05, 0.75, 1.75], [0.35, 0.78, 2.1], [0.72, 0.78, 1.85], [0.66, 0.78, 1.5]], [0.075, 0.085, 0.09, 0.07, 0.025], { ...STEEL, k: 0.015, u0: 0.3 }); t.hand([0.02, 0.8, 1.35], [0.2, 0.2, 1], [-0.7, 0.6, 0], 0.6, 'grip', { u: 0.3 }); } },

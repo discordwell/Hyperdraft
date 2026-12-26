@@ -12,7 +12,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /burns you/i, shot: /strikes/i, mend: /mends|whole again/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
-  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i, thick: /what hurts it for less/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /makes it stronger/i, stiffens: /makes it stronger/i, drinks: /makes it stronger/i, thick: /what hurts it for less/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -104,13 +104,13 @@ describe("a ship's line is true however dark the city is", () => {
 
 // A person threw a ship at the Tagalong in her own hand and read "Out of reach" (2026-12-22).
 describe("a Tagalong", () => {
-  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
-  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "strike:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
+  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper:4", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
+  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "grab:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
   it("is in reach while a hand holds it, though the big one is loose", () => {
     const s = at({ a0: "f2" });
     expect(ask(s).caught(s.foes[0]!)).toBe(false);
     expect(reach(s)).toEqual([true, true, true]);
-    expect(press(s, "strike:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
+    expect(press(s, "grab:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
   });
 });
 
@@ -152,13 +152,13 @@ describe("a ship on Hard that strikes hardest as it comes", () => {
 });
 
 // The Halcyon mended it back over the edge of the piece that had just gone, every turn, and no grip broke it (found 2026-12-25).
-it("a ship in pieces breaks a piece a turn, though a Halcyon nobody holds mends it", () => {
+it("a ship in pieces breaks a piece a turn, though a Pardon nobody holds mends it", () => {
   const s = board({ hard: true, hand: ["palm:500"], blood: 9999, foes: ["ram", "hospital"], on: { a0: "f1" } });
   expect([end(s).over, end(end(s)).over]).toEqual([null, "won"]);
 });
 
 // Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
-describe("The Harrow", () => {
+describe("The Forty", () => {
   const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
   const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
   it("half gone in our hands, it is out of all of them, once, and rams the turn after unless it is caught again", () => {
