@@ -3,6 +3,8 @@ import { pace } from '../../client/move/pace.ts';
 import { type Turning, burns, hitAt, lampAt, windowAt } from './burns.ts';
 import type { Nearness, Rect } from '../../client/berths.ts';
 import { CITY, type Light, type Spot, blackened, burning, comes, dark, has, hit, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
+import { INKS } from '../../client/ink/inks.ts';
+import { inked } from '../dress.ts';
 import { staysOf } from './order.ts';
 
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
@@ -21,7 +23,7 @@ function lay(g: CanvasRenderingContext2D, q: number, { near, px, fine }: Of, str
 /** What of the page lies over the city, in the city's own measure: the ways, and what stands at them, half as wide and as high as it is. */
 export type Over = { readonly ways: readonly (readonly Spot[])[]; readonly marks: readonly Rect[] };
 /** It is darker along the ways and behind the marks, softly, or its windows are read before them (asked for so, 2026-12-24). So broad is that, and in so many strokes, each this dark. */
-const SHADE = { wide: 72, strokes: 12, each: 0.066, ink: '#12081a' } as const;
+const SHADE = { wide: 72, strokes: 12, each: inked ? 0.05 : 0.066, ink: inked ? INKS.paper : '#12081a' } as const;
 function shadeOf({ ways, marks }: Over, k: number): HTMLCanvasElement {
   const made = Object.assign(document.createElement('canvas'), { width: Math.ceil(WIDE * k), height: Math.ceil(HIGH * k) }), g = made.getContext('2d')!; g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
   g.globalAlpha = SHADE.each; g.strokeStyle = g.fillStyle = SHADE.ink; g.lineJoin = g.lineCap = 'round';

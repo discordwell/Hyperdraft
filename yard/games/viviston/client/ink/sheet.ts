@@ -71,8 +71,6 @@ ${IN} .pl-head :is(h1, span) { text-shadow: var(--rim-of); color: ${black}; } ${
 ${IN} :is(.pl-hint, .pl-ends) { color: ${black}; text-shadow: var(--rim-of); }
 ${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; }
 ${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
-/* The city is the old picture until it is painted: paler, so that the ways over it are read. */
-${IN} .lk-viviston canvas, ${IN} #hf-under .hf-sheet > span > canvas { filter: brightness(1.75) contrast(.66) saturate(.8); }
 /* Who lies before the city is an old dark picture, a black box on this paper: left out until the new one is there (asked for so, 2026-12-26). */ ${IN} .lk-before { display: none; }
 ${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
 
@@ -85,5 +83,22 @@ ${IN} :is(.hf-stars, .hf-star, .hf-fire) { display: none; }
 
 /* What the shell says of a thing is a slip as well. */
 ${IN} [role="tooltip"] { border: 7px solid transparent !important; border-image: ${FRAME} 7 / 7px / 1px stretch !important; border-radius: 0 !important; box-shadow: none !important; background: ${paper} padding-box !important; color: ${black} !important; }
+
+/* After a fight, on a wreck field, in the drift, at a new arm: what is said of a thing is a caption over it, and lies on paper. */
+${IN} :is(.hf-hold-told, .lk-new-says, .hf-told, .hf-one-says, .lk-call > header, .lk-seam > p, .lk-seam > h1)::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; border-radius: 0; background: ${paper} padding-box; opacity: 1; }
+${IN} :is(.hf-told, .lk-new-says, .hf-one-says, .hf-hold-told) { isolation: isolate; text-shadow: none; } ${IN} .hf-hold-told { width: fit-content; max-width: 100%; margin-inline: auto; } ${IN} .hf-hold-told:empty::before { display: none; } ${IN} :is(.lk-call > header, .lk-seam > *) { isolation: isolate; } ${IN} .lk-call > header { width: fit-content; max-width: 540px; }
+/* What can be done is a slip of paper, and the one that is pointed at has a blue line. */
+${IN} .hf .lk-answer { ${framed(FRAME)}; background: ${paper} padding-box; padding: 4px 11px 7px; text-shadow: none; } ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; text-decoration: none; } ${IN} .hf .lk-answer:disabled { color: #5f5765; }
+/* A list of hers is a sheet out of a book, and what is pointed at is said on a slip under it. */
+${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; } ${IN} .lk-small { mask-image: none; }
+/* Where something can go is ruled round, and where it is held to it is ruled once more. */
+${IN} .hf-goes > i { mix-blend-mode: normal; background: none !important; border: 2.4px dashed ${blue}; box-sizing: border-box; } ${IN} .hf-goes[data-hot] > i { border-style: solid; border-width: 4px; } ${IN} .hf-goes > b { background: ${paper} !important; box-shadow: 0 0 0 1.6px ${black}; border-radius: 0; text-shadow: none; } ${IN} .hf-goes[data-hot] > b { box-shadow: 0 0 0 2.6px ${blue}; color: ${blue}; }
+${IN} :is(.hf-hold-seen[data-lit], .hf-thing[data-lifted="true"] .hf-lying > :is(.hf-organ, .hf-find)) { filter: drop-shadow(2px 0 ${blue}) drop-shadow(-2px 0 ${blue}) drop-shadow(0 2px ${blue}) drop-shadow(0 -2px ${blue}); }
+${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .hf-bud[data-family="taken"] { background: #8f8590; }
+/* A day is a light of the city. */ ${IN} .lk-days > i { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} [data-is="done"] .lk-days > i { background: ${paper}; }
+/* Broken ships far off are pale, and close by they are what they are; the dust is a wash. */
+${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.8) brightness(1.1); } ${IN} .hf-field::before { display: none; }
+${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); }
+${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("cut", HERE.parents[1] / "fonts" / "cut.py")
 shared = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shared)
-LARGER = 1.14
+LARGER = {"hand": 1.1, "caps": 1.14}
 FACES = {"hand": ("PatrickHand-Regular.ttf", "Hold Fast Hand"), "caps": ("PatrickHandSC-Regular.ttf", "Hold Fast Caps")}
 
 for name, (source, family) in FACES.items():
@@ -34,7 +34,7 @@ for name, (source, family) in FACES.items():
         if record.nameID in (1, 2):
             record.string = family if record.nameID == 1 else "Regular"
     # The hand is small and narrow for its size: here a letter is as large as the game's others were, and its capitals stand in the middle of a line.
-    font["head"].unitsPerEm = em = round(font["head"].unitsPerEm / LARGER)
+    font["head"].unitsPerEm = em = round(font["head"].unitsPerEm / LARGER[name])
     high = shared.box(font, "H")[3]
     up, down = round(0.6 * em + high / 2), round(0.6 * em - high / 2)
     font["hhea"].ascent, font["hhea"].descent, font["hhea"].lineGap = up, -down, 0

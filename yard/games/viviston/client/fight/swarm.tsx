@@ -8,7 +8,7 @@ import { Icon } from "../../look/icon.tsx";
 import { HER, WHOLE } from "../../rules/siege.ts";
 import { inked } from "../../look/dress.ts";
 import { cloth } from "../ink/cloth.ts";
-import { SLOT, square, tellsLights } from "../ink/forty.tsx";
+import { square, tellsLights, useSlip } from "../ink/forty.tsx";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
@@ -74,7 +74,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const lit = shown?.lights, line = lit === undefined ? "" : lit.grows > 0 ? BATTLE.grows(lit.grows, lit.out) : lit.grows < 0 ? BATTLE.blackens(-lit.grows) : BATTLE.still;
   useEffect(() => { if (inked) tellsLights(lit === undefined ? null : { left: lit.left, line: `${line} ${BATTLE.lights}` }); }, [lit?.left, line]);
   useEffect(() => () => tellsLights(null), []);
-  const [slot, lies] = useState<HTMLElement | null>(null); useEffect(() => { if (inked) lies(document.getElementById(SLOT)); });
+  const slot = useSlip();
   if (battle === null || shown === null || city === undefined) return null;
   /** What of those they can go to is under the pointer. */
   const under = (x: number, y: number): string | null => [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);

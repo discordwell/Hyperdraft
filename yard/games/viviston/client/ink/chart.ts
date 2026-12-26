@@ -83,12 +83,14 @@ export function paintChart(canvas: HTMLCanvasElement, sharp: number, of: Behind 
     for (const [t, wide, alpha] of [[0, 1.5, 1], [0.08, 0.7, 0.55], [0.17, 0.7, 0.6], [0.29, 0.7, 0.5], [0.36, 1.1, 0.9], [0.46, 1.1, 0.9], [0.55, 0.7, 0.55], [0.63, 0.7, 0.5], [0.74, 0.8, 0.6], [0.86, 0.7, 0.5], [1, 1.5, 1]] as const) { g.beginPath(); trace(g, along(view, at(t), from, to)); pen(g, wide, alpha); }
   };
   half(false);
-  g.save(); g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); g.fillStyle = k.bands[0]!; g.fill(); g.clip(); g.save(); g.translate(focus.x, focus.y); g.rotate(roll);
+  g.save(); g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); g.fillStyle = INKS.paper; g.fill(); g.clip(); g.save(); g.translate(focus.x, focus.y); g.rotate(roll);
   /** A place on the near half of a circle of latitude: `a` from its left end to its right, 0 to pi. */
   const flat = Math.sqrt(1 - tilt * tilt), on = (lat: number, a: number, stray = 0): At => { const wide = Math.sqrt(Math.max(0, 1 - lat * lat)) * R; return { x: -Math.cos(a) * wide * 1.01, y: lat * R * flat + Math.sin(a) * wide * tilt + stray * R }; };
   const lats = [-1, -0.78, -0.6, -0.42, -0.2, -0.04, 0.16, 0.34, 0.52, 0.74, 1], waves = lats.map(() => [2 + r() * 9, r() * TAU, 5 + r() * 14, r() * TAU] as const), wave = (i: number, a: number): number => { const [m, p, n, q] = waves[i]!; return 0.013 * Math.sin(a * m + p) + 0.007 * Math.sin(a * n + q); };
   const edge = (i: number, back: boolean, goes: boolean): void => trace(g, Array.from({ length: 61 }, (_, j) => { const a = ((back ? 60 - j : j) / 60) * Math.PI; return on(lats[i]!, a, wave(i, a)); }), goes);
-  for (let i = 0; i + 1 < lats.length; i++) { g.beginPath(); edge(i, false, false); edge(i + 1, true, true); g.closePath(); g.fillStyle = k.bands[i % k.bands.length]!; g.fill(); }
+  for (let i = 0; i + 1 < lats.length; i++) { g.beginPath(); edge(i, false, false); edge(i + 1, true, true); g.closePath(); g.fillStyle = k.bands[i % k.bands.length]!; g.globalAlpha = 0.62; g.fill(); g.globalAlpha = 1; }
+  // The wash ran: pools of the same colours, and places where the paper is seen.
+  for (let i = 0; i < 26; i++) { const p = on(-0.9 + 1.8 * r(), (0.06 + 0.88 * r()) * Math.PI), wide = (0.12 + 0.34 * r()) * R; g.beginPath(); g.ellipse(p.x, p.y, wide, wide * (0.1 + 0.13 * r()), 0.06 * (r() - 0.5), 0, TAU); g.globalAlpha = i % 3 === 0 ? 0.2 : 0.13; g.fillStyle = i % 3 === 0 ? INKS.paper : k.bands[i % k.bands.length]!; g.fill(); } g.globalAlpha = 1;
   for (let i = 1; i + 1 < lats.length; i++) { g.beginPath(); edge(i, false, false); pen(g, 1, 0.8); }
   // Its weather: short strokes that go round it with the bands, closer together towards its rim.
   g.beginPath(); for (let i = 0; i < 150; i++) { const lat = -0.95 + 1.9 * r(), rim = r() < 0.55, from = (rim ? 0.03 + 0.16 * r() : 0.12 + 0.7 * r()) * Math.PI, long = (rim ? 0.05 + 0.1 * r() : 0.03 + 0.07 * r()) * Math.PI; trace(g, Array.from({ length: 7 }, (_, j) => on(lat, from + (long * j) / 6))); } pen(g, 0.8, 0.5);

@@ -16,8 +16,10 @@ let said: Said | null = null;
 const heard = new Set<() => void>(), hear = (one: () => void): (() => void) => { heard.add(one); return () => heard.delete(one); };
 export function tellsLights(now: Said | null): void { if (now?.left === said?.left && now?.line === said?.line) return; said = now; for (const one of heard) one(); }
 export const useSaid = (): Said | null => useSyncExternalStore(hear, () => said, () => null);
-/** Where the slip of the Swarmers lies in the strip. */
-export const SLOT = "hf-slip";
+/** Where the slip of the Swarmers lies in the strip: the strip says so as it is drawn, and whoever draws the slip hears it. */
+let slip: HTMLElement | null = null;
+export const slipIn = (el: HTMLElement | null): void => { if (el === slip) return; slip = el; for (const one of heard) one(); };
+export const useSlip = (): HTMLElement | null => useSyncExternalStore(hear, () => slip, () => null);
 const count = (n: number): ReactNode => (n < 0 ? <>{-n}<small>black</small></> : n);
 export function Forty({ now, then }: { readonly now: number; readonly then: number }): ReactNode {
   return (
