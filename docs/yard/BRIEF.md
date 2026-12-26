@@ -6386,3 +6386,12 @@ the private copy of his words and in no file of this repository.)
 
 - In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
   Hard +2 (or how many it is), and each line says itself what it does.
+
+### 5.199 Harder means a little of everything (2026-12-26)
+
+> the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better
+
+- The last line on the list is "8. KRAMPUS!!!": he hits a little harder, has a little more health and grows a little
+  faster.
+- **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
+  health alone.
