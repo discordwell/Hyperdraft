@@ -34,7 +34,7 @@ import { begin, taught } from "./lesson/when.ts";
 import { Mark } from "./marks.tsx";
 import { HER } from "../look/cranes.ts";
 import { FLANK } from "../look/flank.ts";
-import { inked } from "../look/dress.ts";
+import { newBody } from "../look/dress.ts";
 import { wanted } from "../look/wanted.ts";
 import { inPainting } from "../look/work.ts";
 import { awaits, lessonComes, willGoOn } from "./needs.ts";
@@ -63,8 +63,8 @@ const WIDE = 1536, TOPS = 150, BELLY = 651, BROAD = 0.94, ROOM = { desk: { says:
 /** Her place, and how far down her belly is there. What room is left goes over and under her. */
 export function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
   const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"];
-  // In ink she lies there whole, without arms that stand up over her: her picture is as high as she is.
-  if (inked) { const s = Math.min((BROAD * w) / FLANK.w, (h - over - says) / FLANK.h), top = over + 0.5 * (h - over - says - s * FLANK.h), y = top + (s * FLANK.h) / 2, { band: _, ...view } = sitting({ x: w / 2, y, w: s * FLANK.w, band: [0, h] }, y); return { view, foot: top + s * FLANK.h - (isPhone(box) ? 4 : 10) }; }
+  // Her new body lies there whole, without arms that stand up over her: her picture is as high as she is.
+  if (newBody) { const s = Math.min((BROAD * w) / FLANK.w, (h - over - says) / FLANK.h), top = over + 0.5 * (h - over - says - s * FLANK.h), y = top + (s * FLANK.h) / 2, { band: _, ...view } = sitting({ x: w / 2, y, w: s * FLANK.w, band: [0, h] }, y); return { view, foot: top + s * FLANK.h - (isPhone(box) ? 4 : 10) }; }
   const k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
   const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
 }
@@ -130,7 +130,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? /* her cranes in ink are not painted yet */ !inked && <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {shown !== null ? /* the cranes of her new body are not painted yet */ !newBody && <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
