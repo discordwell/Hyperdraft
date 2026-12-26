@@ -95,7 +95,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         data-region="intro"
         className="col"
         onClick={props.onGo}
-        style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
+        style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}
       >
         {props.intro.lines.map((l, i) => (
           <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
@@ -171,7 +171,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       data-intro-screen={at + 1}
       data-intro-screens={screens.length}
       onClick={props.onGo}
-      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--paper)", padding: MARGIN, paddingTop: top }}
+      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--on-ground, var(--paper))", padding: MARGIN, paddingTop: top }}
     >
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={at} className="col" style={{ alignItems: "center", gap: GAP, flex: "none", margin: "auto 0", ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
@@ -236,7 +236,7 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
     if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_PICTURE_SHARES.length - 1) setStep({ at: props.at, n: n + 1 });
   });
   return (
-    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, paddingTop: top, gap: PHONE.gap }}>
+    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--on-ground, var(--paper))", padding: m, paddingTop: top, gap: PHONE.gap }}>
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={props.at} className="row" style={{ flex: 1, minHeight: 0, flexWrap: "nowrap", alignItems: "center", gap: 16, ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
         <div data-region="intro-picture" data-intro-share={share} style={{ width: pw, height: ph, aspectRatio: aspect, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>

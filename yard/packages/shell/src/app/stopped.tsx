@@ -66,7 +66,7 @@ export class Stopped extends Component<Props, { readonly stopped: boolean }> {
     if (!this.state.stopped) return children;
     const again = (this.again ??= back && now() - this.came < AGAIN_MS), words = STOPPED_WORDS;
     return (
-      <div data-region="stopped" role="alert" style={{ position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: `${inset("top")} ${inset("right")} ${inset("bottom")} ${inset("left")}`, background: "var(--ground)", color: "var(--paper)", textAlign: "center" }}>
+      <div data-region="stopped" role="alert" style={{ position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: `${inset("top")} ${inset("right")} ${inset("bottom")} ${inset("left")}`, background: "var(--ground)", color: "var(--on-ground, var(--paper))", textAlign: "center" }}>
         <p style={{ margin: 0, fontSize: 22, lineHeight: 1.35, textWrap: "balance" }}>
           {again ? words.again : words.stopped}
           {saved() && ` ${words.saved}`}
