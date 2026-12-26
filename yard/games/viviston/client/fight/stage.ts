@@ -1779,6 +1779,8 @@ export class Stage {
     const wound = seen ? undefined : this.woundsHand(all); if (wound !== undefined) return wound;
     // A container brought right on to a ship is meant for that ship, also where it can't be thrown yet: on a phone it went to the bay under it (2026-12-26).
     if (ship !== null && held === undefined && (grab.alone || thingOf(v, grab.id) !== undefined) && this.offPlates(ship, this.mouse, [this.p(ship.id)]) <= 0 && this.mouse.y < rowIn({ w: this.w, h: this.h }).top) return null;
+    // A ship that stands before a bay is thrown at as any other is: a container brought on to it changed places with it, and nothing was thrown (2026-12-26). To change them, that ship is brought to the other bay.
+    for (const f of this.asIs.foes) { if (f.rib === null || f.id === grab.id) continue; /* before its own bay: it may be shown already where it would go */ const p = this.p(f.id), its = this.takesHold(f); if (its?.verb === "throw" && this.offPlates(f, { x: this.mouse.x + p.x - this.frontOf(f.rib).x, y: this.mouse.y }, [p]) <= 0) return its; }
     // Such a place may lie on the hull of the next one, and there that one is meant; only what is great stands behind all of them, and a wall behind its windows (2026-12-24).
     const besides = all.filter((m) => { const f = foeOf(v, m.to); return f !== undefined && this.takesHold(f)?.key !== m.key && (!seen || ship === null || f.id === ship.id || this.great(ship) || ship.kind === HAS_GATES); });
     // A hand that is pulled off what it holds goes to what is under it, a thing or another hand, before the bay that is behind it: what it holds is put there by a pull at that (2026-12-26).

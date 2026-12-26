@@ -145,8 +145,10 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
       // One that is dragged past them says it at the bay where that happens (Keelhaul).
       if (loose.includes(m.who)) return it.events.some((e) => e.t === "haul") ? "" : "Comes loose";
       // What a hand gives there stands at the bay itself, also under a finger (asked for so, 2026-12-24).
+      // What stood there goes where this one came from (2026-12-26: it did so without a word).
+      const from = (thingOf(before, m.who) ?? foeOf(before, m.who))?.rib ?? null, at = [...before.things.filter((q) => q.home === null), ...before.foes].find((q) => q.id !== m.who && q.rib === rib), now = at === undefined ? undefined : (thingOf(it.state, at.id) ?? foeOf(it.state, at.id)), swaps = at === undefined || now === undefined || now.rib === rib ? [] : [now.rib === from && from !== null ? "Changes places with what stands here." : "What stood here makes room."];
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
-      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
+      return [...swaps, says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
