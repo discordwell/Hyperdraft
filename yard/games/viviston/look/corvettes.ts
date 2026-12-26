@@ -147,6 +147,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   /** Since when a loop has a hand of hers in it. */
   const took = new Map<string, number>(), hasHand = (q: Hull): boolean => (q.how ?? 0) > 0.5 || (took.get(q.id) ?? -9) > clock - 4;
   /** Its loop goes to what it takes, on its cable, and home with that in it. A hand of hers is seen in it as soon as its arm is gone. */
+  /** One of the Court that reaches far out before the place where it is held, a lance or a rail, is so much smaller that it ends before the ship in front of it. */
+  const ahead = (q: Hull, hulls: readonly Hull[]): number => {
+    const s = ship(q); if (s.made.t !== 'stone' || s.mid[0] < 0.6 * s.w) return 1; const before = hulls.filter((o) => o.id !== q.id && !o.wreck && o.late === undefined && o.at.x < q.at.x).toSorted((a, b) => b.at.x - a.at.x)[0]; if (before === undefined) return 1;
+    const o = ship(before), room = q.at.x - before.at.x - (o.w - o.mid[0]) * wanted(before) - 0.1 * q.r; return clamp(room / (s.mid[0] * wanted(q)), 0.5, 1);
+  };
   const takesHands = ({ made }: Ship): boolean => made.t === 'noose' || made.t === 'grab';
   function noosed(q: Hull): NonNullable<Stands['noose']> | null {
     if (!takesHands(ship(q))) return null; const { takes } = q; if (takes != null && takes.t >= 0.3) took.set(q.id, clock);
@@ -169,7 +174,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   /** What hangs on a wheel is drawn back a little, comes round with the blow, and goes home slowly. */
   const swung = (t: number): number => (t < 0 ? -0.22 * up(-0.7, -0.34, t) + 1.22 * clamp((t + 0.3) / 0.3) ** 2.2 : 1 - up(0.6, 1.15, t));
   /** Pointed at and hit it is brighter, and the light behind its glass is stronger as it comes down. */
-  const bright = (q: Hull): string => { const glows = ship(q).glass === undefined ? 0 : clamp(q.blow?.p.near ?? 0); const light = 1 + (inked ? /* paper is white already: more than that only washes the lines out */ 0.07 * q.lit + 0.22 * q.shake : 0.18 * q.lit + 0.45 * q.shake + 0.12 * glows); return q.white === true ? (inked ? /* white stone, but still drawn */ `grayscale(1) contrast(.8) brightness(${(1.32 * light).toFixed(2)})` : `grayscale(1) contrast(.72) brightness(${(1.75 * light).toFixed(2)})`) : q.lit > 0.02 || q.shake > 0.02 || glows > 0.02 ? `brightness(${light.toFixed(2)})` : 'none'; };
+  const bright = (q: Hull): string => { const glows = ship(q).glass === undefined ? 0 : clamp(q.blow?.p.near ?? 0); const light = 1 + (inked ? /* paper is white already: more than that only washes the lines out */ 0.07 * q.lit + 0.22 * q.shake : 0.18 * q.lit + 0.45 * q.shake + 0.12 * glows); return q.white === true ? (inked ? /* white stone, but still drawn, and with a firmer line round it than the house has */ `grayscale(1) contrast(.8) brightness(${(1.32 * light).toFixed(2)}) ${[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${(1.1 * d * x!).toFixed(1)}px ${(1.1 * d * y!).toFixed(1)}px 0 #26212c)`).join(' ')}` : `grayscale(1) contrast(.72) brightness(${(1.75 * light).toFixed(2)})`) : q.lit > 0.02 || q.shake > 0.02 || glows > 0.02 ? `brightness(${light.toFixed(2)})` : 'none'; };
   function waiting(q: Hull, s: Ship, k: number, how: Stands, edge: string): { readonly im: HTMLCanvasElement; readonly dots: number } {
     const had = waits.get(q.id); if (had !== undefined && had.edge === edge && Math.abs(k / had.k - 1) < 0.05) return had;
     const im = document.createElement('canvas'), dots = k * d, c = im.getContext('2d')!; im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((Math.max(2 * s.mid[1], s.high ?? 0) + 2 * EDGE) * dots); c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE); c.filter = edge; paintShip(c, art, s, how);
@@ -296,7 +301,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         if (!since.has(q.id)) { const from = q.late === undefined ? outOf(q, hulls, already && !calm) : null; since.set(q.id, { t: from === null ? -9 : now, from }); }
         const { t, from } = since.get(q.id)!, on = from === null ? 1 : soft(0, OUT, now - t);
         seen.set(q.id, from === null || on >= 1 ? q : { ...q, at: { x: from.x + (q.at.x - from.x) * on, y: from.y + (q.at.y - from.y) * on + /* off its perch it drops first */ (ship(q).glass === undefined ? 0 : 0.7 * q.r * Math.sin(Math.PI * on) * (1 - on)) } }); if (q.wreck) continue; const ease = calm ? 1 : 1 - Math.exp(-dt * 6), was = near.get(q.id); near.set(q.id, was === undefined ? q.gripped : was + (clamp(q.gripped) - was) * ease);
-        const fits = ship(q).great !== undefined || (q.late?.plate ?? 0) > 0 ? 1 : fitsIn(q.free ?? Infinity, stern(q) * wanted(q), turned(q)), had = room.get(q.id); room.set(q.id, had === undefined ? fits : /* nobody shrinks because somebody flies past, and least of all who strikes: its point ended a hand's breadth beside the wound (2026-12-24) */ hulls.some((o) => o.blow != null) ? had : had + (fits - had) * ease);
+        const fits = ship(q).great !== undefined || (q.late?.plate ?? 0) > 0 ? 1 : Math.min(ahead(q, hulls), fitsIn(q.free ?? Infinity, stern(q) * wanted(q), turned(q))), had = room.get(q.id); room.set(q.id, had === undefined ? fits : /* nobody shrinks because somebody flies past, and least of all who strikes: its point ended a hand's breadth beside the wound (2026-12-24) */ hulls.some((o) => o.blow != null) ? had : had + (fits - had) * ease);
         // One that blocks grows small on its way into the row, and does not jump.
         if (ship(q).great === undefined) { const to = q.rowed === true ? 1 : 0, had = level.get(q.id) ?? to, r = sizes.get(q.id) ?? q.r; level.set(q.id, had + (to - had) * ease); sizes.set(q.id, q.late !== undefined ? q.r : r + (q.r - r) * ease); seen.set(q.id, { ...seen.get(q.id)!, r: sizes.get(q.id)! }); }
         // Held before a rib it lies across all of her.

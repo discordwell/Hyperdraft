@@ -63,7 +63,7 @@ def curfew():
     left = f.lay('block1', put(104), turn=-26); right = f.lay('block1', put(76), turn=26, c=b1.transpose(Image.FLIP_LEFT_RIGHT)); ship('curfew', f.lay('hull'), [left, right]); lo, hi = put(130), put(104); print('    goes', [round((lo[i]-hi[i])*f.k, 1) for i in (0, 1)], 'and mirrored; turns 26 degrees')
 
 
-def clearance(): f = Frame('clearance', k=.8); ship('clearance', f.lay('hull'), [f.lay('block', (-700, 8), grow=1.7)]); print('    goes', [round(v*f.k, 1) for v in (1180, -14)])
+def clearance(): f = Frame('clearance', k=.8); ship('clearance', f.lay('hull'), [f.lay('block', (-128, 2), grow=1.7)]); print('    goes', [round(v*f.k, 1) for v in (590, -7)])     # it stands in the middle of its line, and runs along that to its end
 
 
 def edict():
