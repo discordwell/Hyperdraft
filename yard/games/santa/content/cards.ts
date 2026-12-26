@@ -124,7 +124,7 @@ const RARE: readonly CardDef[] = [
   power("scale", "Scale Up", "rare", [3, 2], holds("scale", 1), holds("scale", 1)),
   card("friday", "Deploy on Friday", "skill", "rare", once(face(0, limit("friday", 4))), once(face(0, limit("friday", 5)))),
   power("logging", "Turn On Logging", "rare", [3, 2], holds("logging", 1), holds("logging", 1)),
-  card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0))),
+  card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 7))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 9))), limit("allLeft", 0))),
   card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 100), limit("stays", 0)), face(12, limit("put", 130), limit("stays", 0))),
   card("paste", "Copy, Paste", "skill", "rare", face(3, limit("paste", 0)), face(2, limit("paste", 0))),
   card("holiday", "Public Holiday", "skill", "rare", once(face(2, limit("present", 0), limit("stopAll", 0))), once(face(1, limit("present", 0), limit("stopAll", 0)))),

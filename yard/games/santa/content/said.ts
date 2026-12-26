@@ -76,7 +76,7 @@ const SAYS: Readonly<Record<string, string>> = {
   refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset.",
   friday: "Your next {4|5} cards this turn cost 0. The next clock reset leaves you with 0 tokens.",
   logging: "Each of your hits puts 1 Fault on the foe.",
-  allhands: "Spend all your tokens. Send a subagent for each one. Next turn each deals {8|11} damage to the weakest foe.",
+  allhands: "Spend all your tokens. Send a subagent for each one. Next turn each deals {7|9} damage to the weakest foe.",
   scratch: "Pay any part of the cost on any turn. This card stays in your hand until it is paid. Then it deals {100|130} damage.",
   paste: "Do again what the last card you played this turn did.",
   holiday: "Open one of your presents. No foe does anything this turn.",
