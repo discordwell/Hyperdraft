@@ -5,7 +5,9 @@
 // so that a game may rename them and no row has to be changed (2026-12-25: Santa Claude's minutes became health in an evening).
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
-import { oneNumber } from "./told-match.ts";
+import { DEVELOPERS } from "../games/santa/content/developers.ts";
+import { EVENTS } from "../games/santa/content/events.ts";
+import { oneNumber, sentencesOf } from "./told-match.ts";
 
 export type Known = { readonly says: RegExp; /** What the other side says for it; null: rightly not told there. */ readonly by: RegExp | null; readonly why: string };
 export type Pairs = { /** Sentences of the page. */ readonly page: readonly Known[]; /** Parts of the text. */ readonly text: readonly Known[] };
@@ -47,6 +49,9 @@ const ALL: Pairs = {
     { says: /^Clear the room and the fight is won\.$|^beat (?:the )?.+ to win the fight\.$/i, by: null, why: "the page shows who stands, and that is all there is to win" },
   ],
 };
+
+/** Santa Claude's people and stops each have a line of story in the game's own words, and no rule stands in it. */
+const TALES = [...DEVELOPERS.flatMap((d) => [d.name, ...sentencesOf(d.did)]), ...EVENTS.flatMap((e) => sentencesOf(e.says ?? ""))];
 
 const GAMES: Readonly<Record<string, Pairs>> = {
   // Harrow's page is an app of its own: its bubbles stand on each step, symbol and face.
@@ -223,6 +228,11 @@ const GAMES: Readonly<Record<string, Pairs>> = {
   },
   santa: {
     page: [
+      { says: new RegExp(`^(?:${TALES.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`), by: null, why: "who sleeps there and what is painted on a stop: a story" },
+      { says: /^Two floors: a hard fight for (?<a>\d+) to (?<b>\d+) gold, a relic and a card\.$/, by: /Hacker house, (?<a>\d+) to (?<b>\d+) gold, a relic and a card/, why: "the same house: that its fight is a hard one the text says of every such house" },
+      { says: /^When it has enough, it does nothing this turn\.$/, by: /it does nothing this turn/, why: "the foe's own sign" },
+      { says: /^(?:Dawn|Resets next December|Takes gold only)\.$/, by: null, why: "painted on what is there" },
+      { says: /^Limit reached\.$/, by: null, why: "what is painted on a sleeper's screen" },
       { says: /^It uses (\d+), and you have nothing left until the reset\.$/, by: /it costs (\d+) energy(?: to hit)? and you have 0/, why: "a card there is not enough energy for" },
       { says: /^It uses (\d+), and you have (\d+) left until the reset\.$/, by: /it costs (\d+) energy(?: to hit)? and you have (\d+)/, why: "the same with something left" },
       { says: /^(\d+) health back at most, or improve 1 card\.$/, by: /heal (\d+) at most, or make 1 card better/, why: "a time border" },
@@ -267,6 +277,8 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^Mark all squares with chimneys \d$/, by: /^Captcha\b/, why: "the page draws the squares and marks them" },
       { says: /^One more lies at the bottom that cannot be opened: it has a name on it\.$/, by: /that one has a name on it/, why: "the same of the last present" },
       { says: /^Clear the room and \d .+ comes in\.$/, by: /the next comes out/, why: "the foe's own sign" },
+      { says: /^Hacker house$/, by: /Two floors: a hard fight/, why: "the page says what such a house is" },
+      { says: /^Power$/, by: null, why: "a card that stays: the page draws it as one" },
       { says: /^heal \d+ at most$|^or make \d cards? better$/, by: null, why: "a time border: \"21 health back at most, or improve 1 card\"" },
     ],
   },

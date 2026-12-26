@@ -27,13 +27,15 @@ import { coreIn } from "./heads.ts";
 import { reportOf } from "./told-report.ts";
 import type { StateRead } from "./told-report.ts";
 import { appHooks } from "./told-app.ts";
-import { Seen, readPage, toldPage } from "./told-page.ts";
+import { type BoardRead, boardPage, readBoard, withBoard } from "./told-board.ts";
+import { type PageRead, Seen, readPage, toldPage } from "./told-page.ts";
 import { silentActs } from "./told-silent.ts";
 import { atHand } from "./told-states.ts";
 import { readWindow } from "./told-window.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
 import type { E } from "./own-player.ts";
 import { openPage } from "./touch-state.ts";
+import type { Page } from "./whole.ts";
 
 const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" }, every: { type: "string" } } });
 if (v.game === undefined) throw new Error("usage: node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE]");
@@ -60,42 +62,55 @@ const texts: string[] = [];
 for (let i = 0; i < stands.length; i += 4) texts.push(...(await Promise.all(stands.slice(i, i + 4).map((_, k) => show(i + k)))));
 say(`the interface was asked about each (${since()})`);
 
-// Another reader reads another thing: what it read is kept by what it was, too.
-const by = createHash("sha256");
 /** PONDEROUS alone draws its fights and its map in a window inside the shell's page. */
 const inWindow = m.id === "broadside";
-for (const f of [inWindow ? "loops/told-window.ts" : "loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
-const file = join(kept, `page-${build}-${most}-${by.digest("hex").slice(0, 8)}.json`);
-type Read = Awaited<ReturnType<typeof readPage>>;
-/** What was read before of this build: a run that was cut off goes on from there. */
-const pages: (Read | null)[] = !v.again && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as (Read | null)[]) : [];
-if (stands.some((_, i) => pages[i] == null)) {
+/** HOLD FAST alone draws its fights on canvases. */
+const onCanvas = m.id === "viviston";
+/**
+ * What `read` reads of each state that is `wanted`, each on a page of its own: what the one before it drew still goes
+ * away on the next, and was read as that one's (2026-12-25). Kept after each by the build and by who read it: a run that
+ * was cut off goes on from there.
+ */
+async function eachRead<T>(called: string, by: readonly string[], made: (page: Page) => void, wanted: (i: number) => boolean, reader: (had: readonly T[]) => (page: Page, i: number) => Promise<T>): Promise<readonly (T | null)[]> {
+  const who = createHash("sha256");
+  for (const f of [...by, "packages/shell/gfx/touch-page.ts"]) who.update(readFileSync(join(m.root, "yard", f)));
+  const file = join(kept, `${called}-${build}-${most}-${who.digest("hex").slice(0, 8)}.json`);
+  const all: (T | null)[] = !v.again && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as (T | null)[]) : [];
+  const left = stands.flatMap((_, i) => (all[i] == null && wanted(i) ? [i] : []));
+  if (left.length === 0) return all;
   const server = await serve(0, dist);
   const browser = await launch();
   try {
-    const seen = new Seen(pages.filter((p) => p != null));
-    let next = 0;
-    const reader = async (): Promise<void> => {
-      // Nothing is looked at, so no 3D is drawn: on a processor Moult's took all of it, and one state minutes.
-      // And each state has a page of its own: what the one before it drew still goes away on the next, and was read as that one's (2026-12-25).
-      for (let i = next++; i < stands.length; i = next++) {
-        if (pages[i] != null) continue;
-        const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage)) });
-        const read = await (inWindow ? readWindow : readPage)(page, stands[i]!.state, seen);
-        // Kept as read, it would be a page that lacks nothing: PONDEROUS stood in a window of its own, and twelve states of it were read as empty (2026-12-25).
-        if (read.said.length + read.boxes.length === 0) throw new Error(`nothing of the page of ${m.title} could be read at ${stands[i]!.name}`);
-        pages[i] = read;
+    const read = reader(all.filter((x): x is T => x != null));
+    const one = async (): Promise<void> => {
+      for (let i = left.shift(); i !== undefined; i = left.shift()) {
+        // Nothing is looked at, so no 3D is drawn: on a processor Moult's took all of it, and one state minutes.
+        const page = await openPage(browser, server.url, { held: false, flat: true, made });
+        all[i] = await read(page, i);
         await page.context().close();
-        writeFileSync(file, JSON.stringify(pages));
-        say(`${i + 1} of ${stands.length}: ${stands[i]!.name} (${since()})`);
+        writeFileSync(file, JSON.stringify(all));
+        say(`${called} ${i + 1} of ${stands.length}: ${stands[i]!.name} (${since()})`);
       }
     };
-    await Promise.all(Array.from({ length: Number(v.pages) }, reader));
+    await Promise.all(Array.from({ length: Number(v.pages) }, one));
   } finally {
     await browser.close();
     server.close();
   }
+  return all;
 }
+
+const plain = await eachRead<PageRead>("page", [inWindow ? "loops/told-window.ts" : "loops/told-page.ts"], (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage)), () => true, (had) => {
+  const seen = new Seen(had);
+  return async (page, i) => {
+    const read = await (inWindow ? readWindow : readPage)(page, stands[i]!.state, seen);
+    // Kept as read, it would be a page that lacks nothing: PONDEROUS stood in a window of its own, and twelve states of it were read as empty (2026-12-25).
+    if (read.said.length + read.boxes.length === 0) throw new Error(`nothing of the page of ${m.title} could be read at ${stands[i]!.name}`);
+    return read;
+  };
+});
+const boards = !onCanvas ? [] : await eachRead<BoardRead>("board", ["loops/told-board.ts"], (p) => (void p.addInitScript(boardPage), void p.addInitScript(toldPage)), (i) => plain[i]!.kind === "fight", () => (page, i) => readBoard(page, stands[i]!.state));
+const pages = plain.map((read, i) => (boards[i] == null ? read! : withBoard(read!, boards[i])));
 
 // What `try` says of each act whose outcome the page foretold, and of ending the turn.
 const reads: StateRead[] = [];

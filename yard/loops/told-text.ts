@@ -92,7 +92,7 @@ export class Interface {
 type OwnSession = { readonly bin: string; readonly knows?: "page"; /** The run as the session keeps it; without one it goes there from the seed by the run's keys. */ readonly kept?: (run: unknown) => unknown; /** What of its text is of this moment, where it tells the rules, every card and the whole way ahead each time: a page has those on pages of its own. */ readonly moment?: RegExp };
 const OWN: Readonly<Record<string, OwnSession>> = {
   broadside: { bin: "broadside-session.ts", kept: (run) => ({ run, base: run, keys: [] }), moment: /^SHE: [^]*?(?=^MAP\.)|^HER SHIPS [^]*?(?=^HER HAND )/gm },
-  viviston: { bin: "hold-session.ts", knows: "page", kept: (run) => run },
+  viviston: { bin: "hold-session.ts", knows: "page", kept: (run) => run, moment: /^HOLD FAST, [^]*?(?=^TURN )|^TURN [^]*?(?=^What you can do now)|^HOLD FAST, [^]*?(?=^THE RULES)/gm },
   "put-it-down": { bin: "put-it-down-session.ts", knows: "page", moment: /^Floor \d+ of [^]*?(?=^What you can do now)/gm },
 };
 
