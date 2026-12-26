@@ -151,5 +151,6 @@ ${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; p
 /* On a phone the slips of a wreck field have no room for what a people's word means: the word tells it when it is held. */ ${IN} .hf[data-form="phone"][data-made="field"] .hf-remind { display: none; }
 /* Small ships of the Court stand in the third sky, behind the words of a dock: there these lie on paper. */ :root[data-dress="ink"]:has(#hf-under .hf-water[data-act="3"]) .hf[data-page="port"]:not([data-form="phone"]) :is(.lk-says, .lk-name) { background: ${paper}; box-shadow: 0 0 0 5px ${paper}; }
 /* The longest name of a signal keeps in its slip. */ ${IN} .hf[data-form="phone"] .lk-call > header > h1 { font-size: 20.5px; letter-spacing: -.01em; }
+/* All of a wreck that is stowed is seen in its cubicle, in its own colours. */ ${IN} .hf-stowed-room { background: none; } ${IN} .hf-stowed-room > span { filter: none; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

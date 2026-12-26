@@ -4161,7 +4161,7 @@ export class Stage {
     t.globalAlpha = 0.8; t.lineWidth = 2 * this.z; t.strokeStyle = C.chalk; t.strokeRect(-wide / 2, -high / 2, wide, high); t.restore();
   }
   /** How far what stands in a cubicle goes up over its middle, in heights of that: a wreck with its torn end as far as it is open, a container half of one, and so does a block of stone, which has no torn end (asked for so, 2026-12-24). */
-  private upIn(q: Pick<Thing, "kind" | "of"> | undefined): number { return q?.kind === "wreck" && this.hulls?.level?.(q.of ?? "picket") !== true ? UP : 0.5; }
+  private upIn(q: Pick<Thing, "kind" | "of"> | undefined): number { return !inked && q?.kind === "wreck" && this.hulls?.level?.(q.of ?? "picket") !== true ? UP : 0.5; }
   /** Several containers that are one: under the hand, each as large as in her rack; where it stands, all of them in the room of one, and before a bay to both sides beyond that, or five of them were too small to be seen. `room`: so many containers wide; 0 under the hand. */
   private stacks(g: CanvasRenderingContext2D, q: Thing, n: number, wide: number, high: number, room: 0 | 1 | typeof BROAD, light: 0 | 1 | 2): void {
     const size = stackSize(n), stands = room > 0, k = stands ? Math.min(room / size.wide, 1 / size.high) : 1 / CARRIED, paints = this.paintsOf(q, n); g.save(); if (stands) g.translate(0, (-(size.high - 1) * k * high) / 2);
@@ -4173,6 +4173,8 @@ export class Stage {
   /** What stands in a cubicle, about its middle: a container as it is, and of a wreck its broken end, up as it was let down, the rest behind the wall, and darker than a container (asked for so, 2026-12-23); a block of stone whole and level. `light`: how bright that is. */
   private stores(g: CanvasRenderingContext2D, q: Pick<Thing, "id" | "kind" | "of">, wide: number, high: number, light = 0.74): void {
     if (q.kind === "crate") { const whole = thingOf(this.view as Fight, q.id), many = whole === undefined ? 0 : boxesIn(whole); if (whole !== undefined && many > 1) return this.stacks(g, whole, many, wide, high, 1, 0); const { key, paint } = this.boxed(q.id, wide, high); this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); return; }
+    // All of the broken ship is seen, on what is behind her cubicle: cut close and darkened it was a nearly black square (2026-12-26).
+    if (inked) { const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id, 2); if (im === null) return; const k = Math.min((1.75 * wide) / im.naturalWidth, (1.75 * high) / im.naturalHeight); g.save(); g.beginPath(); g.rect(-wide / 2, -high / 2, wide, high); g.clip(); g.drawImage(im, -0.5 * im.naturalWidth * k, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.restore(); return; }
     const up = this.upIn(q), whole = up !== UP, im = this.hulls === null ? null : piece(q.of ?? "picket", q.id, 2); g.save(); g.beginPath(); g.rect(-wide / 2, -up * high, wide, (up + 0.5) * high); g.clip(); g.fillStyle = "#0b060c"; g.fillRect(-wide / 2, -up * high, wide, (up + 0.5) * high);
     if (im !== null) { const k = whole ? high / im.naturalHeight : (2.3 * wide) / im.naturalWidth; g.filter = `brightness(${light}) saturate(${0.5 + 0.5 * light})`; if (!whole) { g.translate(-0.36 * wide, 0.34 * wide); g.rotate(-0.86); } g.drawImage(im, -0.5 * im.naturalWidth * k, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.filter = "none"; }
     g.restore();
