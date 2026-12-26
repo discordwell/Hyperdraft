@@ -42,7 +42,8 @@ const ALL: readonly Kept[] = [
   theirs("freya", "Key on a Nail", -1, "Freya gave you 2 other artifacts. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
   // (the owner, 2026-12-25) "it should be for next 4 fights and you can choose any number of cards!"
   theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you can take as many of the cards you are offered as you like.", none, { fights: 4 }),
-  theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight in a hacker house, every foe starts with 1 health, but you win no artifact.", none, { fights: 1, against: "elite", noRelic: true }),
+  // (the owner, 2026-12-25: "maybe it should be a third health and you still get the artifact")
+  theirs("zeynep", "Finished Jigsaw", 4, "In your next hacker house, every foe starts with a third of its health.", none, { fights: 1, against: "elite" }),
 
   theirs("madison", "Sticking Plaster", 4, "When a hit costs you health, you start your next turn with 2 more tokens."),
   theirs("klaus", "Wall Planner", 5, "After a turn in which you play no attack, your first hit deals double damage."),

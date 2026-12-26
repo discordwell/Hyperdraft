@@ -11,7 +11,7 @@ const PLAY: Readonly<Record<string, readonly [number, number]>> = {
   alarm: [7, 10], ship: [10, 15], workaround: [1, 1], seen: [4, 6], refresh: [4, 7], delegate: [10, 14], review: [2, 3], hotfix: [3, 4], lights: [3, 4], reschedule: [5, 8], heavy: [6, 9], favour: [6, 8],
   followup: [3, 5], ticket: [3, 3], pushback: [0, 9], running: [2, 3], stash: [5, 7], quit: [1, 1], triage: [5, 7], again: [5, 7], cherry: [8, 10], inbox: [10, 16], meeting: [4, 6], window: [5, 6],
   byhand: [8, 11], useit: [24, 34], dnd: [14, 19], samefix: [8, 12], memoize: [8, 10], standup: [2, 5], sync: [10, 16], borrow: [8, 10], build: [34, 46], context: [9, 14], launch: [8, 10],
-  plug: [8, 10], night: [6, 8], merge: [8, 8], squash: [8, 12], expense: [10, 15], wall: [10, 15], split: [10, 12], trial: [8, 11], reboot: [6, 6], pool: [6, 10],
+  until: [16, 22], plug: [8, 10], night: [6, 8], merge: [8, 8], squash: [8, 12], expense: [10, 15], wall: [10, 15], split: [10, 12], trial: [8, 11], reboot: [6, 6], pool: [6, 10],
   repro: [5, 7], known: [8, 14], fuzz: [10, 18], wontfix: [12, 14], trace: [6, 6], coredump: [14, 18], cascade: [16, 26], overfit: [6, 9], makedo: [6, 8], forcepush: [16, 28], learn: [12, 17], onboard: [8, 11], scale: [22, 26],
   paygo: [10, 14], warm: [8, 12], fan: [12, 16], crunch: [14, 22], refund: [14, 14], friday: [14, 17], logging: [14, 14], allhands: [28, 38], scratch: [43, 58], paste: [14, 14], holiday: [16, 16], shift: [16, 16],
 };
@@ -25,6 +25,8 @@ function comes(es: EncSim, effect: Effect): number {
   return effect.reduce((v, o) => {
     if (o.op === "damage" && typeof o.amount === "number") return v + 0.5 * enemies.reduce((n, e) => n + Math.min(e.hp, o.amount as number), 0);
     if (o.op === "mech" && o.ev === "weakest" && typeof o.n === "number") return v + 0.5 * o.n;
+    // It comes again each turn till its foe is dead; three turns of it are what one can count on.
+    if (o.op === "mech" && o.ev === "goal" && typeof o.n === "number") return v + 1.5 * o.n;
     if (o.op === "mech" && o.ev === "playsHome") return v + 3;
     if (o.op === "block" && typeof o.amount === "number") return v + 0.5 * o.amount;
     return o.op === "draw" ? v + 1 : v;
