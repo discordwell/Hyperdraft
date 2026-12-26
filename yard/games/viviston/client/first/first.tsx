@@ -63,9 +63,7 @@ const css = (): string => (sheet ||= [...[CSS, MOVE_CSS, ...(wanted ? [LOOK_TITL
 /** Her body with its doors open, as it is at the start of every run; what is about her on the title besides, her containers and her hands at work with two of them; and her containers on the first page of a run (`bake.mjs`). Where each lies in her painting (`look/flank.ts`), in dots of that. */
 const [her, load, work, { cuts }] = inked ? [inkHer, inkLoad, inkWork, inkBaked] : [plumHer, plumLoad, plumWork, plumBaked];
 type Picture = keyof typeof cuts | "shut";
-/** Whoever has not read the intro sees her shut, with no arm and no container, from the first paint on (`title.tsx`). */
-const UNTOLD = `
-:root:not([data-early-knows~="comic"]) .hf-first:not([data-of="shut"]), :root[data-early-knows~="comic"] .hf-first[data-of="shut"] { display: none !important; }`;
+
 /** Where it lies for the middle of her place and her length, in the same measure. */
 function lay(of: Picture, place: { readonly x: number; readonly y: number }, long: number): Record<"left" | "top" | "width" | "height", number> {
   const { x, y, k } = lies(place, long), cut = (cuts as Readonly<Record<Picture, typeof cuts.her>>)[of];
@@ -79,12 +77,12 @@ function Sky(): ReactNode { const still = stillOf(SKIES[0], BROAD); return still
 export function First({ stand, other }: { readonly stand: Stand; readonly other: boolean }): ReactNode {
   return (
     <>
-      <style>{inked ? css() + UNTOLD : css()}</style>
+      <style>{css()}</style>
       <div id="hf-under" data-first="">
         <div className="hf-water" data-place="title">{inked && <Sky />}</div><div className="hf-sheet" /><div className="hf-hold" />
         <div className="hf-her">
           <i className="hf-first" data-of="her" style={{ ...lay("her", stand, stand.w), backgroundImage: `url("${her}")` }} />
-          {inked && <i className="hf-first" data-of="shut" style={{ ...lay("shut", stand, stand.w), backgroundImage: `url("${inkShut}")` }} />}
+          {/* whoever has not read the intro has this one alone (`client/ink/sheet.ts`) */ inked && <i className="hf-first" data-of="shut" style={{ ...lay("shut", stand, stand.w), backgroundImage: `url("${inkShut}")` }} />}
           {!other && <><i className="hf-first" data-of="work" style={{ ...lay("work", stand, stand.w), backgroundImage: `url("${work}")` }} /><i className="hf-first" data-of="load" hidden style={{ ...lay("load", stand, stand.w), backgroundImage: `url("${load}")` }} /></>}
         </div>
         <div className="hf-front" />
