@@ -4,7 +4,12 @@ import { dealt } from "../../client/shapes.ts";
 import { picture, url } from "../art.ts";
 import { type Painting, seen, sharpened, whenSharp } from "../softly.ts";
 import { GREAT, HARBOUR } from "./order.ts";
-import { BOXES, SPARKS, WINDOWS } from "./windows.ts";
+import { inked as drawn } from "../dress.ts";
+import { inkBlack, inkFlies, inkHit, inkLamp, inkUnlit } from "./ink-lights.ts";
+import { INK_BOXES, INK_WINDOWS } from "./ink-windows.ts";
+import { BOXES as OLD_BOXES, SPARKS, WINDOWS } from "./windows.ts";
+
+const BOXES = drawn ? INK_BOXES : OLD_BOXES, OF = drawn ? INK_WINDOWS : WINDOWS, /** The file it is painted in. */ PICTURE = (near: Nearness): string => (drawn ? "city-ink" : `city-${near}`);
 
 /** How high the box is that the city hangs in, for its width. The city is 1000 wide in it and stands in its middle. */
 export const CITY = 0.61;
@@ -22,7 +27,7 @@ const had = new Map<Nearness, readonly (readonly Light[])[]>();
 export function quarters(near: Nearness): readonly (readonly Light[])[] {
   let all = had.get(near); if (all !== undefined) return all;
   const y0 = down(near), each = (of: readonly number[], n: number): number[][] => Array.from({ length: of.length / n }, (_, i) => of.slice(i * n, i * n + n).map((v) => v / 10));
-  all = WINDOWS[near].map((of, q) => [...each(of, 5).map(([x, y, rx, ry, turn]) => ({ x: x!, y: y! + y0, rx: rx!, ry: ry!, turn: (turn! * Math.PI) / 18, small: false })), ...each(SPARKS[near][q]!, 2).map(([x, y]) => ({ x: x!, y: y! + y0, rx: 0, ry: 0, turn: 0, small: true }))]);
+  all = OF[near].map((of, q) => [...each(of, 5).map(([x, y, rx, ry, turn]) => ({ x: x!, y: y! + y0, rx: rx!, ry: ry!, turn: (turn! * Math.PI) / 18, small: false })), ...each(drawn ? [] : SPARKS[near][q]!, 2).map(([x, y]) => ({ x: x!, y: y! + y0, rx: 0, ry: 0, turn: 0, small: true }))]);
   had.set(near, all); return all;
 }
 /** The great window of a light. */
@@ -35,10 +40,10 @@ export function sheetOf(near: Nearness, q: number): Sheet {
   return { x, y, w: Math.max(...of.map((l) => l.x + wide(l))) - x, h: Math.max(...of.map((l) => l.y + wide(l))) - y };
 }
 
-const there = (near: Nearness): Painting | null => seen(url(`city-${near}`));
+const there = (near: Nearness): Painting | null => seen(url(PICTURE(near)));
 /** Whether its picture is here, and the way to wait for it. */
 export const has = (near: Nearness): boolean => there(near) !== null;
-export const comes = (near: Nearness): Promise<unknown> => picture(`city-${near}`);
+export const comes = (near: Nearness): Promise<unknown> => picture(PICTURE(near));
 /** Settles when it is to be drawn once more, for it stood softly (`softly.ts`); null: never. */
 export const sharper = (near: Nearness): Promise<unknown> | null => { const im = there(near); return im === null ? null : sharpened([im]); };
 
@@ -51,7 +56,7 @@ function inked(c: G, near: Nearness, ink: string): void {
 }
 /** What is left of its colours by the daylight there is: a shape in the night, cold and hardly to be seen (asked for so, 2026-12-24). */
 const NIGHT = { near: "#4a4056", middle: "#504660", far: "#7c6c8c" } as const;
-export const dark = (c: G, near: Nearness): void => inked(c, near, NIGHT[near]);
+export const dark = (c: G, near: Nearness): void => inked(c, near, drawn ? "#ffffff" : NIGHT[near]);
 /** And in the light of its own windows, kept for each size it is seen at. */
 const warm = new Map<string, HTMLCanvasElement>();
 function warmOf(near: Nearness, k: number): HTMLCanvasElement {
@@ -79,12 +84,15 @@ const WARM = ["#ffe3b4", "#ffe3b4", "#ffd89c", "#fff3de", "#ffbf78", "#fff3de", 
 let sheet: HTMLCanvasElement | null = null;
 /** A quarter that is theirs: a black square with a pale edge over its great window, or only the edge where it would turn. No smaller than can be seen. */
 export function blackened(c: G, q: number, px: number, near: Nearness, whole = true): void {
+  if (drawn) return inkBlack(c, lampOf(near, q), px, whole);
   const { x, y } = lampOf(near, q), half = Math.max(2.6 / px, near === "far" ? 27 : 17), edge = Math.max(0.9 / px, 3);
   c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if (whole) { c.fillStyle = "#050308"; c.fillRect(x - half, y - half, 2 * half, 2 * half); }
   c.strokeStyle = whole ? "#d9c6cf" : "#ff9384"; c.lineWidth = edge; c.strokeRect(x - half, y - half, 2 * half, 2 * half); c.restore();
 }
 /** What of a quarter is lit but its great window: the walls and trees it shines on, the windows of its houses, and the small lights. `px`: pixels for each unit of the city. `strong`: how much of its light each of them has, 0 to 1. */
 export function burning(c: G, q: number, px: number, near: Nearness, strong: (one: Light) => number = () => 1): void {
+  // In ink nothing is lit by them.
+  if (drawn) return;
   const of = quarters(near)[q]!, at = sheetOf(near, q), { a: k } = c.getTransform(), r = dealt(`quarter${q}`), [great] = of;
   sheet ??= canvas(1, 1); sheet.width = Math.ceil(at.w * k); sheet.height = Math.ceil(at.h * k); const s = sheet.getContext("2d")!; s.setTransform(k, 0, 0, k, -at.x * k, -at.y * k); s.globalCompositeOperation = "lighter";
   for (const one of of) { const far = one === great ? Math.max(46, one.rx * 2.1) : one.small ? 9 : Math.max(20, one.rx * 3); s.globalAlpha = strong(one) * (one === great ? 0.8 : one.small ? 0.3 : 0.55); s.drawImage(falls(), one.x - far, one.y - far, far * 2, far * 2); }
@@ -108,7 +116,7 @@ function room(c: G, at: Light): void {
 }
 /** `px`: pixels for each unit of the city. `strong`: 0 is out, and over 1 it throws its light farther. No two are quite as large; the great ones can be told from the others. */
 export function lamp(c: G, q: number, px: number, near: Nearness, strong = 1): void {
-  if (strong <= 0) return;
+  if (strong <= 0) return; if (drawn) return inkLamp(c, lampOf(near, q), px, strong);
   if (q === HARBOUR && near !== "far") return gate(c, near, strong);
   const at = lampOf(near, q), big = q === HARBOUR ? 1.5 : GREAT.has(q) ? 1.28 : 0.84 + 0.3 * dealt(`lamp ${q}`)(), [glow, rim, middle] = LAMPS[near].map(([wide, least]) => Math.max(wide, least / px) * big) as [number, number, number];
   const [rx, ry] = near === "far" ? [rim, rim * 0.8] : [Math.max(rim, at.rx), Math.max(rim * 0.72, at.ry)], far = Math.max(glow, rx * 2.4) * (1 + 0.85 * Math.max(0, strong - 1));
@@ -131,7 +139,7 @@ function gate(c: G, near: Nearness, strong: number): void {
   c.restore();
 }
 /** From far off no window is painted: where a light hangs that has gone out it can still be seen that there was one. */
-export function unlit(c: G, q: number, px: number, near: Nearness): void { if (near !== "far" || q === HARBOUR) return; const at = lampOf(near, q); oval(c, at, Math.max(7, 0.8 / px), Math.max(5, 0.6 / px), "#150b1a"); }
+export function unlit(c: G, q: number, px: number, near: Nearness): void { if (drawn) return inkUnlit(c, lampOf(near, q), px); if (near !== "far" || q === HARBOUR) return; const at = lampOf(near, q); oval(c, at, Math.max(7, 0.8 / px), Math.max(5, 0.6 / px), "#150b1a"); }
 let ranked: Partial<Record<Nearness, readonly ReadonlyMap<Light, number>[]>> = {};
 /** How near each light of a quarter is to its great window, for those in it: 0 the farthest, 1 the nearest. In that order they go dark. */
 export const nearIn = (near: Nearness, q: number): ReadonlyMap<Light, number> => (ranked[near] ??= quarters(near).map((of) => { const far = (l: Light): number => Math.hypot(l.x - of[0]!.x, l.y - of[0]!.y), all = [...of].sort((a, b) => far(b) - far(a)); return new Map(all.map((l, i) => [l, i / Math.max(1, all.length - 1)])); }))[q]!;
@@ -139,7 +147,7 @@ export const nearIn = (near: Nearness, q: number): ReadonlyMap<Light, number> =>
 export function flies(c: CanvasRenderingContext2D, from: Spot, to: Spot, t: number, px: number): void {
   const [dx, dy] = [to.x - from.x, to.y - from.y], up = 120 + 0.12 * Math.hypot(dx, dy), core = Math.max(5, 2.6 / px), glow = Math.max(54, 26 / px);
   const at = (u: number): Spot => { const e = u ** 1.6, r = 1 - e, [a, b, d, f] = [r * r * r, 3 * r * r * e, 3 * r * e * e, e * e * e]; return { x: a * from.x + b * from.x + d * (to.x - dx * 0.12) + f * to.x, y: a * from.y + b * (from.y - up) + d * (Math.min(from.y, to.y) - up) + f * to.y }; };
-  c.globalCompositeOperation = "source-over";
+  c.globalCompositeOperation = "source-over"; if (drawn) return inkFlies(c, [0, 0.05, 0.1, 0.15].flatMap((late) => (t - late > 0 ? [at(t - late)] : [])), px);
   for (let i = TAIL; i >= 0; i--) {
     const u = t - (i * 0.264) / TAIL; if (u <= 0) continue;
     const p = at(u), left = 1 - i / (TAIL + 1), k = Math.min(1, u / 0.1), wide = i === 0 ? glow : glow * 0.4 * left;
@@ -167,7 +175,7 @@ export function door(c: CanvasRenderingContext2D, { x, y }: Spot, k: number): vo
 const hits = soft(PALE, [[0, 1], [0.16, 0.8], [0.4, 0.24], [1, 0]]);
 /** Where it lands: the same flash in every picture of the city, so that one sees that it is the same light (asked for so, 2026-12-24). `left`: of its light, 0 to 1. */
 export function hit(c: G, q: number, px: number, near: Nearness, left: number): void {
-  if (left <= 0) return; const at = lampOf(near, q), far = Math.max(near === "far" ? 96 : 60, 11 / px) * (0.6 + 0.4 * left);
+  if (left <= 0) return; if (drawn) return inkHit(c, lampOf(near, q), px, left); const at = lampOf(near, q), far = Math.max(near === "far" ? 96 : 60, 11 / px) * (0.6 + 0.4 * left);
   c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = left; c.drawImage(hits(), at.x - far, at.y - far, far * 2, far * 2); c.restore();
 }
 /** So many small lights are its tail: with fewer it comes apart into beads where it flies far. */

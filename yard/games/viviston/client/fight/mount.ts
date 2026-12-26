@@ -3,6 +3,7 @@
 
 import { boardGoes, pictureOf } from "../move/leave.ts";
 import { CSS } from "./board.css.ts";
+import { cloth } from "../ink/cloth.ts";
 import { touches } from "../move/answer.ts";
 import type { Moment } from "../steps/moment.ts";
 import { bits } from "../steps/said.tsx";
@@ -27,7 +28,7 @@ const LEAVES = 50;
 const plussed = (text: string): readonly (string | HTMLElement)[] => signed(text).map((q) => { if (q.plus === "") return q.text; const el = Object.assign(document.createElement("span"), { className: "hf-signed" }); el.append(q.text, Object.assign(document.createElement("span"), { className: "hf-plus", textContent: q.plus })); return el; });
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
-  if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
+  if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: cloth(CSS) }));
   const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" }), thread = document.createElement("i");
   touch.dataset["solid"] = ""; if (o.falls !== undefined) host.dataset["after"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);

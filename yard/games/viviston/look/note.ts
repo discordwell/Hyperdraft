@@ -23,7 +23,7 @@ function lineTo({ x, y }: Spot, { w, h }: Size, q: Round): Line | null {
 }
 
 /** `sizes`: the note in its shapes, the best one first. `by`: what it speaks of, as places along it. `top`: under the bar. `had`: where it stands already, and there it stays while that is free. Null: there is no room for any of them. */
-export function noteAt(sizes: readonly Size[], by: readonly Round[], { read, rounds, boxes }: Taken, page: Size & { readonly top: number }, had: Place | null = null): Place | null {
+export function noteAt(sizes: readonly Size[], by: readonly Round[], { read, rounds, boxes }: Taken, page: Size & { readonly top: number }, had: Place | null = null, /** It is a caption of the comic: it lies at one side of the page, as near a corner as there is room, and a line leads from it only to what is close. */ caption = false): Place | null {
   const across = Math.ceil(page.w / CELL), down = Math.ceil(page.h / CELL), full = new Uint8Array(across * down);
   const fill = (l: number, t: number, r: number, b: number, as: number, is: (x: number, y: number) => boolean): void => { for (let j = Math.max(0, Math.floor(t / CELL)); j < Math.min(down, Math.ceil(b / CELL)); j++) for (let i = Math.max(0, Math.floor(l / CELL)); i < Math.min(across, Math.ceil(r / CELL)); i++) if (is(i * CELL, j * CELL)) full[j * across + i] = as; };
   const round = ({ x, y, r }: Round, as: number): void => { const R = r + GAP; fill(x - R, y - R, x + R, y + R, as, (l, t) => Math.hypot(Math.max(l - x, 0, x - l - CELL), Math.max(t - y, 0, y - t - CELL)) < R); };
@@ -39,9 +39,9 @@ export function noteAt(sizes: readonly Size[], by: readonly Round[], { read, rou
   let best: Place | null = null, least = Infinity;
   sizes.forEach(({ w, h }, nth) => {
     const W = Math.ceil(w / CELL), H = Math.ceil(h / CELL), last = Math.floor((page.w - GAP) / CELL) - W, low = Math.floor((page.h - GAP) / CELL) - H;
-    for (let j = Math.ceil((page.top + GAP) / CELL); j <= low; j += 2) for (let i = Math.ceil(GAP / CELL); i <= last; i++) {
+    for (let j = Math.ceil((page.top + GAP) / CELL); j <= low; j += 2) for (let i = Math.ceil(GAP / CELL); i <= last; i += caption ? Math.max(1, last - Math.ceil(GAP / CELL)) : 1) {
       if (!free(i, j, W, H)) continue;
-      for (const q of by) { const x = i * CELL, y = j * CELL, line = lineTo({ x, y }, { w, h }, q), cost = (line === null ? 0 : costs(line)) + 24 * nth; if (cost < least) { least = cost; best = { x, y, nth, line }; } }
+      for (const q of by) { const x = i * CELL, y = j * CELL, line = lineTo({ x, y }, { w, h }, q), far = line === null ? 0 : Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y), cost = (line === null ? 0 : caption ? 0.25 * far : costs(line)) + (caption ? Math.min(y - page.top, page.h - y - h) : 0) + 24 * nth; if (cost < least) { least = cost; best = { x, y, nth, line: caption && far > 240 ? null : line }; } }
     }
   });
   return best;

@@ -5,6 +5,8 @@
 
 import type { Painting } from "../../look/softly.ts";
 import { picture } from "../../look/art.ts";
+import { inked } from "../../look/dress.ts";
+import { InkNiches } from "../ink/niches.ts";
 import type { Spot } from "./arms-types.ts";
 import { lateSlot } from "./late.ts";
 import type { Fight, Foe } from "./seam.ts";
@@ -44,7 +46,7 @@ export const headSize = (k: number): number => HEAD.r * k;
 export function berth(f: Foe, page: Page): Spot | null {
   if (f.kind === HAS_WALL) return { x: left(page) + (HEAD.w / 2) * page.k, y: top(page) + (HEAD.h / 2) * page.k };
   const n = NICHES[f.slot - 1]; if (n === undefined) return null;
-  return { x: left(page) + (HEAD.w + n.x) * page.k, y: top(page) + (lateSlot(f.id) === null ? 128 : (n.top + WALL.floor) / 2 + 4) * page.k };
+  return { x: left(page) + (HEAD.w + n.x) * page.k, y: top(page) + (lateSlot(f.id) === null ? 128 : ((inked ? 44 : n.top) + WALL.floor) / 2 + 4) * page.k };
 }
 
 type State = "waits" | "out" | "broken";
@@ -151,3 +153,5 @@ export class Niches {
     s.moveTo(a, floor); s.lineTo(a, y + c); s.lineTo(a + c, y); s.lineTo(b - c, y); s.lineTo(b, y + c); s.lineTo(b, floor); s.closePath();
   }
 }
+/** Whoever draws the house: in ink another one (client/ink/niches.ts). */
+export const nichesOf = (): Pick<Niches, "draw"> => (inked ? new InkNiches() : new Niches());

@@ -40,6 +40,8 @@ import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
+import { inked, newBody } from "../look/dress.ts";
+import { Forty, slipIn, useSaid } from "./ink/forty.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";
@@ -89,7 +91,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={over ? undefined : leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
-      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== "fight" })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== (newBody ? /* shut she is on her way */ "chart" : "fight") })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
@@ -347,13 +349,15 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; readonly obs: Observation; readonly will: Will | null; readonly small: boolean; readonly shown: number }) {
   const to = will?.lights ?? purse.lights;
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights)), why = useTip(harderCard(now > 0 ? purse.lights : to));
+  const said = useSaid(), battle = "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined, card = lightsCard(purse.lights);
+  const tip = useTip(battle && said !== null ? { ...card, line: said.line, math: "" } : card), why = useTip(harderCard(now > 0 ? purse.lights : to));
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
-      <CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
-      <Turns now={purse.lights} then={will?.lights} />
+      {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
+      <Turns now={purse.lights} then={will?.lights} /></>}
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
+      {battle && <span id="hf-slip" ref={slipIn} onPointerOver={(e) => e.stopPropagation()} />}
     </span>
   );
 }

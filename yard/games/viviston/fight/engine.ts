@@ -9,7 +9,7 @@ import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOut
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
 import type { Habit } from "../rules/fight-door.ts";
 import { habitOf } from "./habit.ts";
-import { GUARDED, NEVER, hullHere, leastHull, mendable, onHard } from "./types.ts";
+import { GUARDED, NEVER, hullHere, leastHull, mendable, onHard, piecesOf } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -560,8 +560,10 @@ export class Fight implements C {
     return last === x;
   }
   hulled(f: SeenFoe): boolean { return this.kind(f).counted !== true; }
+  /** The hull that stands at it: of a ship in pieces, what is left of the one this turn can break. Four of five who had not played this game took that for all of it, and did not see why another ship was struck (found 2026-12-26). With that piece gone nothing hurts it this turn, and it comes last. */
+  private shown(f: Foe): number { const it = piecesOf(this.kind(f), f); return it === null ? f.hull : it.left > 0 ? it.left : 1e6 + f.hull; }
   weakest(not?: string): Foe | undefined {
-    return this.s.foes.filter((f) => this.hulled(f)).reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && (q.hull > p.hull || (q.hull === p.hull && q.slot > p.slot))) ? p : q), undefined);
+    return this.s.foes.filter((f) => this.hulled(f)).reduce<Foe | undefined>((p, q) => { if (q.id === not) return p; const [a, b] = [p === undefined ? Infinity : this.shown(p), this.shown(q)]; return p !== undefined && (b > a || (b === a && q.slot > p.slot)) ? p : q; }, undefined);
   }
   nextFoe(id: string, among: (f: SeenFoe) => boolean = () => true): Foe | undefined {
     const at = this.foe(id)?.slot ?? -1;

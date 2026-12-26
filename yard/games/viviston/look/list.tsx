@@ -42,7 +42,7 @@ export function nameIn(one: Item): string { return one.is === 'part' ? faceOf(on
 /** All that is written on it. */
 function written(one: Item): Written {
   const name = `${nameIn(one)}${one.n > 1 ? ` x${one.n}` : ''}`, foot = one.note === undefined ? {} : { foot: one.note };
-  if (one.is === 'part') { const { way, text, spans } = faceOf(one.card); return { name, way, text, spans, ...foot }; }
+  if (one.is === 'part') { const { way, text, spans, reminds } = faceOf(one.card); return { name, way, text, spans, ...(reminds === undefined ? {} : { reminds }), ...foot }; }
   if (one.is === 'container') return { name, way: null, text: '', ...foot };
   const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
   return { name, way: null, text: gives, ...(asks === null ? foot : { foot: asks }) };

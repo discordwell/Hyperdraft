@@ -185,6 +185,8 @@ export type Observation = {
   readonly page: Page;
   readonly legal: readonly Act[];
   readonly tally: Tally;
+  /** What each kind of ship has cost her in this run, in blood. */
+  readonly cost: Readonly<Record<string, number>>;
 };
 
 /** Which roll of the seed says it: none is taken from the run's dice, so what they roll stays as it was. */
@@ -203,7 +205,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), bosses: s.bosses, last: s.bosses.at(-1) ?? "", siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
-    deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
+    deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally, cost: s.cost ?? {},
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
     page: pageOf(book, s, press),
   };

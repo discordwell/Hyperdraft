@@ -12,6 +12,8 @@ import { type OnPage, Signs } from "./signs.tsx";
 import { LOOK_BOOK_CSS } from "../../look/book-css.ts";
 import { BOOK_CSS } from "./css.ts";
 import { turn, way } from "./way.ts";
+import { cloth } from "../ink/cloth.ts";
+import { INK_SHEET } from "../ink/sheet.ts";
 
 /** The "?" itself opens the signs of the page under it, and the wiki lies one press behind them (asked for so, 2026-12-23). */
 export function Open({ run, over }: { readonly run: (OfRun & OnPage) | null; readonly over: "her" | "map" | null }) {
@@ -40,7 +42,7 @@ export function Open({ run, over }: { readonly run: (OfRun & OnPage) | null; rea
   }, [close]);
   return createPortal(
     <div data-region="handbook" role="dialog" aria-modal="true" data-same={sign === null ? undefined : ""} style={{ position: "fixed", inset: 0, zIndex: 1000, ...(sign === null ? {} : { "--same-x": `${sign.left}px`, "--same-w": `${sign.width}px`, "--same-h": `${sign.height}px`, "--same-r": `${innerWidth - sign.left}px` }) } as CSSProperties}>
-      <style>{BOOK_CSS + LOOK_BOOK_CSS}</style>
+      <style>{cloth(BOOK_CSS + LOOK_BOOK_CSS) + (INK_SHEET ?? "")}</style>
       {on !== null && way.length === 1 && at === null ? <Signs on={on} go={go} close={close} /> : <Book at={at} go={go} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} tutorial={() => { close(); begin(); }} hers={hers} />}
     </div>,
     document.body,
