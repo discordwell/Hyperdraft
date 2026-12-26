@@ -6,7 +6,7 @@ import type { CardOffer } from '../rules/types.ts';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
-import { faceOf, grownTo, lineOf, linesOf } from '../client/face.ts';
+import { faceOf, grownTo, lineOf, linesOf, newIn } from '../client/face.ts';
 import type { Written } from '../client/fit.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Painted } from '../client/hold-hand.ts';
@@ -40,9 +40,9 @@ export const chosenFirst = <T extends { readonly card: CardOffer }>(all: readonl
 
 export function nameIn(one: Item): string { return one.is === 'part' ? faceOf(one.card).name : one.is === 'container' ? ROOM.container : nameOf(one.kind); }
 /** All that is written on it. */
-function written(one: Item): Written {
+function written(one: Item, short = false): Written {
   const name = `${nameIn(one)}${one.n > 1 ? ` x${one.n}` : ''}`, foot = one.note === undefined ? {} : { foot: one.note };
-  if (one.is === 'part') { const { way, text, spans, reminds } = faceOf(one.card); return { name, way, text, spans, ...(reminds === undefined ? {} : { reminds }), ...foot }; }
+  if (one.is === 'part') { const { way, text, spans, reminds } = short ? newIn(faceOf(one.card)) : faceOf(one.card); return { name, way, text, spans, ...(reminds === undefined ? {} : { reminds }), ...foot }; }
   if (one.is === 'container') return { name, way: null, text: '', ...foot };
   const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
   return { name, way: null, text: gives, ...(asks === null ? foot : { foot: asks }) };
@@ -84,9 +84,9 @@ export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pic
 }
 const Name = ({ one }: { readonly one: Item }): ReactNode => <><Signed>{nameIn(one)}</Signed>{one.n > 1 && <small> ×{one.n}</small>}</>;
 /** What it does, and under that what this page says of it alone, or what somebody asks for. */
-function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean }): ReactNode {
+function Says({ one, way = true }: { readonly one: Item; /** Its name is over it already, and with that its other words. */ readonly way?: boolean }): ReactNode {
   const note = one.note !== undefined && <small data-good={one.good === true}>{one.note}</small>;
-  if (one.is === 'part') { const face = faceOf(one.card); return <>{way && face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span>{note}</>; }
+  if (one.is === 'part') { const face = way ? faceOf(one.card) : newIn(faceOf(one.card)); return <>{way && face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span>{note}</>; }
   if (one.is === 'container') return note;
   const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
   return <><span><Said text={gives} /></span>{asks !== null && <small data-asks=""><Said text={asks} /></small>}{note}</>;
@@ -126,10 +126,11 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
 export type Column = { readonly tag: string | null; readonly way: 'now' | 'own' | 'metal' | 'goes' | 'waits'; readonly one: Item };
 /** The place for what is pointed at. Its letters are as large as the longest of them allows, and all are of one size. */
 export function Place({ at, all: each, phone, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
-  const all = each.map((c): Column => ({ ...c, one: lookedAt(c.one) }));
+  // On a phone what it is now is read in the list beside it, where it is picked.
+  const all = each.filter((c) => !(phone && c.way === 'now' && each.some((q) => q.way === 'own' || q.way === 'metal'))).map((c): Column => ({ ...c, one: lookedAt(c.one) }));
   // On a phone what it becomes is called by its way alone: the name is over it already.
   const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
-  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, words = written(one), by = alone(c); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
+  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, by = alone(c), words = written(one, by !== null); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
   return (
     <div className="lk-foot" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
       {n === 0 && children}

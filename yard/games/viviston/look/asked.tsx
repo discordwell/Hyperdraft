@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CardInDeck, CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
 import { partNamed } from '../client/engine.ts';
-import { faceOf, piles, waysOf } from '../client/face.ts';
+import { becomes, faceOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { racksOf } from '../client/her.ts';
@@ -122,7 +122,7 @@ const NEEDS = 'waiting';
 function Fork({ props, page, card, pays }: { readonly props: Props; readonly page: AskOf<'further'>; readonly card: CardInDeck; readonly pays: string }) {
   const { box, model, send } = props, obs = model.obs!, root = useRef<HTMLDivElement>(null), phone = isPhone(box), { wide, low, under, pull, letters: [least, most] } = FORK[phone ? 'phone' : 'desk'], down = low * box.size.h, stand = { ...standsOf(box), y: standsOf(box).y + down }, back = stand.y - 0.026 * stand.w;
   const row = rowOf(box, 3, 3, wide), will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
-  const ways = waysOf(card.id), all = ([['own', FURTHER.own], ['now', PAIR.now], ['metal', FURTHER.metal]] as const).map(([way, tag], arm) => { /* one that has grown the other way already will have both */ const is = ways.find((c) => c.way === way), one: CardInDeck | CardOffer = is === undefined ? card : card.way === null || card.way === way ? is : { ...is, both: true }, at = row[arm]!; return { way, tag, arm, one, face: faceOf(one), has: inHand({ is: 'part', id: way, n: 1, card: one }), at: { ...at, thing: { ...at.thing, y: at.thing.y + down } } }; });
+  const ways = waysOf(card.id), all = ([['own', FURTHER.own], ['now', PAIR.now], ['metal', FURTHER.metal]] as const).map(([way, tag], arm) => { /* one that has grown the other way already will have both */ const one: CardInDeck | CardOffer = way === 'now' || !ways.some((c) => c.way === way) ? card : becomes(card, way, page.days), at = row[arm]!; return { way, tag, arm, one, face: faceOf(one), has: inHand({ is: 'part', id: way, n: 1, card: one }), at: { ...at, thing: { ...at.thing, y: at.thing.y + down } } }; }).filter(({ way }) => /* the way it has gone already is none that can be had: it stood there, and a press on it did nothing (2026-12-26) */ way === 'now' || way !== card.way);
   const pulled = usePull(props, root, Object.fromEntries((['own', 'metal'] as const).map((way) => [way, { open: true, skin: true, way: () => ({ x: 0, y: -pull * box.scale }), tells: { will } }])), { takes: () => LIES }), { held, near, far } = pulled;
   const there = useThere(all.flatMap((a) => a.has.pictures)), taken = held?.is === 'done' ? held.id : null, laid = useLater(taken !== null, OUT), share = held === null ? 0 : far(held.id);
   // They are smaller by as much as the longest words need over the one that is pulled up.
