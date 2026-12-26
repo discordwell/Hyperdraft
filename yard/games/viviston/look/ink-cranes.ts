@@ -1,9 +1,8 @@
 // Her five cranes on her open back in the ink dress, on a page where she stands (`cranes.ts` says how they stand and what they do): on the turrets of
-// her new body, straight up to one joint and from there down to the hand, drawn as in a fight (`ink-jib.ts`). Her hands are the painted ones in her own tone.
+// her new body, straight up to one joint and from there down to the hand, drawn as in a fight (`ink-jib.ts`). Her hands are those of a fight, small (`body/hands.py`).
 import { BODY } from './body/comic.ts';
 import type { Arm, Crane, Cranes } from './cranes.ts';
 import { TONES } from './flank.ts';
-import { inSkin } from './hide.ts';
 import { inkJib } from './ink-jib.ts';
 import { boom, THICK } from './jib.ts';
 import type { Painting } from './softly.ts';
@@ -15,7 +14,7 @@ const UNDER = 16, LEVEL = 1;
 type Hand = { readonly im: HTMLCanvasElement; readonly high: number };
 /** `hands`: her open ones and those that grip, by the crane's number. `eye`: where the wrist is in each, and `wide`: how wide it is laid. */
 export function inkCranes(hands: { readonly open: readonly Painting[]; readonly grips: readonly Painting[] }, { eye, wide }: { readonly eye: { readonly x: number; readonly y: number }; readonly wide: number }): Cranes {
-  const skinned = (im: Painting): Hand => { const c = inSkin(im, TONES.pale); return { im: c, high: (wide * im.height) / im.width }; }, open = hands.open.map(skinned), grips = hands.grips.map(skinned);
+  const skinned = (im: Painting): Hand => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d')!.drawImage(im, 0, 0); return { im: c, high: (wide * im.height) / im.width }; }, open = hands.open.map(skinned), grips = hands.grips.map(skinned);
   const arm = (g: CanvasRenderingContext2D, line: readonly { readonly x: number; readonly y: number }[], bend: number, unit: number, light = 1, spent = 0): void => {
     const { a, e, f } = g.getTransform(), on = line.map((p) => ({ x: p.x * a + e, y: p.y * a + f }));
     g.save(); inkJib(g, 1, { line: on, bend, from: 0, unit: unit * a, her: () => 0, tones: TONES, hand: null, light, spent }); g.restore();
