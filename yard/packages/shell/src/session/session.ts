@@ -183,14 +183,14 @@ export class Session<G extends GameShape> {
     return s;
   }
 
-  /** A state opened as a fixture (a frame's save, a test): it writes nothing and records nothing. */
-  static fixture<G extends GameShape>(game: SessionGame<G>, state: StateOf<G>, profile: ProfileOf<G>): Session<G> {
-    return new Session(game, state, { mode: "fixture", store: null, profile });
+  /** A state opened as a fixture (a frame's save, one of the game's starts, a test): it writes nothing and records nothing. `place`: as `SessionInit.place`. */
+  static fixture<G extends GameShape>(game: SessionGame<G>, state: StateOf<G>, profile: ProfileOf<G>, place?: (obs: ObsOf<G>) => string | null): Session<G> {
+    return new Session(game, state, { mode: "fixture", store: null, profile, ...(place === undefined ? {} : { place }) });
   }
 
   /** A fixture that stands where this session stands now: a lesson's step goes back to where it began (app/store.ts). */
   copy(): Session<G> {
-    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.now.state, this.now.profile);
+    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.now.state, this.now.profile, this.place);
   }
 
   /** The moment the run stands at. */

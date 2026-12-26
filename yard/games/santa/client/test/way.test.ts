@@ -24,9 +24,11 @@ const easy: typeof client = {
   },
 };
 
-it("goes back to where the fight began, or to when one came to the stop, from every page of it and from the map after it, and never past it", () => {
+it.each(["a run", "one of the game's starts"])("goes back to where the fight began, or to when one came to the stop, from every page of it and from the map after it, and never past it: %s", (how) => {
   const storage = memoryStore(), page = () => new Store({ randomSeed: () => 1, game: easy, clock: new ManualClock(), storage, replayer: fakeReplayer }), store = page();
-  store.newRun("regular", { seed: 3, intro: false });
+  // Regression (2026-12-26): a page opened on a start (`?start=`) knew no stop of the map, and UNDO went from a shop into the house before it.
+  if (how === "a run") store.newRun("regular", { seed: 3, intro: false });
+  else store.loadFixture(client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh) as never);
   const r = rand(7), kinds = new Set<string>();
   /** The pages since the fight or the stop he stands at began, that one first. */
   let since = [store.obs()!], act = 1;
@@ -56,6 +58,7 @@ it("goes back to where the fight began, or to when one came to the stop, from ev
     if (goesBack) expect(store.getSnapshot().shell.undoDepth, action.t).toBeGreaterThan(0);
   }
   expect([...kinds]).toEqual(expect.arrayContaining(["fight", "takeCard", "buyCard", "offDuty", "mech", "travel", "another act"]));
+  if (how !== "a run") return;
   // A page loaded anew knows as much.
   const again = page();
   expect(again.continueRun()).toBe(true);
