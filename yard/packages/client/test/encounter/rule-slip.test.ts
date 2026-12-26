@@ -2,14 +2,12 @@
 
 import { createElement } from "react";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { Action, CaseId, EncounterView, TuningName } from "@yard/core";
-import type { CaseRoom, CaseView } from "@yard/mechanics";
+import type { TuningName } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
-import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { UnderFile } from "../../src/encounter/Says.tsx";
 import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
-import { isBack } from "../../src/shared/app/pace.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { mounted } from "../mounted.ts";
