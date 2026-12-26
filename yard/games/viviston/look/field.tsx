@@ -11,6 +11,7 @@ import { nameOf } from '../client/engine.ts';
 import { faceOf } from '../client/face.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { calm, her } from '../client/her-layer.tsx';
+import { lettersIn } from '../client/fit.ts';
 import { Hands } from '../client/marks.tsx';
 import { pace } from '../client/move/pace.ts';
 import { joins, placeOf } from '../client/pages.tsx';
@@ -21,6 +22,7 @@ import { Named } from '../client/picked.tsx';
 import { Signed } from '../client/signed.tsx';
 import { GRAVES, PICKS } from '../client/words.ts';
 import { url } from './art.ts';
+import { inked } from './dress.ts';
 import { fitted, standing } from './calls/call.ts';
 import { Field, type Lying, type Piece } from './field.ts';
 import { whale } from './index.ts';
@@ -45,13 +47,15 @@ const OPENS = 800;
 const lower = (page: DesignBox): Stand => { const at = standing(page); return { ...at, y: at.y + (page.form === 'phone' ? 12 : 52) }; };
 /** In the pixels of the page it is laid for: from side to side, how high a thing is and where its middle lies, and where the words over it end. */
 const ROOM = { desk: { side: 46, high: 170, wide: 232, mid: 384, words: 284 }, phone: { side: 8, high: 66, wide: 118, mid: 206, words: 168 } } as const;
+/** A part has more to say than any other find, and so much more of the breadth: in equal places its words went up under the bar and under the title (seen 2026-12-26). Over them the title has its line, and beside them stands the grip. */
+const SHARE = { part: 1.36, find: 0.78 } as const, OVER = { desk: { title: 58, hands: 34, grip: 62, least: 14, most: 18.2 }, phone: { title: 6, hands: 19, grip: 30, least: 9.5, most: 11.5 } } as const, /** The slip they are written on in ink has a frame. */ FRAME = inked ? { desk: { w: 30, h: 34 }, phone: { w: 20, h: 20 } } : { desk: { w: 0, h: 0 }, phone: { w: 0, h: 0 } };
 
 export function FieldPage(props: Props) {
   const { box: shown, send, model: { obs, shell } } = props, page = placeOf(props, 'graveyard'), host = useRef<HTMLDivElement>(null), field = useRef<Field | null>(null), { el } = usePoint(), /** The thing the mouse is on, also one she has too few hands for: those that are left go to it, and stop short. */ [over, setOver] = useState<string | null>(null);
-  const phone = shown.form === 'phone', scene = fitted(shown, { her: lower }), { k, box: laid } = scene, room = ROOM[phone ? 'phone' : 'desk'], n = page?.things.length ?? 0, each = (laid.size.w - 2 * room.side) / Math.max(1, n), wide = Math.min(room.wide, each - 14), mid = (i: number): number => room.side + each * (i + 0.5);
+  const phone = shown.form === 'phone', scene = fitted(shown, { her: lower }), { k, box: laid } = scene, room = ROOM[phone ? 'phone' : 'desk'], shares = (page?.things ?? []).map((t) => (t.card === null ? SHARE.find : SHARE.part)), whole = shares.reduce((a, b) => a + b, 0), breadth = (i: number): number => ((laid.size.w - 2 * room.side) * shares[i]!) / whole, wideAt = (i: number): number => Math.min(room.wide, breadth(i) - 14), mid = (i: number): number => room.side + shares.slice(0, i).reduce((a, _, j) => a + breadth(j), 0) + breadth(i) / 2;
   useEffect(() => { if (host.current === null || page === null) return; const it = (field.current = new Field(host.current, whale.arms, { calm: calm(), pace })); return () => { it.dispose(); field.current = null; }; }, [page === null]);
   /** What opens cubicles has been let go into her. */ const [sets, setSets] = useState(false), soon = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(soon.current), []);
-  const things: readonly Lying[] = (page?.things ?? []).map((t, i) => ({ id: `${i}`, pieces: piecesOf(t.card, t.salvage), hands: t.hands, lifted: t.lifted && !(sets && racksIn(t.salvage) > 0), gone: sets && t.lifted && racksIn(t.salvage) > 0, open: t.lifted || t.open, at: { x: mid(i), y: room.mid }, wide: t.hands > 2 ? Math.min(1.24 * wide, each) : wide, high: room.high }));
+  const things: readonly Lying[] = (page?.things ?? []).map((t, i) => ({ id: `${i}`, pieces: piecesOf(t.card, t.salvage), hands: t.hands, lifted: t.lifted && !(sets && racksIn(t.salvage) > 0), gone: sets && t.lifted && racksIn(t.salvage) > 0, open: t.lifted || t.open, at: { x: mid(i), y: room.mid }, wide: t.hands > 2 ? Math.min(1.24 * wideAt(i), breadth(i)) : wideAt(i), high: room.high }));
   useEffect(() => { if (page !== null) field.current?.tells({ things, hands: page.hands, box: laid, stand: scene.inside }); }, [shown, page, sets]);
   const pointed = over ?? el?.closest<HTMLElement>('.lk-find')?.dataset['i'] ?? null; useEffect(() => field.current?.points(pointed), [pointed]);
   if (page === null || obs === null) return null; const rest = barOf(shown), any = page.things.some((t) => t.lifted), says = [page.overboard > 0 ? GRAVES.overboard(page.overboard) : null, page.behind > 0 ? GRAVES.behind(page.behind) : null].filter((x) => x !== null);
@@ -65,9 +69,9 @@ export function FieldPage(props: Props) {
       <header className="lk-field-head"><h1 {...(phone ? { className: 'lk-unseen' } : {})}>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : left > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={{ ...obs, racks: { ...obs.racks, free: left } }} room={{ open: true, why: null, overboard: false }} />}</header>
       <article className="lk-field" style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {page.things.map((t, i) => {
-          const face = t.card === null ? null : faceOf(t.card), name = face === null ? nameOf(t.salvage!) : face.name;
+          const face = t.card === null ? null : faceOf(t.card), name = face === null ? nameOf(t.salvage!) : face.name, each = breadth(i), wide = wideAt(i), o = OVER[phone ? 'phone' : 'desk'], frame = FRAME[phone ? 'phone' : 'desk'], size = face === null ? undefined : lettersIn(face, each - o.grip - frame.w, room.words - o.title - o.hands - frame.h, o.least, o.most, true, 1.27) || o.least;
           return (
-            <div key={i} className="lk-find" data-i={i} data-lifted={t.lifted} style={{ left: mid(i) - each / 2, width: each, height: room.words }}
+            <div key={i} className="lk-find" data-i={i} data-lifted={t.lifted} style={{ left: mid(i) - each / 2, width: each, height: room.words, ...(size === undefined ? {} : { '--says': `${size}px` }) } as CSSProperties}
               onPointerEnter={(e) => { if (e.pointerType !== 'touch') setOver(`${i}`); }} onPointerLeave={() => setOver(null)}>
               <Choice k={t.key} className="lk-answer" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined, will: {} } : { maybe: { is: 'card' as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send })}>
                 <i className="lk-zone" style={{ left: (each - wide) / 2, bottom: room.words - room.mid - room.high / 2, width: wide, height: room.high }} />
