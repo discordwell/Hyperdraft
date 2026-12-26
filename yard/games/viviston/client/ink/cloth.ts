@@ -2,6 +2,7 @@
 // inks, whatever lies under words is paper, and nothing glows, blurs or casts a shadow. So every sheet of the game wears the dress,
 // whoever writes in it meanwhile; what is ruled, cut and laid out anew comes after them in `sheet.ts`.
 
+import { styleA } from "../../look/dress.ts";
 import { inked } from "../../look/dress.ts";
 import { inkFor, mixed, parts } from "./inks.ts";
 import { washed } from "./marks.ts";
@@ -32,6 +33,6 @@ export function clothed(css: string): string {
   });
 }
 /** What was darkened because it is not meant now is washed out towards the paper instead. */
-const paler = (value: string): string => value.replace(/brightness\(calc\(1 - ([^()]*(?:\([^()]*\))?[^()]*)\)\)/g, "contrast(calc(1 - $1)) brightness(calc(1 + $1))").replace(/brightness\((0?\.\d+)\)/g, (_, n: string) => washed(+n).trim() || "brightness(1)");
+const paler = (value: string): string => value.replace(/brightness\(calc\(1 - ([^()]*(?:\([^()]*\))?[^()]*)\)\)/g, styleA ? "opacity(calc(1 - .7 * $1))" : "contrast(calc(1 - $1)) brightness(calc(1 + $1))").replace(/brightness\((0?\.\d+)\)/g, (_, n: string) => washed(+n).trim() || "brightness(1)");
 /** A sheet as the game wears it. */
 export const cloth = (css: string): string => (inked ? clothed(css) : css);

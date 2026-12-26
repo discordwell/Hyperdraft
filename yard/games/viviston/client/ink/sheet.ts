@@ -55,6 +55,7 @@ ${IN} .hff-tell[data-stands]::before { display: none; } ${IN} .hff-tell .now { c
 ${IN} .hff-note { font: 400 17.5px/1.22 var(--font-body); } ${IN} .hff-note[data-form="phone"] { font-size: 14px; padding: 1px 6px 3px; } ${IN} .hff-note i { border-top: 1.5px solid ${black}; opacity: 1; }
 ${IN} .hff-tell [data-word] { text-decoration-color: ${blue}; }
 
+/* In the clear line nothing is hatched, and nothing that is far off or not meant is greyed: it lets the page through. */ ${IN}[data-hand="a"] .hf-vessel > i[data-to="bad"] { background: #e9a795; } ${IN}[data-hand="a"] .hf-hulks.hf-hulks[data-far] > img { filter: none; } ${IN}[data-hand="a"] .hf-hulks[data-far="mid"] { opacity: .62; } ${IN}[data-hand="a"] .hf-hulks[data-far="near"] { opacity: .8; } ${IN}[data-hand="a"] .lk-cross.lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: none; }
 /* The battle over the city: forty squares ruled on a slip of paper. A lit one is yellow, a dark one bare, a black one inked in; what this turn changes is hatched. */
 ${IN} .hfs { color: ${black}; }
 ${IN} :is(.hfs-chip, .hfs-says) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; }
