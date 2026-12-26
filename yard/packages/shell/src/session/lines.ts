@@ -1,6 +1,6 @@
-// The way back as a list (the owner, 2026-12-24: UNDO held opens "the way back: a list from now to the act's start"): a line
-// a turn of the fight one stands in, a line a fight and a stop before it, and what lies ahead again of what was gone back
-// over. Pure; ui/WayBack.tsx draws it.
+// The way back as a list (the owner, 2026-12-24: UNDO held opens "the way back: a list"; since 2026-12-26 it goes to where the
+// fight or the stop one stands at began, way.ts): a line a turn of the fight, a line for its start and for each page after it,
+// and what lies ahead again of what was gone back over. Pure; ui/WayBack.tsx draws it.
 
 import type { Difficulty } from "../engine.ts";
 import type { Stood } from "./stood.ts";
@@ -12,12 +12,16 @@ export type Line = { readonly at: number; readonly says: string; readonly name: 
 /** The whole list: its lines, the moment the run stands at, and why it ends where it does. */
 export type WayList = { readonly lines: readonly Line[]; readonly at: number; readonly ends: string };
 
+/** Where a fight or a stop began, in words for both. */
+export const CAME_IN = "This is where you came in.";
+
 /** Why the list ends where it does, under its oldest line. */
 export function endsWith(begins: Begins, difficulty: Difficulty): string {
   if (begins === "run") return "The run began here.";
   if (begins === null) return "This is as far back as you can go.";
   if (begins === "changed") return "The game has changed since: this is as far back as you can go.";
-  return difficulty === "regular" ? "The last boss stays beaten: this is as far back as you can go." : "What came before showed you something new: it stands.";
+  if (begins === "stop") return CAME_IN;
+  return difficulty === "regular" ? "This is as far back as you can go." : "What came before showed you something new: it stands.";
 }
 
 const first = (s: string): string => `${s.slice(0, 1).toUpperCase()}${s.slice(1)}`;
@@ -55,13 +59,12 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
     const { stood: s, from, to } = p, sign = s.sign ?? null;
     if (!("turn" in s)) {
       if (s.chart !== true || p === parts[0]) marks.push({ at: from, says: s.line ?? `${first(s.stop)}: before ${s.before ?? "you chose"}`, name: first(s.stop), sign });
-    } else if (at < from || at > to) marks.push({ at: from, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign });
-    else
+    } else
       for (let i = from, turn = -1; i <= to; i++) {
         const now = stood[i];
         if (now === null || now === undefined || !("turn" in now) || now.turn === turn) continue;
         turn = now.turn;
-        marks.push({ at: i, says: `Turn ${turn}`, name: `Turn ${turn}`, sign: null });
+        marks.push(i === from ? { at: i, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign } : { at: i, says: `Turn ${turn}`, name: `Turn ${turn}`, sign: null });
       }
   }
   if (marks.at(-1)?.at !== newest) marks.push(newestLine(newest, at));

@@ -262,7 +262,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
       const moved = (was: StateOf<G>) => expect.migrateSave!(was, previous as string, hash) as StateOf<G> | null;
       const undo = undoOf<G>(e.undo);
       e.undo = undo && undoCarried(undo, previous as string, moved);
-      // Regression (2026-12-24): with none of the way kept, UNDO said that the last boss stays beaten.
+      // Regression (2026-12-24): with none of the way kept, UNDO said that it was as far back as the run let him go.
       if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
@@ -272,7 +272,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "stop" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -324,7 +324,7 @@ export type ShellState = {
   readonly announce: readonly string[];
   /** How many steps UNDO can take back. */
   readonly undoDepth: number;
-  /** UNDO goes back freely, to the last act's boss (session/way.ts): the run is on Regular. */
+  /** UNDO goes back over everything to where the fight or the stop began (session/way.ts): the run is on Regular. */
   readonly free?: boolean;
   /** How many steps one went back over, and can go over again. */
   readonly aheadDepth?: number;
@@ -2110,8 +2110,8 @@ export type GameWords = {
   /** What the regular setting is beside it, said when Regular is pointed at. Absent: "Easier fights. Good for a first run." */
   readonly regular?: string;
   /**
-   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Under Regular the owner's
-   * clause about UNDO follows it, and stands alone where there is none. Absent: Hard and the Tutorial are their words alone.
+   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Absent: it is its
+   * word alone.
    */
   readonly starts?: { readonly regular?: string; readonly hard?: string; readonly tutorial?: string };
   /**

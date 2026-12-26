@@ -110,7 +110,7 @@ const FOES: Readonly<Record<string, Told>> = {
   meeting: { rule: "If you play no card this turn, some of them leave before the others hit you.", looks: "office chair swivel chairs table" },
   pointer: { sign: "nobody", looks: "jacket chair coat empty" },
   regression: { rule: "It remembers the card you won your first fight with. That card deals no damage to it.", looks: "cuckoo clock large patched" },
-  pager: { rule: "Hit it this turn, or it calls another foe into the fight.", looks: "pager small grey box clip" },
+  pager: { rule: "Hit it this turn, or it calls another foe into the fight. It hits you either way.", looks: "pager small grey box clip" },
   deadline: { sign: "floor", looks: "lift elevator red lamp floors" },
   mock: { rule: "You cannot hit it until all the parcels are gone. It hits you harder for each one that is left.", looks: "christmas tree parcels lobby" },
   parcel: { sign: "empty", looks: "empty parcel box present" },

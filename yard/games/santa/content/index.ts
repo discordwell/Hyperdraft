@@ -48,13 +48,16 @@ const MAP: MapRules = {
 
 // ---- numbers --------------------------------------------------------------------------------------------------------
 
+/** What helps in a fight that goes on: more damage from turn to turn, more Block, or tokens that are not spent. One of them lies in every vending machine from Act 2 on. */
+const LONG = ["overfit", "learn", "onboard", "until", "scale", "dnd", "expense", "lights", "favour", "memoize", "warm", "context", "crunch"].map(cardId);
+
 const economy: Economy = {
   maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 7000, hard: 6000 }, restHeal: 3000,
   gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 95, uncommon: 135, rare: 180 },
   // Three artifacts hang in every machine, one of them cheap (the owner's list, 2026-12-25): an act pays about 200 cookies, so whoever stops at one
   // machine an act takes one home, and has to choose between it, a rare card and a card fewer.
-  removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 3, cheapRelic: 60, halfPrice: 1, stays: "open" },
+  removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 3, cheapRelic: 60, halfPrice: 1, stays: "open", sure: { from: 2, cards: LONG } },
   offerOdds: { normal: { common: 5500, uncommon: 3300, rare: 1200 }, elite: { common: 3000, uncommon: 4000, rare: 3000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 0, 0], offerSize: 3, eliteRelicOffer: 1, studyUpgrades: 1,
   daysPerAct: 6, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4,
