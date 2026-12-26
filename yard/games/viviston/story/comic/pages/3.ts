@@ -5,7 +5,7 @@ import { SAID, WHO } from "../words.ts";
 export const PAGE_3: Page = {
   id: "3", comes: "turns",
   panels: [
-    { id: "3.1", box: [48, 48, 1104, 500], picture: { of: "3.1" }, sees: "A hall far too large for seven people. Four human officers in white dress uniform sit at one end of a long table. Across from them sits the Melk leader, two of his people standing behind him. Through the tall window between them one sees the ship and her eye.", says: [
+    { id: "3.1", box: [48, 48, 1104, 500], picture: { of: "3.1" }, sees: "A hall far too large for seven people. Four human officers in white dress uniform sit at one end of a long table. Across from them sits the Melk leader, two of his people standing behind him. Through the tall window between them one sees the ship's side, and a long shut seam in it.", says: [
       { who: WHO.captain, text: SAID["3.1"], at: [330, 122], to: [[494, 266]], wide: 440 },
     ] },
     { id: "3.2", box: [48, 566, 543, 400], picture: { of: "3.2" }, sees: "The Melk leader, his arms folded, in no hurry at all.", says: [

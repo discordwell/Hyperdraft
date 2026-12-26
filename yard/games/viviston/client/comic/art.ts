@@ -24,7 +24,9 @@ function comes(name: string): Promise<void> {
   coming.set(name, it);
   return it;
 }
+/** Every picture on a page by its name, once each. */
+const namesOf = (page: Page | undefined): readonly string[] => [...new Set(page?.panels.flatMap(({ picture: { of, lays = [] } }) => [of, ...lays.map((l) => l.put)]) ?? [])];
 /** Settles when all of a page can be shown. */
-export const ready = (page: Page | undefined): Promise<unknown> => Promise.all([...new Set(page?.panels.map((p) => p.picture.of) ?? [])].map(comes));
-export const isReady = (page: Page | undefined): boolean => page === undefined || page.panels.every(({ picture: { of } }) => FILES[`./art/${of}.webp`] === undefined || here.has(of));
+export const ready = (page: Page | undefined): Promise<unknown> => Promise.all(namesOf(page).map(comes));
+export const isReady = (page: Page | undefined): boolean => namesOf(page).every((name) => FILES[`./art/${name}.webp`] === undefined || here.has(name));
 export const artOf = (name: string): Art | null => here.get(name) ?? stand(name);

@@ -10,7 +10,6 @@ export const ALBUM_CSS = `
 .hf-album-dark { fill: var(--ground); } .hf-album-dark [data-is="read"] { opacity: .8; }
 :where(.hf-album) button { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; display: grid; place-items: center; color: var(--says); font-family: var(--font-display, "Averia Serif", serif); font-weight: 700; border-radius: 24px; -webkit-tap-highlight-color: transparent; }
 .hf-album button:focus-visible { outline: 3px solid #e9b83c; outline-offset: 2px; }
-.hf-album button:disabled { opacity: .18; cursor: default; }
 .hf-album-turn { width: 60px; height: 96px; top: calc(50% - 48px); opacity: .62; } .hf-album-turn:hover { opacity: 1; } .hf-album-turn svg { width: 30px; height: 44px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .hf-album-off { right: max(16px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); min-width: 64px; min-height: 44px; padding: 0 16px; font-size: 18px; opacity: .8; } .hf-album-off:hover { opacity: 1; }
 .hf-album-on { right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); min-height: 46px; padding: 0 22px 2px; font-size: 19px; background: var(--says); color: #1f1b26; }

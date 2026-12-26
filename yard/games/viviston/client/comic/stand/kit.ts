@@ -87,14 +87,6 @@ export function melkStands(m: Melk, arms: "shut" | "gun" | "hang" = "shut"): str
     arms === "gun" ? put(18 * w, -140, 0.72, () => melkArm(m, "gun"), { turn: 84 }) : arms === "hang" ? put(-6, -140, 0.8, () => melkArm(m), { turn: 176 }) : `${put(24 * w, -100, 0.72, () => melkArm(m), { turn: -4 })}${put(36 * w, -98, 0.72, () => melkArm(m), { turn: 4 })}`,
   ].join("");
 }
-/** One in a hardsuit from straight above, going to the right: a broad oval with the clan's patch, a wedge of a helmet, two elbows. About 60 across. */
-export const melkAbove = (seed: number, shade = "#8f86b3"): string => {
-  const plate = ["#6c7783", "#8a6f5a", "#5f7a6e", "#7d6a86"][seed % 4]!;
-  return [
-    path("M-14 -20L-70 28L-40 44L10 22Z", shade, 0), soft([[-20, -28], [6, -30], [18, -14], [18, 14], [6, 30], [-20, 28], [-28, 0]], plate), soft([[-22, -13], [-4, -14], [-2, 12], [-20, 13]], "#b5402f"),
-    path("M8 -26L36 -30L30 -18L14 -14Z", plate), path("M8 26L36 30L30 18L14 14Z", plate), path("M12 -10L34 -5L38 0L34 5L12 10Z", "#9aa3ad"), oval(29, -4, 2.4, 2, INK, 0), oval(29, 4, 2.4, 2, INK, 0),
-  ].join("");
-};
 
 // ---------------------------------------------------------------------------
 // The four at the table.
@@ -164,19 +156,23 @@ export const herHand = (grips: string | null = null, fill: string = HUE.her): st
   ...(grips === null ? [[-28, 98], [-10, 108], [10, 106], [27, 94]] : [[-16, 92], [6, 96], [30, 90]]).map(([x, y]) => soft([[x! - 9, 34], [x! - 10, 66], [x! - 5, y!], [x! + 5, y!], [x! + 9, 64], [x! + 9, 34]], fill)),
   grips === null ? soft([[30, 14], [50, 34], [54, 58], [44, 62], [32, 44]], fill) : soft([[28, 16], [54, 40], [62, 74], [50, 78], [36, 50]], fill),
 ].join("");
+/** One of her arms as anybody takes it: a harbour crane, its pillar's foot at 0, 0; `load`: a box in something dark. */
+export const harbour = (tall: number, out: number, load: string | null = null, thick = 1): string => `${path(`M${-7 * thick} 8L${-5 * thick} ${-tall}L${5 * thick} ${-tall}L${7 * thick} 8Z`, HUE.her)}${path(`M${-5 * thick} ${-tall - 2 * thick}L${out} ${-tall + 12 * thick}L${out} ${-tall + 19 * thick}L${-3 * thick} ${-tall + 9 * thick}Z`, HUE.her)}${line([[out - 2, -tall + 16 * thick], [out - 2, -tall + 32 * thick]], 1.6)}${load === null ? path(`M${out - 7 * thick} ${-tall + 31 * thick}h${10 * thick}l${2 * thick} ${9 * thick}h${-14 * thick}Z`, HUE.herDark) : `${path(`M${out - 9 * thick} ${-tall + 31 * thick}h${14 * thick}v${7 * thick}h${-14 * thick}Z`, "#4a3540")}${box(out - 18 * thick, -tall + 37 * thick, 32 * thick, 19 * thick, load)}`}`;
 /** All of her from the side, her head to the right: 430 long, 130 high, round 0, 0. `arms`: how they stand. */
-export function her({ cargo = CARGO, arms = "rest", open = 0 }: { readonly cargo?: readonly (string | null)[]; readonly arms?: "rest" | "work" | "none"; readonly open?: number } = {}): string {
-  const bays = 7, one = (i: number): string => { const x = -112 + i * 30, top = -30 - 8 * Math.sin((i / 6) * Math.PI), c = cargo[i] ?? null; return `${soft([[x, 34], [x, top + 8], [x + 11, top], [x + 23, top + 8], [x + 23, 34], [x + 11, 40]], HUE.bay)}${c === null ? "" : box(x + 2.5, -6 + open, 18, 34, c, 0.8)}`; };
-  const arm = (x: number, tall: number, way: number): string => put(x, -52, 1, () => `${crane([-26 * way, -tall], [34 * way, -tall + 16], 15)}${put(34 * way, -tall + 16, 0.42, () => herHand())}`);
+export function her({ cargo = CARGO, arms = "cranes", awake = false }: { readonly cargo?: readonly (string | null)[]; /** `cranes`: a pillar, a jib and what hangs from it, as anybody takes them for (no hand of hers is seen before 6.7: the owner, 2026-12-26); `hands`: what they are. */ readonly arms?: "cranes" | "hands" | "none"; /** Her eye is open; it is a long shut seam before 5.2. */ readonly awake?: boolean } = {}): string {
+  const bays = 7, one = (i: number): string => { const x = -112 + i * 30, top = -30 - 8 * Math.sin((i / 6) * Math.PI), c = cargo[i] ?? null; return `${soft([[x, 34], [x, top + 8], [x + 11, top], [x + 23, top + 8], [x + 23, 34], [x + 11, 40]], HUE.bay)}${c === null ? "" : box(x + 2.5, -6, 18, 34, c, 0.8)}`; };
+  const arm = (x: number, tall: number, way: number): string => put(x, -52, 1, () => (arms === "hands" ? `${crane([-26 * way, -tall], [34 * way, -tall + 16], 15)}${put(34 * way, -tall + 16, 0.42, () => herHand())}` : harbour(tall, 44 * way)));
   return [
     arms === "none" ? "" : arm(-72, 66, 1), arms === "none" ? "" : arm(-6, 78, 1),
     soft([[-196, -8], [-222, -30], [-236, -26], [-224, 0], [-238, 22], [-222, 26], [-196, 8]], HUE.herDark),
     soft([[-200, -8], [-140, -34], [-60, -58], [40, -66], [130, -66], [186, -52], [206, -16], [204, 22], [184, 46], [120, 56], [20, 60], [-80, 44], [-150, 20], [-200, 10]], HUE.her),
     soft([[-190, 6], [-100, 34], [20, 50], [130, 48], [196, 30], [184, 46], [120, 56], [20, 60], [-80, 44], [-150, 20]], HUE.herDark, 0), Array.from({ length: bays }, (_, i) => one(i)).join(""),
-    soft([[104, 34], [140, 40], [180, 36], [203, 24]], "none", 1, true), oval(134, 12, 11, 10, HUE.herLight), oval(135, 12, 7, 7, "#f3e6b8", 0.8), oval(136, 12, 3.4, 5.4, INK, 0), ...[[158, 0], [168, 8], [150, -8]].map(([x, y]) => oval(x!, y!, 2.6, 2.6, INK, 0)),
+    soft([[104, 34], [140, 40], [180, 36], [203, 24]], "none", 1, true), ...(awake ? [oval(134, 12, 11, 10, HUE.herLight), oval(135, 12, 7, 7, "#f3e6b8", 0.8), oval(136, 12, 3.4, 5.4, INK, 0)] : [soft([[118, 14], [134, 17], [152, 13]], "none", 1.3, true)]),
     line([[112, -60], [106, -20], [110, 20]], 0.7), line([[150, -60], [148, -34]], 0.7), line([[178, -48], [176, -30]], 0.7), arms === "none" ? "" : arm(66, 72, 1),
   ].join("");
 }
+/** The same, shut: a long dark seam that one takes for a hatch. */
+export const herSeam = (): string => `${soft([[-104, 4], [-50, 18], [0, 22], [52, 17], [104, 2]], "none", 2.6, true)}${soft([[-84, 24], [-30, 38], [30, 38], [84, 22]], "none", 0.7, true)}${soft([[-80, -10], [-20, -4], [40, -4], [86, -12]], "none", 0.7, true)}`;
 /** Her eye and the skin round it, as seen from near: 200 across. */
 export const herEye = (looks: Point = [0, 0]): string => [
   soft([[-100, 0], [-60, -52], [0, -70], [62, -52], [100, 0], [60, 48], [0, 62], [-60, 48]], HUE.herLight), soft([[-74, 2], [-40, -34], [0, -44], [42, -34], [74, 2], [40, 32], [0, 40], [-40, 32]], "#f6ebc4"),

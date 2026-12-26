@@ -47,7 +47,8 @@ function enter(el: HTMLElement, page: Page, back: boolean, k: number): void {
     case "nears": go(grown(0.95), 520); shown(220); break;
     case "cuts": go(grown(1.025), 110, "ease-out"); break;
     case "turns": go({ transform: `translateX(${w * 0.07}px)` }, 260); shown(180); break;
-    case "deals": el.querySelectorAll<SVGGElement>("g[data-panel]").forEach((g, i) => void g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 * k, delay: 55 * i * k, easing: "ease-out", fill: "backwards" })); break;
+    // One after the other, so that the eye goes along with them; the last keeps him waiting a little.
+    case "deals": el.querySelectorAll<SVGGElement>("g[data-panel]").forEach((g, i, all) => void g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 * k, delay: (100 * i + (i === all.length - 1 ? 260 : 0)) * k, easing: "ease-out", fill: "backwards" })); break;
   }
 }
 

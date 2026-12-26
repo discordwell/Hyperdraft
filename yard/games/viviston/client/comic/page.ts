@@ -34,11 +34,25 @@ export type Balloon = {
 /** A sound that is drawn, not said. */
 export type Sound = { readonly text: string; readonly at: Point; readonly size: number; readonly turn?: number; readonly fill?: string };
 
+/** Something set into a picture: another picture by its name, its middle and its width in shares of the one it lies in. */
+export type Lay = {
+  readonly put: string;
+  readonly at?: Point;
+  readonly w?: number;
+  readonly turn?: number;
+  readonly flip?: true;
+  /** One half of it, torn along a jagged line. */
+  readonly half?: "left" | "right";
+  /** Only its dark shape. */
+  readonly dark?: true;
+};
 export type Picture = {
   /** The painting's name; the stand-in of that name is shown until there is one. */
   readonly of: string;
   /** The part of it that this panel shows, in shares of its width and height. Left out: all of it. Several panels may share one. */
   readonly shows?: Box;
+  /** What lies on it, from the back to the front. Without a place it is as large as the picture: a layer of it. */
+  readonly lays?: readonly Lay[];
 };
 
 export type Panel = {

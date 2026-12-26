@@ -3,7 +3,8 @@
 
 import { INK, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
-import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, her, herEye, herHand, humanBust, humanFront, humanSide, humanSits, line, melkAbove, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
+import * as quay from "./quay.ts";
+import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, harbour, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
 
 type Stand = { readonly w: number; readonly h: number; readonly svg: () => string };
 const over = <T,>(all: readonly T[], one: (x: T, i: number) => string): string => all.map(one).join("");
@@ -28,7 +29,7 @@ function station(): string {
     spar(500, 960, -480, 10, 20, 7),
     // The lowest and longest, which bends under her.
     soft([[590, 1112], [760, 1112], [960, 1130], [1180, 1172], [1180, 1184], [960, 1160], [760, 1150], [590, 1160]], HUE.ivory), put(1090, 1130, 0.7, () => birdship()), put(1150, 1146, 0.62, () => birdship(HUE.coral)),
-    put(842, 1058, 0.98, () => her({ arms: "work", cargo: [CARGO[0], CARGO[2], null, CARGO[1], CARGO[3], CARGO[4], CARGO[5]] })), put(770, 1000, 1, () => `${crane([-26, -128], [44, -190], 17)}${put(44, -190, 0.5, () => herHand(CARGO[0]), { turn: 8 })}`), over([[700, 1108], [780, 1112], [860, 1122], [930, 1130]] as const, ([x, y]) => line([[x, y], [x + 4, y - 14]], 1)),
+    put(842, 1058, 0.98, () => her({ cargo: [CARGO[0], CARGO[2], null, CARGO[1], CARGO[3], CARGO[4], CARGO[5]] })), put(800, 1004, 1, () => harbour(150, 74, CARGO[0], 1.3)), over([[700, 1108], [780, 1112], [860, 1122], [930, 1130]] as const, ([x, y]) => line([[x, y], [x + 4, y - 14]], 1)),
     times(46, (i) => { const x = 60 + (r() + 1) * 540, y = 140 + (r() + 1) * 560, s = 4 + 2 * r(); return i % 9 === 9 ? "" : path(`M${x - s * 1.6} ${y - s}Q${x - s * 0.5} ${y - s * 0.6} ${x} ${y}Q${x + s * 0.5} ${y - s * 0.8} ${x + s * 1.6} ${y - s * 0.9}`, "none", 0.7); }),
   ].join("");
 }
@@ -41,12 +42,13 @@ function dock(): string {
     over([[120, 760, 1.5], [70, 600, 1.2], [250, 690, 1.1], [1090, 520, 1.3], [1140, 640, 1]] as const, ([x, y, s]) => put(x, y, s * 1.5, () => birdship(), { turn: -72 })), soft([[-20, 870], [300, 806], [300, 836], [-20, 912]], HUE.ivory),
     // Her flank goes back to the right, the head stands in front.
     soft([[560, 190], [760, 170], [960, 300], [1120, 440], [1230, 520], [1230, 830], [1080, 850], [860, 960], [620, 1010]], HUE.herDark), times(5, (i) => { const x = 850 + i * 74, y = 460 + i * 42, k = 1 - i * 0.13; return `${soft([[x, y + 250 * k], [x, y + 40 * k], [x + 26 * k, y], [x + 52 * k, y + 44 * k], [x + 52 * k, y + 226 * k], [x + 26 * k, y + 262 * k]], HUE.bay)}${i === 2 ? "" : box(x + 6 * k, y + 104 * k, 40 * k, 92 * k, CARGO[(i + 1) % 7]!)}`; }),
-    put(960, 330, 1, () => `${crane([-60, -214], [-190, -150], 40, HUE.herDark)}`), put(770, 182, 1.6, () => `${herHand(null, HUE.herDark)}`, { turn: 14 }),
-    soft([[318, 560], [330, 330], [410, 190], [560, 140], [710, 170], [800, 300], [830, 540], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880], [316, 730]], HUE.her), soft([[318, 700], [420, 830], [600, 868], [760, 820], [824, 700], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880]], HUE.herDark, 0), soft([[336, 760], [470, 846], [620, 866], [770, 800]], "none", 1.4, true), over([[420, 250, 470, 640], [560, 180, 560, 700], [700, 230, 664, 640]] as const, ([a, b, c, d]) => line([[a, b], [c, d]], 0.8)), over([[372, 420], [500, 330], [640, 320], [760, 440], [520, 520], [640, 560]] as const, ([x, y]) => `${box(x, y, 26, 18, HUE.herLight, 0.7)}${line([[x + 5, y + 9], [x + 21, y + 9]], 0.6)}`), put(400, 700, 0.78, () => herEye([0.4, 0.5]), { turn: -8 }), put(766, 690, 0.4, () => herEye([-0.4, 0.5]), { turn: 12 }), over([[470, 640], [486, 668], [352, 650]] as const, ([x, y]) => `${oval(x, y, 9, 8, "#f3e6b8", 0.8)}${oval(x, y, 4, 5, INK, 0)}`),
+    put(1000, 340, 1, () => harbour(210, 120, null, 3)), put(860, 270, 1, () => harbour(190, 110, null, 3.4)),
+    // The crane that works, on her back, seen from behind: the box, and not what holds it.
+    path("M836 330L850 44L896 44L914 330Z", HUE.her), path("M880 34L196 92L196 122L884 84Z", HUE.her), path("M206 116h22v420h-22Z", HUE.her), path("M178 532h78v26h-78Z", "#4a3540"), box(132, 556, 170, 98, CARGO[0]), [174, 216, 258].map((x) => line([[x, 560], [x, 650]], 0.8)).join(""),
+    soft([[318, 560], [330, 330], [410, 190], [560, 140], [710, 170], [800, 300], [830, 540], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880], [316, 730]], HUE.her), soft([[318, 700], [420, 830], [600, 868], [760, 820], [824, 700], [816, 800], [752, 950], [600, 1016], [450, 990], [350, 880]], HUE.herDark, 0), soft([[336, 760], [470, 846], [620, 866], [770, 800]], "none", 1.4, true), over([[420, 250, 470, 640], [560, 180, 560, 700], [700, 230, 664, 640]] as const, ([a, b, c, d]) => line([[a, b], [c, d]], 0.8)), over([[372, 420], [500, 330], [640, 320], [760, 440], [520, 520], [640, 560]] as const, ([x, y]) => `${box(x, y, 26, 18, HUE.herLight, 0.7)}${line([[x + 5, y + 9], [x + 21, y + 9]], 0.6)}`), put(416, 700, 0.8, () => herSeam(), { turn: -8 }),
     // The quay: very long, very empty.
     poly([[-20, 1080], [300, 960], [820, 1010], [1230, 836], [1230, 1010], [1000, 1620], [-20, 1620]], HUE.sand), poly([[300, 960], [820, 1010], [1230, 836], [1230, 872], [830, 1076], [290, 1010]], HUE.violet, 0), poly([[-20, 1080], [300, 960], [300, 984], [-20, 1108]], HUE.sandDark), over([[120, 1120, 700, 1620], [500, 1040, 1010, 1320], [820, 1060, 1230, 1000]] as const, ([a, b, c, d]) => line([[a, b], [c, d]], 0.6, "#b79e70")), poly([[1130, 872], [1200, 846], [1200, 880], [1150, 900]], HUE.herLight),
-    // The one hand that works.
-    put(520, 900, 1, () => `${crane([-150, -104], [-262, 4], 44)}`), put(256, 900, 1.72, () => herHand(CARGO[0])), soft([[150, 1204], [250, 1190], [360, 1206], [250, 1226]], HUE.violet, 0),
+    soft([[120, 1150], [240, 1134], [350, 1152], [240, 1172]], HUE.violet, 0),
     put(30, 1530, 1.24, () => crates("quay", 4, 5)), times(34, () => { const x = 330 + (r() + 1) * 330, y = 1080 + (r() + 1) * 90 + (x > 700 ? -30 : 20); return `${line([[x, y], [x, y - 8]], 1.5)}${line([[x, y], [x - 9, y + 3]], 0.7, HUE.violet)}`; }),
   ].join("");
 }
@@ -54,14 +56,14 @@ function dock(): string {
 const face = (m: Melk, w: number, h: number, back: string, mood: Parameters<typeof melkBust>[1], arms: Parameters<typeof melkBust>[2] = "shut", s = 1, x = w / 2, y = h * 0.62, flip = false): string => `${back}${put(x, y, s, () => melkBust(m, mood, arms), { flip })}`;
 
 /** The window at the end of the hall, and she in it. */
-const window_ = (x: number, y: number, w: number, h: number, eye: Point | null = [0, 0], sky: string = HUE.turquoise): string => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${wash(0, 0, w, h, sky)}${soft([[w * 0.1, -20], [w * 0.16, h * 0.5], [w * 0.3, h * 0.86], [w * 0.8, h * 0.96], [w * 1.2, h * 0.9], [w * 1.2, -20]], HUE.her)}${soft([[w * 0.2, h * 0.66], [w * 0.5, h * 0.78], [w * 1.1, h * 0.74], [w * 1.2, h * 0.9], [w * 0.8, h * 0.96], [w * 0.3, h * 0.86]], HUE.herDark, 0)}${line([[w * 0.7, 0], [w * 0.74, h * 0.6]], 0.7)}${eye === null ? "" : put(w * 0.5, h * 0.46, (w / 200) * 0.62, () => herEye(eye))}${wash(0, h * 0.965, w, h * 0.04, HUE.sand)}</svg>${path(`M${x} ${y}h${w}v${h}h${-w}Z`, "none", 1.4)}`;
+const window_ = (x: number, y: number, w: number, h: number, eye: Point | null = [0, 0], sky: string = HUE.turquoise, shut = false): string => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${wash(0, 0, w, h, sky)}${soft([[w * 0.1, -20], [w * 0.16, h * 0.5], [w * 0.3, h * 0.86], [w * 0.8, h * 0.96], [w * 1.2, h * 0.9], [w * 1.2, -20]], HUE.her)}${soft([[w * 0.2, h * 0.66], [w * 0.5, h * 0.78], [w * 1.1, h * 0.74], [w * 1.2, h * 0.9], [w * 0.8, h * 0.96], [w * 0.3, h * 0.86]], HUE.herDark, 0)}${line([[w * 0.7, 0], [w * 0.74, h * 0.6]], 0.7)}${eye === null ? (shut ? put(w * 0.56, h * 0.46, (w / 200) * 0.7, () => herSeam()) : "") : put(w * 0.5, h * 0.46, (w / 200) * 0.62, () => herEye(eye))}${wash(0, h * 0.965, w, h * 0.04, HUE.sand)}</svg>${path(`M${x} ${y}h${w}v${h}h${-w}Z`, "none", 1.4)}`;
 
 /** The hall from the side. `shot`: the same in two colours. */
 function hall(shot = false): string {
   const wall = shot ? "#e8c84e" : HUE.lilac, far = shot ? "#e0bd42" : HUE.lilacDark, floor = shot ? HUE.dark : HUE.slate;
   return [
     wash(-200, -400, 1504, 960, wall), times(9, (i) => (i === 4 ? "" : soft([[-60 + i * 142, 330], [-60 + i * 142, shot ? -20 : 40], [0 + i * 142, shot ? -140 : -60], [60 + i * 142, shot ? -20 : 40], [60 + i * 142, 330]], far, 0.8))), wash(-200, 330, 1504, 400, floor), line([[-200, 330], [1304, 330]]), times(9, (i) => line([[-300 + i * 200, 560], [100 + i * 110, 330]], 0.5, shot ? "#4f1519" : HUE.slateDark)),
-    shot ? path("M466 -300h172v620h-172Z", "#f6e27c") : window_(466, -40, 172, 360, [-0.7, 0.2]),
+    shot ? path("M466 -300h172v620h-172Z", "#f6e27c") : window_(466, -40, 172, 360, null, HUE.turquoise, true),
     shot ? "" : `${put(0, 0, 1, () => poly([[-200, 392], [760, 392], [800, 420], [-200, 420]], "#d8cfc6"))}`,
   ].join("");
 }
@@ -105,21 +107,6 @@ function city(): string {
     // A child, and the toy that chases it.
     put(596, 326, 0.42, () => `${path("M-12 -60L-40 -10L-60 2M4 -60L30 -20L20 4", "none", 3, "#3b4a6b")}${soft([[-28, -50], [-24, -110], [14, -116], [26, -54]], "#e0a23e")}${line([[10, -100], [52, -124]], 3, "#8a5a40")}${put(6, -152, 0.8, () => humanSide({ ...CREW[1]!, beard: undefined as never, hair: "#2b2528" }, true))}`), put(690, 322, 0.5, () => `${soft([[-50, -10], [-40, -48], [0, -58], [40, -46], [66, -60], [58, -24], [40, -8]], "#7fb0c9")}${over([-34, -12, 14, 36], (x) => line([[x, -10], [x - 6, 6]], 2))}${oval(-30, -36, 8, 8, "#fffbe6")}${oval(-32, -36, 3, 4, INK, 0)}`),
   ].join("");
-}
-
-const flank = (w: number): string => [soft([[-30, -30], [w * 0.3, -30], [w + 30, -30], [w + 30, 150], [w * 0.7, 168], [w * 0.3, 168], [-30, 156]], HUE.her), soft([[-30, 120], [w * 0.5, 140], [w + 30, 116], [w + 30, 150], [w * 0.7, 168], [w * 0.3, 168], [-30, 156]], HUE.herDark, 0), times(12, (i) => { const x = 20 + i * 96, c = [CARGO[2], null, CARGO[3], CARGO[4], null, CARGO[5], CARGO[6], CARGO[1], null, CARGO[2], CARGO[3], null][i]; return `${soft([[x, 10], [x + 30, 0], [x + 62, 10], [x + 62, 96], [x + 30, 108], [x, 96]], HUE.bay)}${c == null ? "" : box(x + 8, 18, 46, 72, c, 0.8)}`; }), line([[-30, -6], [w + 30, -6]], 0.6)].join("");
-/** The quay from high above, one row of three panels: her flank on top, her hand at work, the party below. */
-function above(row: 0 | 1 | 2): string {
-  const w = 1104, r = shaken(`row${row}`), hand = (x: number, y: number, c: string | null, lift: number): string => `${soft([[x - 54 + lift, y + 40 + lift], [x + lift, y + 26 + lift], [x + 60 + lift, y + 44 + lift], [x + 56 + lift, y + 92 + lift], [x - 50 + lift, y + 92 + lift]], "#8f86b3", 0)}${put(x, y - 190, 1, () => crane([20, 60], [0, 170], 34))}${put(x, y - 12, 0.92, () => herHand(c))}`;
-  const one = (x: number, y: number, s: number, seed: number, turn = 0): string => put(x, y, s, () => melkAbove(seed), { turn });
-  const party = (x: number, y: number, many: number, wide: number, turn = 0): string => times(many, (i) => one(x - i * wide * 0.5 + 6 * r(), y + ((i % 3) - 1) * 34 + 6 * r(), 0.62, i, turn + 8 * r()));
-  const base = `${wash(0, 0, w, 489, HUE.sand)}${times(8, (i) => line([[i * 160 - 20, 190], [i * 160 - 60, 489]], 0.45, "#cdb586"))}${line([[0, 330], [w, 330]], 0.45, "#cdb586")}${soft([[-30, 150], [w * 0.5, 176], [w + 30, 150], [w + 30, 206], [w * 0.5, 222], [-30, 206]], HUE.violet, 0)}${flank(w)}`;
-  const pile = (x: number, y: number, c: readonly string[]): string => over(c, (one, i) => `${poly([[x + i * 64 - 26, y + 40], [x + i * 64 + 34, y + 40], [x + i * 64 + 10, y + 62], [x + i * 64 - 48, y + 62]], HUE.violet, 0)}${box(x + i * 64, y, 58, 42, one)}${line([[x + i * 64 + 6, y + 21], [x + i * 64 + 52, y + 21]], 0.6)}`);
-  if (row === 0) return [base, pile(280, 214, [CARGO[1]]), hand(178, 178, CARGO[0], 26), hand(548, 160, CARGO[0], 40), hand(934, 92, CARGO[0], 4), times(5, (i) => put(-30 + (i % 3) * 58, 330 + Math.floor(i / 3) * 62 + 40, 1, () => `${poly([[0, 52], [-26, 74], [34, 74], [58, 52]], HUE.violet, 0)}${box(0, 0, 54, 50, ["#b89468", "#8f8a72", "#a5714f"][i % 3]!)}${line([[0, 0], [54, 50]], 0.6)}${line([[54, 0], [0, 50]], 0.6)}`)), one(168, 414, 0.62, 0, -8), one(206, 378, 0.62, 1), one(232, 426, 0.62, 2, 6), one(286, 398, 0.62, 3), party(694, 400, 12, 46), one(1070, 378, 0.62, 5), put(1070, 366, 0.7, () => line([[4, -8], [26, -44], [40, -40]], 3, "#6c7783")), party(1030, 408, 9, 44)].join("");
-  if (row === 1) return [base, pile(500, 222, [CARGO[1]]), hand(170, 128, null, 40), hand(530, 196, null, 8), hand(930, 150, CARGO[1], 44), party(300, 396, 12, 46), one(668, 392, 0.62, 1), oval(678, 388, 5, 5, "#fffdf6", 0.6), party(640, 400, 11, 46), party(1030, 394, 12, 24)].join("");
-  return [base, hand(150, 206, CARGO[1], 14), pile(540, 220, [CARGO[1]]), party(268, 400, 12, 28), poly([[694, 300], [w, 276], [w, 489], [694, 489]], HUE.sandDark, 0), poly([[676, 300], [742, 296], [742, 489], [676, 489]], "#c9a79a"), times(6, (i) => line([[676, 316 + i * 30], [742, 314 + i * 30]], 0.6)), party(652, 396, 12, 20), poly([[992, 262], [1130, 250], [1130, 489], [992, 489]], "#c9a79a"), times(8, (i) => line([[992, 284 + i * 28], [1130, 274 + i * 28]], 0.6)), party(968, 398, 12, 20),
-    // Her hand's shadow over all of them; its far edge is four round finger ends.
-    `<path d="M1130 200L1130 520L840 520C800 520 772 506 772 482C772 462 796 452 806 446C770 446 756 428 758 408C760 388 786 382 800 380C768 376 758 358 764 338C770 320 796 316 812 318C786 306 782 288 794 272C806 258 834 262 852 268C900 232 980 206 1130 200Z" fill="#3a2f52" opacity=".56"/>`].join("");
 }
 
 function headOpened(): string {
@@ -173,7 +160,7 @@ function palm(): string {
 function leaves(): string {
   return [
     wash(0, 0, 1104, 846, "#3d5f6d"), poly([[0, 700], [1104, 700], [1104, 846], [0, 846]], "#2c4652"), poly([[330, 700], [900, 700], [1060, 846], [240, 846]], "#7fa89d", 0),
-    `<svg x="330" y="30" width="570" height="664" viewBox="0 0 570 664">${bands(570, 664, ["#f3ecb0", "#e2eab8", "#cbe6c4", "#b7e0cb", "#a6dacb"])}${soft([[-20, 560], [150, 520], [330, 556], [600, 500], [600, 520], [330, 580], [150, 546], [-20, 584]], HUE.ivory)}${soft([[-10, 430], [120, 410], [240, 446], [238, 456], [120, 428], [-10, 450]], HUE.ivory)}${over([[60, 398, -8], [150, 412, 14], [470, 500, -16], [90, 512, 9]] as const, ([x, y, t]) => put(x, y, 0.8, () => birdship(), { turn: t }))}${put(330, 260, 1, () => `${crane([96, 60], [126, 158], 28)}${put(126, 158, 0.8, () => herHand(CARGO[1]), { turn: -8 })}`)}${put(296, 250, 1.36, () => her({ cargo: [CARGO[2], null, CARGO[3], CARGO[4], CARGO[0], CARGO[5], CARGO[6]] }), { turn: -24 })}${put(150, 480, 1, () => poly([[-60, -12], [50, -26], [60, -6], [-50, 14]], "#c9a79a"), { turn: 34 })}${over([[230, 330, 180, 460, 210, 540], [300, 380, 330, 470, 290, 540], [370, 400, 420, 480, 400, 560]] as const, ([a, b, c, d, e, f]) => soft([[a, b], [c, d], [e, f]], "none", 1.2, true))}</svg>`,
+    `<svg x="330" y="30" width="570" height="664" viewBox="0 0 570 664">${bands(570, 664, ["#f3ecb0", "#e2eab8", "#cbe6c4", "#b7e0cb", "#a6dacb"])}${soft([[-20, 560], [150, 520], [330, 556], [600, 500], [600, 520], [330, 580], [150, 546], [-20, 584]], HUE.ivory)}${soft([[-10, 430], [120, 410], [240, 446], [238, 456], [120, 428], [-10, 450]], HUE.ivory)}${over([[60, 398, -8], [150, 412, 14], [470, 500, -16], [90, 512, 9]] as const, ([x, y, t]) => put(x, y, 0.8, () => birdship(), { turn: t }))}${put(330, 260, 1, () => `${crane([96, 60], [126, 158], 28)}${put(126, 158, 0.8, () => herHand(CARGO[1]), { turn: -8 })}`)}${put(296, 250, 1.36, () => her({ arms: "hands", awake: true, cargo: [CARGO[2], null, CARGO[3], CARGO[4], CARGO[0], CARGO[5], CARGO[6]] }), { turn: -24 })}${put(150, 480, 1, () => poly([[-60, -12], [50, -26], [60, -6], [-50, 14]], "#c9a79a"), { turn: 34 })}${over([[230, 330, 180, 460, 210, 540], [300, 380, 330, 470, 290, 540], [370, 400, 420, 480, 400, 560]] as const, ([a, b, c, d, e, f]) => soft([[a, b], [c, d], [e, f]], "none", 1.2, true))}</svg>`,
     path("M330 30h570v664h-570Z", "none", 2.4), line([[520, 30], [520, 694]], 2), line([[710, 30], [710, 694]], 2),
     // Talok from behind, a third of the window high.
     put(646, 758, 1.5, () => `${path("M-34 0L-30 -50L-4 -52L-6 0L-20 6Z", "#2b2530")}${path("M34 0L30 -50L4 -52L8 0L22 6Z", "#2b2530")}${soft([[-46, -36], [-54, -110], [-40, -156], [0, -170], [40, -156], [54, -110], [46, -36], [0, -28]], "#5c2630")}${soft([[-52, -118], [-44, -160], [0, -182], [44, -160], [52, -118], [20, -132], [-20, -132]], "#3d3a48")}${soft([[-22, -176], [-28, -206], [-10, -230], [16, -228], [28, -204], [20, -176], [0, -166]], "#3d3a48")}${soft([[26, -206], [40, -208], [36, -190], [26, -188]], "#76805f")}${soft([[-52, -130], [-64, -86], [-58, -46], [-46, -48], [-46, -90]], "#5c2630")}${soft([[52, -130], [64, -86], [58, -46], [46, -48], [46, -90]], "#5c2630")}${oval(-52, -40, 8, 11, "#76805f")}${oval(52, -40, 8, 11, "#76805f")}`),
@@ -183,7 +170,7 @@ function leaves(): string {
 
 const wallOf = (w: number, h: number, dark = false): string => `${wash(0, 0, w, h, dark ? "#6f6488" : HUE.lilac)}${times(Math.ceil(w / 170) + 1, (i) => soft([[-30 + i * 170, h], [-30 + i * 170, h * 0.24], [44 + i * 170, -30], [118 + i * 170, h * 0.24], [118 + i * 170, h]], dark ? "#5b5174" : HUE.lilacDark, 0.7))}`;
 const alley = (w: number, h: number): string => `${wash(0, 0, w, h, "#4a4a66")}${poly([[0, 0], [w * 0.34, h * 0.2], [w * 0.34, h], [0, h]], "#3a3a54")}${times(5, (i) => line([[w * 0.42 + i * 40, 0], [w * 0.42 + i * 40, h]], 0.6, "#5e5e80"))}`;
-const inSun = (w: number, h: number): string => `${bands(w, h * 0.8, ["#8fd0cb", "#b2dfcb"])}${put(w * 0.36, h * 0.44, w / 430, () => her({ arms: "work" }), {})}${wash(0, h * 0.66, w, h * 0.4, HUE.sand)}${line([[0, h * 0.66], [w, h * 0.66]])}`;
+const inSun = (w: number, h: number): string => `${bands(w, h * 0.8, ["#8fd0cb", "#b2dfcb"])}${put(w * 0.36, h * 0.44, w / 430, () => her(), {})}${wash(0, h * 0.66, w, h * 0.4, HUE.sand)}${line([[0, h * 0.66], [w, h * 0.66]])}`;
 
 /** By name, as the pages ask for them (`Picture.of`). */
 export const STANDS: Readonly<Record<string, Stand>> = {
@@ -206,9 +193,10 @@ export const STANDS: Readonly<Record<string, Stand>> = {
   "5.1": { w: 1104, h: 850, svg: () => `${wash(0, 0, 1104, 850, "#e8c84e")}${shot()}` },
   "5.2": { w: 543, h: 636, svg: () => `${wash(0, 0, 543, 636, "#8d86a6")}${window_(40, -20, 400, 610, [0.6, 0.7], "#a5cfd0")}${put(330, 470, 1.36, () => melkBust(TALOK, "talk", "gun"))}` },
   "5.3": { w: 543, h: 636, svg: () => { const r = shaken("eleven"); return `${bands(543, 420, ["#8cc6c9", "#a7d3cb"])}${put(170, 250, 1.1, () => her())}${wash(0, 330, 543, 310, HUE.sand)}${times(11, (i) => put(70 + (i % 6) * 84 + (i > 5 ? 40 : 0), (i > 5 ? 508 : 430) + 8 * r(), 0.62, () => `${melkBust({ hide: "#7d7a66", pelt: "#5b6472", coat: ["#6c7783", "#8a6f5a", "#5f7a6e", "#7d6a86"][i % 4]! }, "shut")}${soft([[-90, 40], [-60, -10], [-10, -8], [-20, 40]], "#b5402f", 0.8)}`, { flip: i % 3 !== 0 }))}${put(380, 520, 1.12, () => melkBust(DHAN, "talk", "radio"), { flip: true })}${put(-10, 650, 1.3, () => crates("near2", 7, 1.4))}`; } },
-  "6-1": { w: 1104, h: 489, svg: () => above(0) },
-  "6-2": { w: 1104, h: 489, svg: () => above(1) },
-  "6-3": { w: 1104, h: 489, svg: () => above(2) },
+  "6-plate": { w: quay.W, h: quay.H, svg: quay.plate },
+  "6-crates": { w: quay.W, h: quay.H, svg: quay.before },
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [[`6-crane-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.crane(k) }], [`6-party-${k + 1}`, { w: quay.W, h: quay.H, svg: () => quay.party(k) }]] as const).flat()),
+  "6.9": { w: quay.W, h: quay.H, svg: quay.down },
   "7.1": { w: 1104, h: 470, svg: hall7 },
   "7.2": { w: 460, h: 420, svg: kneels },
   "7.3": { w: 626, h: 420, svg: bendOver },

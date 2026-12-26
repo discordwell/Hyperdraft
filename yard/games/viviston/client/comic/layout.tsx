@@ -4,6 +4,7 @@
 
 import type { PointerEvent, ReactNode } from "react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { boxOf, lay } from "./draw.ts";
 import { odd } from "./odd.ts";
 import { type Balloon, PAGE, type Page, type Point } from "./page.ts";
@@ -43,11 +44,11 @@ export function Lay({ page, laid }: { readonly page: Page; readonly laid: Laying
             <circle data-is="wide" cx={x + w} cy={y + h / 2} r="10" onPointerDown={(e) => drag(e, (dx) => ({ wide: Math.max(60, (b.wide ?? w - 40) + 2 * dx) }), p.id, i)} />
           </g>); })}
       </svg>
-      <div className="hf-lay-says" style={{ position: "fixed" }} onPointerDown={(e) => e.stopPropagation()}>
+      {createPortal(<div className="hf-lay-says" style={{ position: "fixed" }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => void navigator.clipboard.writeText(lines.map((l) => `${l.panel}: ${l.line}`).join("\n")).then(() => say("Copied."))}>Copy</button><button type="button" onClick={() => void save()}>Save</button> {said}
         {odd(page).map((o) => <p key={o}>{o}</p>)}
         <pre>{lines.map((l) => `${l.panel}: ${l.line}`).join("\n")}</pre>
-      </div>
+      </div>, document.querySelector(".hf-album") ?? document.body)}
     </>
   );
 }

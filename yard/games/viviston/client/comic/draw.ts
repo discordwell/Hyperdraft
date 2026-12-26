@@ -1,7 +1,7 @@
 // A page of the comic as SVG. One text goes to the reader, to the chapters' pages, to what is saved and to the sheets we
 // look at in Node: so it needs no page and no React, and the same page is always drawn the same.
 
-import { type Balloon, type Box, PAGE, type Page, type Panel, type Picture, type Point, type Sound } from "./page.ts";
+import { type Balloon, type Box, type Lay, PAGE, type Page, type Panel, type Picture, type Point, type Sound } from "./page.ts";
 import { LETTER, LINE, type Line, SINK, type Set, filled, set } from "./letter.ts";
 
 export const INK = "#1f1b26", PAPER = "#f5efe1", WHITE = "#fffdf6", TOLD = "#f6e6b8";
@@ -138,19 +138,30 @@ function ruled([x, y, w, h]: Box, seed: string): string {
   return `M${n(a[0])} ${n(a[1])}${to(a, b)}${to(b, d)}${to(d, e)}${to(e, a)}Z`;
 }
 
+const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)}" width="${it.w}" height="${it.h}"/>` : it.svg);
+/** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
+const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
+/** Something set into a picture that is `w` by `h`. */
+function laid({ put, at = [0.5, 0.5], w: wide = 1, turn = 0, flip, half, dark }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
+  const it = art(put);
+  if (it === null) return "";
+  const k = (wide * w) / it.w, edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
+  const all = `${edge}<g${half === undefined ? "" : ` clip-path="url(#${id})"`}${dark === true ? ' style="filter:brightness(.28) saturate(.6)"' : ""}>${body(it)}</g>`;
+  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
+}
 /** A picture, or the part of it that is shown, filling a box. */
-function picture({ of, shows = [0, 0, 1, 1] }: Picture, [x, y, w, h]: Box, art: Drawn["art"]): string {
+function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]: Box, art: Drawn["art"], id: string): string {
   const it = art(of);
   if (it === null) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#cfc8ba"/>`;
   const view = `${n(shows[0] * it.w)} ${n(shows[1] * it.h)} ${n(shows[2] * it.w)} ${n(shows[3] * it.h)}`;
-  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${"url" in it ? `<image href="${escaped(it.url)}" width="${it.w}" height="${it.h}"/>` : it.svg}</svg>`;
+  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${body(it)}${lays.map((l, i) => laid(l, it.w, it.h, art, `${id}-l${i}`)).join("")}</svg>`;
 }
 
 function panel(p: Panel, uid: string, { art, mute = false }: Drawn): string {
   const id = `${uid}-${p.id.replace(/\W/g, "_")}`, [x, y, w, h] = p.box, d = p.line === "bare" ? `M${x} ${y}h${w}v${h}h${-w}Z` : ruled(p.box, id), edge = p.inset ?? 0;
   const under = edge === 0 ? "" : `<path d="${ruled([x - edge, y - edge, w + 2 * edge, h + 2 * edge], `${id}edge`)}" fill="${PAPER}"/>`;
   const words = mute ? "" : `${(p.sounds ?? []).map((s, i) => sound(s, `${id}sound${i}`)).join("")}${balloons(p.says ?? [], id)}`;
-  return `<g data-panel="${escaped(p.id)}">${under}<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${picture(p.picture, p.box, art)}</g>${p.line === "bare" ? "" : `<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`}${words}</g>`;
+  return `<g data-panel="${escaped(p.id)}">${under}<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${picture(p.picture, p.box, art, id)}</g>${p.line === "bare" ? "" : `<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`}${words}</g>`;
 }
 
 /** What is on the page, without the `<svg>` round it. */
