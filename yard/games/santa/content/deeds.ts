@@ -105,10 +105,10 @@ function freeItself(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "memo" 
   return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(uid) && !d.had.includes(uid) ? "memo" : null;
 }
 /**
- * How far those who come back in one turn have climbed at the `n`th of them: a step at the 1st, the 3rd, the 6th, the 10th
+ * How far those who come back in one turn have climbed at the `n`th of them: a step at the 1st, the 3rd, the 6th and the 10th, and none after it
  * (the owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again").
  */
-const stepOf = (n: number): number => Math.floor((Math.sqrt(8 * n + 1) - 1) / 2), climbs = (n: number): boolean => stepOf(n) > stepOf(n - 1);
+const STEPS = [1, 3, 6, 10], stepOf = (n: number): number => STEPS.filter((at) => at <= n).length, climbs = (n: number): boolean => STEPS.includes(n);
 /** What pays for the next card, whichever it is. */
 const paysNext = (es: EncSim): "candle" | "first" | "free" | null => { const d = its(es); return isDry(es) && paidThisTurn(es) === 0 && has(es.run, "candle") ? "candle" : d.first ? "first" : d.free > 0 ? "free" : null; };
 /** What makes this card cost nothing now, the thing that lasts before the thing that is used up by it. */

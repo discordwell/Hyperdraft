@@ -46,7 +46,7 @@ export function hitOf(es: Pick<EncSim, "game" | "run">, foe: string, move: strin
 
 type Role = "regular" | "elite" | "boss";
 /** What Hard makes of a foe's health and of its hits, act by act. The first act is the same one on both, but for a little health: whoever loses there has seen nothing yet. */
-const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ health: 1.15, hits: 1 }, { health: 1.15, hits: 1.15 }, { health: 1.15, hits: 1.15 }, { health: 1.2, hits: 1.1 }];
+const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ health: 1.15, hits: 1 }, { health: 1.15, hits: 1.15 }, { health: 1.15, hits: 1.15 }, { health: 1.2, hits: 1.15 }];
 const hardOf = (act: ActNo) => HARD[act - 1]!;
 /** What Regular leaves of its hits as they are written, act by act: 5 of 40 won there, for a way hardly gentler than Hard's and a last fight that ended 9 of 14 (2026-12-26, wanted are 25 to 45 of 100). */
 const REGULAR = [1, 0.85, 0.85, 0.85] as const;
