@@ -325,7 +325,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   const all = will?.racks ?? racks.length;
   const lost = new Set(racks.flatMap((r, i) => (r.holds === "nothing" ? [i] : [])).slice(0, Math.max(0, racks.length - all)));
   return (
-    <span className="hf-racks" {...tip} data-value-of="racks">
+    <span className="hf-racks" {...tip} data-value-of="racks" style={/* a container is broader than a narrow cubicle: the last one stood under the number (found 2026-12-26) */ small && wide !== undefined ? ({ "--over": `${Math.max(0, 15.5 - wide)}px` } as CSSProperties) : undefined}>
       {racks.map((r, i) => {
         // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
         if (r.holds === "part" && i !== freed && i !== will?.goes) return null;
