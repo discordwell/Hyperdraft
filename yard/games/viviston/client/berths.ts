@@ -2,6 +2,7 @@
 
 import type { SeenStop } from "../rules/observe.ts";
 import type { Difficulty, StopKind } from "../rules/types.ts";
+import { inked } from "../look/dress.ts";
 import type { At, Laid } from "./orbit.ts";
 import { ROOM } from "./orbit.ts";
 import { kept, placeOf } from "./place.ts";
@@ -10,7 +11,9 @@ import { asksOf } from "./stop.ts";
 import { grow, twigs } from "./vessels.ts";
 
 /** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture keeps its drawn sign, as the ship at the end of an act does that is not the Harrow. */
-export const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4], lifeboat: [98, 66.6], graveyard: [124, 53.9], signal: [72, 76.3] };
+export const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = inked
+  ? { fight: [112, 66.9], graveyard: [112, 67.9], hard: [120, 45.5], lifeboat: [100, 69.1], port: [86, 101.5], quiet: [124, 54.3], signal: [64, 87.4] } // look/comic3d/fleet/cut_stops.py
+  : { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4], lifeboat: [98, 66.6], graveyard: [124, 53.9], signal: [72, 76.3] };
 /** How wide and high a stop is that is drawn `size` across. */
 export const reach = (kind: StopKind, size: number): readonly [w: number, h: number] => { const [w, h] = PAINTED[kind] ?? [64, 64]; return [(w * size) / 64, (h * size) / 64]; };
 
