@@ -67,12 +67,17 @@ function steps(beats: readonly Beat[]): string[] {
   });
 }
 
+const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : `+${n}`);
+/** What such a number is made of: "+0.92: 0.25 for the trick and 0.67 for the spin", and with one thing in it "+0.25 for the trick". */
+const whyOf = ({ n, why }: NonNullable<HandCard["adds"]>): string => ((one) => (one !== null && Number(one[1]) === n ? ` ${one[2]}` : `: ${why}`))(/^([\d.]+) (\D*)$/.exec(why));
+
 function foe(e: Foe, { block, foeHealth }: Page["calls"]): string[] {
   const body = e.body ?? (e.health === undefined ? "" : `${foeHealth} ${many(e.health)}`);
   const marks = [...of(e.statuses).map(status), ...of(e.rules).map((r) => `${r.name} (${unstopped(r.says)})`)];
-  const does = e.waits !== undefined ? `${e.waits}; next turn: ${move(e.move)}` : `${move(e.move)}${e.next === undefined ? "" : `; next turn: ${move(e.next)}`}`;
+  const does = e.waits !== undefined ? `${unstopped(e.waits)}${e.turn === undefined ? "; next turn" : ""}: ${move(e.move)}` : `${move(e.move)}${e.next === undefined ? "" : `; next turn: ${move(e.next)}`}`;
+  const then = e.then === undefined ? "" : `. ${unstopped(e.then.says)}`;
   return [
-    `  ${e.name}: ${[body, e.block === undefined ? "" : `${block} ${e.block}`, ...marks].filter((x) => x !== "").join(", ")}; ${does}`,
+    `  ${e.name}: ${[body, e.block === undefined ? "" : `${block} ${e.block}`, ...marks].filter((x) => x !== "").join(", ")}; ${does}${then}`,
     ...(e.now === undefined ? [] : [`    ${e.now}`]),
     ...of(e.notes).map((x) => `    ${x}`),
     ...(e.moves === undefined ? [] : [`    ${movesTold(e.moves)}`]),
@@ -136,6 +141,7 @@ function fight(f: Fight, page: Page): string[] {
     ...of(f.goal),
     ...of(f.notes).map((x) => `Note: ${x}`),
     ...(f.incoming === undefined ? [] : [incoming(f.incoming)]),
+    ...of(f.here),
     ...Object.values(f.own ?? {}).flat(),
     // On the page they stand in the box of what is told above: "10 health, whatever you do." by itself read as a price paid now.
     ...(pointed.length > 1 ? ["What the page says of that when pointed at:"] : []),
@@ -144,7 +150,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(page.form === "brief" ? ["(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)"] : []),
     ...(f.drawn === undefined ? [] : [f.drawn]),
     why !== undefined ? `Hand (${why}):` : f.free === true ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:",
-    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
+    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${h.adds === undefined ? "" : ` [${h.adds.to} ${signed(h.adds.n)}${whyOf(h.adds)}]`}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
     ...(f.handMost === undefined ? [] : [`Your hand holds ${f.handMost} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`]),
     ...(f.owed === undefined ? [] : ["Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...f.owed.map((x) => `  ${x.name}${x.symbols === undefined ? "" : ` [${x.symbols.join(" ")}]`}: ${x.says ?? ""}${x.cannot === undefined ? "" : ` [cannot ask: ${x.cannot}]`}`)]),
     ...(f.window === undefined ? [] : f.window.length === 0 ? ["Window: empty"] : ["Window:", ...f.window.map((c) => `  ${cardLine(c, calls.power)}`)]),

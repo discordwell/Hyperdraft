@@ -7,7 +7,7 @@
 
 import * as core from "@yard/core";
 import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
-import type { Game, GameState, Observation, TurnLeaves } from "@yard/core";
+import type { Game, GameState, Observation, ThingsNow, TurnLeaves } from "@yard/core";
 import type { Page, Unlisted } from "@yard/protocol";
 import { actionNames, aheadOf, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
@@ -114,6 +114,13 @@ function linesOf(game: Game, state: GameState, { screen }: Observation): Readonl
   return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game), es)]])));
 }
 
+/** What each module says of single cards and foes as the fight stands (core mechanic.ts `things`). */
+function thingsOf(game: Game, state: GameState, { screen }: Observation): readonly ThingsNow[] {
+  if (screen.view !== "encounter") return [];
+  const { mech } = screen, es = simOf(game, state);
+  return modulesOf(game).flatMap((m) => (m.things === undefined || mech?.[m.id] === undefined ? [] : [m.things(mech[m.id]!, es)]));
+}
+
 /** Why a move is hidden: a relic of yours that hides them all, by its name and its words; else what the game's word for it says. */
 function hidesOf(game: Game, { run }: Observation, book: PageWords | null): string | undefined {
   const by = run.relics.find((r) => game.content.relics[r.relic]?.passives.statics.some((s) => s.mod === "hideIntents") === true);
@@ -155,7 +162,8 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
   const holds = heldOf?.(game, state.run, obs.screen.view === "encounter" ? simOf(game, state) : undefined) ?? [];
   // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
-  const held = book === null || all ? [] : holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })).filter((x) => !was.includes(x.id));
+  const things = thingsOf(game, state, obs), here = things.flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
+  const held = book === null || all ? [] : [...holds.map((x) => ({ id: `holds:${x.name ?? x.says}`, word: x })), ...here].filter((x) => !was.includes(x.id));
   const made = pageOf(obs, {
     line,
     all,
@@ -165,6 +173,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     ...(draw === undefined ? {} : { toDraw: draw }),
     more: unlistedIn(game, obs),
     lines: linesOf(game, state, obs),
+    things,
     struck: struckOf(game, state, obs),
     holds,
     leaves: endsLeave(game, state, obs, all),

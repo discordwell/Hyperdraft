@@ -311,6 +311,20 @@ export type EndTurnPayloads = {
 /** A thing the run holds beside its cards and relics, and what it does (`run.holds`). */
 export type HeldThing = { readonly name?: string; readonly says: string };
 
+/**
+ * What holds of single cards and foes as the fight stands, by uid, and neither their words nor the observation has it
+ * (`things`): a page has it on the card and over the foe. `says`: whole sentences.
+ * A card: `adds`, what playing it now adds to a number of the board, and what that is made of.
+ * A foe: `turn`, the turn it makes its move on where that is further off than its next, and why; `then`, what its hit will
+ * be the time after with nothing done about it; `traits`, what a trait of its comes to now, by the trait's id, in place of its words.
+ * `here`: what the room does all through the fight, which is told once a fight.
+ */
+export type ThingsNow = {
+  readonly here?: readonly string[];
+  readonly cards?: Readonly<Record<string, { readonly says?: readonly string[]; readonly adds?: { readonly to: string; readonly n: number; readonly why: string } }>>;
+  readonly foes?: Readonly<Record<string, { readonly says?: readonly string[]; readonly turn?: { readonly n: number; readonly says: string }; readonly then?: { readonly damage: number; readonly times?: number; readonly says: string }; readonly traits?: Readonly<Record<string, string>> }>>;
+};
+
 /** A health that the end of a turn leaves. `orLess`: it hangs on what nobody can know yet, and this is the most it can be. */
 export type HealthLeft = { readonly hp: number; readonly orLess?: true };
 
@@ -1223,6 +1237,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. `es`: the fight they are told of, for what only the text tells and no page draws from the view. */
   readonly narrate?: (view: Json, words: Words, es: EncSim) => readonly string[];
+  /** What a page says on a card or over a foe out of its view, and a reader of text is told beside it. */
+  readonly things?: (view: Json, es: EncSim) => ThingsNow;
   /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
   readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };

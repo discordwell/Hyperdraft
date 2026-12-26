@@ -1,6 +1,6 @@
 // Makes a Page (page.ts) out of core's view of the game, which is what every game's own page is drawn from.
 
-import type { CardFaceView, IfClearedView, Observation, TurnLeaves, Words } from "@yard/core";
+import type { CardFaceView, IfClearedView, Observation, ThingsNow, TurnLeaves, Words } from "@yard/core";
 import { blockWord, capitalize, healthWord, heroHealthWord, moneyWord, pluralOf, relicWord } from "@yard/core";
 import type { NamedAction, Vocabulary } from "./names.ts";
 import { actionNames, idOf, vocabularyOf } from "./names.ts";
@@ -42,6 +42,8 @@ export type PageOptions = {
   readonly more?: readonly Unlisted[];
   /** The lines of each of the game's modules by its id (core mechanic.ts `narrate`). An observation alone has them all together. */
   readonly lines?: Readonly<Record<string, readonly string[]>>;
+  /** What each module says of single cards and foes as the fight stands (core mechanic.ts `things`). */
+  readonly things?: readonly ThingsNow[];
   /** What the run holds beside cards and relics, and what it does (core `heldOf`). */
   readonly holds?: readonly Word[];
   /** What an end of the turn leaves when the player next acts, by its action's key (core mechanic.ts `EndTurnPayloads.leaves`). */

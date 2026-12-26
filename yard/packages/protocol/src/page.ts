@@ -124,6 +124,8 @@ export type Card = {
 export type HandCard = Card & {
   /** What holds of it now: how its number is worked out, that it is paired, that it misses. */
   readonly marks?: readonly string[];
+  /** What playing it now adds to a number of the board, and what that is made of. */
+  readonly adds?: { readonly to: string; readonly n: number; readonly why: string };
   /** Why it can't be played now. */
   readonly cannot?: string;
 };
@@ -230,6 +232,8 @@ export type Fight = {
   readonly notes?: readonly string[];
   /** What the foes do to you if you end the turn now. */
   readonly incoming?: Incoming;
+  /** What the room does all through the fight, in "all"; else it is told once a fight (`Page.words`). */
+  readonly here?: readonly string[];
   /** What this game alone has: the lines of each of its modules, under the module's name. */
   readonly own?: Readonly<Record<string, readonly string[]>>;
   /** What the page says of that when one points at it. */
@@ -299,9 +303,13 @@ export type Foe = {
   readonly rules?: readonly Thing[];
   /** Why it does nothing in the foes' turn that comes: `move` is the one after. */
   readonly waits?: string;
+  /** With `waits`: the turn `move` comes on, where it waits for more than one. */
+  readonly turn?: number;
   /** What it does when you end the turn, and after that where the page tells it. */
   readonly move: Move;
   readonly next?: Move;
+  /** What each hit of its move will be the time after, where that is more by then with nothing done about it. */
+  readonly then?: { readonly damage: number; readonly times?: number; readonly says: string };
   /** What its rules come to this turn. */
   readonly now?: string;
   readonly notes?: readonly string[];
