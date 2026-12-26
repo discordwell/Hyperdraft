@@ -67,7 +67,7 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, chipsRoom, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, CHIPS_MOST, grownChips, rowWide, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, SightHere, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, chipsRoom, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightRect, sightX, workLine, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, CHIPS_MOST, grownChips, rowWide, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -1196,6 +1196,22 @@ export function Fight(props: Props) {
   const next = lost ? null : (turn?.next ?? null);
   /** Whether it is on the ground, or a house on its way to it: its plate and its signs stand where that comes down. */
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid)) || isUp(m.view, uid);
+  // What it has of its own stands on its plate's edge, but where a low phone has its intent there and neither over its
+  // head nor under its plate. Regression (a stranger's look, 2026-12-24): over an intent under the plate of one aboard,
+  // it lay on the number that says what the turn leaves him.
+  const onPlate = (x: FoeSpot): boolean => phone === null || x.intent.y <= x.box.y || x.intent.y > x.plate.y + x.plate.h;
+  const owesOf = (uid: number): boolean => fight?.train.parting.includes(uid) === true;
+  const singsOf = (uid: number): boolean => fight?.train.songs[String(uid)] !== undefined;
+  /** What each has of its own, by foe. */
+  const badges = new Map(l.foes.flatMap(({ uid }) => { const e = foes.get(uid); return e === undefined ? [] : [[uid, badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view, owesOf(uid), singsOf(uid)), isUp(m.view, uid), turn, uid)] as const]; }));
+  /** Where a sight stands along each plate's edge, by foe: the one her carriages have first, then those of the foes it can be set on, each clear of the ones before it. */
+  const sightsAt = new Map<number, number>();
+  for (const f of several ? [...l.foes].sort((a, b) => Number(b.uid === sighted) - Number(a.uid === sighted)) : []) {
+    if (!stands(f.uid) || (f.uid !== sighted && !aims.has(f.uid))) continue;
+    const others = l.foes.filter((x) => x.uid !== f.uid && stands(x.uid));
+    const marks = [...meant.values(), ...others.flatMap((x) => (onPlate(x) ? (badgeRect(x.plate, badges.get(x.uid)?.signs ?? [], tx) ?? []) : [])), ...others.flatMap((x) => (sightsAt.has(x.uid) ? [sightRect(rowOf(x.plate), sightsAt.get(x.uid)!)] : []))];
+    sightsAt.set(f.uid, sightX(rowOf(f.plate), marks, onPlate(f) ? badgeWide(badges.get(f.uid)?.signs ?? [], tx) : 0));
+  }
   const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
   const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || m.view?.thrown != null || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
   const by = tx(14) / 14;
@@ -1319,7 +1335,7 @@ export function Fight(props: Props) {
       {[...claims].map(([n, { works }]) => (works || l.cars[n - 1] === undefined ? null : <ClaimedCar key={n} flatcar={n} car={l.cars[n - 1]!} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
-        return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} says={foeSays(e, f.place)} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
+        return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} says={foeSays(e, f.place)} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} mark={(rect) => (sightsAt.has(f.uid) ? <SightHere plate={rowOf(f.plate)} x={sightsAt.get(f.uid)!} press={phone === null ? SIGHT : PHONE.tap} from={rect} eyed={rests?.on === "foe" && rests.uid === f.uid && rests.sight === true} /> : null)} />;
       })}
       {/* What the card held is about, under every small card, plate and sign: round a carriage, a foe, and where the small card
           of an empty place will stand. Each ring stays as it is while the card goes from one of its places to the next. */}
@@ -1341,15 +1357,11 @@ export function Fight(props: Props) {
       {l.foes.map((f) => {
         const e = foes.get(f.uid);
         if (e === undefined) return null;
-        // What it has of its own stands on its plate's edge, but where a low phone has its intent there and neither over its
-        // head nor under its plate. Regression (a stranger's look, 2026-12-24): over an intent under the plate of one aboard,
-        // it lay on the number that says what the turn leaves him.
-        const onPlate = (x: FoeSpot): boolean => phone === null || x.intent.y <= x.box.y || x.intent.y > x.plate.y + x.plate.h;
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
         const plate = plateOf(e, f.place);
-        const owes = fight?.train.parting.includes(f.uid) === true;
-        const sings = fight?.train.songs[String(f.uid)] !== undefined;
-        const badge = badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view, owes, sings), isUp(m.view, f.uid), turn, f.uid);
+        const owes = owesOf(f.uid);
+        const sings = singsOf(f.uid);
+        const badge = badges.get(f.uid) ?? null;
         const bet = fight?.train.bets.find((b) => b.foe === f.uid);
         const mark = barMarkOf(fight?.foes[String(e.enemy)], e.maxHp, m.view, bet);
         // The turn as it is laid out brings it there; and it is there, as the blows land.
@@ -1361,7 +1373,6 @@ export function Fight(props: Props) {
         const barred = mark === null ? (line === null ? plate : { ...plate, notch: { hp: line, drawn: null } }) : { ...plate, notch: { hp: mark.hp, drawn: <MarkOnBar mark={mark} lit={!m.shell.busy && brings} goes={goes} u={phone === null ? 1 : PHONE.u} /> } };
         // On a desk its plate takes the press too; on a phone a tap on the plate explains it.
         const sightKey = phone === null ? (aims.get(f.uid) ?? null) : null;
-        const eyed = rests?.on === "foe" && rests.uid === f.uid && rests.sight === true;
         const falls = (turn?.foes[String(f.uid)]?.falls ?? null) !== null;
         // Its second move in the turn as it is shown (foes.ts `movesAgain`), or the move of its next turn, where something lets the player see that.
         const again = turn?.acts.filter((a) => a.foe === f.uid && a.during !== "pass")[1]?.move ?? null;
@@ -1393,7 +1404,7 @@ export function Fight(props: Props) {
             {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} works={turn?.worksBoarded === true} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? [], tx) : null} />}
             {hired !== undefined && !m.shell.busy && stands(f.uid) && <HiredMark hired={hired} name={e.name} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? [], tx) : null} />}
             {!beaten && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} by={byOf(f)} then={then} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn, PHONE_INTENT.h * byOf(f))} />}
-            {!beaten && (eyed || sighted === f.uid) && several && stands(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightX(plateAt, [...meant.values(), ...l.foes.flatMap((x) => (x.uid === f.uid || !stands(x.uid) || !onPlate(x) ? [] : (badgeRect(x.plate, badgeOf(fight?.foes[String(foes.get(x.uid)?.enemy)])?.signs ?? [], tx) ?? [])))], onPlate(f) ? badgeWide(badge?.signs ?? [], tx) : 0)} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {!beaten && sighted === f.uid && sightsAt.has(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightsAt.get(f.uid)!} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} leaves={rests?.on === "foe" && rests.sight === true} press={phone === null ? SIGHT : PHONE.tap} />}
             {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: { x: f.intent.x, y: f.intent.y - PHONE_INTENT.h * (byOf(f) - 1) }, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then.length > 0 })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={fells(turn, f.uid)} over={f.box} mark={markOf(l, { name: DROP.foe(f.uid) })!} aimed={over === f.uid} wide={l.stage.w} u={hitOf} />}
@@ -1795,12 +1806,12 @@ function ThenMeant(props: { readonly then: NextMove; readonly u: number }) {
 }
 
 /**
- * A foe's figure while no card is held: a press sets the train's sight on it, and a rest on it shows the turn with the
- * sight there. `pointer`: where the mouse is now. Regression (a player's run on Hard, 2026-12-23): a card let go on the
+ * A foe's figure while no card is held, and the empty sight on its plate (`mark`): a press sets the train's sight on it,
+ * and a rest on it shows the turn with the sight there. `pointer`: where the mouse is now. Regression (a player's run on Hard, 2026-12-23): a card let go on the
  * Hangman left the mouse on him, and the plates went on with the turn as if the sight had moved there too: 73 for him,
  * who kept his 86, and nothing for the Hook Car, which fell.
  */
-function AimSight(props: { readonly foe: EnemyView; readonly says: TipWords; readonly actionKey: ActionKey; readonly rect: Rect; readonly pointer: () => Point | null; readonly onRest: (on: boolean) => void; readonly onAim: () => void }) {
+function AimSight(props: { readonly foe: EnemyView; readonly says: TipWords; readonly actionKey: ActionKey; readonly rect: Rect; readonly pointer: () => Point | null; readonly onRest: (on: boolean) => void; readonly onAim: () => void; readonly mark: (from: Rect) => ReactNode }) {
   const tip = useTip({ ...props.says, line: `${props.says.line}\n${AIM_HERE[useInputKind()]}` }, { focusable: true, page: foePage(String(props.foe.enemy)) });
   const [came] = useState(props.pointer);
   const there = useRef(true);
@@ -1811,7 +1822,7 @@ function AimSight(props: { readonly foe: EnemyView; readonly says: TipWords; rea
   return (
     <Rests onRest={props.onRest} comes={comesTo} onLeave={() => void (there.current = false)}>
       <span style={{ display: "contents" }} onClick={props.onAim}>
-        <ActionButton actionKey={props.actionKey} tip={tip} control="aim-sight" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none" }}>{null}</ActionButton>
+        <ActionButton actionKey={props.actionKey} tip={tip} control="aim-sight" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none" }}>{props.mark(props.rect)}</ActionButton>
       </span>
     </Rests>
   );

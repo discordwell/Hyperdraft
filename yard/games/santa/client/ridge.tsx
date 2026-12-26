@@ -9,6 +9,7 @@ import { introLine } from "../../../packages/shell/src/game.ts";
 import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
@@ -67,10 +68,10 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
 }
 
 const COVER = { w: 1586, h: 992 } as const;
-/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. */
+/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. Before the picture is here its small copy stands there: until 2026-12-25 the title was a bare blue page till the script came. */
 function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
-  const url = painted(phone ? "cover.phone" : "cover"), k = Math.max(w / COVER.w, h / COVER.h);
-  return url === null ? null : <img aria-hidden="true" src={url} alt="" draggable={false} style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }} />;
+  const k = Math.max(w / COVER.w, h / COVER.h);
+  return <div aria-hidden="true" style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }}><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></div>;
 }
 
 export function TitlePage(props: { readonly box: DesignBox; readonly level: string }) {

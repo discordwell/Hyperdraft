@@ -9,7 +9,7 @@ import { Fir, Page, Sleeper, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { Scene, over } from "./places.tsx";
 
-const ACROSS = 6, X = 610, Y = 236, W = 104, H = 72, DX = 128, DY = 118;
+const ACROSS = 7, X = 610, Y = 236, W = 88, H = 58, DX = 109, DY = 95;
 /** Where the paper lies on the lost picture, 1440 wide: over the town, between him at the left and Krampus at the right. */
 const LOST_X = 638;
 
@@ -39,9 +39,9 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
           return (
             <g key={d.id} transform={`translate(${x} ${y})`}>
               <rect width={W} height={H} fill={lit ? "var(--glow)" : "var(--spent)"} stroke="var(--k)" strokeWidth="6" />{lit && <path d={`M0 ${H}V${H * 0.35}L${W * 0.75} ${H}Z`} fill="var(--glow-pale)" />}
-              <g transform={`translate(${W * 0.52} ${H - 3}) scale(2)`}><Sleeper seed={d.id} fill={lit ? "var(--k)" : "var(--dark-3)"} /></g>
+              <g transform={`translate(${W * 0.52} ${H - 3}) scale(1.7)`}><Sleeper seed={d.id} fill={lit ? "var(--k)" : "var(--dark-3)"} /></g>
               <path d={`M${W / 2} 0V${H}M0 ${H * 0.4}H${W}`} stroke="var(--k)" strokeWidth="5" /><path d={`M-9 ${H + 1}Q${W / 2} ${H - 7} ${W + 9} ${H + 1}V${H + 9}H-9Z`} fill="var(--snow-3)" stroke="var(--k)" strokeWidth="3.6" />
-              {lit && <text x={W / 2} y={H + 31} textAnchor="middle" fontSize="23" fontWeight="800" fill="var(--glow)" stroke="var(--k)" strokeWidth="5" paintOrder="stroke" style={{ fontFamily: "var(--font-body)" }}>{d.name}</text>}
+              {lit && <text x={W / 2} y={H + 26} textAnchor="middle" fontSize="20" fontWeight="800" fill="var(--glow)" stroke="var(--k)" strokeWidth="5" paintOrder="stroke" style={{ fontFamily: "var(--font-body)" }}>{d.name}</text>}
             </g>
           );
         })}

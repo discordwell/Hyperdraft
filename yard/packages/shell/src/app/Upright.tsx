@@ -1,10 +1,14 @@
 // The page a window shows while the game does not fit it (App.tsx `AskLayer`): a phone held upright, most often, before a
-// player has turned it, or a desk's window made too small. The game's name, its own picture (game.ts `GameClient.cover`), his wins in a row, what to do in one
-// line, and the way back to the other games where the site that serves the build names one. Regression (2026-12-22): the
-// first thing a phone showed of every game was three words on a bare ground, with no name, no picture and no way out.
+// player has turned it, or a desk's window made too small. The game's name and its sentence (`words.hook`), its own picture
+// (game.ts `GameClient.cover`), his wins in a row, what to do in one line, and the way back to the other games where the
+// site that serves the build names one; and for a phone that does not turn, a button that lays the page sideways (sideways.ts). A game's sheet (`Skin.sheet`) may dress the name, the foot (`[data-part="foot"]`)
+// and the shade behind both (`--upright-shade`). Regression (2026-12-22): the first thing a phone showed of every game was
+// three words on a bare ground, with no name, no picture and no way out.
 
+import type { CSSProperties } from "react";
 import type { GameClient, GameShape } from "../game.ts";
 import { useStore } from "./context.tsx";
+import { SIDEWAYS, canLieSideways, playSideways } from "./sideways.ts";
 import { useViewport } from "./viewport.ts";
 import { resolveArt } from "../art/resolve.ts";
 import { Art, Picture } from "../ui/Art.tsx";
@@ -49,13 +53,16 @@ function Pictured({ cover }: { readonly cover: Extract<GameClient<GameShape>["co
     <>
       <Art artKey={cover.ground} w={w} h={h} fit="cover" />
       {figure !== null && (
-        <span style={{ position: "absolute", left: PHONE.edge, right: PHONE.edge, top: "14%", bottom: cover.stands === undefined ? FEET : `${(1 - cover.stands) * 100}%` }}>
+        <span style={{ position: "absolute", left: PHONE.edge, right: PHONE.edge, top: game.words.hook === null ? "14%" : "max(14%, 170px)", bottom: cover.stands === undefined ? FEET : `${(1 - cover.stands) * 100}%` }}>
           <Picture url={figure} artKey={cover.figure} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
         </span>
       )}
     </>
   );
 }
+
+/** A way on, at the page's foot. */
+const WAY: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16 };
 
 export function Upright(props: { readonly words: string; readonly turn: boolean }) {
   const { game } = useStore();
@@ -65,19 +72,30 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
         <Cover />
       </div>
-      <div style={{ position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center", background: SHADE, padding: `${inset("top", 28)} ${inset("right", PHONE.edge)} ${inset("bottom", 24)} ${inset("left", PHONE.edge)}` }}>
-        <h1 style={{ margin: 0, fontSize: "clamp(34px, 12vmin, 64px)", lineHeight: 1.05, textWrap: "balance" }}>{game.words.title}</h1>
-        <span style={{ flex: "1 1 0" }} />
-        <StreakLine style={{ fontSize: 18 }} />
-        <p role="alert" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontSize: props.turn ? 24 : 18, lineHeight: 1.3 }}>
-          {props.turn && <Turning />}
-          <span style={{ textWrap: "balance" }}>{props.words}</span>
-        </p>
-        {home !== undefined && home !== "" && (
-          <a href={home} data-control="other-games" className="display" style={{ ...QUIET, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16, textDecoration: "none" }}>
-            Other games
-          </a>
-        )}
+      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", textAlign: "center", background: `var(--upright-shade, ${SHADE})` }}>
+        <div style={{ padding: `${inset("top", 28)} ${inset("right", PHONE.edge)} 0 ${inset("left", PHONE.edge)}` }}>
+          <h1 style={{ margin: 0, fontSize: "clamp(34px, 12vmin, 64px)", lineHeight: 1.05, textWrap: "balance" }}>{game.words.title}</h1>
+          {game.words.hook !== null && <p data-words="story" style={{ margin: "12px auto 0", maxWidth: 420, fontSize: 18, lineHeight: 1.3, textWrap: "balance" }}>{game.words.hook}</p>}
+        </div>
+        <div data-part="foot" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: `14px ${inset("right", PHONE.edge)} ${inset("bottom", 24)} ${inset("left", PHONE.edge)}` }}>
+          <StreakLine style={{ fontSize: 18 }} />
+          <p role="alert" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontSize: props.turn ? 24 : 18, lineHeight: 1.3 }}>
+            {props.turn && <Turning />}
+            <span style={{ textWrap: "balance" }}>{props.words}</span>
+          </p>
+          <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
+            {props.turn && canLieSideways() && (
+              <button type="button" data-control={SIDEWAYS} data-lit="" className="display" style={WAY} onClick={() => void playSideways(game.ns)}>
+                Play sideways
+              </button>
+            )}
+            {home !== undefined && home !== "" && (
+              <a href={home} data-control="other-games" className="display" style={{ ...QUIET, ...WAY, textDecoration: "none" }}>
+                Other games
+              </a>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

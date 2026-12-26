@@ -65,7 +65,7 @@ them in view, and what two have in common is taken from one of them. For whoever
 **0** There in one frame.
 
 **hand** (5)  
-**3** All lie evenly and show the same of each: words whole, or cost, name and picture and no words. Twelve still do. While others come and go, the one pointed at stays there.  
+**3** All lie evenly and show the same of each: words whole, or cost, name and picture and no words. Twelve still do. While others come and go, the one pointed at stays there. A card dragged along the row goes where it is let go, the others make room for it, and the hand stays as it was laid.  
 **1** Some whole, some half. One can be read at a time, and none compared.  
 **0** Three dots, half sentences.
 

@@ -202,6 +202,8 @@ export type RunState = {
    * other. Absent at every other time.
    */
   onward?: CaseId;
+  /** The choice the next act opens with (content `MapRules.finishes`), from the boss's fall till that act begins. */
+  opens?: RewardRoll;
   /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
   /**
@@ -840,8 +842,8 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
+  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `any`: as many as he likes may be taken, one after another, till he goes on, and so many are (`Economy` "anyOffered"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly any?: number; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   /** `picks`: how many of them may still be taken, on a page of a draft (content `DealRules` opens). */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }

@@ -88,6 +88,8 @@ export type OwnEntries = {
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 
+  /** What a card's name is taken from, by the card's id: the last line of its page. */
+  readonly cardsFrom?: Readonly<Record<string, string>>;
   readonly foes?: Readonly<Record<string, OwnFoe>>;
   readonly relics?: Readonly<Record<string, OwnRelic>>;
   /** What foes have their eye on, by id: "your front carriage". */

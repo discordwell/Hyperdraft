@@ -31,6 +31,7 @@ import { workerFiles } from "./node/worker-files.ts";
 import { kbIn, weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { ArtTable, SkinSet } from "./src/game.ts";
+import { namespaceOf } from "./src/game.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 const game = shellModule(process.env["YARD_GAME"]);
@@ -80,7 +81,7 @@ function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
         if (besides.lost.length > 0) process.once("exit", () => console.warn(`${m.id} names files its first page needs (firstFiles) that its build has not: ${besides.lost.join(", ")}`));
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null), [], kbOf, besides.files);
+          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(namespaceOf(m.id)), [], kbOf, besides.files);
         }
         // The opening story is a file of its own, which the title asks for once it stands.
         const { story } = title, code = story?.code ?? "", src = story === null ? null : `./${put("story.js", code)}`;
