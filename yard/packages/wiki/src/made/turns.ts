@@ -86,7 +86,9 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
       met.set(uid, was);
       while (was.turns.length < t - was.from) was.turns.push({ signs: [] });
       const signs = read.signs(shown, uid) ?? [];
-      was.turns.push(turnOf(e.justIn === true ? (signs.length === 0 ? SITS_OUT : undefined) : (e.intent?.name ?? idleName(g, shown, uid)), signs));
+      // Whoever makes no move this turn has the name of none where a sign says so.
+      const idle = e.justIn === true || e.intent?.hesitate === true, name = e.justIn === true ? SITS_OUT : (e.intent?.name ?? idleName(g, shown, uid));
+      was.turns.push(turnOf(idle && signs.length > 0 ? undefined : name, signs));
     }
     const r = step(g, at.s, at.end);
     if (!r.ok) break;

@@ -116,6 +116,8 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   call: { title: "Calls one in", line: "It calls one more thing into the room." },
   heal: { title: "Fright off", line: "It takes N Fright off itself." },
   hesitate: { title: "Does nothing", line: "It does nothing this turn." },
+  lost: { title: "Skips its move", line: "It makes no move this turn." },
+  mend: { title: "Fright off", line: "It takes N Fright off itself." },
   grows: { title: "Hits harder each time", line: "This hit is N more each time it comes." },
 };
 
