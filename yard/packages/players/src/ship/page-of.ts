@@ -21,6 +21,8 @@ export type PageOptions = {
 };
 
 const share = (n: number): string => (n < 1 ? "half of" : "all");
+/** As the page has it; the game keeps its list of such words to itself (games/broadside/play/grid/board/icons.js `WORDS`). */
+const SWING = { name: "Swing", says: "A quarter turn on the spot." };
 /** The rules, for whoever sees the game for the first time. */
 function rulesOf(g: Ship, hard: Run["hard"]): Word[] {
   const { table: t, words: w } = g, { QUIET, YARD, END, CAPTAIN, JAM, FIGHT, REGULAR } = t, of = t.HULL[hard], easy = hard === "regular", plain = (says: string): Word => ({ says });
@@ -32,7 +34,7 @@ function rulesOf(g: Ship, hard: Run["hard"]): Word[] {
       `Cover gives ${count(QUIET.watches, "hour")}: each mends ${QUIET.mend.hull} (${QUIET.mend.times === 1 ? "once" : `${QUIET.mend.times} times`}), refits a card, clears a Jammed card, or breaks up a ship for ${QUIET.strip.hull} hull. A foundry sells hull for ${YARD.plates.price} steel each, parts for ${YARD.price.small} or ${YARD.price.great}, refitted cards for ${Object.values(YARD.cards.price).join(", ")}, and strikes a card off for ${YARD.strike}, ${YARD.more} more each time.`,
       `She is always under way to one stop, and the one after it is ordered too. To turn off to another next stop costs ${t.TURNED.hull} hull. A card she takes is in her first hand of the next fight.`,
     ].map(plain),
-    ...w.turn.map((says) => ({ name: "A fight", says })), ...w.match.map((says) => ({ name: "Against a captain", says })),
+    ...w.turn.map((says) => ({ name: "A fight", says })), ...[SWING, g.signs["used"]!].map(({ name, says }) => ({ name: "A fight", says: `${name}: ${says}` })), ...w.match.map((says) => ({ name: "Against a captain", says })),
     plain('Commands are lines of the list at the end of the screen, in its words: act "Gun at port bow; Fire; End turn". Several go in one call, parted by semicolons; it stops where something new is to be seen. Undo takes the last one back, in a fight until End turn or until a card is drawn, at a stop until she goes.'),
   ];
 }
