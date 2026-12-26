@@ -14,7 +14,7 @@ export const knot = (i: number, j: number): number => ((i % ROUND + ROUND) % ROU
 /** What lies under it, seven numbers each: from one end to the other, and how thick. */
 const WIDE = 8;
 /** How far out from him and how high each row lies as he sits. */
-const HEAP = [15, 13.8, 18.4, 9, 19.4, 4.6, 18.6, 1.9] as const;
+const HEAP = [15, 13.8, 19.2, 9.6, 21.6, 5.4, 21.4, 1.9] as const;
 
 export class Robe {
   readonly bones: readonly THREE.Bone[];
@@ -123,7 +123,7 @@ export class Robe {
         } else {
           // What is too long for one who sits lies in rolls about him.
           const i = Math.floor(k / DOWN), j = k % DOWN - 1, wide = HEAP[j * 2]! * (1 + .05 * sin(i * 2.4 + j * 1.7));
-          at[o] = at[o]! + (wide * ways[i * 2]! - at[o]!) * .3; at[o + 1] = at[o + 1]! + (HEAP[j * 2 + 1]! + .5 * sin(i * 1.9 + j) - at[o + 1]!) * .3; at[o + 2] = at[o + 2]! + (4 + wide * 1.08 * ways[i * 2 + 1]! - at[o + 2]!) * .3;
+          at[o] = at[o]! + (wide * ways[i * 2]! - at[o]!) * .3; at[o + 1] = at[o + 1]! + (HEAP[j * 2 + 1]! + .5 * sin(i * 1.9 + j) - at[o + 1]!) * .3; at[o + 2] = at[o + 2]! + (4 + wide * (ways[i * 2 + 1]! < 0 ? 1.1 + .24 * j : 1.14 + .06 * j) * ways[i * 2 + 1]! - at[o + 2]!) * .3;
         }
         if (at[o + 1]! < 1.6) { at[o + 1] = 1.6; was[o] = was[o]! + (at[o]! - was[o]!) * .2; was[o + 2] = was[o + 2]! + (at[o + 2]! - was[o + 2]!) * .2; }
       }

@@ -58,8 +58,8 @@ const HUGS: Pose = like(WAITS, {
 const FLEES: Pose = like(WAITS, { chest: [.06, 0, 0], head: [-.06, 0, 0], tool: [-11, 14, 17, .42, 0, .12], elbows: [[-1, -.35, -.3], [.9, .1, -.8]], hands: [WAITS.hands[0], [13, -6, 9.5, -.15, -.45, .88, -1, 0, 0]] });
 /** The ball up over the bars. */
 const LIFTS: Pose = like(WAITS, { chest: [-.05, .10, 0], head: [-.10, -.12, .05], feet: [[-4.6, 0, 0, -.20, 0], [4.8, 0, 0, .20, 0]], tool: [-15.5, 26, 12, .55, -.35, .30], elbows: [[-1, -.5, .1], [.9, -.45, -.4]] });
-/** On his heels, as one sits who has to be up again in a moment. */
-const SITS: Partial<Pose> = { hips: [0, 15, -8], feet: [[-6.5, -28.8, 5.7, 0, 2.7], [6.5, -28.8, 5.7, 0, 2.7]], knees: [[-.2, .4, 1], [.2, .4, 1]], tool: [-7.4, 6.5, 12.6, -.10, .1, .52], hands: [WAITS.hands[0], [7.2, 6, 12.6, -.55, .1, .7, -.8, .2, -.5]] };
+/** On his heels, as one sits who has to be up again in a moment. His head is not all the way down: from above, his pane is a grin. */
+const SITS: Partial<Pose> = { head: [.10, -.10, .20], hips: [0, 15, -8], feet: [[-6.5, -28.8, 5.7, 0, 2.7], [6.5, -28.8, 5.7, 0, 2.7]], knees: [[-.2, .4, 1], [.2, .4, 1]], tool: [-7.4, 6.5, 12.6, -.10, .1, .52], hands: [WAITS.hands[0], [7.2, 6, 12.6, -.55, .1, .7, -.8, .2, -.5]] };
 
 /** Seconds from one dip to the next, and what happens in them: over the pail, in, out again, and back when it has done dripping. */
 const LAP = 8.2, DIP = { over: [.5, 1.15], down: [1.15, 1.5], up: [2.15, 2.55], back: [4.1, 4.8] } as const;

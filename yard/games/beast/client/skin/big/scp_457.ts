@@ -11,8 +11,8 @@ import { type Bead, type Flat, Forge, type Hold, type Recipe, TAU, V, type Vec, 
 // His shapes are here, the furnace's too; how he stands, takes, strikes and goes out is ../scp_457.ts.
 const { sin, cos, abs, max, min, PI, sqrt, sign } = Math;
 
-export const SKIN = 5, EYE = 10, LINEN = 11;
-const IRON = 0, BRICK = 1, CHAR = 2, COAT = 3, VEST = 4, HAIR = 6, TIE = 7, SHOE = 8, BRASS = 9, TAIL = 12, PIPE = 13;
+export const CHAR = 2, SKIN = 5, HAIR = 6, SHOE = 8, BRASS = 9, EYE = 10, LINEN = 11, PIPE = 13;
+const IRON = 0, BRICK = 1, COAT = 3, VEST = 4, TIE = 7, TAIL = 12;
 
 /** The mouth of the furnace: half as wide as it is, its top and where its bow begins. */
 export const MOUTH = { half: 86, top: 266, side: 180 } as const;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { Bend } from '../big/bend.ts';
 import { Forge, V, mix, step, turned } from '../big/forge.ts';
-import { EYE, FIRE, type Heat, JOINTS as J, LINEN, SKIN, man as shapes, manOn } from '../big/scp_457.ts';
+import { BRASS, CHAR, EYE, FIRE, HAIR, type Heat, JOINTS as J, LINEN, PIPE, SHOE, SKIN, man as shapes, manOn } from '../big/scp_457.ts';
 import { heave } from '../foe-pose.ts';
 import { BALL, BREAKS, Blaze, RIBBON, SMOKE, type Strip, TONGUE } from './blaze.ts';
 import { Spring } from './coats.ts';
@@ -20,10 +20,16 @@ const TURN = .44;
 
 /**
  * The same fire with less in it: what was gold on him is orange, what was orange is ember. `fire.w`: how low he burns. And he is
- * seen by himself, larger, on his page of the wiki: his eyes have a pupil, and look at whom he waits on.
+ * seen by himself, larger, on his page of the wiki: his eyes have a pupil, and look at whom he waits on. Asleep he is all but out:
+ * his clothes are burnt cloth and he is ash, and what is left of the fire is in his cracks.
  */
 const LOW = { ...FIRE, made: `${FIRE.made}
-  if (kind == ${EYE}) m.lit = vec3(3.4, 1.9, .62) * fire.z * smoothstep(.45, .85, length(vec2(w.x - 3.1 * sign(w.x) + .35, w.y - 10.2)));\n  m.lit *= mix(vec3(1.), kind == ${SKIN} ? vec3(.80, .47, .27) : vec3(.70, .34, .17), fire.w);` };
+  if (kind == ${EYE}) m.lit = vec3(3.4, 1.9, .62) * fire.z * smoothstep(.45, .85, length(vec2(w.x - 3.1 * sign(w.x) + .35, w.y - 10.2)));
+  float gone_ = 1. - smoothstep(0., .6, fire.z);
+  if (kind == ${CHAR} || kind == ${SHOE}) { m.rim = -1.; m.lit *= 1. + 16. * gone_ * (.8 + .2 * sin(clock_ * 1.1 + p.y * .05)); }
+  else if (kind == ${SKIN} || kind == ${LINEN} || kind == ${HAIR}) m.c *= mix(vec3(1.), vec3(.62, .68, .74), gone_);
+  else if (kind == ${PIPE}) { m.c *= 1. - .8 * gone_; m.lit = mix(m.lit, vec3(2.4, .34, .02) * lumps(p * .35 + vec3(0., clock_ * .15, 0.), 0.), gone_); }
+  else if (kind != ${BRASS} && kind != ${EYE}) { m.c *= mix(vec3(1.), vec3(.42, .38, .38), gone_); m.lit *= 1. - .72 * gone_; m.rim = mix(m.rim, -1., step(.5, gone_)); }\n  m.lit *= mix(vec3(1.), kind == ${SKIN} ? vec3(.80, .47, .27) : vec3(.70, .34, .17), fire.w);` };
 
 // ---- how he stands -----------------------------------------------------------------------------------------------------
 
@@ -190,8 +196,8 @@ export const burningPiece: Build = kit => {
     const wind = blown.to(4.6 * flees - 4.6 * out + 2.4 * hit + max(-1.6, min(1.6, -.5 * pace)) * (1 - runs), dt, 11, .45), low = .34 + .82 * up, laid = 1 - .45 * min(1, abs(wind) * .3), hangs = sleeps;
     // The chain of a tail leans in his own measure, whichever way he is turned.
     const faces = yaw - TURN, sideways = max(-.55, min(.55, -.20 * wind * cos(faces))), behind = max(-.7, min(.7, .20 * wind * sin(faces)));
-    hair.scale.set(1 + .05 * sin(t * 9.1), (.62 + .42 * up + .10 * sin(t * 7.3) + .08 * sin(t * 11.7)) * mix(1, .5, sleeps), 1);
-    hair.rotation.set(behind * 1.1 - .4 * sleeps, 0, .07 * sin(t * 2.9) + .05 * sin(t * 5.3) + sideways * 1.1);
+    hair.scale.set(1 + .05 * sin(t * 9.1), (.62 + .42 * up + .10 * sin(t * 7.3) + .08 * sin(t * 11.7)) * mix(1, 1.2, sleeps), 1);
+    hair.rotation.set(behind * 1.1, 0, .07 * sin(t * 2.9) + .05 * sin(t * 5.3) + sideways * 1.1);
     for (let n = 0; n < tails.length; n++) {
       const chain = tails[n]!, s = n < 2 ? -1 : 1;
       for (let k = 0; k < chain.length; k++) {
@@ -236,7 +242,7 @@ export const burningPiece: Build = kit => {
     const burst = opens < 1 ? 74 : 1;
     blaze.lay(OPENS, lands, from.y - burst / 2, 31, 0, burst, 0, 0, burst, opens < 1 ? 1 : 0, 0, 0, max(0, opens));
     p = of(head, 0, 22, 4);
-    blaze.lay(SMOKES, p.x, p.y, p.z + 8, 3, 84, 5, 0, 46, step(.6, 1, sleeps), 0, 0);
+    blaze.lay(SMOKES, p.x, p.y, p.z + 8, 3, 84, 5, 0, 32, step(.6, 1, sleeps), 0, 0);
     blaze.laid();
 
     for (let k = 0; k < SPARKS; k++) {
