@@ -35,7 +35,8 @@ export const KEPT = {
   did: (did: readonly string[]): string => (did.length === 0 ? "You did nothing." : `You ${did.join("; ")}.`),
   by: (ship: string, n: number): string => `${amid(ship)} ${n}`,
   /** `taken`: what the ships took in it, which is more than it cost where some came back. */
-  cost: (n: number, by: readonly string[], taken: number): string => {
+  cost: (n: number, by: readonly string[], taken: number, lost = false): string => {
+    if (lost && taken > n) return `They struck for ${taken}: ${all(by)}. You had ${n} blood.`;
     const cost = n > 0 ? `It cost ${n} blood` : n < 0 ? `It gave ${-n} blood` : "";
     return by.length === 0 || taken === n ? [cost, all(by)].filter((x) => x !== "").join(": ") + (cost === "" ? "" : ".") : `They took ${taken} blood: ${all(by)}. ${cost === "" ? "It cost none" : cost}.`;
   },
