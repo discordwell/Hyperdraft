@@ -404,7 +404,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     whole: () => new Promise((done) => { waits.push(done); void anew(); }), place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
-    falls: () => (open ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
+    /* a fight begins with the doors that move: her old ones fall shut, her new ones open and stay so. Told the old way every step of a fight waited for good (2026-12-26). */
+    falls: () => (open === (F.moments === undefined) ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
     grown: (x) => (!open || moves === null || F.doors === undefined ? 1 : grownAt(performance.now() / 1000 - moves, (x - ox) / k, F.doors)),
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
