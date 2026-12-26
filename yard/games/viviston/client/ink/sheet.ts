@@ -105,7 +105,7 @@ ${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .
 /* A day is a light of the city. */ ${IN} .lk-days > i { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} [data-is="done"] .lk-days > i { background: ${paper}; }
 /* Broken ships far off are pale, and close by they are what they are; the dust is a wash. */
 ${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.6) brightness(1.5); } ${IN} .hf-field::before { display: none; }
-${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); } /* drawn flat, with its own clear tones (style-a/drift.py) */ ${IN}[data-hand="a"] .lk-dust.lk-dust { opacity: 1; filter: none; }
+${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); } /* drawn flat, with its own clear tones (style-a/drift.py) */ ${IN}[data-hand="a"] .lk-dust.lk-dust { opacity: 1; filter: none; } /* a wreck that stands in a bay stands before the cloth of the bay and not in a black box (seen 2026-12-26) */ ${IN} .hf-stowed-room { background: none; } ${IN} .hf-stowed-room > span { filter: none; }
 ${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
 
 /* A card is a slip of paper with one ruled line, whoever its part comes from. */

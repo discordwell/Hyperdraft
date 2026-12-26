@@ -50,7 +50,8 @@ if __name__=='__main__':
         if s=='small':
             for n in PL[s]:
                 if n in ('links-ink',): continue
-                k={'lurker-ink-missile':.2,'scavenger-ink-lump':.2,'fire.ink':.5,'burst.ink':.12,'splinters.ink':.12,'torn.ink':.12}[n]; save(back(s,n,min(SEEN/k,11)),ART+n.replace('.ink','')+'.a.webp')
+                k={'lurker-ink-missile':.2,'scavenger-ink-lump':.2,'fire.ink':.5,'burst.ink':.5,'splinters.ink':.7,'torn.ink':.6}[n]      # splinters are drawn larger than they are painted
+                save(back(s,n,min(SEEN/k,11)),ART+n.replace('.ink','')+'.a.webp')
         if s=='stops':
             for n in PL[s]: save(back(s,n,PL[s][n]['size'][0]*.022),ART+n.replace('.ink','')+'.a.webp')
         if s=='city':
