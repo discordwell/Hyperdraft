@@ -8,6 +8,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import type { Observation } from "../rules/observe.ts";
+import { WHOLE } from "../rules/siege.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { PartStamp } from "./card.tsx";
@@ -136,7 +137,7 @@ export function EndPage(props: Props) {
     <Page {...props} at="end" dead={!won} place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><KeepRun labels={END.keep} className="hf-plain" /><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
       <City box={box} {...city} near={won ? "near" : "far"} lit={lit} of={obs.lightsMax} drawn={obs.city} />
       <div className="hf-end" data-won={won}>
-        <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
+        <h1>{won ? END.won : obs.lights <= -WHOLE ? END.fallen : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <ul className="hf-sums">
           {sum(count, (won ? END.arrived : END.carried)(all))}
           {sum(lit, END.lights(lit))}
