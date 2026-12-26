@@ -543,7 +543,7 @@ export const welcomeAboard = part({
   },
 });
 
-/** The ship that this Gullet has before an empty bay, and in how many turns it goes down: 1 is this one. null: nothing would. */
+/** The ship that this Digester has before an empty bay, and in how many turns it goes down: 1 is this one. null: nothing would. */
 const swallows = (c: C, a: Hand, n: { readonly turns: number; readonly few: number }): { readonly f: SeenFoe; readonly rib: number; readonly left: number } | null => {
   const f = c.foe(a.on), rib = f?.rib ?? null;
   if (f === undefined || rib === null || !c.stayed(f) || !c.emptyBays().includes(rib)) return null;
@@ -552,8 +552,8 @@ const swallows = (c: C, a: Hand, n: { readonly turns: number; readonly few: numb
   return { f, rib, left: Math.min(n.turns - stood, a.ever["fed"] === 1 ? next : n.turns) };
 };
 export const gullet = part({
-  id: "gullet", name: "Gullet", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
-  text: "Swallows a ship it holds that has stayed caught {turns:word} turns in front of the same empty bay, and fills that bay with containers.",
+  id: "gullet", name: "Digester", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
+  text: "Digests a ship it holds that has stayed caught {turns:word} turns in front of the same empty bay, and fills that bay with containers.",
   job: "takes a ship whole, however much hull it has, for one empty bay",
   on: {
     // Before the look at whether the fight is won, for it may be by this.
@@ -567,8 +567,8 @@ export const gullet = part({
       c.fills(it.rib);
     },
   },
-  now: { text: "Swallowed in {turns|turn|turns}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left }; } },
-  seat: { bays: (c) => c.emptyBays(), text: "Swallowed in {turns|turn|turns}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left }; } },
+  now: { text: "Digested in {turns|turn|turns}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left }; } },
+  seat: { bays: (c) => c.emptyBays(), text: "Digested in {turns|turn|turns}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left }; } },
   own: { name: "Appetite", grip: 5, text: "After the first ship of a fight, each one needs only {few:word} turn." },
   metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the ship's pull, too." },
 });

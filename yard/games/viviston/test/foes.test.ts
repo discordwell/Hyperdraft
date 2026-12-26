@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
-import type { State } from "../fight/types.ts";
+import { onHard, type State } from "../fight/types.ts";
 import { tell } from "../fight/words.ts";
 import { can, keys } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
@@ -144,10 +144,10 @@ describe("a ship no hand can grab", () => {
 describe("a ship on Hard that strikes hardest as it comes", () => {
   const blows = (s: State, i: number): readonly boolean[] => (s.foes[i]?.acts ?? []).filter((a) => a.t === "shot").map((a) => a.always === true);
   it.each(["boom", "cutter", "monitor", "lighter", "duellist"])("%s: a grip stops all but those first blows, and one that comes later strikes so too", (kind) => {
-    const first = board({ hard: true, hand: ["palm"], foes: ["post", { kind, caught: true }] }), then = end(first), late = end({ ...first, comes: [{ kind, in: 1, slot: 2 }] });
-    expect([blows(first, 1), then.blood < first.blood]).toEqual([[true, true], true]);
+    const first = board({ hard: true, hand: ["palm"], foes: ["post", { kind, caught: true }] }), all = Array.from({ length: Number(onHard(KINDS[kind]!).n["bays"]) }, () => true), then = end(first), late = end({ ...first, comes: [{ kind, in: 1, slot: 2 }] });
+    expect([blows(first, 1), then.blood < first.blood]).toEqual([all, true]);
     expect([blows(then, 1), end(then).blood]).toEqual([[false], then.blood]);
-    expect(blows(late, 2)).toEqual([true, true]);
+    expect(blows(late, 2)).toEqual(all);
   });
 });
 

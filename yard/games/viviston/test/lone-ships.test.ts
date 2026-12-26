@@ -49,7 +49,7 @@ describe("the Old Khan and his sons", () => {
 });
 
 describe("the Curfew", () => {
-  const pull = KINDS["lightsOutAtNine"]!.pull, foes = ["lightsOutAtNine"], palm = `palm:${pull}`;
+  const pull = onHard(KINDS["lightsOutAtNine"]!).pull, foes = ["lightsOutAtNine"], palm = `palm:${pull}`;
   const on = (n: number): Readonly<Record<string, string>> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, "f1"]));
 
   it("strikes on Hard where only the hands it puts to sleep caught it, and not where one more does", () => {
