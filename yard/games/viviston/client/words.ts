@@ -245,7 +245,8 @@ export const GRAVES = {
 } as const;
 export const SIGNAL = { leave: "Go on", /** Beside choices, "Go on" did not say that it takes none of them (2026-12-23). */ none: "None of these" } as const;
 export const SEAM = {
-  mends: (n: number): string => `+${n} blood`, on: "Go on",
+  /** Said beside the lights as an act ends: her blood had gone up and nothing told why (reported 2026-12-26). */
+  mends: (n: number): string => `On the way ${n} blood comes back.`, on: "Go on",
   /** The end of an act is a picture and the count of what came this far (asked for so, 2026-12-23). */
   brings: (n: number): string => `${boxes(n)} aboard`,
   /** Beside the lights of the city as the first act ends: what is left, and what the containers aboard are worth there (asked for so, 2026-12-23). */

@@ -75,7 +75,7 @@ ${IN} .pl-ways [data-flow="been"] .v-body { fill: ${black}; stroke: ${black}; } 
 ${IN} .pl-ways .lies { stroke: ${blue}; stroke-width: 2.4; stroke-dasharray: 5 6; }
 ${IN} .pl-head :is(h1, span) { text-shadow: var(--rim-of); color: ${black}; } ${IN} .pl-head > span { font-style: normal; font-family: var(--font-body); }
 ${IN} :is(.pl-hint, .pl-ends) { color: ${black}; text-shadow: var(--rim-of); }
-${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; } /* the hand hangs from an arm that goes on over it: cut off straight, the weapons had lost their tops (reported 2026-12-26) */ ${IN} .pl-carried > span:has(> img) { mask-image: none; } ${IN} .pl-carried > span > img { mask-image: linear-gradient(#000 54%, transparent 75%); }
+${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; } /* the arm of what hangs there fades by itself */ ${IN} .pl-carried > span:has(> img) { mask-image: none; }
 ${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
 /* Who lies before the city is an old dark picture, a black box on this paper: left out until the new one is there (asked for so, 2026-12-26). */ ${IN} .lk-before { display: none; }
 ${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
@@ -105,7 +105,7 @@ ${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .
 /* A day is a light of the city. */ ${IN} .lk-days > i { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} [data-is="done"] .lk-days > i { background: ${paper}; }
 /* Broken ships far off are pale, and close by they are what they are; the dust is a wash. */
 ${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.6) brightness(1.5); } ${IN} .hf-field::before { display: none; }
-${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); }
+${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); } /* drawn flat, with its own clear tones (style-a/drift.py) */ ${IN}[data-hand="a"] .lk-dust.lk-dust { opacity: 1; filter: none; }
 ${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
 
 /* A card is a slip of paper with one ruled line, whoever its part comes from. */
@@ -136,6 +136,8 @@ ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-
 /* The highest of what she can do at rest ran into the strip. */ ${IN} .lk-rise [data-deed] > .hf-hold-told { translate: 0 13px; } ${IN} .hf[data-form="phone"] .lk-rise [data-deed] > .hf-hold-told { translate: 0 0; }
 /* The one signal that has no page of its own has its words and its answers on slips as all others do. */ ${IN} .hf .hf-answer { ${framed(FRAME)}; background: ${paper} padding-box; border-radius: 0; box-shadow: none; text-shadow: none; padding: 4px 13px 8px; } ${IN} .hf .hf-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .hf-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; } ${IN} .hf .hf-story { text-shadow: none; }
 ${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 13px 9px; } ${IN} .hf-story > header > p { margin-top: 2px; } ${IN} .hf[data-form="phone"] .hf-answer { padding: 0 8px 3px; }
+/* One line round an answer, and no second one in it: "Nobody comes aboard" looked chosen already (reported 2026-12-26). */ ${IN} .hf.hf .hf-choice > .hf-plain.hf-plain { box-shadow: none; }
+/* Where she lies with her engines over the foot of the page Undo is under the words at the top. */ ${IN} .hf.hf:not([data-form="phone"])[data-page="arm"] .hf-undo.hf-undo { bottom: auto; top: 128px; left: 14px; } ${IN} .hf.hf[data-form="phone"][data-page="further"]:not([data-made="list"]) .hf-undo.hf-undo { bottom: auto; top: 153px; left: 2px; }
 /* What was left behind is told on a slip of paper, and on a phone's list pages beside the list. */ ${IN} .hf-says { isolation: isolate; font-family: var(--font-body); font-style: normal; } ${IN} .hf-says::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; background: ${paper} padding-box; } ${IN} .hf[data-form="phone"]:has(.lk-list) .hf-says { left: 66%; bottom: 124px; max-width: 24%; }
 /* Clear of her engines. */ ${IN} .hf[data-form="phone"] .lk-field-head { width: 82px; }
 /* The page that waits for a fight. */ ${IN} [data-loading-page] { background: ${paper} !important; color: ${black} !important; font-weight: 400 !important; } ${IN} [data-loading] i { background: ${blue} !important; }
