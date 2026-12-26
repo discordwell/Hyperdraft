@@ -98,8 +98,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let shapes: { readonly says: string; readonly all: readonly { readonly w: number; readonly h: number }[] } | null = null, shape = 0, leads: Line | null = null;
   /** Where it lies on nothing, in the shape that has room there. None: it waits. */
   const clear = (at: Parameters<Stage["notes"]>[0], had: Spot | null): (Spot & { readonly clear: boolean }) | null => {
-    const says = `${innerWidth} ${innerHeight} ${note.textContent}`; if (shapes?.says !== says) shapes = { says, all: WIDE.map((w) => { note.style.maxWidth = `${w}px`; return { w: note.offsetWidth, h: note.offsetHeight }; }) };
-    const p = stage.notes(at, shapes.all, had === null ? null : { x: had.x, y: had.y, nth: shape, line: leads }); leads = p?.line ?? null; if (p === null) return null; shape = p.nth; note.style.maxWidth = `${WIDE[shape]}px`; return { x: p.x, y: p.y, clear: true };
+    const says = `${innerWidth} ${innerHeight} ${note.textContent}`; if (shapes?.says !== says) shapes = { says, all: WIDE.map((w) => { note.style.width = ""; note.style.maxWidth = `${w}px`; /* a box whose lines have broken is as wide as it may be, and its words often are not */ const r = document.createRange(); r.selectNodeContents(note); if (thread.parentNode === note) r.setEndBefore(thread); const its = getComputedStyle(note), sides = parseFloat(its.paddingLeft) + parseFloat(its.paddingRight) + parseFloat(its.borderLeftWidth) + parseFloat(its.borderRightWidth), wide = Math.min(note.offsetWidth, Math.ceil(r.getBoundingClientRect().width + sides) + 2); return { w: wide, h: note.offsetHeight }; }) };
+    const p = stage.notes(at, shapes.all, had === null ? null : { x: had.x, y: had.y, nth: shape, line: leads }); leads = p?.line ?? null; if (p === null) return null; shape = p.nth; note.style.maxWidth = `${WIDE[shape]}px`; note.style.width = `${shapes.all[shape]!.w}px`; return { x: p.x, y: p.y, clear: true };
   };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
