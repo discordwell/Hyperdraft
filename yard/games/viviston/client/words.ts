@@ -208,6 +208,8 @@ export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eat
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
 /** What time does for a part that was made better. */
 const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
+/** How it comes to its grip, where one looks at it. */
+export const GROWN_TO = (from: number, more: number, d: number): string => `${from}, +${more} for ${days(d)}`;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",
   /** Where one is used up for another. */

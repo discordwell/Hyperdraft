@@ -7,6 +7,7 @@ import { shortOf } from "../content/shorts.ts";
 import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
 import { grewBy, plusOf } from "../rules/plus.ts";
 import type { CardView } from "../rules/verbs.ts";
+import { GROWN_TO } from "./words.ts";
 import type { Laid } from "./fit.ts";
 import { LEAST, NAME, letters } from "./fit.ts";
 
@@ -43,6 +44,10 @@ export function yours(id: string, way: Way | "both" | null, all: readonly { read
 export function faceOf({ id, way, both, fed }: Pick<CardOffer, "id" | "way"> & { readonly both?: true; readonly fed?: number }): PartFace {
   const on = both === true ? "both" : way, card = tongue.card(id, on), last = yours(id, on), v = last === "" ? card : { ...card, text: card.text + last, spans: [...card.spans, { text: last, changed: false }] };
   return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip + grewBy({ fed }), gripChanged: v.gripChanged || grewBy({ fed }) > 0, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
+}
+/** How a part that has gone on growing comes to its number: "6, +3 for 32 days" (asked for so by the lead, 2026-12-26). Null: it has not. */
+export function grownTo(card: { readonly id: string; readonly way: Way | "both" | null; readonly both?: true; readonly fed?: number }): string | null {
+  const more = grewBy(card); return more === 0 ? null : GROWN_TO(tongue.card(card.id, card.both === true ? "both" : card.way).grip, more, card.fed ?? 0);
 }
 type Shown = Parameters<typeof faceOf>[0];
 /** The same with the short form of its rule, as it stands under a hand in a fight. */
