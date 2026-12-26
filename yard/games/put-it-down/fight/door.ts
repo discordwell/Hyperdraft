@@ -44,8 +44,10 @@ const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, rou
 const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0, back: 0, useful: 0, sweat: 0, floor: 0, halves: 0 };
 /** Of these the stronger one holds, and a second that is no stronger lies grey. */
 const STRONGER: readonly Just[] = ["floor", "halves"];
+/** Everybody who has come so far, off the piano. Without those who have gone home a saved fight was no longer of the form of a new one, and the next build began it again (packages/run carry.ts `fits`). */
+const nowhere = (f: Fight): Record<string, number> => Object.fromEntries(Array.from({ length: f.next - 1 }, (_, i) => [`w${i + 1}`, -1]));
 /** A fight that was saved before one of these was there: it goes on where it stood (../client/engine.ts `migrateSave`). */
-export const upToDate = (f: Fight): Fight => ({ ...f, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just } });
+export const upToDate = (f: Fight): Fight => ({ ...f, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just }, stood: { ...nowhere(f), ...f.stood } });
 /** The strength of a new turn, and nothing left over from the last one. */
 function fresh(f: Fight): void {
   f.arms = [Math.max(0, f.rules["his"]! - f.owe[0]), Math.max(0, f.rules["hers"]! - f.owe[1])];
@@ -64,7 +66,7 @@ function begin(f: Fight): void {
   fresh(f);
   f.times = {};
   for (const w of f.who) Object.assign(w, { loose: false, slick: 0 });
-  f.stood = Object.fromEntries(f.who.map((w) => [w.uid, w.place]));
+  f.stood = { ...nowhere(f), ...Object.fromEntries(f.who.map((w) => [w.uid, w.place])) };
   // What holds for the whole fight lies in the first hand, besides those that are drawn.
   if (f.turn === 1) for (const uid of f.draw.filter((u) => CARDS[cardOf(f, u).id]!.stays === true).sort()) f.draw.splice(f.draw.indexOf(uid), 1), f.hand.push(uid);
   drawCards(f, f.rules["cards"]!);

@@ -89,6 +89,28 @@ test("whom the music sends home as the turn ends is followed as anybody is, and 
   expect(inLift(hangs).map((w) => w.id)).not.toContain("keeper");
 });
 
+// Once the first of them had gone home the next build began the fight again: three of four that waited past their first turn (12-26).
+test("a fight that waits is opened by the next build as it was left, whoever has gone home by then", () => {
+  let looked = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    for (let n = 1; n < 200 && looked < 12; n++) {
+      const acts = engine.legal(engine.observe(s)), f = s.place.at === "fight" ? (s.place.fight as Fight | null) : null;
+      if (acts.length === 0) break;
+      if (f !== null && !f.who.some((w) => w.uid === "w1")) {
+        // As it is saved now, and as it was until today.
+        const before = { ...s, place: { ...s.place, fight: { ...f, stood: Object.fromEntries(Object.entries(f.stood).filter(([, place]) => place >= 0)) } } }, now = JSON.parse(JSON.stringify(s));
+        for (const saved of [now, JSON.parse(JSON.stringify(before))]) expect(engine.migrateSave!(saved, "", "")).toEqual(now);
+        looked++;
+      }
+      const done = engine.step(s, acts[(n * 7 + seed) % acts.length]!.key);
+      if (!done.ok) throw new Error(done.reason);
+      s = done.state;
+    }
+  }
+  expect(looked).toBe(12);
+});
+
 // A saved run opens and goes on, whatever has been built since.
 test("a fight and a deck that were saved before newer keys came, or with keys that are no more, go on where they stood", () => {
   const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just;

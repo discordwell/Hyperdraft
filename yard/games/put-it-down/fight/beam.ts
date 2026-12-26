@@ -119,7 +119,7 @@ export type Fight = {
   /** What holds for the whole fight, and how often. */
   stay: Record<Stay, number>;
   just: Record<Just, number>;
-  /** Where everybody stood when this turn began, the floor being -1; what each carries less next turn, or more, where it is under 0; the keys they can spend less then; what the crates under an end carry. */
+  /** Where everybody who has come so far stood when this turn began, the floor being -1, and so with whoever came later or has gone home; what each carries less next turn, or more, where it is under 0; the keys they can spend less then; what the crates under an end carry. */
   stood: Record<string, number>; owe: [number, number]; winded: number; prop: [number, number];
   /** How often each key was played this turn. */
   times: Record<string, number>;
@@ -263,6 +263,7 @@ function free(f: Fight, end: End): number {
 const nearMiddle = (f: Fight): number => [4, 3, 5, 2, 6, 1, 7, 0, 8].find((p) => at(f, p) === undefined) ?? -1;
 export function add(f: Fight, id: string, side: End, want = KINDS[id]!.want): Body {
   const w: Body = { uid: `w${f.next++}`, id, place: -1, side, weight: KINDS[id]!.weight, want, max: want, plan: null, loose: false, slick: 0, n: 0 };
+  f.stood[w.uid] = -1;
   f.who.push(w);
   return w;
 }
