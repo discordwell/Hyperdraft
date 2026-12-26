@@ -250,16 +250,17 @@ async function byHands<T>(its: Looking<T>, hands: Hands, o: Goes): Promise<T> {
 
 type Tried = { readonly line: Line; readonly its: Track[] };
 const worthOf = ({ its }: Tried): number => mean(its.map((t) => t.worth));
-/** Each of these lines on so many deals in all, or on as many as there was time for: the best first. Deal by deal, so that all have been on the same ones. */
-function* played(tried: Tried[], deals: number, o: Goes, what: LookFor["what"] = "round"): Looking<Tried[]> {
+/**
+ * Each of these lines on so many deals in all, or on as many as there was time for: the best first. Deal by deal, so that all have been on the same ones.
+ * `keep`: with the time out only so many of them, the first, have to be left, where those have been on more deals than all.
+ */
+function* played(tried: Tried[], deals: number, o: Goes, what: LookFor["what"] = "round", keep = tried.length): Looking<Tried[]> {
   const had = tried[0]?.its.length ?? 0, more = Array.from({ length: Math.max(0, deals - had) }, (_, i) => had + i);
-  const got = (yield { what, least: had === 0 ? tried.length : 0, pieces: more.flatMap((n) => tried.map(({ line }): LookPiece => ({ line, on: o.seed * 1000 + n }))) }) as readonly (Track | undefined)[];
-  for (const k of more.keys()) {
-    const deal = got.slice(k * tried.length, (k + 1) * tried.length);
-    if (deal.includes(undefined)) break;
-    tried.forEach(({ its }, i) => its.push(deal[i]!));
-  }
-  return tried.sort((a, b) => worthOf(b) - worthOf(a));
+  const got = (yield { what, least: had === 0 ? Math.min(keep, tried.length) : 0, pieces: more.flatMap((n) => tried.map(({ line }): LookPiece => ({ line, on: o.seed * 1000 + n }))) }) as readonly (Track | undefined)[];
+  const done = (lines: number): number => { const k = more.findIndex((_, k) => got.slice(k * tried.length, k * tried.length + lines).includes(undefined)); return k < 0 ? more.length : k; };
+  const lines = done(keep) > done(tried.length) ? keep : tried.length, on = done(lines);
+  for (let k = 0; k < on; k++) for (let i = 0; i < lines; i++) tried[i]!.its.push(got[k * tried.length + i] as Track);
+  return tried.slice(0, lines).sort((a, b) => worthOf(b) - worthOf(a));
 }
 /** The lines that are told, on more deals where somebody may die: a death of one in ten stays unseen in 19 looks of 100 with 16 deals. */
 function* told(tried: Tried[], o: Goes): Looking<Outlook[]> {
@@ -314,6 +315,8 @@ function varied<T extends { readonly line: Line; readonly its?: readonly Track[]
   return [...other, ...again].slice(0, n);
 }
 
+/** So many lines are told. */
+const TOLD = 3;
 function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
   const deal = door.might(s, o.seed * 1000 + SAID), known = new Set<string>(), left: { readonly line: Line; v: number; readonly keys: number; readonly did: () => string }[] = [];
   const sure = new Set((o.sure ?? []).map((line) => line.join())), isSure = (x: { readonly line: Line }): number => Number(sure.has(x.line.join()));
@@ -341,9 +344,9 @@ function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
   }
   let few: Tried[] = varied(left.sort((a, b) => isSure(b) - isSure(a) || b.v - a.v || 0), o.few).map(({ line }) => ({ line, its: [] }));
   for (let deals = Math.min(o.first, o.deals); ; deals = Math.min(o.deals, 2 * deals)) {
-    few = yield* played(few, deals, o);
-    if (deals >= o.deals) return yield* told(varied(few, 3), o);
-    few = varied(few, Math.max(3, Math.ceil(few.length / 2)));
+    few = yield* played(few, deals, o, "round", TOLD);
+    if (deals >= o.deals) return yield* told(varied(few, TOLD), o);
+    few = varied(few, Math.max(TOLD, Math.ceil(few.length / 2)));
   }
 }
 /**
