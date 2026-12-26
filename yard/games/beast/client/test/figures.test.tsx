@@ -542,7 +542,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
 
   /** Those who strike him in a move of their own, each by the pose it is, and how many blows are tried. */
   const STRIKE = [
-    ["scp_3125", GRASPS, 5], ["gate_one", SLAMS, 2], ["gate_chains", SLAMS, 2], ["gate_two", POURS, 2], ["scp_914", DRIVES, 2], ["director", COMMANDS, 2], ["director", COMMANDS_ALL, 1], ["scp_1048", STRUTS, 1], ["scp_682", LUNGES, 1], ["scp_939", LEAPS, 1],
+    ["scp_3125", GRASPS, 5], ["gate_one", SLAMS, 2], ["gate_chains", POURS, 2], ["gate_two", POURS, 2], ["scp_914", DRIVES, 2], ["director", COMMANDS, 2], ["director", COMMANDS_ALL, 1], ["scp_1048", STRUTS, 1], ["scp_682", LUNGES, 1], ["scp_939", LEAPS, 1],
   ] as const;
 
   // Regression (filmed, 2026-12-24 and 25): arms that folded up short of him, a machine of several tons and O5 herself that slid over the floor to him, a hug that hugged
@@ -717,7 +717,7 @@ describe.skipIf(WRITES)("the bodies out of files", () => {
     scp_096: { so: ["sobs", "seen", "huddles"], goes: [] },
     director: { so: ["orders", "braced_2", "switches", "tooth_6", "penned"], goes: [COMMANDS, COMMANDS_ALL, "winds", "harder"] },
     a2_scp_106: { so: ["in_wall", "braced_2", "braced_3", "penned"], goes: ["comesUp", "caught", "sinks", "winds"] },
-    a3_gate_one: { so: ["bows", "flaps", "winds", "reaches", "key_7", "penned"], goes: [SLAMS, SEAMS, "throws", "feeds"] },
+    a3_gate_one: { so: ["bows", "flaps", "winds", "key_7", "penned"], goes: [SLAMS, SEAMS] },
     a3_scp_035: { so: ["braced_2", "braced_3", "sheds", "fell", "penned"], goes: [] },
   };
 

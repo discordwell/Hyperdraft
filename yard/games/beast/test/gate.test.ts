@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import { ACT_THREE, GATES } from "../content/act3/index.ts";
+import { ACT_THREE, GATES, RISEN } from "../content/act3/index.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { ACT_THREE_THINGS, DOOR_SWINGS } from "../content/act3/things.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
@@ -48,6 +48,8 @@ const set = (s: GameState, to: Set): GameState =>
   }, game);
 const ends = (s: GameState, to: Set = {}) => endTurn(set(s, to), "press", game);
 const lost = (s: GameState): number => s.run.maxHp - s.run.hp;
+/** Whom he let in and who stands loose there. */
+const letIn = (s: GameState) => read(s, game).enc.enemies.slice(1).filter((e) => !cageIn(s, game).inCage.includes(e.uid as never));
 /** The first turn of his second form. */
 const second = (way: GateWay, opts?: With): GameState => ends(fight(way, opts), { in: true, bars: 999 }).state;
 /** What his sign says he hits for now, blow by blow, and what it says is still to come. */
@@ -58,15 +60,21 @@ const signOf = (s: GameState) => {
 };
 
 describe("the Doorman", () => {
+  // BRIEF 5.69. Until 2026-12-26 he came back with less to frighten than before in two of the three ways, under another name in each, and brought nobody.
   it.each(GATE_WAYS)("is fought alone, comes back changed once he is shut in, and is done with once he is shut in again (%s)", (way) => {
     const s = fight(way, { flags: WALKED.slice(0, 3) });
     expect(board(s)).toEqual([FIRST]);
     const back = ends(s, { in: true, bars: 999 });
     expect(board(back.state)[0]).toBe(gateOf(way).risen);
     expect(flat(back.events).some((e) => e.e === "mech" && e.ev === "unlocked" && e.told?.includes(UNLOCKED_SAYS))).toBe(true);
-    // Whoever he let in by then goes with him.
+    const [was, is] = [s, back.state].map((x) => ({ name: game.content.enemies[him(x).enemy]!.name, nerve: him(x).maxHp }));
+    expect([is!.name === was!.name, is!.name]).toEqual([false, game.content.enemies[RISEN.queue]!.name]);
+    expect(is!.nerve).toBeGreaterThan(was!.nerve);
+    // Somebody comes in for him. With all of those shut in it goes on, and with him shut in they go too.
     const later = ends(ends(back.state, { block: 99 }).state, { block: 99 }).state;
-    expect(board(later).length > 1).toBe(way !== "fire");
+    expect(letIn(later)).not.toEqual([]);
+    const without = edit(set(later, { bars: 999 }), (es, c) => { for (const e of letIn(later)) putIn(es, c, e.uid); }, game);
+    expect(board(endTurn(without, "press", game).state)[0]).toBe(gateOf(way).risen);
     expect(won(ends(later, { in: true, bars: 999 }).state)).toBe(true);
   });
 
@@ -228,9 +236,9 @@ describe("the Doorman at the Chains", () => {
 
   it("comes back with SCP-2317 in the cage and with nobody the run walked past, and takes one chain off it a turn, seven in all", () => {
     let s = second("chains", { flags: WALKED.slice(0, 2) });
-    const off: number[] = [];
+    const off: number[] = [], his = (caseDataOf(game, GATES.chains).calls ?? []) as readonly string[];
     for (let turn = 0; turn < CHAINS.of + 2; turn++) {
-      expect(board(s)).toEqual([gateOf("chains").risen, gateOf("chains").with]);
+      expect(board(s).filter((e) => !his.includes(e))).toEqual([gateOf("chains").risen, gateOf("chains").with]);
       off.push(chainsOn(s).off);
       s = ends(s, { bars: 90 }).state;
     }
@@ -242,7 +250,8 @@ describe("the Doorman at the Chains", () => {
       let s = second("chains", { hard });
       return [0, 1, 2, 3].map(() => {
         const sign = signOf(s);
-        s = ends(s, { bars: 90 }).state;
+        // Without whom he let in, who hits on the turns between.
+        s = ends(edit(s, (es) => void es.enc.enemies.splice(2), game), { bars: 90 }).state;
         expect(lost(s)).toBe(sign.throws ?? sign.hit);
         if (sign.winds !== null) expect(signOf(s).hit).toBe(sign.winds);
         return lost(s);
