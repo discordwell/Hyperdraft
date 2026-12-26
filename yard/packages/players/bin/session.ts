@@ -43,7 +43,7 @@ import { applyOverrides, contentHash, namedTuningOf, observe, withNamedTuning } 
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Entries, Reached } from "../../wiki/src/entries.ts";
 import { loadTermsFile } from "../../wiki/src/load-terms.ts";
-import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
+import { actionNames, parseCommand, renderIntro } from "@yard/protocol";
 import type { Shown } from "@yard/sim";
 import type { ForecastWork, LogLine, PageWords, ScreenOptions, SessionMeta, Where } from "../src/index.ts";
 import {
@@ -73,12 +73,12 @@ import {
   foeBookOf,
   splitCommands,
   noStoryYet,
-  pageNow,
   pageWords,
   storyText,
   stateHash,
   summarize,
   tellWiki,
+  tryText,
   turnRecord,
   where,
   wikiOf,
@@ -322,7 +322,7 @@ function cmdTry(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  for (const l of aheadText(game, loaded.state, typed, pageNow(game, p.page))) out(l);
+  for (const l of tryText(game, loaded.state, typed, p.page)) out(l);
 }
 
 function withTools(meta: SessionMeta): void {

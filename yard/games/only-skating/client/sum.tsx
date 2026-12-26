@@ -16,7 +16,8 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
+import { cut, figure, ofCards, power } from "../mechanics/line/multiplier.ts";
+import { numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { growsBy } from "./brought.ts";
@@ -34,25 +35,7 @@ import { unit } from "./unit.ts";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
 const BIG = ["million", "billion", "trillion", "quadrillion", "quintillion"] as const;
-/** Its first `digits` figures, cut and not rounded up: 999,999 is never written as a million. */
-const cut = (x: number, digits: number): string => {
-  const places = Math.max(0, digits - String(Math.floor(x)).length);
-  return String(Math.floor(x * 10 ** places + 1e-6) / 10 ** places);
-};
-const power = (x: number): string => x.toExponential(1).replace("e+", "e");
-
-/**
- * A number of the line as the screen writes it, six signs at most however big it grows: two places at most and none it
- * does not need, whole from a thousand on, and from a hundred thousand its first three figures ("123K", "19.4M", "1.63T").
- */
-export function figure(x: number): string {
-  const at = Math.abs(x);
-  if (at < 1000) return String(Number(x.toFixed(2)));
-  if (at < 100_000) return String(Math.round(x));
-  if (at >= 1e15) return power(x);
-  const thousands = Math.floor(Math.log10(at) / 3);
-  return `${x < 0 ? "-" : ""}${cut(at / 1000 ** thousands, 3)}${"KMBT"[thousands - 1]}`;
-}
+export { figure, partsSaid } from "../mechanics/line/multiplier.ts";
 /** Whether `figure` writes a number whole: only then does the screen's figure stand for the engine's (page.ts `valueOf`). */
 export const wholeFigure = (x: number): boolean => figure(x) === String(x);
 
@@ -68,22 +51,6 @@ export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US"
 
 /** What adds to the multiplier and is no symbol of the bar, by its sign. */
 const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd", closing: "closing", plain: "plain", hour: "at-hour" } as const satisfies Partial<Record<TimesPart["what"], GlyphName | ReturnType<typeof thingGlyph>>>;
-/** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
-type OfCards = "cards" | "styles" | "hand";
-const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
-const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" }, closing: { one: "closing in", many: "closing in" }, plain: { one: "plain card", many: "plain cards" }, hour: { one: "o'clock", many: "o'clock" } };
-
-/** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
-export const partsSaid = (parts: readonly TimesPart[]): string =>
-  [
-    "1",
-    ...parts.flatMap((p) => {
-      if (p.what === "most") return [`and no more than ${p.n}`];
-      const from = p.from ?? [], anybody = p.adds - from.reduce((n, g) => n + g.adds, 0);
-      const of = ofCards(p.what) ? "cards" : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many}`;
-      return [...(Math.abs(anybody) > 1e-9 ? [`${of} +${figure(anybody)}`] : []), ...from.map((g) => `${g.name} +${figure(g.adds)}`)];
-    }),
-  ].join(", ");
 
 /** What one kind of trick brings to the multiplier, however it brings it: how many of it lie on the bar, and what they add. One counted that lies nowhere there (a blessing's spin) is in what they add. */
 export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds: number };

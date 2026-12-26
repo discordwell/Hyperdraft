@@ -12,7 +12,7 @@ import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
-import { habitN, partsLeft, standsAgain } from "./park.ts";
+import { habitN, partsLeft, partsSay, standsAgain } from "./park.ts";
 import { risen } from "./tolls.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
@@ -57,6 +57,9 @@ export const KEEPS_DOWN = 3;
 
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
 export const getsUpSays = (health: string, forGood = true): string => `When he falls he gets back up once, with ${health}.${forGood ? ` A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.` : ""}`;
+
+/** The same of one who stands there, with the health he gets up with (`ManagementView.getsUp`). `encore`: under it nothing keeps him down. */
+export const risesSaid = (up: ManagementView["getsUp"][number], encore: boolean): string => up.says ?? (up.times === undefined ? getsUpSays(`${up.with} health`, !encore) : partsSay(up.times, up.with));
 
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };

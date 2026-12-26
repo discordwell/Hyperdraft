@@ -42,8 +42,9 @@ import { deedMarks } from "./deeds.ts";
 import { signsPinned } from "./signs.tsx";
 import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
 import { ONCE_DONE } from "../mechanics/line/effects.ts";
-import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
-import { partsSay } from "../mechanics/line/park.ts";
+import { growsSaid, readySaid } from "../mechanics/line/grows.ts";
+import { longSays, risesSaid } from "../mechanics/line/habits.ts";
+import { turnSaid } from "../mechanics/debt/bailiff.ts";
 import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
 import { barLine } from "./bill-words.ts";
 import type { Left, Over } from "./costs.ts";
@@ -1222,7 +1223,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     // A boss's rule stands on his plate from the first turn (line/habits.ts).
     ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
     ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
-    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.times ?? up.with, tip: up.says ?? (up.times === undefined ? getsUpSays(`${up.with} health`, mech?.line.board?.on !== "encore") : partsSay(up.times, up.with)) }]),
+    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.times ?? up.with, tip: risesSaid(up, mech?.line.board?.on === "encore") }]),
     ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
@@ -1386,9 +1387,7 @@ const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, 
  * turn, and else in the hit's own words: regression (2026-12-24), the Cook's next cleaver, three turns off, was taken for next turn's blow.
  */
 const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: string): IntentChip => {
-  const so = times > 1 ? `, ${times === 2 ? "twice" : `${times} times`}` : "";
-  const tip = g.times !== undefined ? `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.` : g.soon ? `Harder every ${g.every ? "turn" : "time"}: ${so === "" ? `${g.to} next` : `next time ${g.to} damage${so}`}.` : `The next ${move} does ${g.to}${so}.`;
-  return { glyph: "grows", n: g.to, times: g.times ?? times, tip };
+  return { glyph: "grows", n: g.to, times: g.times ?? times, tip: growsSaid(g, times, move) };
 };
 
 /** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
@@ -1397,7 +1396,7 @@ const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (
 /** What one who gets himself ready does the turn after (a Greedygut with his bib on), said after what he does now; "" for anybody else. */
 const readyFor = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): string => {
   const r = (enc.mech as Partial<FightMech> | undefined)?.line?.readied?.find((x) => x.uid === (e.uid as number));
-  return r === undefined ? "" : ` The turn after: ${r.move}, ${r.n} damage${r.times === 1 ? "" : r.times === 2 ? ", twice" : `, ${r.times} times`}.`;
+  return r === undefined ? "" : ` ${readySaid(r)}`;
 };
 
 /** A call for people who are all here already: nobody comes, so it has no sign. */
@@ -1536,7 +1535,7 @@ function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mec
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */
 function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { readonly n: number; readonly says: string; readonly when: string; readonly then: string } | null {
   const his = (enc.mech as Partial<FightMech> | undefined)?.debt?.waits.find((w) => w.uid === (e.uid as number));
-  return his === undefined ? null : { n: his.n, says: `Bailiffs take turns. His is turn ${his.turn}.`, when: his.n === 1 ? "Next turn" : `On turn ${his.turn}`, then: `On turn ${his.turn}:` };
+  return his === undefined ? null : { n: his.n, says: turnSaid(his.turn), when: his.n === 1 ? "Next turn" : `On turn ${his.turn}`, then: `On turn ${his.turn}:` };
 }
 
 /** A just-in foe's chips open with this: what it does now, before the move it shows. */

@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import type { FavorView, Observation, RunView } from "@yard/core";
+import { favorLine } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useAir } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
@@ -134,9 +135,6 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
     </svg>
   );
 }
-
-/** What asking a favor does, and what it is worth on a case: at the door, in the office and in a fight. */
-export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0] ?? ""}.`;
 
 /** The words of a tip on whoever owes you one, or will. */
 export const favorTip = (f: FavorView): TipWords => ({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });

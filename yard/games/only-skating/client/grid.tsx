@@ -16,7 +16,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, andList, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -36,31 +36,26 @@ import { TIP_SPARE, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx"
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
-import { parties } from "../bible/story.ts";
-import { BESIDE2 } from "../content/act2.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
-import { wayOf } from "../content/keys.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
-import { leftAt, readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
+import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
+import type { StopReads } from "../mechanics/line/stops.ts";
+import { lastFight, leftOn as leftAtStop, placeDoes, stopReads, thenLast, trickOf as trickAt, wayToLast, whoThere, withWay } from "../mechanics/line/stops.ts";
 import { shareOf } from "../mechanics/line/effects.ts";
-import { numberWord } from "../mechanics/line/say.ts";
-import type { ActMark, ActMarks, CaseLine, SpotPay } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
+import type { ActMark, ActMarks, SpotPay } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
 import { Or } from "./asks.tsx";
 import { Deed, Plaster, Price, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
-import { BEFORE_VELVET } from "./fall.tsx";
-import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
-import { partyOf } from "./foe-signs.ts";
+import { HER, StopFigure, bossFoe, caseAt, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
-import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
-import { PLATE, kindGlyph, pageObs, partyOfMark } from "./shape.tsx";
+import type { GlyphName, Model, Shape } from "./shape.tsx";
+import { PLATE, kindGlyph, pageObs } from "./shape.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { onlyLies, WENT_THERE } from "./pointed.ts";
@@ -86,7 +81,7 @@ export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: st
 }
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 /** The run's last fight, which has no map of its own: the road goes on to it from whoever ends the act before. */
-const LAST = (({ boss, road }) => ({ name: game.content.cases[boss.fallback]!.name, by: road ?? [], from: BEFORE_VELVET }))(game.content.acts.find((a) => a.act === LAST_ACT)!);
+const LAST = lastFight(game);
 
 /**
  * The run layer's state (game.ts `Views.layer`): the run is travelled on the act's map, so its places are the map's
@@ -145,25 +140,12 @@ const isBelow = (s: MapStopFacts): boolean => (s as Stop).detour === true;
 /** The hole in the street: the undercity's way in, Brother Many's stop. */
 const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.kind as string) === "door";
 
-const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
+/** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
+export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => trickAt(g, s);
 
-/** The party and the spot's shape a fight's marks name ("The Levy", "Stairs"), each null where the stop shows none yet. */
-export function marksOf(s: Stop): { readonly party: PartyId | null; readonly spot: SpotShape | null } {
-  const spot = s.marks?.[1]?.toLowerCase();
-  return { party: partyOfMark(s.marks?.[0]), spot: spot !== undefined && (SPOTS as readonly string[]).includes(spot) ? (spot as SpotShape) : null };
-}
-
-/**
- * A fight's spot from the pack's own data (its case's line, content/act1.ts `spotOf`): the case the stop names; null for a stop that names no case yet (a follow-up dealt as it is entered, a stop that is no fight).
- */
-export function spotLineOf(s: Pick<Stop, "name" | "case">, g: Game = game): CaseLine | null {
-  const c = caseAt(s, g);
-  return ((c?.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined) ?? null;
-}
-
-/** What of her run a stop is read with: its difficulty, whether anything of hers reads a spot's kinds, the stops where the place's trick came off, and whether the act's giants are the Cook's (`endsOnTheCook`), what the act's places have left her with, and the share of her lost health the act's end gives back (`back`). */
-export type Reads = { readonly hard: boolean; readonly kinds: boolean; readonly came?: readonly string[]; readonly cooks?: boolean; readonly act?: number; readonly marks?: ActMarks; readonly back?: number };
-export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ came, act: run.act, ...(marks === undefined ? {} : { marks }), cooks: endsOnTheCook(run.map), hard: run.difficulty === "hard", back: givenBack(run), kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
+/** What of her run a stop is read with (mechanics/line/stops.ts `StopReads`), the stops where the place's trick came off, and the share of her lost health the act's end gives back (`back`). */
+export type Reads = StopReads & { readonly came?: readonly string[]; readonly back?: number };
+export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ ...stopReads(game, run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came, back: givenBack(run) });
 const NO_READS: Reads = { hard: false, kinds: false };
 
 /** The share of the health she has lost that this act's end gives back, by the rules of the board she is on: 0 where it gives nothing, or no act comes after. */
@@ -171,73 +153,12 @@ const givenBack = (run: Observation["run"]): number =>
   (healsBetween(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name })).find((h) => h.into === run.act + 1)?.share[run.difficulty] ?? 0) / 10000;
 /** The same in a sentence. */
 const backSays = (share: number): string => `After this fight you get back ${share === 1 ? "all " : ""}${shareOf(share, "the health")} you've lost.`;
-/**
- * That whoever ends the act before the last is not the end of the run. Regression (somebody new, three runs on Hard,
- * 2026-12-25): each took Lord Alabaster for it, and spent on him all the coin or health there was.
- */
-const THEN_LAST = `The last fight comes after him, in ${LAST.name.replace(/^The /, "the ")}.`;
+const THEN_LAST = thenLast(game);
 
-/** What earlier places of the act have left on a stop she has not come to (`leftAt`). */
-const leftOn = (s: Stop, reads: Reads): readonly LeftAt[] => {
-  const kase = s.been === undefined && s.lifted === undefined ? caseAt(s) : undefined;
-  return kase === undefined ? [] : leftAt(kase, reads.marks, reads.act ?? 0, reads.hard);
-};
+/** What earlier places of the act have left on a stop she has not come to. */
+const leftOn = (s: Stop, reads: Reads): readonly LeftAt[] => (s.been === undefined && s.lifted === undefined ? leftAtStop(game, s, reads) : []);
 /** What stands for each of them there: the picture of the place it is from, or of what it gives. */
 const LEFT: Readonly<Record<ActMark, string>> = { home: "health", tip: "relic", licence: thingGlyph(rowOf("a2-seal")!.thing), unseen: thingGlyph(rowOf("a1-poster")!.thing) };
-
-/** The kinds of trick a fight's spot helps (LN616): none at one with a trick of its own, or none at all, unless something of hers reads them. */
-function spotKindsOf(s: Pick<Stop, "name" | "case">, g: Game = game, reads: Reads = NO_READS): readonly Kind[] {
-  const line = spotLineOf(s, g);
-  return line === null || ((line.trick !== undefined || line.bare === true) && !reads.kinds) ? [] : line.kinds;
-}
-
-/** A boss as he is told on the map: his name, and the way he fights this time, where he has more than one. */
-const withWay = (name: string, kase: string | undefined): string => {
-  const way = kase === undefined ? null : wayOf(kase);
-  return way === null ? name : `${name}: ${way}`;
-};
-/** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
-export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => spotLineOf(s, g)?.trick ?? null;
-
-/** Each kind of trick in a sentence. */
-const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "hand" };
-/** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
-const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
-
-/**
- * Everybody in a room, by their names: "A Provost's Man and a Sister of the Stair". Regression (somebody new to it,
- * 2026-12-25): where the one who stands on the map for a fight was of another party than the fight's, its words told of that
- * party alone: over a Provost's Man, "The Sisters of the Stair".
- */
-function inRoom(names: readonly string[]): string {
-  return capitalize(andList([...new Set(names)].map((name) => {
-    const n = names.filter((x) => x === name).length;
-    return /^the /i.test(name) ? name : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
-  })));
-}
-/**
- * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
- * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
- * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
- * Management does. Regression (played by somebody new, 2026-12-24): "The Levy"
- * and "The Management, in a bowl" told neither person from gang nor what the bowl was.
- */
-function whoFights(p: PartyId, s: Pick<Stop, "name" | "case">, cooks: boolean, told: string): string {
-  const kase = p === "undercity" ? caseAt(s) : undefined, first = kase === undefined ? null : leadOf(kase.enemies);
-  if (first !== null) return game.content.enemies[first as keyof typeof game.content.enemies]!.name;
-  const room = caseAt(s)?.enemies ?? [], lead = leadOf(room), from = lead === null ? null : partyOf(lead);
-  if (from !== null && from !== p) return inRoom(room.map((e) => nameOfFoe(String(e.enemy))));
-  if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
-  return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
-}
-/** A name without what tells it from another of the same: "The Provosts" and "The Provost" are one. */
-const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").replace(/s$/, "");
-
-/** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
-const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
-
-/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens Nibs says that it was his. */
-const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the crater he took from Nibs" };
 
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
 const IN_TITLE = 40;
@@ -255,23 +176,14 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const left = leftOn(s, reads).map((x) => x.says);
   if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: [spotSays(key, reads.hard)?.ahead ?? "", ...(s.been === undefined && (reads.back ?? 0) > 0 ? [backSays(reads.back!)] : []), ...(s.been === undefined && reads.act === LAST.from ? [THEN_LAST] : []), ...left].join(" ") };
   const says = stopSays(s);
-  const { party, spot } = marksOf(s);
-  // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
-  const named = s.name ?? null, whose = party === null ? null : whoFights(party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
-  const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
-  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.`;
-  // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
-  const trick = key === null ? null : spotSays(key, reads.hard);
-  const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
-  const helps = trick !== null ? trick.says : kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
-  // Where on Hard the next ones don't wait for the room to be empty: what no other room does to her is known before she goes in.
-  const beside = reads.hard && key !== null && rowOf(key)?.beside === true ? `With only one left, whoever is next steps in and hits you for ${BESIDE2}.` : "";
+  // Who a fight is against, and the place's words: the spot's own trick (what it pays is on the sign under it, `stopSign`), or the kinds it helps.
+  const { said: who, one } = whoThere(game, s, reads);
   const held = s.holds === undefined ? null : quitterOf(s.holds);
   const long = says.length > IN_TITLE;
   // A dark figure (stop-figure.tsx): a fight dealt only as she comes to it.
   const unmet = who === null && s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true ? UNMET : "";
   const { name: _, been: __, ...marks } = s;
-  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? "", beside, ...left].filter((x) => x !== "").join(" ");
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, ...placeDoes(game, s, reads), ...left].filter((x) => x !== "").join(" ");
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
@@ -921,7 +833,7 @@ function beyondOf(map: MapFacts, geo: ZineGeometry, act: number, top: number, ri
 /** The Last Park, past whoever ends the act before it, from that act's first day: in the dark, by its name, and not who waits there. A picture, never a control. */
 function Beyond(props: { readonly at: Rect; readonly boss: string; readonly kinds: MapFacts["kinds"]; readonly shade: Shade }) {
   const { x, y, w, h } = props.at;
-  const tip = useTip({ title: LAST.name, line: `The last fight is here, after ${props.boss}. You go to it with the cards, the parts and the health you have left; on the way there's only ${andList(LAST.by.map((k) => `a ${props.kinds[k] ?? k}`))}.` }, { focusable: false });
+  const tip = useTip({ title: LAST.name, line: `The last fight is here, after ${props.boss}. ${wayToLast(game, props.kinds)}` }, { focusable: false });
   return (
     <div {...tip} {...props.shade} role="img" aria-label={LAST.name} data-region="beyond" style={{ position: "absolute", left: x, top: y, width: w, height: h, clipPath: TORN, background: MAP.edge }}>
       <Art artKey={PLATE["last-park"]} w={w} h={h} />

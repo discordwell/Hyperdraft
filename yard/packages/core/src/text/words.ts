@@ -321,6 +321,22 @@ export type Words = {
    * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.
    */
   readonly statusCounts?: Readonly<Record<string, "none" | "adds">>;
+  /**
+   * What a page of the game's says where one points, and nothing else has in words: for its page and for whoever reads the
+   * game as text, who has nothing to point at. Each is a whole sentence, with the place of a name or a number between braces;
+   * absent, nothing is said of it. Why beating everybody who stands now closes nothing (`EncounterView.fightWaits`).
+   */
+  readonly fightWaits?: Readonly<Record<"untouchable" | "rises" | "comes", string>>;
+  /** What stops the rival's track: {who} fills it. */
+  readonly meterStops?: string;
+  /** Why fewer come than a move calls: {n} of them at once. */
+  readonly atMost?: string;
+  /** What having {n} drinks in you keeps you from. */
+  readonly refusesAt?: string;
+  /** A foe's blow often comes to another number than its move says (halved, missed, meant for somebody else), and the game shows that one on it. */
+  readonly landsOtherwise?: true;
+  /** What the game's cards call their kinds, where a card shows its kind. */
+  readonly kinds?: Readonly<Partial<Record<"attack" | "skill" | "habit" | "junk", string>>>;
 };
 
 /** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */

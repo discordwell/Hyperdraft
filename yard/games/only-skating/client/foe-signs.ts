@@ -1,14 +1,9 @@
 // The sign of each part of a foe's move, by its glyph's name (glyphs.tsx draws them): the fight's chips (table.tsx) and
 // the wiki's (wiki/index.ts) are read off the same tables.
 
-import type { PartyId } from "../bible/story.ts";
-import { FOES } from "../content/keys.ts";
 import type { GlyphName } from "./shape.tsx";
 
-/** A foe's party (content/keys.ts `FOES`), or null for a foe the pack does not key. */
-export function partyOf(enemy: string): PartyId | null {
-  return (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
-}
+export { partyOf } from "../mechanics/line/stops.ts";
 
 /** A hit is one splash whoever makes it; one that takes coin too, or lands twice if she rides, has that in its corner. */
 export const hitGlyphOf = (flags: readonly string[]): GlyphName => (flags.includes("cue") ? "cue" : flags.includes("loot") ? "hit_coin" : "hit");
