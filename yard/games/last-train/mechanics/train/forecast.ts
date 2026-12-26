@@ -15,10 +15,11 @@
 //   after a carriage or the sight moves, or after a card is played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
-// out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
+// out, but a win is said only if it comes with every move it may make; and a pass that turns on which cards come up (it
+// reads the hand's Cinders) is played on several draws.
 
-import type { CardUid, EncSim, EnemyUid, EnemyView, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, intentNow, legalAction, mechDraw, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, EncSim, EnemyUid, EnemyView, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, intentNow, legalAction, mechDraw, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Hires, Landing, Lay, TrainState } from "../types.ts";
 import { trainRunOf } from "../road/state.ts";
@@ -231,7 +232,7 @@ export type TurnAhead = {
   readonly behind: number | null;
   /** What a hit on the foe with the moon behind it counts as the player next acts: its light by then, put out or not; null where none stands there, and where nobody knows (foe-words/moon.ts). */
   readonly light: number | null;
-  /** The fight is won by it. */
+  /** The fight is won by it, whatever a foe in smoke does. */
   readonly won: boolean;
   /** The working: what each car does, in order, each foe's act, and the cows that climb aboard. */
   readonly cars: readonly CarWork[];
@@ -301,8 +302,18 @@ function unseenOn(es: EncSim): void {
   if (s !== undefined) s.unseen = [...new Set([...(s.unseen ?? []), ...es.enc.enemies.filter((e) => intentHidden(es, e.uid)).map((e) => e.uid as number)])];
 }
 
-/** The copy the page plays forward: what is hidden drawn again from public information, a hidden intent left out. */
-function publicCopy(game: Game, state: GameState, draw: Draw, log: EventLog): { readonly es: EncSim; readonly hidden: ReadonlySet<number> } {
+/** A move for each foe whose intent is hidden, by its uid. */
+type Moves = ReadonlyMap<number, ActionId>;
+/** Every way the foes in smoke may move: each move of each of them, for the page tells no more. */
+function waysToMove(game: Game, state: GameState): readonly Moves[] {
+  const es = encSim({ game, state, log: createLog(false) });
+  return es.enc.enemies
+    .filter((e) => e.hp > 0 && intentHidden(es, e.uid))
+    .reduce<readonly Moves[]>((ways, e) => ways.flatMap((way) => enemyDef(game.content, e.enemy).pattern.actions.map((a) => new Map([...way, [e.uid as number, a.id]]))), [new Map()]);
+}
+
+/** The copy the page plays forward: what is hidden drawn again from public information, a hidden intent left out, or as `moves` has it. */
+function publicCopy(game: Game, state: GameState, draw: Draw, log: EventLog, moves?: Moves): { readonly es: EncSim; readonly hidden: ReadonlySet<number> } {
   const real = encSim({ game, state, log: createLog(false) });
   const copy = cloneState(state);
   redraw(copy, draw);
@@ -310,10 +321,15 @@ function publicCopy(game: Game, state: GameState, draw: Draw, log: EventLog): { 
   const hidden = new Set<number>();
   for (const e of es.enc.enemies) {
     if (!intentHidden(real, e.uid)) continue;
+    const action = moves?.get(e.uid as number);
+    if (action !== undefined) {
+      e.intent = { action, hesitate: false };
+      continue;
+    }
     hidden.add(e.uid as number);
     e.intent = null;
   }
-  unseenOn(es);
+  if (moves === undefined) unseenOn(es);
   return { es, hidden };
 }
 
@@ -390,8 +406,9 @@ type Write<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[] ? 
 /**
  * What an act taken first did on the copy: everyone's health as the first card nobody knows coupled in it, null where
  * none did, whether a Cinder went into the draw pile (`Read.mixed`), and what each carriage it set off did (`works`).
+ * `moves`: what the foes in smoke are taken to do, in place of nothing.
  */
-type Before = { readonly guess: Moment | null; readonly mixed: boolean; readonly works: Works };
+type Before = { readonly guess: Moment | null; readonly mixed: boolean; readonly works: Works; readonly moves?: Moves };
 const NOTHING_FIRST: Before = { guess: null, mixed: false, works: {} };
 
 /** Plays the payload on a copy drawn as `draw` says, and the next turn's end after it where a carriage burns up then, and reads each event as it is told. */
@@ -411,7 +428,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     close: () => closed(blocks.pop()!),
     take: () => [],
   };
-  const { es, hidden } = publicCopy(game, state, draw, log);
+  const { es, hidden } = publicCopy(game, state, draw, log, before.moves);
   const now = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid as number, hp: e.hp, justIn: e.justIn }));
   const s = es.enc.mech?.[TRAIN] as unknown as TrainState;
   const thrown = ashIn(es)?.thrown ?? 0;
@@ -1114,6 +1131,13 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   const alike = (of: readonly Read[], f: (x: Read) => unknown): boolean => of.every((x) => f(x) === f(of[0]!));
   const chance = reads.length > 1 && reads.some((x) => x.mixed);
   const same = (f: (x: Read) => unknown): boolean => !chance && alike(reads, f);
+  const wins = r.won && r.blinded === null && same((x) => x.won);
+  /**
+   * An end that wins past the turn of a foe in smoke, played with each move he may make. Regression (a check of the text,
+   * 2026-12-26): over the Drovers a win was told that one of their three moves undoes, by the carriage it takes.
+   */
+  const ways = wins && r.unseen ? waysToMove(game, state).flatMap((moves) => (onDraw ? [0, ...DRAWS] : [0]).map((d) => readOn(game, state, payload, d, { ...before, moves }))) : [];
+  const won = wins && ways.every((x) => x.won && x.blinded === null);
   /** The health each foe may be mended back to in the foes' turn (types.ts `mends`, `sings`), by its uid: what it stood at before that is not the most it can have. */
   const { enemies } = state.screen.enc;
   const mends = enemies.some((e) => foeDataOf(game, e.enemy)?.mends === true);
@@ -1128,6 +1152,8 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
    * stand in another's place), or as far as the draw (nothing before it turns on what comes up).
    */
   const health = (uid: number, of: (x: Read) => number | undefined): Left => {
+    // He falls whatever anybody in smoke does.
+    if (won && ways.length > 0 && [...reads, ...ways].every((x) => of(x) === 0)) return { n: 0, sure: true };
     const known = [...(r.unseen && r.beforeActs.hp.get(uid) !== 0 ? [r.beforeActs] : []), ...(r.blinded !== null && r.blinded.hp.get(uid) !== 0 ? [r.blinded] : []), ...(same(of) ? [] : [r.beforeDraw])];
     if (known.length === 0) return { n: of(r)!, sure: true };
     return { n: Math.max(full.get(uid) ?? 0, ...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!)), sure: false };
@@ -1169,7 +1195,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     beside: r.beside,
     behind: !r.unseen && r.blinded === null && same((x) => x.behind) ? r.behind : null,
     light: !r.unseen && r.blinded === null && same((x) => x.light) ? r.light : null,
-    won: r.won && r.blinded === null && same((x) => x.won),
+    won,
     cars: r.cars,
     acts: r.acts,
     misses: r.misses,

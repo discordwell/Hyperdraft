@@ -84,6 +84,10 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
+/** The ops that go along the hand from the left as a card fires: whom Set Aside keeps, what Bright as Day and Tool on Tool activate from it. */
+const ALONG: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["keep", "fireHand", "edgesFromHand"]);
+export const alongHand = (d: CourseCardData): boolean => allOps(d).some((o) => ALONG.has(o.op));
+
 /** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
 export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
@@ -316,6 +320,8 @@ export const ROW_OPS: Family<RowOp> = {
       const left = on.filter((i) => i < x.b).length, right = on.length - left;
       x.port.weighs?.(x.s.uid, left, right);
       if (left === right) x.hit(x.foes(o.who), x.sized(x.tier, o.size));
+      // Regression (a reader of the text, 2026-12-25): it activated turn after turn, hit nobody, and no line said why.
+      else x.port.emit("tilts", left, { ...about(x), right });
     },
     // 2026-12-24: "with as many cards left as right" stood in four lines, and left no room for its picture in the hand.
     (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} as the middle card`,

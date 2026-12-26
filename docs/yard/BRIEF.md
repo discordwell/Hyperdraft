@@ -6412,3 +6412,162 @@ the private copy of his words and in no file of this repository.)
   for the rest of the fight.
 - **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
   about it, rather than take away its price.
+
+### 5.202 Last Train: coals go into the discard pile, and the ash pan goes (2026-12-26)
+
+> The coals & ashpan mechanic are IMO too complicated and unnecessary; when you trigger a highball or full speed ahead it should put the coals created into your discard pile. Coals should cost 1 to play w/ asbestos gloves; maybe the train part also you pay 1 they just do more damage. Coals might need balancing overall b/c you can always generate coals. so look at that but my thought is, like, coals by default can be removed by paying 1 energy; if you get asbestos gloves they'll deal +4 damage, the catapult train part increases their damage as well, maybe the coal pan part reduces the cost to play to 0 and not deal damage to you (you still draw them; you can choose to keep or use). So you can turn a cost into a boon but it requires more of an investment.
+
+> and then the other coal-utilizing cards can stay how they are
+
+- His coals are the game's Cinders. The ash pan goes with its state, its count and its words. What a Highball makes lies
+  in the discard pile, where one can see it.
+- A Cinder can be played for 1 and is then gone for the fight; held at the end of the turn it burns as before. Asbestos
+  Gloves: a Cinder played deals 4. The catapult adds to that. The pan part: Cinders cost 0 and do not burn. None of the
+  other cards that use Cinders changes.
+- Look for the loop: a train makes Cinders for ever.
+- **All games:** a cost the game puts on the player is one plain thing in a pile he knows, not a second pile with a rule of
+  its own. It can be paid off by everybody; whoever invests in it turns it into a weapon, one piece at a time.
+
+### 5.203 Last Train: his story of 23 December is held against the game (2026-12-26)
+
+> I gave detailed instructions for the last train story intro; I'd like to make sure they are carried out.
+
+- His message of 23 December goes through word by word: the barbecue and its banner, the Devil's question, LOSERTOWN and its
+  rooms, the cow's face, the Cowtrain stations, the Clipper card with horns, the rest a western.
+- **All games:** a detailed order of his is checked off word by word in the game as a player sees it before anybody says
+  that it is done. (The Clipper card was asked for on the 23rd and was still missing on the 26th.)
+
+### 5.204 HOLD FAST: its world (2026-12-26)
+
+> Basically the galaxy is in a quasi-stable state, with three dominant strategies. Courts, like the Lishanist Court, centralized high-tech authoritarian empires (the threshold to be considered a proper Court is at least 256 star systems but they can be much larger, like the Lishanist Court is hundreds of thousands.) The centralized authoritaian system that allows them to dominate in chaotic environments means that a full civil war is how they die; most courts that are stable have mechanisms to ensure they *don't* grow until they die.  Nomads, like the Bitaxi, who are tolerated because trade. And pirates/border species, most notably the melk, a bipedal ape-mantises who are as mean as they look. nomads > courts > pirates > nomads, roughly.
+>
+> Humans are Built Different and have gone heavily into bioengineering, the in-universe explanation being
+> that other species don't really want to because it would mess up their social structure (humans have
+> achieved a more or less egalitarian/libertarian star trek style society, and the thing about biology is
+> that everyone's kind of the same monkey and you can't really have nice things just for the rich you have
+> to test on everyone.
+>
+> There aren't a lot of them--they're not from these parts, originally. Their main city is Freeport
+> Viviston, a trade hub between three Courts in a sort of no-man's land.
+
+- His own older stories are set in it; characters, plots and names may be taken from them. Shipkhan Talok is the Melk leader of the intro, Jennifer Holdstal commands Viviston's defenders.
+- **All games:** where he has written about a world himself, that is read whole before a word or a picture is made.
+
+### 5.205 HOLD FAST: the intro, a comic (2026-12-26)
+
+> Here is my concept for the intro. Entire thing is told in the format of an old French futuristic comic book! Opening shot is of a Bitaxi space station with docking facilities, with the ship docked at it.
+> P2 is also a full-pager; it's a closer-in shot showing the ship at a dock. It's significantly larger than the other ships docked alongside.
+>
+> At the bottom, there's a small 2-panel, like a cutout inside the big hero image not its own thing. Melk leader: "I hate humans"
+> 2nd melk, with the player ship in the background: "Me too. Ready whenever you are."
+>
+> Then the main scene: a group of humans (biologically ordinary, in futuristic naval officer formalwear) meeting with the Melk leader and two other melk. Human Captain: "So what's this huge cargo? Why all the the theatrics, this meeting?"
+> Melk: "Three full clan battalions, plus arms and supplies, to Freeport Viviston."
+> human captain: "You're asking us to help you invade other humans?"
+> Melk: "Paying you. Loot and a full share of loot, though we may be late to the party. Hence the money."
+> Four humans answering, all in one panel.
+> human captain: "The last Clan Ku Saran invasion was a fiasco."
+> human first officer: "same for Clan Gor'tal"
+> human 2nd mate: "and Clan Vokshar"
+> human 3rd mate: "so why? why now?"
+>
+> Melk: "I was so sure you're say no"
+>
+> captain: "we didn't say yes"
+> first officer: "so convince us"
+>
+> Melk: "The Courts. They want Viviston's doctors, its longevity spas, its bioengineered toys. They can't take it without the others wanting it. But they can put it under new, less troublesome management. Not us, the Bitaxi. We're just the hired guns."
+>
+> (in unison, from every human in the room): "No."
+>
+> next panel is the Melk delegation pulling out weapons and shooting the humans.
+> Then Melk leader on radio. "We got 'em, pants down. Your turn."
+> 2nd Melk: "Alright, you heard the boss. Be ready for anything.
+>
+> then a page showing the Melk party moving out of cover towards the ship. The way I'm picturing this shot is a 9-panel. The boarding party has a long distance to cross to a ramp that leads into the ship; it's drawn from high up so you can see their small forms and one of the ship hand cranes working in the background. And at the end they're almost there and there's a shadow over them.
+>
+> next pagel, with the Melk leader
+> melk leader: I thought they'd put up a fight.
+> melk goon: yeah, they didn't even have shields
+> ---
+> other goon: Boss, your're going to want to see this.
+>
+> the captain's head was shot and he's cut the top off. It's hollow, like a flesh and bone pumpkin. Inside there's a chip, with cables to the eyes and spinal column and a radio antennae. On the chip it says "If found, please return to..." (this part is smeared with blood and illegible).
+>
+> panel showing a palm slamming down on the boarding party.
+>
+> leader: "I hate humans."
+> leader, by a window through which you can see the ship taking off "I really, really, really hate humans."
+
+- His words stand letter for letter but for "Why all the theatrics", "I was so sure you'd say no" and "Money and a full share of loot" (the last agreed with him).
+- The humans in that room are bodies she works by radio. The ship is she.
+
+### 5.206 HOLD FAST: the whole game is that comic, and each chapter ends in a page of its own (2026-12-26)
+
+> It might be worth constructing the scenes using modeling tools, then providing those to astra or google imagegen and having that finish drawing. Also provide the imagegen model with style references; the goal is to have it draw multiple images but to be consistent. You can design the comic layout and the prototypes; this will ensure consistency across the pictures.
+
+> I would like this comic styling to continue into the rest of the game!
+>
+> Every time you finish a chapter, you should get a little comic page or a few pages showing your progress. We're going to pre-assemble these from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made. Like a good way of doing it is to track where the player is spending time--if they spent an unusually long time in a shop screen or undid a choice we can generate two of the things they were choosing between and show them. like we have a "took a while shopping" "had trouble with X enemy" "absolutely crushed the boss" "took on X character / turned away X character." that sort of thing.
+
+> you don't need, like, the last boss to make comic references. I'm just saying that I was inspired by the "here is how you did against this enemy" and realized that we could use it as sort of a way to make a dynamically generated story
+
+- Scenes are built in simple 3D and finished by the picture tool with the same reference sheets; balloons and letters are set by the game and never painted.
+- **All games:** what happened in a run is known (how a fight went, what took long, what was undone, who was turned away). Put together from drawn pieces it is a story, and every run has another. Each picture and word of it is true of that run.
+
+### 5.207 HOLD FAST: the city fights (2026-12-26)
+
+> Under seige, Viviston produces Swarmers. It also increases its light by 1 a turn (at 10, this becomes 2/turn, then 3/turn at 20, 4/turn at 30, up to 40). If you get to 40 you win, though you're going to have to really try.
+>
+> Swarmers are controlled as a single unit and aimed at a single target; each one is roughly equivalent to a hand with a grip of 1. If aimed at an enemy they'll send enough to grab that enemy, then roughly evenly distribute themselves across other enemies (they don't move them to any position; they simply hold them in place so you can send a hand to do the moving). Aimed at a wound on your ship they'll send enough to cover it, then evenly distribute across other wounds, no more than is needed to close that wound.
+> Each one one also gives you 1 blood, and you can aim them at your ship as a whole and they'll do the same but without prioritizing that wound. If you just need a little bit of top-up they'll then distribute across enemies. They ignore incoming fire and your existing hand placement.
+>
+> This is maybe a bit over-complex but the concept is that you're directing the defenders of Viviston where to send help.
+>
+> I suspect that swarmers are going to be fairly powerful; you'll want to find the right balance but I'm thinking like one for every 2 lights. The idea is that it rewards gunning it straight for Viviston at the expense of a full build.
+>
+> Lore-wise it's a more optimistic tone as well; you basically get to see your guys take the city back.
+>
+> If you take longer than 40 days, the light squares are filled with black (in reverse order, so they go out top to bottom, left to right, and they fill with black right to left, bottom to top.) If your cargo isn't sufficient to put it back into the light, the enemy will send swarmers at you, following roughly the same growth mechanics, though their attack is at a random part of your ship that deals X damage and opens an X wound that can't be bocked. At +1/0/-1, or the threshold where nobody gets any swarmers, no growth or progress.
+
+> Yeah at 40 squares the run is lost.
+
+- Agreed with him: every enemy ship nobody holds puts lights out again, for by these numbers 30 lights win in three turns. It takes the place of the city's own shots in the last battle and of the blood a day costs in the dark.
+
+### 5.208 HOLD FAST: ships, races and last bosses (2026-12-26)
+
+> Providing an explicit style should also mean tracking fixes. The ship design--I like how it folds, but it IDK it just feels a bit ugly to me. Some of the boss ships, especially the final boss, feel a bit inspired. A boss that's a boss rush is fine; it's what kinda inspired my comic idea; the implementation just feels off. There's still too much of the Victorian Era slop content, like the greenhouse ship throwing pots at you.
+>
+> ## 2026-12-26T07:49:49Z
+
+> IMO there are going to be fewer hostile Bitaxi ships; TBQH I added the bitaxi because I wanted you to have some enemies that actually looked pleasant to fight.
+
+> you can rebalance however you like; what was a melk weapon can be a bitaxi weapon I haven't seen a race/weapon identity yet so it's just words
+
+> the final boss--you can have multiple endgame bosses, if you like. The "I fall on you every four turns" enemy is a decent puzzle encounter but disappointing for a final boss.
+
+- Three last bosses, one a run, shown on the map from the first step: Absolute, Appeal, Talok's clan fleet. The one that falls on her becomes a hard fight on the way.
+- Each race fights in a way of its own: Melk ram, hook and saw; Bitaxi slip out of a grip and keep away; the Court ties up her hands.
+- **All games:** a puzzle one solves once is a fight on the way, never the last one. A people is known by how it fights; with the same fights under another name it is just words.
+
+
+### 5.209 HOLD FAST: the arrival, and what each act's comic ends with (2026-12-26)
+
+> if you're doing multiple act bosses we can have each end-of-act comic reference the next boss!
+
+> IMO when you get to Viviston you land at some place outside of the city and unload your cargo. We can change this sequence based on if you have a lot of cargo, a little cargo, or no cargo. Jennifer says to keep the empty containers; this can also change slightly based on if you're positive 10-20, over 20, slight postive, flat, slight negative, very negative
+>
+> then you have to fight because the enemy has detected you and is sending their flagship!
+
+- The last panel of an act's comic shows the boss the next act has in this run.
+- The arrival is a comic of its own before the last battle. The empty containers stay aboard, which is what the rules do already; now somebody says why.
+- **All games:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
+
+### 5.210 HOLD FAST: the hand the comic is drawn in (2026-12-26)
+
+> man it's hard to pick, all of these are pretty. B with lines is fine.
+
+- One scene was drawn in three hands. B is fine pen hatching with washed colour, "lines" is the firmer outline of the third
+  one, which keeps small ships clear. The whole game is drawn so: the pages, the fights, the map, the ships.
+- **All games:** a look for a whole game is tried on one and the same scene in three ways before anything else is drawn, and
+  he picks.

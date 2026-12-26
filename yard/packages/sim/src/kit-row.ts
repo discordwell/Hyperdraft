@@ -116,6 +116,8 @@ export type KitRow = {
   readonly acts?: ActsPart;
   /** With `--draft genre`: the deck it had in mind at the end, and how whole it was (genre.ts). */
   readonly mind?: Whole;
+  /** With `--draft plans`: the plans it went for, in order, and the act each began in (plan-draft.ts). */
+  readonly went?: readonly { readonly act: number; readonly plan: string }[];
   /** With `--to-act`: the acts it turned, each to go on from (from-act.ts). A run that came past that act is "capped", its `act` the one after. */
   readonly turned?: readonly Turned[];
   /** With `--stay`: the fights it stayed in though it could have won (stay.ts). */

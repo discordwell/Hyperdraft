@@ -208,16 +208,19 @@ export const PROOFS: Proofs = {
   },
   "capstone-where": {
     says: "fact",
-    shows: "a Capstone goes on a Cairn and on no Cairn Wall; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it",
+    shows: "a Capstone goes on a Cairn and on a Cairn Wall, and on no free block; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it; a Cairn Wall leaves its block too, counts as before, and stops no hit any more",
     play: () => {
       const f = fight(["cairn", "capstone", "throughstone", "pick", "drive"], LONG).work("cairn@1 throughstone@2"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
-      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, false, false]);
+      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, true, false]);
       expect(f.work("capstone@1 pick@3").hits[0]![1]).toBe(hit(2));
       expect([f.on(1), f.may("pick@1")]).toEqual([null, true]);
       expect(f.work("pick@1").hits[0]![1]).toBe(hit(2));
       // The Cairn there and the wall that counts as one: twice twice.
       const both = f.work("drive@3").hits.length, bare = fight(["throughstone", "drive"], LONG).work("throughstone@2").work("drive@3").hits.length;
       expect(both).toBeGreaterThan(bare);
+      // The wall alone, against a foe who hits: he meets it on its block, and her once it stands beside the blocks.
+      const wall = fight(["throughstone", "capstone", "drive"], { ...LONG, foes: [{ hit: 3 }] }).work("throughstone@2");
+      expect([wall.costs(), wall.work("capstone@2").on(2), wall.costs("drive@2"), wall.hits.length]).toEqual([0, null, 3, bare]);
     },
   },
   "grease-in-hand": {
@@ -272,17 +275,19 @@ export const PROOFS: Proofs = {
   },
   "leave-a-fight": {
     says: "no",
-    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page a run on Regular that went into a fight stands on the map again after UNDO, with the same ways on",
+    shows: "in a fight every act of the rules is a Work, turn after turn, until it is won or she has no health left; on the page UNDO on Regular goes back to where the fight began, and not to the map before it",
     play: async () => {
       const f = fight(["brace"], { ...LONG, foes: [{ hit: 1 }] });
       for (let i = 0; i < 5; i++, f.work()) expect([...new Set(legalActions(f.game, f.s).map((l) => l.action.t))]).toEqual(["endTurn"]);
       const map = onMap(1, (stops) => stops.find((x) => x.row === 2))!;
       endDay({ game: pack, state: map, log: createLog(false) });
-      const run = (await page()).at(map), before = run.obs(), ways = run.legal().map((l) => l.key);
-      press(run, ways.find((k) => k.startsWith("travel:") && take(map, k).screen.screen === "encounter")!);
-      expect(run.legal().some((l) => l.key === "work")).toBe(true);
+      const run = (await page()).at(map);
+      press(run, run.legal().find((l) => l.key.startsWith("travel:") && take(map, l.key).screen.screen === "encounter")!.key);
+      const began = run.obs();
+      press(run, "work");
+      expect(run.obs()).not.toEqual(began);
       while (run.undo());
-      expect([run.obs(), run.legal().map((l) => l.key)]).toEqual([before, ways]);
+      expect(run.obs()).toEqual(began);
     },
   },
   "get-keepsakes": {

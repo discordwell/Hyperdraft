@@ -78,6 +78,9 @@ Words first, then a toy, then the simulation.
 
 As a guide: a third of the pool plain at most, half of its commons at most; half the upgrades change what multiplies.
 The pool is as large as its jobs.
+- **A cost the game puts on the player is one plain card in a pile he knows** (BRIEF 5.202): no second pile, no rule about
+  when it comes back. Anybody can pay it off; whoever invests in it makes it a weapon, one part at a time.
+- **A people is known by how it fights** (BRIEF 5.208): one way for each, felt in the hand. A puzzle one solves once is a fight on the way, never the last boss.
 
 ## 3. Balance
 
@@ -135,6 +138,7 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   Where the way depends on what the stops give, one button lays it beside every stop at once, for whoever plans.
 - **A hand is the player's to order:** a card dragged along the row stays where it is put, through draws and turns. What lets one keep a card has a
   place beside the hand; the card is dragged there at any moment of the turn, and END TURN asks nothing more.
+- **Figures that come back stay the same** (BRIEF 5.206): the scene is built in simple 3D, the picture tool finishes it with the same style page and character sheets each time; letters and balloons are set by the game.
 
 ## 5. What lies underneath
 
@@ -166,6 +170,9 @@ villain, who is there from the first minute and is the last fight of every run, 
 and a run meets one; nobody names it outside its act. Which boss or which way it is stands on the map from the first step. Each has a trick of its
 own and is hard for another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of
 runs. Its `own.md` is answered, and the rules are inside.
+- **A detailed order of his is checked off word by word in the game as a player sees it** before anybody says that it is done
+  (BRIEF 5.203).
+- **A run can tell its own story** (BRIEF 5.206): what happened, what took long and what was undone is known; pages put together from drawn pieces show it, each word of them true of that run.
 
 ## 7. What is shared
 

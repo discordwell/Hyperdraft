@@ -9,19 +9,22 @@ import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { enemyDef } from "../../../../packages/core/src/index.ts";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import { ghostTop } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { TAKES_CLICKS, against } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { cancelDrags, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { refusals } from "../../../../packages/shell/src/ui/refused.ts";
 import { act } from "../../../../packages/shell/test/acted.ts";
+import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
+import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
@@ -48,11 +51,12 @@ import type { BeastObs, BeastState, CageTurn, Model, Shape } from "../shape.tsx"
 import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import { saidBy } from "../skin.tsx";
 import type { BeastFace } from "../table.tsx";
-import { cageOf, encounterOf, expectedFigure, fightLayout, framedOf, intentOf, layoutFrom, loudNow, slotOf } from "../table.tsx";
+import { cageOf, encounterOf, expectedFigure, fightLayout, framedOf, intentOf, layoutFrom, loudNow, presentedHand, slotOf } from "../table.tsx";
 import { rewardParts } from "../views.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import type { El, Form } from "./page.tsx";
 import { FORMS, around, boxAt, inPage, local, pageOf, plain, plainly, readOf, storeAt } from "./page.tsx";
+import { onPlan } from "./rooms.ts";
 import type { At } from "./stand.tsx";
 import { finger, layOut, mouse, stand } from "./stand.tsx";
 
@@ -194,7 +198,7 @@ async function table(f: Pick<FoeFight, "s">, form: Form = "desk", of?: (box: Des
     return send(i);
   };
   const page = await stand(store, box, of?.(box, store)), model = (): Model => store.getSnapshot().model as Model;
-  return { ...page, acts, model, layout: () => fightLayout(DRESS, model(), box)!, take: (uid: number) => page.clickOn("data-card-uid", String(uid)) };
+  return { ...page, store, acts, model, layout: () => fightLayout(DRESS, model(), box)!, take: (uid: number) => page.clickOn("data-card-uid", String(uid)) };
 }
 
 describe("a card and the mouse", () => {
@@ -502,6 +506,24 @@ describe("the hand's row", () => {
     }
     expect([...keepPlaces(at, placesKey(2, "beast_rats", 1), [5, 1, 9]).at.values()].sort()).toEqual([0, 1, 2]);
   });
+
+  // B12. Regression (2026-12-26): The Eye Pods draw two as a fight opens, before the turn's own hand; the row still lay as it had for an empty hand, and the page stopped.
+  it.each(FORMS)("has a place at once for every card that comes before the turn's own hand, on a %s", async (form) => {
+    const plan = onPlan("crates"), clock = new ManualClock(), short: string[] = [];
+    (plan.run.relics as unknown as string[]).push(trophyId("clipboard"));
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.loadFixture(plan);
+    store.settleNow();
+    const page = await stand(store, BOX[form]), seen = new Set<number>();
+    await page.after(() => store.send({ kind: "act", key: store.obs()!.legal.find((l) => l.key.startsWith("travel:"))!.key as never }));
+    for (let ms = 0; ms < 9000 && store.replayer.busy(); ms += 20) {
+      const m = store.getSnapshot().model as Model, hand = presentedHand(m)?.hand ?? [], there = hand.filter((h) => page.having("data-card-uid", String(h.uid)).length > 0);
+      seen.add(hand.length);
+      if (there.length < hand.length) short.push(`${ms} ms: ${there.length} of ${hand.length}`);
+      await page.after(() => clock.advance(20));
+    }
+    expect([short, seen.has(0), seen.has(2), Math.max(...seen) > 5]).toEqual([[], true, true, true]);
+  });
 });
 
 describe("the numbers on a card", () => {
@@ -578,6 +600,27 @@ describe("the numbers on a card", () => {
       if (hand[0]!.words > normal[0]!.words) grew++;
     }
     expect(2 * grew, "hands that have their words larger").toBeGreaterThan(hands);
+  });
+});
+
+// R52 (BRIEF 5.182, 2026-12-25: "It would be good if you could reorder the cards in your hand / there were a place to the side
+// of your hand you could drag the fable card to.").
+describe("the hand as he lays it", () => {
+  // It ends a turn by the button: when that was is the page's to keep.
+  afterEach(() => endKeyTaken(() => Number.NEGATIVE_INFINITY));
+
+  it.each(FORMS)("keeps the card he drags onto Mr. Deeds' tray as the turn ends, though another came first, on a %s", async (form) => {
+    const f = foeFight(["moth"], HAND, { trophies: ["sticky_note"] }), [first, , , fourth] = uids(f) as [number, number, number, number], t = await table(f, form);
+    layOut();
+    const middle = (attr: string, is: string): At => ((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(t.having(attr, is)[0]!.getBoundingClientRect());
+    const place = (uid: number): At => middle(form === "desk" ? "data-card-uid" : "data-hand-card", String(uid)), [from, tray] = [place(fourth), place(first)];
+    await t.press("data-card-uid", String(fourth), mouse(from, { buttons: 1 }));
+    for (const x of [(from.x + tray.x) / 2, tray.x]) await t.tells("pointermove", mouse({ x, y: from.y }, { buttons: 1 }));
+    await t.tells("pointerup", mouse({ x: tray.x, y: from.y }));
+    await t.clickOn("data-control", "end-turn");
+    await t.after(() => t.store.settleNow());
+    const next = encounterOf(t.model().obs)!.hand.map((c) => Number(c.uid));
+    expect([next.includes(fourth), next.includes(first)]).toEqual([true, false]);
   });
 });
 

@@ -214,7 +214,7 @@ function Owned(): null {
 
 /**
  * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back; dimmed once all of it
- * is, since held it still leads forward again; and dimmed where one has just come, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ * is, since held it still leads forward again; and dimmed on Regular where she came to the stop, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
  */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m), store = useStore();

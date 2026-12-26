@@ -7,7 +7,7 @@ import type { CardUid, EffectSource, EncSim, EnemyUid, Json, Mechanic, SentTo, W
 import { activeTriggers, effectiveSymbols, faceOf, isAttack, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
-import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
+import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn, wildNow } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -123,6 +123,8 @@ export type CaseView = {
   readonly now?: Json;
   /** How many different symbols give the Hunch's wild, where a relic or a Habit has made it another number than the game's (rule 26, V29); above 5, none do. */
   readonly hunch?: number;
+  /** What the turn has of the different symbols that give one, of how many, and how that goes. Absent where none do. */
+  readonly wild?: { readonly now: number; readonly of: number; readonly line: string };
 };
 
 /** What a rule says in a few words as things stand, in place of the fight's own (`now.short`). */
@@ -148,8 +150,10 @@ function caseView(es: EncSim): CaseView | null {
   const rule = ruleOf(es);
   const now = rule?.observe?.(es, mechState(es, caseModule));
   const { threshold } = hunchRule(es), changed = threshold !== es.game.content.tuning.hunch.threshold;
-  if (says === null && sale === null && rule === undefined && !changed) return null;
+  const wild = wildNow(es);
+  if (says === null && sale === null && rule === undefined && !changed && wild === null) return null;
   return {
+    ...(wild === null ? {} : { wild }),
     ...(changed ? { hunch: threshold } : {}),
     ...(says === null ? {} : { says: saysNow(es, says, now) }),
     ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
@@ -158,11 +162,11 @@ function caseView(es: EncSim): CaseView | null {
   };
 }
 
-function caseLines(view: CaseView, words: Words): string[] {
+function caseLines(view: CaseView, words: Words, es: EncSim): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${wholeRule(view.says)}${(shortNow(view.now) ?? "") === "" ? "" : ` ${view.says.short}.`}`]),
     ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
-    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
+    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words, es) ?? [])),
   ];
 }
 
@@ -255,7 +259,7 @@ export const caseModule: Mechanic = {
     },
   },
   observe: caseView,
-  narrate: (view, words) => caseLines(view as CaseView, words),
+  narrate: (view, words, es) => caseLines(view as CaseView, words, es),
   cardText: (_game, card, _tier, _held, now) => (now?.fight == null ? null : (ruleOf(now.fight)?.cardText?.(now.fight, mechState(now.fight, caseModule), card) ?? null)),
   // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
   // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.

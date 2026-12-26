@@ -36,6 +36,9 @@ import { cageObserve } from "./words.ts";
 const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
+/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, The Big Reveal, Crowd Barrier), and that none is held yet. */
+export const HYPE_UNREAD = "Some cards turn it into Fright, Block or cards, or hold the door with it. You have none yet, and it never falls by itself.";
+
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Jumpy (A3 r1, B7: it stacks, so its number is a count). */
 const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];

@@ -6,7 +6,7 @@
 // writes nothing.
 
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
@@ -15,13 +15,13 @@ import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
-import { countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
+import { cairnStands, countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
 import { closedUp } from "../mechanics/course/foes/gaps.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
 import { againIdle } from "../mechanics/course/ops/index.ts";
-import { handStays } from "../mechanics/course/ops/row.ts";
-import { stepsAt } from "../mechanics/course/tiers.ts";
+import { alongHand, handStays } from "../mechanics/course/ops/row.ts";
+import { magnitudeAt, standingTier, stepsAt } from "../mechanics/course/tiers.ts";
 import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
@@ -45,11 +45,30 @@ export function waits(inner: GameState): boolean {
 /** The row with one more card laid, sorted by block. */
 export const withCard = (row: readonly Laid[], laid: Laid): Laid[] => [...row, laid].sort((a, b) => a.at - b.at);
 
-/** The pack's key for working a row: its end of the turn with the row's payload. */
-const workKey = (row: readonly Laid[]): string => `endTurn:${payloadOf(row)}`;
+/** The pack's key for working a row: its end of the turn with the row's payload, and the hand as the player has laid it. */
+const workKey = (row: readonly Laid[], hand: readonly number[] | null): string => `endTurn:${payloadOf(row)}${hand === null ? "" : `~${hand.join(",")}`}`;
 
 /** Whether the pack takes the row as the turn's end now. */
-export const takes = (game: Game, inner: GameState, row: readonly Laid[]): boolean => legalAction(game, inner, workKey(row)) !== null;
+export const takes = (game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[] | null = null): boolean => legalAction(game, inner, workKey(row, hand)) !== null;
+
+/** The cards of a fight's hand by uid, in the rules' order, the laid ones too: they are in it until the Work. */
+export const uidsIn = (inner: GameState): readonly number[] => (inner.screen.screen === "encounter" ? inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
+
+/**
+ * The cards left in the hand from the left as the player has laid it (`hand`), where a Work of this row goes along them and
+ * the rules have them otherwise; else null, and the Work says no order (BRIEF 5.182, 2026-12-26).
+ */
+export function orderFor(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[]): readonly number[] | null {
+  const left = (uids: readonly number[]) => uids.filter((uid) => !row.some((l) => l.uid === uid)), by = left(hand), ruled = left(uidsIn(inner));
+  if (by.every((uid, i) => uid === ruled[i])) return null;
+  return payloadsOf(game).readsHand?.(encSim({ game, state: inner, log: createLog(false) }), payloadOf(row)) === true ? by : null;
+}
+
+/** Whether some Work of this turn could go along the hand: with nothing laid, or with a card of the hand that does. */
+export const alongSoon = (game: Game, inner: GameState): boolean => {
+  const along = (uid: number): boolean => ((d) => d !== null && alongHand(d))(cardData(game, inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card ?? ""));
+  return payloadsOf(game).readsHand?.(encSim({ game, state: inner, log: createLog(false) }), "") === true || uidsIn(inner).some(along);
+};
 
 /** A card of the run by its name, as the hand shows it. */
 function cardName(game: Game, inner: GameState, uid: number): string {
@@ -542,7 +561,7 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
 const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand", "edgesFromHand", "exhaustJunk"]);
 
 /** `leftOf` with each hand card that acts on the hand laid too, on the first block that takes it, by its uid. */
-function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Readonly<Record<number, readonly Spot[]>>): Record<number, LeftInHand> {
+export function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Readonly<Record<number, readonly Spot[]>>): Record<number, LeftInHand> {
   const out: Record<number, LeftInHand> = {};
   for (const [key, at] of Object.entries(spots)) {
     const uid = Number(key);
@@ -641,6 +660,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   }
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
+  /** What stands before the Work, by the level it gives at till it activates again. */
+  const stood = new Map(c.built.flatMap((b) => (cairnStands(b) ? [[b.uid, standingTier(b)] as const] : [])));
   const out: Record<number, Scale> = {};
   const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => {
     const count = fedCount(c, r.data, op.count);
@@ -680,8 +701,9 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // As it goes in the Work (`weighs`), so one the Work never reaches says nothing.
         break;
       case "foldMend": {
-        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
+        const self = c.built.find((b) => b.uid === uid) ?? null, folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        const gives = foldGives(op, c, r.data, r.t, self), now = self === null ? s.tier : standingTier(self), each = [stood.get(uid) ?? now, now].map((tier) => gives * magnitudeAt(r.t, tier));
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data, self), gives, each: [Math.min(...each), Math.max(...each)], counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
       }
       case "edgeTier": {

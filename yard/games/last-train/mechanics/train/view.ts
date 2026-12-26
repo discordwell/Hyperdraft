@@ -2,7 +2,7 @@
 
 import type { Game, Json, Words } from "../../../../packages/core/src/index.ts";
 import type { Hired, Paint, TrainCtx, TrainState } from "../types.ts";
-import { at, countOf, flatActs } from "../types.ts";
+import { COLOUR, at, countOf, flatActs } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
 import { playsDone } from "./family/play.ts";
@@ -23,7 +23,7 @@ import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
 import { dataOfCard, goesOn, sideOf, worksAs } from "./side.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
-import { aflame, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
+import { aflame, boardedSaid, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
 
 /** Why a carriage sits out the next pass: a foe stands on it, it was told to miss one turn (`sitOut`, a foe's `freeze`), or Drag. */
 export type Sits = "boarder" | "rest" | "drag";
@@ -247,17 +247,23 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   return view as unknown as Json;
 }
 
+/** What a carriage's line says that no view has: the foe who stands on it by its name, and a card's Play side. */
+export type OfTheFight = { readonly onIt: (flatcar: number) => string | null; readonly played: (card: { readonly uid: number; readonly key: string }) => string };
+
 /** The text game's lines for the train's view. */
-export function trainNarrate(view: Json, words: Words): readonly string[] {
+export function trainNarrate(view: Json, words: Words, { onIt, played }: OfTheFight): readonly string[] {
   void words;
+  const boarded = (f: FlatcarView): string => ((who) => (!f.boarded || who === null ? "" : ` ${boardedSaid(who)}`))(onIt(f.flatcar));
+  // Its fire sends the card back to the hand, and what it does there is not on its carriage.
+  const comesBack = (f: FlatcarView): string => ((says) => (says === "" ? "" : ` ${says}`))(f.card === null || f.alight === null || f.goesOut ? "" : played(f.card));
   const v = view as unknown as TrainView;
   const aboard = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard.`);
   const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} carriages empty.`];
   // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
-  const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
+  const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${COLOUR[c.paint]})`}`;
   for (const f of v.flatcars) {
-    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}`);
+    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}${boarded(f)}${comesBack(f)}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}${boarded(f)}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);

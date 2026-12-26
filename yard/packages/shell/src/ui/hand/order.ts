@@ -54,27 +54,34 @@ export function laidAs(laid: Laid | null, hand: readonly number[], seen: readonl
 
 const numbers = (x: unknown): x is readonly number[] => Array.isArray(x) && x.every((n) => typeof n === "number");
 
-/** What a page loaded anew kept of the fight it stands in: only for a hand all of whose cards it knows. */
-export function readLaid(raw: string | null, fight: string, hand: readonly number[]): Laid | null {
+/** Where what lies in the row are the places of a turn (places.ts), and not the cards themselves: the card in each. */
+export type InPlaces = ReadonlyMap<number, number>;
+const cardsOf = (lie: readonly number[], whose: InPlaces): readonly number[] => lie.flatMap((place) => whose.get(place) ?? []);
+
+/** What a page loaded anew kept of the fight it stands in: only for a hand all of whose cards it knows. Such a page counts its places anew, so they are found by their cards. */
+export function readLaid(raw: string | null, fight: string, hand: readonly number[], whose?: InPlaces): Laid | null {
   try {
-    const was = JSON.parse(raw ?? "null") as { readonly fight?: unknown; readonly hand?: unknown; readonly lie?: unknown } | null;
+    const was = JSON.parse(raw ?? "null") as { readonly fight?: unknown; readonly hand?: unknown; readonly lie?: unknown; readonly cards?: unknown } | null;
     if (was?.fight !== fight || !numbers(was.hand) || !numbers(was.lie)) return null;
-    const { lie } = was;
-    return hand.every((x) => lie.includes(x)) ? { hand: was.hand, lie } : null;
+    const { lie, cards } = was;
+    if (whose === undefined) return hand.every((x) => lie.includes(x)) ? { hand: was.hand, lie } : null;
+    if (!numbers(cards)) return null;
+    const at = (place: number): number => cards.indexOf(whose.get(place) ?? Number.NaN);
+    return hand.every((place) => at(place) >= 0) ? { hand, lie: [...hand].sort((a, b) => at(a) - at(b)) } : null;
   } catch {
     return null;
   }
 }
 
-/** The page's one hand, as the player has laid it in the fight it stands in. */
-type Kept = { fight: string | null; laid: Laid | null };
+/** The page's one hand, as the player has laid it in the fight it stands in; `is`: how the device has it. */
+type Kept = { fight: string | null; laid: Laid | null; is?: string };
 const kept = new WeakMap<object, Kept>();
 
 /** The hand's cards as the player sees them, and what lays them anew. */
 export type OwnOrder = { readonly seen: readonly number[]; readonly lay: (seen: readonly number[]) => void };
 
-/** The cards of the hand (`hand`, in the rules' order) in the player's own. `ordered` false: in the rules', and nothing is kept. */
-export function useOwnOrder(hand: readonly number[], ordered: boolean): OwnOrder {
+/** The cards of the hand, or its places (`whose`), in the rules' order (`hand`), in the player's own. `ordered` false: in the rules', and nothing is kept. */
+export function useOwnOrder(hand: readonly number[], ordered: boolean, whose?: InPlaces): OwnOrder {
   const store = useStore() as Store<GameShape> & Partial<Pick<Store<GameShape>, "keepsHand">>;
   const back = useSnap().shell.back === true;
   const [, draw] = useReducer((n: number) => n + 1, 0);
@@ -84,20 +91,19 @@ export function useOwnOrder(hand: readonly number[], ordered: boolean): OwnOrder
   // Off a run it is kept for as long as the hand is drawn.
   const slot = store.keepsHand?.() ?? null, fight = slot?.fight ?? "";
   let here = slot === null ? drawn.current : kept.get(store);
-  if (here === null || here === undefined || here.fight !== fight) here = { fight, laid: slot === null ? null : readLaid(slot.read(), fight, hand) };
+  if (here === null || here === undefined || here.fight !== fight) here = { fight, laid: slot === null ? null : readLaid(slot.read(), fight, hand, whose) };
   slot === null ? (drawn.current = here) : kept.set(store, here);
   const own = here;
-  const set = (laid: Laid): void => {
-    if (laid === own.laid) return;
-    own.laid = laid;
-    slot?.write(JSON.stringify({ fight, ...laid }));
-  };
-  if (own.laid !== null) set(goneOn(own.laid, hand, back));
+  if (own.laid !== null) {
+    own.laid = goneOn(own.laid, hand, back);
+    const is = JSON.stringify({ fight, ...own.laid, ...(whose === undefined ? {} : { cards: cardsOf(own.laid.lie, whose) }) });
+    if (is !== own.is) slot?.write((own.is = is));
+  }
   return {
     seen: seenAs(own.laid, hand),
     lay: (seen) => {
       if (same(seen, seenAs(own.laid, last.current))) return;
-      set(laidAs(own.laid, last.current, seen));
+      own.laid = laidAs(own.laid, last.current, seen);
       // It stands there before whoever asked goes on: a card let go flies to where it stands (ui/drag.ts `springBack`).
       flushSync(draw);
     },

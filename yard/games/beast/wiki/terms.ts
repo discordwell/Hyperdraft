@@ -573,8 +573,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_guard": ["the guard", "guard", "security guard", "pole"],
   "e:beast_hands": ["riot shield", "nine-tailed fox", "epsilon-11", "mobile task force", "task force", "mtf", "soldier", "soldiers"],
   "e:beast_rats": ["SCP 610", "610", "flesh"],
-  "e:beast_eyes": ["thousand eyes"],
-  "e:beast_monitor": ["monitor"],
   "e:beast_grey": ["gray man"],
   "e:beast_shoes": ["SCP 966", "966"],
   "e:beast_bear": ["bear"],
@@ -1052,7 +1050,7 @@ export const terms: GameTerms = {
       id: T.bag,
       name: "Your bag",
       kind: "status",
-      forms: ["Your bag", "Bag Check", "Your deck: \\d+(?: of| cards,) \\d+ free"],
+      forms: ["Your bag", "Bag Check", "[Yy]our deck: \\d+(?: of| cards,) \\d+ free"],
       short: `The last boss counts your deck as it comes in. For each card over ${bagFree}, each of its hits lands 1 harder.`,
       page: [
         `It counts each time it comes in, ${hardCard} too on Hard.`,

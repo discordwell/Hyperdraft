@@ -43,7 +43,7 @@ import { applyOverrides, contentHash, namedTuningOf, observe, withNamedTuning } 
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Entries, Reached } from "../../wiki/src/entries.ts";
 import { loadTermsFile } from "../../wiki/src/load-terms.ts";
-import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
+import { actionNames, parseCommand, renderIntro } from "@yard/protocol";
 import type { Shown } from "@yard/sim";
 import type { ForecastWork, LogLine, PageWords, ScreenOptions, SessionMeta, Where } from "../src/index.ts";
 import {
@@ -78,6 +78,7 @@ import {
   stateHash,
   summarize,
   tellWiki,
+  tryText,
   turnRecord,
   where,
   wikiOf,
@@ -321,7 +322,7 @@ function cmdTry(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  for (const l of aheadText(game, loaded.state, typed)) out(l);
+  for (const l of tryText(game, loaded.state, typed, p.page)) out(l);
 }
 
 function withTools(meta: SessionMeta): void {
@@ -357,6 +358,8 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   };
   const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
+  const kept = door.saves?.(state) ?? [];
+  if (kept.length > 0) out(`Saved for later fights: ${kept.map((key) => door.says(state, key)).join("; ")}. The lines found here do it only where you would die without. To see what it does now, ask with a line that has it.`);
   // In the words a player types, for the next command.
   const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
   for (const l of tellLook(door, state, looks, typed)) out(l);

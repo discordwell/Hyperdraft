@@ -275,6 +275,21 @@ name every legal action, and take a number from the list or the action's name.
    for, also where UNDO takes the play back; every other line advises. The upgraded cards come last, for what they ask, and
    the answer says how many of them the time let it try.
 
+   `node loops/told.ts --game <id> --out <file>` (`loops/told.ts`) lays what the page tells beside what the interface tells
+   (`docs/yard/players/README.md`) on fifty states out of runs by the rules, and writes down what one of them has and the
+   other has not, each with the state and with where the page has it from. Everything that explains itself is opened,
+   `try` is asked where the page foretells, and where `wiki <name>` has what is lacking the report says so. `--every <file>`
+   keeps every sentence, `--told <file>` what was taken as told and by which line, `--text <checkout>` asks another
+   checkout's interface, `--plant <file>` puts false sentences into the page's side to see them found. What both say in
+   other words is in `loops/told-known.ts`, a short list a game with a reason each. The first run of a game takes ten to
+   twenty minutes; what the page held is kept by its build, so that a run after a change of the text takes one or two.
+
+   `node loops/unseen.ts --out <dir> <id>...` (`loops/unseen.ts`) finds what a person overlooks and the interface lists. On
+   the same states each act is looked for on the page: what does it, what is drawn there before anything is pointed at (a
+   word, a number, a frame, or a picture among pictures), and what it says once pointed at. It writes a table, the acts that
+   are easily missed first, and cuts a picture of each out of the page. Look at the picture before you call an act unseen.
+   Where the processor draws the 3D it takes some minutes a game and goes on from where it was cut off; `--flat` draws none.
+
 ### How the frames pass works
 
 `packages/client/gfx/run.ts` serves `dist/` on port 4831 and opens four pages in Playwright's Chromium in its new

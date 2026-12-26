@@ -1219,6 +1219,8 @@ export type FoeSign = {
   readonly n?: number;
   /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */
   readonly to?: readonly number[];
+  /** Of a turn's end told ahead (cage/foes/forecast.ts `burstOnly`): only the cage that bursts brings it, and the door he may hold in its place does not. In no event of the log. */
+  readonly burst?: true;
 };
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

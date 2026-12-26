@@ -16,6 +16,7 @@ import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -261,6 +262,11 @@ export type EndTurnPayloads = {
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
+   * Whether a turn that ends on `payload` now goes along the hand from the left, so that its order says which card stays
+   * or acts. Then the end of the turn may say how the player has laid it (actions.ts `hand`; BRIEF 5.182). Absent: never.
+   */
+  readonly readsHand?: (es: EncSim, payload: string) => boolean;
+  /**
    * The payload a typed name names, or null when the text is not in `name`'s words: the text game takes a turn typed as
    * its action list words one ("Work: Pick #1 on 1, Chisel #4 on 2"), though `menu` lists only some (T5 r1 finding F6).
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
@@ -281,6 +287,12 @@ export type EndTurnPayloads = {
   /** What a forecast fire at place -1 is, in the module's words ("a thing beside the course"). Absent: no fire is at -1. */
   readonly before?: string;
   /**
+   * What ending the turn on this payload leaves when the player next acts, as the game's own page foretells it. For a game
+   * whose turn starts with more than a hand: core's forecast ends with the foes' turn, and Last Train's train activates once
+   * more before the player does. Read from public information alone, and it writes nothing. Null: the module refuses the end.
+   */
+  readonly leaves?: (es: EncSim, payload: string) => TurnLeaves | null;
+  /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end. `grow` adds
    * each card it can in every place that card can go, before, between and after the cards in the payload, so a card
@@ -300,6 +312,42 @@ export type EndTurnPayloads = {
      */
     readonly reorder?: true;
   };
+};
+
+/** A thing the run holds beside its cards and relics, and what it does (`run.holds`). */
+export type HeldThing = { readonly name?: string; readonly says: string };
+
+/**
+ * What holds of single cards and foes as the fight stands, by uid, and neither their words nor the observation has it
+ * (`things`): a page has it on the card and over the foe. `says`: whole sentences.
+ * A card: `adds`, what playing it now adds to a number of the board, and what that is made of.
+ * A foe: `turn`, the turn it makes its move on where that is further off than its next, and why; `then`, what its hit will
+ * be the time after with nothing done about it; `traits`, what a trait of its comes to now, by the trait's id, in place of its words.
+ * `here`: what the room does all through the fight, which is told once a fight.
+ */
+export type ThingsNow = {
+  readonly here?: readonly string[];
+  readonly cards?: Readonly<Record<string, { readonly says?: readonly string[]; readonly adds?: { readonly to: string; readonly n: number; readonly why: string } }>>;
+  readonly foes?: Readonly<Record<string, { readonly says?: readonly string[]; readonly turn?: { readonly n: number; readonly says: string }; readonly then?: { readonly damage: number; readonly times?: number; readonly says: string }; readonly traits?: Readonly<Record<string, string>> }>>;
+};
+
+/** A health that the end of a turn leaves. `orLess`: it hangs on what nobody can know yet, and this is the most it can be. */
+export type HealthLeft = { readonly hp: number; readonly orLess?: true };
+
+/**
+ * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
+ * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
+ * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
+ * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
+ * the module's words.
+ */
+export type TurnLeaves = {
+  readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly won: boolean;
+  readonly also?: readonly string[];
+  readonly opens?: string;
 };
 
 /**
@@ -454,8 +502,9 @@ export type HubActs<R extends Json = Json> = {
 /**
  * One setting a module lists between fights (`Settings.menu`): its payload, and its name as the screens and the text
  * game say it ("Add a Glow Source"). `now`: what it stands at now, where the name alone does not say ("4 Glow Sources").
+ * `over`: what holds of it and of those listed after it, in a sentence, for whoever reads them as text.
  */
-export type SettingOffer = { readonly payload: string; readonly name: string; readonly now?: string };
+export type SettingOffer = { readonly payload: string; readonly name: string; readonly now?: string; readonly over?: string };
 
 /**
  * A module's setting between fights (ask T3-settings; LN2066 (2); pelagic's basic sources, LN2005, LN2030): a change the
@@ -584,6 +633,16 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly init: (game: Game, run: RunState) => R;
     readonly close: (es: EncSim, s: S | null, r: R) => R;
     readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null;
+    /**
+     * What of it does something all through the run as a relic does, and is none: who rides along, a blessing. Each with what
+     * the page says of it when it is pointed at. `fight`: as `carried` has it. Absent: nothing.
+     */
+    readonly holds?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }) => readonly HeldThing[];
+    /**
+     * What the map says of a stop still ahead when it is pointed at, beside its name and what it pays: who waits there and
+     * what the place does. Out of the stop as the map shows it, so what the map hides stays hidden. Absent, or null: nothing.
+     */
+    readonly atStop?: (game: Game, r: R, run: RunState, map: MapView, stop: MapStopView) => string | null;
     /**
      * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
      * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
@@ -951,6 +1010,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
   /**
+   * The run as whoever plays it by hand has it, from its first step on: what the module follows an advice in for a search, it asks of a player (Pelagic: who
+   * stays at home for a card taken). Pelagic's page and a model player's session (`RunSetup.byHand`) begin with it. Absent: nothing is chosen for anybody.
+   */
+  readonly byHand?: (run: RunState) => RunState;
+  /**
    * A foe's body in the game's words, for a foe its health alone does not say (Pelagic's kin are creatures, with power
    * and toughness: "1/5"; its hunter is a player with a life total, and gives null). `now`: as it stands in a fight;
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
@@ -1190,8 +1254,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly cause?: string;
   /** What a player sees of its state, in the observation's `mech[id]`; null for nothing to see, and then it has no entry. */
   readonly observe?: (es: EncSim, s: S) => Json;
-  /** The text game's lines for its view. */
-  readonly narrate?: (view: Json, words: Words) => readonly string[];
+  /** The text game's lines for its view. `es`: the fight they are told of, for what only the text tells and no page draws from the view. */
+  readonly narrate?: (view: Json, words: Words, es: EncSim) => readonly string[];
+  /** What a page says on a card or over a foe out of its view, and a reader of text is told beside it. */
+  readonly things?: (view: Json, es: EncSim) => ThingsNow;
   /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
   readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };
@@ -2625,6 +2691,17 @@ export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
   }
   return out;
 }
+
+/** What each module's run state holds that does something all through the run (`run.holds`), defining first. */
+export const heldOf = (game: Game, run: RunState, es?: EncSim): readonly HeldThing[] =>
+  modulesOf(game).flatMap((m) => m.run?.holds?.(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) }) ?? []);
+
+/** What the modules say of each stop still ahead on the act's map (`run.atStop`), by its id. */
+export const stopsTold = (game: Game, run: RunState, map: MapView): ReadonlyMap<string, string> =>
+  new Map(map.stops.flatMap((s) => {
+    const says = s.been !== undefined ? [] : modulesOf(game).flatMap((m) => m.run?.atStop?.(game, mechRunState(run, m), run, map, s) ?? []);
+    return says.length === 0 ? [] : [[s.id as string, says.join(" ")] as const];
+  }));
 
 /** The defining module's payload rules. Throws for a game whose defining module has none: it could never end a turn. */
 export function payloadsOf(game: Game): EndTurnPayloads {

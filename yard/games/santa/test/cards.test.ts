@@ -362,6 +362,12 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (a check of what trying an act says, 26 December 2026): it said 4 for as it is thrown away, however hard his attacks hit.
+  it.each([[[]], [["duck"]]])("says what it lands for if it goes with the hand, with Scale Up in play as well: %j", (relics) => {
+    const plain = into("clock", ["running", "scale", "fix", "fix", "fix"], relics);
+    for (const s of [plain, play(plain, "scale")]) expect(JSON.stringify(observe(game, s).screen)).toContain(`it deals ${health(s) - health(after(s, END))} to every foe`);
+  });
+
   // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
   it("a refund takes the next refill away and none of the tokens, once however many there are, and is refused where that is not a whole one", () => {
     const at = (...cards: string[]): GameState => after(into("clock", fill(5, ...cards)), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, over = (s: GameState): number => left(after(s, END, END, END));

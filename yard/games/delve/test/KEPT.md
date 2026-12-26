@@ -22,7 +22,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 8 | Guard meets every hit, a snap and a blow from the dark among them. | 2026-12-09, 12-24; BRIEF 5.131 | `rules`, the examples `snap`, `unlit-strike`; `wiki-questions`, the proofs `guard-in-the-dark`, `guard-reach` |
 | 9 | No keepsake is laid out that can do nothing from there on, or nothing for the deck at hand. Of the two a hard fight lays out, one has a use. | 2026-12-22, 12-23 | `offers` "can still do something in what is left of the run", "has a use for the deck at hand" |
 | 10 | A keepsake passed over at one boss is not laid out by the next. | 2026-12-22 | `offers` "by a boss is none that the boss before laid out" |
-| 11 | A card does what its words say, and so does a keepsake. | 2026-12-18 to 12-24; LN443, LN448, LN482 | `cards` "hits whom its words say for what they say"; the rest of `cards`, one test a card or keepsake |
+| 11 | A card does what its words say, and so does a keepsake. | 2026-12-18 to 12-26; LN443, LN448, LN482 | `cards` "hits whom its words say for what they say"; the rest of `cards`, one test a card or keepsake; `deals` "a foe whose wall the others break" |
 | 12 | A digging card is offered on the last block, and said to dig, exactly where Work would have it dig. | 2026-12-12 | `cards` "is offered on the last block exactly where it would dig there" |
 | 13 | No two things in the game have one name, and no two cards read alike. | 2026-12-23, 12-24 | `cards` "shares its name with no keepsake and no foe" |
 | 14 | Every card can be read in a fight, at every metal. | 2026-12-22 | `cards` "is read in the hand of a fight at every level" |
@@ -52,6 +52,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 38 | The map says who waits in each hard room, and he is who is met there. | 2026-12-23 | `stops` "says who waits in each hard room" |
 | 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
 | 40 | Who counts the cards that dig counts none that only shakes ore loose, or brings more of it. | 2026-12-25 | `foes` "the Foreman counts a card that only shakes ore loose" |
+| 41 | What is a Cairn, a wall or a dig is one for every card and keepsake, however it came to be one. A second Ring Wall is one more wall. | 2026-12-26; BRIEF 5.180 | `cards` "a wall that is a Cairn", "a Prospector's Lamp adds as much", "Put It Back gives Guard"; `rules`, the example `fold-two`; `wiki-questions`, the proofs `capstone-where`, `two-folds` |
 
 ## Rulings
 

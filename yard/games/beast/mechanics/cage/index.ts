@@ -26,7 +26,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, hasStatic, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -62,9 +62,10 @@ import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playe
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
 import { goesOn } from "./to-come.ts";
+import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -605,6 +606,7 @@ export const cage: Mechanic = {
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
     },
+    carried: (game, _r, _fight, run) => (run === undefined ? null : runTells(game, run)),
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
     // or page, so the line said a number with no job (LN172). Of the block, the things shut in are read, at a fight's
     // start (`init` above; ops/build.ts `caughtInRun`: Tally Marks, The Tally Wall).
@@ -618,6 +620,7 @@ export const cage: Mechanic = {
     apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
     starts: (_game, run) => run.onward ?? null,
     leave: stepHub.leave,
+    owes: (game, run) => mapTells(game, run),
     stands: (game, run, _r, stop) => standsAt(game, run, stop),
   },
   hooks: {
@@ -810,6 +813,8 @@ export const cage: Mechanic = {
     },
     name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
+    // Butler's Hand Bell keeps the first card of the hand as it is laid (BRIEF 5.182, 2026-12-26).
+    readsHand: (es: EncSim) => hasStatic(es, "endOfTurnKeep") && !holdsWholeDeck(es.game),
     // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
     // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
     // each refused where press would do otherwise (`problem`; T5 r5 triage F1).
@@ -882,7 +887,8 @@ export const cage: Mechanic = {
     ...(oneHandView(es, cageOf(s), cageOf(atTheDoor(es).enc.mech![CAGE]!).inCage) as unknown as Record<string, Json>),
     ...(gateView(es, cageOf(s)) as unknown as Record<string, Json>),
   }),
-  narrate: cageNarrate,
+  narrate: cageTells,
+  intentText: shotText,
   tell: cageTell,
 };
 

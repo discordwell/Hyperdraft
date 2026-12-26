@@ -15,6 +15,7 @@ import { caseDef, step } from "@yard/core";
 import { defaultsFor } from "./bots.ts";
 import { Faces } from "./faces.ts";
 import { mix, publicModel } from "./model.ts";
+import { sparing } from "./saved.ts";
 import type { Foe } from "./trial-draft.ts";
 import type { Trial, TrialResult } from "./trials.ts";
 import type { T2Params } from "./turn-search.ts";
@@ -114,7 +115,7 @@ export type Tried = Answer & Weighed & {
   readonly played: number | null;
 };
 
-const ringOf = (game: Game, pilot: Partial<T2Params>): Ring => new Ring(game, new Faces(game), defaultsFor(game), { ...PILOT, ...pilot });
+const ringOf = (game: Game, pilot: Partial<T2Params>): Ring => new Ring(sparing(game), new Faces(game), defaultsFor(game), { ...PILOT, ...pilot });
 
 /** Fights by which a foe is sized to the deck. */
 const SIZING = 6;

@@ -37,15 +37,32 @@ data with `--json` ([DATA.md](DATA.md)). It gives a player everything the page g
 How they work and what they may know: [SEARCH.md](SEARCH.md). What somebody knows who has played ten games of
 this kind: [GENRE.md](GENRE.md).
 
-## Where each game stands (25 December 2026)
+## The programs that play whole runs
 
-| Game | Interface | `look` and `weigh` |
-|---|---|---|
-| Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes |
-| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | to be tried |
-| HOLD FAST | `hold-session` | yes |
-| Put It Down | `put-it-down-session` | yes |
-| PONDEROUS | `broadside-session` | not yet |
-| The Runt | being made | being made |
+`node packages/sim/bin/play-build.ts --game ID --commit SHA --player P --seeds confirm --runs N --out FILE.jsonl` from `yard/` plays a build
+that is live or on a branch, one row a run. `--player genre` plays a first run as somebody does who knows such games
+and not this one; `--player strongest` thinks about its turns and tries its cards out in fights.
+
+- **A program that takes the best card of three does not see a deck that needs six.** Look for such decks by program:
+  `packages/sim/bin/find-plans.ts` forces lists of cards that belong together on whole runs and keeps the best in
+  `packages/sim/players/plans/`. With `--draft plans` the player builds its deck by them.
+- What it brought: in Santa Claude the strongest player won 37 of 39 runs on Hard with the best list and 20 of the same
+  39 without. In Pelagic and Harrow no list did better than the player's own choice (26 December 2026).
+- So a count of the strongest player alone may put a game too low. Before a level is called right, look for lists once.
+
+## Where each game stands (26 December 2026)
+
+| Game | Interface | `look` and `weigh` | `wiki` | `--json` |
+|---|---|---|---|---|
+| Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes | yes | yes |
+| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | yes | yes | yes |
+| HOLD FAST | `hold-session` | yes | not yet | yes |
+| Put It Down | `put-it-down-session` | yes | yes | yes |
+| PONDEROUS | `broadside-session` | yes | not yet | yes |
+| The Runt | being made | being made | | |
 
 A new game has its interface before anybody plays it, and before its page is finished.
+
+Whether the interface tells what the page tells is found by a program and not by playing: `node loops/told.ts --game ID
+--out FILE` from `yard/` (`yard/loops/README.md`). The other way round, an act that the interface lists and a person never
+finds, because on the page it is part of the picture, is found by `node loops/unseen.ts --out DIR ID`.

@@ -543,7 +543,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "trophy-left",
       q: "Will a trophy I leave come up again?",
-      a: "Yes. The Shop can have it on a tray later, unless it came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
+      a: "Yes, unless it is an SCP: each of those is offered once a run. The Shop can have any other on a tray later, but none that came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
       also: ["Can I get the other trophy later?", "Can the trophy I left turn up in the Shop?"],
     },
   ],

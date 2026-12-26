@@ -11,9 +11,12 @@ import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
+import type { ActionKey } from "../packages/shell/src/engine.ts";
+import { rand } from "../packages/sim/src/index.ts";
 import type { Heads } from "./heads.ts";
 import { coreIn, headsOf } from "./heads.ts";
 import type { E, S } from "./own-player.ts";
+import { anyPick } from "./own-player.ts";
 
 export type Moment = { readonly n: number; readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number };
 export type Walked = { readonly seed: number; readonly moments: readonly Moment[]; readonly end: "won" | "lost" | "cut"; /** Whether the hero was healed on the way, as no run is. */ readonly healed: boolean };
@@ -32,6 +35,9 @@ export function nameOf(e: E, s: S, content: unknown): string {
     const c = caseDef(content as Parameters<typeof caseDef>[0], screen.enc.caseId);
     return `act ${run.act} fight ${c.tier} ${c.name} turn ${screen.enc.turn}`;
   }
+  // Ponderous keeps its place as a word and counts its acts from nought.
+  const word = s as { readonly act?: number; readonly place?: unknown; readonly fight?: { readonly turn?: number } | null };
+  if (typeof word.place === "string") return [`act ${(word.act ?? 0) + 1}`, word.place, word.place === "fight" && word.fight?.turn !== undefined ? `turn ${word.fight.turn}` : ""].filter((x) => x !== "").join(" ");
   const o = s as Own;
   const place = o.place ?? {};
   const asks = o.asks?.[0]?.ask;
@@ -58,36 +64,57 @@ function healed(e: E, s: S): S {
   return key === undefined ? s : ({ ...(s as object), [key]: well } as S);
 }
 
-/** One run, every moment of it. */
-export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: { readonly heal?: boolean; readonly until?: number; readonly variant?: string } = {}): Walked {
-  const moments: Moment[] = [];
-  const pick = heads.quick(seed);
-  let s = e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh);
-  let was = "";
-  const over = (end: Walked["end"]): Walked => ({ seed, moments, end, healed: o.heal === true });
+/** A state of a run as it is played, with its name; the last one of a run that ended says how. */
+export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; /** Their keys: the run's own list, which grows as it goes on. */ readonly did: readonly ActionKey[]; readonly end: "won" | "lost" | null };
+/** `chance`: it takes whatever is offered between fights, and one act in three of a fight, by chance: so it comes to cards and things that the quick player never takes. */
+type WalkOf = { readonly heal?: boolean; readonly chance?: boolean; readonly variant?: string };
+
+/** One run, every state of it in turn. It stops short where its player has nothing to do, or goes on for ever. */
+export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o: WalkOf = {}): Generator<Step, void> {
+  const quick = heads.quick(seed), any = anyPick(e, seed), chance = rand(seed);
+  const pick = (s: S): readonly ActionKey[] => {
+    if (o.chance !== true) return quick(s);
+    const fights = coreIn(e, s)?.screen.screen === "encounter";
+    if (!fights || chance.below(3) === 0) return any(s);
+    const keys = quick(s);
+    // Chance can open a step of the page's own, which the quick player does not know: nothing else is taken until it is through.
+    // Regression (Pelagic's cards to spend, 2026-12-26).
+    return keys[0] !== undefined && !e.step(s, keys[0]).ok ? any(s) : keys;
+  };
+  const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
+  const did: ActionKey[] = [];
+  let s = fit(e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh));
   for (let n = 0; n < CAP; ) {
     const name = nameOf(e, s, content);
-    if (o.heal === true) s = healed(e, s);
-    if (name !== was) {
-      moments.push({ n: moments.length + 1, name, state: s, after: n });
-      was = name;
-      if (o.until !== undefined && performance.now() > o.until) return over("cut");
-    }
+    yield { name, state: s, after: n, did, end: null };
     const keys = pick(s);
-    if (keys.length === 0) return over("cut");
+    if (keys.length === 0) return;
     for (const key of keys) {
       const r = e.step(s, key);
       if (!r.ok) throw new Error(`${name}: ${key} is refused: ${r.reason}`);
-      s = r.state;
       n++;
+      did.push(key);
       const end = e.ended(r.log);
-      if (end !== null) {
-        moments.push({ n: moments.length + 1, name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: s, after: n });
-        return over(end);
-      }
+      if (end !== null) return void (yield { name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: r.state, after: n, did, end });
+      s = r.state;
     }
+    s = fit(s);
   }
-  return over("cut");
+}
+
+/** One run, every moment of it. */
+export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: WalkOf & { readonly until?: number } = {}): Walked {
+  const moments: Moment[] = [];
+  let was = "";
+  let end: Walked["end"] = "cut";
+  for (const x of walkSteps(e, heads, content, seed, o)) {
+    if (x.name === was) continue;
+    moments.push({ n: moments.length + 1, name: x.name, state: x.state, after: x.after });
+    was = x.name;
+    if (x.end !== null) end = x.end;
+    else if (o.until !== undefined && performance.now() > o.until) break;
+  }
+  return { seed, moments, end, healed: o.heal === true };
 }
 
 /** The most a person waits for a moment to be found by honest play, and then by a hero healed on the way. */

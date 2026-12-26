@@ -25,6 +25,8 @@ import { aimsAt, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { copyLine, doubledLine, initLine, keepLine } from "./state.ts";
+import { lineAtStop } from "./stops.ts";
+import { lineThings } from "./things.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { foeActed, foeAttack, foeShows, weakestTrait } from "./weakest.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
@@ -46,7 +48,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
   copy: copyLine,
-  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine, atStop: lineAtStop },
   hooks: {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,
@@ -117,5 +119,6 @@ export const line: Mechanic<LineState, LineRun | null> = {
   cause: "the line",
   observe: lineObserve,
   narrate: lineNarrate,
+  things: lineThings,
   tell: lineTell,
 };

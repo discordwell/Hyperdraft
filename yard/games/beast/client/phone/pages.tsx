@@ -481,7 +481,7 @@ export function phoneTitleLayout(
   for (const way of need.saved ? ["CONTINUE", "REGULAR", "HARD", "TUTORIAL"] : ["REGULAR", "HARD", "TUTORIAL"]) {
     const ww = way === "CONTINUE" ? one * WAYS.wider : one;
     parts.push(part(way, "control", { x: at, y: feet - tall(ww), w: ww, h: tall(ww) }, { px: WAYS.px }));
-    const of = { CONTINUE: "where his run stands", REGULAR: "how far back UNDO goes", HARD: "what Hard does" }[way];
+    const of = { CONTINUE: "where his run stands", HARD: "what Hard does" }[way];
     if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: ways() }));
     at += ww + WAYS.gap;
   }

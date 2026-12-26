@@ -120,8 +120,8 @@ export type CardProps = {
   readonly nameLeast?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
   readonly windowMost?: number | undefined;
-  /** What its words keep clear of at its left, its right and its foot, in px of the page's design, beside its margin: what a game draws there of the card next to it. Absent: what the game says of what it pins on the face itself (`CardSlots.clear`). */
-  readonly wordsClear?: readonly [left: number, right: number, foot?: number] | undefined;
+  /** What its words keep clear of at its left, its right and its foot, in px of the page's design, beside its margin, and at its left where it has no picture (`bare`): what a game draws there of the card next to it. Absent: what the game says of what it pins on the face itself (`CardSlots.clear`). */
+  readonly wordsClear?: readonly [left: number, right: number, foot?: number, bare?: number] | undefined;
   /**
    * Told once the face is fitted and its words stand whole in it at no size (`fitText`), or at none of `readAt` px or more:
    * whoever draws it to be read draws it larger.
@@ -886,17 +886,21 @@ export function wordsAt(text: HTMLElement, px: number, given: number | null): Wo
 /** The tallest picture a face of words has. */
 export const pictureMost = (w: number, h: number): number => Math.round(Math.min(h * WORDED.share, (w - 2 * padOf(w)) * WORDED.tall));
 
-/** A face's words as they can be set: how many sentences there are, whether they open on a first thing, and the first `lines` of them at a size, null where they are wider than the face. The page measures them; a test may reckon them. */
-export type Settable = { readonly lines: number; readonly opens: boolean; readonly at: (px: number, lines: number) => Worded | null };
+type SetAt = (px: number, lines: number) => Worded | null;
+/** A face's words as they can be set: how many sentences there are, whether they open on a first thing, and the first `lines` of them at a size, null where they are wider than the face; `bare`: the same on a face with no picture, where they have another width there. The page measures them; a test may reckon them. */
+export type Settable = { readonly lines: number; readonly opens: boolean; readonly at: SetAt; readonly bare?: SetAt };
+
+/** How far a face's words stand clear at its left, with a picture over them or `bare` of one. */
+const leftOf = (clear: CardProps["wordsClear"], bare: boolean): number => (bare ? clear?.[3] : undefined) ?? clear?.[0] ?? 0;
 
 /** How a face `h` tall shares its `room` under its name: its words' size and its picture's height. `one`: they are read at `least` and at no size over it. */
 export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: CardProps["short"], one = false): WordedFit {
   // Which of its sentences are tried, all first: on a small face fewer, but the first thing always, and in a list the first sentence of a card with none.
   const tries = short === undefined ? [words.lines] : short === "first" ? [words.lines, 0] : Array.from({ length: words.lines + 1 }, (_, i) => words.lines - i).filter((n) => n > 0 || words.opens);
   const top = one ? least : Math.max(least, Math.round(h / WORDED.perPx)), sizes = [...new Set([...WORDED.sizes, least])].filter((n) => n <= top).sort((x, y) => y - x), lowest = Math.min(WORDED.picture, Math.round(h * WORDED.low));
-  const read = sizes.filter((n) => n >= least), within = (tall: number, of: readonly number[], lines: number): Worded | null => {
+  const bare = words.bare ?? words.at, read = sizes.filter((n) => n >= least), within = (tall: number, of: readonly number[], lines: number, set: SetAt): Worded | null => {
     for (const px of of) {
-      const at = words.at(px, lines);
+      const at = set(px, lines);
       if (at !== null && at.tall <= tall) return at;
     }
     return null;
@@ -906,32 +910,31 @@ export function shareFace(words: Settable, h: number, room: number, most: number
     const none = lines === 0 && !words.opens;
     const need = none ? 0 : (words.at(read.at(-1) ?? least, lines)?.tall ?? Infinity);
     if (free - need < lowest) continue;
-    const tall = none ? 0 : Math.min(Math.max(need, free - most), free - lowest), at = within(tall, read, lines);
+    const tall = none ? 0 : Math.min(Math.max(need, free - most), free - lowest), at = within(tall, read, lines, words.at);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: free - tall, lines };
   }
   for (const lines of tries) {
-    const at = within(room, read, lines);
+    const at = within(room, read, lines, bare);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: 0, lines };
   }
-  const fewest = tries.at(-1)!, at = within(room, sizes, fewest) ?? words.at(sizes.at(-1)!, fewest);
+  const fewest = tries.at(-1)!, at = within(room, sizes, fewest, bare) ?? bare(sizes.at(-1)!, fewest);
   return { px: at?.px ?? sizes.at(-1)!, first: at?.first ?? sizes.at(-1)!, broken: at?.broken ?? true, high: 0, lines: fewest };
 }
 
-/** A share worked out by the page's own measure of the words in `text`, each made `once`; they are left as they stood. */
-function measured(text: HTMLElement, once: Once, first: number | null, share: (words: Settable) => WordedFit): WordedFit {
-  const parts = [...text.querySelectorAll<HTMLElement>("[data-card-line]")], hid = parts.map((p) => p.hidden);
-  const was = { px: text.style.fontSize, first: text.style.getPropertyValue("--first"), broken: text.hasAttribute("data-broken") };
-  try {
-    return share({
-      lines: parts.length,
-      opens: text.querySelector(".card-first") !== null,
-      at: (px, lines) =>
-        once(`${px}|${lines}`, () => {
-          parts.forEach((p, i) => (p.hidden = i >= lines));
-          return wordsAt(text, px, first);
-        }),
+/** A share worked out by the page's own measure of the words in `text`, each made `once`; they are left as they stood. `clear`: `CardProps.wordsClear`. */
+function measured(text: HTMLElement, once: Once, first: number | null, clear: CardProps["wordsClear"], share: (words: Settable) => WordedFit): WordedFit {
+  const parts = [...text.querySelectorAll<HTMLElement>("[data-card-line]")], hid = parts.map((p) => p.hidden), left = leftOf(clear, false), bare = leftOf(clear, true);
+  const was = { px: text.style.fontSize, first: text.style.getPropertyValue("--first"), broken: text.hasAttribute("data-broken"), left: text.style.marginLeft };
+  const from = (by: number): SetAt => (px, lines) =>
+    once(`${px}|${lines}${by === left ? "" : "|bare"}`, () => {
+      parts.forEach((p, i) => (p.hidden = i >= lines));
+      text.style.marginLeft = `${by}px`;
+      return wordsAt(text, px, first);
     });
+  try {
+    return share({ lines: parts.length, opens: text.querySelector(".card-first") !== null, at: from(left), bare: from(bare) });
   } finally {
+    text.style.marginLeft = was.left;
     parts.forEach((p, i) => (p.hidden = hid[i]!));
     text.style.fontSize = was.px;
     text.style.setProperty("--first", was.first);
@@ -1259,9 +1262,9 @@ function ShellCard(props: CardProps) {
       // A name still stepping down gives the words other room.
       if (next === now) {
         const room = column.clientHeight - lastFoot - clearFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3);
-        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => {
+        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, clear, (of) => {
           const at = shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, one);
-          return grow <= 1 ? at : largerShare(at, (px) => of.at(px, at.lines), room, WORDED.gap, Math.min(WORDED.picture, Math.round(h * WORDED.low)), grow);
+          return grow <= 1 ? at : largerShare(at, (px) => (at.high === 0 ? of.bare! : of.at)(px, at.lines), room, WORDED.gap, Math.min(WORDED.picture, Math.round(h * WORDED.low)), grow);
         });
         const had = now.words;
         if (had === undefined || had.px !== words.px || had.first !== words.first || had.broken !== words.broken || had.high !== words.high || had.lines !== words.lines) next = { ...next, words };
@@ -1393,7 +1396,7 @@ function ShellCard(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={worded ? now.art : stepSaid(now.art, artH)} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot + clearFoot === 0 ? {} : { marginBottom: clearFoot - lastFoot, paddingBottom: lastFoot }), ...(clear === undefined ? {} : { marginLeft: clear[0], marginRight: clear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={worded ? now.art : stepSaid(now.art, artH)} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot + clearFoot === 0 ? {} : { marginBottom: clearFoot - lastFoot, paddingBottom: lastFoot }), ...(clear === undefined ? {} : { marginLeft: leftOf(clear, worded && said.high === 0), marginRight: clear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} now={f.was?.now === true} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
                 {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} now={f.was?.now === true} inPlace={f.was?.inPlace === true} idle={f.idle} />}

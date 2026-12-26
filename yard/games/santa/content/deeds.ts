@@ -3,7 +3,7 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
-import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, createCard, createLog, defOf, effectText, encSim, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
@@ -650,6 +650,16 @@ function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number | null {
   const { source } = by(es, uid);
   return harder(es, evalAmount(es, op.amount, at) + (source.src === "card" && source.attack ? underlined(es, uid) : 0), source.src === "card" && source.attack);
 }
+/** What it lands for on every foe if it goes with the hand as the turn ends, where that is the same for all of them: the next hit is over by then. */
+function thrownNow(es: EncSim, uid: CardUid, n: number): number {
+  const hits: number[] = [], emit: EncSim["log"]["emit"] = (e) => { if (e.e === "hit" && e.attack && e.target.unit === "enemy") hits.push(e.amount); };
+  const then = encSim({ game: es.game, state: cloneState(es.state, es.game), log: { enabled: true, emit, open() {}, close() {}, take: () => [] } });
+  then.enc.pending = null;
+  then.enc.piles.resolving = null;
+  put(then, { push: 1, pushed: [] });
+  runEffect(then, [sweep(n)], by(then, uid), null);
+  return hits.length > 0 && hits.every((h) => h === hits[0]) ? hits[0]! : harder(es, n, true);
+}
 const textOf = (card: CardDef, tier: number, at: CardNow | undefined): string | null => {
   const text = saidOf(card, tier, at);
   return text !== null && card.type !== "junk" && (tier > 0 ? card.upgraded : card.base).keywords.includes("exhaust") ? `${text} Used up.` : text;
@@ -666,6 +676,7 @@ function saidOf(card: CardDef, tier: number, at: CardNow | undefined): string | 
   if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${numberNow(es, uid, face.effect)} damage.`;
   if (said === undefined) return null;
   if (said.hand === undefined) return said.says[side];
-  const now = numberNow(es, uid, face.effect), n = String(now);
-  return now === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
+  const now = numberNow(es, uid, face.effect), n = String(now), goes = wordOn(face, "thrown");
+  const text = now === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
+  return typeof goes !== "number" ? text : text.replace(`it deals ${goes} to`, `it deals ${thrownNow(es, uid, goes)} to`);
 }

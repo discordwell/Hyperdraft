@@ -3,6 +3,8 @@
 
 import { createElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Gesture } from "../../../../packages/shell/src/page.ts";
@@ -18,7 +20,7 @@ import { DEALS } from "../../deals/index.ts";
 import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { terms } from "../../wiki/terms.ts";
-import { BOSSES_LATER } from "../acts.ts";
+import { BOSSES_LATER, gameOf } from "../acts.ts";
 import { counted, engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
@@ -172,6 +174,18 @@ const OWN = new Set([...CARDS, ...CARDS.flatMap((x) => [`${x}+`, `${x}+, made be
 /** What is left of a line without the names of cards, trophies and rooms in it. */
 const unnamed = (said: string): string => [...CARDS, ...TROPHIES, ...names(game.content.cases)].reduce((x, name) => x.replaceAll(name, ""), said).replace(/^(?: and |[,.\s])+/, "");
 
+/** What a turn or a way is weighed by, by how its sentences go. */
+const WEIGHED = {
+  "the order of a thing's moves": /moves go in order:|^After this move|does the same every turn:/,
+  "why it makes no move": /loses its next move|so he makes no move this turn|does nothing this turn/,
+  "who keeps it out": /keeps (?:it|him|her) out of the cage/,
+  "what the end of the turn leaves": / bars? first, and |^The door shuts on the last of them/,
+  "what the cage pays": /^One more in it before the door shuts|for how many are in it, when you win/,
+  "what his next card costs him": /^The next card you play costs you|^Draw a replacement for every/,
+  "who comes at the end": /^Shut (?:him|her|it) in, and (?:he|she|it) lets/,
+  "what a way walks past": /^Going here walks past|^Walk past it/,
+} as const;
+
 describe("the words of a sign (R8, B19)", () => {
   const signs = (): readonly Drawn[] => all.filter((d) => d.f.save !== null && !PAGES_OF_WORDS.test(d.f.id) && d.store.getSnapshot().shell.drawer === null);
   const behind = (): readonly { readonly at: string; readonly title: string; readonly line: string }[] => signs().flatMap((d) => d.els.flatMap((e) => (e.attrs["data-tip-line"] === undefined ? [] : [{ at: d.at, title: e.attrs["data-tip"] ?? "", line: e.attrs["data-tip-line"] }])));
@@ -200,6 +214,28 @@ describe("the words of a sign (R8, B19)", () => {
     expect(all.length).toBeGreaterThan(1000);
     expect(some(all.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !TROPHIES.some((t) => x.line.includes(`${t}: `)) && x.line.replace(/\s*(?:Right-click|Click) [^.]*\.$/, "").split(" ").length > 45).map((x) => `${x.at}: ${x.line}`))).toEqual([]);
     expect(some(all.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.line)).map((x) => x.line))).toEqual([]);
+  });
+
+  // BRIEF 5.174 (2026-12-25): balance is judged by players who read the game as text, so what the page says of these is told there
+  // too, in the same words, and so is what a later sign says of them. The cage tells nothing on a reward's page
+  // or in the shop, and in a room of one hand not the moves that nothing there comes to make.
+  it("that a turn or a way is weighed by are in the text of the same moment", () => {
+    const met = new Set<string>(), lacks: string[] = [];
+    for (const d of signs()) {
+      const save = d.f.save as BeastState;
+      if (save.screen.screen !== "encounter" && save.screen.screen !== "board") continue;
+      const text = renderObservation(observe(gameOf(save), save), { viewsSaid: true }).toLowerCase();
+      for (const e of d.els.filter((x) => !("data-preview" in x.attrs))) {
+        for (const said of e.attrs["data-tip-line"]?.split(/(?<=[.!?]["”]?) (?=[A-Z])/) ?? []) {
+          const kind = Object.entries(WEIGHED).find(([, goes]) => goes.test(said))?.[0];
+          if (kind === undefined || (kind === "the order of a thing's moves" && text.includes("one hand, and the room is over"))) continue;
+          met.add(kind);
+          if (!text.includes(said.replace(/\.$/, "").toLowerCase())) lacks.push(`${kind}, ${d.at}: ${said}`);
+        }
+      }
+    }
+    expect(some(lacks)).toEqual([]);
+    expect([...met].sort()).toEqual(Object.keys(WEIGHED).sort());
   });
 
   // 2026-12-23: the cage, over a thing in it, answered for it.

@@ -36,6 +36,8 @@ export const at = (flatcar: number): string => String(flatcar);
 /** A car's paint says its job: lemon (yellow) makes Heat, azure (blue) strikes, jade (green) brings cards and energy, bone (white) works the train or guards, ash (black) reads Cinders, pink brings cows. */
 export type Paint = "lemon" | "azure" | "jade" | "bone" | "ash" | "pink";
 export const PAINTS: readonly Paint[] = ["lemon", "azure", "jade", "bone", "ash", "pink"];
+/** Each paint as the player reads it: the colour's own name (the wiki's page on colours). */
+export const COLOUR: Readonly<Record<Paint, string>> = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac", pink: "pink" };
 
 /** The plan's four routes (8.1); a route card's `mech.train.route`. */
 export type Route = "firebox" | "works" | "dining" | "ash";

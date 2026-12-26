@@ -8,19 +8,19 @@
 
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { EncSim, Game, GameState, Manifest } from "@yard/core";
-import { createLog, encSim, observe } from "@yard/core";
+import type { EncSim, Game, GameState, Manifest, Observation } from "@yard/core";
+import { createLog, encSim } from "@yard/core";
 
 /** What a foe has of its own: the sentences that say how it stands this turn, and those that hold for the whole of the fight. */
 export type OwnRules = { readonly now: readonly string[]; readonly ever: readonly string[] };
 
 export type FoeBook = {
   /** Of each foe on the screen that has any, by its uid. */
-  readonly of: (game: Game, state: GameState) => ReadonlyMap<number, OwnRules>;
-  /** The rules of the module's rule book that the page tells by a sign in the fight, by id: always, and once a foe goes for a carriage. */
+  readonly of: (game: Game, state: GameState, obs: Observation) => ReadonlyMap<number, OwnRules>;
+  /** The rules of the module's rule book that the page tells by a sign in the fight, by id: always, and where a foe goes for a carriage, now or later. */
   readonly rules: { readonly always: readonly string[]; readonly atCarriage: readonly string[] };
   /** What a player may type at any time in a turn and no list names, as the module names it; null while there is none. */
-  readonly typed: (game: Game, state: GameState) => readonly string[] | null;
+  readonly typed: (obs: Observation) => readonly string[] | null;
 };
 
 type Data = Readonly<Record<string, unknown>>;
@@ -42,13 +42,10 @@ type View = {
 const sentences = (says: readonly string[]): string[] => says.flatMap((s) => s.split("\n")).flatMap((s) => s.split(/(?<=[.!?]) (?=[A-Z])/));
 
 function trainBook({ port, table, lays }: Files): FoeBook {
-  const viewOf = (game: Game, state: GameState): View | undefined => {
-    const { screen } = observe(game, state);
-    return screen.view === "encounter" ? (screen.mech?.["train"] as unknown as View | undefined) : undefined;
-  };
+  const viewOf = ({ screen }: Observation): View | undefined => (screen.view === "encounter" ? (screen.mech?.["train"] as unknown as View | undefined) : undefined);
   return {
-    of: (game, state) => {
-      const { screen } = observe(game, state), view = viewOf(game, state), out = new Map<number, OwnRules>();
+    of: (game, state, obs) => {
+      const { screen } = obs, view = viewOf(obs), out = new Map<number, OwnRules>();
       if (screen.view !== "encounter" || view === undefined) return out;
       const es = encSim({ game, state, log: createLog(false) }), train = port.trainIn(es);
       if (train === null) return out;
@@ -72,8 +69,8 @@ function trainBook({ port, table, lays }: Files): FoeBook {
       return out;
     },
     rules: { always: ["train.lay"], atCarriage: ["train.car-hit"] },
-    typed: (game, state) => {
-      const { screen } = observe(game, state), free = viewOf(game, state)?.flatcars.find((f) => f.card === null && f.laid === null && !f.boarded);
+    typed: (obs) => {
+      const { screen } = obs, free = viewOf(obs)?.flatcars.find((f) => f.card === null && f.laid === null && !f.boarded);
       const card = screen.view === "encounter" ? screen.hand[0] : undefined;
       if (free === undefined || card === undefined) return null;
       const name = `${card.name}${card.upgraded ? "+" : ""}`;
