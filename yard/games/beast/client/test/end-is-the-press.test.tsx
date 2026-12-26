@@ -333,6 +333,8 @@ describe("with a card in the air", () => {
     it.each(["end-turn", "hold-door"])("held by a finger says what it does, also once the finger is up (%s)", async (key) => {
       setInputKind("touch");
       vi.useFakeTimers();
+      // Words that open ask for the wiki's file, once for every page of this process: on a held clock that never ends.
+      vi.stubGlobal("fetch", undefined);
       try {
         const { page } = await fight("phone"), line = page.of("button").find((b) => b["data-control"] === key)!["data-tip-line"]!;
         const how = { pointerId: 2, isPrimary: true, pointerType: "touch", button: 0, buttons: 1, clientX: 0, clientY: 0, timeStamp: performance.now() };
