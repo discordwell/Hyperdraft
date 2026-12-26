@@ -7,7 +7,6 @@ import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, Wide, cls } from "../bi
 import type { Wiki } from "../made.ts";
 import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
-import { levelName } from "../../../session/past.ts";
 
 /** How high the panel of a step is within its edges, and how large a thing stands in it that has it for itself. */
 const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 }, tall: { high: 146, sign: 84, foe: 142 } } as const;
@@ -137,7 +136,8 @@ export function HowPage() {
                 {how.harder!.map((s, i) => (
                   <div key={s.head} style={{ alignItems: "flex-start" }}>
                     <span>
-                      <b>{levelName("hard", i + 1)}</b>
+                      {/* As the shell calls it (session/past.ts `levelName`), which this frame takes nothing from. */}
+                      <b>{`Hard +${i + 1}`}</b>
                       <p>
                         {s.head} <Txt text={s.text} />
                       </p>
