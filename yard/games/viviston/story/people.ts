@@ -20,8 +20,8 @@ export const PEOPLE = {
   sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },
   lunt: { name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere" },
   bashir: { name: "Bashir Noor", was: "carried light into dark quarters", from: "hard" },
-  colin: { name: "Colin", was: "grew green skin for burns wards", from: "hard" },
-  esperanza: { name: "Esperanza Quiroga", was: "midwife, who delivered arms as well", from: "boss" },
+  colin: { name: "Colin", was: "grew green skin for burn wards", from: "hard" },
+  esperanza: { name: "Esperanza Quiroga", was: "midwife, who also delivered arms", from: "boss" },
 
   // The great ones.
   bernadette: { name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "hard", great: true },
@@ -32,7 +32,7 @@ export const PEOPLE = {
   claire: { name: "Claire", was: "princess of the Court, came as cargo", from: "signal" },
 
   // In escape pods and at docks.
-  maud: { name: "Maud", was: "hired out arms, let none idle", from: "anywhere" },
+  maud: { name: "Maud", was: "rented out arms, let none idle", from: "anywhere" },
   doreen: { name: "Doreen Akintola", was: "purser on the moon run", from: "anywhere" },
   szabo: { name: "Ferenc Szabo", was: "cooked wrecks for food and iron", from: "anywhere" },
   petty: { name: "Graham Petty", was: "assessed wounds for insurers", from: "anywhere" },
@@ -48,7 +48,7 @@ export const PEOPLE = {
   sunny: { name: "Sunny Ramaswamy", was: "bookmaker, bets that you are slow", from: "anywhere" },
   junho: { name: "Jun-ho Baek", was: "circus catcher, never missed a throw", from: "anywhere" },
   wiebke: { name: "Wiebke Harms", was: "butcher, split every wreck in two", from: "anywhere" },
-  norm: { name: "Norm", was: "shoved ships about in dry dock", from: "anywhere" },
+  norm: { name: "Norm", was: "shoved ships around in dry dock", from: "anywhere" },
 } as const satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE

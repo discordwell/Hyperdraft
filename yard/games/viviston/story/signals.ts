@@ -74,7 +74,7 @@ export const SIGNALS = {
   sister: {
     acts: [1],
     picture: "A woman calling up to you, and one of yours answering her.",
-    says: ["One of your arms is hired and was never given back.", "Its owner, Maud, has sent her surgeon to fetch it."],
+    says: ["One of your arms is rented and was never returned.", "Its owner, Maud, has sent her surgeon to fetch it."],
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
       { id: "look", label: "Let her look for it and treat you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
@@ -114,7 +114,7 @@ export const SIGNALS = {
   rentedArm: {
     acts: [1, 2],
     picture: "A dock master with a clipboard, looking at your hand.",
-    says: ["The crane of this dock is broken.", "The dock master wants to hire one of your arms."],
+    says: ["The crane of this dock is broken.", "The dock master wants to rent one of your arms."],
     choices: [
       { id: "hire", label: "Lend him an arm for some days", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
       { id: "along", label: "Do two days' lifting; it builds muscle", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }] },
@@ -125,12 +125,12 @@ export const SIGNALS = {
     says: ["A missile is stuck in your side and has not gone off.", "Its fuse is still burning."],
     choices: [
       { id: "pull", label: "Pull it out and keep the fuse", price: [{ v: "next", how: "wounded" }], gain: [{ v: "card", id: "stillTicking" }] },
-      { id: "round", label: "Grow a new part round it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
+      { id: "round", label: "Grow a new part around it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
       { id: "move", label: "Give up that cubicle; fill it with blood", price: [{ v: "racks", n: -1 }], gain: [{ v: "bloodMax", n: 10 }] },
     ],
   },
   vote: {
-    picture: "Some of your crew in the long passage down the middle of you. Every second lamp is out.",
+    picture: "Some of your crew in the long passage down the middle of you. Every other lamp is out.",
     says: ["Your crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
       { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
@@ -219,7 +219,7 @@ export const SIGNALS = {
   },
   eastSide: {
     acts: [3],
-    picture: "A tall, very strong woman with grey hair and one machine eye, arms folded. Behind her you are setting a container down.",
+    picture: "A tall, very strong woman with gray hair and one machine eye, arms folded. Behind her you are setting a container down.",
     says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the crews of five mirrors."],
     choices: [
       { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
@@ -244,7 +244,7 @@ export const SIGNALS = {
     after: "sister",
     back: { when: "act", at: ["port", "quiet", "graveyard"], who: "Maud", line: "Maud, whose arm you paid for." },
     picture: "An old woman with her bag packed. Her left arm is a young man's.",
-    says: ["Maud hires out arms, and you paid her for the one you had kept.", "She has seen yours idle, and wants to put them to work."],
+    says: ["Maud rents out arms, and you paid her for the one you had kept.", "She has seen yours idle, and wants to put them to work."],
     choices: [
       { id: "room", label: "Turn a cubicle into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
       { id: "city", label: "Pay her way to Viviston's mirror crews", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },
@@ -313,9 +313,9 @@ export const SIGNALS = {
   },
   armBack: {
     after: "rentedArm",
-    back: { when: 3, at: ["port", "quiet", "graveyard"], who: "The dock master", line: "The dock master who hired your arm." },
+    back: { when: 3, at: ["port", "quiet", "graveyard"], who: "The dock master", line: "The dock master who rented your arm." },
     picture: "The dock master with his clipboard, and beside him a surgeon with her case open.",
-    says: ["The dock master who hired your arm wants it again.", "He has brought his surgeon."],
+    says: ["The dock master who rented your arm wants it again.", "He has brought his surgeon."],
     choices: [
       { id: "work", label: "Let his surgeon rebuild an arm; it bleeds", price: [{ v: "hurt", n: 8 }], gain: [{ v: "further" }] },
       { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 3 }] },
@@ -324,7 +324,7 @@ export const SIGNALS = {
   register: {
     after: "school",
     back: { when: "act", at: ["port", "quiet", "graveyard"], who: "The children's teacher", line: "The teacher of the children you waved to." },
-    picture: "A grey-haired woman holding up one hand to you, a book beside her.",
+    picture: "A gray-haired woman holding up one hand to you, a book beside her.",
     says: ["The children of the Court you waved to have run away to Viviston, and work its mirrors.", "Their teacher wants to go to them."],
     choices: [
       { id: "ashore", label: "Take her there, with food for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },

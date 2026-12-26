@@ -110,7 +110,7 @@ export const FOE_SAYS = {
     const which = every === 1 ? "the same every turn" : every === 2 ? "these two in turn" : `these ${count(every)} in this order, over and over`;
     return from === 0 ? `${which.charAt(0).toUpperCase()}${which.slice(1)}.` : `${from === 1 ? "The first turn" : `The first ${count(from)} turns`} as shown, then ${which}.`;
   },
-  noRound: "It does not come round in the same order.", once: "It does this once, and nothing else.",
+  noRound: "It does not come around in the same order.", once: "It does this once, and nothing else.",
   minds: "This is how it begins. The line at the top says what changes it.",
   aims: "Each bay is as likely as any other. The line shows which one before you act.",
   either: (ways: readonly string[]): string => ways.join(", or "),

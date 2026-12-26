@@ -95,7 +95,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   // A hand with a part comes when it is first drawn; until then it is empty.
   const asked = new Set<string>(), wants = (part: string, name: string): void => { if (asked.has(name)) return; asked.add(name); (name === ownOf(part) ? ownIn(part).then(({ picture: im, held: g }) => ({ im, grip: itself(im, g) })) : gripIn(part).then(({ picture: im, held: g }) => ({ im, grip: withPart(g) }))).then(({ im, grip }) => { takes(name, im, grip); drawn = ''; void sharper(part)?.then(() => { asked.delete(name); drawn = ''; }); }, (e: unknown) => console.warn('her part did not come', e)); };
 
-  const burnt = (): boolean => { if (!asked.has('hand-burnt')) { asked.add('hand-burnt'); picture('hand-burnt').then((im) => { takes('hand-burnt', im, BURNT); drawn = ''; }, (e: unknown) => console.warn('her burnt hand did not come', e)); } return grips['hand-burnt'] !== undefined; };
+  const burnt = (): boolean => { if (!asked.has('hand-burnt')) { asked.add('hand-burnt'); picture('hand-burnt').then((im) => { takes('hand-burnt', im, BURNT); drawn = ''; }, (e: unknown) => console.warn('her burned hand did not come', e)); } return grips['hand-burnt'] !== undefined; };
 
   /** A dot of the picture of a hand, on the screen. */
   const onHand = (p: Pick<Pose, 'hand' | 'aim' | 's' | 'palm' | 'flip'>, x: number, y: number): Spot => { const H = grips[p.hand]!, c = Math.cos(p.aim) * p.s, z = Math.sin(p.aim) * p.s, a = x - H.palm[0], b = (y - H.palm[1]) * p.flip; return { x: p.palm.x + c * a - z * b, y: p.palm.y + z * a + c * b }; };
