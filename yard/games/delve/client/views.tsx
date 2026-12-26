@@ -99,7 +99,7 @@ import { useLively, usePace } from "./lively.ts";
 import { BLOW, raisingIn, useStone } from "./raise.tsx";
 import { FirstNightfall, ON_HER_WAY } from "./first-nightfall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
-import { WaitsAhead } from "./waits.tsx";
+import { WaitMarks, WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk, useWayOut } from "./walk.tsx";
 import type { OreWon } from "./won.tsx";
@@ -413,6 +413,8 @@ export const OTHERS_CLEAR = { "data-tip-clear": "others" } as const;
 
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
+/** How tall one who waits, in the next fight or with the act's boss, stands on the page after a won fight. */
+const WAITS_H = 48;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
 /** The height of a row of relics offered (`OfferedKeepsake`: its name, picture and words). */
@@ -806,7 +808,12 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: w - to, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
         {o.face === undefined && o.atBoss !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
-            <WaitsAhead at={o.atBoss} h={WON_H} />
+            <WaitsAhead at={o.atBoss} h={WAITS_H} px={16} />
+          </span>
+        )}
+        {o.atNext !== undefined && (
+          <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
+            <WaitMarks who={o.atNext.who} h={WAITS_H} px={16} />
           </span>
         )}
         {o.kit !== undefined && (

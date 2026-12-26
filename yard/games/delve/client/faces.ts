@@ -50,11 +50,11 @@ export function raisedOn(m: Model, box: DesignBox): readonly FaceAhead[] {
   return o === null || box.form === "phone" || encounterOf(o.inner) === null ? none : handOn(m, o, box).ups;
 }
 
-/** How many marks of what the fight gave a phone's reward `o` has, come to from the page of `m`. */
+/** How many marks of what the fight gave a phone's reward `o` has, come to from the page of `m`, and one of who waits in the next (phone/views.tsx `gains`). */
 function gainsOn(m: Model, o: DelveObs): number {
   if (m.obs === null || encounterOf(m.obs.inner) === null) return 0;
   const got = gainedOf({ before: m.obs, after: o }, {}), healed = o.inner.run.hp > m.obs.inner.run.hp;
-  return (healed ? 1 : 0) + ((got?.gold ?? 0) > 0 ? 1 : 0) + oreWon(got, o.paid ?? null).length + (o.kit === undefined ? 0 : 1);
+  return (healed ? 1 : 0) + ((got?.gold ?? 0) > 0 ? 1 : 0) + oreWon(got, o.paid ?? null).length + (o.kit === undefined ? 0 : 1) + (o.atNext === undefined ? 0 : 1);
 }
 
 /** The faces of a reward's cards, in the order they stand there. */

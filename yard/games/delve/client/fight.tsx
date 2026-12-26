@@ -96,6 +96,7 @@ import { PHONE_QUIET_CSS, QUIET_NAMES, namesPrinted, useQuietNames } from "./pho
 import { NeckOf, OverRow, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
 import { Coiled } from "./coils.tsx";
 import { ruleSign, ruleSoon } from "./rule-signs.ts";
+import { notchNext, notchTold } from "../mechanics/course/foes/counts.ts";
 import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagScale, tagWidth } from "./signs.tsx";
 import type { Names, Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
@@ -1764,7 +1765,9 @@ export function Fight(props: Props) {
         const printed = namesPrinted(names, phone !== null), namesHere = (g: GlyphName) => named.get(g) === uid;
         const line = foeLineHeld(lineSigns(rule, ruleSoon(course?.foes.find((x) => x.uid === uid), ruleAt.signs), sign, plate, marks), phone !== null && !left.changed ? null : foeAfter, statusLine(f.plate, phone !== null), printed, namesHere, phone !== null);
         const waits = waitingOf(m).find((t) => t.low?.foe === uid);
-        const rows = phone === null ? [...told, ...unseenRows(line.folded, wordsIn(`${rule?.tip.title ?? ""} ${foeSaid(called, ...asks).line} ${told.map((x) => `${x.title} ${x.line}`).join(" ")}`))] : [...told, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        // At what health the next notch of his bar is, and what comes there (a reader, 2026-12-26: only the text had the number).
+        const notch = ((x): readonly Listed[] => (x === null ? [] : [{ glyph: "health", ...notchTold(x) }]))(notchNext(own?.ask, plate.hp, plate.maxHp));
+        const rows = phone === null ? [...told, ...notch, ...unseenRows(line.folded, wordsIn(`${rule?.tip.title ?? ""} ${foeSaid(called, ...asks).line} ${[...told, ...notch].map((x) => `${x.title} ${x.line}`).join(" ")}`))] : [...told, ...notch, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const gold = goldShown(m, own);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const grows = own?.ask === "geode" ? growsOf(m, o, e, plate.hp) : null;
