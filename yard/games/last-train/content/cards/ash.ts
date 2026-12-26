@@ -95,7 +95,9 @@ export const ASH_CARDS = {
     ],
   },
   // 26 December 2026, the owner: "maybe the train part also you pay 1 they just do more damage". Coupled it adds to what the
-  // Gloves do. Played, its own two Cinders cost 2 more energy, so for that turn each does twice as much.
+  // Gloves do: 10, not 7 as when they were free. Six carriages, a Highball every turn, Gloves, Pan and this one throw 3 or 4 a
+  // turn, for about 50 damage beside the train's own; a Hot Potato on the train doubles that (counted by hand, 26 December 2026).
+  // Played, its own two Cinders cost 2 more energy, so for that turn each does more still.
   slingshot: {
     name: "Slingshot", rarity: "rare", cost: [1, 1], paint: "ash",
     played: [
@@ -103,8 +105,8 @@ export const ASH_CARDS = {
       [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 20, till: "turnEnd" }],
     ],
     coupled: [
-      [{ do: "while", what: "playCinders", n: 7 }],
       [{ do: "while", what: "playCinders", n: 10 }],
+      [{ do: "while", what: "playCinders", n: 14 }],
     ],
   },
   ashes_to_ashes: {
