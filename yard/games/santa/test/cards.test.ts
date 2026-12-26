@@ -367,6 +367,31 @@ describe("a card of the second half", () => {
     const plain = into("clock", ["running", "scale", "fix", "fix", "fix"], relics);
     for (const s of [plain, play(plain, "scale")]) expect(JSON.stringify(observe(game, s).screen)).toContain(`it deals ${health(s) - health(after(s, END))} to every foe`);
   });
+  // Regression (the same check): with Scale Up in play, or the Duck, whatever hits later told its plain number, on the card and in the line of what comes back, and landed for half as much again.
+  describe.each([[[], []], [["scale"], []], [[], ["duck"]], [["scale"], ["duck"]], [["crunch"], []], [["learn"], []]] as const)("says of a later hit what lands: %j in play, %j", (powers, relics) => {
+    const text = (s: GameState, card: string): string => (observe(game, s).screen as { readonly hand: readonly { readonly uid: number; readonly text: string }[] }).hand.find((h) => h.uid === held(s, card))!.text;
+    const pays = (s: GameState): GameState => { enc(s).player.energy = 12; return s; };
+    it.each([
+      ["delegate", "1", /: (\d+) damage/, 1], ["delegate", "2", /(\d+) (?:damage )?to every foe|: (\d+)/, 1], ["night", undefined, /deals (\d+)/, 2], ["allhands", undefined, /deals (\d+)/, 12], ["until", undefined, /deals (\d+)/, 1],
+      ["build", undefined, /takes (\d+)/, 1], ["squash", undefined, /with (\d+) more/, 1], ["scratch", "12", /deals (\d+)/, 1],
+    ] as const)("%s %s", (card, how, number, times) => {
+      for (const tier of [0, 1]) for (const waits of [0, 1, 2]) {
+        let s = into("legacy", fill(5, card, ...powers), relics);
+        Object.assign(s.run.deck[held(s, card) as never]!, { tier });
+        enc(s).enemies.splice(1);
+        enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 9000;
+        for (const p of powers) s = play(pays(s), p);
+        for (let n = 0; n < waits; n++) s = after(s, END);
+        while (held(s, card) === undefined) s = after(s, END);
+        const said = [...text(pays(s), card).matchAll(new RegExp(number, "g"))].map((m) => Number(m[1] ?? m[2])).at(card === "delegate" && how === "2" ? -1 : 0)!, was = health(s);
+        s = play(s, card, how);
+        const line = away(game, s)[0]?.says, at = `${card} ${tier} on turn ${enc(s).turn}`;
+        for (let n = 0; n < 3 && health(s) === was; n++) s = after(s, END);
+        expect(was - health(s), at).toBe(said * times);
+        if (line !== undefined) expect(line, at).toContain(`${said} damage`);
+      }
+    });
+  });
 
   // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
   it("a refund takes the next refill away and none of the tokens, once however many there are, and is refused where that is not a whole one", () => {

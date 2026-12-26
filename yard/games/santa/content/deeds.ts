@@ -3,7 +3,7 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
-import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
@@ -271,6 +271,8 @@ const sends = (es: EncSim, card: CardUid, turns: number, ...effect: Effect): voi
 const goes = (es: EncSim, card: CardUid, target: EnemyUid, effect: Effect): void => void es.enc.delayed.push({ effect: [limit("home", 0), ...effect], source: by(es, card).source, turn: es.enc.turn + 1, target });
 /** What a line that is not due yet will bring. */
 const brings = (es: EncSim, effect: Effect): string => effectText({ game: es.game, combat: null }, effect.filter((o) => o.op !== "mech" || o.ev !== "home"), null).replaceAll("all enemies", "every foe");
+/** The same with each hit in it as it lands then. */
+const landing = (es: EncSim, card: CardUid, turns: number, effect: Effect): Effect => effect.map((o) => (o.op === "damage" && typeof o.amount === "number" ? { ...o, amount: landsLater(es, card, turns, o.amount) } : o.op === "mech" && o.ev === "weakest" && typeof o.n === "number" ? { ...o, n: landsLater(es, card, turns, o.n, "weakest") } : o));
 /** The one way a card that comes home is played, or null where there are more: then it is his to play. */
 function wayHome(es: EncSim, card: CardUid, foe: EnemyUid | null | undefined): PlayWay | null {
   const ways = waysOf(es, card), at = ways.filter((w) => w.target === foe);
@@ -589,15 +591,17 @@ export function away(game: Game, state: GameState): readonly Away[] {
   if (state.screen.screen !== "encounter" || state.screen.enc.outcome !== null) return [];
   const es = encSim({ game, state, log: createLog(false) }), d = its(es), { left } = now(es);
   const name = (uid: EnemyUid | null): string => { const e = uid === null ? null : enemyByUid(es, uid); return e === null ? "a foe you choose" : game.content.enemies[e.enemy]!.name; };
+  // All Hands are twenty with one errand: how it ends is played once.
+  const said = new Map<string, string>(), homeWith = (card: CardUid, turns: number, effect: Effect): string => { const key = JSON.stringify([card, turns, effect]), is = said.get(key) ?? brings(es, landing(es, card, turns, effect)); said.set(key, is); return is; };
   const of = (card: CardUid): Pick<Away, "card" | "name"> => ({ card, name: defOf(game, es.run, card).name });
   return [
     ...es.enc.delayed.filter(isErrand).map((line): Away => {
       const { source } = line, card = source.src === "card" ? source.card : NOBODY, goal = goalOf(line);
-      if (goal !== null) return { ...of(card), turns: line.turn - es.enc.turn, says: `${goal} damage to ${name(line.target ?? null)}, every turn until it is dead.`, on: name(line.target ?? null) };
-      const itself = d.sent[card] !== undefined, more = itself ? learned(es, card) : 0;
-      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") + (more === 0 ? "" : ` ${hitsOnce(faceOf(game, es.run, card)!) ? "It" : "Each of its hits"} deals ${more} more damage.`) : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
+      if (goal !== null) return { ...of(card), turns: line.turn - es.enc.turn, says: `${source.src === "card" ? landsLater(es, source.card, line.turn - es.enc.turn, goal, line.target ?? null) : goal} damage to ${name(line.target ?? null)}, every turn until it is dead.`, on: name(line.target ?? null) };
+      const itself = d.sent[card] !== undefined, more = itself ? learned(es, card) : 0, turns = line.turn - es.enc.turn;
+      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") + (more === 0 ? "" : ` ${hitsOnce(faceOf(game, es.run, card)!) ? "It" : "Each of its hits"} deals ${landsLater(es, card, turns, more)} more damage.`) : card === NOBODY ? brings(es, line.effect) : homeWith(card, turns, line.effect), ...(itself ? { itself: true as const } : {}) };
     }),
-    ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),
+    ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${landsLater(es, card, "reset", (then) => n + its(then).grown, foe)} damage to ${name(foe)}.`, reset: true, itself: true })),
     ...d.aside.map(({ card, less: n }): Away => ({ ...of(card), turns: left, says: `Back in your hand, and costs ${n} less.`, reset: true, itself: true })),
     ...d.mine.map((card): Away => ({ ...of(card), turns: 1, says: "Back in your hand." })),
   ];
@@ -624,7 +628,9 @@ export const cardRules = {
     name: (es, _, card, { how }) => {
       const face = faceOf(es.game, es.run, card), does = face !== null && wordOn(face, "paste") !== undefined ? { ...face, effect: its(es).last?.effect ?? [] } : face, n = wordOn(does, "delegate");
       if (face !== null && inParts(face)) return `Pay ${how}`;
-      return typeof n !== "number" ? "" : how === "2" ? `In 2 turns: ${n} damage to every foe` : `Next turn: ${n} damage to the weakest foe`;
+      if (typeof n !== "number") return "";
+      const [one, all] = delegated(es, card, n);
+      return how === "2" ? `In 2 turns: ${all} damage to every foe` : `Next turn: ${one} damage to the weakest foe`;
     },
   },
   cardText: (_, card, tier, __, at) => textOf(card, tier, at),
@@ -650,16 +656,52 @@ function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number | null {
   const { source } = by(es, uid);
   return harder(es, evalAmount(es, op.amount, at) + (source.src === "card" && source.attack ? underlined(es, uid) : 0), source.src === "card" && source.attack);
 }
-/** What it lands for on every foe if it goes with the hand as the turn ends, where that is the same for all of them: the next hit is over by then. */
-function thrownNow(es: EncSim, uid: CardUid, n: number): number {
-  const hits: number[] = [], emit: EncSim["log"]["emit"] = (e) => { if (e.e === "hit" && e.attack && e.target.unit === "enemy") hits.push(e.amount); };
-  const then = encSim({ game: es.game, state: cloneState(es.state, es.game), log: { enabled: true, emit, open() {}, close() {}, take: () => [] } });
+/** When a hit lands: so many turns from now, as the clock resets, as this turn ends, or as the card is played now. */
+type When = number | "reset" | "end" | "now";
+/** The fight as it is then, if he does nothing till then: the turns are played on a copy that knows no more than he does, and with nobody of his on the way, for each hit is asked about alone. */
+function fightAt(es: EncSim, when: When, log: EncSim["log"]): EncSim {
+  const state = cloneState(es.state, es.game), then = encSim({ game: es.game, state, log: createLog(false) }), { turn } = es.enc, { resets } = now(es);
   then.enc.pending = null;
   then.enc.piles.resolving = null;
-  put(then, { push: 1, pushed: [] });
-  runEffect(then, [sweep(n)], by(then, uid), null);
-  return hits.length > 0 && hits.every((h) => h === hits[0]) ? hits[0]! : harder(es, n, true);
+  if (when !== "end" && when !== "now") {
+    redrawPiles(state, SCREEN_SEED);
+    state.run.hp += UNHURT;
+    state.run.maxHp += UNHURT;
+    then.enc.delayed = then.enc.delayed.filter((line) => !isErrand(line));
+    put(then, { builds: [], press: null });
+    while (then.enc.outcome === null && (when === "reset" ? now(then).resets === resets : then.enc.turn < turn + when)) endTurn(then, "");
+    // What makes his next hit harder is his to use, and it has a sign of its own.
+    put(then, { push: 1, pushed: [] });
+  }
+  return encSim({ game: es.game, state, log });
 }
+/**
+ * What a hit of `n` lands for that a card sets going now and that comes later: the blow itself, struck on a copy of the fight as it is then, so all that makes
+ * his hits harder counts as it does in the fight. On `foe`, or on everybody, where it is the same for all of them; else by what goes for every foe alike.
+ * Regression (26 December 2026): with Scale Up in play, or the Duck, every card with a later hit told its plain number and landed for half as much again.
+ */
+function landsLater(es: EncSim, card: CardUid, when: When, n: number | ((then: EncSim) => number), foe: EnemyUid | "weakest" | null = null): number {
+  const hits: number[] = [], then = fightAt(es, when, { enabled: true, emit: (e) => { if (e.e === "hit" && e.target.unit === "enemy") hits.push(e.amount); }, open() {}, close() {}, take: () => [] });
+  const amount = typeof n === "number" ? n : n(then), on = foe === "weakest" ? weakest(then) : foe, { source } = by(es, card);
+  if (when === "now") then.enc.piles.resolving = card;
+  if (then.enc.outcome === null) runEffect(then, [on === null ? sweep(amount) : blow(amount)], by(then, card, on), null);
+  return hits.length > 0 && hits.every((h) => h === hits[0]) ? hits[0]! : harder(then, amount, source.src === "card" && source.attack);
+}
+/** What lands of a hit that goes with the hand as the turn ends: the next hit is over by then. */
+const thrownNow = (es: EncSim, uid: CardUid, n: number): number => { const over = encSim({ game: es.game, state: cloneState(es.state, es.game), log: createLog(false) }); put(over, { push: 1, pushed: [] }); return landsLater(over, uid, "end", n); };
+/** The later hits a card's own words tell of, by the card: each number in them as it lands. Whoever is sent now has learned what the others brought home. */
+const LATER_HITS: Readonly<Record<string, (es: EncSim, uid: CardUid, says: string) => string>> = {
+  night: (es, uid, says) => says.replace(/(each deals )(\d+)/, (_, a: string, n: string) => `${a}${landsLater(es, uid, 2, Number(n) + its(es).taught)}`),
+  allhands: (es, uid, says) => says.replace(/(each deals )(\d+)/, (_, a: string, n: string) => `${a}${landsLater(es, uid, 1, Number(n) + its(es).taught, "weakest")}`),
+  until: (es, uid, says) => says.replace(/(deals )(\d+)/, (_, a: string, n: string) => `${a}${landsLater(es, uid, 1, Number(n) + its(es).taught)}`),
+  delegate: (es, uid, says) => says.replace(/(\d+)( damage to the weakest foe next turn, or )/, (_, n: string, a: string) => { const [one, all] = delegated(es, uid, Number(n)); return `${one}${a}${all === one ? "" : `${all} `}`; }),
+  // What waits under the press lands as one hit, with all that makes it harder: so does what the press adds.
+  squash: (es, uid, says) => says.replace(/(with |and )(\d+)( more)/g, (_, a: string, n: string, b: string) => `${a}${landsLater(es, uid, "end", Number(n))}${b}`),
+};
+/** What somebody who is given a goal deals next turn to the weakest foe, and in 2 turns to every foe. */
+const delegated = (es: EncSim, uid: CardUid, n: number): readonly [number, number] => [landsLater(es, uid, 1, n + its(es).taught, "weakest"), landsLater(es, uid, 2, n + its(es).taught)];
+/** What a hit lands for that this card deals as it is played now. */
+const landsNow = (es: EncSim, uid: CardUid, n: number): number => landsLater(es, uid, "now", n);
 const textOf = (card: CardDef, tier: number, at: CardNow | undefined): string | null => {
   const text = saidOf(card, tier, at);
   return text !== null && card.type !== "junk" && (tier > 0 ? card.upgraded : card.base).keywords.includes("exhaust") ? `${text} Used up.` : text;
@@ -669,12 +711,14 @@ function saidOf(card: CardDef, tier: number, at: CardNow | undefined): string | 
   const said = card.mech?.["limit"] as Said | undefined, side = tier > 0 ? 1 : 0, face = side === 1 ? card.upgraded : card.base, es = at?.fight ?? null, uid = at?.inHand ?? null;
   if (es === null || uid === null) return said?.says[side] ?? null;
   const fixed = its(es).fixed[uid];
-  if (fixed !== undefined) return `Deal ${fixed} damage. The foe it was meant for is gone.`;
+  if (fixed !== undefined) return `Deal ${landsNow(es, uid, fixed)} damage. The foe it was meant for is gone.`;
   const { last, parts } = its(es);
   if (wordOn(face, "paste") !== undefined && last !== null) return `Do again what ${defOf(es.game, es.run, last.card).name} did.`;
-  if (wordOn(face, "put") !== undefined) return `${parts[uid] ?? 0} of ${WHOLE} tokens are paid. Once all ${WHOLE} are, it deals ${numberNow(es, uid, face.effect)} damage.`;
-  if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${numberNow(es, uid, face.effect)} damage.`;
+  if (wordOn(face, "put") !== undefined) return `${parts[uid] ?? 0} of ${WHOLE} tokens are paid. Once all ${WHOLE} are, it deals ${landsNow(es, uid, numberNow(es, uid, face.effect) ?? 0)} damage.`;
+  if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${landsLater(es, uid, "reset", (then) => (numberNow(es, uid, face.effect) ?? 0) + its(then).grown)} damage.`;
   if (said === undefined) return null;
+  const later = LATER_HITS[card.id];
+  if (later !== undefined) return later(es, uid, said.says[side]);
   if (said.hand === undefined) return said.says[side];
   const now = numberNow(es, uid, face.effect), n = String(now), goes = wordOn(face, "thrown");
   const text = now === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
