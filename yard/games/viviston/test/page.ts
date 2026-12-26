@@ -44,7 +44,7 @@ export const draw = (n = 1, ms = 40): void => { for (let i = 0; i < n; i++) { co
 const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : nothing), set: () => true, apply: () => nothing });
 type Sheet = { className: string; getContext(kind?: string): object | null };
 function sheet(): Sheet {
-  let own: object | undefined; const it: Sheet = { ...{ width: 60, height: 40, dataset: {}, style: {}, remove: () => undefined, after: () => undefined, append: () => undefined, addEventListener: () => undefined, cloneNode: () => sheet() }, className: "", getContext: (kind = "2d") => (kind === "2d" ? (own ??= pen(it)) : null) };
+  let own: object | undefined; const it: Sheet = { ...{ width: 60, height: 40, dataset: {}, style: {}, closest: () => null, remove: () => undefined, after: () => undefined, append: () => undefined, addEventListener: () => undefined, cloneNode: () => sheet() }, className: "", getContext: (kind = "2d") => (kind === "2d" ? (own ??= pen(it)) : null) };
   return it;
 }
 /** It knows how the canvas is moved and scaled, and how large its letters are. */
@@ -76,7 +76,7 @@ export const pictures = (own: object): object => {
   const picture = async (name: string): Promise<object> => { const [width, height] = name.startsWith("grip-ink-") ? [520, 540] : [60, 40]; return { width, height, naturalWidth: width, naturalHeight: height, name }; };
   return { ...own, picture, pictureFirst: picture, layer: () => { const c = sheet(); return [c, c.getContext()]; } };
 };
-const host = (): HTMLElement => ({ dataset: {}, style: {}, append: () => undefined, prepend: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [], lastElementChild: null }) as unknown as HTMLElement;
+const host = (): HTMLElement => ({ dataset: {}, style: {}, closest: () => null, append: () => undefined, prepend: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [], lastElementChild: null }) as unknown as HTMLElement;
 
 /** To be called once in the file: a browser that has only what the board asks for. */
 export function browser(): void {

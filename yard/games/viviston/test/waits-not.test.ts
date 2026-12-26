@@ -11,7 +11,7 @@ vi.mock("../look/art.ts", async (original) => {
   return { ...(await original<object>()), picture, pictureFirst: picture, layer: () => { const c = canvas(); return [c, c.getContext()]; } };
 });
 vi.mock("../look/fetched.ts", async (original) => ({ ...(await original<object>()), fetched: () => new Promise(() => undefined) }));
-const spot = { x: 700, y: 500, r: 20 }, layerOf = { append: () => undefined, prepend: () => undefined, style: {}, dataset: {} };
+const spot = { x: 700, y: 500, r: 20 }, layerOf = { append: () => undefined, prepend: () => undefined, closest: () => null, style: {}, dataset: {} };
 vi.mock("../client/her-layer.tsx", () => ({ bear: () => undefined, calm: () => false, her: () => ({ grown: () => 1, coming: () => false, place: () => spot, under: () => ({ y: 500 }) }), placeOf: () => spot, under: () => ({ hold: layerOf, her: layerOf, front: layerOf }) }));
 
 function canvas(): { width: number; height: number; dataset: Record<string, string>; style: Record<string, string>; remove: () => void; getContext: () => object } {
@@ -55,3 +55,11 @@ it("her body waits for no other picture, not even for one of her own", async () 
   let stood = false; void makeHer(layerOf as unknown as HTMLElement, { still: false }).then(() => { stood = true; }); await goes(400); expect(stood).toBe(true);
 });
 
+// Regression (reported 2026-12-26): "Your parts" has one of her of its own, and with one line of her back for both the arms of every fight after it came out under her as long beams.
+it("she who lies open over a page takes nothing from her who stands on it", async () => {
+  const { FLANK } = await import("../look/flank.ts"), { makeHer } = await import("../look/her.ts"), { backOf, herBack } = await import("../look/art.ts"); here = FLANK.picture;
+  const page = layerOf as unknown as HTMLElement, opened = {}, over = { ...layerOf, closest: (of: string) => (of === ".hf-opened" ? opened : null) } as unknown as HTMLElement;
+  void makeHer(page, { still: false }); await goes(400); const own = { ...herBack };
+  void makeHer(over, { still: false }); await goes(400);
+  expect({ ...backOf(page) }).toEqual(own); expect(backOf(over).at).not.toBe(own.at); expect(backOf(over).belly).not.toBe(own.belly);
+});

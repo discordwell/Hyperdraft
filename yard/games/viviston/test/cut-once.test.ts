@@ -32,7 +32,7 @@ it("a second fight paints none of her hands again", async () => {
 // Regression (2026-12-24): where the page turned before the fight had let her hands go, their names stood on the last page and no arm did.
 it("her arms are on the last page, though the fight had not let go of them when it turned", async () => {
   const frames: ((t: number) => void)[] = [], floats = [{ part: null, at: { x: 0, y: 0.2 }, way: 3, other: false, size: 1 }], paints = async (): Promise<void> => { for (let i = 0; i < 5; i++) { await new Promise((r) => setImmediate(r)); for (const f of frames.splice(0)) f(1000 + i); } };
-  for (const [name, is] of Object.entries({ document: { createElement: () => Object.assign(canvas(), { dataset: {}, style: {}, append: () => undefined, remove: () => undefined }) }, innerWidth: 1728, innerHeight: 934, devicePixelRatio: 1, setTimeout: () => 0, requestAnimationFrame: (f: (t: number) => void) => frames.push(f), cancelAnimationFrame: () => undefined })) vi.stubGlobal(name, is);
+  for (const [name, is] of Object.entries({ document: { createElement: () => Object.assign(canvas(), { dataset: {}, style: {}, closest: () => null, append: () => undefined, remove: () => undefined }) }, innerWidth: 1728, innerHeight: 934, devicePixelRatio: 1, setTimeout: () => 0, requestAnimationFrame: (f: (t: number) => void) => frames.push(f), cancelAnimationFrame: () => undefined })) vi.stubGlobal(name, is);
   const { leaving, limbsNow } = await import("../look/limbs.ts"), before = leaving(false, () => floats); await paints(); expect(before.stands(), "the fight draws them until then").toBe(false);
   const last = limbsNow(false); last.tell(floats); await paints(); expect(last.stands()).toBe(true);
 });
