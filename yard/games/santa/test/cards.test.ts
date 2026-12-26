@@ -379,6 +379,19 @@ describe("a card of the second half", () => {
     expect(deals(play(s, "shift"))).toBe(twice);
   });
 
+  // A ruling, 25 December 2026: the card in Fable's place is not thrown away with the hand.
+  it("Fable keeps the card in his place through a present, Inbox Zero, the turn's end and a reset, for 1 less each time, until it is played", () => {
+    const lays = (s: GameState, card: string): GameState => after(s, { t: "mech", id: "limit", payload: `hold:${held(s, card)}` } as never);
+    const s = into("legacy", ["refactor", "inbox", "check", "check", "check"], ["fable"]), kept = lays(s, "refactor"), lies = (at: GameState): boolean => held(at, "refactor") !== undefined && fightOf(at)!.holds === held(at, "refactor");
+    expect([after(kept, OPEN), play(kept, "inbox"), after(kept, END), after(kept, END, END, END)].map(lies)).toEqual([true, true, true, true]);
+    // It is not counted among what goes: one of the three others is.
+    expect(enc(play(s, "inbox")).player.block / enc(play(kept, "inbox")).player.block).toBe(4 / 3);
+    const later = after(kept, END, END), paid = left(s) - left(play(s, "refactor"));
+    expect(left(later) - left(play(later, "refactor"))).toBe(paid - 1);
+    expect(fightOf(play(later, "refactor"))!.holds).toBeNull();
+    expect(lies(after(lays(kept, "refactor"), END))).toBe(false);
+  });
+
   it("Haiku is not used up by a card that something else has paid for", () => {
     const s = into("krampus_list", ["fix", "fix", "check", "check", "check"], ["haiku", "fable"]), card = held(s, "fix")!, kept = after(s, { t: "mech", id: "limit", payload: `hold:${card}` } as never, END), had = left(kept);
     expect(left(play(play(play(kept, "fix"), "check"), "check"))).toBe(had);

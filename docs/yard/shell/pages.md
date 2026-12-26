@@ -303,6 +303,13 @@ where the row, the open table and the places stand, and keeps which card is up i
   the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
   end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
   the first and the last are locked) says `ordered={false}`, and so does one that draws something by a card's number in its own list.
+- **A place beside the row for the card that stays** (the owner, 2026-12-25): `side` (`src/ui/hand/side.ts`), for a game whose rules
+  let one keep a single card. The game says where it stands, at the right of the row and of a card's size, how `n` cards then lie in
+  the row (`lay`), which card lies there (`holds`), what `put` and `back` do, how it looks `empty` and what is said over the card in it
+  (`sign`). The hand does the rest: any card of the row goes there by a drag, two clicks, two taps, the arrows or Shift and an arrow
+  past the row's end, also one that can't be played; it changes places with the one that lies there, is read and played from there,
+  and is dragged back into the row. It has the number key after the row's last. For the rules it is a card of the hand all the while.
+  In use: `games/santa/client/keeps.tsx`.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - While the row closes up or opens, a press on the place a card is on its way to is that card's: there is no gap between two.

@@ -47,7 +47,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
  * reset; `refill`: a card has taken the next refill away, so his tokens stay as they are or are gone. `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
  * fight and has done ("turn:haiku:1", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
- * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends; `stayed`: the one that did as the last ended.
+ * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card in Fable's place; `stayed`: the one that lay there as the last turn ended.
  * `deeds`: what the cards keep (deeds.ts).
  */
 export type Fight = {

@@ -7,7 +7,7 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, EventBlock, GameEvent, GameState, IntentView, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EventBlock, Game, GameEvent, GameState, IntentView, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, economyValue, encSim, foldPlayerEvents, gameForRun, knownVariant, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
@@ -108,7 +108,7 @@ export type Mark = { readonly by: Pays; readonly n: number; readonly of: number 
  * The tokens as the page tells them. `full`: what a present gives, the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
-export type Told = { readonly full: number; readonly back: number; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
+export type Told = { readonly full: number; readonly back: number; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
@@ -122,11 +122,18 @@ function countsOf(state: GameState): readonly Count[] {
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
 }
 
+/** What the card in Fable's place costs in the next turn: read off a copy in which this one is over. */
+function nextCost(g: Game, state: GameState): number | null {
+  const uid = fightOf(state)?.holds ?? null, end = uid === null ? undefined : observe(g, state).legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.action;
+  const r = end === undefined ? null : step(g, state, end);
+  return r?.ok !== true || r.state.screen.screen !== "encounter" ? null : (paying(encSim({ game: g, state: r.state, log: createLog(false) })).cards[uid!]?.own ?? null);
+}
+
 function toldOf(state: GameState): Pick<Tried, "told"> {
   if (state.screen.screen !== "encounter") return {};
   const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === "open");
   const r = open === undefined ? null : step(g, state, open.action), then = r?.ok === true && r.state.screen.screen === "encounter" ? r.state.screen.enc : null, held = state.screen.enc.piles.hand;
-  return { told: { full: fullOf(state.run), back: comes(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
+  return { told: { next: nextCost(g, state), full: fullOf(state.run), back: comes(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }
 
 function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings" | "improves"> {
@@ -209,7 +216,7 @@ export const engine: Engine<Shape> = {
   name: (obs, key) => spokenName(obs, key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
-  own: (action) => OWN.has(action.t),
+  own: (action) => OWN.has(action.t) || (action.t === "mech" && action.payload.startsWith("hold:")),
   // In a fight a play that showed nothing; at a stop whatever was chosen there, till the next one (core `takesBack`).
   undoable: (action, log, before) => takesBack(played(before), before, action, asBlocks(log)),
   ended: (log) => {

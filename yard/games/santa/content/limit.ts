@@ -62,8 +62,8 @@ function opens(es: EncSim, half: number | null = null): void {
 
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
-  const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, stayed: es.enc.piles.hand.some((c) => c.uid === now(es).holds) ? now(es).holds! : null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
+  const { left } = now(es), fresh = es.enc.turn === 1 || left === 1, [stayed = null] = things.stays(es);
+  set(es, { kept: {}, stayed, holds: stayed, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) { set(es, { feedings: 0, refill: null }); things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
@@ -127,7 +127,7 @@ export const own: Mechanic<Fight, Night> = {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
     afterDraw: (es, s) => { if (s.more !== 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); red.dealt(es); },
-    cardDone: (es, _, card) => { red.copied(es, card, deeds.sizeOf(es, card)); deeds.done(es, card); set(es, { gained: 0 }); played(es); },
+    cardDone: (es, _, card) => { if (things.apart(es, card)) set(es, { holds: null }); red.copied(es, card, deeds.sizeOf(es, card)); deeds.done(es, card); set(es, { gained: 0 }); played(es); },
     statusApplied: (es, _, { unit, status, by }) => { if (unit.unit === "enemy" && status === "bleeding" && yourDoing(by) && things.oneMore(es) > 0) changeStacks(es, unit, "bleeding", things.oneMore(es)); },
     blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
