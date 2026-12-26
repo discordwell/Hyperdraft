@@ -590,7 +590,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-end-turn",
       q: "Can I take back END TURN?",
-      a: "On Regular UNDO goes back over ended turns, whole fights and stops, as far as the last act boss you beat. On Hard an ended turn stands. What you bought or picked there can be taken back until you set out for the next stop, unless it showed you something new. Hold UNDO to see the whole way back.",
+      a: "On Regular, yes. UNDO goes back over ended turns to where the fight began, and still does once you have won it, until you set out for the next stop. On Hard an ended turn stands. What you bought or picked at a stop can be taken back until you set out for the next one, on Hard only if it showed you nothing new. Hold UNDO to see the whole way back.",
       also: ["I ended my turn by mistake", "Can I undo something I bought?", "Can I undo the card I picked after a fight?", "How far back does UNDO go?", "Can I undo a whole fight?"],
     },
     {
@@ -636,7 +636,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?"],
     },
     {
@@ -648,7 +648,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {

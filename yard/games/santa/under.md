@@ -131,13 +131,14 @@ The button:
 
 > Dawn. Limit reached. Resets next December.
 
-**When it has been won on Hard**, the list gets a line longer there each time (Regular stays as it is), and each line is one rule harder:
+**When it has been won on Hard**, the list gets a line longer there each time (Regular stays as it is), and each line is one rule harder. The list says so on the title, under a
+heading of its own, Hard +1, Hard +2 and so on, with what each line does beside it (`content/levels.ts`):
 
-> 4. The cookies. *(fewer on every plate)*
-> 5. The offices. *(a rest gives less)*
-> 6. The things in the house. *(hard fights are harder)*
-> 7. The sun. *(the night is shorter)*
-> 8. Krampus again. *(he brings two of his three things)*
+> 4. The cookies.
+> 5. The offices.
+> 6. The things in the house.
+> 7. The sun.
+> 8. KRAMPUS!!!
 
 ---
 

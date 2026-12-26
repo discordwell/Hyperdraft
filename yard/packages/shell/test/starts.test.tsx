@@ -144,10 +144,10 @@ describe("a press that would give a saved run up", () => {
 });
 
 describe("its words", () => {
-  // 2026-12-24, the owner: "You have a run in act 2 on Hard. Press again to give it up", and under Regular "undo as far back as the last boss".
+  // 2026-12-24, the owner: "You have a run in act 2 on Hard. Press again to give it up". 2026-12-26: "you don't need to say for regular difficulty that you can constantly undo".
   it("are the owner's", () => {
     expect(givesUpQuestion({ where: "in act 2", difficulty: "hard", ends: 0 })).toBe("You have a run in act 2 on Hard. Press again to give it up");
     expect(givesUpQuestion({ where: null, difficulty: "regular", ends: 3 })).toBe("You have a run on Regular. Press again to give it up, and your 3 in a row");
-    expect([underIt({}, "regular"), underIt({}, "hard"), underIt({ starts: { regular: "Three acts.", hard: "Four acts." } }, "regular")]).toEqual(["Undo as far back as the last boss.", null, "Three acts. Undo as far back as the last boss."]);
+    expect([underIt({}, "regular"), underIt({}, "hard"), underIt({ starts: { regular: "Three acts.", hard: "Four acts." } }, "regular")]).toEqual([null, null, "Three acts."]);
   });
 });
