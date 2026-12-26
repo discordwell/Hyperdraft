@@ -21,8 +21,9 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
 import type { Find } from "../content/digs.ts";
+import { DIG_TO_IT, MARK_LINE, goesWords, noiseLine, sleeperWords } from "../mechanics/course/road.ts";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts";
+import type { DigBlock, DigView, EventPage, Gave } from "./event.ts";
 import { type Swung, swungNow } from "./dig-times.ts";
 import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -127,15 +128,14 @@ function findWords(b: DigBlock): { readonly title: string; readonly is: readonly
 /** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
 function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
   const find = findWords(b);
-  return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
+  return find === null ? null : { title: find.title, line: [...find.is, DIG_TO_IT].join(" ") };
 }
 
 /** What a swing at a block does, in words. */
 function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
-  // Who goes on to the next fight, and how heavy he is there.
-  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `stands in your next fight from its first turn, with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
+  const goes = v.woken.k !== "waits" ? "" : goesWords(v.woken.who, v.next);
   const heard = `The swing makes ${s.noise} noise.`;
   if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
   if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };
@@ -143,20 +143,13 @@ function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly
   const title = find?.title ?? (b.kind === "loose" ? "A loose stone" : "Stone");
   const where = v.hears === "touching" ? "beside it" : "in the wall";
   const lines = [
-    ...(find !== null ? find.is : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
+    ...(find !== null ? find.is : b.kind === "mark" && v.arrow?.drew === null ? [MARK_LINE] : ["Nothing is in it."]),
     ...(s.falls.length === 0 ? [] : [`${many(s.falls.length, "A loose stone falls", "loose stones fall")} on you: ${s.hp} health.`]),
     heard,
     ...(s.stirs === 0 || v.hears === "turns" ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
     ...(s.wakes === 0 ? [] : v.woken.k === "bites" ? [`One in the wall wakes, and bites for ${v.woken.hp} as you climb past.`] : [`${v.hears === "all" || v.hears === "turns" ? `The ${v.hears === "turns" ? "next " : ""}${name}` : `The one ${where}`} wakes, and ${goes}.`]),
   ];
   return { title, line: lines.join(" ") };
-}
-
-export function sleeperWords(v: DigView, s: DigSleeper): { readonly title: string; readonly line: string } {
-  const left = s.of - s.heard;
-  const more = left === 1 ? "one more swing" : `${left} more swings`;
-  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes after ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
-  return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes after ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
 }
 
 /** What stands past the arrow, or in a stone she looked in: words for what she can only look at. */
@@ -166,10 +159,6 @@ function markWords(v: DigView, at: number): { readonly title: string; readonly l
   if (v.blocks[at]!.kind === "mark" && drew.at === at) return drew.is === "true" ? { title: "A miner's mark", line: "A miner drew the arrow." } : { title: "Claw marks", line: "No miner drew the arrow." };
   if (v.blocks[at]!.kind === "past" && drew.is === "den" && v.blocks[at]!.swing === null && !v.blocks[at]!.open) return { title: "A den", line: `${cap(v.blocks[at]!.words ?? "nothing")} lies at the back of it.` };
   return null;
-}
-
-export function noiseLine({ heard, of, now, then }: DigView["noise"]): string {
-  return `This act has heard ${heard} of ${of} noise. At ${of}, the first thing each later fight wakes has ${then.hp} health, not ${now.hp}.`;
 }
 
 // ---- its parts -------------------------------------------------------------------------------------------------------------

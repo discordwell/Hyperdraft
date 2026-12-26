@@ -26,7 +26,7 @@ import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar } from "./chart.tsx";
-import { Clopper, SPENT_LINE } from "./clopper.tsx";
+import { Balance } from "./clopper.tsx";
 import { GOES, paceOf } from "./going.ts";
 import { KEYS_AT, useKeysGoOn } from "./keys.ts";
 import { Tag, PriceTag, press } from "./kit.tsx";
@@ -61,16 +61,6 @@ const tooDear = (short: string | null) => (short === null ? {} : { ...whyNot(sho
 
 /** What a price is, said of the action that pays it. */
 const costs = (n: number, on: readonly string[]) => (on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n, on }));
-
-/** Her card as it lies on the counter, with what is on it: the bar's number, said as the bar says it. */
-function Balance(props: { readonly r: Rect; readonly money: number }) {
-  const tip = useTip({ title: `Money: ${props.money}`, line: SPENT_LINE }, { focusable: false, page: "t:money" });
-  return (
-    <span {...tip} aria-hidden="true" style={placed(props.r)}>
-      <Clopper w={props.r.w} balance={props.money} />
-    </span>
-  );
-}
 
 export function Shop(props: Props) {
   const m = props.model;
@@ -135,7 +125,7 @@ export function Shop(props: Props) {
                 const f = L.fittings[i]!;
                 return <FittingWare key={r.relic} relic={r} count={count} r={f.r} picture={f.picture} words={f.words} tag={f.price} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} />;
               })}
-              {L.purse !== null && <Balance r={L.purse} money={gold} />}
+              {L.purse !== null && <Balance w={L.purse.w} money={gold} style={placed(L.purse)} />}
               {removal !== null ? (
                 <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good. She takes one a visit." }} onOpen={() => props.send(OPEN_REMOVAL)}>
                   <span>REMOVE A CARD</span>

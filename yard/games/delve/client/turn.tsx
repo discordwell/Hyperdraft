@@ -15,13 +15,13 @@ import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
-import { countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
+import { cairnStands, countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
 import { closedUp } from "../mechanics/course/foes/gaps.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
 import { againIdle } from "../mechanics/course/ops/index.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
-import { stepsAt } from "../mechanics/course/tiers.ts";
+import { magnitudeAt, standingTier, stepsAt } from "../mechanics/course/tiers.ts";
 import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
@@ -641,6 +641,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   }
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
+  /** What stands before the Work, by the level it gives at till it activates again. */
+  const stood = new Map(c.built.flatMap((b) => (cairnStands(b) ? [[b.uid, standingTier(b)] as const] : [])));
   const out: Record<number, Scale> = {};
   const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => {
     const count = fedCount(c, r.data, op.count);
@@ -680,8 +682,9 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // As it goes in the Work (`weighs`), so one the Work never reaches says nothing.
         break;
       case "foldMend": {
-        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
+        const self = c.built.find((b) => b.uid === uid) ?? null, folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        const gives = foldGives(op, c, r.data, r.t, self), now = self === null ? s.tier : standingTier(self), each = [stood.get(uid) ?? now, now].map((tier) => gives * magnitudeAt(r.t, tier));
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data, self), gives, each: [Math.min(...each), Math.max(...each)], counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
       }
       case "edgeTier": {

@@ -48,7 +48,7 @@ import { endForecast, handAtEnd, mostAtDoor, panicNow } from "../cage/words.ts";
 import { plainSaid } from "../cage/plain.ts";
 import { moneyWorth } from "../cage/value.ts";
 import { CLEAN_DOOR, SHUTS_CLEAN } from "./clean.ts";
-import { SHUTS_EMPTY } from "./empty.ts";
+import { SHUTS_EMPTY, handNow } from "./empty.ts";
 import { judge } from "./judge.ts";
 import type { DareNumbers } from "./tuning.ts";
 import { DARE_TUNING, dareTuning } from "./tuning.ts";
@@ -473,7 +473,7 @@ function dareNarrate(view: Json, words: Words): readonly string[] {
     const pays = `${d.pays} ${money}`;
     if (d.now === "won") lines.push(`Dare met: it pays ${pays} as the turn ends.`);
     else if (d.now === "lost") lines.push(`Dare lost: a forfeit of ${d.forfeit} health ${lands}.`);
-    else lines.push(`Dare: ${betsOn(d, "the next door", "shuts on")}. Won, it pays ${pays}. Lost, a forfeit of ${d.forfeit} health.${endSaid(d)}`);
+    else lines.push(`Dare: ${betsOn(d, "the next door", "shuts on")}.${d.empty === undefined ? "" : ` ${handNow(d.empty)}`} Won, it pays ${pays}. Lost, a forfeit of ${d.forfeit} health.${endSaid(d)}`);
   }
   for (const n of v.due) lines.push(`A forfeit of ${n} health ${lands}.`);
   return lines;

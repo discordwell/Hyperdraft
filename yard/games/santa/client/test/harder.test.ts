@@ -24,10 +24,10 @@ const easy: typeof client = {
   },
 };
 
-it("a run won on Hard opens one rule more, which the next one there plays, with fewer when he takes them off; and a saved run keeps its own", () => {
+it("a run won on the hardest that is open opens one rule more, which the next one there plays; he may take them off, and a saved run keeps its own", () => {
   const storage = memoryStore(), page = () => new Store({ randomSeed: () => 1, game: easy, clock: new ManualClock(), storage, replayer: fakeReplayer }), store = page();
   const begun = (s: typeof store, on: "regular" | "hard"): string | undefined => (s.newRun(on, { seed: 3, intro: false }), s.runLevel()?.name);
-  const wins = (): void => {
+  const wins = (store: ReturnType<typeof page>): void => {
     const r = rand(7);
     for (let i = 0; i < 4000 && store.getSnapshot().legal.length > 0; i++) {
       const { legal } = store.getSnapshot();
@@ -38,12 +38,12 @@ it("a run won on Hard opens one rule more, which the next one there plays, with 
   };
   expect(begun(store, "hard")).toBeUndefined();
   expect(store.hard()).toBeNull();
-  wins();
+  wins(store);
   expect(store.ended()?.end?.opened).toBe(1);
   expect(store.hard()).toMatchObject({ at: 1, open: 1, fresh: true });
   expect(begun(store, "regular")).toBeUndefined();
   expect(begun(store, "hard")).toBe("Hard +1");
-  wins();
+  wins(store);
   expect(store.past.last[0]).toMatchObject({ won: true, level: 1 });
   expect(store.hard()?.rules.map((x) => x.variant)).toEqual(client.harder!.slice(0, 2).map((x) => x.variant));
   expect(begun(store, "hard")).toBe("Hard +2");
@@ -54,4 +54,8 @@ it("a run won on Hard opens one rule more, which the next one there plays, with 
   expect(next.continueRun()).toBe(true);
   expect(next.runLevel()?.name).toBe("Hard +2");
   expect(begun(next, "hard")).toBe("Hard +1");
+  // Won with fewer than are open, it opens nothing, and he stays where he went down to.
+  wins(next);
+  expect(next.ended()?.end?.opened).toBeUndefined();
+  expect(page().hard()).toMatchObject({ at: 1, open: 2, fresh: false });
 }, 60_000);

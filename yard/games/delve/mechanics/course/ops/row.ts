@@ -316,6 +316,8 @@ export const ROW_OPS: Family<RowOp> = {
       const left = on.filter((i) => i < x.b).length, right = on.length - left;
       x.port.weighs?.(x.s.uid, left, right);
       if (left === right) x.hit(x.foes(o.who), x.sized(x.tier, o.size));
+      // Regression (a reader of the text, 2026-12-25): it activated turn after turn, hit nobody, and no line said why.
+      else x.port.emit("tilts", left, { ...about(x), right });
     },
     // 2026-12-24: "with as many cards left as right" stood in four lines, and left no room for its picture in the hand.
     (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} as the middle card`,
