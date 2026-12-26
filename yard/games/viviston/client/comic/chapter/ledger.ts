@@ -40,7 +40,7 @@ export type Began = { readonly act: number; readonly day: number; readonly light
 /** A choice that was taken back, and what was done at the same place instead. */
 export type Back = { readonly day: number; readonly was: Choice; readonly now: Choice };
 /** A page of this run as it was put together (`page.ts` makes it again from this): the beats, which words each has, and what is set in. */
-export type Told = { readonly act: number; readonly day: number; readonly beats: readonly Beaten[]; /** Which way the page is laid out. */ readonly form: number; /** The boss the next act ends with, and what the panel of it names; null: nobody knew. */ readonly waits: { readonly id: string; readonly slots: Readonly<Record<string, string>> } | null; /** The city's lights then. */ readonly lights: number; /** The last boss of this run, where it was known. */ readonly last?: string | null };
+export type Told = { readonly act: number; readonly day: number; /** Containers that came this far; not in a run told before that stood on the page. */ readonly boxes?: number; readonly beats: readonly Beaten[]; /** Which way the page is laid out. */ readonly form: number; /** The boss the next act ends with, and what the panel of it names; null: nobody knew. */ readonly waits: { readonly id: string; readonly slots: Readonly<Record<string, string>> } | null; /** The city's lights then. */ readonly lights: number; /** The last boss of this run, where it was known. */ readonly last?: string | null };
 export type Beaten = { readonly id: string; /** Which of its words. */ readonly form: number; readonly slots: Readonly<Record<string, string | number>> };
 
 export type Ledger = {

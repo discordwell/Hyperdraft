@@ -15,8 +15,8 @@ import { tell } from "./tell.ts";
 const TALOK = "infernalCourse";
 export const pageFor = (told: Told): Page => pageOf(told, told.last === undefined || told.last === null || told.last === TALOK);
 /** The page of the act that has just ended; it is remembered with the run, and its words with this device. */
-export function actEnds({ ledger, end, next }: Act): Page {
-  const told: Told = { ...tell(factsOf(ledger, end, next), ledger.told, used(), drawnFor), last: next.last };
+export function actEnds({ ledger, end }: Act): Page {
+  const told: Told = tell(factsOf(ledger, end), ledger.told, used(), drawnFor);
   tells(told); uses(told);
   return pageFor(told);
 }

@@ -2,7 +2,7 @@
 // with its picture and its balloons. The balloons find their places by themselves: in the order they are read, off the
 // faces, near the mouth they come from.
 
-import { BEATS, type Beat, DAY, NAMED, NOT_HIS, type Saying, WAITS } from "../../../story/comic/beats.ts";
+import { ABOARD, BEATS, type Beat, DAY, NAMED, NOT_HIS, type Saying, WAITS } from "../../../story/comic/beats.ts";
 import { tongue } from "../../../content/game.ts";
 import { boxOf, lay } from "../draw.ts";
 import type { Balloon, Box, Page, Panel, Point } from "../page.ts";
@@ -100,7 +100,8 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   let off = 0;
   const { act, day, beats, waits } = told, boss = beats.findLast((b) => (BEATS[b.id as keyof typeof BEATS] as Beat | undefined)?.group === "boss"), tells = beats.filter((b) => b !== boss), forms = FORMS[Math.min(4, tells.length)]!, cells = forms[told.form % forms.length]!.map(cell), panels: Panel[] = [], id = `act${act}`;
   const say = (all: readonly Saying[], slots: Readonly<Record<string, string | number>>) => all.map(([voice, text]) => ({ voice, who: voice === "who" ? upper(String(slots["who"] ?? "Somebody")) : NAMED[voice], text: upper(spoken(filled(text, slots))) }));
-  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}` }, sees: `She is on her way, small under a wide sky.`, says: [{ who: "", kind: "tell", text: DAY.replace("{day}", String(day)), at: [cells[0]![0] + 82, cells[0]![1] + 36] }] });
+  const [cx, cy] = cells[0]!, n = told.boxes, brings = n === undefined ? "" : ` ${n === 0 ? ABOARD.none : n === 1 ? ABOARD.one : spoken(ABOARD.many.replace("{n}", String(n)))}`, date: Balloon = { who: "", kind: "tell", text: `${DAY.replace("{day}", String(day))}${brings}`, at: [0, 0], wide: 420 }, [, , dw, dh] = boxOf(lay(date));
+  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}` }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
   const told_ = [...tells, ...(boss === undefined ? [] : [boss])];
   // The boss has the last and largest cell, whatever was told before it.
   told_.forEach((b, i) => {
@@ -120,7 +121,7 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   });
   if (waits !== null && WAITS[waits.id] !== undefined && WAITING[waits.id] !== undefined) {
     const of = WAITS[waits.id]!, slots: Record<string, string> = Object.fromEntries(Object.entries(waits.slots).map(([k, v]) => [k, tongue.name(v)])), scene = WAITING[waits.id]!({ ...waits.slots, ...(slots["foe"] === undefined ? {} : { foe: slots["foe"] }) }), alone = act !== 2 || lastIsTalok, own = boss?.id === "bossHard" ? foot(cells.at(-1)!) : null, box: Box = own === null ? wait(cells.at(-1)!) : alone ? [cells.at(-1)![0], own[1][1], cells.at(-1)![2], own[1][3]] : own[1], edge = own === null ? { inset: 10 } : {};
-    if (act === 2 && !lastIsTalok) { const his = own === null ? beside(cells.at(-1)!) : own[0]; panels.push({ id: `${id}-talok`, box: his, ...edge, picture: { of: "talok-packs" }, sees: NOT_HIS.sees, says: placed(his, [{ who: NAMED.talok, voice: "talok", text: NOT_HIS.says }], { of: "talok-packs", mouths: { talok: [0.44, 0.52] }, keep: [[0.4, 0.26, 0.4, 0.4]] }) }); }
+    if (act === 2 && !lastIsTalok) { const his = own === null ? beside(cells.at(-1)!) : own[0]; panels.push({ id: `${id}-talok`, box: his, ...edge, picture: { of: "talok-packing" }, sees: NOT_HIS.sees, says: placed(his, [{ who: NAMED.talok, voice: "talok", text: NOT_HIS.says }], { of: "talok-packing", mouths: { talok: [0.44, 0.52] }, keep: [[0.4, 0.26, 0.4, 0.4]] }) }); }
     panels.push({ id: `${id}-waits`, box, ...edge, picture: { of: scene.of, ...(scene.lays === undefined ? {} : { lays: scene.lays }) }, sees: filled(of.sees, slots), says: of.says === undefined ? [] : placed(box, say([of.says], slots), scene) });
   }
   return { page: { id, comes: "turns", panels }, off };

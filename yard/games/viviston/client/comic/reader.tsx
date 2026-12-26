@@ -111,7 +111,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   }, [given]);
   const next = (): void => {
     if (stop !== null && stop + 1 < stops.length) return setAt({ page: at.page, stop: stop + 1 });
-    if (at.page + 1 >= given.length) return closeAlbum();
+    if (at.page + 1 >= given.length) return closeAlbum(true);
     go({ page: at.page + 1, stop: mode === "across" ? 0 : null }, "on");
   };
   const back = (): void => {
@@ -178,9 +178,9 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       </section>
       {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
-      {last && <button type="button" className="hf-album-on" onClick={closeAlbum}>{goesOn}</button>}
+      {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
-      <button type="button" className="hf-album-off" onClick={closeAlbum}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
+      <button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
       {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
     </div>,

@@ -30,8 +30,16 @@ export const readsIntro = (): void => void READER.want().then((came) => { if (ca
 
 /** Nobody waits longer than this for a page's pictures, ms: it comes with those that are here. */
 const WAITS = 4000;
-/** An act has ended: its page, over the chart of the next. */
-export const tellsAct = (act: Act): void => void READER.want().then((came) => { if (came) void opens([READER.now().it!.actEnds(act)], { why: "tells", on: COMIC_WORDS.goes }); });
+let over: Act | null = null, landed: Arrival | null = null;
+/** An act has ended, and its page waits for the page of the game that it belongs to. */
+export const actIsOver = (act: Act): void => { over = act; };
+export const actWaits = (): boolean => over !== null;
+/** Its page, and then what comes after it. One that does not come holds nobody up. */
+export function tellsAct(then: () => void): void {
+  const act = over; over = null;
+  if (act === null) return then();
+  void READER.want().then((came) => { if (!came) return then(); void opens([READER.now().it!.actEnds(act)], { why: "tells", on: COMIC_WORDS.goes, then }); });
+}
 /** Opens these as soon as the first of them can be seen whole. */
 async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise<void> {
   if (pages.length === 0) return;
@@ -40,11 +48,15 @@ async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise
 }
 /** The pages of this run, to be read again; with the last one, and to be saved, where it is over. */
 export const readsRun = (obs: Observation | null = null): void => void READER.want().then((came) => { if (came) void opens(READER.now().it!.runPages(kept(), obs), { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
-/** She comes to the city: two pages before the last battle. */
-export function tellsArrival({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
+/** She has come to the city. */
+export function hasLanded({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
   const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }) };
-  comesTo(came);
-  void READER.want().then((is) => { if (is) void opens(READER.now().it!.arrival(came), { why: "tells", on: COMIC_WORDS.goes }); });
+  comesTo(came); landed = came;
+}
+/** The two pages before the last battle. Read to their end they go on to it; whoever puts them away has the few words of the page under them. */
+export function tellsArrival(on: () => void, called: string): void {
+  const came = landed; landed = null;
+  if (came !== null) void READER.want().then((is) => { if (is) void opens(READER.now().it!.arrival(came), { why: "tells", on: called, then: (read) => { if (read) on(); } }); });
 }
 /** What of it there is to read now, for the menu. */
 export const toRead = (inRun: boolean): readonly { readonly title: string; readonly line: string; readonly go: () => void }[] => [{ ...COMIC_WORDS.intro, go: readsIntro }, ...(inRun && toldSoFar().length > 0 ? [{ ...COMIC_WORDS.run, go: () => readsRun() }] : [])];
@@ -53,7 +65,7 @@ export function Album(): ReactNode {
   const open = useSyncExternalStore(hear, album, () => null), { it, lost } = useLater(READER);
   if (open === null) return null;
   if (it !== null) return <it.Reader open={open} motion={pace()} />;
-  if (lost) queueMicrotask(closeAlbum);
+  if (lost) queueMicrotask(() => closeAlbum());
   return null;
 }
 

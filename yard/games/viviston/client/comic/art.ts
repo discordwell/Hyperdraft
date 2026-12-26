@@ -4,14 +4,17 @@
 
 import type { Art } from "./draw.ts";
 import type { Page } from "./page.ts";
+import { CITY, cityOf } from "./chapter/city.ts";
 import { madeOf, thing } from "./chapter/things.ts";
 import { STANDS, stand } from "./stand/pictures.ts";
 
 const FILES = import.meta.glob<string>("./art/*.webp", { eager: true, query: "?url", import: "default" });
 /** Pictures by their address, with their size, once they can be shown. */
 const here = new Map<string, { readonly w: number; readonly h: number }>(), coming = new Map<string, Promise<void>>();
+/** The three paintings of the city, once there are three; and how many of its quarters are lit, where a name asks for that. */
+const TOWN = CITY.flatMap((name) => FILES[`./art/${name}.webp`] ?? []), litIn = (name: string): number | null => { const m = /^(?:city|quarters):(-?\d+)$/.exec(name); return m === null || TOWN.length < CITY.length ? null : Number(m[1]); };
 /** The addresses of all that something is made of: a painting, or what the game sets in (`chapter/things.ts`). */
-const partsOf = (name: string): readonly string[] => { const own = FILES[`./art/${name}.webp`]; return own !== undefined ? [own] : name in STANDS ? [] : madeOf(name); };
+const partsOf = (name: string): readonly string[] => { const own = FILES[`./art/${name}.webp`]; return own !== undefined ? [own] : litIn(name) !== null ? TOWN : name in STANDS ? [] : madeOf(name); };
 
 function fetched(url: string): Promise<void> {
   if (here.has(url)) return Promise.resolve();
@@ -34,5 +37,7 @@ export const ready = (page: Page | undefined): Promise<unknown> => Promise.all(n
 export const isReady = (page: Page | undefined): boolean => namesOf(page).flatMap(partsOf).every((url) => here.has(url));
 export function artOf(name: string): Art | null {
   const own = FILES[`./art/${name}.webp`], size = own === undefined ? undefined : here.get(own);
+  const lights = litIn(name);
+  if (lights !== null && TOWN.every((url) => here.has(url))) return cityOf(lights, TOWN);
   return own !== undefined && size !== undefined ? { url: own, ...size } : (stand(name) ?? thing(name, (src) => here.get(src) ?? null));
 }

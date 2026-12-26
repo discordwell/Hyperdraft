@@ -20,14 +20,13 @@ export type Facts = {
   readonly back: readonly Back[];
   readonly docks: readonly { readonly day: number; readonly paid: number; readonly took: boolean }[];
   readonly lit: readonly { readonly day: number; readonly by: number }[];
-  /** How she stands at the end of the act, and as the next began. */
+  /** How she stands at the end of the act. */
   readonly end: Observation;
-  readonly next: Observation | null;
   /** How long a choice of this sort usually takes this player, in ms; null: too few to say. */
   readonly usual: (asks: Asks) => number | null;
 };
 
-export function factsOf(l: Ledger, end: Observation, next: Observation | null): Facts {
+export function factsOf(l: Ledger, end: Observation): Facts {
   const notes: readonly Note[] = l.steps.flatMap((s) => s.notes ?? []), fights: FightTold[] = [];
   type Open = { -readonly [K in keyof FightTold]: FightTold[K] extends readonly (infer T)[] ? T[] : FightTold[K] };
   let open: Open | null = null;
@@ -40,7 +39,7 @@ export function factsOf(l: Ledger, end: Observation, next: Observation | null): 
   }
   const known = l.began !== null && l.began.act === end.act && l.began.whole;
   return {
-    act: end.act, day: end.day, began: known ? l.began : null, fights, choices: notes.flatMap((x) => (x.n === "choice" ? [x.it] : [])), back: l.back, docks: notes.flatMap((x) => (x.n === "undocked" ? [x] : [])), lit: notes.flatMap((x) => (x.n === "lights" ? [x] : [])), end, next,
+    act: end.act, day: end.day, began: known ? l.began : null, fights, choices: notes.flatMap((x) => (x.n === "choice" ? [x.it] : [])), back: l.back, docks: notes.flatMap((x) => (x.n === "undocked" ? [x] : [])), lit: notes.flatMap((x) => (x.n === "lights" ? [x] : [])), end,
     usual: (asks) => { const all = [...(l.took[asks] ?? [])].sort((a, b) => a - b); return all.length < 4 ? null : all[Math.floor(all.length / 2)]!; },
   };
 }

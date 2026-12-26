@@ -10,7 +10,7 @@ export const PAGE_8: Page = {
       { who: WHO.talok, text: SAID["8.2"], at: [295, 766], to: [[290, 890]] },
     ] },
     { id: "8.3", box: [48, 706, 1104, 846], picture: { of: "8.3" }, sees: "He stands small at the great window. In it she goes up, her ramp torn off, her lines whipping, the blue container in her fist.", says: [
-      { who: WHO.talok, text: SAID["8.3"], at: [262, 1236], to: [[644, 1188]], wide: 300 },
+      { who: WHO.talok, text: SAID["8.3"], at: [222, 1262], to: [[684, 1262]], wide: 300, bend: -0.05 },
     ] },
   ],
 };

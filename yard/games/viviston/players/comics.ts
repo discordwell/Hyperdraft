@@ -51,7 +51,7 @@ export function comicsOf(seed: number, difficulty: Difficulty, who: Fighter, day
     const now = seenAfter(r.state, obs);
     l = noted(l, { key, before: obs, after: now, events: r.log.filter((x) => "e" in x) as never }, ms());
     if (now.act !== obs.act) {
-      const f = factsOf(l, obs, now), told = { ...tell(f, l.told, used, drawnFor), last: now.last };
+      const f = factsOf(l, obs), told = tell(f, l.told, used, drawnFor);
       for (const b of told.beats) used[`${b.id}/${b.form}`] = (used[`${b.id}/${b.form}`] ?? 0) + 1;
       pages.push({ seed, act: obs.act, told, true: truths(f).map((t) => t.id), won: false });
       l = turned(l, told, now);

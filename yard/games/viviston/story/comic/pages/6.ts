@@ -8,10 +8,10 @@ import type { Page, Panel } from "../../../client/comic/page.ts";
 
 const STRIP = {
   sun: { of: "6-sun", sees: "They run in the sun, twelve small figures in armour. Far behind them a hand of the ship sets a box down." },
-  nowhere: { of: "6-nowhere", sees: "The middle of nowhere. One of them holds his helmet. Behind them the hand comes back, empty." },
+  nowhere: { of: "6-nowhere", sees: "The middle of nowhere. Behind them the hand comes back, empty." },
   stops: { of: "6-stops", sees: "They run on. The hand has stopped over the quay." },
   opens: { of: "6-opens", sees: "The ramp is near. Behind them the hand hangs in the air, open, turned towards them. They do not see it." },
-  dark: { of: "6-dark", sees: "At the foot of the ramp it has become dark round them. The shadow over all twelve ends in four round fingertips. One of them looks up." },
+  dark: { of: "6-dark", sees: "At the foot of the ramp they stand still. It has become dark round them, and the dark has the shape of a hand." },
 } as const;
 const Y = 1046, HIGH = 506;
 const strip = (what: readonly (keyof typeof STRIP)[]): readonly Panel[] => { const w = (1104 - 18 * (what.length - 1)) / what.length; return what.map((k, i) => ({ id: `6.${i + 2}`, box: [Math.round(48 + i * (w + 18)), Y, Math.round(w), HIGH], picture: { of: STRIP[k].of }, sees: STRIP[k].sees })); };
@@ -19,7 +19,7 @@ const strip = (what: readonly (keyof typeof STRIP)[]): readonly Panel[] => { con
 export const page6 = (...what: readonly (keyof typeof STRIP)[]): Page => ({
   id: "6", comes: "deals",
   panels: [
-    { id: "6.1", box: [48, 48, 1104, 980], picture: { of: "6.1" }, near: [[48, 560, 700, 468], [560, 80, 592, 600]], sees: "From high up behind the crates: the ship, so large that she goes out of the picture on the left, on the right and at the top. Cranes with hands stand along her back, small; one of them puts a box away. Before her lies the quay, pale, long and empty. Twelve specks are just leaving the crates at the lower left. The ramp is a speck at the far right." },
+    { id: "6.1", box: [48, 48, 1104, 980], picture: { of: "6.1" }, near: [[430, 640, 660, 360], [600, 60, 552, 420]], sees: "From high up, over crates on the quay: the ship, so large that she goes out of the picture on both sides, her eye shut. Arms like cranes stand along her back, small; one of them puts a container away. Before her lies the quay, pale, long and empty, and over it run twelve specks in armour. The ramp is at the far right." },
     ...strip(what),
   ],
   strips: [what.map((_, i) => `6.${i + 2}`)],

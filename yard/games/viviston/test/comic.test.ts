@@ -23,7 +23,7 @@ describe("the comic of a run", () => {
     while (two(s).length < 2) [l, s] = write(l, s, go(s));
     const [first, second] = two(s) as [string, string], [had] = write(l, s, first);
     // UNDO tells nobody: she simply stands there again, and takes the other one.
-    const [now, after] = write(had, s, second), { choices, back } = factsOf(now, engine.observe(after), null);
+    const [now, after] = write(had, s, second), { choices, back } = factsOf(now, engine.observe(after));
     expect(back).toHaveLength(1);
     expect([back[0]!.was.took, back[0]!.now.took]).toEqual([first.split(":")[2], second.split(":")[2]]);
     expect(choices.filter((c) => c.asks === "wreck").map((c) => c.took)).toEqual([second.split(":")[2]]);
@@ -44,7 +44,7 @@ describe("the comic of a run", () => {
   it("a run saved before there was a comic has its page too: where she is, the boss, and what waits", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (s.place.at !== "seam" || s.asks.length > 0) s = step(s, go(s)).state;
-    const next = step(s, "on").state, told = tell(factsOf(EMPTY, engine.observe(s), engine.observe(next)), [], {}, drawnFor), page = pageOf(told);
+    const told = tell(factsOf(EMPTY, engine.observe(s)), [], {}, drawnFor), page = pageOf(told);
     expect(told.beats.at(-1)?.id).toBe("bossFair");
     expect(page.panels[0]!.id).toBe("act1-0");
     expect(page.panels.some((p) => p.id.endsWith("waits"))).toBe(true);

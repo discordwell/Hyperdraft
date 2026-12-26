@@ -85,8 +85,8 @@ const GROUNDS: Readonly<Record<string, { readonly w: number; readonly h: number;
 
 export const PIECES: Readonly<Record<string, { readonly w: number; readonly h: number; readonly svg: () => string }>> = {
   ...Object.fromEntries(Object.entries({
-    "table-leaning": leaning, "table-hurt": hurt, "table-asleep": asleep, palm, holding: () => holding(), bandaged: () => holding(true), "holding-fingers": holdingFingers, eye: () => eye(), "eye-mirror": mirror, "eye-trader": looking, "head-shut": headShut, "two-hands": twoHands, bays, whole: () => small(), "whole-asleep": () => small(true), chart, hatch, cell, container, "white-door": () => whiteDoor(true), "white-door-shut": () => whiteDoor(false), stitches, pod, passage: () => passage(false), "passage-lit": () => passage(true), heap, knee, chicks, smoking, "last-stack": alone,
-    "wait-heron": leaf, "wait-haul": hooks, "wait-shieldwall": plates, "wait-absolute": ruledSky, "wait-appeal": niches, "wait-talok": plans, "talok-packs": packs,
+    "table-leaning": leaning, "table-hurt": hurt, "table-asleep": asleep, palm, holding: () => holding(), bandaged: () => holding(true), "holding-fingers": holdingFingers, eye: () => eye(), "eye-mirror": mirror, "eye-trader": looking, "head-shut": headShut, "two-hands": twoHands, bays, whole: () => small(), "whole-asleep": () => small(true), chart, hatch, cell, container, "white-door": () => whiteDoor(true), "claire-gone": () => whiteDoor(false), stitches, pod, passage: () => passage(false), "passage-lit": () => passage(true), heap, knee, chicks, smoking, "last-stack": alone,
+    "wait-heron": leaf, "wait-haul": hooks, "wait-shieldwall": plates, "wait-absolute": ruledSky, "wait-appeal": niches, "wait-talok": plans, "talok-packing": packs,
   } satisfies Record<string, () => string>).map(([name, svg]) => [name, { ...PIECE, svg }])),
   ...GROUNDS,
   ...Object.fromEntries([1, 2, 3].map((act) => [`sky-${act}`, { w: 1200, h: 420, svg: () => sky(act) }])),

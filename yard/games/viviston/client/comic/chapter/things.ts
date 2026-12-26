@@ -9,6 +9,7 @@ import { type Art, INK, shaken } from "../draw.ts";
 import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
 import { somebody } from "../stand/pieces.ts";
 import { painted } from "../../art.ts";
+import { turnOf } from "./city.ts";
 import { FIGURE, INHAND, fitted, isSomebody } from "./figures.ts";
 
 const cut = (name: string): readonly [what: string, id: string] => { const i = name.indexOf(":"); return i < 0 ? [name, ""] : [name.slice(0, i), name.slice(i + 1)]; };
@@ -29,7 +30,7 @@ const times = (n: number, one: (i: number) => string): string => Array.from({ le
 function city(lights: number): string {
   const r = shaken("quarters"), all = Array.from({ length: 40 }, (_, i) => { const row = i % 2, x = 40 + i * 23, up = Math.sin(((i + 0.5) / 40) * Math.PI); return { i, row, x, h: (row === 0 ? 150 : 96) * (0.45 + 0.7 * up) + 26 * r() }; });
   const black = Math.max(0, -lights);
-  return all.sort((a, b) => a.row - b.row).map(({ i, x, h, row }) => { const y = 330 + row * 8, turn = (i * 17) % 40, on = turn < lights, taken = turn >= 40 - black; return `${soft([[x - 17, y], [x - 15, y - h * 0.5], [x - 19, y - h * 0.84], [x, y - h], [x + 19, y - h * 0.84], [x + 15, y - h * 0.5], [x + 17, y]], on ? "#fbeec4" : taken ? "#17161d" : "#7d8199", 0.9)}${on ? times(Math.max(1, Math.floor(h / 40)), (k) => oval(x, y - 18 - k * 34, 6, 8, "#ffd564", 0.6)) : taken ? box(x - 15, y - h * 0.56, 30, 8, "#c8452f", 0.5) : ""}`; }).join("") + soft([[-10, 326], [300, 314], [700, 318], [1010, 326], [1000, 372], [500, 392], [0, 372]], lights > 0 ? "#e8cfae" : "#5d6078");
+  return all.sort((a, b) => a.row - b.row).map(({ i, x, h, row }) => { const y = 330 + row * 8, turn = turnOf(i), on = turn < lights, taken = turn >= 40 - black; return `${soft([[x - 17, y], [x - 15, y - h * 0.5], [x - 19, y - h * 0.84], [x, y - h], [x + 19, y - h * 0.84], [x + 15, y - h * 0.5], [x + 17, y]], on ? "#fbeec4" : taken ? "#17161d" : "#7d8199", 0.9)}${on ? times(Math.max(1, Math.floor(h / 40)), (k) => oval(x, y - 18 - k * 34, 6, 8, "#ffd564", 0.6)) : taken ? box(x - 15, y - h * 0.56, 30, 8, "#c8452f", 0.5) : ""}`; }).join("") + soft([[-10, 326], [300, 314], [700, 318], [1010, 326], [1000, 372], [500, 392], [0, 372]], lights > 0 ? "#e8cfae" : "#5d6078");
 }
 const label = (text: string, x: number, y: number, size: number): string => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${INK}">${text.toUpperCase().replaceAll("&", "&amp;")}</text>`;
 
