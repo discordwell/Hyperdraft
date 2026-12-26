@@ -1801,6 +1801,8 @@ export class Stage {
     if (held !== undefined && (top === null || top.verb === "drop")) return held;
     // Over another hand it is not let go of: that one takes it, or says why not. One at work takes it wherever it is seen, and not only in the ring round its number (2026-12-24).
     const over = met === null ? undefined : handOf(v, met), other = over !== undefined, its = over === undefined || over.on === null ? null : (hands.find((m) => m.to === met) ?? all.filter((m) => m.to === met).sort((a, b) => FIRST.indexOf(a.verb) - FIRST.indexOf(b.verb))[0] ?? null);
+    // Its fingers lie before her cubicles, on a phone above all: on a hand it is that hand, and not a container behind it (2026-12-26).
+    if (over !== undefined && its !== null && top !== null && thingOf(v, top.to)?.home != null && (this.fromHand(over, this.mouse)?.hand ?? Infinity) <= 0) return its;
     // The number of a shot may stand aside of its rib: what is brought to it is meant for that rib all the same.
     const shot = met !== null && met[0] === "x" && (top === null || top.verb === "put" || top.verb === "drop" || (top.verb === "move" && top.to !== null && isWound(top.to))) ? /^x(.+)\.(\d+)$/.exec(met) : null, from = shot === null ? undefined : foeOf(this.view as Fight, shot[1]), act = shot === null ? undefined : from?.acts[Number(shot[2])], hit = from === undefined || act === undefined ? undefined : this.aim(from, act);
     if (hit != null) { const put = this.laid(grab.by, hit); if (put !== undefined) return put; }

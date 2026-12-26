@@ -118,3 +118,10 @@ test("no line promises that a container stops a blow which it does not stop, for
   }
   expect(taken).toBeGreaterThan(0);
 });
+
+// Found by finger, 2026-12-26: a hand that was let go of on the lower half of another took a container out of the cubicle behind that.
+test.each(phones)("on another hand it is that hand that is meant, and no container behind it, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm:3", "greatArm:7"], foes: ["picket"], things: [{ kind: "crate", in: "a1", rib: 2 }], crates: 5, turn: 3 }), { stage } = await page(s, { phone }); draw(20); const p = spot(stage.p("a1")), had = new Set<string>();
+  for (const dy of [0, 10, 20, 30]) { goes(stage, spot(stage.p("a0")), { x: p.x, y: p.y + dy * (phone ? 0.7 : 1) }); draw(3); had.add(stage.over()?.key ?? "nothing"); stage.cancel(); draw(2); }
+  expect([...had].filter((key) => !key.includes("a1"))).toEqual([]); stage.dispose();
+});
