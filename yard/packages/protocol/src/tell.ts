@@ -11,7 +11,7 @@ const word = (x: Word): string => `${x.name === undefined ? "" : `${x.name}: `}$
 
 /** "Jab #1 (1) [boot]", "Whisk #8 (1 Glow, 1/1 follower)"; one that stays in play says so by its kind, "Night Watch (1), Power". */
 function head(c: Card, power?: string): string {
-  return `${c.name}${c.id === undefined ? "" : ` #${c.id}`}${c.cost === undefined ? "" : ` (${c.cost})`}${of(c.symbols).length === 0 ? "" : ` [${c.symbols!.join(", ")}]`}${power === undefined || c.stays !== true ? "" : `, ${power}`}`;
+  return `${c.name}${c.id === undefined ? "" : ` #${c.id}`}${c.cost === undefined ? "" : ` (${c.cost})`}${of(c.symbols).length === 0 ? "" : ` [${c.symbols!.join(", ")}]`}${power === undefined ? "" : c.kind !== undefined && c.says !== undefined ? `, ${c.kind}` : c.stays === true ? `, ${power}` : ""}`;
 }
 /** What a card can become: " Upgraded (1): Deal 9 damage." */
 const betterSaid = ({ better: b }: Card, calls: Calls): string => (b === undefined ? "" : ` ${head({ name: calls.better, ...b })}: ${b.says}`);
@@ -39,7 +39,7 @@ function move(m: Move): string {
     case "idle":
       return `${m.says} does nothing now${m.when === undefined ? "" : ` ${m.when}`}: ${m.why}`;
     case "meant":
-      return `intends ${m.says}${m.counts === undefined ? "" : ` (${m.counts})`}${m.stopped === true ? " (you have stopped it)" : stop}${m.or === undefined ? "" : `; ${m.or}`}`;
+      return `intends ${m.says}${m.lands === undefined ? "" : ` (lands as ${m.lands})`}${m.counts === undefined ? "" : ` (${m.counts})`}${m.limit === undefined ? "" : ` (${unstopped(m.limit)})`}${m.stopped === true ? " (you have stopped it)" : stop}${m.or === undefined ? "" : `; ${m.or}`}`;
   }
 }
 
@@ -107,12 +107,13 @@ function ask(a: Ask, power: string): string[] {
 }
 
 function fight(f: Fight, page: Page): string[] {
-  const { calls } = page, { energy, block, drunk, spends, statuses } = f.you, noted = (x: { readonly n: number; readonly note?: string }): string => `${x.n}${x.note === undefined ? "" : ` (${x.note})`}`;
+  const { calls } = page, { energy, block, drunk, spends, wild, statuses } = f.you, noted = (x: { readonly n: number; readonly note?: string }): string => `${x.n}${x.note === undefined ? "" : ` (${x.note})`}`;
   const you = [
     ...(energy === undefined ? [] : [energy.adds === true ? `${capital(calls.energy)} ${energy.now}, and a turn adds ${energy.turn === 0 ? "none" : energy.turn}` : `${capital(calls.energy)} ${energy.now}/${energy.turn}`]),
     ...(block === undefined ? [] : [`${calls.block} ${block}`]),
     ...(drunk === undefined ? [] : [`Drunk ${noted(drunk)}`]),
     ...(spends === undefined ? [] : [`Spend limit ${noted(spends)}`]),
+    ...(wild === undefined ? [] : [`${wild.now} of ${wild.of} for a wild`]),
     ...of(statuses).map(status),
   ];
   const pointed = of(f.pointed), { comes, room, piles } = f;
@@ -128,7 +129,7 @@ function fight(f: Fight, page: Page): string[] {
     ...steps(of(f.steps)),
     ...(f.held === undefined ? [] : [`  ${f.held}`]),
     ...(f.optional === undefined ? [] : [`${step(f.optional, "Optional: ")}. Reward: ${f.optional.reward}`]),
-    ...(f.rival === undefined ? [] : [f.rival.owe === true ? `  ${f.rival.name}: you owe ${f.rival.filled}. ${f.rival.says}` : `  Rival: ${f.rival.name}: ${f.rival.says} Meter ${f.rival.filled} of ${f.rival.of}`]),
+    ...(f.rival === undefined ? [] : [f.rival.owe === true ? `  ${f.rival.name}: you owe ${f.rival.filled}. ${f.rival.says}` : `  Rival: ${f.rival.name}: ${f.rival.says} Meter ${f.rival.filled} of ${f.rival.of}${f.rival.stops === undefined ? "" : `. ${f.rival.stops}`}`]),
     "Enemies:",
     ...(f.foes.length === 0 ? ["  none"] : f.foes.flatMap((e) => foe(e, calls))),
     ...(f.hides === undefined ? [] : [`  Why an intent is hidden: ${f.hides}`]),
@@ -185,7 +186,7 @@ function onceForCards<T extends { readonly line: string; readonly card?: string 
 const extraLines = (xs: readonly Extra[]): string[] => onceForCards(xs.map((x) => ({ line: `${x.says}${x.gives === undefined ? "" : `: ${x.gives}`}`, card: x.card }))).map((x) => `  ${x.line}`);
 /** What can be done beside the choice. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33). */
 const beside = (xs: readonly Extra[] | undefined, before: string): string[] => (of(xs).length === 0 ? [] : [`${before} you can also:`, ...extraLines(xs!)]);
-const settings = (xs: readonly Setting[] | undefined): string[] => (xs === undefined ? [] : ["You can set these as often as you like, typed as each reads:", ...xs.map((x) => `  ${x.says}`)]);
+const settings = (xs: readonly Setting[] | undefined): string[] => (xs === undefined ? [] : ["You can set these as often as you like, typed as each reads:", ...xs.flatMap((x) => [...(x.over === undefined ? [] : [x.over]), `  ${x.says}`])]);
 
 /**
  * What can be done at the stop stood on. Those that are choices of the stop are told with the stop's own, of which one is

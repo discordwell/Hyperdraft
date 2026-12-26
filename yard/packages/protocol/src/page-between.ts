@@ -7,7 +7,7 @@ import * as core from "@yard/core";
 import type { NamedAction } from "./names.ts";
 import { hubName, idOf, settingLine } from "./names.ts";
 import { only, some } from "./only.ts";
-import { cardOf, sentence } from "./page-fight.ts";
+import { cardOf, owedFor, sentence } from "./page-fight.ts";
 import type { ActMap, Board, Extra, Lead, Offer, Over, Place, Reward, Road, Setting, Shop, Stop, Work } from "./page.ts";
 
 // Laid over the build of a live game (players screen.ts), whose core may be older: Pelagic's has no such line.
@@ -37,7 +37,7 @@ function extrasOf(hub: readonly HubView[] | undefined, deck: Deck): readonly Ext
  * The modules' settings (core mechanic.ts Settings; ask T3-settings): typed as each reads, as often as wanted, and never
  * among the numbered actions.
  */
-const settingsOf = (settings: readonly SettingView[] | undefined): readonly Setting[] | undefined => settings?.map((x) => ({ id: idOf(x.key), says: settingLine(x) }));
+const settingsOf = (settings: readonly SettingView[] | undefined): readonly Setting[] | undefined => settings?.map((x) => only<Setting>({ id: idOf(x.key), says: settingLine(x), over: x.over }));
 
 // ---------------------------------------------------------------------------
 // The map
@@ -170,6 +170,7 @@ function leadOf(l: BoardView["leads"][number], w: Words): Lead {
     // first day that a lead that never goes cold must be followed on its last day, as the client's lead card does.
     left: l.goesCold.cold === "never" ? `It never goes cold, but on day ${l.lastDay} it must be followed${ruleCited(w, `rule ${l.redPencil ? 132 : 120}`)}.` : `Cold: ${sentence(l.cold)}`,
     notes: some([
+      ...owedFor(l.pays),
       // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
       ...(l.ready === undefined ? [] : [`In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`]),
       ...(l.routes.length === 0 ? [] : [`Routes: ${l.routes.join(" or ")}`]),
@@ -223,7 +224,7 @@ type ActFor = (takes: (a: Action) => boolean) => string | undefined;
 const actFor = (named: readonly NamedAction[]): ActFor => (takes) => ((all) => (all.length === 1 ? idOf(all[0]!.legal.key) : undefined))(named.filter((n) => takes(n.legal.action)));
 
 /** How a card on offer is told: with its rarity, and in "all" with what it can become. */
-type Shows = { readonly rarity: true; readonly better: boolean };
+type Shows = { readonly rarity: true; readonly better: boolean; readonly kinds: Words["kinds"] };
 
 /** A card on offer; one that comes with a partner (content `FirstChoice.partners`) has it with it, and what the two do together. */
 const cardOffer = (c: OfferedFaceView, act: string | undefined, shows: Shows): Offer => only<Offer>({ card: cardOf(c, shows), act, with: c.partner === undefined ? undefined : cardOf(c.partner, shows), together: c.says } as Offer);
@@ -316,7 +317,7 @@ function workOf(s: Extract<Observation["screen"], { view: "study" }>, favors: No
   // Work a case paid; which piece a full kit leaves behind; which of those who owe you one goes when a fourth does.
   if (s.paid === true && s.does === "leavePiece") return { place: "work", choose: "Your kit is full. Pick which one stays behind:", things: (s.pieces ?? []).map((p) => ({ name: `${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}`, says: p.says })) };
   if (s.paid === true && s.does === "letGo") return { place: "work", choose: "Only so many people can owe you at once. Pick who no longer does:", things: favors.map((f) => ({ name: f.name, says: f.text })) };
-  const cards = s.upgrades.map((c) => cardOf(c));
+  const cards = s.upgrades.map((c) => cardOf(c, { kinds: w.kinds }));
   if (s.paid === true)
     return only<Work>({
       place: "work",
@@ -344,7 +345,7 @@ function overOf(s: Extract<Observation["screen"], { view: "over" }>, pictures: b
 
 /** Where a run stands that is in no fight. */
 export function betweenOf(obs: Observation, w: Words, named: readonly NamedAction[], { pictures, better }: { readonly pictures: boolean; readonly better: boolean }): Exclude<Place, { readonly place: "fight" }> {
-  const { screen: s, run: r } = obs, act = actFor(named), shows: Shows = { rarity: true, better };
+  const { screen: s, run: r } = obs, act = actFor(named), shows: Shows = { rarity: true, better, kinds: w.kinds };
   switch (s.view) {
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).

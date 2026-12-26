@@ -12,11 +12,11 @@ import type { Page, PageAt, PageOptions, Unlisted } from "@yard/protocol";
 import { actionNames, aheadIn, aheadText, idOf, leavesOf, leavesTold, pageOf, parseCommand, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
-import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
+import { comesUp, namesIn, owesId, saidOf, thingsGiven, wordsIn } from "./words.ts";
 
 // These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
 // left out there. Imported by name, a missing one would stop every command.
-const { clearedOtherwise, heldOf, intentNow, movesSaid, stopsTold }: Partial<Pick<typeof core, "clearedOtherwise" | "heldOf" | "intentNow" | "movesSaid" | "stopsTold">> = core;
+const { clearedOtherwise, favorLine, heldOf, intentNow, movesSaid, stopsTold }: Partial<Pick<typeof core, "clearedOtherwise" | "favorLine" | "heldOf" | "intentNow" | "movesSaid" | "stopsTold">> = core;
 
 /** Names the encounter on screen, so the brief form forgets texts when a new one starts. */
 export function encounterId(state: GameState): string | null {
@@ -39,29 +39,39 @@ export type ScreenOptions = {
   readonly does?: boolean;
 };
 
+/** A share of ten thousand, as one says it before "the health". */
+const shareSaid = (bps: number): string => ({ 10000: "all", 7500: "three quarters of", 5000: "half" })[bps] ?? `${bps / 100}% of`;
+
 /**
- * What a won fight's reward tells beside its choice: what each won fight gives back, told once (`told`), and that the act
- * ends with this choice, and with it what the next one starts with. Which fight that is stays the game's to say. And who
- * owes you one for the fight, who is on the page's receipt beside the cards and in the run only once one is taken.
- * Regression (test players of Delve!, 2026-12-25): health came back without a word on why, and acts 2 and 3 began on a
- * fight that nobody had seen coming.
+ * What the run tells beside its choice. What each won fight gives back and what the end of an act does, once (`told`), from
+ * the first screen after the run's own first choice: whether to rest before the act's last fight hangs on it. At a won
+ * fight's reward: that the act ends with this choice, and with it what the next one starts with; which fight that is stays
+ * the game's to say. And who owes you one for the fight, who is on the page's receipt beside the cards and in the run only
+ * once one is taken. Regression (test players of Delve!, 2026-12-25): health came back without a word on why, and acts 2
+ * and 3 began on a fight that nobody had seen coming.
  */
-function rewardTells(game: Game, state: GameState, told: readonly string[]): { readonly lines: readonly string[]; readonly id: string | null } {
+function runTells(game: Game, state: GameState, told: readonly string[]): { readonly lines: readonly string[]; readonly ids: readonly string[] } {
   const { screen, legal, run } = observe(game, state);
-  if (screen.view !== "reward" || screen.opening === true) return { lines: [], id: null };
-  const w = wordsOf(game), heals = economyValue(game, state.run, "healAfterCase"), id = heals > 0 ? `heals:${heals}` : null;
+  if (screen.view === "over" || (screen.view === "reward" && screen.opening === true)) return { lines: [], ids: [] };
+  const w = wordsOf(game), { acts } = game.content, next = acts[acts.findIndex((a) => a.act === state.run.act) + 1];
+  const heals = economyValue(game, state.run, "healAfterCase"), back = next === undefined ? 0 : (next.healsIn ?? game.content.economy.bossHealMissing)[state.run.difficulty];
+  const news = [
+    ...(heals > 0 ? [{ id: `heals:${heals}`, line: `Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.` }] : []),
+    ...(back > 0 ? [{ id: `back:${back}`, line: `As the next act starts you get back ${shareSaid(back)} the ${heroHealthWord(w)} you have lost.` }] : []),
+  ].filter((x) => !told.includes(x.id));
+  const healed = { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
+  if (screen.view !== "reward") return healed;
   const choice = legal.find((l) => l.action.t === "skipCard") ?? legal.find((l) => l.action.t === "takeCard");
   const went = choice === undefined ? null : step(game, state, choice.action, { events: false });
   const owing = went?.ok === true ? (observe(game, went.state).run.favors ?? []).filter((f) => run.favors?.some((x) => x.favor === f.favor) !== true) : [];
-  const next = went?.ok === true && went.state.run.act !== state.run.act ? went.state : null;
-  const back = next === null ? 0 : next.run.hp - state.run.hp;
+  const then = went?.ok === true && went.state.run.act !== state.run.act ? went.state : null, gets = then === null ? 0 : then.run.hp - state.run.hp;
   return {
     lines: [
-      ...(id === null || told.includes(id) ? [] : [`Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.`]),
-      ...owing.map((f) => `${f.name} owes you one, whichever you choose: ${f.text}`),
-      ...(next === null ? [] : [`Act ${state.run.act} ends with this choice, and act ${next.run.act} starts${next.screen.screen === "encounter" ? ` at once with a ${w.fight}` : ""}${back > 0 ? `. You get ${back} ${heroHealthWord(w)} back as it does` : ""}.`]),
+      ...healed.lines,
+      ...owing.map((f) => `${f.name} owes you one, whichever you choose: ${favorLine?.(f.text, f.card.symbols) ?? f.text}`),
+      ...(then === null ? [] : [`Act ${state.run.act} ends with this choice, and act ${then.run.act} starts${then.screen.screen === "encounter" ? ` at once with a ${w.fight}` : ""}${gets > 0 ? `. You get ${gets} ${heroHealthWord(w)} back as it does` : ""}.`]),
     ],
-    id,
+    ids: [...healed.ids, ...owing.map((f) => owesId(f.favor, state.run.act))],
   };
 }
 
@@ -188,7 +198,7 @@ export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
 export function sessionScreen(game: Game, state: GameState, line: number, shown: Shown, o: ScreenOptions = {}): { readonly page: Page; readonly text: string; readonly shown: Shown } {
   const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null, draw = all ? toDraw(state) : undefined;
   const before = shown.encounter === id ? shown.texts : [], was = all ? [] : shown.words;
-  const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
+  const tells = runTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
   const holds = heldOf?.(game, state.run, obs.screen.view === "encounter" ? simOf(game, state) : undefined) ?? [];
   // A relic tells what it does where it is won, and these too: but a run is not always read from its start.
   const beside = besideOf(game, state, obs, book), here = (beside.things ?? []).flatMap((t) => t.here ?? []).map((says) => ({ id: `here:${id}:${says}`, word: { says } }));
@@ -216,12 +226,12 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const none = { words: [], ids: [] }, comes = book === null ? none : comesUp(book, game, state, was);
   const up = { words: [...held.map((x) => x.word), ...comes.words], ids: [...held.map((x) => x.id), ...comes.ids] };
   // Without the heading: its "line" is the log's, and Only Skating has a word Line.
-  const read = tell(bare).split("\n").slice(1);
-  const own = book === null ? none : wordsIn(book, [...(o.above ?? []), ...read, ...up.words.map(saidOf)].join("\n"), was, o.all);
-  const words = [...up.words, ...own.words], page: Page = words.length === 0 ? bare : { ...bare, words };
+  const read = tell(bare).split("\n").slice(1), names = book === null ? none : namesIn(game, state, read.join("\n"), [...was, ...tells.ids]);
+  const own = book === null ? none : wordsIn(book, [...(o.above ?? []), ...read, ...[...up.words, ...names.words].map(saidOf)].join("\n"), was, o.all);
+  const words = [...up.words, ...names.words, ...own.words], page: Page = words.length === 0 ? bare : { ...bare, words };
   return {
     page,
     text: tell(page),
-    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...up.ids, ...own.ids, ...stops.ids, ...(tells.id === null ? [] : [tells.id])])] },
+    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...up.ids, ...names.ids, ...own.ids, ...stops.ids, ...tells.ids])] },
   };
 }

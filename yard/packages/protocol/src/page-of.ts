@@ -73,7 +73,7 @@ const callsOf = (w: Words): Calls => ({
   daysOff: w.daysOff,
 });
 
-function runOf({ run: r }: Observation, all: boolean, holds: readonly Word[]): Run {
+function runOf({ run: r }: Observation, all: boolean, { kinds }: Words, holds: readonly Word[]): Run {
   const { tuning } = r;
   return only<Run>({
     act: r.act,
@@ -92,7 +92,7 @@ function runOf({ run: r }: Observation, all: boolean, holds: readonly Word[]): R
     owing: r.favors?.map((f) => f.name),
     // A game whose content has no flags sets none (HG; ask T5-chassis-text 3).
     noted: !all || Object.keys(r.flagMeanings).length === 0 ? undefined : r.flags.map((f) => [r.flagNames?.[f], r.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== ""),
-    deck: ((own) => ({ n: own.length, ...(all ? { cards: own.map((c) => cardOf(c, { better: true })) } : {}) }))(r.deck.filter((c) => c.foes !== true)),
+    deck: ((own) => ({ n: own.length, ...(all ? { cards: own.map((c) => cardOf(c, { better: true, kinds })) } : {}) }))(r.deck.filter((c) => c.foes !== true)),
   });
 }
 
@@ -120,11 +120,16 @@ function actsOf(obs: Observation, named: readonly NamedAction[], viewsSaid: bool
 const eachText = (x: unknown, f: (s: string) => string): unknown =>
   typeof x === "string" ? f(x) : Array.isArray(x) ? x.map((y) => eachText(y, f)) : typeof x === "object" && x !== null ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, eachText(y, f)])) : x;
 
+/** The game's words without what its page says only where one points, and what stands beside a card there: the tools that read a screen keep the lines they know. */
+function unpointed({ fightWaits: _waits, meterStops: _stops, atMost: _most, refusesAt: _refuses, landsOtherwise: _lands, kinds: _kinds, ...words }: Words): Words {
+  return words;
+}
+
 /** The page of a moment. */
 export function pageOf(obs: Observation, o: PageOptions = {}): Page {
   const { screen: s, run: r } = obs, viewsSaid = o.viewsSaid === true;
   // Such a reader has no rule book to look a number up in, and the page cites none (test players of Harrow, 2026-12-25).
-  const { words, statuses } = vocabularyOf(obs), names: Vocabulary = viewsSaid ? { words: { ...words, ruleNumbers: false }, statuses } : { words, statuses };
+  const { words, statuses } = vocabularyOf(obs), names: Vocabulary = { words: viewsSaid ? { ...words, ruleNumbers: false } : unpointed(words), statuses };
   const named = actionNames(obs);
   const at = s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true });
   const page = only<Page>({
@@ -132,7 +137,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
     form: o.all === true ? "all" : o.known !== undefined ? "brief" : "new",
     line: o.line,
     calls: callsOf(names.words),
-    run: runOf(obs, o.all === true, o.holds ?? []),
+    run: runOf(obs, o.all === true, names.words, o.holds ?? []),
     heard: some(heardIn(obs)),
     at,
     acts: actsOf(obs, named, viewsSaid, at, o.leaves),
@@ -145,4 +150,4 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
 }
 
 /** A card as it is offered, for what is named and lies nowhere on the screen. */
-export const offeredOf = (c: CardFaceView): { readonly card: ReturnType<typeof cardOf> } => ({ card: cardOf(c, { rarity: true }) });
+export const offeredOf = (c: CardFaceView, kinds?: Words["kinds"]): { readonly card: ReturnType<typeof cardOf> } => ({ card: cardOf(c, { rarity: true, kinds }) });
