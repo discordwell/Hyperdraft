@@ -40,6 +40,8 @@ const DRAWS: Pose = like(WAITS, {
   hips: [3.5, 51.4, -3], pelvis: [0, -.08, 0], chest: [-.13, -.10, -.12], head: [.06, -.14, .10], feet: [[-9, 7, 0, -.35, 0], [7.5, -6, 0, .30, 0]],
   tool: [-19, 30.5, -1, -.50, 0, .84], elbows: [[-1, -.15, .25], [.9, -.45, -.4]], hands: [WAITS.hands[0], [10, 1, 13, ...BOW]],
 });
+/** The other's: straighter, the ball held high over his shoulder and the pail out before him. */
+const RAISES: Pose = like(DRAWS, { hips: [2, 51.8, -1.5], chest: [-.06, .02, -.06], head: [.10, -.22, .04], feet: [[-7, 4, 0, -.30, 0], [7, -4, 0, .34, 0]], tool: [-16.5, 33, 4, -.26, -.10, .56], hands: [WAITS.hands[0], [13.5, .5, 12, ...BOW]] });
 /** And out over him at the length of his arm, the pail swung back. */
 const FLINGS: Pose = like(WAITS, {
   hips: [-7, 48.6, 7], pelvis: [.06, .16, .03], chest: [.24, .26, .13], head: [-.10, -.32, -.10], feet: [[-14, 15, 0, -.40, 0], [8, -10, 0, .30, .40]],
@@ -121,7 +123,7 @@ const FAN = 20;
 // ---- him ---------------------------------------------------------------------------------------------------------------------
 
 export const celebrant: Build = kit => {
-  const { mood, body } = kit, who = kit.who % 2, him = man(kit, TURN), rest = who === 0 ? WAITS : OTHER;
+  const { mood, body } = kit, who = kit.who % 2, him = man(kit, TURN), rest = who === 0 ? WAITS : OTHER, drawn = who === 0 ? DRAWS : RAISES;
   him.stand(SHAPED);
   const water_ = { value: new THREE.Vector2(0, 0) }, skin_ = { value: new THREE.Color(who === 0 ? 0xe6bb9c : 0x9c6a4a) };
   const it = new Forge(kit, 'the celebrant', TURN, { ...MADE, uniforms: { water_, skin_ } });
@@ -180,10 +182,10 @@ export const celebrant: Build = kit => {
       if (abs(shakes) > .001) p = like(p, { tool: [p.tool[0], p.tool[1] + .9 * shakes, p.tool[2], p.tool[3], p.tool[4], p.tool[5] + .07 * shakes] });
     }
     if (caged > penned) p = toward(p, shakesOut(time), caged);
-    p = over(p, DRAWS, draws * (1 - over_) ** 2);
+    p = over(p, drawn, draws * (1 - over_) ** 2);
     if (thrown < .001) return p;
     const flings = sprinkles.many % 2 === 0 ? CROSSES : FLINGS;
-    return over(p, time === 0 ? FLINGS : toward(flings, DRAWS, (1 - max(brought, sprinkles.out)) * (sprinkles.many === 1 && sprinkles.since < 0 ? 1 : .62)), thrown);
+    return over(p, time === 0 ? FLINGS : toward(flings, drawn, (1 - max(brought, sprinkles.out)) * (sprinkles.many === 1 && sprinkles.since < 0 ? 1 : .62)), thrown);
   };
   /** Behind bars he goes on with it, and leaves nobody out. */
   const shakesOut = (time: number): Pose => {

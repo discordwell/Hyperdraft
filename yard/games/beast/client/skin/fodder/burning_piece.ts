@@ -46,6 +46,8 @@ const WAITS = way({ hand: [5, -38, 23], elbow: [-1, -.5, -.3], rolls: [.6, 0] },
 const LOOKS = way({ chest: [-.02, -.12, 0], head: [.16, .02, .06], hand: [-8, -7, 24], elbow: [-.7, -1, -.4], rolls: [1.5, 0] }, STANDS);
 /** Fire gathers in his hand, held up beside him as a tray is. */
 const GATHERS = way({ hips: [5, 94.5, -4], turn: [.0, -.20, -.03], chest: [-.06, -.26, -.06], head: [.02, .10, .06], hand: [-15, 13, 15], elbow: [-.6, -1, .2], feet: [-9, 8, 9, 0, 11, 8, -9, 0], rolls: [1.57, 0] }, STANDS);
+/** Or before his chest, on the flat of his hand, and he looks at what he is about to serve. */
+const SERVES = way({ hips: [2, 96, -1], turn: [0, -.12, -.01], chest: [-.03, -.20, -.02], head: [.12, -.04, .05], hand: [-14, -9, 25], elbow: [-.7, -1, -.2], feet: [-8, 8, 5, 0, 9, 8, -5, 0], rolls: [1.4, 0] }, GATHERS);
 /** Back over his shoulder with it, and out: all of him goes over the foot he has stepped out on. */
 const DRAWS = way({ hips: [11, 93, -7], turn: [0, -.34, -.05], chest: [-.10, -.50, -.16], head: [.02, .44, .12], hand: [9, 22, -15], elbow: [-.8, .3, .2], feet: [-12, 11, 16, 0, 12, 8, -11, 0] }, GATHERS);
 const THROWS = way({ hips: [-21, 85, 10], turn: [.06, .34, .12], chest: [.12, .44, .32], head: [-.10, -.52, -.26], hand: [-52, 5, 22], elbow: [-.2, -1, 0], feet: [-41, 8, 19, 0, 10, 8, -11, .55], knees: [-.6, 0, .9, .1, 0, .5], rolls: [1.0, 0] }, STANDS);
@@ -129,7 +131,7 @@ export const burningPiece: Build = kit => {
     so.set(who === 0 ? STANDS : WAITS);
     // Now and then he looks at his own fingers, and lets the arm down again.
     toward(so, LOOKS, step(.52, .58, lap) * (1 - step(.80, .87, lap)) * idle * Number(time > 0));
-    toward(so, GATHERS, ready);
+    toward(so, who === 0 ? GATHERS : SERVES, ready);
     toward(so, KEEPS, caged);
     if (shoves > 0) { const h = heave(raw * 1000) * shoves; so[CHEST] = so[CHEST]! - .10 * h; so[HIPS + 1] = so[HIPS + 1]! + 1.5 * h; }
     toward(so, DRAWS, winds);
