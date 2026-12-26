@@ -39,7 +39,7 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
     // It stays, and yet a new hand comes: what counts is how many hands act, not how strong one gets. As long as it kept its place, who had only iron won 26 of 100 whole runs on Hard, with only ceramic
     // 61, however fast the iron grew (counted 2026-12-26). On a ship only: on a container two of them stayed for nothing, for as many turns as one cared to wait.
     // When its ship broke it opened with all the others and was spent: so it was lost each time it succeeded. These words (asked for so by the lead, 2026-12-26).
-    name: "Holds on", text: "While another hand holds the same ship, it doesn't tire, and a new hand comes in its place. When the ship breaks, it's back next turn.",
+    name: "Holds on", text: "While another hand holds the same ship, its grip doesn't fall, and a new hand comes in its place. When the ship breaks, it's back next turn.",
     on: { places: (c, a, _n, p) => (besides(c, a) ? 0 : p), tire: (c, a, _n, t) => (besides(c, a) ? 0 : t),
       broke: (c, a, _n, what) => { if (what.kind === "foe") c.memo(a, "fell", c.s.turn); },
       // One that has the wreck in it stays by itself.

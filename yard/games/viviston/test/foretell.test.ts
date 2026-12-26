@@ -44,7 +44,7 @@ test("whatever has been done, the cards say what the end of the turn then does",
         expect(text.includes("[shot]") && !text.includes("bleed to death")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t)));
         seen++;
       }
-      for (const a of s.arms) if (a.on !== null) expect(says(s, a.id).includes("Slips")).toBe(end.events.some((e) => e.t === "slip" && e.arm === a.id));
+      for (const a of s.arms) if (a.on !== null) expect(says(s, a.id).includes("runs out")).toBe(end.events.some((e) => e.t === "slip" && e.arm === a.id));
       s = step(K, s, key).state;
     }
   }

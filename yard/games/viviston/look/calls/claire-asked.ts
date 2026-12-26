@@ -10,7 +10,7 @@ const spot = ({ to, bar }: typeof DESK | typeof PHONE, [x, y]: readonly [number,
 export const claireAsked: Call = {
   pictures: () => [],
   desk: { mid: spot(DESK, PICTURE.her), unit: DESK.to / PICTURE.w, who: { id: 'claireShip', to: DESK.to, over: true }, her: (box) => ({ ...lies(box), x: 464, y: box.size.h * 0.8, w: 760 }), words: 700, answers: { over: { at: [840, 236, 340] }, deny: { at: [1226, 236, 360] }, speak: { at: [840, 426, 380] } } },
-  phone: { mid: spot(PHONE, PICTURE.her), unit: PHONE.to / PICTURE.w, who: { id: 'claireShip', to: PHONE.to, over: true }, her: (box) => ({ ...lies(box), x: 190, y: box.size.h * 0.84, w: 300 }), words: 440, answers: { over: { at: [388, 104, 214] }, deny: { at: [614, 104, 214] }, speak: { at: [388, 214, 300] } } },
+  phone: { mid: spot(PHONE, PICTURE.her), unit: PHONE.to / PICTURE.w, who: { id: 'claireShip', to: PHONE.to, over: true }, /* clear of Undo, which lay on her engines */ her: (box) => ({ ...lies(box), x: 252, y: box.size.h * 0.84, w: 300 }), words: 440, answers: { over: { at: [388, 104, 214] }, deny: { at: [614, 104, 214] }, speak: { at: [388, 214, 300] } } },
   at({ mid, unit }) {
     const on = ([x, y]: readonly [number, number]) => ({ x: mid.x + (x - PICTURE.her[0]) * unit, y: mid.y + (y - PICTURE.her[1]) * unit }), her = on(PICTURE.her), end = on(PICTURE.end), door = on(PICTURE.door);
     return {

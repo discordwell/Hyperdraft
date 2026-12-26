@@ -15,7 +15,7 @@ export function momentOf(rules: Pick<Rules, "pull" | "gripOn" | "caught" | "who"
 }
 function numbers(rules: Pick<Rules, "pull" | "gripOn" | "caught" | "who" | "tell">, f: Fight): Moment {
   return (word) => {
-    if (word === "caught" || word === "pull") {
+    if (word === "caught") {
       const lines = new Map<string, { readonly who: string; readonly say: (who: string) => string; n: number }>();
       // Those that are being held come first.
       for (const x of [...f.foes].sort((a, b) => rules.gripOn(f, b.id) - rules.gripOn(f, a.id))) {

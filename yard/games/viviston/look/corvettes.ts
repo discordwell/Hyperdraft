@@ -181,7 +181,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const it = { k, edge, dots, im }; waits.set(q.id, it); return it;
   }
   /** What lies over what: -1 behind all others, 1 over them. */
-  const rank = (q: Hull): number => (/* an outline: whoever sets out from among them passes before them */ q.late?.dark === 1 ? -1 : ship(q).great === undefined || q.wreck ? 0 : (q.blow?.p.large ?? 1) > 1.02 ? 1 : -1);
+  const rank = (q: Hull): number => (/* an outline: whoever sets out from among them passes before them */ q.late?.dark === 1 ? -1 : /* what her hand has is before the ship beside it: a ball of scrap lay over a wreck before her bay (2026-12-26) */ q.wreck && (q.gripped ?? 0) > 0 ? 0.5 : ship(q).great === undefined || q.wreck ? 0 : (q.blow?.p.large ?? 1) > 1.02 ? 1 : -1);
   /** How far its bow and its stern hang down over her hand, in radians; and its bough, 0 to 1, which is straight as it strikes. */
   const buckles = (q: Hull, s: Ship): number => (s.stiff === true || /* a wall of shields gives plate by plate, and never bends */ (s.made.t === 'panes' && s.made.plates !== undefined) ? 0 : (s.made.t === 'panes' ? /* which pane is whole is seen in her hand too */ 0.25 : s.sags !== undefined ? /* it bends where it is thin */ 0.25 : 1) * (0.09 * (near.get(q.id) ?? 0) + 0.10 * clamp(q.squeezed ?? 0))), sags = (q: Hull, s: Ship): number => (s.sags === undefined ? 0 : (near.get(q.id) ?? 0) * (1 - clamp(jaws.get(q.id) ?? 0)));
   /** So many times as large it is about its bow, as it strikes, rears or gapes. */

@@ -2,6 +2,7 @@
 // pulled at itself goes alone, to hold something else, or lets go. Only a hand that can go nowhere else and the container it holds are one:
 // pulling at either does whatever either can do.
 
+import { inTurns } from "../../fight/words.ts";
 import { TAKE_BACK } from "../../rules/fight-door.ts";
 import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Tried } from "./seam.ts";
@@ -17,13 +18,13 @@ export function itsOwn(f: Fight, id: string, m: Move): boolean {
   return m.verb !== "strike" && thingOf(f, id) === undefined && foeOf(f, m.to) === undefined;
 }
 /** What is taken up by a press on this, and all that can be done with it. `keyed`: by the key of a hand. No key takes up a ship, so there the hand can throw it, and set it before a bay, as well. */
-/** `alone`: this hand could hold something else, so that pulled at itself it leaves behind what it has: a newcomer wanted the Great Arm on another ship, and five times it threw its wreck there (2026-12-26). To a bay and into a cubicle, where no hand has anything to hold, it still takes that along. */
+/** `alone`: this hand could hold something else, so that pulled at itself it leaves behind what it has: a newcomer wanted the Great Arm on another ship, and five times it threw its wreck there (2026-12-26). To a bay and into a cubicle, where no hand has anything to hold, it still takes that along; so with a ship that it has. */
 export function taken(f: Fight, all: readonly Move[], id: string, keyed = false, alone = false): Taken {
   const pressed = handOf(f, id), by = pressed ?? (handsOn(f, id).length === 1 ? handsOn(f, id)[0] : undefined);
   const load = pressed === undefined ? [id] : [pressed.on, ...(pressed.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
   // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
   // The ship it holds stays too: what is pulled is what comes, the hand alone or, pulled at itself, the ship (asked for so, 2026-12-24). So the hand takes hold of another ship, and only the ship is thrown at it (reported 2026-12-24: pulled to another ship, the hand threw).
-  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (!alone || m.verb === "put" || m.verb === "stow") && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || thingOf(f, x) !== undefined || (m.verb === "throw" && (keyed || foeOf(f, x) === undefined)) || (keyed && m.verb === "put"))));
+  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (!alone || m.verb === "put" || m.verb === "stow") && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || thingOf(f, x) !== undefined || (m.verb === "throw" && (keyed || foeOf(f, x) === undefined)) || ((keyed || alone) && m.verb === "put"))));
   // What can go nowhere itself, a wound or a ship that is not caught, is pulled for the hand on it. A ship brought to a ship is meant to be thrown, and is told why not.
   const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
@@ -63,7 +64,7 @@ function louder(was: Foe, is: Foe, caught: boolean): string {
 /** What becomes of a container, a wreck or a missile that this hand lets go of, by the turn it is gone: said while the hand is still on its way (2026-12-26). Null: nothing drifts for it. */
 function drifts(who: string, before: Fight, it: Tried, end: Tried | null): { readonly thing: Thing; readonly when: string } | null {
   const thing = it.state.things.find((q) => q.home === null && q.left !== null && q.land == null && handsOn(it.state, q.id).length === 0 && handsOn(before, q.id).some((a) => a.id === who)); if (thing === undefined) return null;
-  return { thing, when: end?.state.over === "won" ? "is left behind" : (thing.left ?? 0) <= 0 ? "drifts off as this turn ends" : `drifts off in ${(thing.left ?? 0) + 1} turns` };
+  return { thing, when: end?.state.over === "won" ? "is left behind" : `drifts off ${inTurns(thing.left ?? 0)}` };
 }
 
 /** What a hand that goes over to something else leaves behind, in a sentence of its own: whoever it had caught is free. */
@@ -150,7 +151,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
       return [...swaps, says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
-    case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
+    case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); /* it stayed out, a new hand did not come for it, and that was seen a turn later (2026-12-26) */ const stays = end === null || end.state.over !== null ? "" : `. ${then === undefined ? "The hand" : rules.name(then)} stays out next turn, and no new hand comes for it`; return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}${stays}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").

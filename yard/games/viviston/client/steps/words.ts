@@ -2,7 +2,7 @@
 
 const hands = (n: number): string => (n === 1 ? "1 hand" : `${n} hands`);
 export const NOW = {
-  caught: (who: string, grip: number, pull: number, caught: boolean): string => `${who}: grip ${grip} of pull ${pull}${caught ? ", caught" : ""}.`,
+  caught: (who: string, grip: number, pull: number, caught: boolean): string => `${who}: grip ${grip} of ${pull}${caught ? ", caught" : ""}.`,
   held: (what: string, by: number): string => `${what}: ${hands(by)} on it.`,
   none: "Nothing is held now.",
   /** So many ships of which the same is true. */
