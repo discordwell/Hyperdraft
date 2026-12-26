@@ -311,7 +311,7 @@ export const goodSilver = part({
       },
     },
   },
-  metal: { name: "Engine Cut", text: "Each hurt takes {pull} pull, too.", on: { hurtHeld: (c, _a, n, f) => { if (f.pull > n.pull) c.pull(f, -n.pull); } } },
+  metal: { name: "Engine Cut", text: "Each hurt makes it easier to catch by {pull}, too.", on: { hurtHeld: (c, _a, n, f) => { if (f.pull > n.pull) c.pull(f, -n.pull); } } },
 });
 
 /**
@@ -451,7 +451,7 @@ const begins = (c: C, a: Hand, card: Card): void => {
 // Every word of these is asked for so, 2026-12-24.
 export const neverLetGo = part({
   id: "neverLetGo", name: "Locking Tendon", family: "grown", rarity: "rare", looks: "clamp", grip: 4, places: 1, n: {},
-  text: "Never tires on a container, wreck or missile. Begins each fight in your hands, holding one of your containers.",
+  text: "Its grip doesn't fall on a container, wreck or missile. Begins each fight in your hands, holding one of your containers.",
   job: "has something in it from the first turn",
   on: {
     tire: (c, a, _n, t) => (c.held(a).every((id) => c.thing(id)) ? Math.min(0, t) : t),
@@ -463,8 +463,8 @@ export const neverLetGo = part({
     },
   },
   /* its second sentence is asked for so, 2026-12-25 */ own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each bay, all as one. Thrown, one breaks and the others come back." },
-  metal: { name: "Long Stowage", grip: 5, text: "Instead of a container it holds the wreck of the largest ship you have beaten. It does not pay." },
-  both: "Never tires on a container, wreck or missile. Begins each fight holding a container from each bay and the wreck of the largest ship you have beaten, all as one. Thrown, the wreck breaks and the containers come back. The wreck does not pay.",
+  metal: { name: "Long Stowage", grip: 5, text: "Instead of a container it holds the largest wreck of your run so far. It does not pay." },
+  both: "Its grip doesn't fall on a container, wreck or missile. Begins each fight holding a container from each bay and the largest wreck of your run so far, all as one. Thrown, the wreck breaks and the containers come back. The wreck does not pay.",
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";

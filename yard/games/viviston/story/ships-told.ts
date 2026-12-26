@@ -46,7 +46,7 @@ export const SHIPS_TOLD = {
   },
   fireship: {
     looks: "A fat ribbed barrel, its seams open.",
-    does: "Goes off after three turns, caught or not, and harder each turn. Thrown at a ship, it goes off there. Hands on it tire faster.",
+    does: "Goes off after three turns, caught or not, and harder each turn. Thrown at a ship, it goes off there. Hands on it lose more grip.",
     asks: "How long do you hold a thing that hurts to hold?",
   },
 
@@ -74,7 +74,7 @@ export const SHIPS_TOLD = {
   kettle: {
     looks: "One long lance with its spars laid back.",
     does: "Until it's caught, its blow is twice as large every turn.",
-    asks: "Can you catch what pulls harder than your first hands?",
+    asks: "Can you catch what takes more than your first hands?",
   },
   loft: {
     looks: "A long keel with launch racks on both sides, half of them empty.",

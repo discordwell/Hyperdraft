@@ -26,7 +26,7 @@ function endOf(obs: Observation): Page | null {
   const group = obs.tally.lostTo, stop = obs.chart.stops.find((s) => s.group === group), first = stop?.foes[0]?.id;
   // Of a gang it is one that is named, of a ship with a name of its own that.
   const by = group === null ? null : { kind: first ?? group, name: tongue.name(stop?.kind === "fight" && first !== undefined ? first : group) };
-  return lastPage({ how: obs.lights <= -obs.lightsMax ? "taken" : "lost", lights: obs.lights, form: obs.city + obs.day, ...(by === null ? {} : { by }) });
+  return lastPage({ how: obs.lights <= -obs.lightsMax ? "taken" : "lost", lights: obs.lights, form: obs.city + obs.day, aboard: obs.people.map((p) => ({ id: p.id, name: tongue.name(p.id) })), ...(by === null ? {} : { by }) });
 }
 /** All pages of a run, in the order it had them; where it is over, also how its last act went, and the last page. `at`: the first of those that were not seen yet. */
 export function runPages(log: Log, obs: Observation | null): { readonly pages: readonly Page[]; readonly at: number } {

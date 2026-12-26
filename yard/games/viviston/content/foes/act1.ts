@@ -116,7 +116,7 @@ export const limpet = foe({
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
   act: 1, blunt: true, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 12, more: 5, tires: 2 }, light: true,
-  text: "Goes off after {fuse:word} turns, caught or not, {more} harder each turn. Thrown at a ship, it goes off there. Hands on it tire by {tires} a turn.",
+  text: "Goes off after {fuse:word} turns, caught or not, {more} harder each turn. Thrown at a ship, it goes off there. Hands on it lose {tires} grip a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,

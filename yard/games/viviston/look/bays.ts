@@ -30,6 +30,9 @@ export type Bay = { readonly belly: number; readonly storeys: readonly [Room, Ro
 /** `at`: by rib, 0 at her bow. `cubicles`: by their number (`rules/cubicles.ts`), the clear inside of each. `box`: how large a container is in all of them. */
 export type Bays = { readonly at: readonly Bay[]; readonly cubicles: readonly Room[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots; /** where a piece stands on her strip: from her tail on three beside each bay, then one at her neck where there is room for it */ readonly seats: readonly Room[]; /** and from the strip on towards the end of her tail, for more than those */ readonly stem: readonly Room[] };
 
+/** Where the wound of a bay opens: in the strip between its two halves, at the end of that nearer her tail. In the wall beside the bay nobody who saw it first knew of which of the two it was (2026-12-26). */
+export const cutIn = ({ high, wound }: Painted["columns"][number]): Room => ({ ...wound, x: high.x - high.wide / 2 + wound.wide / 2 + INSIDE });
+const INSIDE = 3;
 /** Seats on the stem of her tail, where a body does not name them. */
 const STEM = 4;
 /** How much of the height of her strip a piece takes. */
@@ -37,10 +40,10 @@ const STANDS = 0.84;
 /** The bays of a body. */
 export function baysOf({ columns, cubicles, roots, crate: box, neck, stem }: Pick<Painted, "columns" | "cubicles" | "roots" | "crate" | "neck" | "stem">): Bays {
   const at = columns.map(({ low, high, belly }): Bay => ({ belly, storeys: [low, high] }));
-  // Between the feet of two ribs, where her wounds open, as many seats as fit, and no two such feet are as far apart as the next two; nothing ever stands on one.
-  const feet = columns.map((c) => c.wound).toReversed(), first = feet[0]!, ends = (f: Room, way: number): number => f.x + (way * f.wide) / 2, wide = (ends(feet[1]!, -1) - ends(first, 1)) / SEATS;
+  // Between where the wound of a bay opens and the foot of the next rib, as many seats as fit; nothing ever stands on either.
+  const feet = columns.map((c) => c.wound).toReversed(), opens = columns.map(cutIn).toReversed(), first = feet[0]!, ends = (f: Room, way: number): number => f.x + (way * f.wide) / 2, wide = (ends(feet[1]!, -1) - ends(opens[0]!, 1)) / SEATS;
   const seat = (left: number, room: number, y: number, high: number): Room => ({ x: left + room / 2, y, wide: room, high: STANDS * high });
-  const beside = feet.flatMap((f, i) => { const from = ends(f, 1), next = feet[i + 1], to = next === undefined ? (neck ?? from + SEATS * wide) : ends(next, -1), room = (to - from) / SEATS; return Array.from({ length: SEATS + (next === undefined && neck === undefined ? 1 : 0) }, (_, n) => seat(from + room * n, room, f.y, f.high)); });
+  const beside = feet.flatMap((f, i) => { const from = ends(opens[i]!, 1), next = feet[i + 1], to = next === undefined ? (neck ?? from + SEATS * wide) : ends(next, -1), room = (to - from) / SEATS; return Array.from({ length: SEATS + (next === undefined && neck === undefined ? 1 : 0) }, (_, n) => seat(from + room * n, room, f.y, f.high)); });
   return { at, cubicles: cubicles.toReversed().flat(), box, roots, seats: beside, stem: stem ?? Array.from({ length: STEM }, (_, n) => seat(ends(first, -1) - (n + 1) * wide, wide, first.y, first.high)) };
 }
 

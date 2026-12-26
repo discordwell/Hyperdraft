@@ -136,8 +136,10 @@ function full(k: Known, s: State, x: Act): boolean {
   const f = new Fight(k, s);
   return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
 }
+/** When something comes that waits so many turns: counted alike for a blow, a missile, a ship and what drifts. A container that was gone with the next turn was gone "in 2 turns", and a blow of the same turn came "next turn" (2026-12-26). */
+export const inTurns = (waits: number): string => (waits <= 0 ? "as this turn ends" : waits === 1 ? "next turn" : `in ${waits} turns`);
 /** What a blow does that nothing stops. `soft`: the hand that makes a wound of a blunt one (`bruises`). */
-export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`);
+export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : /* "takes the blood at once and leaves no wound" was understood by nobody who had not seen a wound yet (2026-12-26) */ `What gets through ${blunt ? "costs you that much blood" : "opens a wound, and that bleeds"}.`);
 /** The name of the hand that makes a wound of a blunt blow just now; null: none does. */
 export const softBy = (k: Known, s: State): string | null => { const it = bruise(k, s, 0, 2, ""); return it === null ? null : k.book.name(it.hand.card); };
 /** An act of a foe in words. */
@@ -227,8 +229,8 @@ export function tell(k: Known, s: State, id: string): Told {
   if (x && by && fruit) { const n = k.foes.get(by.kind)?.n; return { title: `${fruit.name}, ${x.n}`, words: fill(fruit.text, { ...n, x: x.n, hits: s.hits }), now: fruit.when(x, n) }; }
   if (x) {
     const held = s.arms.some((a) => heldBy(a).includes(id));
-    const goes = x.land !== null ? `Lands ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`
-      : x.home !== null || x.stands || held ? "" : x.left !== null && x.left > 0 ? `Drifts. Gone in ${x.left + 1} turns.` : "Drifts. Gone this turn.";
+    const goes = x.land !== null ? `Lands ${inTurns(x.air)}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`
+      : x.home !== null || x.stands || held ? "" : `Drifts. Gone ${inTurns(x.left ?? 0)}.`;
     const words = x.card ? cardText(k, x.card) : x.words ? cardText(k, { ...x.words, learned: [] }) : "";
     return { title: `${title}, ${x.n}`, words, ...(goes === "" ? {} : { now: goes }) };
   }

@@ -90,11 +90,11 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   const hand = handOf(f, id);
   if (hand !== undefined && hand.on !== null) {
     const after = handOf(end.state, id);
-    if (of("slip", (e) => e.arm === id).length > 0) return "Slips as the turn ends.";
+    if (of("slip", (e) => e.arm === id).length > 0) return "Lets go as the turn ends: its grip runs out.";
     if (after === undefined || after.on === null) return "Comes free as the turn ends.";
     // What it will hold with then, and not only that it tires: two caught ships came free at once and nobody had said so (the lead, 2026-12-22).
     const grip = ask.grip(hand);
-    return grip !== null ? `Grip ${grip} next turn.` : after.grip < hand.grip ? `Tires to ${after.grip} as the turn ends.` : "";
+    return grip !== null ? `Grip ${grip} next turn.` : after.grip < hand.grip ? `Grip ${after.grip} next turn.` : "";
   }
   return "";
 }

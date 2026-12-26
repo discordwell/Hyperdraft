@@ -68,7 +68,7 @@ export const PEOPLE = {
     tier: "ship", looks: "clamp",
     // Good in every deck: the fresh hand comes and the hold is not lost (asked for so, 2026-12-23).
     fight: rule({
-      n: { x: 2 }, text: "Each turn, the first hand to slip off a ship leaves a line on it: {x} grip, until that ship is gone.",
+      n: { x: 2 }, text: "Each turn, the first hand whose grip runs out on a ship leaves a line on it: {x} grip, until that ship is gone.",
       on: {
         letGo: (c, a, n, l) => {
           const f = c.foe(l.id);
@@ -190,7 +190,7 @@ export const PEOPLE = {
     // Not in the first act, where a Ship Hook may come: two that go so well together are found further apart (asked for so, 2026-12-23).
     tier: "ship", looks: "plate",
     fight: rule({
-      n: { x: 2 }, text: "A hand that slips is back next turn, a Ship Hook a turn later. Each slip adds {x} to its full grip for this fight.",
+      n: { x: 2 }, text: "A hand whose grip runs out is back next turn, a Ship Hook a turn later. Each time adds {x} to its full grip for this fight.",
       on: {
         // A hand that held several things slips once.
         letGo: (c, a, n, l) => {
@@ -366,7 +366,7 @@ export const PEOPLE = {
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
-      n: {}, text: "The first ship you grab in a fight is caught while that hand alone holds it, whatever its pull, and can be thrown at once.",
+      n: {}, text: "The first ship you grab in a fight is caught while that hand alone holds it, with any grip, and can be thrown at once.",
       on: {
         grab: (c, a, _n, id) => {
           const f = c.foe(id);
@@ -390,7 +390,7 @@ export const PEOPLE = {
     fight: rule({
       // Nothing is asked for it: a hand that comes back in the place of a new one is no gift, so it comes beside them (asked for so, 2026-12-23).
       // Only one that slips: for any that let go it saved 4.8 blood a fight (asked for so, 2026-12-24).
-      n: {}, text: "The first hand to slip each turn is back next turn beside the new ones, with its full grip, a Ship Hook a turn later.",
+      n: {}, text: "The first hand each turn whose grip runs out is back next turn beside the new ones, with its full grip, a Ship Hook a turn later.",
       on: {
         letGo: (c, a, _n, l) => { if (l.why === "slip") isFirst(c, "usher", c.s.turn, a.id); },
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
