@@ -9,7 +9,7 @@ import type { Stand } from "../her-layer.tsx";
 import { MOVE_CSS } from "../move/css.ts";
 import { LOOK_TITLE_CSS } from "../../look/title-css.ts";
 import { lies } from "../../look/flank.ts";
-import { inked } from "../../look/dress.ts";
+import { inked, styleA } from "../../look/dress.ts";
 import { wanted } from "../../look/wanted.ts";
 import { cloth } from "../ink/cloth.ts";
 import { IN, INK_SHEET, SKIES } from "../ink/sheet.ts";
@@ -52,7 +52,7 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 /* Nothing is drawn in these before the script. */ [data-early] :is(.hf-sheet, .hf-hold, .hf-front) { display: none; }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
 /** In ink: the same sheets as the game wears them, its own after them, and for the sky its very small copy, which the page has in itself; the painting is asked for with the page, before its script, and comes over that (`Sky`; reported 2026-12-26: the title stood for seconds without it). The page has no `data-dress` yet: what stands for it weighs as much. */
-const SKY = "linear-gradient(180deg, #c4acc3, #cfb0bf 25%, #e2b7be 50%, #f1c2ba 75%, #fad3b9)", FIRST_INK = `
+const SKY = styleA ? "linear-gradient(180deg, #caabcb, #cfaecc 25%, #deb6ce 50%, #f3c4cc 75%, #fcdcc7)" : "linear-gradient(180deg, #c4acc3, #cfb0bf 25%, #e2b7be 50%, #f1c2ba 75%, #fad3b9)", FIRST_INK = `
 html, body { background: ${SKY} fixed; } #hf-under { background: none; } :root:root #hf-under .hf-water.hf-water[data-place="title"] { background: ${SKY} !important; } :root:root #hf-under .hf-water.hf-water > .hf-sky1.hf-sky1 { display: block !important; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
 [data-early] { --font-display: "Hold Fast Caps", sans-serif; --font-body: "Hold Fast Hand", sans-serif; }`;
 const inInk = (): readonly string[] => [...rules(INK_SHEET ?? "")].filter((rule) => worn(rule.replaceAll(IN, "")) || /--rim-of:|-webkit-text-stroke/.test(rule)).map((rule) => rule.replaceAll(IN, ":root:root"));

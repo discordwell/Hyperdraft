@@ -38,7 +38,7 @@ function moon(g: G, at: At, r: number, fill: string, shade: string): void {
 }
 /** It has been folded and opened many times: three folds down and one across, each a pale line with a thin shadow beside it. */
 function creases(g: G, w: number, h: number): void {
-  for (const [x, y, tall] of [[w / 4, 0, true], [w / 2, 0, true], [(3 * w) / 4, 0, true], [0, h * 0.53, false]] as const) for (const [off, tone] of [[0, "rgba(255,252,242,.62)"], [1.3, "rgba(80,62,74,.13)"]] as const) {
+  for (const [x, y, tall] of [[w / 4, 0, true], [w / 2, 0, true], [(3 * w) / 4, 0, true], [0, h * 0.53, false]] as const) for (const [off, tone] of styleA ? ([[0, "rgba(255,252,242,.5)"]] as const) : ([[0, "rgba(255,252,242,.62)"], [1.3, "rgba(80,62,74,.13)"]] as const)) {
     g.beginPath(); if (tall) { g.moveTo(x + off, 0); g.lineTo(x + off + 0.8, h); } else { g.moveTo(0, y + off); g.lineTo(w, y + off + 0.6); } g.strokeStyle = tone; g.lineWidth = 1.2; g.stroke();
   }
 }
