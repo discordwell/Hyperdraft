@@ -48,7 +48,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("the tools of a ru
       const other = behind(run);
       expect(other.fight).not.toEqual(run.fight);
       expect(shipPage(g, begun(behindPage(run)))).toEqual(shipPage(g, begun(run)));
-      expect(await look(g, other, typed)).toEqual(await look(g, run, typed));
+      expect(await look(g, other, typed, null)).toEqual(await look(g, run, typed, null));
     }
   }, 120_000);
 

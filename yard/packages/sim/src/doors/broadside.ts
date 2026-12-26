@@ -343,10 +343,11 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   }
 
   /**
-   * He thinks as the game's captains do, in one of their ways for the whole deal, for which is his no page says. How well he does it is what the
-   * look's risks hang on. On 22 recorded turns, most of them with her at five hull, the game's own heads on both sides lost her 20 fights of 100. Against
-   * a captain who thought on half of his turns, and by the quick hand on the others, it was 11; on all of them, no further than the turn, 16; and as
-   * here, with the turn after it, 20 (2026-12-26). `hasty`: by that quick hand alone, with dice for what it never does.
+   * He thinks as the game's captains do, in one of their ways for the whole deal, for which is his no page says. How well he does it is what the look
+   * hangs on. While he thought on half of his turns only, and gave orders by the quick hand on the others, 115 lines at 24 recorded turns ended with 2.7
+   * hull more than the game's own heads left her, and as here with 0.7; and of 22 turns with her close to death she lost 11 fights of 100, here 20, and
+   * against those heads 20 (2026-12-26). To deal him the way that his sentences on the page tell made neither better. `hasty`: by that quick hand
+   * alone, with dice for what it never does.
    */
   const WAYS = [PLAIN, ...Object.values(TEMPERS)];
   /** His orders of one turn, as rules.mjs lets him give them. */
