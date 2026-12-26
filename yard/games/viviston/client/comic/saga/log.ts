@@ -46,6 +46,8 @@ export type Note =
   | { readonly n: "turn"; readonly it: Turn }
   | { readonly n: "won"; readonly group: string; readonly rank: Rank; readonly day: number; readonly turns: number; readonly blood: number; readonly boxes: number }
   | { readonly n: "lost"; readonly day: number }
+  /** A day began, and she carried so many containers then. */
+  | { readonly n: "day"; readonly day: number; readonly boxes: number }
   /** A part came off this kind of wreck. */
   | { readonly n: "cut"; readonly id: string; readonly of: string; readonly day: number }
   /** She lay still, or was mended: a day on which her blood came back. */
@@ -76,6 +78,8 @@ export type Log = {
   readonly from: string; readonly steps: readonly Step[];
   /** The fights of the acts before it, and the parts that were cut off wrecks in them. */
   readonly past: readonly Fought[]; readonly cuts: readonly Extract<Note, { n: "cut" }>[];
+  /** Days of the acts before it, and how many containers she carried as each began. */
+  readonly days?: readonly (readonly [day: number, boxes: number])[];
   /** The acts that have had their page: what was told, so that it is the same when it is read again. */
   readonly told: readonly Told[];
   /** How she came to the city, where she did. */
@@ -190,6 +194,8 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
+  if (at === 0 && isNew(before)) notes.push({ n: "day", day: before.day, boxes: before.containers });
+  if (after.day !== before.day) notes.push({ n: "day", day: after.day, boxes: after.containers });
   if ("ask" in before.page && before.page.ask === "wrecks" && key.startsWith("graft:")) { const [, at_ = "", id = ""] = key.split(":"), of = before.page.wrecks[Number(at_)]?.foe; if (of !== undefined) notes.push({ n: "cut", id, of, day: before.day }); }
   if (was === null && now === null && after.day > before.day && after.blood - before.blood >= RESTS && "at" in before.page && before.page.at === "quiet") notes.push({ n: "rest", day: before.day, days: after.day - before.day, from: before.blood, to: after.blood });
   return { ...l, steps: [...l.steps.slice(0, at), { at: print(after), ...(notes.length === 0 ? {} : { notes }) }] };
@@ -220,8 +226,14 @@ export const restsIn = (steps: Log["steps"]): readonly Extract<Note, { n: "rest"
 
 export const cutsIn = (l: Log): Log["cuts"] => [...l.cuts, ...l.steps.flatMap((s) => s.notes ?? []).filter((x): x is Log["cuts"][number] => x.n === "cut")];
 
+/** What she carried as this day began; null: nobody wrote it down. */
+export function boxesOn(l: Log, day: number): number | null {
+  const all = [...(l.days ?? []), ...l.steps.flatMap((s) => s.notes ?? []).flatMap((x): (readonly [number, number])[] => (x.n === "day" ? [[x.day, x.boxes]] : []))], on = all.findLast(([d]) => d <= day);
+  return on === undefined ? null : on[1];
+}
+
 /** The act is told, or not: what comes next is written from here on, and its fights are kept for what they say later. */
-export const turned = (l: Log, now: Observation): Log => ({ ...l, act: now.act, whole: true, from: print(now), steps: [], cuts: cutsIn(l), past: [...l.past, ...foughtIn(l.steps, l.act).map((f) => ({ ...f, turns: f.turns.filter((t, i) => i === 0 || t.blood === f.low).slice(0, 2) }))] });
+export const turned = (l: Log, now: Observation): Log => ({ ...l, act: now.act, whole: true, from: print(now), steps: [], cuts: cutsIn(l), days: [...(l.days ?? []), ...l.steps.flatMap((s) => s.notes ?? []).flatMap((x): (readonly [number, number])[] => (x.n === "day" ? [[x.day, x.boxes]] : []))], past: [...l.past, ...foughtIn(l.steps, l.act).map((f) => ({ ...f, turns: f.turns.filter((t, i) => i === 0 || t.blood === f.low).slice(0, 2) }))] });
 export const tells = (l: Log, told: Told): Log => ({ ...l, told: [...l.told.filter((t) => t.act !== told.act), told] });
 
 /** A log out of a save. One of an older build is put into this form as far as it goes: it knew of fights only what they cost, and its pages were made of other things. */

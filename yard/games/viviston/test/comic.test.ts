@@ -33,12 +33,14 @@ describe("the comic of a run", () => {
 
   it("says only numbers of this run: how much blood was left, in which fight, on which day", () => {
     const wrong: string[] = [];
-    for (const [seed, who, hard] of [[214, "QUICK", "regular"], [219, "PLAIN", "hard"]] as const) for (const { told, fights } of sagaOf(seed, hard, who, 14).acts) for (const x of told.scenes) {
+    for (const [seed, who, hard] of [[214, "QUICK", "regular"], [213, "QUICK", "hard"], [219, "PLAIN", "hard"]] as const) { const { acts, carried } = sagaOf(seed, hard, who, 14); for (const { told, fights } of acts) for (const x of told.scenes) {
       const says = `run ${seed}, act ${told.act}: ${x.s}`;
       if (x.s === "lowest" && !fights.some((f) => f.low === x.turn.blood && f.turns.every((t) => t.blood >= x.turn.blood))) wrong.push(`${says} ${x.turn.blood}`);
       if ((x.s === "boss" || x.s === "easy") && !fights.some((f) => f.day === x.day)) wrong.push(`${says} on day ${x.day}`);
+      // "Day 4. Four containers aboard." was the count of day 8 (found 2026-12-26).
+      if (x.s === "opens" && (x.boxes === null || !carried.get(x.day)?.includes(x.boxes))) wrong.push(`${says}, day ${x.day}: ${x.boxes} containers, not ${carried.get(x.day)?.join(" or ")}`);
       if (x.s === "blow" && !tellAll(told).some((t) => /blow|last|left/.test(t))) wrong.push(`${says} without a word`);
-    }
+    } }
     expect(wrong).toEqual([]);
   }, 120_000);
 
@@ -55,7 +57,7 @@ describe("the comic of a run", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (s.place.at !== "seam" || s.asks.length > 0) s = step(s, go(s)).state;
     const end = engine.observe(s), older = { v: 1, began: { act: 1 }, from: "", took: {}, back: [], told: [{ act: 1, beats: [] }], steps: [{ at: "x", notes: [{ n: "begun", group: "handsToYourself", rank: "hard", day: 5, blood: 60, max: 70 }, { n: "blow", it: { lost: 40, low: 20 } }] }, { at: "y", notes: [{ n: "won", group: "handsToYourself", rank: "hard", day: 5, turns: 6, blood: 20, boxes: 1 }] }] };
-    for (const l of [EMPTY, read(older), read(null)]) { const pages = pagesOf(storyOf(l, end, STARTER, waitsFor(end))); expect(pages.length).toBeGreaterThan(0); expect(pages[0]!.panels[0]!.says![0]!.text).toMatch(/^Day \d+\. /); }
+    for (const l of [EMPTY, read(older), read(null)]) { const pages = pagesOf(storyOf(l, end, STARTER, waitsFor(end))); expect(pages.length).toBeGreaterThan(0); expect(pages[0]!.panels[0]!.says![0]!.text).toMatch(/^Day \d+\./); }
   });
 
   // Talok's group got another name in a merge, and his page, his part of the arrival and his end were gone without a word (found 2026-12-26).
