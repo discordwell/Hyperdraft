@@ -92,9 +92,9 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
 
 /** What waits, by the boss of the next act. */
 export const WAITING: Readonly<Record<string, (s: Slots) => Scene>> = {
-  properDistance: () => ({ of: "wait-heron", keep: [[0.36, 0.46, 0.3, 0.18]] }),
-  orchard: () => ({ of: "wait-haul", keep: [[0.5, 0.36, 0.3, 0.36]] }),
-  glasshouse: () => ({ of: "wait-shieldwall", keep: [[0.58, 0.38, 0.18, 0.22]] }),
+  properDistance: () => ({ of: "wait-heron", keep: [[0.38, 0.6, 0.18, 0.16]] }),
+  orchard: () => ({ of: "wait-haul", keep: [[0.42, 0.4, 0.38, 0.36]] }),
+  glasshouse: () => ({ of: "wait-shieldwall", keep: [[0.38, 0.62, 0.24, 0.27]] }),
   everythingInItsPlace: () => ({ of: "wait-absolute" }),
   appeal: (s) => ({ of: "wait-appeal", lays: s["foe"] === undefined ? [] : [{ put: `name:${s["foe"]}`, at: [0.777, 0.858], w: 0.18 }], keep: [[0.64, 0.78, 0.26, 0.16]] }),
   talok: (s) => ({ of: "wait-talok", lays: s["a"] === undefined ? [] : [{ put: `any:${s["a"]}`, at: [0.42, 0.52], w: 0.2, turn: 4 }] }),
