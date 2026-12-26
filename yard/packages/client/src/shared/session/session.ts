@@ -410,7 +410,7 @@ export class Session {
       const r = legal === null ? null : step(plays, state, legal.action);
       if (legal === null || r === null || !r.ok) return null;
       // From the end of the last case before them, whose slip lies on the pages they were taken on.
-      if (at < last && state.screen.screen === "encounter" && r.state.screen.screen !== "encounter") from = { at, state, rec: rec.snapshot() };
+      if (at < last && state.screen.screen === "encounter" && r.state.screen.screen !== "encounter" && r.state.screen.screen !== "over") from = { at, state, rec: rec.snapshot() };
       rec.commit(key, legal.action, r.events, r.state, false);
       state = r.state;
       yield;

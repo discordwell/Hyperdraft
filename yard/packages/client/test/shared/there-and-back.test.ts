@@ -1,7 +1,7 @@
-// UNDO, there and back. The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the
-// way up to the last act boss!" and "It should also let you undo shopping decisions and choices when you haven't moved on yet".
-// Whole runs in which he goes back, now a step and now a hundred, opens the page again, and comes again the same way: every
-// page stands as it stood, and the run goes on from it. On Hard what has shown him something stands.
+// UNDO, there and back. The owner, 2026-12-26: "honestly being able to undo all the way back to the beginning is kinda degen; IMO for
+// easy mode it should be "when you started the fight."" and 2026-12-24: "It should also let you undo shopping decisions and
+// choices when you haven't moved on yet". Whole runs in which he goes back, now a step and now all there is, opens the page again,
+// and comes again the same way: every page stands as it stood, and the run goes on from it. On Hard what has shown him something stands.
 
 import { expect, it } from "vitest";
 import type { ActNo, CardUid, Difficulty, GameState } from "@yard/core";
@@ -18,7 +18,7 @@ import { Session } from "../../src/shared/session/session.ts";
 import { isUndoable } from "../../src/shared/session/undo.ts";
 import { testStore } from "./store-runs.ts";
 
-/** One run. What he did in it, how far he once went back, and how many bosses he got past. */
+/** One run. What he did in it, how far he once went back, and how many cases he won. */
 function walk(n: number, difficulty: Difficulty, steps: number) {
   const store = memoryStore();
   const box = new RunLogBox({ storage: store, url: null, transport: null, commit: "test0001", enabled: true, now: () => 0, randomId: () => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
@@ -33,16 +33,19 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
   const r = rand(n * 17 + 3), did = new Set<string>();
   /** Every page he can go back to, the state it shows and the step taken on it. */
   let way: { readonly page: string; readonly state: GameState; readonly key: string }[] = [];
-  let page = seen(), far = 0, bosses = 0, whole = true;
+  let page = seen(), far = 0, cases = 0;
   /** All of the way back of a page opened again, which comes a piece at a time. */
-  const recall = () => { s.recall(); whole = true; expect(s.undoDepth()).toBe(way.length); };
+  const recall = () => { s.recall(); expect(s.undoDepth()).toBe(way.length); };
+  /** Where a page is: the day, and whether in its case. */
+  const where = (x: GameState): string => `${x.run.act}/${x.run.day}/${x.screen.screen === "encounter"}`;
   for (let i = 0; i < steps; i++) {
     const over = s.obs().screen.view === "over";
-    if (r.chance(0.03)) {
-      s = Session.resume(noir, saved(), store, box);
+    if (over || r.chance(0.03)) {
+      const now = saved(), { back: _, ...old } = now;
+      // A save on Regular from before 2026-12-26 does not say how many go back.
+      s = Session.resume(noir, difficulty === "regular" && (over || r.chance(0.5)) ? old : now, store, box);
       expect(seen()).toBe(page);
       s.recall(5);
-      whole = false;
       if (r.chance(0.5)) recall();
     }
     if (way.length > 0 && (over || r.chance(difficulty === "hard" ? 0.3 : 0.03))) {
@@ -67,6 +70,8 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
     const { legal, screen } = s.obs(), fights = screen.view === "encounter", { key } = fights ? greedyPolicy(r, legal, state, noir) : randomPolicy(r, legal);
     const c = s.act(key), next = c.ok ? step(noir, state, c.action) : null;
     if (!c.ok || next === null || !next.ok) throw new Error(`${key} refused`);
+    // What he does at another stop leaves the last one behind him.
+    if (difficulty === "regular" && way.length > 0 && where(state) !== where(way.at(-1)!.state)) way = [];
     way.push({ page, state, key });
     ({ state } = next);
     page = seen();
@@ -77,21 +82,22 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
       // Everything bought, taken out or left goes back, and the way out to a case does not.
       if (["buyCard", "removeCard", "leaveFence", "offDuty"].includes(t)) expect(depth, t).toBeGreaterThan(0);
       if (t === "follow") expect(depth).toBe(0);
-    } else if (depth === 0) {
-      expect(screen.view === "encounter" && noir.content.cases[screen.case.id]!.tier).toBe("boss");
-      bosses++;
-    } else if (whole) expect(depth).toBe(way.length);
-    if (depth === 0) [way, whole] = [[], true];
-    else if (whole) way = way.slice(-depth);
+    } else {
+      // The day after may bring a case of its own, and he is in that at once.
+      const now = s.obs().screen, won = fights && c.runEnded !== "lost" && !(now.view === "encounter" && now.case.id === screen.case.id);
+      if (won) cases++;
+      expect(depth, t).toBe(won || t === "follow" ? 0 : way.length);
+    }
+    way = depth === 0 ? [] : way.slice(-depth);
   }
   const replayed = replayRunLog(noir, assembleLog(s.recordLines()!), { commit: "test0001" });
   expect(replayed.ok && stateHash(replayed.state)).toBe(stateHash(state));
-  return { did, far, bosses, over: s.obs().screen.view === "over" };
+  return { did, far, cases, over: s.obs().screen.view === "over" };
 }
 
-it("goes over anything since the act's last boss on Regular, the case he lost the run in too, and the same comes again", () => {
-  const { over, far, bosses } = walk(36, "regular", 2000);
-  expect([over, far > 50, bosses > 0]).toEqual([true, true, true]);
+it("goes over anything on Regular since the case began or he came between two, the blow he lost the run by too, and the same comes again", () => {
+  const { over, far, cases } = walk(36, "regular", 2000);
+  expect([over, far > 20, cases > 2]).toEqual([true, true, true]);
 });
 
 it("takes back on Hard what showed him nothing, all he does in a shop with it, and no more", () => {
@@ -161,7 +167,9 @@ function tells(n: number): void {
     const { legal } = store.getSnapshot().obs!, { key } = legal[Math.floor(r.next() * legal.length)]!;
     way.push({ key, page: stands() });
     expect(store.press(key)).toBeNull();
-    if (r.chance(0.15)) {
+    // What he left behind him goes back no more.
+    way = way.slice(way.length - store.getSnapshot().undoDepth);
+    if (way.length > 0 && r.chance(0.15)) {
       // Before it is told to its end, or after.
       if (r.chance(0.5)) quiet(); else clock.advance(300);
       const to = Math.floor(r.next() * way.length), was = way[to]!;
