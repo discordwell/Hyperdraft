@@ -6550,3 +6550,15 @@ the private copy of his words and in no file of this repository.)
 - Each race fights in a way of its own: Melk ram, hook and saw; Bitaxi slip out of a grip and keep away; the Court ties up her hands.
 - **All games:** a puzzle one solves once is a fight on the way, never the last one. A people is known by how it fights; with the same fights under another name it is just words.
 
+
+### 5.209 HOLD FAST: the arrival, and what each act's comic ends with (2026-12-26)
+
+> if you're doing multiple act bosses we can have each end-of-act comic reference the next boss!
+
+> IMO when you get to Viviston you land at some place outside of the city and unload your cargo. We can change this sequence based on if you have a lot of cargo, a little cargo, or no cargo. Jennifer says to keep the empty containers; this can also change slightly based on if you're positive 10-20, over 20, slight postive, flat, slight negative, very negative
+>
+> then you have to fight because the enemy has detected you and is sending their flagship!
+
+- The last panel of an act's comic shows the boss the next act has in this run.
+- The arrival is a comic of its own before the last battle. The empty containers stay aboard, which is what the rules do already; now somebody says why.
+- **All games:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
