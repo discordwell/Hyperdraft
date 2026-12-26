@@ -17,6 +17,7 @@ import { useLiesOnChalk } from "./chalked.ts";
 import { Deed, Splash, Strip, splashIn, u, unitOf } from "./cost.tsx";
 import { useTermTip } from "./line.tsx";
 import { cornerSizes, marginOf } from "./margins.ts";
+import { lotNames, nextSaid } from "../mechanics/line/arrives.ts";
 import { markGlyph } from "./place-marks.ts";
 import type { End, FightLayout, LineView } from "./shape.tsx";
 import { deedGlyph } from "./shut-out.tsx";
@@ -28,7 +29,6 @@ export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNo
 
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
-const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 
 /** Those that say how much, and those that each of several does. */
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
@@ -150,13 +150,10 @@ function Kept(props: { readonly out: boolean; readonly style: CSSProperties; rea
 
 /** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. `out`: so many of the lots stay out (would.ts `staysOut`): they are crossed out. `comes`: an end of the turn is pointed at that lets them in (`letsIn`), and when they come and what they do then is lit. */
 export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean; readonly out?: number; readonly comes?: boolean }) {
-  const { next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextAtOne, nextComes } = props.line;
+  const { next, nextThen, nextSwing, nextAtOne } = props.line;
   const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"], out = props.out ?? 0;
-  const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
-  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
   const stays = out === 0 ? "" : out === 1 ? "Land now and they stay out. " : `Land now and the next ${numberWord(out)} lots stay out. `;
-  const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextSaid(props.line)}` }));
   const el = useRef<HTMLSpanElement>(null);
   useLiesOnChalk("next", el);
   if (next.length === 0) return null;

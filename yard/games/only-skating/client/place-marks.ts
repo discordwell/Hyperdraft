@@ -2,7 +2,7 @@
 // the map's stop (grid.tsx) and the wiki (wiki/index.ts) read them off here.
 
 import { KIND_WORD } from "../mechanics/line/say.ts";
-import { HALF, payOf } from "../mechanics/line/spot-verbs.ts";
+import { HALF, LEFT_ALONE, payOf } from "../mechanics/line/spot-verbs.ts";
 import type { SpotDoes, SpotFigure, SpotMark, SpotPay, SpotTag } from "../mechanics/types.ts";
 import type { GlyphName } from "./shape.tsx";
 
@@ -42,7 +42,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName | Thi
 /** A trick that is not to be done is shown by its kind where the rule has one, and so is one a net goes over. */
 export const markGlyph = (m: SpotMark): GlyphName | ThingGlyph => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : m.does === "nets" && m.kind !== undefined ? `net-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
-const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: "next turn, if you leave it" };
+const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: LEFT_ALONE };
 /** With a 0 beside it the trick may be done, and scores nothing. */
 export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 

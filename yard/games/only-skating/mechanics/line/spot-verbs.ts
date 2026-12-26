@@ -59,6 +59,8 @@ export const OVER: SpotMark = { does: "over" };
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
 /** Half of what her landing comes to. */
 export const HALF = "1/2";
+/** What is said after the number a place's own will be next turn (`SpotDoes` "grows"). */
+export const LEFT_ALONE = "next turn, if you leave it";
 export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
 /** Nobody else comes in. */
 export const NOBODY: SpotMark = { does: "nobody" };
