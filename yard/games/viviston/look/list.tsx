@@ -6,7 +6,7 @@ import type { CardOffer } from '../rules/types.ts';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
-import { faceOf, lineOf, linesOf } from '../client/face.ts';
+import { faceOf, grownTo, lineOf, linesOf } from '../client/face.ts';
 import type { Written } from '../client/fit.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Painted } from '../client/hold-hand.ts';
@@ -125,7 +125,8 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
 /** One column of what is pointed at: what it is there (`tag`), and whose way that is. */
 export type Column = { readonly tag: string | null; readonly way: 'now' | 'own' | 'metal' | 'goes' | 'waits'; readonly one: Item };
 /** The place for what is pointed at. Its letters are as large as the longest of them allows, and all are of one size. */
-export function Place({ at, all, phone, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
+export function Place({ at, all: each, phone, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
+  const all = each.map((c): Column => ({ ...c, one: lookedAt(c.one) }));
   // On a phone what it becomes is called by its way alone: the name is over it already.
   const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
   const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, words = written(one), by = alone(c); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
@@ -142,6 +143,8 @@ export function Place({ at, all, phone, children }: { readonly at: Area; readonl
     </div>
   );
 }
+/** Looked at, it says how it comes to its number, once, under all that it does. */
+const lookedAt = (one: Item): Item => { const how = one.is === 'part' ? grownTo(one.card) : null; return how === null ? one : { ...one, note: one.note === undefined ? how : `${one.note} ${how}`, good: one.note === undefined || one.good === true }; };
 /** What is asked, in one line over all of them. `high`: is told how high it stands there, whenever that changes. */
 export function Title({ at, title, under, high }: { readonly at: Area; readonly title: string; readonly under?: ReactNode; readonly high?: (px: number) => void }) {
   const own = useRef<HTMLElement>(null);
