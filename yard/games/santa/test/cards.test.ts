@@ -33,15 +33,17 @@ describe("whoever is sent", () => {
     expect(health(after(s, END, END))).toBe(health(s));
   });
 
-  it("Sync Up deals more for each one that comes back in a turn, up to the fourth", () => {
-    let s = into("clock", ["sync", "allhands", "standup", "fix", "fix"]);
+  // The owner, 2026-12-26: "the first one scales you once, then after two more you scale again, then after 3 more you scale again".
+  it("subagents that come back in one turn climb at the 1st, the 3rd and the 6th: what Sync Up deals, and what Onboarding teaches", () => {
+    let s = into("clock", ["sync", "allhands", "standup", "onboard", "fix"]);
     enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900;
-    s = play(s, "sync"); enc(s).player.energy = 8;
+    s = play(play(s, "sync"), "onboard"); enc(s).player.energy = 8;
     s = play(s, "allhands"); enc(s).player.energy = 1;
     const was = health(s), none = structuredClone(s);
     enc(none).piles.habits.splice(0);
     const alone = was - health(play(none, "standup")), all = was - health(play(s, "standup"));
-    expect(all - alone).toBe(3 + 6 + 9 + 12 * 5);
+    expect(all - alone).toBe(3 * (1 + 1 + 2 + 2 + 2 + 3 + 3 + 3));
+    expect(fightOf(play(s, "standup"))!.deeds.taught).toBe(2 * 3);
   });
 
   // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.

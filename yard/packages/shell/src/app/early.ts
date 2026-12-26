@@ -486,6 +486,8 @@ type ComingPictures = {
   readonly show: (page: ParentNode) => void;
   /** They may be asked for from now on. */
   readonly ask: () => void;
+  /** Asks for those it shows now, whatever may be asked for yet. */
+  readonly now: () => void;
   /** The page he goes to has the line from now on: those still on their way are let go, and no more are asked for. */
   readonly stop: () => void;
   /** What those it shows weigh that are not here, KB. */
@@ -528,8 +530,8 @@ export function comingPictures(stills: Readonly<Record<string, string>>, weighs:
     };
   };
   let page: ParentNode | null = null;
-  const get = () => {
-    for (const url of may && !stopped ? shown : []) {
+  const get = (now = may) => {
+    for (const url of now && !stopped ? shown : []) {
       if (asked.has(url)) continue;
       const picture = new Image();
       picture.fetchPriority = "high";
@@ -556,6 +558,7 @@ export function comingPictures(stills: Readonly<Record<string, string>>, weighs:
       may = true;
       get();
     },
+    now: () => get(true),
     stop: () => {
       stopped = true;
       for (const [url, { picture }] of asked) {
@@ -961,6 +964,10 @@ const lastComes = (files: readonly Linked[]): Promise<void> =>
  * On a slow line the files come first and the title stands in its small copies meanwhile (the Mac, 2026-12-24, on a line of
  * 130 KB a second: "The code for the run is on its way while the title stands, before the title's own large picture if it
  * must be"). There the title's pictures held them up by up to four seconds, and whoever pressed waited for both.
+ *
+ * On the page of a phone held upright nobody waits for the files: its picture comes before them on every line, and right
+ * behind the page's letters. Regression (2026-12-25, a stranger's first seconds on a phone): asked for behind the files it stood
+ * blurred for five seconds, and for eight on a line of 130 KB a second.
  */
 export function startScript(root: HTMLElement): void {
   // The files are the page's last word (node/early.ts), and this runs just before it is read.
@@ -968,9 +975,10 @@ export function startScript(root: HTMLElement): void {
   const pictures = (globalThis as Leaves).yardEarly?.pictures;
   const story = STORY ? (globalThis as Leaves).yardEarly?.story : undefined;
   const first = takes(pictures?.kb() ?? 0) <= PICTURES_MS;
+  const upright = document.querySelector(`[${EARLY}] [data-region="upright"]`) !== null;
   /** A title with no picture of its own says nothing of the line, and the story behind it has one. */
   const slow = STORY && story !== undefined && takes(PICTURE_KB) > PICTURES_MS;
-  if (first) pictures?.ask();
+  if (first && !upright) pictures?.ask();
   const files = document.querySelector<HTMLTemplateElement>(`template[${LATER}]`)?.content;
   const link = files?.querySelector<HTMLLinkElement>(`link[${LATER}]`);
   if (files === undefined || link == null) return;
@@ -1065,29 +1073,46 @@ export function startScript(root: HTMLElement): void {
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.
   if (!root.hasAttribute(STANDING) || document.hidden || !knows) {
+    if (upright) pictures?.now();
     if (STORY) story?.ask();
     return begin();
   }
   // Behind all that he comes to next.
   const sounds = () => (globalThis as Leaves).yardEarly?.sounds?.ask();
-  let asked: Promise<unknown> | undefined;
-  if (first && !slow) {
-    const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
-    const late = new Promise((on) => setTimeout(on, FILES_MS));
-    asked = Promise.race([pictures?.settled(), pressed, late]).then(() => {
-      void ask();
-      if (STORY) story?.ask();
-      sounds();
-    });
-  } else {
+  const after = (ms: number) => new Promise<void>((on) => setTimeout(on, ms));
+  /** Once the pictures asked for are here, or he does something first (`does`), or it takes too long. */
+  const pictured = (does: readonly string[]) => Promise.race([pictures?.settled(), after(FILES_MS), new Promise((on) => does.forEach((kind) => addEventListener(kind, on, { once: true })))]);
+  const next = (): Promise<unknown> | undefined => {
+    if (first && !slow)
+      return pictured(["pointerdown", "keydown"]).then(() => {
+        void ask();
+        if (STORY) story?.ask();
+        sounds();
+      });
     void Promise.all(parts.map(({ here }) => here)).then(() => pictures?.ask());
-    if (STORY) {
-      behind = story;
-      asked = ask();
-      story?.ask();
-    } else void ask();
+    if (STORY) behind = story;
+    const last = ask();
+    if (STORY) story?.ask();
     sounds();
-  }
+    return last;
+  };
+  let asked: Promise<unknown> | undefined;
+  if (upright) {
+    // The letters come first, whole, and the files last. Each is asked for as the last bytes of what is before it set out, so the line is never empty.
+    const setOut = (kb: number) => after(Math.max(0, takes(kb) - takes(1)));
+    const letters = [...document.querySelectorAll<HTMLLinkElement>('link[as="font"]')].reduce((kb, it) => kb + Number(it.getAttribute(WEIGHS) ?? 0), 0);
+    asked = setOut(letters)
+      .then(() => {
+        const kb = pictures?.kb() ?? 0;
+        pictures?.now();
+        // Turned, the page is the title.
+        return Promise.race([setOut(kb), pictured(["pointerdown", "keydown", "resize"])]);
+      })
+      .then(() => {
+        if (first) pictures?.ask();
+        return next();
+      });
+  } else asked = next();
   const seen = new Promise<void>((on) => {
     new PerformanceObserver((list) => {
       if (list.getEntriesByName("first-contentful-paint").length > 0) on();
