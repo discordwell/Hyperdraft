@@ -49,3 +49,7 @@ this kind: [GENRE.md](GENRE.md).
 | The Runt | being made | being made |
 
 A new game has its interface before anybody plays it, and before its page is finished.
+
+Whether the interface tells what the page tells is found by a program and not by playing: `node loops/told.ts --game ID
+--out FILE` from `yard/` (`yard/loops/README.md`). The other way round, an act that the interface lists and a person never
+finds, because on the page it is part of the picture, is found by `node loops/unseen.ts --out DIR ID`.
