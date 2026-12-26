@@ -12,13 +12,13 @@ import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import type { FoeRows } from "../../content/foes/rows.ts";
 import { hit, move } from "../../content/foes/rows.ts";
-import { ashIn as panIn } from "../../mechanics/ash/pan.ts";
+import { cindersLying, dropCinders } from "../../mechanics/ash/cinders.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { endsAsSaid, playsAsSaid } from "./ahead.ts";
 import type { Stood } from "./own-cards.ts";
 import { fightWith } from "./own-cards.ts";
 import { gameOfFoes } from "./own-foes.ts";
-import { ashIn, edit, read, trainIn } from "./train-fixture.ts";
+import { edit, read, trainIn } from "./train-fixture.ts";
 
 const POST = { name: "Post", role: "regular", hp: 900, data: { at: "ahead" }, cycle: [move("Tap", "club", [hit(1)])] } as const;
 const posts: FoeRows = { post: POST, post_two: { ...POST, name: "Second Post" } };
@@ -38,8 +38,8 @@ export type Ride = {
   readonly foes?: 1 | 2;
   readonly heat?: number;
   readonly block?: number;
-  /** The Cinders in the ash pan. */
-  readonly pan?: number;
+  /** The Cinders in the discard pile. */
+  readonly lying?: number;
   /** The turn ends a carriage alight has left, and the cows aboard one, by its number. */
   readonly alight?: Readonly<Record<number, number>>;
   readonly cows?: Readonly<Record<number, number>>;
@@ -60,7 +60,7 @@ export function ride(o: Ride): Fight {
       for (const [names, uids] of [[hand, f.hand], [cars, f.cars]] as const) for (const [i, n] of names.entries()) if (n.endsWith("+")) Object.assign(es.run.deck[uids[i]!]!, { tier: 1, upgraded: true });
       t.flatcars = 8;
       t.heat = o.heat ?? 0;
-      panIn(es)!.pan = o.pan ?? 0;
+      dropCinders(es, o.lying ?? 0);
       es.enc.player.block = o.block ?? 0;
       for (const [n, ends] of Object.entries(o.alight ?? {})) t.alight[String(f.cars[Number(n) - 1])] = ends;
       for (const [n, cows] of Object.entries(o.cows ?? {})) t.cows[String(f.cars[Number(n) - 1])] = cows;
@@ -72,13 +72,12 @@ export function ride(o: Ride): Fight {
 }
 
 /** What there is to see of a fight after something: `each` is the health each foe lost, in their order. */
-type Seen = { readonly each: readonly number[]; readonly block: number; readonly energy: number; readonly heat: number; readonly cards: number; readonly cinders: number; readonly pan: number };
+type Seen = { readonly each: readonly number[]; readonly block: number; readonly energy: number; readonly heat: number; readonly cards: number; readonly cinders: number; readonly lying: number };
 
 function seenIn(game: Game, before: GameState, after: GameState): Seen {
   const [was, now] = [read(before, game).enc, read(after, game).enc];
   const each = was.enemies.map((e) => e.hp - (now.enemies.find((x) => x.uid === e.uid)?.hp ?? 0));
   const cinders = now.piles.hand.filter((h) => read(after, game).run.deck[h.uid] === undefined || (read(after, game).run.deck[h.uid]!.card as string) === "cinder").length;
-  const ash = ashIn(after, game) as { readonly pan?: number } | null;
   return {
     each,
     block: now.player.block,
@@ -86,7 +85,7 @@ function seenIn(game: Game, before: GameState, after: GameState): Seen {
     heat: trainIn(after, game).heat,
     cards: now.piles.hand.length,
     cinders,
-    pan: ash?.pan ?? 0,
+    lying: cindersLying(read(after, game)).length,
   };
 }
 
@@ -95,7 +94,7 @@ export type After = Fight & Seen;
 const afterOf = (f: Fight, s: GameState): After => ({ ...f, s, ...seenIn(f.game, f.s, s) });
 
 /** Ends the turn: the foes, and the next turn as far as its pass. */
-export const end = (f: Fight): After => afterOf(f, endsAsSaid(f.game, f.s).state);
+export const end = (f: Fight, payload = ""): After => afterOf(f, endsAsSaid(f.game, f.s, payload).state);
 
 /** Plays a card of the hand by its place in it, on the nth foe where one is said. */
 export function playCard(f: Fight, i: number, foe?: number): After {

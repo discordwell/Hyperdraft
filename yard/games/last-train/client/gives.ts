@@ -65,6 +65,8 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /each card you couple does its Play line/i, glyph: "couple", text: () => "", of: "play-line" },
   { find: /(?<!each card you couple )(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
   { find: /each dead carriage does/i, glyph: "cinder", text: () => "", of: "fire" },
+  // Regression (a stranger's look at a phone, 2026-12-24): among nine tabs with a sign and its number the Cinder was a name alone.
+  { find: /it's gone for this fight/i, glyph: "cinder", text: () => "−1" },
   { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
   // Look, No Hooves coupled: what gives the hand back stands between it and what the train does for it, and is said by pointing.
   { find: /draw no hand|draw a hand only(?: after a Highball\. Each turn)?/i, glyph: "no-hand", text: () => "" },
@@ -134,19 +136,10 @@ function halfGives(words: string): Gives {
   return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
 }
 
-/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or a Cinder's "Coupled for 1". */
+/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or an Ear Tag's "Coupled for 1". */
 export const layPrice = (words: string): string | undefined => (cardSides(words) === null ? words.match(/\bcoupled for (\d+)\b/i)?.[1] : cardSides(words)!.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0]);
 
 const NOTHING: Gives = { signs: [], more: false };
-/**
- * One that is never played gives nothing: what it costs her stands for it, as a stop says it, and in dashes, for it may yet
- * be laid (the Cinder). Regression (a stranger's look at a phone, 2026-12-24): among nine tabs with a sign and its number it
- * was a name alone.
- */
-function costGives(words: string): Gives {
-  const burn = words.match(/burns you for (\d+)/);
-  return told(burn === null ? [] : [{ glyph: "health", text: `−${burn[1]}`, waits: true }], says(words));
-}
 /** The sign of each thing a play does that has a number (mechanics/train/plays-now.ts). */
 const DOES: Readonly<Record<Does["do"], GlyphName>> = { hit: "hit", block: "guard", draw: "draw", energy: "energy", heat: "heat", rattle: "shaken", flag: "exposed" };
 /** Its number: hits of one size as so many of them, else what they come to between them. */
@@ -165,8 +158,9 @@ function givesNow(half: Gives, does: readonly Does[]): Gives {
   return signs.every((s, i) => s === half.signs[i]) ? half : { ...half, ...told(signs, true) };
 }
 
-/** What a card gives by being in the deck: more money for each fight won, and how many cards start a fight coupled, itself among them. */
+/** What a card gives by being in the deck: more money for each fight won, and how many cards start a fight coupled, itself among them; and what a Cinder costs her in the hand. */
 const FROM_DECK: readonly MarkRule[] = [
+  { find: /burns you for (\d+)/, glyph: "health", text: (m) => `−${m[1]}` },
   { find: /gain (\d+) more money after each fight/, glyph: "gold", text: (m) => `+${m[1]}` },
   { find: /\bstarts each fight coupled, with the top (?:(\d+) cards|card)/i, glyph: "couple", text: (m) => String(1 + Number(m[1] ?? 1)) },
 ];
@@ -207,7 +201,7 @@ function givesRead(words: string): readonly [Gives, Gives] {
   const [play, couple] = parts ?? [];
   const price = layPrice(words);
   const both = [
-    play === undefined ? costGives(words) : halfGives(play.text),
+    play === undefined ? told([], says(words)) : halfGives(play.text),
     couple === undefined ? NOTHING : { ...halfGives(couple.text), ...(price === undefined ? {} : { price }) },
   ] as const;
   READ.set(words, both);

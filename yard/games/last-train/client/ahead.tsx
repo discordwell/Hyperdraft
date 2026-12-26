@@ -615,6 +615,8 @@ export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: numb
  * Bull, 2026-12-23): it said 1 more where the cow gave 2.
  */
 export const cowsSaid = (n: number, herd: number, gives: FlatcarView["gives"] = []): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage${gives.length === 0 ? "" : `, and on ${gives.map((x) => ADDS[x]).join(" and ")}`}.` });
+/** The same of cows in the cab, on the card they will climb aboard as the turn ends. */
+export const boardsSaid = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 1 ? "The cow in the cab" : `The ${n} cows in the cab`, line: `As your turn ends, ${n === 1 ? "it climbs" : "they climb"} aboard the front card you coupled this turn: ${n} more on each damage and Block number of this carriage.` });
 /** What else cows add to, by Cowpower. */
 const ADDS = { heat: "its Heat", draw: "the cards it draws" } as const satisfies Record<NonNullable<FlatcarView["gives"]>[number], string>;
 
@@ -683,14 +685,16 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
 /**
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
+ * `boards`: those in the cab, on the card they will climb aboard, its frame dashed as of all that is to come. Regression
+ * (ten first players, 2026-12-26): nothing on the train said which card that is, and five coupled theirs in the wrong order.
  */
-export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"] }) {
+export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"]; /** They are in the cab yet. */ readonly boards?: boolean }) {
   const look = useMark();
-  const said = cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
+  const said = props.boards === true ? boardsSaid(props.n) : cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
   const tip = useTip(said, { focusable: false, page: "t:cows-aboard" });
   if (props.n === 0) return null;
   return (
-    <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
+    <span {...tip} data-cows={props.n} data-boards={props.boards === true ? "" : undefined} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `1.5px ${props.boards === true ? "dashed" : "solid"} var(--game-ink-plum)`, fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
       {/* What else they add to while Cowpower holds, so it is seen on the carriage and not only on the card that did it. */}

@@ -20,7 +20,7 @@ import { aboutToPlay } from "./intents.ts";
 import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled, runShuffling } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -145,7 +145,6 @@ export function shuffleIn(es: EncSim): number {
   const out = es.enc.turnState.out ?? [];
   const goes = (uid: CardUid): boolean => !out.includes(uid);
   if (!piles.discard.some(goes) || dealtOf(es) !== undefined) return 0;
-  runShuffling(es);
   const taken = piles.discard.filter(goes);
   const kept = piles.discard.filter((uid) => !goes(uid));
   const n = es.enc.shuffles + 1;

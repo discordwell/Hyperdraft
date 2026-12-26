@@ -17,8 +17,6 @@ const NOTHING = { heat: 0, drag: 0, carriages: 0, cinders: 0 };
 it("promise 17: lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends", () => {
   const opens = firstFight(newRun(game, { seed: seed(2), difficulty: "regular" }));
   let late = take(opens, `endTurn:${read(opens, game).enc.piles.hand[0]!.uid}@1:hb`).state;
-  // The Cinder comes out of the ash pan as the draw pile is shuffled; the foes have had the carriage by then.
-  for (let i = 0; i < 6 && cinders(late) === 0; i++) late = take(late, "endTurn:").state;
   late = edit(late, (es, t) => {
     const { uid } = es.enc.piles.hand.shift()!;
     es.enc.piles.exhausted.push(uid);

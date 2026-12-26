@@ -153,7 +153,7 @@ function signPages(): Readonly<Record<string, string>> {
     turn: "t:back-carriage",
     rob: "t:money",
     halve: "t:heat",
-    ash: "t:ash-pan",
+    ash: "t:cinder",
     cast: "t:train",
     arrive: "t:intent",
     bet: "e:riverboat_queen",

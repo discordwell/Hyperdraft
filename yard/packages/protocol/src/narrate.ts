@@ -626,8 +626,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const pile = join === undefined || e.from !== "deck" ? null : pileName(e.to);
         if (join !== undefined && pile !== null) {
           // The Ragpicker's Rags said only "Bruise joins your deck", naming neither who nor which pile (tier 2 pilot 1, wording 14).
-          lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
+          const goes = ` goes ${pile}${join.leaves}.`, who = `${join.by}${n.card(e.card)}`;
+          lines[join.at] = `${who}${goes}`;
           joined.delete(e.card);
+          // Several of a kind, one after another, are one line: the four Cinders of a highball said the same four times (2026-12-26).
+          const last = join.at === lines.length - 1 ? lines[join.at - 1] : undefined;
+          const many = last === `${who}${goes}` ? 1 : last?.startsWith(`${who} ×`) === true && last.endsWith(goes) ? Number(last.slice(who.length + 2, -goes.length)) : 0;
+          if (many > 0) lines.splice(join.at - 1, 2, `${who} ×${many + 1}${goes}`);
         } else if (taking && !took && e.from === "window" && e.to === "hand") {
           took = true;
           lines.push(`${n.card(e.card)} comes to your hand.`);

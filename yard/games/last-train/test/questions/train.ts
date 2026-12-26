@@ -415,14 +415,12 @@ export const PROOFS: Proofs = {
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
   "play-cant": {
     says: "fact",
-    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With Slingshot played the Cinder can be. With no energy left the Headbutt can't, and says so when pointed at.",
+    shows: "With 3 energy a Headbutt can be played and Hard's Ear Tag can't, though it can be laid. With no energy left the Headbutt can't, and says so when pointed at.",
     run: async () => {
       const tag: DeckEntry = { label: "Tag", card: game.content.hardJunk, upgraded: false };
-      const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), cinder("Ash"), tag, ...spares(10)]));
-      expect([1, 4, 5].map((uid) => playKey(start, uid) !== null)).toEqual([true, false, false]);
-      for (const uid of [4, 5]) expect(fightTrain(take(start, `endTurn:${uid}@1`).state).cars).toMatchObject({ "1": uid });
-      const slung = buildExampleState(game, drovers([c("Sling", "slingshot"), cinder("Ash"), tag, ...spares(10)]));
-      expect([slung, take(slung, playKey(slung, 1)!).state].map((s) => [2, 3].map((uid) => playKey(s, uid) !== null))).toEqual([[false, false], [true, false]]);
+      const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), tag, ...spares(10)]));
+      expect([1, 4].map((uid) => playKey(start, uid) !== null)).toEqual([true, false]);
+      expect(fightTrain(take(start, "endTurn:4@1").state).cars).toMatchObject({ "1": 4 });
       const one = buildExampleState(game, drovers([...many("Head", "headbutt", 4), ...spares(6)]));
       const out = [1, 2, 3].reduce((s, uid) => take(s, playKey(s, uid)!).state, one);
       expect(handOf(out).map((uid) => playKey(out, uid))).toEqual([null, null]);
@@ -1361,13 +1359,13 @@ export const PROOFS: Proofs = {
   },
   "highball-cost": {
     says: "fact",
-    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it drops two Cinders into the ash pan.`,
+    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it puts two Cinders in the discard pile.`,
     plays: [
       { setup: drovers(spares(10)), script: [play("Spare1"), play("Spare2"), now(energyIs(t.highball), can(":hb", true)), play("Spare3"), now(energyIs(0), can(":hb", false))] },
       { setup: drovers(spares(10), { relics: [fitting("bigger_whistle")] }), script: [play("Spare1"), play("Spare2"), play("Spare3"), now(energyIs(0), can(":hb", true))] },
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "pan", is: 0 }), end(":hb"), now(ashEvents("dropped:2"), { check: "observed", id: "ash", at: "pan", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
+        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "lying", is: 0 }), end(":hb"), now(ashEvents("dropped:2"), { check: "observed", id: "ash", at: "lying", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
       },
     ],
   },

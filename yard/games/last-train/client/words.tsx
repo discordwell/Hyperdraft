@@ -28,10 +28,6 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 
 /** The Heat count's line over the train: the wiki's own. */
 export const HEAT_LINE: string = term("heat").short;
-/** The ash pan's: the owner's own words (wiki/terms.ts). */
-export const PAN_LINE: string = term("ash-pan").short;
-/** Said under it while it hangs aslant. Regression (a stranger's look, 2026-12-24): it tipped, and its explanation was the level pan's. */
-export const PAN_TIPS = "It tips now: your next hand needs a shuffle.";
 
 const TRAIN = trainTuning(game);
 
@@ -66,8 +62,7 @@ export const wideLine = (m: { readonly passes: number; readonly alight: number; 
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
 
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
-// 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
-export const throwsLine = (cinders: number): string => `\nIt drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
+export const throwsLine = (cinders: number): string => `\nIt puts ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} in your discard pile.`;
 
 /** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). `works`: it activates with a foe aboard all the same (forecast.ts `worksBoarded`). */
 // 2026-12-24, as asked: this sentence, on the carriage he will take.

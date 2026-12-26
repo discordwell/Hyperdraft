@@ -176,7 +176,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
  * - `mends`: as it moves, each `model` still standing is back at full health, for as much of its own (the Company Town).
  * - `twice`: it makes two moves each turn, one after the other (foes.ts `movesAgain`; the Devil).
- * - `bursts`: each Cinder in the ash pan is 1 Strength of its for as long as it lies there. With `at` of them there or more as
+ * - `bursts`: each Cinder in the discard pile is 1 Strength of its for as long as it lies there. With `at` of them there or more as
  *   its turn comes it bursts in place of its move: it loses `per` health for each, and they are gone. Each time it has burst
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  * - `beside`: its train runs beside yours, and only the carriages on your front places can touch it: `n` of them as the fight
@@ -270,7 +270,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `crash`: the train runs into it: one hit of the health it has left, and it is gone (n unused).
  * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
  *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
- *   the foes on it too. `ash`: n Cinders drop into the ash pan.
+ *   the foes on it too. `ash`: n Cinders drop into the discard pile.
  * - `cast`: casts a copy of each carriage that has none. `copies`: one hit of n, and for each copy half of what its carriage
  *   has dealt this turn (foe-words/copies.ts). `serve`: one hit of n for each of your places beside the foe (foe-words/beside.ts).
  * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move, or met by
@@ -646,7 +646,7 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  * - `cows` (card, flatcar; n the cows that climbed aboard). `cab` (n): cows went to the cab, no car standing.
  * - `wide` (n the cars set alight): the lever is at Wide open, told before the fires and the pass.
  * - `burned` (card; n 1): a Cinder burned, whatever burned it. `held` (n): the Cinders the turn's end burned in the hand,
- *   after their `burned`s; the ash bills them. `fling` (card, foe): a Cinder from the ash pan is thrown at a foe. Quiet.
+ *   after their `burned`s; the ash bills them. `rid` (card): one played that hits nobody is thrown out.
  * - `later` (n the cards) and `laterEnergy` (n the energy): what the train gave as the turn ended, there next turn; each
  *   told once a turn's end, its whole. What a car gives in the foes' turn is told as it is given.
  * - `aim` (foe): the sight moved. Quiet, as `firing` is.
@@ -684,7 +684,7 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
  *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
  *   is over with cattle standing, and they ride with her. `bursts` (foe; n the health): a foe bursts in place of its move,
- *   told before the pan is emptied and its health goes. `casts` (foe; n of them): a foe casts copies of your carriages, and
+ *   told before the discard pile's Cinders and its health go. `casts` (foe; n of them): a foe casts copies of your carriages, and
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage. `beside` (n of them): so many of your places are beside the foe's train now.
  *   `comesBack` (foe; n of them): in place of its move its train comes back along the whole of yours, and all your places are beside it.
@@ -711,12 +711,11 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
 
 /**
  * What the ash keeps (3.6). It keeps nothing of the train's and is given only this (L62).
- * - `pan`: the Cinders in the ash pan. They are no cards until they leave it (ash/pan.ts).
- * - `thrown`: every Cinder dropped into it this fight.
+ * - `thrown`: every Cinder dropped into the discard pile this fight.
  * The Cinders in the hand burn as the turn ends, before the foes act: the train burns them (its carriages hear each) and
  * says how many (`held`), and the ash takes `burn` health for each there and then (less where a `softCinders` holds).
  */
-export type AshState = { pan: number; thrown: number };
+export type AshState = { thrown: number };
 
 // ---- numbers and switches (section 12.3's forks; train/tuning.ts and ash/tuning.ts hold the values) ----------------
 
@@ -767,9 +766,10 @@ export type TrainTuning = {
   readonly gives: boolean;
 };
 
-/** The ash's numbers and switches. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */
+/** The ash's numbers and switches. `costs`: the energy a Cinder costs to play. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */
 export type AshTuning = {
   readonly burn: number;
+  readonly costs: number;
   readonly cinders: "burn" | "stay";
 };
 
@@ -887,14 +887,13 @@ export type TrainPort = {
   /** Flags a foe for n turns: the game's `takesMore` status. Rattles it: its `dealsLess`. */
   readonly flag: (foe: number, n: number) => void;
   readonly rattle: (foe: number, n: number) => void;
-  /** A Cinder is burned, or thrown and gone: exhausted, out of the fight. */
+  /** A Cinder is burned: exhausted, out of the fight. `away`: a card is out of the fight without having burned: a Cinder that goes with its carriage, a bottle. */
   readonly burn: (uid: number) => void;
-  /** The Cinders in the ash pan. `drop`: n more fall in. `takeCinder`: one is taken out of the pan, a card in no pile until it is burned or put in one. */
-  readonly pan: () => number;
+  readonly away: (uid: number) => void;
+  /** n new Cinders go into the discard pile. */
   readonly drop: (n: number) => void;
-  readonly takeCinder: () => number;
-  /** Every Cinder in the ash pan is gone, burned by nobody. */
-  readonly emptyPan: () => void;
+  /** Every Cinder in the discard pile is gone, burned by nobody. */
+  readonly clearCinders: () => void;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
   /** The Strength a foe has. */

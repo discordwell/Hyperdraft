@@ -76,7 +76,7 @@ export function bottlesGo(ctx: TrainCtx): void {
   const { port, s } = ctx;
   const handed = Object.keys(s.fight.notes).flatMap((k) => (k.startsWith(BOTTLE) ? [Number(k.slice(BOTTLE.length))] : []));
   const lie = [...port.hand().map((h) => h.uid), ...port.discarded()].filter((uid) => isBottle(ctx, uid));
-  for (const uid of new Set([...lie, ...handed.filter((c) => port.inDrawPile(c))])) port.burn(uid);
+  for (const uid of new Set([...lie, ...handed.filter((c) => port.inDrawPile(c))])) port.away(uid);
 }
 
 /** Its attack with this turn's encores, or null for one that has none (core `FoeRules.attack`). */

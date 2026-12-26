@@ -7,7 +7,8 @@ import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import { endsAsSaid } from "../helpers/ahead.ts";
 import type { Scene, Setting } from "../helpers/scene.ts";
 import { scene } from "../helpers/scene.ts";
-import { edit, ashIn } from "../helpers/train-fixture.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
+import { edit } from "../helpers/train-fixture.ts";
 
 const FIVE = Array.from({ length: 5 }, (): CardKey => "headbutt");
 /** Her fight on its second turn, a hand of Headbutts to play, with so much more health at its start than she changes the game at. */
@@ -45,16 +46,15 @@ it("a bet she makes in the lever's pass is counted as the next turn ends: she hi
   expect(made).toBeGreaterThan(3);
 });
 
-// 24 December, a player's look: with a fitting that asks whether a Cinder is drawn, and Cinders in the pan to be shuffled in,
+// 24 December, a player's look: with a fitting that asks whether a Cinder is drawn, and Cinders in the discard pile to be shuffled in,
 // Daisy's health was "?" on the turn a bet of 40 stood, though nothing on the train could heal her or cost her any.
 it("what her move leaves Daisy is said for sure, whatever is drawn after it", () => {
   const s = river(99, { cars: ["headbutt", "headbutt"], fittings: ["clinkers_cap"] });
   const drawn = edit(s.s, (es) => {
     const { piles } = es.enc;
     piles.discard.push(...piles.window.splice(2), ...piles.unseen.splice(0));
-    Object.assign(es.enc.mech!["ash"] as object, { pan: 3, thrown: 3 });
+    dropCinders(es, 3);
   }, s.game);
-  expect(ashIn(drawn, s.game)).toMatchObject({ pan: 3 });
   for (const lever of ["", ":hb", ":wo"]) {
     const { said, state } = endsAsSaid(s.game, drawn, lever);
     expect([lever, said.daisy]).toMatchObject([lever, { n: state.run.hp, sure: true }]);

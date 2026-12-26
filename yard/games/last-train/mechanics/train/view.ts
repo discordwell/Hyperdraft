@@ -22,6 +22,7 @@ import { AS_EVER, nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
 import { dataOfCard, goesOn, sideOf, worksAs } from "./side.ts";
+import { soFar } from "./so-far.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
 import { aflame, boardedSaid, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
 
@@ -79,7 +80,7 @@ export type TrainView = {
   readonly built: number;
   readonly repeats: number;
   readonly drawnPast: number;
-  /** The cows waiting in the cab for the next card coupled. */
+  /** The cows waiting in the cab: as a turn ends they climb aboard the front card coupled in it (couple.ts `stand`). */
   readonly cab: number;
   /** The foe the player set the sight on, or null: the train takes the weakest it can reach (aim.ts `aimOf`). */
   readonly aim: number | null;
@@ -190,6 +191,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   };
   // What counts on a carriage where that is more than what is aboard it.
   const stands: Partial<ReturnType<typeof standsWith>> = ctx === null ? {} : standsWith(ctx);
+  const counts = (uid: number | undefined, f: number): Pick<Place, "counts"> => (ctx === null || uid === undefined ? {} : { counts: soFar(ctx, uid, f) });
   const flatcars: FlatcarView[] = [];
   for (let f = 1; f <= s.flatcars; f++) {
     const uid = s.cars[String(f)];
@@ -199,7 +201,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       // A foe felled by a card climbs onto one laid the same turn (forecast.ts `arrives`), which then couples and does nothing.
       const sits: Sits | null = l !== undefined && boarded && !(coupledOn !== null && holdsNow(coupledOn, "worksBoarded")) ? "boarder" : null;
       const plays = l === undefined ? null : playsOf(l.card, f);
-      const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card) };
+      const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card), ...counts(l?.card, f) };
       const chip = l === undefined ? "empty" : sits !== null ? sitsOutNow(game, coupledOn, l.card, cardOf(l.card), place, sits) : doesNow(game, coupledOn, l.card, cardOf(l.card), place) + (plays === null ? "" : doesAgain(plays));
       flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
       continue;
@@ -208,7 +210,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const alight = s.alight[String(uid)];
     const aboard = s.cows[String(uid)] ?? 0;
     const sits: Sits | null = boarded && !works ? "boarder" : s.resting.includes(uid) ? "rest" : drag.has(f) ? "drag" : null;
-    const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)], ...blowOf(s, uid) };
+    const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)], ...blowOf(s, uid), ...counts(uid, f) };
     // Told to miss its turn, it may be held by Drag as well, which stops more.
     const stops: Sits | null = sits === "rest" && drag.has(f) ? "drag" : sits;
     const plays = playsOf(uid, f);
@@ -266,7 +268,7 @@ export function trainNarrate(view: Json, words: Words, { onIt, played }: OfTheFi
     else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}${boarded(f)}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
-  if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
+  if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow. As your turn ends, it climbs" : `${v.cab} cows. As your turn ends, they climb`} aboard the front card you coupled this turn.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);

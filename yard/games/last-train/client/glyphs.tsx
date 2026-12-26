@@ -101,8 +101,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   rob: { svg: `${herCard(0.5, 1.5, 0.44)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
-  // Drops Cinders into the ash pan: one falling into it.
-  ash: { svg: `${line("M3 14.5v6h18v-6", 2.6)}${fill("M8.5 10l1-3.8 3-1.7 3.5 1.2 1 3.7-2.3 2.6H10.6Z")}${line("M7 1.5v3M12.5.8v2M18 1.5v3", 1.8)}`, title: SIGN_SAYS.ash.title },
+  // Puts Cinders in the discard pile: one falling onto cards.
+  ash: { svg: `${line("M4 15.5h16v5.5H4zM6.5 18.3h11", 2.2)}${fill("M8.5 10l1-3.8 3-1.7 3.5 1.2 1 3.7-2.3 2.6H10.6Z")}${line("M7 1.5v3M12.5.8v2M18 1.5v3", 1.8)}`, title: SIGN_SAYS.ash.title },
   // Casts a copy of your carriages: one of them, and under it the same again in iron.
   cast: { svg: `${line("M2.2 3.2h11.6v6H2.2Z", 1.9)}${dot(5, 11.6, 1.5)}${dot(11, 11.6, 1.5)}${fill("M9 12.8h13.6v7H9Z")}${dot(12.4, 21.4, 1.7)}${dot(19.2, 21.4, 1.7)}`, title: SIGN_SAYS.cast.title },
   // Destroys the carriage it stands on: one leaning off the rail it stood on.

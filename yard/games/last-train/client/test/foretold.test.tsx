@@ -25,8 +25,7 @@ import { halfOf } from "../../mechanics/train/foe-words/beside.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
-import type { AshState } from "../../mechanics/types.ts";
-import { ASH } from "../../mechanics/types.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import { trainOf } from "../../players/record.ts";
 import { done, encOf as fightOf, flat } from "../../test/helpers/ahead.ts";
 import { inFight, standing as stopAt } from "../../test/helpers/road-stops.ts";
@@ -36,7 +35,7 @@ import { client } from "../index.tsx";
 import { handSpots } from "../layout.tsx";
 import type { FightObs, LtState, Model, Shape } from "../shape.tsx";
 import { enemyPlate, layoutOfModel, presentedHand } from "../table.tsx";
-import { boxAt } from "./page-at.tsx";
+import { boxAt, redrawOver } from "./page-at.tsx";
 import { begun, changed, dice, encOf, keysOf, press, rolled, storeOn } from "./play.ts";
 
 const DESK = boxAt({ w: 1728, h: 934 }, "desk");
@@ -332,7 +331,7 @@ describe("what the page says of the turn's end", () => {
   it("is the burst, the bet and the way back along her train that one boss each has", async () => {
     type Near = readonly [FightKey, Parameters<typeof changed>[1]];
     for (const [key, near] of [
-      ...[4, 7].map((pan): Near => ["a2_furnace", (es) => void ((es.enc.mech![ASH] as unknown as AshState).pan = pan)]),
+      ...[4, 7].map((n): Near => ["a2_furnace", (es) => dropCinders(es, n)]),
       ...[90, 1].map((more): Near => ["a1_queen", (es, t) => { const e = es.enc.enemies[0]!; t.fight.notes["betMark:1"] = e.hp = changesAt(e.maxHp) + more; }]),
       ["a1_queen", (es, t) => { t.fight.notes["betBlock:1"] = 1; es.enc.enemies[0]!.hp = 90; es.enc.player.block = 50; }],
       ["a3_devil_table", (es) => { const e = es.enc.enemies[0]!; e.hp = halfOf(e.maxHp) + 1; }],
@@ -377,6 +376,15 @@ describe("what the page says of the turn's end", () => {
     holdsTo("laid behind it", read(page), s.inner, s.inner, "", client.engine.observe(s).fight!.end!);
     expect(read(page).torn).toEqual([torn]);
     expect(wrong).toEqual([]);
+  });
+
+  // 26 December, ten first players: five coupled in the wrong order for the cows in the cab, and nothing on the train said so.
+  it.each([["the front card laid last", ["lay:1@2", "lay:2@1"]], ["the front card laid first", ["lay:1@1", "lay:2@2"]]] as const)("is the card the cows in the cab climb aboard, %s", (_, lays) => {
+    const s = lays.reduce(press, begun("a1_heelers", ["headbutt", "headbutt", "headbutt", "brace", "brace"], { fittings: ["salt_lick"] }));
+    const page = redrawOver(storeOn(s), { w: 1728, h: 934 }, "desk");
+    const marked = page.slice(0, page.indexOf(" data-boards=")).match(/ data-card-zone="lay:\d+"/g)?.at(-1);
+    const left = trainOf(press(s, "endTurn:").inner)!;
+    expect([marked, page.split(" data-boards=").length - 1]).toEqual([` data-card-zone="lay:${Object.keys(left.cars).find((f) => left.cows[String(left.cars[f])] !== undefined)}"`, 1]);
   });
 
   // 22 December, a player: after a Highball the page went on with the numbers of the notch the mouse still stood on.
@@ -431,7 +439,7 @@ describe("a foe's moves to come, on its card", () => {
             if (then?.intent == null || move.some(([glyph]) => glyph === "arrive")) continue;
             const came = over(then), at = `${key}, turn ${t + 1}: ${e.name}, ${i + 1} on`;
             expect(move.map(([glyph]) => glyph), at).toEqual(came.map(([glyph]) => glyph));
-            // How much for each of what it counts is no number of the whole; what is in the pan by then, or left in the bottles, nobody knows.
+            // How much for each of what it counts is no number of the whole; what lies in the discard pile by then, or is left in the bottles, nobody knows.
             if (own?.bursts === undefined && !move.some(([glyph]) => glyph === "bottle")) for (const [k, sign] of move.entries()) if (/^[\d×]*$/.test(sign[1])) expect(sign, at).toEqual(came[k]);
             held++;
           }

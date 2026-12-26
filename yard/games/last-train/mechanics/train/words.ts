@@ -33,6 +33,8 @@ import type { NextTurn } from "./marks.ts";
 import type { Sits } from "./view.ts";
 import { andList, numberWord, times } from "./say.ts";
 import { goesOn, tierOf } from "./side.ts";
+import type { SoFar } from "./so-far.ts";
+import { withSoFar } from "./so-far.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
 /** How the next turn starts, where it starts as no other does: that no hand is drawn, that turn or in every one, by which carriages, and what brings it back. */
@@ -79,33 +81,42 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
  * with a Knuckle Coupler was marked 1 and laid for nothing. `cinders`: those she has now, for a card in the hand: what it
  * does played happens now, so it says that number. `lines`: how often it would do its Play line as it couples, laid now.
  * Regression (a stranger's look, 2026-12-24): Milk It played, nothing on the page said that anything waited for a card.
+ * `counts`: how far what it goes by has come this turn (so-far.ts).
  */
-function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0): string {
+function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0, counts?: SoFar): string {
   const k = tierOf(tier);
   const lay = lays === null || (lays === cost && d.lays?.[k] == null) ? "" : ` for ${lays}`;
-  const coupled = `${lines === 0 ? "" : `Does its Play line${lines === 1 ? "" : ` ${times(lines)}`}. `}${sideWords(d, "coupled", k, t, a)}`;
+  const coupled = `${lines === 0 ? "" : `Does its Play line${lines === 1 ? "" : ` ${times(lines)}`}. `}${withSoFar(sideWords(d, "coupled", k, t, a), "coupled", counts)}`;
   const first = inDeckWords(d, k, t, a);
   const above = first === "" ? "" : `${first} `;
   if (lines === 0 && JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${above}${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
-  return `${above}Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
+  return `${above}Play: ${withSoFar(sideWords(d, "played", k, t, a, undefined, cinders), "played", counts)} Couple${lay}: ${coupled}`;
 }
 
-/** What a Cinder held as the turn ends burns her for with these relics bolted on. */
-function burnWith(game: Game, relics: readonly string[]): number {
-  const softer = relics.flatMap((id) => relicRules(game.content.relics[id as RelicId]!)).flatMap((r) => (r.do === "while" && r.what === "softCinders" ? [r.n] : []));
-  return Math.min(ashTuning(game).burn, ...softer);
+/** What a Cinder comes to: the health it burns her for as the turn ends, what it deals played, and what playing it and laying it cost. */
+type CinderNow = { readonly burn: number; readonly deals: number; readonly costs: number; readonly lays: number };
+/** The same by what these relics make of it. */
+function cinderWith(game: Game, relics: readonly string[]): CinderNow {
+  const [t, a] = [trainTuning(game), ashTuning(game)];
+  const rules = relics.flatMap((id) => relicRules(game.content.relics[id as RelicId]!)).flatMap((r) => (r.do === "while" ? [r] : []));
+  return {
+    burn: Math.min(a.burn, ...rules.flatMap((r) => (r.what === "softCinders" ? [r.n] : []))),
+    deals: rules.reduce((n, r) => n + (r.what === "playCinders" ? r.n : 0), 0),
+    costs: rules.some((r) => r.what === "freeCinders") ? 0 : a.costs,
+    lays: t.layFloor,
+  };
 }
 
 /**
- * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). What it does
- * held is the owner's own sentence (2026-12-23): "if you still hold it when your turn ends, it burns you for 2 and is gone". `burn`: what
- * it burns her for, less where a fitting she has softens it. `dead`: what has dead carriages work on her train now. `played`: the damage it deals where something lets it be
- * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
- * many words that its picture was a strip. `lays`: what laying it costs now, in the hand.
+ * The Cinder's words (3.6; the ash's numbers and fork F2's arm). What it does held is the owner's own sentence (2026-12-23):
+ * "if you still hold it when your turn ends, it burns you for 2 and is gone". `dead`: what has dead carriages work on her
+ * train now. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so many words
+ * that its picture was a strip. `priced`: out of the hand no price stands on it, so its words say what each way costs.
  */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
-  const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, ${deadDoes(dead)}.`;
+function cinderWords(c: CinderNow, a: AshTuning, dead: InHand["dead"] = null, priced = false): string {
+  const held = a.cinders !== "burn" ? "goes to your discard pile" : c.burn === 0 ? "burns away and doesn't hurt you" : `burns you for ${c.burn} and is gone`;
+  const play = c.deals === 0 ? "It's gone for this fight." : `Deal ${c.deals} damage, and it's gone for this fight.`;
+  return `If you still hold it when your turn ends, it ${held}. Play${priced ? ` for ${c.costs}` : ""}: ${play} Couple${c.lays === c.costs && !priced ? "" : ` for ${c.lays}`}: I${deadDoes(dead).slice(1)}.`;
 }
 
 /**
@@ -127,8 +138,8 @@ const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does 
 /** A bottle's words: what drinking it gives, and what comes of it either way. */
 const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `Play: ${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.`;
 
-/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `dead`: what has dead carriages work on her train, or null (side.ts `deadMirror`). `blow`: what a foe who joined deals, on the card he became. */
-export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly dead: { readonly better: boolean } | null; readonly blow?: number };
+/** What a card's words in the hand read of the fight: what a Cinder deals played, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `dead`: what has dead carriages work on her train, or null (side.ts `deadMirror`). `blow`: what a foe who joined deals, on the card he became. `counts`: how far this turn's counts have come. */
+export type InHand = { readonly deals: number; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly dead: { readonly better: boolean } | null; readonly blow?: number; readonly counts: SoFar };
 
 /** A foe who joined, with his own number on him: his sides say what they deal, and no longer where it came from. */
 function withBlow(d: CardData, blow: number | undefined): CardData {
@@ -140,19 +151,19 @@ function withBlow(d: CardData, blow: number | undefined): CardData {
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null, now?.lays, now?.dead);
+  if (card.id === CINDER) return cinderWords({ ...cinderWith(game, held), ...(now === null ? {} : { deals: now.deals, costs: now.costs, lays: now.lays }) }, ashTuning(game), now?.dead, now === null);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays, now?.dead);
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
   if (d?.bottle === true) return bottleWords(d, tier, trainTuning(game), ashTuning(game));
-  return d === null ? null : dataWords(withBlow(d, now?.blow), tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays, now?.lines);
+  return d === null ? null : dataWords(withBlow(d, now?.blow), tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays, now?.lines, now?.counts);
 }
 
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
-  return d === null ? null : `${sideWords(withBlow(d, place.blow), "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
+  return d === null ? null : `${withSoFar(sideWords(withBlow(d, place.blow), "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place), "coupled", place.counts)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
 }
 
 /** A card's Play side at its tier, as its face has it; "" for a card with no train data. */

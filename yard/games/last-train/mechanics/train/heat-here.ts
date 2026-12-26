@@ -13,7 +13,7 @@ import { cardData } from "./data.ts";
 import type { FoeWord } from "./foe-words/rows.ts";
 
 const COUNTS: ReadonlySet<Tally> = new Set<Tally>(["heat", "heatRun", "heatCars", "otherHeatCars", "aheadHeat", "heatTurn", "spentTurn"]);
-const HOLDS: ReadonlySet<StandingName> = new Set<StandingName>(["moreHeat", "firstHeat", "cinderHeat", "boilerEvery", "blockToHeat", "cowsGive"]);
+const HOLDS: ReadonlySet<StandingName> = new Set<StandingName>(["moreHeat", "firstHeat", "boilerEvery", "blockToHeat", "cowsGive"]);
 const FOES: ReadonlySet<string> = new Set<FoeWord>(["halve"]);
 
 const isHeat = (a: Act): boolean =>

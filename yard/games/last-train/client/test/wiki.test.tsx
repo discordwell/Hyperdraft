@@ -105,7 +105,7 @@ it("a refused card says what it lacks", () => {
   const broke = { ...fight, obs: null, shown: { ...pageObs(fight)!, fight: { ...pageObs(fight)!.fight!, energy: 0 } } };
   const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 }, text: "" }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark" | "text">;
   expect(refusal(broke, card("skill", 1, "Brace"))).toBe("Brace costs 1 energy, and you have none left.");
-  expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Coupling it costs 1 energy, and you have none left.");
+  expect(refusal(broke, card("junk", null, "Ear Tag"))).toBe("Ear Tag can't be played. Coupling it costs 1 energy, and you have none left.");
 });
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;

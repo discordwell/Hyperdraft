@@ -59,9 +59,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
- * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place), `fling`
- *   (a Cinder out of the ash pan on its way to a foe) and `closeUp` (the place of a boxcar that is gone leaves the train) are
- *   the screen's marks and say no line.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and
+ *   `closeUp` (the place of a boxcar that is gone leaves the train) are the screen's marks and say no line.
  * - `reply` and `replied` (a carriage answers something, from the one to the other), and `works` and `worked` (what is bolted
  *   on does), are the screen's marks too.
  *
@@ -74,7 +73,6 @@ const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: 
   aim: () => "",
   gather: () => "",
   closeUp: () => "",
-  fling: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "No carriage activates." : `Your train activates: ${carriages(ev.n)}.`),
   // It is told of every pass past the turn's own, Wide open's too, and with no Drag to clear. Regressions: a highball played
@@ -87,6 +85,7 @@ const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: 
   cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
   cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
   burned: () => "A Cinder burns.",
+  rid: () => "The Cinder is gone.",
   // What they cost is the ash's to say, next.
   // The ash says what they do (ash/index.ts `burned`). Told here too, it read "You still held 1 Cinder as your turn ended. The Cinder you held burns you."
   held: () => "",
