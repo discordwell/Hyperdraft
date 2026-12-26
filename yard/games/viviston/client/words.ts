@@ -117,6 +117,10 @@ export const CHART = {
   act: ["The Approach", "The Cordon", "The Siege"],
   // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are; a lit window and its number stand there, and these words where it is pointed at (asked for so, 2026-12-23).
   city: (n: number): string => `Viviston, ${litOr(n)}`,
+  /** Under the city on the chart. */
+  lit: (n: number): string => (n < 0 ? `${-n} black` : `${n} ${n === 1 ? "light" : "lights"}`),
+  /** What a ship on the chart asks for, that the first hands do not have. */
+  sought: (icon: string, n: number): string => (icon === "catch" ? `needs grip ${n}` : `needs hits of ${n}`),
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
   helps: (n: number): string => BAR.lights.line(n),
   // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
@@ -212,7 +216,7 @@ const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 /** How it comes to its grip, where one looks at it. */
 export const GROWN_TO = (from: number, more: number, d: number): string => `${from}, +${more} for ${days(d)}`;
 export const FURTHER = {
-  title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",
+  title: "Which part gets better?", ways: "Which way?", /* "Your own way" and "The metal's way" were understood by none of three (2026-12-26): each has its name and its words */ own: "One way", metal: "Or the other",
   /** Where one is used up for another. */
   both: "Both ways", fuses: "It gets better in both ways. Then you use up another part.",
   /** Before the names of the two ways, under a part that is pointed at. */
@@ -311,7 +315,7 @@ export const END = {
 export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number, away: number): string => `${n} parts${away === 0 ? "" : `, and ${away} away`}`,
   /** Under one that is not with her. */
   back: (n: number): string => `Away. Back in ${days(n)}.` } as const;
-export const PAIR = { now: "Now", own: "Better, your way", metal: "Grown the metal's way", none: "It cannot be made better." } as const;
+export const PAIR = { now: "Now", own: "Better, one way", metal: "Better, the other way", none: "It cannot be made better." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then the ships do what they show." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
   dims: { mark: "A light goes out", line: "Then the ships do what they show, and a light of Viviston goes out." },
