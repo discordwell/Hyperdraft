@@ -89,4 +89,5 @@ The page:
 53. `C` 12-22 Three foes that came in at once were heard as two; at Fast the sounds were played quicker.
 54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
+71. `C` 12-26 In a browser that gives no 3D picture a run opened on the chart stopped the page, and again at every "Go on".
 66. `C` 12-22 A Power in play was read out in the engine's words.

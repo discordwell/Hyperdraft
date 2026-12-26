@@ -48,8 +48,18 @@ photographers and the players find the ways by them. Do not write an `onClick` o
   handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under them?**
   `useStarts({ under: false })`: `StartLine` is empty at rest. While the
   title still stands for the run on its way, its ways are as they were; `useAsLeft` (`src/app/as-left.ts`) keeps anything else of yours so.
-- **More asked after every run won**: `GameClient.startsUnder` is handed the runs this browser remembers and the level, and says which of your
-  named tunings the new run plays (Santa Claude, whose list grows on Hard). Such runs count as the game's own.
+- **More asked after every run won on Hard**: give `GameClient.harder`, the rules in their order, each with the named tuning that has it and
+  all before it, a name if it has one, and one plain sentence that says what it does. The shell does the rest: every run won on Hard opens one
+  more, and the level is called Hard +1, Hard +2 and so on. The Hard button's word says which one it is. Before the first win nothing
+  speaks of it. Such runs count as the game's own.
+  - **At the button**: put `<HardSteps />` (`src/ui/Harder.tsx`) under it, the small minus and plus, and `<HardRules />`, the plain list, newest
+    first (`most`: so many, and the rest by a press). The shell's own title and new-run page have both. A game that writes the rules
+    on its title in its own way (Santa Claude's naughty list) leaves the list out and reads `store.hard()`: `at` of `open`, the `rules` that
+    are on, and `fresh` while the newest has not been played.
+  - **What he chose stays chosen on the device** until another win opens one more, which is chosen then.
+  - **Said without your doing**: on the page of the run that opened one (`EndingParts`, else `<OpenedLine />`), on `RunBar` (`level={false}` where
+    a bar has no room), in the settings during a run, at Continue, and by the marks of the last runs. A saved run keeps the rules it began with.
+  - **The wiki** says them all where `how.harder` of the game's `wiki/entries.ts` has them (Santa Claude's takes them from the same table).
 - **Dress them** by `button[data-lit]` (the one to press: Continue, or the Tutorial for a browser that never played, or what he started last;
   while a button asks, that button alone) and `button[data-asking]`. Neither may change the button's size or place.
 
