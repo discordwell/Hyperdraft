@@ -281,7 +281,7 @@ export function runParts(): OwnPart[] {
       ],
     },
     {
-      title: "Station",
+      title: "CowTrain station",
       lines: [`A station gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
     },
     {

@@ -11,13 +11,16 @@ import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTu
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
+import { lightsSaid, sidesSaid } from "./cards-now.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
+import { PIECE } from "./names.ts";
 import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperMore, temperStep, toppleHits } from "./standing.ts";
+import type { Tells } from "./tells.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, settled, sizeAt } from "./tiers.ts";
@@ -202,7 +205,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "foldMend": {
       // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
-      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
+      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t, null) * sizeAt(t, { m: 1, plus: 0 }, tier);
       const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
@@ -775,6 +778,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A block is drilled: each hit from it also gives ${n} Cracks, all fight.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
+    case "tilts":
+      return "A card that hits as the middle card is not the middle one, so it hits nobody.";
     case "stayed":
       return n === 1 ? "A card stays in your hand for next turn." : `${n} cards stay in your hand for next turn.`;
     case "drew":
@@ -819,9 +824,9 @@ export function tell(ev: MechEvent, _words: Words): string | null {
 
 /**
  * What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does), and
- * for the words that need them: the cards an edge is (Temper's) and the noise one ring makes.
+ * for the words that need them: the cards an edge is (Temper's), the noise one ring makes and the cards on a card's right.
  */
-export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number };
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number };
 
 /**
  * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
@@ -830,6 +835,8 @@ export type Named = { readonly card?: string; readonly block?: number; readonly 
 export function tellAbout(ev: string, n: number, a: Named): string | null {
   const { card, foe } = a;
   const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
+  // A piece of the King's house is no card of hers, and is gone (port.ts `toppled`). Regression (2026-12-26): the log sent it to the discard pile.
+  const discarded = card === PIECE ? "" : " and goes to the discard pile";
   if (foe !== undefined) {
     // A3 r1: a status put on a foe, or dealt by one, names the foe.
     if (ev === "statused") return `${foe} gains ${n}${card === undefined ? "" : ` from ${card}`}.`;
@@ -879,7 +886,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "flat":
       return `${card}${at} falls. It stands up again.`;
     case "broke":
-      return `${card}${at} breaks and goes to the discard pile; its block is free.`;
+      return `${card}${at} breaks${discarded}; its block is free.`;
     case "stood":
       return `${card}${at} stands up again with ${n} health.`;
     case "mended":
@@ -913,11 +920,11 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "lamped":
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
-      return `${card}${at} is laid over and goes to the discard pile.`;
+      return `${card}${at} is laid over${discarded}.`;
     case "wentOut":
       return `The flaw${a.block === undefined ? "" : ` in block ${a.block + 1}`} is gone, and ${card} goes to the discard pile.`;
     case "downed":
-      return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
+      return `${card}${at} is thrown down${discarded}; its block is free.`;
     case "heaped":
       return `${card} goes on the heap${at} for the rest of the fight: it counts as one Cairn more.`;
     case "reworked":
@@ -930,6 +937,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} counts ${n === 1 ? "an empty block" : `${n} empty blocks`} to its right: the card past ${n === 1 ? "it" : "them"} activates ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} more.`;
     case "nothing":
       return `${card}${at}: nothing is in the next block for it to change.`;
+    case "tilts":
+      return `${card}${at}: ${((said) => said.charAt(0).toLowerCase() + said.slice(1))(sidesSaid(n, a.right ?? 0))}`;
     case "short":
       return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
@@ -1032,7 +1041,7 @@ export type CourseView = {
   /**
    * Things that stand beside the course and hold no block (standing.ts `goesBeside`: a Lampstone, Temper and Light the
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
-   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a Heaped Cairn counts as there, under its Capstone.
+   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a thing under a Capstone counts as there.
    */
   readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly cairns?: number; readonly lift?: number }[];
   /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
@@ -1107,6 +1116,8 @@ export type CourseView = {
   readonly behind?: BehindView;
   /** 2026-12-23: who joins this fight on Hard and is still to come (joins.ts). Absent: nobody. */
   readonly joins?: readonly JoinView[];
+  /** What the page has only where something is pointed at, for the text (tells.ts). Absent: while a step runs or a choice is open. */
+  readonly tells?: Tells;
 };
 
 /**
@@ -1162,13 +1173,13 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  * as the Enemies list names them; its snap is said once for its kind (T5 r4 looker-screen S32: the clause was repeated
  * for each of three wolves, and the foes had no numbers).
  */
-function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
+function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean, tells: readonly string[] = []): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
   // Where the feet of The King's house come down is said whole in what he `has`.
   const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const pieces = f.pieces === undefined ? null : `its pieces from block 1 on: ${f.pieces.map((h) => (h === 0 ? "fallen" : `${h} health`)).join(", ")}`;
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces];
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces, ...tells.map((t) => t.charAt(0).toLowerCase() + t.slice(1))];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -1206,9 +1217,9 @@ function blockLine(b: BlockView): string {
   if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and activates, any other is spent on it)" : "free"}${liesLine(b)}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
-  const fired = firedLine(s.n, s.grows);
+  const fired = firedLine(s.n, s.grows), lamp = s.lamp === true ? ", holds a light" : "";
   // On a full course a card may be laid over it (rule course.full).
-  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
+  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${lamp}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
 }
 
 /**
@@ -1233,7 +1244,8 @@ export function courseLines(view: Json): string[] {
       `  Beside the blocks: ${v.beside
         .map((b) => {
           const fired = b.lights === undefined ? firedLine(b.n, b.grows) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
-          return fired === null ? b.name : `${b.name} (${fired})`;
+          const said = [fired, b.cairns === undefined ? null : `counts as ${b.cairns === 1 ? "a Cairn" : `${b.cairns} Cairns`}`].filter((x) => x !== null);
+          return said.length === 0 ? b.name : `${b.name} (${said.join(", ")})`;
         })
         .join(", ")}`,
     );
@@ -1244,19 +1256,21 @@ export function courseLines(view: Json): string[] {
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
   const found = v.extra ?? 0, burnt = v.burnt ?? 0, back = v.putBack ?? 0;
-  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const more = [...(v.loose > 0 ? [`${v.loose} shaken loose`] : []), ...(found > 0 ? [`${found} more found`] : [])];
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${v.dug} dug this fight${more.length > 1 ? `, ${more[0]!}` : ""}${more.length > 0 ? ` and ${more.at(-1)!}` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
-  const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
+  const dark = v.lit ? (v.lights > 0 ? lightsSaid(v.lights) : "Every foe is lit.") : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
   if (v.behind !== undefined) lines.push(`  ${v.behind.says}`);
   if (v.foes.length > 0) {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
-    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
+    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f), v.tells?.foes[f.uid])).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
     for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}${f.ask === "kinggold" ? ` The number is ${f.n} now.` : ""}`);
     for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
+  lines.push(...(v.tells?.lines ?? []).map((l) => `  ${l}`));
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).
   if (v.example !== null) lines.push(`  To lay several cards, type them left to right with their blocks, counted from 1: "${v.example}".`);

@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { DrawnAt, FigureId, GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
+import { wholeOf } from "../../ui/card/faces.ts";
 import type { Effects, Item } from "./fx.ts";
 import type { NumberLook, StampLook } from "./numbers.ts";
 import { ON_BODY, ease, poseAt, turnedUp } from "./fx.ts";
@@ -98,15 +99,19 @@ function Copy(props: { readonly node: Element }) {
   return <div ref={box} />;
 }
 
+type Size = { readonly w: number; readonly h: number };
+/** A card in flight: whole where the page showed a strip of it, else the copy of what the page drew. */
+const Flies = ({ node, size }: { readonly node: Element; readonly size: Size }) => wholeOf(node)?.(size.w, size.h) ?? <Copy node={node} />;
+
 /** How high over the straight way a piece flies that crosses over, px. */
 const ARC = 48;
 
 /** A card on its way from a pile it lay face down in, turned up as far as `u`: its back, then its face. */
-function Turned(props: { readonly node: Element; readonly size: { readonly w: number; readonly h: number }; readonly u: number }) {
+function Turned(props: { readonly node: Element; readonly size: Size; readonly u: number }) {
   const { u } = props;
   return (
     <div data-fx-face={u < 0.5 ? "down" : "up"} style={{ width: props.size.w, height: props.size.h, transform: `scaleX(${Math.abs(Math.cos(Math.PI * u))})` }}>
-      {u < 0.5 ? <CardBack w={props.size.w} h={props.size.h} /> : <Copy node={props.node} />}
+      {u < 0.5 ? <CardBack w={props.size.w} h={props.size.h} /> : <Flies node={props.node} size={props.size} />}
     </div>
   );
 }
@@ -130,7 +135,7 @@ export function FxLayer(props: FxLayerProps) {
           // Scaled rather than laid out again, so a shrinking card keeps its print.
           return (
             <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0", ...(it.fades === undefined ? {} : { opacity: 1 - Math.min(1, Math.max(0, (t - it.fades) / Math.max(1, it.until - it.fades))) }) }}>
-              {it.turns !== undefined ? <Turned node={it.clone} size={it.size} u={turnedUp({ goes: it.goes, turns: it.turns }, t)} /> : <Copy node={it.clone} />}
+              {it.turns !== undefined ? <Turned node={it.clone} size={it.size} u={turnedUp({ goes: it.goes, turns: it.turns }, t)} /> : <Flies node={it.clone} size={it.size} />}
             </div>
           );
         }

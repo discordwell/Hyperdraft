@@ -43,7 +43,7 @@ type Store = Tab & { setSettings(s: { readonly speed: string }): void; loadFixtu
 async function load(): Promise<{ readonly client: Client; readonly other: Page }> {
   const [react, dom] = [its("react"), its("react-dom/server")];
   const [app, context, stores, screens, save, session] = (await Promise.all(["app/App.tsx", "app/context.tsx", "app/store.ts", "layout/screens.ts", "session/save.ts", "session/session.ts"].map((f) => from(`packages/shell/src/${f}`)))) as any[];
-  const [index, fight, engine, behind, says] = (await Promise.all(["index.tsx", "fight.tsx", "engine.tsx", "behind.ts", "boss-says.ts"].map((f) => from(`games/beast/client/${f}`)))) as any[];
+  const [index, fight, engine, behind, says] = (await Promise.all(["client/index.tsx", "client/fight.tsx", "client/engine.tsx", "client/behind.ts", "mechanics/cage/last-fight.ts"].map((f) => from(`games/beast/${f}`)))) as any[];
   const replayer = (await from("packages/shell/test/fixture/replayer.ts")) as any;
   const client = index.default as Client;
   const tab = (storage: unknown): Store => {

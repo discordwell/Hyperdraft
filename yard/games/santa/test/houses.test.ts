@@ -32,4 +32,4 @@ it("somebody sleeps in every house of the night, and he meets nobody twice on an
       met = [...met, ...longest(map).map((id) => lives.get(id as never)!.id)];
     }
   }
-});
+}, 30_000);

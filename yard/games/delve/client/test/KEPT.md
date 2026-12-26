@@ -1,13 +1,13 @@
 # What the page tests of Delve! have to keep
 
-The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 66 lines: 29 kinds of
-real bug, 27 rulings, 10 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
+The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 67 lines: 29 kinds of
+real bug, 27 rulings, 11 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
 rulings given, all in 2026; "G2" and the like are the rounds of that day. A file is named without `.test.tsx`, a test by words of
 its name. "Before" is how many tests showed the line in the 160 files of that commit.
 
 ## Real bugs
 
-- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). So is a wall's on its block, and every number a page draws is the run's or the fight's. (2026-12-09, 12-19, 12-20, 12-22, 12-23, 12-24, 12-25)
+- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). So is a wall's on its block, what the note on a Ring Wall or a Rocking Stone says it gives, and every number a page draws is the run's or the fight's. (2026-12-09, 12-19, 12-20, 12-22, 12-23, 12-24, 12-25, 12-26)
   Shown by `preview-is-the-fight` "each foe is as his tag said, each wall as its block said" and "whoever flees as the boss falls", `pages` "every number of a fight is the fight's". Before: 137 tests in 18 files.
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
   Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before". Before: 10 tests in 4 files.
@@ -35,9 +35,9 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `leaves` "stays as it was until the picture changes", "is not drawn again at the setting Instant" and "brings each thing on the page once", `foe-words` "draws no sign on the course". Before: 116 tests in 10 files.
 - **B14** The one who strikes is the one whose blow it is, a wall's hit is the wall's, and every blow is struck by somebody. (2026-12-22, 12-23, 12-24 (two))
   Shown by `leaves` "each blow at her has a foe there who strikes it", "has the one strike whose blow it is" and "has a wall's hit come out of its own block". Before: 13 tests in 4 files.
-- **B15** One foe has one name: in the log, on his plate, in every hint. (2026-12-20)
+- **B15** One foe has one name: in the log, on his plate, in every hint. So has a piece of the King's house, and it is no card of hers. (2026-12-20, 12-26)
   Shown by `foe-words` "name every foe one way". Before: 39 tests in 2 files.
-- **B16** The sign over a foe and his words say the same next move with the same number, and a move that is hidden is said to be hidden and no other. (2026-12-12 (G2; LN37, LN53, LN94), 12-22, 12-23, 12-24)
+- **B16** The sign over a foe and his words say the same next move with the same number, and a move that is hidden is said to be hidden and no other. The row of his moves says the same of each, whichever he shows. (2026-12-12 (G2; LN37, LN53, LN94), 12-22, 12-23, 12-24, 12-26)
   Shown by `foe-words` "the sign over his head and his words give one number", `pages` "a foe's move is hidden over his head exactly where the dark hides it". Before: 57 tests in 7 files.
 - **B17** A foe's own rule stands on him from the first turn, with what the row as laid makes of it and what he snaps back for, and never a mark that reads as something else. The dark that draws in stands on who must fall, with its turns. (2026-12-22, 12-23, 12-24 (three))
   Shown by `foe-words` "stands on his plate from the first turn", "says on him, before the press, what the row as laid makes of it", "the dark that draws in stands on each foe" and "what he snaps back for stands beside his blow". Before: 130 tests in 7 files.
@@ -147,6 +147,9 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `things` "each card has its words, its picture" and "each sign a foe may set has a drawing". Before: 79 tests in 14 files.
 - **P10** No two things of the game are drawn alike. (LN108; 2026-12-12 (G2), 12-22, 12-24)
   Shown by `things` "not two keepsakes", "not two cards' pictures" and "not two things that stand". Before: 14 tests in 7 files.
+
+- **P11** Whoever reads the game as text is told what the page says where something is pointed at: each card of the hand at the level it would activate at, each mark a foe makes on her blocks and cards, with its number, a foe's own count, what a Rocking Stone and the Ring Walls go by, and what a card that an answer gives does. No move is told with "0 times". (BRIEF 5.174; 2026-12-25)
+  Shown by `text` "is in the text". Newer than that commit.
 
 ## Under no line
 

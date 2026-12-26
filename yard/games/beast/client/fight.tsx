@@ -57,10 +57,13 @@ import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage, thingAttr } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { nameAndUnit } from "../content/units.ts";
-import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
+import { holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
+import { UNPAID_ONE } from "../mechanics/cage/pay-words.ts";
+import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
+import { keptOut } from "../mechanics/cage/sign-tips.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -83,7 +86,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedNow, chainedSays } from "./chained.tsx";
+import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedIn, chainedNow, chainedSays, pushWith } from "./chained.tsx";
 import { ThrownLock } from "./thrown.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
@@ -483,25 +486,6 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
  */
 export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", exhausted: "Used up" } as const satisfies Readonly<Record<"draw" | "discard" | "played" | "exhausted", string>>;
 
-/** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
-export const PILE_TIPS = {
-  // Regression (a reader, 2026-12-25): one counted on the cards he had just played to come up again.
-  draw: { title: "Draw pile", line: "You draw five each turn. If it runs out, the cards you played this turn aren't shuffled in." },
-  discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
-  played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
-  exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
-  box: { title: "In the box", line: "They come back as your next turn starts, besides your five." },
-} as const;
-
-/** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
-export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
-  const words = PILE_TIPS[pile];
-  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played." };
-  if (pile === "draw" && holdsOne(g)) return { ...words, line: "Cards still to come up. The next one does as you play the card you hold." };
-  if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
-  return words;
-}
-
 /** The cards of a pile by name, as a sentence of its own: no second stop after a name that ends in one ("Surprise!"). */
 const named = (cards: readonly HandCard[]): string => {
   const names = cards.map((c) => cardLabel(c)).join(", ");
@@ -749,7 +733,6 @@ export function ForfeitNote(props: { readonly landed: { readonly n: number; read
 
 // ---- the hand's faces ------------------------------------------------------------------------------------------------------
 
-
 /** What a card does as it comes up, goes back, or makes room: within 100 ms (asked 2026-12-23). `astray`: picked, and the pointer is on what it can't go to, so it stands grey. */
 const MOVES = "90ms ease-out";
 const standsUp = (astray: boolean): CSSProperties => ({ position: "absolute", inset: 0, transition: `transform ${MOVES}, filter ${MOVES}`, ...(astray ? { filter: "grayscale(1) brightness(0.72)" } : {}) });
@@ -983,7 +966,7 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
   const came = told.shut !== undefined ? [] : told.ran.filter((uid) => !inside(uid));
   const went = told.shut !== undefined ? [] : (told.out ?? []).filter(inside);
   // SCP-2317 pushes harder with each chain that is told off it.
-  const chains = (told.loosened ?? 0) * (c.things.find((x) => x.inCage && x.foe?.chains !== undefined)?.foe?.chains?.each ?? 0);
+  const it = chainedIn(c), chains = it === null || !it.inCage ? 0 : pushWith(it, Math.min(it.foe.chains.of, it.foe.chains.off + (told.loosened ?? 0)), chainedIn(newest)) - it.push;
   if (came.length + went.length + chains === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
   const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
   const bars = Math.max(0, c.bars + (told.bars ?? 0));
@@ -1085,11 +1068,8 @@ export function cardClick(c: { readonly keyboard: boolean; readonly choosing: bo
  * it said where its Fright stood too, which its bar says.
  */
 export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.name ?? ""): string {
-  return asWho(name, `${standLine(stand, x)}${x?.letIn === true ? ` ${UNPAID}` : ""}`.trim());
+  return asWho(name, `${standLine(stand, x)}${x?.letIn === true ? ` ${UNPAID_ONE}` : ""}`.trim());
 }
-
-/** What one a card of his let in says beside that (FREE PIZZA!; 2026-12-24). */
-const UNPAID = "It came for the pizza, and brings no prize money.";
 
 /** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
 export function comingLine(cage: Pick<CageView, "coming" | "later"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
@@ -1108,7 +1088,7 @@ function standLine(stand: ThingStand, x: CageThing | null): string {
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
   if (stand === "cage") return `${asksOf(x)}Almost no card can aim at it in the cage.`;
   // Its Fright is its bar's to say (cage.tsx `frightLine`), and that it's in the cage its sign's (table.tsx `CAUGHT_TIP`).
-  return `${asksOf(x)}${x?.keptBy === undefined || x.waits !== true ? "" : `${x.keptBy} keeps it out of the cage.`}`.trim();
+  return `${asksOf(x)}${x === null ? "" : keptOut(x)}`.trim();
 }
 
 /**
@@ -2468,7 +2448,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // One the held card can't go to says why and nothing more: with its moves the words found no room beside a held card, and waited.
         const why = key === null && lifted !== null ? staysOutOn(m, lifted, DROP.thing(t.uid)) : null;
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
-        const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
+        const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={body.get(t.figure) ?? figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={nameAndUnit(e.enemy as string, e.name)} line={line} />;
       })}
       {comers.map((c) => {
