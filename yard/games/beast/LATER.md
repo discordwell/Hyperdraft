@@ -55,8 +55,10 @@ looked at in the running page.
 - A visit keeps the picture of every card and thing it has drawn once, 1.5 to 2 MB each: on a desk the
   page grows from 600 to 690 MB over forty rooms. Should a phone ever close the page by itself, begin
   there, and let an act's pictures go as the act ends.
-- Three painted pictures still tell the story of the broken camera, which BRIEF 5.170 took out: `intro-2` (one under a boot),
-  `bars-2` (one in his hand) and `a1-camera` (one torn off the wall, in his hand). They want painting anew.
+- Three painted pages still tell the story of the broken camera, which BRIEF 5.170 took out: `scene/a1-open`, `scene/a1-plan` and
+  `scene/a1-camera`. They are ordered anew (`art-runs/yard-beast/asks/2026-12-26-no-broken-camera.json`: the chalk under the boot, his
+  open paw under the plan, a microphone). As they come: their `deep.` picture and their small copy, their colour in `client/whole.ts`,
+  and what each keeps in `client/framing.ts`, where the three cameras still stand by name.
 
 ## Numbers
 

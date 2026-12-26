@@ -459,7 +459,7 @@ const CLOSING: readonly EndingSlot[] = twoByTwo(CLOSING_LINES.map(lineOf)).map((
 
 // ---- the pages between rooms --------------------------------------------------------------------------------------------
 
-/** After the first room, Ruth and her plan of the floor; on the way to the middle room, his new camera. */
+/** After the first room, Ruth and her plan of the floor; on the way to the middle room, who she is. */
 const SCENES: readonly RowScene[] = [sceneOf("a1-plan"), sceneOf("a1-camera")].map((s) => rowScene(1, s, (s.lines ?? []).map(lineOf)));
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------

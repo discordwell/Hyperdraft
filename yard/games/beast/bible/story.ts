@@ -91,7 +91,7 @@ const act1: Scene[] = [
     ],
   },
   {
-    // The Doorman holds his cell door, everybody runs, and a boot comes down on his camera.
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with (that picture: art-runs/yard-beast/asks/2026-12-26-no-broken-camera.json).
     key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You",
     lines: [
       say("villain", "After you.", { when: "holding the door of his cell" }),
@@ -110,10 +110,10 @@ const act1: Scene[] = [
     ],
   },
   {
-    // On the way to the middle room, whichever it is. Its picture still has a camera torn off the wall in his hand, of the story BRIEF 5.170 took out (LATER.md).
+    // On the way to the middle room, whichever it is: he holds a microphone in her face, and she says who she is (its picture: the same list).
     key: "a1-camera", act: 1, day: 5.5, slot: "office", title: "Say Hi",
     lines: [
-      host("We're back, everybody! Say hi, Ruth!"),
+      host("Say hi to everybody, Ruth!"),
       // 2026-12-25, BRIEF 5.167, the owner's words: "Ruth, Antimemetics. It's my first day."
       say("keeper", "Ruth, Antimemetics. It's my first day."),
       // 2026-12-25, BRIEF 5.167, the owner's words: "No it isn't. Why do you all say that, anyways?"
@@ -376,7 +376,7 @@ const act3: Scene[] = [
     key: "a3-end-page", act: 3, day: 13.4, slot: "ending", title: "His File",
     lines: [say("keeper", "Subject has returned to his cell. Nobody asked him to.", { when: "writing" })],
   },
-  { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", lines: [host("Day one!", { when: "up at the camera, back on its bracket" })] },
+  { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", lines: [host("Day one!", { when: "up at the camera in the corner of his cell" })] },
   room("a3-fence", 3, 2, "Over the Fence"),
   room("a3-parts", 3, 2, "Spare Parts"),
   room("a3-bowls", 3, 2, "Four Bowls"),
