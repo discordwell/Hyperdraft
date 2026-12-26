@@ -27,7 +27,7 @@ describe("whoever is sent", () => {
 
   // Regression (a check of what trying an act says, 26 December 2026): with Scale Up in play they landed for half as much again, and the card, its ways and
   // the line of who is away said the plain number.
-  const POWERS = [["scale"], ["crunch"], ["scale", "crunch"], ["onboard"]], SENT = [["delegate", "1", 1, 1], ["delegate", "2", 1, 2], ["night", "", 2, 2], ["allhands", "", 2, 1], ["build", "", 1, 3]] as const;
+  const POWERS = [["scale"], ["crunch"], ["scale", "crunch"], ["onboard"], ["learn", "scale"]], SENT = [["delegate", "1", 1, 1], ["delegate", "2", 1, 2], ["night", "", 2, 2], ["allhands", "", 2, 1], ["build", "", 1, 3]] as const;
   it.each(SENT.flatMap((sent) => [0, 1].flatMap((ends) => POWERS.flatMap((powers) => [[], ["duck"]].map((relics) => [...sent, ends, powers, relics] as const)))))("is told with what it lands for: %s %s, %i in %i turns, %i turns into the limit, with %j and %j", (card, how, hits, turns, ends, powers, relics) => {
     let s = into("clock", fill(5, card, ...powers), relics);
     const pays = (n: number): void => void ((enc(s).player as { energy: number }).energy = n), number = (text: string): number => Number(text.match(/(\d+) damage/)![1]);
