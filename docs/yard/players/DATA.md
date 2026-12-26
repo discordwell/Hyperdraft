@@ -83,4 +83,6 @@ a foundry has its own, `back:buy:x`, and a ship's has its kind behind its number
 another ship can be s2. With a captain there, `after.damage` is the most that the game's own search has found (`searched`),
 and now and then he takes more.
 
-Put It Down has a session of its own and no `--json` yet.
+**Put It Down** too, `node packages/players/bin/put-it-down-session.ts`. What only this game has (who sits where on the lid and
+on which slope he slides, both ends with their rungs, who is still behind the doors, the lift, what ending the turn would break and who comes then) is
+named in [`yard/packages/players/src/pid/page.ts`](../../../yard/packages/players/src/pid/page.ts). `tried` has what a key or a pull would do, without `--does`.

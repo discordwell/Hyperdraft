@@ -42,10 +42,14 @@ this kind: [GENRE.md](GENRE.md).
 | Game | Interface | `look` and `weigh` |
 |---|---|---|
 | Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes |
-| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | to be tried |
+| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | yes |
 | HOLD FAST | `hold-session` | yes |
 | Put It Down | `put-it-down-session` | yes |
 | PONDEROUS | `broadside-session` | yes |
 | The Runt | being made | being made |
 
 A new game has its interface before anybody plays it, and before its page is finished.
+
+Whether the interface tells what the page tells is found by a program and not by playing: `node loops/told.ts --game ID
+--out FILE` from `yard/` (`yard/loops/README.md`). The other way round, an act that the interface lists and a person never
+finds, because on the page it is part of the picture, is found by `node loops/unseen.ts --out DIR ID`.
