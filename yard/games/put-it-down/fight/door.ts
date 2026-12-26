@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, MILD_TILL, STEEPER, TRIPS, behind, upper } from "./foes.ts";
 
@@ -126,7 +126,7 @@ export function comesTo(id: string, level: number, deck: readonly { readonly id:
 
 /** For how many places a push of `n` counts at most: from where the one stands who goes, with the skateboard where it takes him. One who is asleep loses nothing by it. */
 const mostPlaces = (f: Fight, uid: string, n: number): number => {
-  const all = targets(f, uid).map((w) => { const one = pushed(f, w)!; return asleep(f, one) ? 0 : (n + furtherNow(f) + one.slick + (ridesFrom(f, one.place, inward(w)) ? f.rules["skate"]! : 0)) * timesFrom(f, one.place); });
+  const all = targets(f, uid).map((w) => { const one = pushed(f, w)!; return asleep(f, one) ? 0 : (n + furtherNow(f) + one.slick + (ridesFrom(f, one.place, inward(w)) ? f.rules["skate"]! : 0)) * timesTo(f, one.place, inward(w)); });
   return all.length === 0 ? n + furtherNow(f) : Math.max(...all);
 };
 /** What a key of the hand comes to now: its sign and its number, for the key itself, and the same in words for whoever points at it. */

@@ -51,6 +51,12 @@ test("and with the skateboard under him", () => {
   expect(nowOf(on, "c1")!.n).toBeGreaterThan(nowOf({ ...on, skate: 1 } as Fight, "c1")!.n);
 });
 
+// It said up to 16 and took 32 (another reader, 12-26).
+test("and down to an end that lies on the floor", () => {
+  const f = landing([0, 7], [["boy", 7, 400]], ["shove"]), on = { ...f, breath: [9, 9], just: { ...f.just, floor: 2 } } as Fight;
+  expect(nowOf(on, "c1")!.n).toBe(400 - wants(act(on, "play:c1@w1"), "w1"));
+});
+
 test("whoever slides in a pull is one whose sign says that he does at that slope", () => {
   for (const { says, f, next } of played(5)) {
     if (!(next ?? "").startsWith("lift:")) continue;

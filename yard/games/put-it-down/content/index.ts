@@ -91,7 +91,7 @@ export const book: Book<Mine> = {
       },
       see: (book, s, _at, can) => ({
         at: "rest",
-        offers: offeredAt(book, s).map((r) => ({ id: r.id, words: book.tongue.words(r.does), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
+        offers: offeredAt(book, s).map((r) => ({ id: r.id, words: book.tongue.words(book.tongue.comes(r.does, lookOf(book, s))), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
       }),
     },
   },

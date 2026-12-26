@@ -42,7 +42,8 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | All of the cage's squares were lit, and a stranger waited for something to happen | `piano` |
 | Two stood on one place at a shut end; one put into the middle showed a weight he did not put on an end | `promises` |
 | Words said one thing and rules another: whoever a key has moved, the Goldfish Bowl, what adds to a crate's hit, whom the music sends home, who hangs over the lift | `piano` |
-| 88 became 84 with 4 × 4 under it; 165 was shown, and 153 came | `client/foretold` |
+| 88 became 84 with 4 × 4 under it; 165 was shown, and 153 came; a push down to an end on the floor said half of what it took | `client/foretold` |
+| A trade said more rungs than are broken | `places` |
 | AND AGAIN counted slides nobody could tell apart, and nothing after a push that a key gave | `piano` |
 | The last floor before the lift had nothing to do on it for who had no minutes left; a morning spent up between the fights made nobody late | `places` |
 | The hardest floor gave one thing, of no use to the deck | `places` |

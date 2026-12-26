@@ -11,3 +11,4 @@ They wait here; none is begun (docs/yard/BRIEF.md, 5.163).
 - A second take of the pictures of room 101 and of the floor below.
 - `client/kept.ts` could hand the shell its typed `kept.look` when it is touched next.
 - `packages/wiki/bin/check.ts --game put-it-down` stops in which-game.ts; nobody has looked why.
+- What the page does not say and a reader of its text found (12-26): what somebody will still want after the turn in which the widow plays, as a sum; and that somebody will not slide because another stands in his way.
