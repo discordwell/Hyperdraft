@@ -36,7 +36,7 @@ def scale():
     return k
 # a broken half is seen larger too, in her hand after a fight, beside her own line: its line is finer
 # what is full of small things or drawn finer than its hull has a finer line
-FINE={'haul-ink-hook':2.2,'peregrine-ink-strikes':1.7,'peregrine-ink':1.3,'lapwing-ink':1.5,'heron-ink':1.4,'heron-ink-strikes':1.5,'heron-ink-crest':2.2,'heron-ink-neck':1.5,'eider-ink':1.3,'eider-ink-bow':.75}
+FINE={'haul-ink-hook':2.2,'peregrine-ink-strikes':1.7,'peregrine-ink':1.3,'lapwing-ink':1.5,'heron-ink':1.4,'heron-ink-strikes':1.5,'heron-ink-crest':2.2,'heron-ink-neck':1.5,'eider-ink':1.3,'eider-ink-bow':.75,**{f'muster-ink-{t}-{h}':1.6 for t in ('beak','hammer','ram') for h in ('bow','stern')}}
 WHITE={'barrier','auditor','champion','clearance','conclave','curfew','eclipse','edict','successor','pardon','absolute','appeal'}
 def deep(im):
     """the openings of the Court are dark blue, as in its two walls, and only its lines are black"""

@@ -5,7 +5,16 @@ python3 - <<'P'
 import cut,os,numpy as np; from PIL import Image
 have=lambda n:os.path.exists(f'out/{n}.png'); near={'open':'open','shut':'shut','mid1':'shut','mid2':'open'}
 def finer(im):       # her own line is thin where it is seen: a closed one round all of her, and those inside a trifle stronger
-    return cut.drawn(im,cut.SEEN/.52,'her',inner=.62,room=1.6,thin=1.4)
+    from scipy import ndimage as nd
+    o=np.asarray(cut.drawn(im,cut.SEEN/.52,'her',inner=.62,room=1.6,thin=1.4)).copy(); r=np.asarray(im).astype(float).copy(); solid=r[...,3]>127
+    # her masts and her railing stay as they are painted, thin as they are: a line round each of them clogged them
+    W=r.shape[1]; Y=np.arange(r.shape[0])[:,None]; open7=nd.binary_opening(solid,iterations=7); thin=~nd.binary_dilation(open7,iterations=5); top=np.where(open7.any(0),open7.argmax(0),9999)
+    for x0,x1 in ((118,476),(1556,2098)):
+        # all that stands over the line of her back; the haze between the bars goes
+        xs=np.arange(x0,x1); t=top[x0:x1].astype(float); w=np.ones(len(xs)); u=(xs-x0)/(x1-x0)*2-1
+        for _ in range(14): f=np.polyval(np.polyfit(u,t,7,w=w),u); w=np.where(t<f-2.,.01,1.)
+        up=np.zeros(solid.shape,bool); up[:,x0:x1]=Y<f-2.5; thin|=up; l=r[...,:3].mean(2); haze=up&(r[...,2]>=r[...,0]-7)&(l>58); r[haze,3]=0
+    r[...,3]=np.clip((r[...,3]-70)*1.55,0,255); o[thin]=r[thin].astype(np.uint8); return Image.fromarray(o,'RGBA')
 def ridge(im,shut):       # one long flat tone along her back, as she has one along her belly: she is round. Where a hold stands open there is no back
     from scipy import ndimage as nd
     a=np.asarray(im).astype(float).copy(); solid=nd.binary_opening(a[...,3]>127,iterations=7); W=a.shape[1]; top=np.where(solid.any(0),solid.argmax(0),9999); X=np.arange(W); part=[(118,476)] if not shut else [(118,1560)]; part.append((1556,2098))
