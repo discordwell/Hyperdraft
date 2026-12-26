@@ -144,9 +144,10 @@ function sound({ text, at: [x, y], size, turn = 0, fill = "#e9b83c" }: Sound, se
 // Panels.
 
 /** Its edge, ruled by hand: no corner quite where it should be. */
-function ruled([x, y, w, h]: Box, seed: string): string {
+function ruled([x, y, w, h]: Box, seed: string, corners?: readonly Point[]): string {
   const r = shaken(seed), c = (px: number, py: number): Point => [px + 1.3 * r(), py + 1.3 * r()], [a, b, d, e] = [c(x, y), c(x + w, y), c(x + w, y + h), c(x, y + h)];
   const to = (p: Point, q: Point): string => `Q${n((p[0] + q[0]) / 2 + r())} ${n((p[1] + q[1]) / 2 + r())} ${n(q[0])} ${n(q[1])}`;
+  if (corners !== undefined) { const all = corners.map((p) => c(p[0], p[1])); return `M${n(all[0]![0])} ${n(all[0]![1])}${all.map((p, i) => to(p, all[(i + 1) % all.length]!)).join("")}Z`; }
   return `M${n(a[0])} ${n(a[1])}${to(a, b)}${to(b, d)}${to(d, e)}${to(e, a)}Z`;
 }
 
@@ -171,7 +172,7 @@ function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]:
 }
 
 function panel(p: Panel, uid: string, { art, mute = false }: Drawn): string {
-  const id = `${uid}-${p.id.replace(/\W/g, "_")}`, [x, y, w, h] = p.box, d = p.line === "bare" ? `M${x} ${y}h${w}v${h}h${-w}Z` : ruled(p.box, id), edge = p.inset ?? 0;
+  const id = `${uid}-${p.id.replace(/\W/g, "_")}`, [x, y, w, h] = p.box, d = p.line === "bare" ? `M${x} ${y}h${w}v${h}h${-w}Z` : ruled(p.box, id, p.corners), edge = p.inset ?? 0;
   const under = edge === 0 ? "" : `<path d="${ruled([x - edge, y - edge, w + 2 * edge, h + 2 * edge], `${id}edge`)}" fill="${PAPER}"/>`;
   const words = mute ? "" : `${(p.sounds ?? []).map((s, i) => sound(s, `${id}sound${i}`)).join("")}${balloons(p.says ?? [], id)}`;
   return `<g data-panel="${escaped(p.id)}">${under}<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${picture(p.picture, p.box, art, id)}</g>${p.line === "bare" ? "" : `<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`}${words}</g>`;

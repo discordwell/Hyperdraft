@@ -8,7 +8,7 @@ import { stand } from "../comic/stand/pictures.ts";
 
 /** The pictures on their way: each comes when it is told to. */
 const line = new Map<string, () => void>();
-vi.mock("../comic/small.ts?sheets", () => ({ default: [{ url: "copies.webp", of: "1.1 0 0 72 96 1200 1600" }] }));
+vi.mock("../comic/small.ts?sheets", () => ({ default: [{ url: "copies.webp", of: "1.1 0 0 72 96 1200 1600;1.1.a 0 0 72 96 1200 1600" }] }));
 beforeAll(() => { vi.stubGlobal("Image", class { src = ""; naturalWidth = 1200; naturalHeight = 1600; decode(): Promise<void> { return new Promise((done) => line.set(this.src, done)); } }); });
 afterAll(() => vi.unstubAllGlobals());
 

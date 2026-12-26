@@ -1,5 +1,7 @@
 // What the "?" opens: the signs of the page under it, each as it is drawn there, with two to six words (`wiki/signs.ts`). It adds nothing to that
 // page, is read at once without turning anything, and the whole wiki is one press away (asked for so, 2026-12-23).
+import { inked } from "../../look/dress.ts";
+import { INKS } from "../ink/inks.ts";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { closes } from "../../../../packages/shell/src/ui/click.ts";
@@ -36,15 +38,15 @@ function Bay({ high }: { readonly high: number }) {
   }, [high]);
   return <canvas ref={ref} style={{ width: (BAY[2] * high) / BAY[3], height: high }} />;
 }
-const Ring = ({ size, children }: { readonly size: number; readonly children: ReactNode }) => <span className="hb-sign-ring"><svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true"><circle cx={40} cy={40} r={36} fill="none" stroke="#f3dccb" strokeWidth={4} strokeDasharray="15.6 3.25" pathLength={226} /></svg>{children}</span>;
+const Ring = ({ size, children }: { readonly size: number; readonly children: ReactNode }) => <span className="hb-sign-ring"><svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true"><circle cx={40} cy={40} r={36} fill="none" stroke={inked ? INKS.black : "#f3dccb"} strokeWidth={4} strokeDasharray="15.6 3.25" pathLength={226} /></svg>{children}</span>;
 
 /** `k`: how large, against a desk. */
 function drawn(id: SignId, on: OnPage, k: number): ReactNode {
-  const n = (x: ReactNode): ReactNode => <b>{x}</b>, drop = <span style={{ color: "#e0405a", display: "grid" }}><Icon id="bleeds" size={26 * k} /></span>;
+  const n = (x: ReactNode): ReactNode => <b>{x}</b>, drop = <span style={{ color: inked ? INKS.red : "#e0405a", display: "grid" }}><Icon id="bleeds" size={26 * k} /></span>;
   switch (id) {
     case "hull": return <b style={{ fontSize: "1.8em" }}>54</b>;
     case "pull": return <Ring size={76 * k}><b style={{ fontSize: "1.02em" }}>7/12</b></Ring>;
-    case "caught": return <span style={{ color: "#ffe6a3" }}><Icon id="caught" size={30 * k} /></span>;
+    case "caught": return <span style={{ color: inked ? INKS.blue : "#ffe6a3" }}><Icon id="caught" size={30 * k} /></span>;
     case "never": case "far": return <Icon id={id} size={30 * k} />;
     case "dots": return <><Icon id="edge" size={28 * k} />{n(9)}<Turns n={2} size={24 * k} /></>;
     case "grip": return <>{n(3)}<PartArt id="palm" style={{ width: 58 * k, height: 62 * k }} /></>;
@@ -53,7 +55,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "rib": return <Bay high={76 * k} />;
     case "draws": return <>{[1, 1, 0.2].map((lit, i) => <span key={i} style={{ display: "grid", opacity: lit }}><Icon id="draws" size={24 * k} /></span>)}{n(2)}<Turns n={1} size={24 * k} /></>;
     case "spent": return <><Icon id="spent" size={28 * k} />{n(2)}</>;
-    case "way": return <svg viewBox="0 0 90 24" width={90 * k} height={24 * k} aria-hidden="true" fill="none"><path d="M3 18C30 2 58 4 87 14" stroke="#e8b7ac" strokeWidth={5} strokeLinecap="round" /><path d="M30 1L33 15M60 1.5L58 15" stroke="#fff" strokeWidth={3} /></svg>;
+    case "way": return <svg viewBox="0 0 90 24" width={90 * k} height={24 * k} aria-hidden="true" fill="none"><path d="M3 18C30 2 58 4 87 14" stroke={inked ? INKS.blue : "#e8b7ac"} strokeWidth={5} strokeLinecap="round" /><path d="M30 1L33 15M60 1.5L58 15" stroke={inked ? INKS.paper : "#fff"} strokeWidth={3} /></svg>;
     case "price": return <span style={{ display: "grid", gap: 2 }}>{[0, 1, 2].map((i) => <Box key={i} i={i} size={18 * k} />)}</span>;
     case "press": return <span className="hb-sign-press"><Mark name="go" size={18 * k} />{BOOK.take}</span>;
     case "gives": return <><Icon id="box" size={28 * k} />{n(2)}</>;
@@ -63,7 +65,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "container": return <><Box i={0} size={15 * k} /><Box i={1} size={15 * k} />{n(on.containers)}</>;
     case "day": return <><Icon id="day" size={24 * k} />{n(on.day)}</>;
     case "light": return <><CityPicture w={(k === 1 ? 76 : 60) * k} shown={1.5} of={on.lightsMax} drawn={on.city} lit={on.lights} />{n(on.lights)}</>;
-    case "siege": return <span style={{ display: "contents", color: "#ffa99c" }}><Icon id="edge" size={22 * k} /><Icon id="block" size={22 * k} />{n(`+${harderAt(on.lights)}`)}</span>;
+    case "siege": return <span style={{ display: "contents", color: inked ? INKS.red : "#ffa99c" }}><Icon id="edge" size={22 * k} /><Icon id="block" size={22 * k} />{n(`+${harderAt(on.lights)}`)}</span>;
     case "boss": { const lead = on.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id; return lead === undefined ? <StopBadge kind="boss" size={56 * k} /> : <Craft own id={lead} w={118 * k} />; }
     default: return <StopBadge kind={id satisfies StopKind} size={52 * k} />;
   }

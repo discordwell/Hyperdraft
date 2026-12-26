@@ -1,9 +1,10 @@
 # Her body in ink, in one go: python3 look/body/ship.py <folder> <places.json>
 # The folder holds, all from the view `game` of look/comic3d/ship_d.py: her painted on clear ground at four moments of her doors, shut-cut, mid1-cut, mid2-cut and open-cut.png, without arms and containers; and for each moment two masks out of the model,
 # do-*.png, white where a roof, a door or a hold is, and in-*.png, white where one sees into a hold. `places`: what body_d.py writes.
+# With a third word, as `.a`, the same out of a painting in another hand: NAME.a.webp beside each, and no numbers, for all places stay as they are.
 # Writes look/art/ship-her.webp (she without her doors), ship-doors-0 to -3 (the doors at the four moments, shut to open), ship-holds (the walls of her holds) and look/body/comic.ts. The numbers are in dots of a picture 1736 wide; the files are finer.
 import json, sys; from pathlib import Path; import numpy as np; from PIL import Image, ImageFilter
-LOOK = Path(__file__).resolve().parent.parent; AT = Path(sys.argv[1]); WIDE = 1736; ACROSS, MIDDLE, HIGH = 119., -2.2, 2.5            # the camera of that view: so many units across, its middle
+LOOK = Path(__file__).resolve().parent.parent; AT = Path(sys.argv[1]); WIDE = 1736; ALSO = sys.argv[3] if len(sys.argv) > 3 else ''; ACROSS, MIDDLE, HIGH = 119., -2.2, 2.5            # the camera of that view: so many units across, its middle
 X0, X1, Z0, Z1 = -60.6, 56.4, -14.2, 19.0                         # what of it is kept, in units
 A = json.loads(Path(sys.argv[2]).read_text())['at']; MOMENTS = ('shut', 'mid1', 'mid2', 'open'); load = lambda n: Image.open(AT/f'{n}.png').convert('RGBA'); u = load('open-cut').width/ACROSS; W, H = load('open-cut').size
 px, pz = lambda x: (x-MIDDLE)*u+W/2, lambda z: H/2-(z-HIGH)*u; JOINTS = [*sorted(q[0] for q in A['wounds']), A['neck']]
@@ -29,9 +30,9 @@ tone = [round(float(v)/255, 2) for v in np.median(small[int(Y(10)):int(Y(5)), in
 say = lambda v: '['+', '.join(map(say, v))+']' if isinstance(v, (list, tuple)) else '{ '+', '.join(f'{k}: {say(q)}' for k, q in v.items())+' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
 out = {'picture': 'ship-her', 'inside': 'ship-holds', 'moments': [f'ship-doors-{i}' for i in range(4)], 'naps': 'ship-naps', 'w': WIDE, 'h': h, 'back': back, 'columns': cols, 'cubicles': cub, 'roots': {q: [{'x': X(x), 'y': Y(z), 'wide': round(w*U)} for x, z, w in A[q]] for q in ('above', 'below')},
        'crate': {'wide': round(A['crate'][0]*U), 'high': round(A['crate'][1]*U)}, 'neck': X(A['neck']), 'stem': [room(q) for q in A['stem']], 'hatch': room(A['hatch']), 'eyes': {'side': [], 'watch': []}, 'tones': {'dark': tone, 'pale': tone, 'strip': tone}}
-(LOOK/'body'/'comic.ts').write_text("// Written by ship.py out of her painted body and the model's numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Omit<Painted, 'armour' | 'doors' | 'closed' | 'bare'> = {\n"+''.join(f'  {k}: {say(v)},\n' for k, v in out.items())+'};\n/** The line under her, from the stern on. */\nexport const BELLY: readonly (readonly [number, number])[] = '+say([(x, low(x)) for x in range(14, WIDE-8, 14)])+';\n')
+ALSO or (LOOK/'body'/'comic.ts').write_text("// Written by ship.py out of her painted body and the model's numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Omit<Painted, 'armour' | 'doors' | 'closed' | 'bare'> = {\n"+''.join(f'  {k}: {say(v)},\n' for k, v in out.items())+'};\n/** The line under her, from the stern on. */\nexport const BELLY: readonly (readonly [number, number])[] = '+say([(x, low(x)) for x in range(14, WIDE-8, 14)])+';\n')
 def put(a, name):
-    i = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); i.save(LOOK/'art'/f'{name}.webp', quality=90, method=6, alpha_quality=96); print(name, i.size, round((LOOK/'art'/f'{name}.webp').stat().st_size/1024), 'KB')
+    i = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); i.save(LOOK/'art'/f'{name}{ALSO}.webp', quality=90, method=6, alpha_quality=96); print(name, i.size, round((LOOK/'art'/f'{name}{ALSO}.webp').stat().st_size/1024), 'KB')
 # what belongs to the doors: they and what is round them, and beside a bay all that stands out over her as she lies shut. The band between them is taken from where she is shut, with nothing hanging over it
 xs = (np.arange(p.shape[1])/u+X0)[None, :]; bay = np.zeros(p.shape[:2]); shut = mask('do-shut'); all_shut = np.asarray(load('shut-clean').crop(box)).astype(float)[..., 3]/255; hull = wider((all_shut > .5).astype(float), 3)
 for x in JOINTS[:-1]: bay = np.maximum(bay, ((xs > x+.95) & (xs < x+11.1))*1.)

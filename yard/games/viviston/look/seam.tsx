@@ -107,7 +107,7 @@ export function CrossingPage(props: Props) {
       {act === 2 && createPortal(['lk-sheds', 'lk-shines'].map((name) => <i key={name} className={name} style={{ transform: `${lies.transform} translate(20px, 310px)` }} />), under().front.parentElement!)}
       <article className="lk-seam" data-past={past} data-phone={phone} style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties}>
         <h1 style={says.name === undefined ? undefined : { left: says.x, top: says.name, translate: '-50% 0' }}>{CHART.act[obs.act]}</h1>
-        <p style={{ left: says.x - says.wide / 2, top: says.y, width: says.wide }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}</p>
+        <p style={{ left: says.x - says.wide / 2, top: says.y, width: says.wide }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}{mends > 0 && <> {SEAM.mends(mends)}</>}</p>
       </article>
       {mends > 0 && <b className="lk-mends" data-there={healed} style={{ top: -rest + barOf(shown) }}>+{mends}</b>}
     </Page>

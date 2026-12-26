@@ -14,7 +14,8 @@ import { FOES, GROUPS, KINDS } from "./foes.ts";
 import { NAMES } from "./names.ts";
 import { NUMBERS } from "./numbers.ts";
 import { keeps } from "./pays.ts";
-import { lies, mayShow } from "./parts/found.ts";
+import { againIn } from "./foes/appeal.ts";
+import { lies, mayShow, sure } from "./parts/found.ts";
 import { PEOPLE } from "./people.ts";
 import { SALVAGE } from "./salvage.ts";
 import { SIGNALS } from "./signals.ts";
@@ -31,8 +32,8 @@ const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Ru
   Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x.fight && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
 
 export const book: Book = {
-  tongue, mayShow, lies, keeps, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS,
-  door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
+  tongue, mayShow, lies, sure, keeps, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS,
+  door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, again: againIn, name: tongue.name }),
 };
 
 /** The rules of a run of this game. */

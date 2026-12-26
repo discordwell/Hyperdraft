@@ -1,18 +1,20 @@
 // The pictures of the new look, each fetched once. The small ones are files as well: written into the script as text, 71 of them were a fifth of what comes before the title answers (measured 2026-12-24).
-import { inked } from './dress.ts';
+import { inked, styleA } from './dress.ts';
 import { type Painting, painting } from './softly.ts';
 
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
 /** What there is, by name. */
-export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
+export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length)).filter((name) => !name.endsWith('.a'));
+/** Its sister in the hand that is on trial (`dress.ts`). */
+const sister = (name: string): string | undefined => (styleA ? ART[`./art/${name}.a.webp`] : undefined);
 export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined || (inked && ART[`./art/${name}.ink.webp`] !== undefined);
-const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length)]));
+const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length).replace(/\.a$/, '')]));
 /** The name of the picture at this address. */
 export const nameOf = (src: string): string | null => NAMED.get(src) ?? null;
 /** In the ink dress NAME.ink.webp, if there is one, stands for NAME.webp wherever that is asked for: it has the same places, and may be finer. */
 /** Whether there is a picture of this name. */
 export const isThere = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
-export const url = (name: string): string => { const at = (inked ? ART[`./art/${name}.ink.webp`] : undefined) ?? ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
+export const url = (name: string): string => { const at = sister(name) ?? (inked ? ART[`./art/${name}.ink.webp`] : undefined) ?? ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
 export type { Painting };
 /** It as soon as it can be shown: on a page that went up before it was here its small copy, into which it is painted then (`softly.ts`). */
 export const picture = (name: string): Promise<Painting> => painting(url(name));

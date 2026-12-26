@@ -5,6 +5,8 @@
 const root = (): HTMLElement | null => (typeof document === "undefined" ? null : (document.body.querySelector("#hf-under[data-first]")));
 /** Her picture stands, and nothing of her own is seen. */
 export const pictured = (): boolean => root() !== null;
+/** It is the one in which she is shut: whoever has not read the intro has that (`client/ink/sheet.ts`), and the page before the script wrote down whether that is so. */
+export const picturedShut = (): boolean => pictured() && document.documentElement.getAttribute("data-early-knows")?.split(" ").includes("comic") === false;
 /** When it went; null: it stands, or nobody has asked yet. */
 let went: number | null = null;
 /** For how long she has been seen herself, in seconds: her heave begins with it. She asks for each step along her back, so the page is not searched again once it is gone. */

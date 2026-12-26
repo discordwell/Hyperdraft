@@ -4,7 +4,7 @@
 // <folder of paintings>` makes the files). A painted part stands for all of `part/<id>`, both its ways too.
 
 import type { CardOffer } from "../rules/types.ts";
-import { inked } from "../look/dress.ts";
+import { inked, styleA } from "../look/dress.ts";
 import { NEW_LOOK } from "./weapons.ts";
 
 const FILES = {
@@ -16,7 +16,7 @@ const organ = (slot: string): string | undefined => (slot.startsWith("part/") ? 
 /** Each look has its own six containers. */
 const ofLook = (slot: string): string => (NEW_LOOK && /^box\/\d$/.test(slot) ? slot.replace("/", "/look-") : slot);
 /** The address of a picture, as `foe/picket`; null when it is not there. */
-export const painted = (slot: string): string | null => organ(slot) ?? /* in the ink dress NAME.ink.webp stands for NAME.webp, as in look/art.ts */ (inked ? PAINTED[`${ofLook(slot)}.ink`] : undefined) ?? PAINTED[ofLook(slot)] ?? null;
+export const painted = (slot: string): string | null => organ(slot) ?? /* the hand that is on trial */ (styleA ? PAINTED[`${ofLook(slot)}.a`] : undefined) ?? /* in the ink dress NAME.ink.webp stands for NAME.webp, as in look/art.ts */ (inked ? PAINTED[`${ofLook(slot)}.ink`] : undefined) ?? PAINTED[ofLook(slot)] ?? null;
 
 /**
  * Fetches the pictures no page has asked for yet, a few at a time and behind everything else: what is met first comes
@@ -24,7 +24,8 @@ export const painted = (slot: string): string | null => organ(slot) ?? /* in the
  */
 export function fetchAhead(): void {
   const order = (slot: string): number => (/^(part|organ|whole|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : /^(dock|deed|hulk)/.test(slot) ? 0.5 : 1);
-  const left = Object.keys(PAINTED).sort((a, b) => order(a) - order(b));
+  // Of a picture in more than one hand only the one that is shown.
+  const left = Object.keys(PAINTED).filter((slot) => painted(slot.replace(/\.(?:a|ink)$/, "")) === PAINTED[slot]).sort((a, b) => order(a) - order(b));
   const next = (): void => {
     const slot = left.shift();
     if (slot === undefined) return;

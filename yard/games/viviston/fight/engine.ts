@@ -67,6 +67,8 @@ export type FightBook = {
   readonly people: Readonly<Record<string, Rule<any> | undefined>>;
   readonly places: Readonly<Record<string, Rule<any> | undefined>>;
   readonly foes: Readonly<Record<string, FoeKind>>;
+  /** What a ship is on Hard that comes back for the blood it took in this run. Left out: as it is on Regular. */
+  readonly again?: (k: FoeKind) => FoeKind;
   readonly name: (id: string) => string;
 };
 export type Known = {
@@ -77,6 +79,8 @@ export type Known = {
   readonly foes: ReadonlyMap<string, Kind>;
   /** The same ships on Hard. */
   readonly hard: ReadonlyMap<string, Kind>;
+  /** And as they come back there. */
+  readonly again: ReadonlyMap<string, Kind>;
 };
 /** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
 export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
@@ -86,8 +90,8 @@ const later = (acts: readonly Act[]): readonly Act[] => acts.filter(waits).map((
 /** The dice a ship has for the turn it tells of: so many, each good for any number up to ten. */
 const TOLD = { many: 12, of: 2520 } as const;
 const thrown = (dice: readonly number[]): ((n: number) => number) => { let i = 0; return (n) => dice[i++ % dice.length]! % n; };
-/** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
-export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
+/** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). Only its hull comes in pieces there (`FightBook.again`). */
+export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard !== true ? k.foes : blood === undefined ? k.hard : k.again).get(id);
 
 /** Questions whose fourth argument is what the answer before was. */
 const CARRIED: readonly string[] = ["counts", "power", "lend", "pull", "hurts", "aimed", "bleeds", "closes", "wounds", "tire", "tireOther", "places", "placesOther", "room"];
@@ -139,7 +143,7 @@ export function know(book: FightBook): Known {
   const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => { const kind = as(f); return [id, { ...kind, hooks: { ...still, ...kind.on } as FoeHooks<any> }]; }));
   return {
     book, parts: new Map(Object.values(book.parts).map((p) => [p.id, kit(p)])), people: rules(book.people), places: rules(book.places),
-    foes: ships((f) => f), hard: ships(onHard),
+    foes: ships((f) => f), hard: ships(onHard), again: ships(book.again ?? ((f) => f)),
   };
 }
 
