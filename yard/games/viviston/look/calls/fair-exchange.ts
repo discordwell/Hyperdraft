@@ -4,6 +4,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { bowed, type Call, dyed, hung, placed, shines, standing } from './call.ts';
 import { HAND, limb } from './limb.ts';
 
@@ -40,9 +41,9 @@ export const fairExchange: Call = {
         hung(g, at, turn, k, SHE.brow as P, () => {
           // What beats in there is seen through all her openings, brightest where her heart is.
           const much = mix(0.3, mix(0.8, 1, gives), pulse) * q, red = g.createRadialGradient(x + 0.3 * w, y + 0.6 * h, 10, x + 0.3 * w, y + 0.6 * h, 0.72 * w); red.addColorStop(0, `rgba(255,86,74,${much.toFixed(3)})`); red.addColorStop(0.35, `rgba(196,34,52,${(0.7 * much).toFixed(3)})`); red.addColorStop(1, 'rgba(90,10,34,0)');
-          g.globalAlpha = seen; g.fillStyle = '#14060f'; g.fillRect(x, y, w, h); g.fillStyle = red; g.fillRect(x, y, w, h);
+          g.globalAlpha = seen; if (!inked) { g.fillStyle = '#14060f'; g.fillRect(x, y, w, h); g.fillStyle = red; g.fillRect(x, y, w, h); }
           // With blood in her she has her colour back.
-          g.translate(SHE.w, 0); g.scale(-1, 1); g.drawImage(dyed(body, 'brightness(.82) saturate(.72)'), 0, 0); const more = Math.max(gives, 0.5 * near('pump')); if (more > 0.01) { g.globalAlpha = seen * more; g.drawImage(body, 0, 0); } g.globalAlpha = 1;
+          g.translate(SHE.w, 0); g.scale(-1, 1); g.drawImage(dyed(body, inked ? 'saturate(.62)' : 'brightness(.82) saturate(.72)'), 0, 0); const more = Math.max(gives, 0.5 * near('pump')); if (more > 0.01) { g.globalAlpha = seen * more; g.drawImage(body, 0, 0); } g.globalAlpha = 1;
         });
       },
     };

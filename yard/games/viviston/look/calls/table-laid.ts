@@ -3,6 +3,7 @@ import { comes, mix, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung, placed } from './call.ts';
 
 /** In dots of the painted slab: how wide it is, its middle; its door, as an opening in it with the corners off; the block that keeps its orders, let into the wall beside the door. */
@@ -29,28 +30,29 @@ export const tableLaid: Call = {
         chair: { takes: 'thing', from: block, r: 0.46 * bw * k, to: { x: block.x + 26 * unit, y: block.y + 120 * unit }, ms: 820, rests: 420, heavy: 160, heard: 'iron' },
       },
       draw(g, art, _web, near) {
-        const dark = mix(0.12, 0.62, soft(0, 900, t)), glows = open * (0.92 + 0.05 * Math.sin(now * 0.9)), [x, y, w, h] = SLAB.door, middle = SLAB.mid as P;
+        const dark = inked ? 1 : mix(0.12, 0.62, soft(0, 900, t)), glows = open * (0.92 + 0.05 * Math.sin(now * 0.9)), [x, y, w, h] = SLAB.door, middle = SLAB.mid as P;
         hung(g, at, turn, k, middle, () => {
           g.filter = `brightness(${dark.toFixed(2)})`; g.drawImage(art('sentence-page'), 0, 0); g.filter = 'none';
           // One line round it, as thin as a hair (WORLD.md).
           g.strokeStyle = 'rgba(14,10,18,0.7)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(1, 210); g.lineTo(11, 200); g.lineTo(SLAB.w - 1, 200); g.stroke();
           g.save(); opening(g); g.clip();
-          const room = g.createLinearGradient(0, y, 0, y + h); room.addColorStop(0, '#7a5a26'); room.addColorStop(0.45, '#d9ad58'); room.addColorStop(1, '#f4d48a'); g.fillStyle = room; g.fillRect(x, y, w, h);
+          const room = g.createLinearGradient(0, y, 0, y + h); room.addColorStop(0, '#7a5a26'); room.addColorStop(0.45, '#d9ad58'); room.addColorStop(1, '#f4d48a'); g.fillStyle = inked ? '#f3d488' : room; g.fillRect(x, y, w, h);
           for (let row = 0; row < SHELVES.rows; row++) {
             const floor = y + ((row + 1) * h) / SHELVES.rows - 8; g.fillStyle = '#4a3418'; g.fillRect(x, floor, w, 5); g.fillStyle = 'rgba(255,236,190,.7)'; g.fillRect(x, floor, w, 1.4);
             for (let i = 0; i < SHELVES.each; i++) { if (row === TAKEN[0] && i === TAKEN[1] && out !== null) continue; const [sx, sy] = seat(row, i); const [wide, high] = sized(row * SHELVES.each + i); g.filter = `sepia(.55) brightness(${(1.02 + 0.2 * near('eat')).toFixed(2)})`; g.drawImage(art('sentence-block'), sx - wide / 2, sy + SHELVES.high - high, wide, high); g.filter = 'none'; }
           }
           // The two leaves of its door go into the wall to both sides.
-          const leaf = art('appeal-shut'), goes = open * (w / 2 + 6); g.filter = `brightness(${(dark * 0.94).toFixed(2)})`;
+          const leaf = art('appeal-shut'), goes = open * (w / 2 + 6); g.filter = inked ? 'none' : `brightness(${(dark * 0.94).toFixed(2)})`;
           for (const side of [0, 1] as const) g.drawImage(leaf, (side * leaf.width) / 2, 0, leaf.width / 2, leaf.height, x + (side * w) / 2 + (side === 0 ? -goes : goes), y, w / 2, h);
           g.filter = 'none'; g.restore();
-          g.strokeStyle = `rgba(255,214,140,${(0.25 + 0.6 * glows).toFixed(2)})`; g.lineWidth = 2.4; opening(g); g.stroke();
+          g.strokeStyle = inked ? '#2b2630' : `rgba(255,214,140,${(0.25 + 0.6 * glows).toFixed(2)})`; g.lineWidth = inked ? 3.4 : 2.4; opening(g); g.stroke();
           // The place of the block, and what still holds it there.
-          g.fillStyle = '#0d0a12'; g.fillRect(bx, by, bw, bh);
+          g.fillStyle = inked ? '#4a5468' : '#0d0a12'; g.fillRect(bx, by, bw, bh);
         });
         const has = torn?.at ?? block; if (torn !== null) { g.strokeStyle = '#141019'; g.lineCap = 'round'; for (const [dx, dy, wide] of [[-22, 6, 5], [4, 14, 7], [24, -4, 4]] as const) { const a = { x: block.x + dx * k, y: block.y + dy * k }, holds = torn.go < 0.86; g.lineWidth = Math.max(1, wide * k); g.beginPath(); g.moveTo(a.x, a.y); if (holds) g.quadraticCurveTo(a.x + 0.2 * dx * k, (a.y + has.y) / 2 + 26 * k, has.x + 0.6 * dx * k, has.y - 20 * k); else g.lineTo(a.x + 0.4 * dx * k, a.y + 34 * k); g.stroke(); } }
         hung(g, has, turn + 0.3 * (torn?.go ?? 0), k, [bw / 2, bh / 2], () => { g.filter = `brightness(${(1.1 + 0.5 * near('chair')).toFixed(2)})`; const im = art('loose-command'); g.drawImage(im, 0.205 * im.width, 0.205 * im.height, 0.59 * im.width, 0.56 * im.height, 0, 0, bw, bh); g.filter = 'none'; });
         if (out !== null) hung(g, out.at, turn * (1 - out.go), k * mix(1, 1.7, out.go), [SHELVES.wide / 2, 0], () => { g.filter = 'sepia(.55) brightness(.95)'; g.drawImage(art('sentence-block'), 0, 0, SHELVES.wide, SHELVES.high); g.filter = 'none'; });
+        if (inked) return;
         // Its light comes out in one broad beam, down over her back.
         const a = on(x + 14, y + h), b = on(x + w - 14, y + h), foot = back.y + 60 * unit, beam = g.createLinearGradient(0, a.y, 0, foot); beam.addColorStop(0, `rgba(255,214,140,${(0.42 * glows).toFixed(3)})`); beam.addColorStop(0.55, `rgba(255,200,120,${(0.17 * glows).toFixed(3)})`); beam.addColorStop(1, 'rgba(255,190,110,0)');
         const wide = w * k * 0.5 * open, mx = (a.x + b.x) / 2; g.globalCompositeOperation = 'lighter'; g.fillStyle = beam; g.beginPath(); g.moveTo(mx - wide * 0.94, a.y); g.lineTo(mx + wide * 0.94, b.y); g.lineTo(mx + wide * 1.7 - 40 * unit, foot); g.lineTo(mx - wide * 1.7 - 40 * unit, foot); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over';

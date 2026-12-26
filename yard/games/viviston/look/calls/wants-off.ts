@@ -4,6 +4,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung, placed, shines } from './call.ts';
 import { MIRROR, mirror } from './mirror.ts';
 
@@ -30,7 +31,7 @@ export const wantsOff: Call = {
           shines(g, dark * (1 + 0.1 * Math.max(near('mirror'), near('swap')))); g.drawImage(art('pod'), 0, 0); g.filter = 'none';
           // Whoever goes sits in the seat that was empty; pointed at, one sees them there already.
           const there = Math.max(sits, 0.55 * near('mirror') * (sent > 0 ? 0 : 1)); if (first !== null && there > 0.02) { const im = art(first.picture), wide = im.width, [hx, hy, hw] = first.head, s = (2 * sr) / (hw * wide); g.save(); g.globalAlpha *= there; g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.clip(); g.drawImage(im, sx - hx * wide * s, sy - hy * wide * s, wide * s, im.height * s); g.restore(); }
-          for (const [x, y, much] of [[sx, sy, 0.3 * near('mirror') * (1 - sits)], [...POD.other, 0.3 * near('swap') + 0.5 * up]] as const) { if (much < 0.02) continue; g.save(); g.globalCompositeOperation = 'lighter'; const glow = g.createRadialGradient(x, y, 0, x, y, 190); glow.addColorStop(0, `rgba(255,226,170,${much.toFixed(3)})`); glow.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = glow; g.fillRect(x - 190, y - 190, 380, 380); g.restore(); }
+          for (const [x, y, much] of [[sx, sy, 0.3 * near('mirror') * (1 - sits)], [...POD.other, 0.3 * near('swap') + 0.5 * up]] as const) { if (inked || much < 0.02) continue; g.save(); g.globalCompositeOperation = 'lighter'; const glow = g.createRadialGradient(x, y, 0, x, y, 190); glow.addColorStop(0, `rgba(255,226,170,${much.toFixed(3)})`); glow.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = glow; g.fillRect(x - 190, y - 190, 380, 380); g.restore(); }
         });
         g.globalAlpha = 1;
       },
