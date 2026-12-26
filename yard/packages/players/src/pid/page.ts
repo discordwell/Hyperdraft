@@ -91,7 +91,7 @@ export type PidFight = Pick<Fight, "place" | "name" | "turn"> & {
 };
 
 export type Body = It & {
-  /** Who he is: "the man with his lunch". A crate has none, and wants and does nothing. */
+  /** Who he is: "the man with his lunch". A crate is nobody: it has none, wants nothing, and has no `move`. */
   readonly kind?: string;
   readonly want?: number;
   /** Absent for who sits in the piano: he weighs on nobody. */
@@ -115,10 +115,10 @@ export type Behind = {
   readonly end: EndName;
   readonly now?: true;
   /**
-   * Those after him, one after the other. What they want and where they get on is hidden: the page tells their names alone. Only its scale
-   * goes by where they truly do, and so do `endNow` and `Tried.ends`, where two of them come as one turn ends.
+   * Those after him, one after the other. `hidden`: what each wants and where he gets on is seen when he is the next, for the page tells
+   * their names alone. Only its scale goes by where they truly get on, and so do `endNow` and `Tried.ends`, where two of them come as one turn ends.
    */
-  readonly after?: readonly string[];
+  readonly after?: readonly { readonly name: string; readonly hidden: true }[];
   readonly says: string;
 };
 

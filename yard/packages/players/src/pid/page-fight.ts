@@ -43,7 +43,7 @@ const blockedIn = (p: Pid, f: Fight, stuck: readonly Stuck[]): readonly Blocked[
 
 function behindOf(p: Pid, f: Fight): Behind | undefined {
   const [one, ...rest] = f.waits;
-  return one === undefined ? undefined : only<Behind>({ name: fullName(p, one.id), want: one.want, end: endName(one.side), now: p.beam.comesNow(f) ? true : undefined, after: some(rest.map((w) => fullName(p, w.id))), says: p.behind.saysOf(f).line });
+  return one === undefined ? undefined : only<Behind>({ name: fullName(p, one.id), want: one.want, end: endName(one.side), now: p.beam.comesNow(f) ? true : undefined, after: some(rest.map((w) => ({ name: fullName(p, w.id), hidden: true }))), says: p.behind.saysOf(f).line });
 }
 
 /** The lift's sign, by either of its ways (fight/lift.tsx `useLiftTip`, `useCageTip`), and how much heavier the piano is by it (`Ridden`). `rides`: how many there will have been as the turn ends.
