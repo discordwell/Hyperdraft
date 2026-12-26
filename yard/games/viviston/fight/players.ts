@@ -265,6 +265,15 @@ function seatings(k: Known, s: State): readonly (readonly string[])[] {
   return [...out.values()];
 }
 
+/** What a hand can do that this act lets act again: go to a ship, a wound or one container, or throw what it holds. */
+function sent(k: Known, s: State, key: string, id: string): readonly string[] {
+  const t = step(k, s, key, true).state, b = t.arms.find((a) => a.id === id);
+  if (b === undefined || b.acted) return [];
+  const own = new Fight(k, t).keys().filter((q) => { const [verb = "", who = ""] = q.split(":"); return who === id ? ["grab", "move", "strike", "use"].includes(verb) : verb === "throw" && holds(b, who); });
+  let box = false;
+  return own.filter((q) => { const x = t.things.find((y) => y.id === q.split(":")[2]); if (x?.home == null) return true; if (box) return false; box = true; return true; });
+}
+
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
@@ -304,6 +313,8 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     }
     out.push([key]);
     if (answers && verb === "grab") out.push([key, drop]);
+    // A hand that is sent again acts in the same move: an order by itself is worth nothing to who only looks at the board.
+    if (verb === "grab" && to[0] === "a" && f.hand(to)?.acted === true) for (const then of sent(k, s, key, to)) out.push([key, then]);
     // A wound that this hand can throw as it takes it.
     const hand = to[0] === "w" && (verb === "grab" || verb === "move") ? f.hand(who) : undefined;
     if (hand && throwsAtOnce(f, hand as Arm)) for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);

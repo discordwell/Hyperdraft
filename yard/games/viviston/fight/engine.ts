@@ -22,6 +22,8 @@ export const RULES = {
   crate: 7,
   /** Places that no foe can take. */
   least: 2,
+  /** Hands at once, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). */
+  hands: 10,
   /** Foes at once. */
   foes: 6,
   /** So many of those that wait behind the row can be there at once; their places are counted from here on (asked for so, 2026-12-24). */
@@ -1125,7 +1127,7 @@ export class Fight implements C {
 
   /** Fills her places from the deck. */
   private fill(upto: number): void {
-    while (this.taken() < upto) if (!this.next()) return;
+    while (this.taken() < upto && this.s.arms.length < RULES.hands) if (!this.next()) return;
   }
   /** One new hand: from the deck, or as the place it goes to has it. */
   private next(): Arm | undefined {
