@@ -23,7 +23,7 @@ import { fitting } from "../content/keys.ts";
 import { TrainSaid } from "./train-said.tsx";
 import { LOGO } from "./art.tsx";
 import { HERO, TrainBar, bible } from "./chart.tsx";
-import { CARD_ASPECT, Clopper, Drawn } from "./clopper.tsx";
+import { Balance, CARD_ASPECT, Drawn } from "./clopper.tsx";
 import { TAGGED_HEARD, paceOf } from "./going.ts";
 import { useKeysGoOn } from "./keys.ts";
 import type { StationLay } from "./near.ts";
@@ -110,9 +110,7 @@ export function Station(props: Props) {
             <Drawn cut={READER} />
           </span>
           <Choice lt={lt} props={props} lay={L} />
-          <span ref={card} data-taps="" aria-hidden="true" style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w * 0.66) * k, y: r.y + (READER_AT.y + READER_AT.h * 0.34) * k, w, h: w / CARD_ASPECT }), rotate: LEANS, transformOrigin: "0 0", zIndex: 3, pointerEvents: "none" }}>
-            <Clopper w={w} balance={o.run.gold} />
-          </span>
+          <Balance card={card} w={w} money={o.run.gold} style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w * 0.66) * k, y: r.y + (READER_AT.y + READER_AT.h * 0.34) * k, w, h: w / CARD_ASPECT }), rotate: LEANS, transformOrigin: "0 0", zIndex: 3 }} />
         </div>
       </div>
       <TrainBar model={m} />

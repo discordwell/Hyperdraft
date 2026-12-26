@@ -84,7 +84,11 @@ words, with `key.png` beside them, and nothing else of this page:
 
 > (12-23) The intro should say that you were eaten "by the worst fucking people in the world" [...] This has caused you to be
 > sent to Human Hell [...] this is more of a throwaway joke than something I want to be a major part of the game!
-> the rest of the game can be mostly cowboy themed.
+> the rest of the game can be mostly cowboy themed. The rest stops are Cowtrain stations, and you have a SF Clipper card (it should be
+> recognizable but it can have horns on it or something)
+
+The card is her Clopper (client/station-cuts.ts), and it is her money: small before every sum, tapped on the reader as she comes to a station,
+whole on the shop's counter.
 
 So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
 
