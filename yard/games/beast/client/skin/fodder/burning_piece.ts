@@ -229,7 +229,7 @@ export const burningPiece: Build = kit => {
       blaze.lay(TAIL + n, p.x, p.y, p.z - n * .5, s * (wide ? 9 : 6), high, wx * 1.1 - s * 4, -abs(wx) * .45, (wide ? 23 : 14) * (.8 + .3 * up), (.55 + .4 * up) * on, 4.5, t * (2.3 + .3 * n) + n * 1.9);
     }
     // In his hand: it gathers from nothing as he waits to strike, and is gone with the throw.
-    const gathers = max(ready * step(0, 1, ready), winds, thrown * step(.05, 0, since)) * on * (1 - hit), held = of(arms[0]![2], 0, -9, 5);
+    const gathers = max(ready * step(0, 1, ready) * (1 - thrown), winds, thrown * step(.05, 0, since)) * on * (1 - hit), held = of(arms[0]![2], 0, -9, 5);
     hand.x = held.x; hand.y = held.y; hand.z = held.z;
     const lit = gathers * (.92 + .08 * sin(t * 9.3));
     blaze.lay(HELD, hand.x, hand.y - 5, hand.z + 2, 0, 46 * lit, wx * .6 + 9 * winds, 0, 30 * (.5 + .5 * lit), lit, 2.5, t * 3.3);
