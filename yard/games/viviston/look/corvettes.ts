@@ -80,6 +80,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   /** The spars it shoots at her, one for each bay, and none across another. */
   const spears = (q: Hull): NonNullable<Stands['spears']> | null => {
     const { made } = ship(q); if (made.t !== 'spears' || q.blow == null || (q.blow.p.open ?? 0) < 0.01) return null; const { rows, p } = q.blow, [first, low, mid] = made.roots;
+    if (made.neck !== undefined) {
+      // One neck: it is at the first bay, draws back a little, and is at the next.
+      const at = Math.max(0, rows.findIndex(({ t }) => t < 0.05)), n = rows.every(({ t }) => t >= 0.05) ? rows.length - 1 : at, next = rows[n], was = rows[n - 1]; if (next === undefined) return null; const goes = was === undefined ? 1 : soft(0.05, Math.max(0.09, was.t - next.t), was.t), a = own(q, (was ?? next).to), b = own(q, next.to);
+      return [{ to: [a[0] + (b[0] - a[0]) * goes, a[1] + (b[1] - a[1]) * goes], out: (was === undefined ? (next.t < 0 ? reached(next, 0.2) : 1) : 1 - 0.3 * Math.sin(Math.PI * goes)) * (p.out ?? 1), aims: p.late ?? 0, root: first, thick: 1 + 0.25 * (q.how ?? 0) }];
+    }
     return rows.map((it, i) => ({ to: own(q, it.to), out: (it.t < 0 ? reached(it, 0.2) : 1 + 0.008 * Math.sin(it.t * 60) * Math.exp(-it.t * 9)) * (p.out ?? 1), aims: p.late ?? 0, root: i === 0 ? first : i === rows.length - 1 ? low : mid, thick: 1 + 0.45 * (q.how ?? 0) }));
   };
   /** Its knives, one for each bay and none across another: through slots side by side, those that are nearest to the bays. Each draws back a little before it goes. */

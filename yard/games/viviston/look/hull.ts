@@ -54,7 +54,13 @@ function blade(g: G, im: Painting, { hinge: [x, y], shuts }: Shears, open: numbe
 export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
 
 /** A spar that is out: stiff, and fast in the hull by its root. It swings down from where it is painted until it points where it goes, and shoots out as far as that is. Its point is never drawn out, only the rest of it. */
-function shoots(g: G, im: Painting, { high, hides, folds }: Extract<Ship['made'], { t: 'spears' }>, bow: P, { to: [tx, ty], out, aims, root: [rx, ry], thick }: NonNullable<Stands['spears']>[number]): void {
+function shoots(g: G, art: Art, { spar, high, hides, folds, neck }: Extract<Ship['made'], { t: 'spears' }>, bow: P, { to: [tx, ty], out, aims, root: [rx, ry], thick }: NonNullable<Stands['spears']>[number]): void {
+  const im = art(spar);
+  if (neck !== undefined) {
+    // It uncoils and turns the shorter way round, and what is drawn is never stretched: a neck has cords round it.
+    const rest = Math.atan2(bow[1] - ry, bow[0] - rx), turn = Math.atan2(ty - ry, tx - rx) - rest, way = rest + Math.atan2(Math.sin(turn), Math.cos(turn)) * aims, least = hides ?? Math.hypot(bow[0] - rx, bow[1] - ry), long = Math.min(im.width, least + (Math.hypot(tx - rx, ty - ry) - least) * out);
+    g.save(); g.translate(rx, ry); g.rotate(way - Math.PI); g.scale(1, thick); g.drawImage(art(neck.crest), neck.at[0] - long, neck.at[1] - high); g.drawImage(im, 0, 0, long, im.height, -long, -high, long, im.height); g.restore(); return;
+  }
   const POINT = folds?.blade ?? Math.min(190, im.width), round = folds?.round ?? 0, own = im.width - 2 * round, rest = Math.atan2(bow[1] - ry, bow[0] - rx), way = rest + (Math.atan2(ty - ry, tx - rx) - rest) * aims, far = Math.hypot(tx - rx, ty - ry), least = hides ?? own + round, long = least + (far - least) * out, h = im.height * thick;
   g.save(); g.translate(rx, ry); g.rotate(way - Math.PI); g.drawImage(im, 0, 0, POINT, im.height, -long, -high * thick, POINT + 1, h); if (long - round > POINT) g.drawImage(im, POINT, 0, own - POINT, im.height, POINT - long, -high * thick, long - round - POINT, h); if (round > 0) g.drawImage(im, own - 1, 0, 2 * round + 1, im.height, -round - 1, -high * thick, 2 * round + 1, h); g.restore();
 }
@@ -180,7 +186,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
     }
     case 'reel': { part(made.rest); if (open > 0.01) { const was = g.globalAlpha; g.globalAlpha = was * clamp(open); part(made.strikes, ...made.at); g.globalAlpha = was; } return; }
     case 'spears': {
-      const was = g.globalAlpha, on = clamp(open), out = (): void => { for (const q of spears ?? []) shoots(g, art(made.spar), made, bow, q); };
+      const was = g.globalAlpha, on = clamp(open), out = (): void => { for (const q of spears ?? []) shoots(g, art, made, bow, q); };
       if (on < 1) { if (sags === undefined || hung < 0.01) part(made.rest); else { sagging(g, art(sags.picture), { sags }, hung - 1); if (hung < 0.35) { g.globalAlpha = was * (1 - hung / 0.35); sagging(g, art(made.rest), { sags }, hung); g.globalAlpha = was; } } }
       if (made.folds === undefined) out(); if (on > 0) { g.globalAlpha = was * on; part(made.strikes); if (made.folds !== undefined) out(); g.globalAlpha = was; } return;
     }
@@ -251,14 +257,14 @@ export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
     if (s.forks === true) { g.beginPath(); g.rect(x - 1, y - 0.6 * s.thick, 2 * s.w, 1.2 * s.thick); if (side < 0) g.rect(-s.w, -s.w, 4 * s.w, 4 * s.w); g.clip('evenodd'); } whole(g, art, s, how); g.restore();
   }
   if (burst > 0.02 && s.glass !== undefined) splits(g, art, s, burst);
-  else if (burst > 0.02 && /* no plates stand out of stone */ s.stiff !== true) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1, /* a painted hull is thick for its length: its plates are never squeezed, and at most so long */ even = Math.min(0.62 * k, (0.44 * s.w) / TORN.w); g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, /* where its back gapes the widest */ inked ? y - 0.24 * s.thick : y); g.scale(inked ? even : TORN.wide * Math.min(1.2, k), inked ? even : TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y, TORN.w, TORN.h); g.restore(); }
+  else if (burst > 0.02 && /* no plates stand out of stone */ s.stiff !== true) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1, /* a painted hull is thick for its length: its plates are never squeezed, and at most so long */ even = Math.min(0.62 * k, (0.36 * s.w) / TORN.w); g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, /* where its back gapes the widest */ inked ? y - 0.24 * s.thick : y); g.scale(inked ? even : TORN.wide * Math.min(1.2, k), inked ? even : TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y, TORN.w, TORN.h); g.restore(); }
 }
 
 /** Where the splinters stand out of what is built of spars: which one, how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are on a ship of 1240. */
 const SPLIT = [[0, -106, 0.02, 0.10, 190], [1, 92, 0.10, 0.07 + Math.PI, 176], [3, 10, -0.26, -0.13, 168], [4, -52, 0.24, 0.34, 66], [6, 118, -0.16, 2.84, 74], [7, -128, -0.16, -0.26, 60], [4, 84, 0.28, 2.76, 50]] as const;
 /** Its side breaks open there, glass and all, and splinters stand out of it along its length: three long ones and the rest short, and no star stands in its middle (asked for so, 2026-12-23). */
 function splits(g: G, art: Art, { mid: [x, y], thick, w, bare }: Ship, burst: number): void {
-  const k = thick / CRUSHED.thick, im = art(CRUSHED.name), long = Math.sqrt(w / 1240); g.save(); g.globalAlpha *= Math.min(1, burst); if (bare === undefined) g.drawImage(im, x - CRUSHED.at[0] * k, y - CRUSHED.at[1] * k, im.width * k, im.height * k);
+  const k = thick / CRUSHED.thick, im = art(CRUSHED.name), long = Math.sqrt(w / 1240); g.save(); g.globalAlpha *= Math.min(1, burst); if (bare === undefined) g.drawImage(im, x - CRUSHED.at[0] * k, y - CRUSHED.at[1] * k, CRUSHED.w * k, CRUSHED.h * k);
   for (const [n, along, aside, turn, size] of SPLIT) { g.save(); g.translate(x + along * long, (bare ?? y) + aside * thick); g.rotate(turn); splinter(g, art(SHEET), n, size * long); g.restore(); } g.restore();
 }
 /** The sheet of what a hull tears into (torn.webp): the open end of a piece that points to the bow and of one that points to the stern, frames and all, each with the place where it goes on as a hull and how thick it is there; and three plates. */

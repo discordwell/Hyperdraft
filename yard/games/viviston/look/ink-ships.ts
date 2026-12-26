@@ -1,10 +1,12 @@
 // The enemy fleet in the ink dress, ship by ship as it is painted (asked for so by the owner, 2026-12-26). One row a kind, by its id in the rules, in the form of ships.ts, which asks here
 // first. The models they are painted from, and the scripts that cut the paintings into these pictures and say their numbers, lie in comic3d/fleet.
-import { CUTS, GOES_OFF, HAMMERS, HOOKS, LETS_GO, POSTS, RAMS, STAYS, SWALLOWS, SWINGS, UNFOLDS } from './moves.ts';
+import { CHOPS, CUTS, GOES_OFF, HAMMERS, HOOKS, LETS_GO, POSTS, RAMS, RUBS, SKIPS, SPEARS, STABS, STAYS, STOOPS, SWALLOWS, SWINGS, UNFOLDS } from './moves.ts';
 import type { Cut, Ship } from './ships.ts';
 
 /** Both halves as they were torn, cut out of the painting. */
 const torn = (name: string, x: number, [bx, by, bw, bh]: readonly [number, number, number, number], [sx, sy, sw, sh]: readonly [number, number, number, number], kept = 1): Ship['left'] => ({ x, hulls: [], kept, painted: { bow: [`${name}-bow`, bx, by, bw, bh] as Cut, stern: [`${name}-stern`, sx, sy, sw, sh] as Cut } });
+
+const BITAXI = { turn: -0.15, flame: 'fire-blue' } as const;
 
 export const INK: Readonly<Record<string, Ship>> = {
   // Raider: a fork of two prongs and four engines.
@@ -29,6 +31,20 @@ export const INK: Readonly<Record<string, Ship>> = {
   ram: { made: { t: 'whole', rest: 'maul-ink', strikes: null }, way: HAMMERS, w: 1200, high: 741, mid: [600, 330], bow: [300, 720], fires: [[1160, 170, 104], [1152, 250, 108]], thick: 420, long: { far: 3.5, held: 4.2 }, left: torn('maul-ink', 660, [6, 6, 679, 729], [638, 119, 556, 322]) },
   // Looter, Chy'ss's: its mouth is its hold.
   lighter: { made: { t: 'mouth', rest: 'looter-ink', near: 'looter-ink-near', jaw: 'looter-ink-jaw', lies: [41, 2], hinge: [859, 353], shuts: 0.36, page: 'looter-ink-page' }, way: SWALLOWS, hangs: { at: [500, 405], size: 0.86, along: 1 }, w: 1200, high: 624, mid: [600, 320], bow: [60, 330], fires: [[1085, 258, 88], [1152, 297, 92], [1105, 400, 90]], thick: 300, long: { far: 3.8, held: 4.6 }, left: torn('looter-ink', 640, [6, 295, 660, 323], [613, 196, 581, 394]) },
+  // The Bitaxi: pale, long, bent and alive; each flies in another way, and all of them with one small blue flame. Swift: a thin new moon with a body hung in it.
+  greaser: { made: { t: 'whole', rest: 'swift-ink', strikes: null }, way: SKIPS, w: 900, high: 1096, mid: [330, 562], bow: [86, 582], fires: [[734, 556, 80]], ...BITAXI, joint: [690, 60], glass: [260, 580], thick: 240, left: torn('swift-ink', 260, [7, 6, 887, 1083], [223, 460, 530, 235], 0.8), long: { far: 2.3, held: 2.6 } },
+  // Peregrine: one long lance, its wands laid back.
+  kettle: { made: { t: 'lance', rest: 'peregrine-ink', strikes: 'peregrine-ink-strikes', before: 100, point: 300 }, pulls: true, way: STOOPS, w: 1200, high: 284, mid: [640, 158], bow: [7, 204], fires: [[935, 144, 56]], ...BITAXI, joint: [890, 40], glass: [720, 160], spar: [150, 600], thick: 100, left: torn('peregrine-ink', 640, [6, 118, 656, 87], [617, 6, 577, 272]), long: { far: 6, held: 6.2 } },
+  // Shrike: two bone blades about a joint, and a nest behind it.
+  cutter: { made: { t: 'shears', rest: 'shrike-ink', strikes: 'shrike-ink-strikes', hinge: [627, 187], round: 52, shuts: 0.161 }, way: STABS, w: 1200, high: 388, mid: [600, 194], bow: [295, 200], fires: [[865, 170, 60]], ...BITAXI, joint: [820, 44], glass: [750, 175], thick: 150, left: torn('shrike-ink', 704, [6, 11, 711, 371], [691, 6, 503, 326]), long: { far: 4.7, held: 5.1 } },
+  // Magpie, who carries the pay: a round nest full of it on two long legs, and one long tail. It strikes nobody.
+  bosun: { made: { t: 'whole', rest: 'magpie-ink', strikes: null }, way: STAYS, w: 1200, high: 692, mid: [420, 290], bow: [9, 210], fires: [[497, 209, 66]], ...BITAXI, turn: -0.05, joint: [470, 40], glass: [329, 223], thick: 250, left: torn('magpie-ink', 480, [6, 16, 489, 670], [461, 6, 733, 234]), long: { far: 3.6, held: 4.2 } },
+  // Eider: a thousand loose blades like a ruff before it, and those that are gone already drift about it.
+  leastSaid: { made: { t: 'whole', rest: 'eider-ink', strikes: null }, way: RUBS, feeds: 'rubs', w: 1200, high: 812, mid: [560, 400], bow: [330, 600], fires: [[1080, 387, 70]], ...BITAXI, joint: [1030, 50], glass: [760, 390], thick: 420, left: torn('eider-ink', 640, [6, 6, 656, 800], [617, 176, 577, 426], 0.8), long: { far: 4.3, held: 4.6 } },
+  // Lapwing: one bent edge, and a crest.
+  porter: { made: { t: 'whole', rest: 'lapwing-ink', strikes: null }, way: CHOPS, w: 1200, high: 947, mid: [430, 600], bow: [11, 615], fires: [], ...BITAXI, joint: [260, 60], glass: [420, 620], thick: 260, left: torn('lapwing-ink', 240, [3, 273, 340, 670], [204, 4, 992, 815]), long: { far: 2.2, held: 2.4 } },
+  // The Heron, Poy Ty Ruy's own, with the forest in its nest: it stands far off, and its neck is its lance.
+  properDistance: { made: { t: 'spears', rest: 'heron-ink', strikes: 'heron-ink-strikes', spar: 'heron-ink-neck', high: 26.6, hides: 492, roots: [[478, 396], [478, 396], [478, 396]], neck: { crest: 'heron-ink-crest', at: [528, -84] } }, tied: [566, 686], way: SPEARS, w: 1200, high: 1014, mid: [600, 440], bow: [9, 228], fires: [], ...BITAXI, turn: 0, glass: [650, 440], thick: 260, left: { x: 480, hulls: [], painted: { bow: ['heron-ink-bow', 6, 6, 856, 425], stern: ['heron-ink-strikes', 0, 0, 1200, 1014] } }, long: { far: 4.4, held: 4.6 } },
   // Absolute: the wall is drawn by the board (client/ink/gates.ts); here is all of it for a page, and one of its lids by itself.
   everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-ink-page', strikes: null }, far: 'absolute-ink-page', way: { ...POSTS, ends: 4.3 }, stiff: true, turn: 0, w: 1200, mid: [600, 116], bow: [600, 170], fires: [], thick: 200, left: 'absolute-ink-lid', long: { far: 3.9, held: 3.9 } },
   station: { made: { t: 'whole', rest: 'absolute-ink-lid', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 336, high: 441, mid: [168, 220], bow: [168, 380], fires: [], thick: 280, left: 'absolute-ink-lid', long: { far: 1.75, held: 1.75 } },

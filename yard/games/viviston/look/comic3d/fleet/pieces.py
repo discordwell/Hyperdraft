@@ -26,3 +26,19 @@ def torn(im, x, seed=3, deep=26, dark=(38, 33, 44), raw=(150, 138, 126)):
         off = side*deep*.55; line = [(float(a), float(b)) for a, b in zip(xs+off*.0, ys)]; far = -10 if side > 0 else im.width+10; body = keep(im, line+[(far, h+20), (far, -20)]); Z = 3; rim = Image.new('RGBA', (im.width*Z, im.height*Z), (*dark, 0)); d = ImageDraw.Draw(rim); L = lambda q: [((a-side*q)*Z, b*Z) for a, b in line]; d.line(L(0), fill=(*dark, 255), width=17*Z, joint='curve'); d.line(L(3), fill=(*raw, 255), width=8*Z, joint='curve'); d.line(L(0), fill=(*dark, 255), width=4*Z, joint='curve'); rim = rim.resize(im.size, Image.LANCZOS)
         q = np.asarray(rim).copy(); q[..., 3] = (q[..., 3]*(np.asarray(body)[..., 3] > 90)).astype(np.uint8); body.alpha_composite(Image.fromarray(q, 'RGBA')); out.append(body)
     return out
+def lay(size, pieces, K=2):
+    """a sheet of pieces: each evenly scaled into its box, as large as it may be; by its height if that is what counts there"""
+    o = Image.new('RGBA', (size[0]*K, size[1]*K), (0, 0, 0, 0))
+    for im, (x0, y0, x1, y1), by in pieces: k = ((y1-y0)/im.height if by == 'high' else min((x1-x0)/im.width, (y1-y0)/im.height))*K; c = im.resize((round(im.width*k), round(im.height*k)), Image.LANCZOS); o.alpha_composite(c, (max(0, round((x0+x1)/2*K-c.width/2)), max(0, round((y0+y1)/2*K-c.height/2))))
+    return o
+from scipy import ndimage as _nd
+def lined(im, wide=5, dark=(38, 33, 44)):
+    """a piece cut out of the middle of a drawing gets the pen line it lacks round its cut edge"""
+    im = np.pad(np.asarray(im), ((wide*2, wide*2), (wide*2, wide*2), (0, 0))); m = im[..., 3] > 110; r = np.hypot(*np.mgrid[-wide:wide+1, -wide:wide+1]) <= wide; ring = _nd.gaussian_filter(_nd.binary_dilation(m, r).astype(float), .8); o = np.zeros_like(im); o[..., :3] = dark; o[..., 3] = (ring*255).astype(np.uint8)
+    o = Image.fromarray(o, 'RGBA'); o.alpha_composite(Image.fromarray(im, 'RGBA')); return o
+def piece(im, line, turn=0, wide=5): c = keep(im, line).rotate(turn, expand=True, resample=Image.BICUBIC); return lined(c.crop(box(c)), wide)
+def cold(im, white=(236, 234, 226), wide=34):
+    """every empty face of it in one and the same cold white: the paper it was painted on is warm, and clouded"""
+    a = np.asarray(im).astype(float); lit = ((a[..., :3].min(-1) > 176) & (a[..., 3] > 200)).astype(float); blur = lambda v: _nd.gaussian_filter(v, wide); n = blur(lit)+1e-3
+    for c in range(3): far = blur(a[..., c]*lit)/n; far = np.where(n > .02, far, np.median(a[..., c][lit > 0])); a[..., c] = a[..., c]/np.maximum(far, 150)*white[c]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
