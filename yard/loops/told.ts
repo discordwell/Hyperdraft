@@ -112,7 +112,6 @@ for (const [i, s] of stands.entries()) {
   const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
   reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, ...(own === null ? {} : { moment: own.momentOf(texts[i]!) }), page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
-const wiki = (await text?.wiki(name(0), [...new Set(reads.flatMap((r) => r.page.wiki.map((x) => x.text.split("\n")[0]!)))])) ?? new Map<string, string>();
 const silent = text === null ? [] : await silentActs({ text, game: pack, states: stands.map((_, i) => coreAt(i)), name, shown: texts, after: (i, act) => {
   const r = e.step(stands[i]!.state, act.key as unknown as Parameters<E["step"]>[1]);
   return r.ok ? coreIn(e, r.state) : null;
@@ -121,6 +120,10 @@ say(`each act of a fight was tried (${since()})`);
 const w = m.rules === "own" ? {} as Partial<ReturnType<typeof wordsOf>> : wordsOf(pack);
 /** The names of a kind of thing; a game with rules of its own has them in no one place. */
 const namesOf = (of: "cards" | "relics" | "enemies"): ReadonlySet<string> => new Set(m.rules === "own" ? [] : Object.values(pack.content[of]).map((x) => x.name.toLowerCase()));
+// A foe's own page, and what the map says of who waits at the end of an act: both are a question to the interface's wiki.
+const foesNames = namesOf("enemies");
+const asksFor = new Set(reads.flatMap((r) => [...r.page.wiki.map((x) => x.text.split("\n")[0]!), ...[...(r.page.kind === "fight" ? [] : r.page.boxes), ...r.page.parts.flatMap((p) => p.boxes)].map((b) => b.title).filter((t) => foesNames.has(t.toLowerCase()))]));
+const wiki = (await text?.wiki(name(0), [...asksFor])) ?? new Map<string, string>();
 const report = reportOf({
   id: m.id,
   title: m.title,

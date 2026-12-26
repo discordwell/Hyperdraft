@@ -337,8 +337,8 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
       else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a });
     };
-    // A thing's own page is a press away, and at the interface its wiki is a question away.
-    for (const x of facts[i]!) x.kind === "book" && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, x.kind === "better" ? [...better[i]!, ...units] : units, whole);
+    // A thing's own page is a press away, and at the interface its wiki is a question away; so is who waits at the end of the act, over whom the map says it.
+    for (const x of facts[i]!) (x.kind === "book" || x.kind === "page") && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, x.kind === "better" ? [...better[i]!, ...units] : units, whole);
     if (r.page.kind === "fight") r.page.foretold.forEach((f, k) => {
       const tried = r.tried[k] ?? null;
       const foe = f.foe === null ? null : (/^.* on (.+)$/.exec(f.foe)?.[1] ?? f.foe);
