@@ -70,8 +70,10 @@ function tellFight(p: Pid, was: Fight, events: readonly Shown[], pulled: boolean
       case "stay": for (const x of f.who) { const old = before.who.find((o) => o.uid === x.uid); if (x.place >= 0 && old?.place !== x.place) out.push(`${big(name(x.uid))} is at ${seat(x)} now`); } break;
       default: break;
     }
-    put = newCrate(p, before, f)?.uid ?? null;
-    if (put !== null) put = name(put);
+    const crate = newCrate(p, before, f);
+    put = crate === undefined ? null : name(crate.uid);
+    // One that somebody puts on, or that comes round again from the other end, has no moment of its own: it was simply there on the next page.
+    if (crate !== undefined && ev?.t !== "stay") out.push(`${big(name(crate.uid))} is ${crate.place < 0 ? `on the floor at ${endName(crate.side)}` : `at ${seat(crate)}`} now`);
     before = f;
   }
   return out;

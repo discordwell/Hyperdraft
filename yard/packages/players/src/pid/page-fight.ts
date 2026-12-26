@@ -21,16 +21,18 @@ export const bookPage = (p: Pid, id: string, all: boolean): readonly string[] =>
 // Who is here
 
 const whereIs = (w: Someone): Where => (w.inside !== undefined ? { inside: true } : w.place >= 0 ? { seat: w.place + 1 } : { floor: endName(w.side) });
+/** Where he is then, if that is somewhere else. */
+const goesTo = (w: Someone, then: Someone): Where | undefined => ((at) => (JSON.stringify(at) === JSON.stringify(whereIs(w)) ? undefined : at))(whereIs(then));
 
 function bodyOf(p: Pid, f: Fight, w: Someone): Body {
   const { grip, thing, way } = p.foes.KINDS[w.id]!, is = { ...it(p, w), at: whereIs(w) };
   if (thing === true) return { ...is, weight: w.weight, slides: { from: 1 } };
-  const now = p.means.slidesAt(f, w), sign = p.means.meansOf(f, w.uid), inside = w.inside !== undefined;
+  const sign = p.means.meansOf(f, w.uid), inside = w.inside !== undefined;
   // Who lies on the middle seat has a sign and does nothing, and so has who sits in the piano, but for the turn in which he climbs out.
   const rests = sign === null || sign.glyph === "sleeps" || (inside && sign.ends === undefined);
   return only<Body>({
     ...is, kind: fullName(p, w.id), want: w.want, weight: inside ? undefined : w.weight,
-    slides: inside ? undefined : now !== null && now.at < grip ? { from: now.at, now: true } : way === "rope" ? { from: grip, to: p.beam.CLINGS } : { from: grip },
+    slides: inside ? undefined : grip > 1 && p.beam.letGo(f, w) ? { from: 1, now: true } : way === "rope" ? { from: grip, to: p.beam.CLINGS } : { from: grip },
     move: { is: rests ? "none" : "meant", says: p.means.willOf(f, w.uid) },
   });
 }
@@ -42,8 +44,9 @@ const inOrder = (f: Fight): readonly Someone[] => [
 const blockedIn = (p: Pid, f: Fight, stuck: readonly Stuck[]): readonly Blocked[] => stuck.map(({ uid, by }) => ((w) => ({ ...it(p, w), end: endName(by.place < w.place ? 0 : 1), by: it(p, by) }))(f.who.find((x) => x.uid === uid)!));
 
 function behindOf(p: Pid, f: Fight): Behind | undefined {
-  const [one, ...rest] = f.waits;
-  return one === undefined ? undefined : only<Behind>({ name: fullName(p, one.id), want: one.want, end: endName(one.side), now: p.beam.comesNow(f) ? true : undefined, after: some(rest.map((w) => ({ name: fullName(p, w.id), hidden: true }))), says: p.behind.saysOf(f).line });
+  // Each of them has his number and his end on the page while somebody who goes home takes others with him (fight/doors.tsx `follows`).
+  const [one, ...rest] = f.waits, told = f.stay["third"]! + f.stay["half"]! > 0;
+  return one === undefined ? undefined : only<Behind>({ name: fullName(p, one.id), want: one.want, end: endName(one.side), now: p.beam.comesNow(f) ? true : undefined, after: some(rest.map((w) => ({ name: fullName(p, w.id), ...(told ? { want: w.want, end: endName(w.side) } : { hidden: true as const }) }))), says: p.behind.saysOf(f).line });
 }
 
 /** The lift's sign, by either of its ways (fight/lift.tsx `useLiftTip`, `useCageTip`), and how much heavier the piano is by it (`Ridden`). `rides`: how many there will have been as the turn ends.
@@ -69,8 +72,8 @@ function liftOf(p: Pid, f: Fight, rides: number): Lift | undefined {
 // The turn's end
 
 type Ending = { readonly weigh: Weigh | null; readonly end: Fight; readonly is: TurnEnds };
-/** What the turn's end would do as it stands. */
-function endingOf(p: Pid, f: Fight): Ending {
+/** What the turn's end would do as it stands: the page draws all who are there then (fight/board.tsx `Pale`), so who comes through a door or with the lift this turn is no secret. */
+export function endingOf(p: Pid, f: Fight): Ending {
   const log: Shown[] = [], end = structuredClone(f);
   p.beam.turnOver(end, log);
   const over = end.down !== null ? "lost" : p.beam.over(end) === "won" ? "won" : undefined;
@@ -85,8 +88,13 @@ function bearsOf(p: Pid, f: Fight, e: Side, weigh: Weigh, end: Fight): Bears {
   });
 }
 function endNowOf(p: Pid, f: Fight, { weigh, end, is }: Ending): EndNow {
-  const who = is.over !== undefined ? [] : f.who.flatMap((w): readonly Then[] => ((x) => (x === undefined ? [{ ...it(p, w), home: true as const }] : x.want === w.want ? [] : [{ ...it(p, w), want: { now: w.want, then: x.want } }]))(end.who.find((x) => x.uid === w.uid)));
-  return only<EndNow>({ ...is, who: some(who), ends: weigh === null ? undefined : both((e) => bearsOf(p, f, e, weigh, end)) });
+  const who = is.over !== undefined ? [] : f.who.flatMap((w): readonly Then[] => {
+    const x = end.who.find((o) => o.uid === w.uid);
+    if (x === undefined) return [{ ...it(p, w), home: true }];
+    const want = x.want === w.want ? undefined : { now: w.want, then: x.want }, at = goesTo(w, x);
+    return want === undefined && at === undefined ? [] : [only<Then>({ ...it(p, w), want, at })];
+  });
+  return only<EndNow>({ ...is, who: some(who), comes: some(end.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ({ ...it(p, x), at: whereIs(x) }))), ends: weigh === null ? undefined : both((e) => bearsOf(p, f, e, weigh, end)) });
 }
 
 // ---------------------------------------------------------------------------

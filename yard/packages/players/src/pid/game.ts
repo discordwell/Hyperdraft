@@ -81,7 +81,7 @@ export type Pid = {
     readonly BREATH: Two; /** The seats that count for as long as something holds, or a key lies in the hand. */ seatsHeld(f: Fight): readonly number[];
   };
   readonly beam: {
-    readonly TIRE: number; /** Where it slopes more than this the sailor holds on. */ readonly CLINGS: number; /** The rung where an end hangs level, and how many a ladder has. */ readonly START: number; readonly TOP: number; turnOver(f: Fight, log: Shown[]): void; over(f: Fight): "won" | "lost" | null; health(f: Fight): number; slope(f: Fight): number; isThing(w: Body): boolean; signOf(f: Fight): number; lit(f: Fight): number; stopAt(f: Fight, on?: number): number;
+    readonly TIRE: number; /** Where it slopes more than this the sailor holds on. */ readonly CLINGS: number; /** The rung where an end hangs level, and how many a ladder has. */ readonly START: number; readonly TOP: number; turnOver(f: Fight, log: Shown[]): void; over(f: Fight): "won" | "lost" | null; health(f: Fight): number; slope(f: Fight): number; isThing(w: Body): boolean; /** Something has made him let go: he slides at any slope. */ letGo(f: Fight, w: Body): boolean; signOf(f: Fight): number; lit(f: Fight): number; stopAt(f: Fight, on?: number): number;
     heavierBy(f: Fight): number; own(f: Fight): number; risesOf(f: Fight): number; breaksOf(f: Fight, short: number): number; comesNow(f: Fight): boolean; comesOut(f: Fight): { readonly id: string; readonly in: number } | null;
   };
   readonly foes: { readonly KINDS: Readonly<Record<string, Kind>>; readonly CAGE: { readonly squares: number }; readonly TRIPS: readonly unknown[]; everySo(turns: number): string };

@@ -2,7 +2,7 @@
 
 import type { Thing } from "../../../protocol/src/page.ts";
 import { big, counted, list, s } from "../hold/say.ts";
-import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, TurnEnds, Tried, Where } from "./page.ts";
+import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, Then, TurnEnds, Tried, Where } from "./page.ts";
 
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 const names = (xs: readonly { readonly name: string }[]): string[] => xs.map((x) => x.name);
@@ -78,15 +78,21 @@ function bears(b: Bears, e: EndName): string {
     b.breaks === undefined ? "" : `That is ${over} too much, and ${n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`}.`, b.next === undefined ? "" : `Next turn ${who.toLowerCase()} can carry ${b.next}.`,
   );
 }
+/** What becomes of one who is here: "the boy B is at seat 8 and wants it 71 then, 3 less". */
+function becomes(w: Then): string {
+  if ("home" in w) return `${w.name} goes home`;
+  const { at, want } = w, is = [...(at === undefined ? [] : [`is ${whereAt(at)}`]), ...(want === undefined ? [] : [`wants it ${want.then}`])];
+  return `${w.name} ${is.join(" and ")} then${want === undefined ? "" : `, ${Math.abs(want.then - want.now)} ${want.then > want.now ? "more" : "less"}`}`;
+}
 function endNow(e: EndNow, rungs: number): string[] {
-  const others = of(e.who).map((w) => ("home" in w ? `${w.name} goes home` : `${w.name} wants it ${w.want.then} then, ${Math.abs(w.want.then - w.want.now)} ${w.want.then > w.want.now ? "more" : "less"}`));
-  return [`If you end the turn now: ${turnEnds(e)}${e.over === "lost" || e.breaks === 0 ? "" : `, ${rungs} to ${rungs - e.breaks}`}.${others.length === 0 ? "" : ` ${big(list(others))}.`}`, ...(e.ends === undefined ? [] : e.ends.map((b, i) => bears(b, ENDS[i]!)))];
+  const others = [...of(e.who).map(becomes), ...of(e.comes).map((x) => `${x.name} comes, ${whereAt(x.at)}`)];
+  return [`If you end the turn now: ${turnEnds(e)}${e.over === "lost" || e.breaks === 0 ? "" : `, ${rungs} to ${rungs - e.breaks}`}.${others.length === 0 ? "" : ` ${big(others.join("; "))}.`}`, ...(e.ends === undefined ? [] : e.ends.map((b, i) => bears(b, ENDS[i]!)))];
 }
 
 const fight = (f: PidFight, rungs: number): string[] => [
   `A fight: ${f.name}. Turn ${f.turn}.`, "",
   ...(f.lift === undefined ? [] : lift(f.lift)), ...board(f),
-  ...(f.behind === undefined ? [] : [`Behind the doors: ${f.behind.name}, wants it ${f.behind.want}. ${f.behind.says}`]),
+  ...(f.behind === undefined ? [] : [line(`Behind the doors: ${f.behind.name}, wants it ${f.behind.want}. ${f.behind.says}`, ...of(f.behind.after).map((w) => ("hidden" in w ? "" : `${big(w.name)} wants it ${w.want} and gets on at ${w.end}.`)))]),
   ...(f.grows === undefined ? [] : [f.grows]), ...of(f.counts).map((c) => `${c.name}. ${c.says}`),
   ...(f.kinds === undefined ? [] : ["", "Who they are:", ...f.kinds.map((k) => `  ${thingLine(k)}`)]),
   "", ...hand(f), "", ...endNow(f.endNow, rungs),

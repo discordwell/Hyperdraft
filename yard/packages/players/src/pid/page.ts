@@ -100,7 +100,7 @@ export type Body = It & {
   /** Absent for who sits in the piano: he weighs on nobody. */
   readonly weight?: number;
   readonly at: Where;
-  /** On which slopes he slides, from this one, up to that one if there is one. `now`: he has let go, so at any. */
+  /** On which slopes he slides, from this one, up to that one if there is one. `now`: he has let go, so at any; on the floor too, for a pull can take him up onto the lid and on. */
   readonly slides?: { readonly from: number; readonly to?: number; readonly now?: true };
   /** What he does as the turn ends, and what he is like. "none": he does nothing. */
   readonly move?: { readonly is: "meant" | "none"; readonly says: string };
@@ -111,7 +111,7 @@ export type Where = { readonly seat: number } | { readonly floor: EndName } | { 
 /** He does not slide to that end, however low it is pulled: `by` is in his way. */
 export type Blocked = It & { readonly end: EndName; readonly by: It };
 
-/** Who is still behind the doors: the next one, and at which end he gets on. `now`: as this turn ends; else once somebody has gone home. */
+/** Who is still behind the doors: the next one, and at which end he gets on. `now`: as this turn ends, and whoever else comes with him stands in `endNow.comes`; else once somebody has gone home. */
 export type Behind = {
   readonly name: string;
   readonly want: number;
@@ -119,9 +119,9 @@ export type Behind = {
   readonly now?: true;
   /**
    * Those after him, one after the other. `hidden`: what each wants and where he gets on is seen when he is the next, for the page tells
-   * their names alone. Only its scale goes by where they truly get on, and so do `endNow` and `Tried.ends`, where two of them come as one turn ends.
+   * their names alone. It tells all of it while whoever goes home takes others with him (If He Goes, I Go).
    */
-  readonly after?: readonly { readonly name: string; readonly hidden: true }[];
+  readonly after?: readonly ({ readonly name: string } & ({ readonly want: number; readonly end: EndName } | { readonly hidden: true }))[];
   readonly says: string;
 };
 
@@ -141,6 +141,7 @@ export type End = {
 export type Lift =
   /** One lights for each weight on the floor there. `trips`: so many more, and it is won. */
   | { readonly is: "here"; readonly lit: number; readonly squares: number; readonly trips: number; readonly says: string }
+  /** Who comes up in it as this turn ends stands in `endNow.comes`. */
   | { readonly is: "away"; readonly trips: number; readonly says: string }
   /**
    * It hangs under her end: so many rungs down now, and next turn. One lights for each rung it takes her end up. `heavier`: what the piano
@@ -149,7 +150,7 @@ export type Lift =
   | { readonly is: "cage"; readonly lit: number; readonly squares: number; readonly hangs: Goes; readonly heavier: { readonly each: number; readonly now: number; readonly then?: number }; readonly says: string; readonly out?: { readonly name: string; readonly in: number } };
 
 export type HandKey = Key & {
-  /** What its words come to now. */
+  /** What its words come to now; for a push the most that it can take, by a rule of thumb. What it does to whom stands in the `tried` of its acts, and that is exact. */
   readonly now?: string;
   /** Why it can't be played now. */
   readonly cannot?: string;
@@ -157,11 +158,13 @@ export type HandKey = Key & {
 
 /** How ending the turn comes out: so many of your rungs break. */
 export type TurnEnds = { readonly breaks: number; readonly over?: "won" | "lost" };
-export type Then = It & ({ readonly home: true } | { readonly want: Goes });
-/** What comes if you end the turn now. */
+export type Then = It & ({ readonly home: true } | { readonly want?: Goes; readonly at?: Where });
+/** What comes if you end the turn now. The page draws them pale where they are then. */
 export type EndNow = TurnEnds & {
-  /** Who goes home by it, and who wants it more or less then. */
+  /** Of those who are here: who goes home by it, who wants it more or less then, and who is somewhere else. */
   readonly who?: readonly Then[];
+  /** Who comes, and each crate: out of a door, up with the lift, or put on by somebody. What one of them wants is seen when he is there, but for the one in `behind`. */
+  readonly comes?: readonly (It & { readonly at: Where })[];
   /** What his end has to bear, and hers. */
   readonly ends?: readonly [Bears, Bears];
 };
