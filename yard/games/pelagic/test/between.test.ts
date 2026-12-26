@@ -1,9 +1,13 @@
 // Between the fights: what a won fight pays and leaves behind, who stays at home, the shop and the Unknowns.
 // test/kept.md has the bug or the ruling of each.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CardId, CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { FILES, createStore, hiddenIn, newSession, replay, stateHash, writeSessionRunLog } from "../../../packages/players/src/index.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 import { game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
 import { unknownOrder, unknownPool } from "../mechanics/fall/gang.ts";
@@ -78,6 +82,18 @@ describe("a card taken", () => {
     const later = board(taking(game, sets(onward, "down", "scraps"), ["punch"]));
     expect(asked(later).length).toBeGreaterThan(0);
     for (const k of ["coelacanth", "lanternfish", "punch", "scraps"]) expect(asked(later), k).not.toContain(id(k));
+  });
+
+  // A reader of the text, 2026-12-26: in a run played by commands a Rockfish went home by itself. One begun before that goes on as it was.
+  it("sends nobody home by itself in a run played by commands either", () => {
+    const { meta, state } = newSession(game, "pelagic", 1, "regular"), { byHand: asks, ...before } = meta;
+    expect([asks, runOf(taking(game, state, ["coelacanth", "lanternfish"])).home]).toEqual([true, []]);
+    expect(replay(game, meta, [])).toEqual(state);
+    const dir = testDir("yard-by-hand-");
+    createStore(dir, meta, state);
+    writeSessionRunLog(game, dir, meta, [], null);
+    expect(JSON.parse(readFileSync(join(hiddenIn(dir), FILES.runlog), "utf8").split("\n")[0]!).start).toBe(meta.start);
+    expect(replay(game, { ...before, start: stateHash(fresh(game)) }, [])).toEqual(fresh(game));
   });
 
   it("leaves the one she sends home out of the next fight", () => {
