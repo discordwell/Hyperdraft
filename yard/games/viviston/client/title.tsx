@@ -35,6 +35,7 @@ import { Mark } from "./marks.tsx";
 import { HER } from "../look/cranes.ts";
 import { FLANK } from "../look/flank.ts";
 import { newBody } from "../look/dress.ts";
+import { Asleep } from "./asleep.tsx";
 import { wanted } from "../look/wanted.ts";
 import { inPainting } from "../look/work.ts";
 import { awaits, lessonComes, willGoOn } from "./needs.ts";
@@ -130,7 +131,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? /* the cranes of her new body are not painted yet */ !newBody && <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {shown !== null ? newBody ? <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>

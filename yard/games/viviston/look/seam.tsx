@@ -13,9 +13,10 @@ import type { Props } from '../client/parts.tsx';
 import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
 import { lastBoss } from '../client/say.ts';
 import { CHART, SEAM } from '../client/words.ts';
-import { picture, url } from './art.ts';
+import { isThere, picture, url } from './art.ts';
 import { fitted } from './calls/call.ts';
 import { type Painted, painted, paintings, sharper } from './corrigan.ts';
+import { inked } from './dress.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import { aheadOf, FLIES, paintNight, PLAIN, plainIn, SHADOWED, type View } from './seam-sky.ts';
@@ -40,6 +41,8 @@ const BEHIND: Readonly<Record<string, readonly Piece[]>> = {
 const LIGHTS = 38, HEALS = 2700;
 /** Which of the city's lights burn: those that are left on the map, and those glimmer that what she carries would light. */
 type Lit = Pick<Parameters<typeof Quarters>[0], 'of' | 'drawn' | 'quarter'>;
+/** In ink each of the two ways is one picture, with her, the city and all that lies behind her in it: nothing is laid over it but the words (decided by the lead, 2026-12-26). */
+const whole = (act: 1 | 2): string | null => (inked && isThere(`crossing-${act}-ink`) ? url(`crossing-${act}-ink`) : null);
 /** Where the light comes from, in the page: the upper left. */
 const SUN = [-0.66, -0.75] as const;
 
@@ -86,18 +89,18 @@ export function CrossingPage(props: Props) {
   useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
   const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
   if (page === null || obs === null) return null;
-  const { says } = aheadOf(act, viewOf(laid), phone ? 800 : 460), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const { says: said } = aheadOf(act, viewOf(laid), phone ? 800 : 460), /* on the painted way the slip is no wider than its words, so that it covers nothing of it, and the name stands right over them */ slim = phone ? 640 : 410, x = said.x + (said.wide - slim) / 2, says = whole(act) === null ? said : { ...said, x, wide: slim, ...(act === 2 ? { name: said.y - (phone ? 88 : 80) } : {}) }, { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
   const city: Lit = { of: lightsMax, drawn: obs.city, quarter: (q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } }) };
   return (
     <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>
       {createPortal(
         <div className="lk-cross" data-past={past} data-ends={act}>
-          <div className="lk-cross-page" style={lies}>
+          {whole(act) !== null ? <img className="lk-whole" src={whole(act)!} alt="" /> : <div className="lk-cross-page" style={lies}>
             {act === 1 ? <Plain box={laid} city={city} /> : <div className="lk-ahead"><Night box={laid} />
               <Quarters {...city} s={SHADOWED.w / 1000} shown={laid.scale} near="middle" style={{ left: SHADOWED.x - SHADOWED.w / 2, top: SHADOWED.y - (SHADOWED.w * CITY) / 2 }} />
             </div>}
             {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
-          </div>
+          </div>}
         </div>, under().hold)}
       {createPortal(<div ref={setHost} className="lk-cross-hands" />, under().front)}
       {/* The light on her and on her hands in the shadow: these two are over all of her layers, or they would find nothing to fall on. Over the plain she is too small for them. */}

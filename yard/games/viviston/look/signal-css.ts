@@ -4,7 +4,7 @@ export const LOOK_SIGNAL_CSS = `
 .hf[data-made="call"] { --good: #a9e3d3; --bad: #ff9c8a; touch-action: none; } .hf[data-made="call"] .hf-tendon { display: none; }
 .lk-call { position: absolute; transform-origin: 0 0; pointer-events: none; color: #fbefe3; text-shadow: ${DARK}; }
 .lk-call > header { position: absolute; width: 540px; } .lk-call > header > h1 { white-space: nowrap; } .lk-call > .hf-choice { pointer-events: auto; } .lk-call h1 { font-size: 46px; line-height: 1.04; margin: 0 0 12px; } .lk-call p { font-size: 21px; line-height: 1.34; margin: 0; text-wrap: pretty; }
-.lk-call > .hf-choice { position: absolute; text-align: left; }
+.lk-call > .hf-choice { position: absolute; text-align: left; } /* What the word of its people means is told by the word itself, pointed at or held: with it the words of a part ran over the answer below (seen 2026-12-26). */ .lk-call .hf-remind { display: none; }
 .hf .lk-answer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; text-align: inherit; color: inherit; font-family: var(--font-body); font-weight: 400; font-size: max(18.2px, calc(14px / var(--k))); line-height: 1.25; text-shadow: inherit; outline-offset: 6px; }
 .lk-answer > b { display: block; font-family: var(--font-display); font-size: 23px; line-height: 1.12; margin-bottom: 4px; text-wrap: balance; } .lk-answer > em { display: block; font-style: normal; } .lk-answer > .hf-bad { color: var(--bad); } .lk-answer > .hf-good { color: var(--good); }
 .lk-zone { position: absolute; }

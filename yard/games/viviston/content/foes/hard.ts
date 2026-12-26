@@ -162,7 +162,7 @@ export const lightsOutAtNine = foe({
   on: { look: (c, f) => names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
   // Who holds it has to hold it with two hands more than that takes (asked for so, 2026-12-24).
   hard: {
-    pieces: 2, hull: 175, pull: 36, n: { first: 20, big: 35, small: 9 },
+    pieces: 2, hull: 175, pull: 36, n: { first: 20, big: 31, small: 8 },
     text: "Caught or not, the {hands:word} hands that have held on longest let go, and sleep for as many turns as they held. It strikes unless the others still catch it. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     on: {
       look: (c, f) => {

@@ -5,6 +5,7 @@ export const BODY: Omit<Painted, 'armour' | 'doors' | 'closed' | 'bare'> = {
   picture: 'ship-her',
   inside: 'ship-holds',
   moments: ['ship-doors-0', 'ship-doors-1', 'ship-doors-2', 'ship-doors-3'],
+  naps: 'ship-naps',
   w: 1736,
   h: 493,
   back: [[68.2, 198.8], [186.9, 169.1], [364.9, 153.2], [542.9, 139.8], [720.9, 129.5], [898.9, 122], [1077, 117.6], [1266.8, 97.9], [1477.5, 84.6], [1611, 102.4]],
