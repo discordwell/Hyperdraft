@@ -100,7 +100,8 @@ def lights():
         base=f'arrive-{n}-dim' if os.path.exists(CO+f'arrive-{n}-dim.webp') else f'arrive-{n}'
         if not os.path.exists(CO+base+'.a.webp'): print('  wanting',base); continue
         a=np.asarray(Image.open(CO+base+'.a.webp').convert('RGB')).astype(float); m,g=skyof(a); old=np.asarray(Image.open(CO+base+'.webp').convert('RGB')).astype(float)
-        soft=nd.gaussian_filter(nd.binary_dilation(m,iterations=2).astype(float),.7)[...,None]; dark=np.clip((a@[.3,.59,.11])/np.maximum(g@[.3,.59,.11],1)[:,None],0,1)[...,None]
+        own=(a@[.3,.59,.11])>(g@[.3,.59,.11])[:,None]*1.04      # lighter than the sky beside it: that is the dome, and no line
+        soft=nd.gaussian_filter((nd.binary_dilation(m,iterations=3)&(m|~own)).astype(float),.7)[...,None]; dark=np.clip((a@[.3,.59,.11])/np.maximum(g@[.3,.59,.11],1)[:,None],0,1)[...,None]
         for k in ('lit','black'):
             t=np.asarray(Image.open(CO+f'arrive-{n}-{k}.webp').convert('RGB').resize((a.shape[1],a.shape[0]))).astype(float); far=nd.binary_erosion(m,iterations=5); G=rows(t,far); G=np.clip(G.mean(1,keepdims=True)+(G-G.mean(1,keepdims=True))*1.12,0,255)
             land=np.median(t[-60:].reshape(-1,3),0)/np.median(old[-60:].reshape(-1,3),0); o=a*np.clip(land,.9,1.1); o=o*(1-soft)+G[:,None]*np.where(a@[.3,.59,.11]<g.mean(1)[:,None]*.86,dark[...,0],1.)[...,None]*soft; save(Image.fromarray(np.clip(o,0,255).astype(np.uint8)),CO+f'arrive-{n}-{k}.a.webp')

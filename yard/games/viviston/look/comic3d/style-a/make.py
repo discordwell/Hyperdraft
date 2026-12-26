@@ -17,6 +17,7 @@ def order(g):
     json.dump(jobs,open(f'jobs-{g}.json','w'),indent=1); print(g,len(jobs),'orders')
 def take(g):
     for n,src,what,o in srcs(g):
+        if o.get('mode')=='clear': continue      # small.py takes what is clear all round
         p=f'out/{n}.png'
         if not os.path.exists(p): print('missing',n); continue
         for d in ([o['to']] if isinstance(o.get('to'),str) else o.get('to',[f'client/comic/art/{n}'])):
