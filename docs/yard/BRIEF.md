@@ -6336,3 +6336,10 @@ the private copy of his words and in no file of this repository.)
 
 - **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
   offered nowhere again.
+
+### 5.193 Santa Claude: the fourth card (2026-12-25)
+
+> oh and the "pick from four cards" straight up doesn't work; the fourth card is invisible to the right of the screen
+
+- **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
+  phone: cards offered, relics held, statuses, a shop's shelves.
