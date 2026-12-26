@@ -6365,7 +6365,7 @@ the private copy of his words and in no file of this repository.)
 
 > Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
 
-- The naughty list is his three lines, also after a win. (What a win adds: 5.198.)
+- The naughty list is his three lines. (What a win on Hard adds to them: 5.198.)
 - **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
 
 ### 5.197 How far UNDO goes on Regular (2026-12-26)
@@ -6381,3 +6381,8 @@ the private copy of his words and in no file of this repository.)
 
 - **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
   adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
+
+> Well it can show on the naughty list I actually think that's a clever way of doing it!
+
+- In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
+  Hard +2 (or how many it is), and each line says itself what it does.
