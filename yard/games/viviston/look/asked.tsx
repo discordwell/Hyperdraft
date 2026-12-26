@@ -51,7 +51,7 @@ export const waysIn = (one: Item): readonly Column[] => {
 /** What it is now, and what it is once another is used up for it. */
 const bothIn = (one: Item): readonly Column[] => {
   if (one.is !== 'part') return [];
-  const card: CardInDeck = { uid: one.id, from: 'start', id: one.card.id, level: 1, way: 'own', both: true };
+  const card: CardInDeck = { uid: one.id, from: 'start', id: one.card.id, level: 1, way: 'own', both: true, ...('fed' in one.card ? { fed: Number(one.card.fed) } : {}) };
   return [{ tag: PAIR.now, way: 'now', one: { ...one, n: 1 } }, { tag: FURTHER.both, way: 'own', one: { is: 'part', id: `${one.id}/both`, n: 1, card } }];
 };
 
