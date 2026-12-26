@@ -10,7 +10,7 @@
 //   --text TREE    the session of another checkout beside this page: an older one, to see its faults found
 //   --again        reads the page and the text anew where this build was read before
 //   --every FILE   every sentence that is lacking, under its finding: the report shows the first few of each
-//   --told FILE    what was taken as told, each with the line it was found in, the weakest first: for whoever checks the matching
+//   --told FILE    what was taken as told, both ways, each with the line it was found in, the weakest first: for whoever checks the matching
 //   --plant FILE   sentences put into the page's side, a line each, to see them found (what was planted is said)
 //
 // Exits 1 where part of the page could not be read, and 0 otherwise, whatever it found.
@@ -25,7 +25,7 @@ import { wordsOf } from "../packages/core/src/index.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { coreIn } from "./heads.ts";
 import { reportOf } from "./told-report.ts";
-import type { StateRead } from "./told-report.ts";
+import type { Report, StateRead } from "./told-report.ts";
 import { appHooks } from "./told-app.ts";
 import { type BoardRead, boardPage, readBoard, withBoard } from "./told-board.ts";
 import { type PageRead, Seen, readPage, toldPage } from "./told-page.ts";
@@ -138,8 +138,8 @@ const namesOf = (of: "cards" | "relics" | "enemies"): ReadonlySet<string> => new
 // A foe's own page, and what the map says of who waits at the end of an act: both are a question to the interface's wiki.
 const foesNames = namesOf("enemies");
 const asksFor = new Set(reads.flatMap((r) => [...r.page.wiki.map((x) => x.text.split("\n")[0]!), ...[...(r.page.kind === "fight" ? [] : r.page.boxes), ...r.page.parts.flatMap((p) => p.boxes)].map((b) => b.title).filter((t) => foesNames.has(t.toLowerCase()))]));
-const wiki = (await text?.wiki(name(0), [...asksFor])) ?? new Map<string, string>();
-const report = reportOf({
+const wiki = new Map(await text?.wiki(name(0), [...asksFor]));
+const reported = (): Report => reportOf({
   id: m.id,
   title: m.title,
   root: m.root,
@@ -148,12 +148,18 @@ const report = reportOf({
   runs,
   won,
   missing,
-  names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: namesOf("enemies"), hero: (w.hero ?? "").toLowerCase() },
+  names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: foesNames, fights: new Set(m.rules === "own" ? [] : Object.values(pack.content.cases).map((x) => x.name.toLowerCase())), hero: (w.hero ?? "").toLowerCase() },
   wiki,
   silent,
   same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", w.energy ?? "energy"]].map(([a, b]) => [a!, b!] as const),
   plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
 });
+// What is lacking may be one question away, at the wiki's page of what it is said of: then the report says which.
+const first = reported();
+const more = first.asks.filter((x) => !wiki.has(x));
+say(`${more.length} names of what is lacking are asked of the wiki (${since()})`);
+for (const [title, said] of (await text?.wiki(name(0), more)) ?? []) wiki.set(title, said);
+const report = wiki.size === 0 ? first : reported();
 if (v.out === undefined) console.log(report.text);
 else writeFileSync(v.out, report.text);
 if (v.told !== undefined) writeFileSync(v.told, report.told);

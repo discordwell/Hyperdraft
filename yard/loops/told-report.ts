@@ -19,8 +19,8 @@ import { inPlainWords, lookFor, masked, sameWords, sentencesOf, tokensIn, tokens
  */
 export type StateRead = { readonly name: string; readonly how: string; readonly text: string; /** The part of it that the page of this moment has to have, where that is not all of it. */ readonly moment?: string; readonly page: PageRead; readonly tried: readonly (readonly string[] | null)[]; readonly ends: readonly { readonly act: string; readonly lines: readonly string[] }[]; readonly foes: Readonly<Record<string, string>>; readonly view: unknown };
 /** Names of the game, in small letters. */
-export type Names = { readonly cards: ReadonlySet<string>; readonly relics: ReadonlySet<string>; readonly foes: ReadonlySet<string>; readonly hero: string };
-export type Report = { readonly text: string; readonly said: string; /** Everything that was taken as told, the weakest first, for whoever checks the matching. */ readonly told: string; /** Every sentence that is lacking, under its finding: the report shows the first few of each. */ readonly every: string; /** Whether every explanation found could be opened. */ readonly whole: boolean };
+export type Names = { readonly cards: ReadonlySet<string>; readonly relics: ReadonlySet<string>; readonly foes: ReadonlySet<string>; /** The fights by their names: "Doctor Sulfur's Medicine Show". */ readonly fights: ReadonlySet<string>; readonly hero: string };
+export type Report = { readonly text: string; readonly said: string; /** Everything that was taken as told, by the text and by the page, the weakest first, for whoever checks the matching. */ readonly told: string; /** Every sentence that is lacking, under its finding: the report shows the first few of each. */ readonly every: string; /** Whether every explanation found could be opened. */ readonly whole: boolean; /** What the lacks are said of and the text has the name of: a player can ask the interface's wiki about each. */ readonly asks: readonly string[] };
 
 /** What a finding is about, in the order a reader wants them. */
 const KINDS = ["foe", "hero", "fight", "foretold", "page", "thing", "better", "book"] as const;
@@ -36,9 +36,12 @@ const HEADS: Readonly<Record<Kind, string>> = {
   book: "A foe's own page, a press on it away",
 };
 
-type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true; /** A number the page draws for what will be: told wherever it stands in what `try` says. */ readonly alone?: string };
+type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true; /** A number the page draws for what will be: told wherever it stands in what `try` says. */ readonly alone?: string; /** Numbers beside signs, and no sentence. */ readonly row?: true; /** The card by its name with its plus. */ readonly card?: string };
 /** One sentence that is lacking, whatever its numbers and names are, with all it was said of. */
-type Gap = { readonly kind: Kind; readonly mask: string; readonly titles: Map<string, string>; readonly texts: Set<string>; readonly near: string | null; readonly missing: readonly string[]; readonly states: Set<number> };
+type Gap = { readonly kind: Kind; readonly mask: string; readonly row: boolean; /** By the sentence and what it is said of, for one sentence with other numbers is said of two things at once: of a Highball, and of going Wide open. */ readonly said: Map<string, Quote>; readonly near: string | null; readonly missing: readonly string[]; readonly states: Set<number> };
+type Quote = { readonly title: string; readonly text: string; readonly state: number; /** The name by which the interface's wiki tells it. */ readonly wiki: string | null };
+const titlesOf = (g: { readonly said: ReadonlyMap<string, Quote> }): readonly string[] => [...new Map([...g.said.values()].map((q) => [masked(q.title), q.title])).values()];
+const textsOf = (g: { readonly said: ReadonlyMap<string, Quote> }): readonly string[] => [...new Set([...g.said.values()].map((q) => q.text))];
 
 const plainName = (s: string): string => s.replace(/[\u2060\u200b\u00ad]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const has = (names: ReadonlySet<string>, title: string): boolean => names.has(plainName(title).replace(/\++$/, "").trim());
@@ -55,11 +58,44 @@ function under(b: Box): readonly string[] {
 /** A bare number, a sign alone or a name again: nothing that is said of anything. */
 const bare = (l: string): boolean => /^[^\p{L}]*$/u.test(l);
 
+/**
+ * The numbers a box draws beside pictures, without a word: what a foe does in the turns after this one, what an answer pays.
+ * They were dropped as saying nothing, and so were Last Train's rows of moves in 28 fights (2026-12-26). What the box says
+ * in words as well is told there. Several in a row are one fact (`row`); one alone is of the heading over it, of the
+ * sentence that it begins ("5", "cards this turn"), or of the box (`its`).
+ */
+function figuresOf(lines: readonly string[]): readonly { readonly text: string; readonly what: "row" | "its" | "said" }[] {
+  const worded = new Set(lines.filter((l) => !bare(l)).flatMap((l) => tokensOf(l)).filter((t) => t.n).map((t) => t.t));
+  const out: { readonly text: string; readonly what: "row" | "its" | "said" }[] = [];
+  for (let i = 0, j = 0; i < lines.length; i = Math.max(i + 1, j)) {
+    for (j = i; j < lines.length && bare(lines[j]!); ) j++;
+    const run = lines.slice(i, j).filter((l) => /\d/.test(l)), [first, ...more] = run.filter((l) => !tokensOf(l).every((t) => worded.has(t.t)));
+    if (first === undefined) continue;
+    const [over, next] = [lines[i - 1], lines[j]];
+    if (more.length > 0) out.push({ text: run.join(", "), what: "row" });
+    else if (over !== undefined && !/[.!?]$/.test(over)) out.push({ text: `${over}: ${first}`, what: "said" });
+    else if (next !== undefined && /^\p{Ll}/u.test(next)) out.push({ text: `${first} ${sentencesOf(next)[0] ?? next}`, what: "said" });
+    else out.push({ text: first, what: "its" });
+  }
+  return out;
+}
+
 /** The card a title is of: its own name, or what an act does with it ("Take Night Shift"). */
 function cardOf(title: string, names: Names): string | null {
   const t = plainName(title).replace(/ for \d+(?: \p{L}+)?$/u, "").replace(/\++$/, "").trim();
   if (names.cards.has(t)) return t;
   return [...names.cards].filter((n) => t.endsWith(` ${n}`)).sort((a, b) => b.length - a.length)[0] ?? null;
+}
+
+/**
+ * A card as it is drawn: "1 Rope Deal 6 damage." is its cost, its name and what it does. Before them may stand its size
+ * ("1 / 4 2 Basket Star"), and a second cost ("3 or 1 Sixgill Shark", "2 + Frilled Shark"). How many of it a list has ("× 5") is no word of its
+ * own: the text names each.
+ */
+function cardIn(text: string, names: Names): { readonly name: string; readonly cost: string | null; readonly rest: string } | null {
+  const [, cost, rest = ""] = /^(?:\d+\s*\/\s*\d+\s+)?(\d+(?:\s*or\s*\d+|\s*\+)?|X)?\s*(.*)$/su.exec(text) ?? [];
+  const name = [...names.cards].filter((n) => plainName(rest).startsWith(n)).sort((a, b) => b.length - a.length)[0];
+  return name === undefined ? null : { name, cost: cost === undefined || !/^\d+$/.test(cost) ? null : cost, rest: rest.slice(name.length).replace(/^\s*\++/, "").replace(/^\s*×\s*\d+|\s*×\s*\d+\s*$/g, "") };
 }
 
 /** The numbers of a drawn line without words: "13 48 / 70" is a 13 and a 48 of 70. */
@@ -89,25 +125,39 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
   const box = (b: Box, part: string | null): void => {
     behind = part;
     const lines = under(b);
-    if (b.how === "in a box") return lines.flatMap(sentencesOf).forEach((s) => put("thing", b.title, s));
+    if (b.how === "in a box") {
+      // A sign in a foe's box says what its move does then: "The Miracle Cure: gains 16 Block." is said of him, and is no meaning of a word.
+      const whose = fight ? kindOf(b.stands.figure, b.inside ?? "", null)[1] : null;
+      return lines.flatMap(sentencesOf).forEach((s) => (whose !== null && /^\p{Lu}[^:.]*: /u.test(s) ? put("foe", whose, s, { when: whenOf(s), of: whose }) : put("thing", b.title, s)));
+    }
     const name = cardOf(b.title, names);
     if (name !== null) {
       const cut = lines.findIndex((l) => /^upgrade[ds]$/i.test(l));
       const own = cut < 0 ? lines : lines.slice(0, cut), better = cut < 0 ? [] : lines.slice(cut + 1);
       const held = fight && part === null && b.stands.region !== "in-play";
       const plain = (l: string): boolean => !bare(l) && plainName(l).replace(/\++$/, "").trim() !== name;
-      for (const s of own.filter((l) => plain(l) && !/^no further upgrade/i.test(l)).flatMap(sentencesOf)) put("thing", name, s, { when: held ? "now" : "any", of: name });
+      for (const s of own.filter((l) => plain(l) && !/^no further upgrade/i.test(l)).flatMap(sentencesOf)) put("thing", name, s, { when: held ? "now" : "any", of: name, card: `${name}${/\+/.test(b.title) ? "+" : ""}` });
       for (const s of better.filter(plain).flatMap(sentencesOf)) put("better", name, s, { of: `${name}+` });
+      const costs = better[better.findIndex((l) => !bare(l)) - 1];
+      if (costs !== undefined && /^\d+$/.test(costs)) put("better", name, `${name}+ costs ${costs}`, { of: `${name}+`, cost: costs });
       return;
     }
     if (has(names.relics, b.title)) return lines.flatMap(sentencesOf).forEach((s) => put("thing", b.title, s));
     const [kind, foe] = kindOf(b.stands.figure, b.title, part);
     // The name of a sign is said too: that it is there is what it tells.
-    if (/\p{L}{2}/u.test(b.title) && !((b.opens || openers.has(b.title)) && !/\d/.test(b.title)) && plainName(b.title) !== names.hero && !lines.some((l) => l.toLowerCase().includes(plainName(b.title)))) put(kind, b.title, b.title, { when: fight ? "now" : "any", of: /\d/.test(b.title) ? foe : null, under: "", name: true });
+    if (/\p{L}{2}/u.test(b.title) && !((b.opens || openers.has(b.title)) && !/\d/.test(b.title)) && plainName(b.title) !== names.hero && !lines.some((l) => l.toLowerCase().includes(plainName(b.title)))) {
+      // "In the way, Pricks, Won't fight alone": the names of three signs that have one box.
+      const signs = b.title.split(", ");
+      for (const name of signs.length > 1 && signs.every((s) => /^\p{Lu}[^.:\d]*$/u.test(s)) ? signs : [b.title]) put(kind, b.title, name, { when: fight ? "now" : "any", of: /\d/.test(name) ? foe : null, under: "", name: true });
+    }
     for (const s of lines.filter((l) => !bare(l)).flatMap(sentencesOf)) {
       // "23 damage." under a foe's blow is of that blow.
       const its = foe !== null && plainName(b.title) !== plainName(foe) && s.split(" ").length <= 4 && /^\d/.test(s) ? `${b.title}: ${s}` : s;
       put(kind, b.title, its, { when: whenOf(s), of: foe });
+    }
+    for (const f of b.drawn === undefined || b.drawn.length === 0 ? figuresOf(lines) : b.drawn.map((text) => ({ text, what: "row" as const }))) {
+      const its = f.what === "its";
+      put(kind, b.title, its && !/\d/.test(b.title) ? `${b.title}: ${f.text}` : f.text, { when: fight ? "now" : "any", of: foe, ...(f.what === "row" ? { row: true as const } : its && foe !== null ? { sign: true as const } : {}) });
     }
   };
   const drawn = (s: Said, boxes: readonly Box[], part: string | null): void => {
@@ -116,11 +166,11 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     // So many of one card in a list: the text names each.
     if (part !== null && /^×\s*\d+$/.test(s.text)) return;
     if (s.what === "card") {
-      const [, cost, rest = ""] = /^(\d+|X)?\s*(.*)$/su.exec(s.text) ?? [];
-      const name = [...names.cards].filter((n) => plainName(rest).startsWith(n)).sort((a, b) => b.length - a.length)[0];
-      if (name === undefined) return sentencesOf(s.text).forEach((x) => put(fight ? "fight" : "page", part ?? "drawn on the page", x, { when: whenOf(x) }));
-      if (cost !== undefined && cost !== "X") put("thing", name, `${name} costs ${cost}`, { of: name, when: fight && part === null ? "now" : "any", cost });
-      if (!boxes.some((b) => cardOf(b.title, names) === name)) for (const x of sentencesOf(rest.slice(name.length).replace(/^\s*\++/, "").replace(/^\s*×\s*\d+/, ""))) put("thing", name, x, { of: name, when: fight && part === null ? "now" : "any" });
+      const card = cardIn(s.text, names);
+      if (card === null) return sentencesOf(s.text).forEach((x) => put(fight ? "fight" : "page", part ?? "drawn on the page", x, { when: whenOf(x) }));
+      const { name, cost, rest } = card;
+      if (cost !== null) put("thing", name, `${name} costs ${cost}`, { of: name, when: fight && part === null ? "now" : "any", cost });
+      if (!boxes.some((b) => cardOf(b.title, names) === name)) for (const x of sentencesOf(rest)) put("thing", name, x, { of: name, when: fight && part === null ? "now" : "any" });
       return;
     }
     // The key that plays a card of the hand stands beside it, and is the page's own.
@@ -134,7 +184,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     if (s.what === "button" && !/\d/.test(s.text) && openers.has(s.runs.join("\n"))) return;
     const [kind, foe] = kindOf(s.stands.figure, s.stands.tip ?? "", part);
     const called = s.stands.tip ?? (s.what === "button" ? (s.runs.find((x) => !bare(x) && x.length > 1) ?? null) : null);
-    const title = called ?? (part === null ? "drawn on the page" : `drawn in "${part}"`);
+    const title = called ?? (part === null ? "drawn on the page" : `drawn in "${part}"`), none = called === null ? { under: "" } : {};
     // A count and what it counts: "12", "attacks".
     const runs = s.runs.reduce<string[]>((all, x) => (/^\d+$/.test(all.at(-1) ?? "") && /^\p{Ll}+(?: \p{Ll}+)?$/u.test(x) ? [...all.slice(0, -1), `${all.at(-1)!} ${x}`] : [...all, x]), []);
     runs.forEach((run, i) => {
@@ -147,7 +197,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
       // Its first sentence is what the number is: "Might 13. Every hit deals ...".
       const is = bare(run) && s.stands.tip === null ? s.called?.split(/[.:] /)[0] : undefined;
       if (is !== undefined) return put(kind, is.replace(/ ?\d+$/, ""), is, { when: whenOf(is), of: foe });
-      if (!bare(run)) return sentencesOf(run).forEach((x) => put(kind, title, x, { when: whenOf(x), of: foe }));
+      if (!bare(run)) return sentencesOf(run).forEach((x) => put(kind, title, x, { when: whenOf(x), of: foe, ...none }));
       const left = groupsOf(run).filter((g) => !tokensOf(g).every((t) => boxed.has(t.t)));
       // One of a pair or of several may be its neighbour's; one alone is said with the name of its sign.
       for (const g of left) put(kind, title, left.length > 1 || g.includes("/") || called === null ? g : `${called}: ${g}`, { when: fight ? "now" : "any", of: foe, ...(foe === null ? {} : { sign: true as const }) });
@@ -173,21 +223,36 @@ const betterLines = (text: string): readonly string[] =>
     return name === undefined ? [] : [`${name}+ (${cost!}): ${does!}`];
   });
 
-/** What the page has at one state, as lines the text can be looked for in. */
-function pageLines(r: StateRead, same: ReadonlyMap<string, string>): readonly Unit[] {
-  const lines = new Set<string>();
-  const boxes = (xs: readonly Box[]): void => xs.forEach((b) => lines.add(`${b.title}. ${b.on.replaceAll("\n", " ")}. ${under(b).join(" ")}`));
-  const said = (xs: readonly Said[]): void => xs.forEach((s) => lines.add([s.stands.figure === null ? "" : (r.foes[s.stands.figure] ?? ""), s.stands.tip ?? "", s.text].filter((x) => x !== "").join(" ")));
+/** What the page has at one state, as lines the text can be looked for in. What a card or a relic has in its box is of that alone, and so is what a foe has on its own page. */
+function pageLines(r: StateRead, names: Names, same: ReadonlyMap<string, string>): readonly Unit[] {
+  const lines = new Map<string, string | undefined>();
+  /** The card or the relic that a title is of: "Time Clock costs 44" at a stall is Time Clock's. */
+  const ownerOf = (title: string): string | undefined => [...names.relics].find((n) => plainName(title) === n || plainName(title).startsWith(`${n} `)) ?? cardOf(title, names) ?? undefined;
+  const boxes = (xs: readonly Box[]): void => xs.forEach((b) => lines.set(`${b.title}. ${b.on.replaceAll("\n", " ")}. ${under(b).join(" ")}`, ownerOf(b.title)));
+  const said = (xs: readonly Said[]): void => xs.forEach((s) => lines.set([s.stands.figure === null ? "" : (r.foes[s.stands.figure] ?? ""), s.stands.tip ?? "", s.text].filter((x) => x !== "").join(" "), s.what === "card" ? cardIn(s.text, names)?.name : ownerOf(s.stands.tip ?? "")));
   boxes(r.page.boxes), said(r.page.said);
-  for (const x of r.page.shut) lines.add(`${x.title}. ${x.line}`);
+  for (const x of r.page.shut) lines.set(`${x.title}. ${x.line}`, undefined);
   for (const p of r.page.parts) boxes(p.boxes), said(p.said);
-  for (const w of r.page.wiki) lines.add(w.text.replaceAll("\n", " "));
-  for (const f of r.page.foretold) f.said.forEach((s) => lines.add(s.text));
-  return [...lines].map((line) => unitOf(line, "now", same));
+  for (const w of r.page.wiki) lines.set(w.text.replaceAll("\n", " "), w.text.split("\n")[0]!);
+  for (const f of r.page.foretold) f.said.forEach((s) => lines.set(s.text, undefined));
+  return [...lines].map(([line, of]) => unitOf(line, "now", same, undefined, of));
 }
 
-/** The parts a line of the text is made of: a foe's line has its health, its rules and what it means to do. */
-const partsOf = (line: string): readonly string[] => line.replace(/^\d+\. /, "").replace(/#\d+/g, "").replace(/^([^:]{1,40}): |(?<=\d \p{Ll}+): (?=\p{Lu})/gu, "$1; ").split(/;\s|\s\|\s|\s\(|\)[,;.]?\s?|(?<=[.!?])\s|,\s/).map((s) => s.replace(/^\d+ [\p{Ll} ]{3,14}: (?=\p{Lu})/u, "").replace(/^\[?cannot play: |\]$|^\p{Ll}+: (?=\p{Lu})/gu, "").trim()).filter((s) => tokensOf(s).length > 0);
+const clausesOf = (text: string): readonly string[] => text.replace(/(?<=\d \p{Ll}+): (?=\p{Lu})/gu, "; ").split(/;\s|\s\|\s|\s\(|\)[,;.]?\s?|(?<=[.!?])\s|,\s/).map((s) => s.replace(/^\d+ [\p{Ll} ]{3,14}: (?=\p{Lu})/u, "").replace(/^\[?cannot play: |\]$|^\p{Ll}+: (?=\p{Lu})/gu, "").trim()).filter((s) => tokensOf(s).length > 0);
+/**
+ * The parts a line of the text is made of: a foe's line has its health, its rules and what it means to do. The word that a
+ * line at the margin (`label`) begins with is the text's own heading, and is left out; but what is counted stays with a
+ * number alone: of "Repeats this turn: 4." a 4 was looked for, and every page has one somewhere (2026-12-26).
+ */
+function partsOf(line: string, label: boolean): readonly string[] {
+  const plain = line.replace(/^\d+\. /, "").replace(/#\d+/g, "");
+  const [, head, after] = /^([^:]{1,40}): (.*)$/su.exec(plain) ?? [];
+  if (head === undefined) return clausesOf(plain);
+  const [first, ...more] = clausesOf(after!);
+  if (first !== undefined && bare(first)) return [`${head}: ${first}`, ...more];
+  const parts = first === undefined ? more : [first, ...more];
+  return label && !head.includes(".") ? parts : [...clausesOf(head), ...parts];
+}
 
 /** Where in the sources a sentence of the page stands, by its words three at a time; a number and what a template puts in are one. */
 class Sources {
@@ -271,12 +336,17 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const same = sameWords(o.same);
   const pairs = knownOf(o.id);
   const plain = inPlainWords(o.same);
-  const texts = o.reads.map((r) => unitsOf(r.text, same));
+  const things = new Set([...o.names.cards, ...o.names.relics]);
+  const texts = o.reads.map((r) => unitsOf(r.text, same, { foes: Object.values(r.foes), things }));
   const better = o.reads.map((r) => betterLines(r.text).map((l) => unitOf(l, "things", same)));
   // Ending the turn is an act that the page foretells all the time, and the interface when it is asked.
   const ends = o.reads.map((r) => r.ends.flatMap((e) => e.lines.map((l): Unit => ({ ...unitOf(`(try) ${e.act}: ${l}`, "now", same), head: tokensOf(e.act) }))));
-  const pages = o.reads.map((r) => pageLines(r, same));
-  const wiki = new Map([...o.wiki].map(([title, text]) => [title, text.split("\n").filter((l) => l.trim() !== "").map((l) => unitOf(l, "words", same))] as const));
+  const pages = o.reads.map((r) => pageLines(r, o.names, same));
+  // All that the wiki says to a name is of that name.
+  const wiki = new Map([...o.wiki].map(([title, text]) => [title, text.split("\n").filter((l) => l.trim() !== "").map((l) => unitOf(l, "words", same, undefined, ""))] as const));
+  const lower = o.reads.map((r) => ` ${masked(r.text)} `);
+  /** Whether the text of a state has a name: one it has can be asked about, and who is named nowhere can not. */
+  const hasName = (title: string, i: number): boolean => masked(title) !== "" && lower[i]!.includes(` ${masked(title)} `);
   const weight = weigher([...new Map([...texts, ...pages].flat().map((u) => [u.line, tokensIn(u)])).values()]);
 
   // What opens a part of the page in one state is the same thing in another, where it is pressed in or lies under something.
@@ -290,7 +360,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const called = [...new Set(facts.flat().filter((x) => /^\p{Lu}[^\d.,:]{2,}$/u.test(x.title) && x.title.split(" ").length <= 4).map((x) => x.title))];
   const sources = new Sources(o.root, o.id);
   const titles = called.filter((t) => sources.find(t)?.file.startsWith("packages/shell") !== true && !called.some((n) => n !== t && ` ${t} `.includes(` ${n} `)));
-  const every = [...new Set([...titles, ...[...o.names.cards, ...o.names.relics, ...o.names.foes].map((n) => n.replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()))])].sort((a, b) => b.length - a.length);
+  const every = [...new Set([...titles, ...[...o.names.cards, ...o.names.relics, ...o.names.foes, ...o.names.fights].map((n) => n.replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()))])].sort((a, b) => b.length - a.length);
   const names = every.length === 0 ? undefined : new RegExp(`(?<![\\p{L}])(?:${every.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])\\+?(?: \\d+\\b)?`, "gu");
   /** A sentence with its names left out; a name alone is what it is. */
   const maskOf = (s: string): string => (/^\u00a7(?: \u00a7)*$/.test(masked(s, names)) ? masked(s) : masked(s, names));
@@ -305,11 +375,18 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     return x.kind !== "thing" && x.kind !== "foretold" && x.name !== true && x.sign !== true && x.when === "now" && f !== undefined && f.texts.size === 1 && f.states.size >= 3;
   };
 
+  // Whom the page names and the text of that state does not: a boss who waits at the end of the act was named by the map from the first day, and stood in the report as three words of a painted sign (2026-12-26).
+  const nameless = new Map<string, Set<number>>();
+  for (const x of facts.flat()) {
+    const name = x.title.split(": ")[0]!;
+    if ((o.names.foes.has(plainName(name)) || o.names.fights.has(plainName(name))) && !hasName(name, x.state)) nameless.set(name, (nameless.get(name) ?? new Set()).add(x.state));
+  }
+
   // What the page says and the text lacks.
   const gaps = new Map<string, Gap>();
   const told: { readonly score: number; readonly line: string }[] = [];
   let asked = 0;
-  type Near = { readonly near: string | null; readonly missing: readonly string[] };
+  type Near = { readonly near: string | null; readonly missing: readonly string[]; readonly wiki: string | null };
   const missed: { readonly x: Item; readonly a: Near }[] = [];
   const untried = new Set<string>();
   /** How much each part of the page behind a press says in a state, by both their names. */
@@ -317,12 +394,17 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const partOf = (x: Item): string => `${x.state}|${x.part ?? ""}`;
   const note = (x: Item, a: Near): void => {
     const mask = maskOf(x.text);
-    // A sentence that two places have is one.
-    const key = x.kind === "better" || x.kind === "book" || x.kind === "foretold" ? `${x.kind}|${mask}` : mask;
-    const g = gaps.get(key) ?? { kind: x.kind, mask, titles: new Map(), texts: new Set(), near: a.near, missing: a.missing, states: new Set() };
-    gaps.set(key, (g.titles.set(titleMask(x.title), x.title), g.texts.add(x.text), g.states.add(x.state), g));
+    // A sentence that two places have is one. So are the rows of one kind, whoever they are of: what is in them is another each time.
+    const key = x.row === true ? `row|${x.kind}` : x.kind === "better" || x.kind === "book" || x.kind === "foretold" ? `${x.kind}|${mask}` : mask;
+    const g = gaps.get(key) ?? { kind: x.kind, mask, row: x.row === true, said: new Map(), near: a.near, missing: a.missing, states: new Set() };
+    const said = `${x.title}|${x.text}`;
+    gaps.set(key, (g.said.has(said) || g.said.set(said, { title: x.title, text: x.text, state: x.state, wiki: a.wiki }), g.states.add(x.state), g));
   };
+  /** Of how many kinds of thing it is said: a card that is bought at 15 and one at 20 are of one kind. */
+  const kindsOf = (g: Gap): number => new Set([...g.said.values()].map((q) => titleMask(q.title))).size;
   const titleMask = maskOf;
+  /** The name to which the wiki tells it, of those that the text of the state has. */
+  const askedFor = (x: Item, i: number): string | null => [x.title, x.of].find((n) => n != null && wiki.has(n) && hasName(n, i) && lookFor({ ...x, when: "any", of: null, explains: true }, wiki.get(n)!, weight, same).told) ?? null;
   o.reads.forEach((r, i) => {
     const units = [...texts[i]!, ...ends[i]!];
     const whole = plain([r.text, ...r.ends.flatMap((e) => e.lines)].join("\n"));
@@ -333,12 +415,14 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       known.add(key);
       asked++;
       if (x.part != null) says.set(partOf(x), (says.get(partOf(x)) ?? 0) + 1);
-      const a = x.cost !== undefined ? costTold(x, those) : x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told ? { told: true, score: 0.5, missing: [], near: "what `try` says" } : lookFor(lasting(x) ? { ...x, when: "rule" } : x, those, weight, same);
+      // In the hand a card has its numbers of this moment; one that lies on the table does if played what the deck's own line says.
+      const onTable = x.card !== undefined && x.when === "now" && !those.some((u) => u.section === "now" && u.owner !== null && [" #", " ("].some((after) => u.line.toLowerCase().startsWith(`${x.card!}${after}`)));
+      const a = x.cost !== undefined ? costTold(x, those) : x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told ? { told: true, score: 0.5, missing: [], near: "what `try` says" } : lookFor({ ...x, ...(lasting(x) ? { when: "rule" } : onTable ? { when: "any" } : {}), ...(x.kind === "book" ? { explains: true } : {}) }, those, weight, same);
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
-      else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a });
+      else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a: { near: a.near, missing: a.missing, wiki: askedFor(x, i) } });
     };
     // A thing's own page is a press away, and at the interface its wiki is a question away; so is who waits at the end of the act, over whom the map says it.
-    for (const x of facts[i]!) (x.kind === "book" || x.kind === "page") && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, x.kind === "better" ? [...better[i]!, ...units] : units, whole);
+    for (const x of facts[i]!) (x.kind === "book" || (x.kind === "page" && hasName(x.title, i))) && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, x.kind === "better" ? [...better[i]!, ...units] : units, whole);
     if (r.page.kind === "fight") r.page.foretold.forEach((f, k) => {
       const tried = r.tried[k] ?? null;
       const foe = f.foe === null ? null : (/^.* on (.+)$/.exec(f.foe)?.[1] ?? f.foe);
@@ -415,15 +499,17 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       // The map is drawn, and its lines are places and the ways between them.
       // Nor is the name of the fight, at the head of the text, a fact of it.
       if (u.section === "acts" || /^[^:]+, turn \d+$/.test(u.line) || /^Map \(|(?:^|\| )\d+[a-z] .*>|^\d+[a-z] /.test(u.line) || !metCard(u.line)) continue;
-      // The word a line at the margin begins with is the text's own heading.
-      for (const part of partsOf(u.label ? u.line.replace(/^[^:.]{1,40}: /, "") : u.line)) {
+      const move = u.line.search(/\bintends /);
+      for (const part of partsOf(u.line, u.label)) {
         const key = masked(part);
         // What somebody says is cut in two by its own full stops, and stands on the page whole.
         if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), pageSays, pairs.text)) continue;
         const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]! };
         const all = wide.get(part) ?? lookFor(fact, anywhere, weight, same);
+        const by = all.told ? (all.near ?? "") : key.split(" ").length >= 3 && drawers.includes(key) ? "a drawer that was opened" : move >= 0 && u.line.indexOf(part) >= move && drawsMove(part, i) ? "the signs of the move" : null;
+        if (by !== null && !wide.has(part)) told.push({ score: all.score, line: `${all.score.toFixed(2)} ${r.name} | the text, looked for on the page | ${part} | ${by}` });
         wide.set(part, all);
-        if (all.told || (key.split(" ").length >= 3 && drawers.includes(key)) || lookFor(fact, pages[i]!, weight, same).told || (/^intends /.test(part) && drawsMove(part, i))) {
+        if (by !== null) {
           elsewhere.add(key);
           continue;
         }
@@ -460,8 +546,9 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   };
   const short = (t: string): string => (t.length > 60 ? `${t.slice(0, 57)}...` : t);
   const some = (xs: readonly string[], most: number): string => `${xs.slice(0, most).join(", ")}${xs.length > most ? ` and ${xs.length - most} more` : ""}`;
+  const firstOf = (g: Gap): readonly [string, number] => [textsOf(g)[0]!, [...g.states][0]!];
   /** The better form of a card stands in more places than its box: a stall sells it, and an event makes it. */
-  const kindNow = (g: Gap): Kind => (g.kind !== "foretold" && /\bupgrade\b/.test(fromOf([...g.texts][0]!, [...g.states][0]!).at ?? "") ? "better" : g.kind);
+  const kindNow = (g: Gap): Kind => (g.kind !== "foretold" && /\bupgrade\b/.test(fromOf(...firstOf(g)).at ?? "") ? "better" : g.kind);
   const lines: string[] = [];
   const allOf: string[] = [];
   const handling: string[] = [];
@@ -476,50 +563,63 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       for (const [i, g] of those.sort((a, b) => b.states.size - a.states.size).entries()) {
         if (one && i > 0) continue;
         const states = one ? new Set(those.flatMap((x) => [...x.states])) : g.states;
-        const its = one ? { ...g, states, titles: new Map(those.flatMap((x) => [...x.titles])), texts: new Set(those.flatMap((x) => [...x.texts])) } : g;
-        const from = fromOf([...g.texts][0]!, [...g.states][0]!);
+        const its = one ? { ...g, states, said: new Map(those.flatMap((x) => [...x.said])) } : g;
+        const from = fromOf(...firstOf(g));
         // What the shell says of its own signs and presses, in every game alike, is no fact of this one.
         if (from.shell && !/\d/.test(g.mask.replace(/#/g, "0")) && kind !== "foretold") {
-          if (kind !== "book") handling.push(`- ${quote([...g.texts][0]!)} (${states.size}), ${from.file}`);
+          if (kind !== "book") handling.push(`- ${quote(textsOf(g)[0]!)} (${states.size}), ${from.file}`);
           continue;
         }
         all.push({ g: its, from, others: one ? those.length - 1 : 0 });
       }
     }
     const lost = [...parts].filter(([, p]) => kind === (p.fight ? "fight" : "page"));
-    if (all.length + lost.length === 0) continue;
+    const unnamed = [...nameless].map(([name, states]) => ({ name, states: new Set([...states].filter((i) => kind === (o.reads[i]!.page.kind === "fight" ? "fight" : "page"))) })).filter((x) => x.states.size > 0);
+    if (all.length + lost.length + unnamed.length === 0) continue;
     // A sentence that many things have is a finding by itself; what one thing lacks is one finding, and so is a kind that lacks the same way in thing after thing.
     const groups = new Map<string, { title: string; readonly has: typeof all }>();
     const byFile = new Map<string, Set<string>>();
     const byPlace = new Map<string, typeof all>();
     for (const x of all) if (x.from.at !== null) byPlace.set(x.from.at, [...(byPlace.get(x.from.at) ?? []), x]);
-    for (const x of all) if (x.from.file !== null && !x.from.file.includes("/client/") && x.g.titles.size < 3) byFile.set(x.from.file, (byFile.get(x.from.file) ?? new Set()).add([...x.g.titles.keys()][0]!));
+    for (const x of all) if (x.from.file !== null && !x.from.file.includes("/client/") && kindsOf(x.g) < 3) byFile.set(x.from.file, (byFile.get(x.from.file) ?? new Set()).add(titleMask(titlesOf(x.g)[0]!)));
     for (const x of all) {
-      const own = [...x.g.titles.values()];
-      const file = x.from.file !== null && (kind === "page" || kind === "thing") && x.g.titles.size < 3 && (byFile.get(x.from.file)?.size ?? 0) >= 4 ? x.from.file : null;
+      const own = titlesOf(x.g);
+      const file = x.from.file !== null && (kind === "page" || kind === "thing") && kindsOf(x.g) < 3 && (byFile.get(x.from.file)?.size ?? 0) >= 4 ? x.from.file : null;
       const [key, title] =
-        kind === "better" ? [kind, "The better form of a card"]
+        x.g.row ? [`row|${kind}`, `Numbers beside signs, and no words: ${some(own.map(short), 3)}`]
+        : kind === "better" ? [kind, "The better form of a card"]
         : kind === "book" ? [kind, "What a foe's page adds"]
         : kind === "foretold" ? [wordsAlike(x.g.mask.replace(/\u00a7 ?/g, "")), some(own, 3)]
-        : file !== null && x.g.titles.size < 3 ? [file, `${byFile.get(file)!.size} things: ${some([...new Set(all.filter((y) => y.from.file === file && y.g.titles.size < 3).flatMap((y) => [...y.g.titles.values()]))], 3)}`]
-        : x.from.at !== null && byPlace.get(x.from.at)!.length > 1 ? [x.from.at, some([...new Set(byPlace.get(x.from.at)!.flatMap((y) => [...y.g.titles.values()]))].map(short), 3)]
-        : x.g.titles.size >= 3 ? [`${x.g.mask}!`, some(own.map(short), own.some((t) => t.length > 40) ? 1 : 3)]
-        : [titleMask(own[0]!), own[0]!];
+        : file !== null ? [file, `${byFile.get(file)!.size} things: ${some([...new Set(all.filter((y) => y.from.file === file && kindsOf(y.g) < 3).flatMap((y) => titlesOf(y.g)))], 3)}`]
+        : x.from.at !== null && byPlace.get(x.from.at)!.length > 1 ? [x.from.at, some([...new Set(byPlace.get(x.from.at)!.flatMap((y) => titlesOf(y.g)))].map(short), 3)]
+        : kindsOf(x.g) >= 3 ? [`${x.g.mask}!`, some(own.map(short), own.some((t) => t.length > 40) ? 1 : 3)]
+        : [titleMask(own[0]!), own.length > 1 ? some(own.map(short), 3) : own[0]!];
       const g = groups.get(key!) ?? { title: title!, has: [] };
       groups.set(key!, (g.has.push(x), g));
     }
     const sorted = [...groups.values()].map((g) => ({ ...g, states: new Set(g.has.flatMap((x) => [...x.g.states])) })).sort((a, b) => b.states.size - a.states.size);
     lines.push("", `### ${HEADS[kind]}`);
+    if (unnamed.length > 0) {
+      findings++;
+      allOf.push(`${findings}. Whom the page names and the text does not`, ...unnamed.map((x) => `   ${x.name} (${[...x.states].map((i) => o.reads[i]!.name).join("; ")})`));
+      lines.push("", `**${findings}. Whom the page names and the text does not** (${stateList(new Set(unnamed.flatMap((x) => [...x.states])))})`, `- page: ${unnamed.sort((a, b) => b.states.size - a.states.size).map((x) => `${quote(x.name)} (${x.states.size})`).join(", ")}`, "  - text: the name is nowhere in it");
+    }
     for (const [key, p] of lost) {
       findings++;
       allOf.push(`${findings}. All of "${key.split("|")[0]}"`, ...[...p.texts].map((t) => `   ${t}`));
       lines.push("", `**${findings}. All of "${key.split("|")[0]}"** (${stateList(p.states)})`, `- page: ${some([...p.texts].slice(0, 5).map((t) => quote(t, 90)), 5)}${p.texts.size > 5 ? ` and ${p.texts.size - 5} more` : ""}`, `  - text: next to nothing of it in ${p.fight ? "a fight" : "these states"}`);
     }
     // A name or a sign without a sentence says little by itself: they stand together. So do those of one state, a line each.
-    const isName = (g: (typeof sorted)[number]): boolean => kind !== "foretold" && g.has.every((x) => [...x.g.texts].every((t) => bare(t) || (!/\d|[.!?:]$/.test(t) && t.split(" ").length <= 4)));
+    const isName = (g: (typeof sorted)[number]): boolean => kind !== "foretold" && g.has.every((x) => !x.g.row && textsOf(x.g).every((t) => bare(t) || (!/\d|[.!?:]$/.test(t) && t.split(" ").length <= 4)));
     const names = sorted.filter(isName);
     const once = sorted.filter((g) => !isName(g) && g.states.size === 1);
-    const keep = (title: string, has: (typeof sorted)[number]["has"]): void => void allOf.push(`${findings}. ${title}`, ...has.flatMap((x) => [...x.g.texts].map((t) => `   ${t} (${[...x.g.titles.values()].slice(0, 2).join(", ")}; ${o.reads[[...x.g.states][0]!]!.name})`)));
+    const keep = (title: string, has: (typeof sorted)[number]["has"]): void => void allOf.push(`${findings}. ${title}`, ...has.flatMap((x) => [...x.g.said.values()].map((q) => `   ${q.text} (${q.title}; ${o.reads[q.state]!.name}${q.wiki === null ? "" : `; \`wiki ${q.wiki}\` has it`})`)));
+    /** A sentence with what it is said of, where the heading does not say that. */
+    const quoted = (q: Quote, title: string, most: number): string => `${q.title === title || q.title.startsWith("drawn ") || q.text.startsWith(`${q.title}:`) ? "" : `${short(q.title)}: `}${quote(q.text, most)}`;
+    const inWiki = (qs: readonly Quote[]): string => {
+      const asked = [...new Set(qs.flatMap((q) => (q.wiki === null ? [] : [`\`wiki ${q.wiki}\``])))];
+      return asked.length === 0 ? "" : `; asked for it, ${some(asked, 3)} ${asked.length === 1 ? "has" : "have"} it`;
+    };
     for (const group of sorted.filter((g) => !isName(g) && g.states.size > 1)) {
       findings++;
       keep(group.title, group.has);
@@ -527,10 +627,10 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       const most = Math.max(3, own.filter((x) => x.g.states.size > 2).length > 6 ? 6 : own.filter((x) => x.g.states.size > 2).length + 2);
       lines.push("", `**${findings}. ${group.title}** (${stateList(group.states)})`);
       for (const { g, from, others } of own.slice(0, most)) {
-        const texts = [...g.texts];
-        const of = kind === "better" || kind === "book" || kind === "page" || kind === "thing" ? (g.titles.size === 1 && [...g.titles.values()][0] !== group.title ? `${[...g.titles.values()][0]}: ` : "") : "";
-        lines.push(`- page: ${of}${quote(texts[0]!)}${texts.length > 1 ? `, ${quote(texts[1]!, 120)}${texts.length > 2 ? ` and ${texts.length - 2} more like it` : ""}` : others > 0 ? ` and ${others} more like it` : ""}${g.states.size === group.states.size ? "" : ` (${g.states.size})`}`);
-        lines.push(`  - text: ${g.near === null ? "nothing like it" : `${quote(g.near, 180)}${g.missing.length === 0 ? "" : `, without ${g.missing.join(", ")}`}`}`);
+        // Of each sentence what it is first said of, and of one sentence said of several things the several.
+        const all = [...g.said.values()], texts = [...new Map(all.map((q) => [q.text, q])).values()], of = texts.length === 1 ? all.slice(0, 2) : texts;
+        lines.push(`- page: ${quoted(of[0]!, group.title, 240)}${of.length > 1 ? `, ${quoted(of[1]!, group.title, 120)}${texts.length > 2 ? ` and ${texts.length - 2} more like it` : ""}` : others > 0 ? ` and ${others} more like it` : ""}${g.states.size === group.states.size ? "" : ` (${g.states.size})`}`);
+        lines.push(`  - text: ${g.near === null ? "nothing like it" : `${quote(g.near, 180)}${g.missing.length === 0 ? "" : `, without ${g.missing.join(", ")}`}`}${inWiki(all)}`);
         lines.push(`  - from: ${from.said}`);
       }
       if (own.length > most) lines.push(`- and ${own.length - most} more sentences`);
@@ -539,13 +639,13 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     for (const { title, has } of once) {
       findings++;
       keep(title, has);
-      const [first] = has, texts = has.flatMap((x) => [...x.g.texts]);
+      const [first] = has, all = has.flatMap((x) => [...x.g.said.values()]), texts = [...new Map(all.map((q) => [q.text, q])).values()];
       const near = first!.g.near;
-      lines.push(`- page: **${findings}. ${short(title)}**: ${texts.slice(0, 2).map((t) => quote(t, 160)).join(", ")}${texts.length > 2 ? ` and ${texts.length - 2} more` : ""} | text: ${near === null ? "nothing like it" : quote(near, 100)}${first!.g.missing.length === 0 || near === null ? "" : `, without ${first!.g.missing.join(", ")}`} | from: ${first!.from.said} | ${o.reads[[...first!.g.states][0]!]!.name}`);
+      lines.push(`- page: **${findings}. ${short(title)}**: ${texts.slice(0, 2).map((q) => quoted(q, title, 160)).join(", ")}${texts.length > 2 ? ` and ${texts.length - 2} more` : ""} | text: ${near === null ? "nothing like it" : quote(near, 100)}${first!.g.missing.length === 0 || near === null ? "" : `, without ${first!.g.missing.join(", ")}`}${inWiki(all)} | from: ${first!.from.said} | ${o.reads[[...first!.g.states][0]!]!.name}`);
     }
     if (names.length > 0) {
       findings++;
-      lines.push("", `**${findings}. Names and signs that the text does not have**`, `- page: ${names.map((g) => `${[...new Set(g.has.flatMap((x) => [...x.g.texts]))].slice(0, 3).map((t) => quote(t, 60)).join(", ")} (${g.states.size})`).join(", ")}`);
+      lines.push("", `**${findings}. Names and signs that the text does not have**`, `- page: ${names.map((g) => `${[...new Set(g.has.flatMap((x) => textsOf(x.g)))].slice(0, 3).map((t) => quote(t, 60)).join(", ")} (${g.states.size})`).join(", ")}`);
     }
   }
   const ofPage = findings;
@@ -600,5 +700,6 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     ...handling,
     "",
   ].join("\n");
-  return { text, said: `the interface lacks ${ofPage}, the page lacks ${backLines.length}, \`try\` is silent about ${quiet.size} acts`, told: told.sort((a, b) => a.score - b.score).map((t) => t.line).join("\n"), every: `${allOf.join("\n")}\n`, whole };
+  const asks = [...new Set(missed.flatMap(({ x }) => [x.title, ...(x.of === null ? [] : [x.of])].filter((n) => !/\d/.test(n) && n.split(" ").length <= 4 && hasName(n, x.state))))];
+  return { asks, text, said: `the interface lacks ${ofPage}, the page lacks ${backLines.length}, \`try\` is silent about ${quiet.size} acts`, told: told.sort((a, b) => a.score - b.score).map((t) => t.line).join("\n"), every: `${allOf.join("\n")}\n`, whole };
 }
