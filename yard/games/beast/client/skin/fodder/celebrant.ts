@@ -15,7 +15,7 @@ export const celebrant: Build = kit => {
   const { who, body, mood } = kit, move = new Steps();
   kit.turn(.48 + .08 * who);
   kit.reaches(-62);
-  const { hips, chest, head, waist, knees, hem, arms, legs, can, bow } = robed(kit);
+  const { hips, chest, head, waist, knees, hem, arms, legs, can, bow, surface } = robed(kit);
   kit.face(head as unknown as Piece);
   const bend = (bones: readonly [THREE.Bone, THREE.Bone, THREE.Bone]) => new Bend(bones, { hip: bones[0].position, knee: bones[1].position, ankle: bones[2].position });
   const sleeves = arms.map(bend), trousers = legs.map(bend), right = arms[0]![2], left = arms[1]![2];
@@ -49,7 +49,7 @@ export const celebrant: Build = kit => {
       from.set(5.8 * s, -2, 0).applyMatrix4(hips.matrix);
       const toe = .9 * max(0, -ahead);
       to.set(s * (7.3 + .86 * who + 1.5 * ready + 1.6 * blow - 2 * run), 5.2 * cos(toe) + 11.7 * sin(toe) + 14 * up, -s * (3.7 + 3 * ready + 6 * blow) + 20 * ahead);
-      to.lerp(at.set(9.7 * s, 5.2, 26 - 2 * n), sleep);
+      to.lerp(at.set(9.7 * s, 5.2, 24 - 2 * n), sleep);
       trousers[n]!.lay(from, to, 0, pole.set(.14 * s + .09 * s * sleep, 1.7 * sleep, 1));
       foot.rotation.set(toe, s * (.29 + .16 * sleep - .18 * run), 0, 'YXZ');
     }
@@ -81,6 +81,8 @@ export const celebrant: Build = kit => {
     can.position.lerp(at.set(23, 46 + 2 * cos(phase), 4 - 8 * swing), run);
     can.position.lerp(at.set(0, 34.8, 21.4), sleep);
     can.rotation.set(.18 + .047 * shift + .13 * hurt + .18 * swing - .09 * sleep, .32 + .82 * gather, .043 * sway + .14 * blow + .32 * hurt + .15 * swing, 'YXZ');
+    surface.position.y = -1.48 + .86 * dip + .61 * hurt;
+    surface.rotation.set(.029 * sin(t * 6.7) - .14 * swing - .08 * gather, 0, -.16 * swing - .34 * hurt + .046 * sin(t * 7.2) * gather);
     bow.rotation.x = .86 * gather - .11 * swing - .09 * hurt + 1.63 * sleep;
     hand.set(2.83 * hurt, BAIL - .24, 0).applyQuaternion(bow.quaternion);
     hand.lerp(at.set(8.5, .12, 1.2), sleep).applyQuaternion(can.quaternion).add(can.position);

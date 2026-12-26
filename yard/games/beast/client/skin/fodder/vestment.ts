@@ -108,7 +108,7 @@ function dress(it: Forge, chest: Bone, [upper, fore, hand]: Limb, [, shin, foot]
   it.put(fore, SUIT, 0xf0efec, turned([[2.98, -14], [2.8, -15.54], [2.19, -15.65]], 22), { bare: true });
   it.put(fore, LEATHER, glove, turned([[2.26, -14.7], [2.3, -16.4], [1.82, -17.2], [0, -17.3]], 16));
   fist(it, hand, side);
-  it.put(shin, SUIT, 0x474a52, loft([[-.5, 3.5, 3.4], [-5, 3.94, 3.93], [-15, 3.45, 3.46], [-19.84, 3.71, 3.66], [-21.8, 3.52, 3.58]], { fold: folds(3 + side, .5, [.8, .15, .6]) }));
+  it.put(shin, SUIT, 0x474a52, loft([[-.5, 3.5, 3.4], [-5, 3.94, 3.93], [-15, 3.45, 3.46], [-19.84, 3.32, 3.15], [-21.8, 2.85, 2.9]], { fold: folds(3 + side, .5, [.8, .15, .6]) }));
   const sole = [[-2.3, -4.17], [-2.94, -2], [-2.92, 3.8], [-3.43, 7.2], [-2.82, 10.75], [-1.5, 11.75], [1.11, 11.9], [2.98, 10.21], [3.27, 7.2], [2.95, 2], [2.8, -3], [1.5, -4.17]] as const;
   it.put(foot, LEATHER, 0x10131a, plate(sole, 1.13, .21).rotateX(PI / 2).translate(0, -4.4, 0));
   it.put(foot, LEATHER, 0x171820, box(5.62, 1.82, 5).translate(0, -4.37, -1.5));
@@ -123,7 +123,7 @@ export function robed(kit: Kit) {
   const both = (x: number, y: number, mid: number, end: number, z: number) =>
     [-1, 1].map((s): Limb => [it.bone([s * x, y, 0]), it.bone([s * x, mid, z]), it.bone([s * x, end, 0])]);
   const arms = both(12.4, 77, 60, 44, -1), legs = both(5.8, 49, 26, 5.2, 2);
-  const can = it.bone([23, 39, 16]), bow = it.bone([0, 0, 0], can);
+  const can = it.bone([23, 39, 16]), bow = it.bone([0, 0, 0], can), surface = it.bone([0, -1.48, 0], can);
   it.stands();
   if (it.first) {
     vestment(it, waist, chest, knees, hem);
@@ -131,9 +131,9 @@ export function robed(kit: Kit) {
     helmet(it, head);
     for (let k = 0; k < 2; k++) dress(it, chest, arms[k]!, legs[k]!, k ? 1 : -1);
     sprinkler(it, arms[0]![2]);
-    pail(it, can, bow);
+    pail(it, can, bow, surface);
   }
   it.material.side = THREE.DoubleSide;
   it.finish(68, [[-25, 0, -14], [25, 106.3, 14]]);
-  return { hips, chest, head, waist, knees, hem, arms, legs, can, bow };
+  return { hips, chest, head, waist, knees, hem, arms, legs, can, bow, surface };
 }

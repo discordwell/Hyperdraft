@@ -32,8 +32,10 @@ export const FINISH: Recipe = {
       m.lit = vec3(.025,.074,.095) * (.1 + sky + .7 * smoothstep(.16, .0, abs(x + .55)));
     } else if (kind == ${WATER}) {
       m.rough = .12; m.metal = .44;
-      m.high = .3 * sin(length(w.xy) * 2.8);
-      m.lit = vec3(.034, .27, .36) + vec3(.38,.56,.58) * smoothstep(6.6,7.3,length(w.xy));
+      float r = length(w.xy);
+      float wave = sin(r * 2.8 + seen.x * 31.);
+      m.high = .065 * wave;
+      m.lit = vec3(.017, .13, .18) * (1. + .31 * wave) + vec3(.34,.47,.52) * smoothstep(6.6,7.4,r);
     } else {
       bool bright = kind == ${SILVER} || kind == ${BALL};
       float brushed = lumps(p * vec3(.56, 4., .56), px * 4.);
@@ -115,13 +117,14 @@ export function sprinkler(it: Forge, on: THREE.Bone): void {
 }
 
 export const BAIL = 10.5;
-export function pail(it: Forge, can: THREE.Bone, bow: THREE.Bone): void {
+export function pail(it: Forge, can: THREE.Bone, bow: THREE.Bone, surface: THREE.Bone): void {
   const put = (g: THREE.BufferGeometry, c = silver) => it.put(can, SILVER, c, g);
-  put(turned([[0, -12.1], [5.65, -12.1], [7.97, .53], [8.09, .96], [8.4, 1.08], [8.72, 1.02], [8.96, .72], [8.93, .38], [8.46, .07], [6.53, -12.71], [6.68, -12.98], [6.6, -13.49], [6.38, -13.69], [0, -13.69]], 40, .22));
+  put(turned([[0, -12.1], [5.65, -12.1], [7.97, .53], [8.09, .96]], 40, .22), 0x455565);
+  put(turned([[8.09, .96], [8.4, 1.08], [8.72, 1.02], [8.96, .72], [8.93, .38], [8.46, .07], [6.53, -12.71], [6.68, -12.98], [6.6, -13.49], [6.38, -13.69], [0, -13.69]], 40, .22));
   for (const [r, h] of [[6.78, -11.26], [8.12, -2.4]] as const)
     put(new THREE.TorusGeometry(r, .14, 6, 40).rotateX(PI / 2).translate(0, h, 0));
-  it.put(can, WATER, 0x4bb4d0, turned([[0, -1.34], [6.94, -1.34], [7.86, -1.12]], 40),
-    { at: i => { const a = i % 41 * TAU / 40, d = i < 41 ? 0 : i < 82 ? 6.94 : 7.86; return [d * sin(a), d * cos(a)]; } });
+  it.put(surface, WATER, 0x6eb3bf, turned([[0, 0], [6.94, 0], [7.84, .18]], 40),
+    { at: i => { const a = i % 41 * TAU / 40, d = i < 41 ? 0 : i < 82 ? 6.94 : 7.84; return [d * sin(a), d * cos(a)]; } });
   for (const s of [-1, 1]) {
     put(set(plate([[-.93, -2], [.93, -2], [.93, .07], [.46, .92], [-.46, .92], [-.93, .07]], .46), [8.55 * s, 0, 0], 0, s * PI / 2), latch);
     put(bar(.53, [s * 8.36, 0, 0], [s * 9.8, 0, 0]));

@@ -11,14 +11,14 @@ export function sprinkles(body: THREE.Group) {
     new THREE.MeshStandardMaterial({ color: 0xb0effc, roughness: .12, emissive: 0x396b96 }), MANY);
   water.frustumCulled = false;
   body.add(water);
-  const drops = Array.from({ length: MANY }, () => ({ start: -1, life: 0, size: 0, p: V(), v: V() }));
-  const at = V(), matrix = new THREE.Matrix4(), scale = V(), up = V(0, 1, 0), q = new THREE.Quaternion();
+  const drops = Array.from({ length: MANY }, () => ({ start: -1, life: 0, size: 0, drip: false, p: V(), v: V() }));
+  const at = V(), local = V(), matrix = new THREE.Matrix4(), scale = V(), up = V(0, 1, 0), q = new THREE.Quaternion();
   let next = 0, cast = false, spilled = false, last = 0;
-  const letGo = (when: number, start: Vec, size: number, life: number, x: number, y: number, z: number) => {
+  const letGo = (when: number, start: Vec, size: number, life: number, x: number, y: number, z: number, drip = false) => {
     const drop = drops[next]!;
     next = (next + 1) % MANY;
     drop.p.copy(start); drop.v.set(x, y, z);
-    drop.start = when; drop.life = life; drop.size = size;
+    drop.start = when; drop.life = life; drop.size = size; drop.drip = drip;
   };
   return (time: number, ball: Vec, can: THREE.Bone, blow: number, flick: number, hurt: number, lap: number, idle: number) => {
     if (time === 0) {
@@ -49,16 +49,23 @@ export function sprinkles(body: THREE.Group) {
       const when = 3.95 + .23 * k;
       if (time > 0 && idle > .9 && lap >= when && lap - when < .22 && last < when) {
         at.copy(ball); at.x += sin(4 * k); at.y -= 3.6;
-        letGo(time, at, .82 - .08 * k, .46, -6, -8, 1);
+        letGo(time, at, .82 - .08 * k, .46, -6, -8, 1, true);
       }
     }
     last = lap;
     water.count = 0;
     for (let k = 0; k < MANY; k++) {
-      const { start, life, p, v, size } = drops[k]!, t = time - start;
+      const drop = drops[k]!, { start, life, p, v, size } = drop, t = time - start;
       if (t < 0 || t >= life) continue;
       at.copy(p).addScaledVector(v, t); at.y -= 206 * t * t;
       if (at.y < 0) continue;
+      if (drop.drip) {
+        local.copy(at).sub(can.position).applyQuaternion(q.copy(can.quaternion).invert());
+        if (local.y < -1 && local.x ** 2 + local.z ** 2 < 64) {
+          drop.life = 0;
+          continue;
+        }
+      }
       const r = size * (1 - step(life * .59, life, t));
       scale.set(v.x, v.y - 412 * t, v.z);
       const long = min(3.46, 1.25 + scale.length() * .011);
