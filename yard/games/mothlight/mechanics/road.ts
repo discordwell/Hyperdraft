@@ -20,7 +20,8 @@ import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
 import { firstBlows, healthToCome, roomOn } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
-import { flameOf, heldRule, litByRest } from "./wick.ts";
+import { flameOf, heldRule, litByRest, shortHand } from "./wick.ts";
+import { WHO_WAITS, lightSaid, restSaid } from "./tells.ts";
 
 const PLANS: Readonly<Record<Plan, readonly CardDef[]>> = { glow: glowCards, guard: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards };
 
@@ -53,10 +54,11 @@ export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonl
   return { hp, gold: Math.ceil((hp * BED.asks) / BED.for) };
 };
 const BEDDED = "bed";
-/** What a shop gives for one light of the lantern, and what the next fight starts with before and after; null for one that is out. */
-export const saleOf = (r: Json | null): { readonly gold: number; readonly flame: readonly [now: number, then: number] } | null => {
+/** What a shop gives for one light of the lantern, and what the next fight starts with before and after (`then` 0: the lantern goes out); null for one that is out. */
+export type Sale = { readonly gold: number; readonly flame: readonly [now: number, then: number] };
+export const saleOf = (run: RunState, r: Json | null): Sale | null => {
   const lights = litIn(r);
-  return lights === 0 ? null : { gold: SALE.each, flame: [flameOf(lights), flameOf(lights - 1)] };
+  return lights === 0 ? null : { gold: SALE.each, flame: [nextFlame(run, r, lights), lights === 1 ? 0 : nextFlame(run, r, lights - 1)] };
 };
 /** No answer in the dark water goes by it: the Oil Boat has a "sell" of its own. */
 export const SOLD = "sellLight";
@@ -221,7 +223,10 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "health": return [change.n === "all" ? { cost: false, icon: "health", sums: [["health", signed(run.maxHp - run.hp)]], text: "Heal to full" } : { cost: change.n < 0, icon: "health", sums: [["health", signed(change.n < 0 || run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp))]], text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", sums: [["most", signed(change.n)]], text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
     // "For the next fight" is on the button since 2026-12-24: a stranger paid 5 health for "4 → 6" and took it to be for good.
-    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", `${lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`} for the next fight`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    case "lantern": {
+      const [now, then] = [lit, lit + change.n].map((n) => nextFlame(run, r, n, stop));
+      return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", `${lit === 0 ? signed(flameOf(change.n, game)) : `${now} → ${then}`} for the next fight`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${then} Flame` : `Start your next fight with ${then} Flame, not ${now}` }];
+    }
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", sums: [["dark", signed(-(change.least ?? 1))]], text: `Put out a lantern with ${lights(change.least ?? 1)}` }
         : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, sums: [["gold", signed(-paidToKeep(game, run)!)], ["lantern"]], text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
@@ -333,7 +338,8 @@ const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to 
  */
 function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
-  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
+  // A day is its row's, and foes grow with the days. Regression (a reader of the text, 2026-12-25): from a cove, before the rest that ends its day, 99 health was told and 110 stood there.
+  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, day: Math.max(run.day, stop.row + 1), map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
   const es = encSim(at), { least, most } = firstBlows(es);
@@ -435,8 +441,8 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
 }
 
 /** At a shop, a light out of the lantern for money. The test players leave it: what a light is worth to a run is not in their sums. */
-function sale(r: Json | null): HubOffer[] {
-  const got = saleOf(r);
+function sale(run: RunState, r: Json | null): HubOffer[] {
+  const got = saleOf(run, r);
   return got === null ? [] : [{ payload: SOLD, name: "Sell a light", price: got.flame[1] === 0 ? "your lantern goes out" : `your next fight starts with ${got.flame[1]} Flame, not ${got.flame[0]}`, gives: buttons(got.gold), leave: { worth: 0 } }];
 }
 
@@ -498,7 +504,7 @@ export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   if (payload === SOLD) {
-    const got = saleOf(r);
+    const got = saleOf(run, r);
     if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
     gainGold(sim, got.gold);
     // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
@@ -528,7 +534,31 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 /** What the lantern has shown by now, kept before its light changes. */
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
-export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen === "fence" ? sale(r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
+/** What the lantern does for the way ahead: how many rows it shows now; whether a relic keeps it from ever staying lit; and whether, dark, it takes a card of the next first hand. */
+export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; readonly short: boolean } {
+  const boss = run.map !== undefined && stopAt(run.map)?.kind === LAST_STOP;
+  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
+}
+
+/** The stops that can still be come to. */
+function stopsAhead(map: MapState): readonly MapStop[] {
+  const on = new Set(stopAt(map)?.to ?? rowOf(map, 0).map((s) => s.id));
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row)) if (on.has(s.id)) for (const to of s.to) on.add(to);
+  return map.stops.filter((s) => on.has(s.id));
+}
+/** What the chart's page has beside the stops, for whoever reads the map as text: what a rest heals in this cove, what the lantern shows and what its dark costs, and what would show who waits. */
+function owes(game: Game, run: RunState, r: Json | null): string[] {
+  const { map } = run;
+  if (map === undefined) return [];
+  const ahead = stopsAhead(map), here = choosingAt(game, run), light = lightSaid({ lit: litIn(r), act: run.act, road: lightOf(game, run, r), dark: ahead.some((s) => s.kind === "dark" || s.kind === "ambush"), all: lightRow(run, r) >= map.stops.at(-1)!.row - 1 });
+  return [
+    ...(here === null ? [] : [`Rest: ${restSaid({ rest: here.includes("rest") ? "rest" : null, heals: restHealOf(game, run), hp: run.hp, most: run.maxHp })}.`]),
+    ...(light === null ? [] : [`${light.title}: ${light.line}`]),
+    ...(ahead.some((s) => (s.kind === "fight" || s.kind === "hard") && waitingAt(game, run, r, s) === null) ? [`Fight: ${WHO_WAITS}`] : []),
+  ];
+}
+
+export const hub: HubActs<Lantern> = { owes, menu: (game, run, r, at) => (at?.screen === "fence" ? sale(run, r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 
@@ -595,6 +625,15 @@ export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null =
 const startFlames = (r: Json | null): readonly Waiting[] => roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined);
 /** The Flame the next fight starts with, by the lantern and by what was left for it, between two fights. */
 export const startsWith = (r: Json | null, game?: Game): number => flameOf(litIn(r), game) + startFlames(r).reduce((sum, omen) => sum + omen.you!.flame!, 0);
+/**
+ * The same with all that waits for that fight and `lit` lights in the lantern: what is for a few fights, and what is for the
+ * beacon where every way on from `at` leads there. Regression (a reader of the text, 2026-12-25): a shop said "2 Flame, not
+ * 3" of a light, by the lantern alone, and the fight began with 4.
+ */
+export function nextFlame(run: RunState, r: Json | null, lit: number, at: MapStop | null = run.map === undefined ? null : stopAt(run.map)): number {
+  const ways = at?.to ?? [], beacon = ways.length > 0 && ways.every((id) => run.map!.stops.find((s) => s.id === id)?.kind === LAST_STOP);
+  return flameOf(lit) + roadIn(r).omens.reduce((n, { fights, act, you }) => n + (fights !== "beacon" || (beacon && act === run.act) ? you?.flame ?? 0 : 0), 0);
+}
 /** The same with its signs. */
 export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
   const when = (omen: Waiting): string => {

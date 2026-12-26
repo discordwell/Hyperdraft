@@ -6306,3 +6306,40 @@ the private copy of his words and in no file of this repository.)
 - Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
   every turn until it is dead.
 - Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+
+### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
+
+> "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
+
+- Every foe there starts with a third of its health, and the artifact is won as always.
+- **All games:** a gift that takes away what the fight pays is no gift.
+
+### 5.192 No event for what one already has (2026-12-25)
+
+> you shouldn't get the rubber duck event if you already have hte rubber duck.
+
+- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+  offered nowhere again.
+
+### 5.193 Santa Claude: the fourth card (2026-12-25)
+
+> oh and the "pick from four cards" straight up doesn't work; the fourth card is invisible to the right of the screen
+
+- **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
+  phone: cards offered, relics held, statuses, a shop's shelves.

@@ -9,14 +9,14 @@ import type { After } from "./outcome.tsx";
 import type { Placed } from "./table.tsx";
 import { HERO, enemyId } from "./table.tsx";
 
-/** Whom they would hit as things stand, and as the one play held would leave them. */
-export function luredBy(enc: EncounterView, then: After | null): { readonly id: string; readonly name: string; readonly would: boolean } | null {
-  const now = wickOf(enc)?.lured ?? null, to = then === null ? now : wickOf(then.enc)?.lured ?? null;
-  if (to === null) return null;
-  return { id: to === "you" ? HERO : enemyId(to), name: to === "you" ? "you" : enc.enemies.find((e) => e.uid === to)?.name ?? "a foe", would: to !== now };
+type At = { readonly id: string; readonly name: string; readonly would: boolean };
+/** Each they would hit as things stand, and as the one play held would leave them: more than one where one falls or gains Flame between two blows. */
+export function luredBy(enc: EncounterView, then: After | null): readonly At[] {
+  const now = wickOf(enc)?.lured ?? [], to = then === null ? now : wickOf(then.enc)?.lured ?? [];
+  return [...new Set(to)].map((x) => ({ id: x === "you" ? HERO : enemyId(x), name: x === "you" ? "you" : enc.enemies.find((e) => e.uid === x)?.name ?? "a foe", would: !now.includes(x) }));
 }
 
-export function Lured({ lured, at }: { readonly lured: NonNullable<ReturnType<typeof luredBy>>; readonly at: Placed | undefined }) {
+export function Lured({ lured, at }: { readonly lured: At; readonly at: Placed | undefined }) {
   const tip = useTip({ title: `The foes hit ${lured.name}`, line: "Until your next turn they hit whoever has the most Flame. If you have as much as any of them, it is you." }, { focusable: false });
   if (at === undefined) return null;
   const w = Math.max(at.plate.w * 0.62, Math.min(at.plate.w * 1.05, at.height * 0.92));
