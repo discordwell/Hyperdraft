@@ -8,13 +8,13 @@ import type { Lay, Point } from "../page.ts";
 /** What all figures are fitted into, standing on its foot. */
 export const FIGURE = { w: 640, h: 1280 } as const;
 /** How high somebody is drawn, where that is not all of it: bent over, or small. A small one beside a giant is small in every door. */
-const TALL: Readonly<Record<string, number>> = { luis: 0.94 };
+const TALL: Readonly<Record<string, number>> = { agnieszka: 0.92, keepDry: 1.06, lucian: 0.98, luis: 0.94, maud: 0.88, sunny: 1.04, szabo: 0.98, tam: 0.95, wiebke: 0.96, wilf: 0.93 };
 /** Width to height, of those who are not simply somebody upright. */
-const BROAD: Readonly<Record<string, number>> = { abernathys: 0.94, bernadette: 0.78, claire: 0.64, colin: 0.51, esperanza: 0.62, keepDry: 0.52, luis: 0.57, lunt: 0.31, ngaire: 0.63, norm: 1.44, pim: 0.71, tam: 0.66, ulla: 1.51, warden: 1.07 };
+const BROAD: Readonly<Record<string, number>> = { abernathys: 0.94, agnieszka: 0.43, bernadette: 0.78, claire: 0.64, colin: 0.51, esperanza: 0.62, keepDry: 0.58, lucian: 0.48, luis: 0.57, lunt: 0.31, maud: 0.5, ngaire: 0.63, norm: 1.44, pim: 0.71, sunny: 0.45, szabo: 0.58, tam: 0.59, ulla: 1.51, warden: 1.07, wiebke: 0.47, wilf: 0.39 };
 /** The widest a figure gets beside its height: arms reach out of the frame. */
 const MOST = 1.05;
 export const isSomebody = (id: string): boolean => Object.hasOwn(HEADS, id);
-export const INHAND: ReadonlySet<string> = new Set(["bernadette", "claire", "luis", "lunt", "pim"]);
+export const INHAND: ReadonlySet<string> = new Set(["agnieszka", "bernadette", "claire", "keepDry", "lucian", "luis", "lunt", "maud", "pim", "sunny", "szabo", "tam", "wiebke", "wilf"]);
 
 /** The slim ones first: in the long passage they stand in the nearest doors, or whoever is broad would hide all behind them. */
 export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
