@@ -8,8 +8,7 @@ import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
 import type { At } from './dock-lay.ts';
 import { dotOf, drawnOf } from './dock-lay.ts';
-import { ITSELF } from './beside.ts';
-import { partIn, partOf, pieceIn } from './parts.ts';
+import { itselfOf, partIn, pieceIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
 import { OldBust, Painting, hangs } from './somebody.tsx';
@@ -53,7 +52,7 @@ const LONGER = 36, INTO = 0.14;
 /** A part that is held out: painted hand and all, or its own picture in a hand. `place`: how much smaller it is there, and how far its thing is seen. */
 export function PartHeld({ card, high, skin, place: { less, ends } }: Of & { readonly card: CardOffer; readonly place: At }) {
   const own = partIn(card.id); if (own === null) { const by = pictureOf(card); return by === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} {...by} />; }
-  const { hand, src } = own, { dot, foot, longer } = drawnOf(hand, ITSELF[partOf(card.id)!] ?? [hand.wrist.x, hand.w - hand.wrist.x, hand.wrist.y], high), s = less * dot, more = less * longer, reach = 176 * s, up = -foot * s - more;
+  const { hand, src } = own, { dot, foot, longer } = drawnOf(hand, itselfOf(card.id) ?? [hand.wrist.x, hand.w - hand.wrist.x, hand.wrist.y], high), s = less * dot, more = less * longer, reach = 176 * s, up = -foot * s - more;
   const into = INTO * high;
   // Where the thing is cut: into the dark, and not at all where it ends before that. Over the row is the bar.
   const [from, to] = [hand.wrist.x * s - ends.left, hand.wrist.x * s + ends.right], roof = -up - high - 4, dark = [...(from > 1 ? [`transparent ${from}px, #000 ${from + into}px`] : ['#000 0']), ...(to < hand.w * s - 1 ? [`#000 ${to - into}px, transparent ${to}px`] : [])].join(', '), masks = [...(dark === '#000 0' ? [] : [`linear-gradient(90deg, ${dark})`]), ...(roof > 1 ? [`linear-gradient(180deg, transparent ${roof}px, #000 ${roof + into}px)`] : [])], mask: CSSProperties = masks.length === 0 ? {} : { maskImage: masks.join(', '), maskComposite: 'intersect' };

@@ -149,7 +149,7 @@ function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
       </div>
     );
   return (
-    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
+    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--on-ground, var(--paper))" } : {}) }}>
       {words}
     </div>
   );

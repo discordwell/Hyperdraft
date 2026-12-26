@@ -3,6 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { BEATS } from "../story/comic/beats.ts";
+import { LETTER } from "../client/comic/letter.ts";
+import { looks, scaleOf } from "../client/comic/looks.ts";
+import { INTRO } from "../story/comic/intro.ts";
 import { arrival } from "../story/comic/pages/arrival.ts";
 import { lastPage } from "../story/comic/pages/last.ts";
 import { factsOf } from "../client/comic/chapter/facts.ts";
@@ -62,5 +65,17 @@ describe("the comic of a run", () => {
       if (act === 3 && lastPage({ how: "won", lights: 40, flagship: id }).panels.length < 2) wanting.push(`${id} has no end`);
     }
     expect(wanting).toEqual([]);
+  });
+
+  // The last line of a won run stood on a phone in letters nobody could read, though its page names a closer stop (found 2026-12-26).
+  it("every line of the pages that are written by hand can be read on a phone held across", () => {
+    const screen = { w: 832, h: 378 }, small: string[] = [];
+    const pages = [...INTRO, ...["everythingInItsPlace", "appeal", "talok"].flatMap((flagship) => [lastPage({ how: "won", lights: 40, flagship }), ...arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship })]), lastPage({ how: "lost", lights: 3, by: { kind: "picket", name: "Raider" } }), lastPage({ how: "taken", lights: -40 })];
+    for (const page of pages) for (const p of page.panels) for (const b of p.says ?? []) {
+      if (b.faint === true || b.text === "") continue;
+      const best = Math.max(...looks(page, screen).filter((l) => l.on.includes(p.id) && b.at[0] > l.box[0] && b.at[0] < l.box[0] + l.box[2] && b.at[1] > l.box[1] && b.at[1] < l.box[1] + l.box[3]).map((l) => scaleOf(l.box, screen) * LETTER * (b.size ?? 1)));
+      if (best < 11) small.push(`${p.id}: “${b.text}” ${best.toFixed(1)}`);
+    }
+    expect(small).toEqual([]);
   });
 });

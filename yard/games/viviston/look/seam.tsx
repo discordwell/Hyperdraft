@@ -89,7 +89,7 @@ export function CrossingPage(props: Props) {
   useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
   const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
   if (page === null || obs === null) return null;
-  const { says } = aheadOf(act, viewOf(laid), phone ? 800 : 460), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const { says: said } = aheadOf(act, viewOf(laid), phone ? 800 : 460), /* on the painted way the slip is no wider than its words, so that it covers nothing of it, and the name stands right over them */ slim = phone ? 640 : 410, x = said.x + (said.wide - slim) / 2, says = whole(act) === null ? said : { ...said, x, wide: slim, ...(act === 2 ? { name: said.y - (phone ? 88 : 80) } : {}) }, { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
   const city: Lit = { of: lightsMax, drawn: obs.city, quarter: (q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } }) };
   return (
     <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>

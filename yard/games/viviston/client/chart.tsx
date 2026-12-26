@@ -45,6 +45,7 @@ import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
 import { partIn } from "../look/parts.ts";
+import { hangsDown } from "./hold-hand.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
@@ -101,7 +102,7 @@ function Carried({ id, w, h, size }: { readonly id: string; readonly w: number; 
   const card = { id, level: 0, way: null } as const, face = faceOf(card), held = partIn(id);
   return (
     <span className="hf-stamp pl-carried" style={{ width: w, fontSize: size }}>
-      <span style={{ width: w, height: h }}>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w }} /> : <Organ card={card} w={w} h={h} />}<Grip face={face} size={Math.min(20, h * 0.44)} /></span>
+      <span style={{ width: w, height: h }}>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w, ...hangsDown(held.hand, h, h / HANDFUL) }} /> : <Organ card={card} w={w} h={h} />}<Grip face={face} size={Math.min(20, h * 0.44)} /></span>
       <b>{face.name}</b>
     </span>
   );

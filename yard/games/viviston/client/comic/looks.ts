@@ -32,7 +32,7 @@ function over(p: Panel, screen: Screen): readonly Look[] {
   if (p.line === "bare" || says.length === 0 || least * k >= LEAST.near) return [whole, ...near];
   // Closer, and from left to right: each stop shows as much as fits.
   const s = LEAST.near / least, [x, y, w, h] = whole.box, wide = Math.min(w, screen.w / s), many = Math.ceil(w / wide - 0.04);
-  if (many <= 1) return [whole];
+  if (many <= 1) return [whole, ...near];
   return Array.from({ length: many }, (_, i): Look => ({ box: [x + ((w - wide) * i) / (many - 1), y, wide, h], on }));
 }
 
