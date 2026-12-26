@@ -5,6 +5,7 @@ import { PAGE_VERSION } from "../../../protocol/src/page.ts";
 import type { Word } from "../../../protocol/src/page.ts";
 import { inFight, partName } from "./game.ts";
 import type { Run, Seen, Ship } from "./game.ts";
+import { fightOf } from "./page-fight.ts";
 import { atStop, cardInDeck, cardOf, chartOf } from "./page-between.ts";
 import type { Part, ShipAct, ShipPage, ShipPlace, ShipRun } from "./page.ts";
 import { count } from "./say.ts";
@@ -53,13 +54,14 @@ function runOf(g: Ship, s: Run, v: Seen | null, all: boolean): ShipRun {
 /** The page of a moment. */
 export function shipPage(g: Ship, kept: Kept, o: PageOptions = {}): ShipPage {
   const s = kept.run, f = inFight(s), v = f === null ? null : g.fight.see(f), offers = offersOn(g, kept), all = o.all === true, first = !all && o.line === 0, over = s.place === "end", r = over ? null : g.run.see(s);
-  const against = s.log.at(-1)?.id, who = against === undefined ? undefined : g.run.lineup(against)?.name;
-  const at: ShipPlace = r === null ? only<ShipPlace & { place: "over" }>({ place: "over", won: s.end === "won", against: who }) : v !== null ? ({ place: "fight" } as ShipPlace) : atStop(g, s, r, offers);
-  const acts = offers.map((c): ShipAct => only<ShipAct>({ id: c.id, says: c.words, to: c.tail === "" ? undefined : c.tail, alike: c.listed ? undefined : true, undoes: c.key === UNDO ? "the last choice" : undefined }));
+  const now = f === null ? null : fightOf(g, s, f, offers, all), against = s.log.at(-1)?.id, who = against === undefined ? undefined : g.run.lineup(against)?.name;
+  const at: ShipPlace = r === null ? only<ShipPlace & { place: "over" }>({ place: "over", won: s.end === "won", against: who }) : now !== null ? now.at : atStop(g, s, r, offers);
+  const acts = offers.map((c): ShipAct => only<ShipAct>({ id: c.id, says: c.words, who: c.who, to: c.tail === "" ? undefined : c.tail, where: c.where, along: c.along, ends: c.key === "end" ? true : undefined, open: c.listed || !c.key.startsWith("send:") ? undefined : true, alike: c.listed || c.key.startsWith("send:") ? undefined : true, undoes: c.key !== UNDO ? undefined : f === null ? "the last choice" : "the last order", comes: undefined, lies: undefined, ...now?.comes.get(c.key) }));
   const page = only<ShipPage>({
     version: PAGE_VERSION, form: all ? "all" : "new", line: o.line,
     calls: { health: "hull", foeHealth: "hull", energy: "orders", money: "steel", relics: "parts", fight: "fight", better: "refitted", discard: "used", gone: "out for this fight" },
     run: runOf(g, s, v, all), at, acts, map: r === null || (v !== null && !all) ? undefined : chartOf(g, s, r, v === null, all),
+    named: now === null ? undefined : some(now.named.map((card) => ({ card }))),
     hint: first ? "show --all prints these again, with every card, part and stop in full." : undefined,
     words: all || first ? rulesOf(g, s.hard) : undefined,
   });

@@ -10,10 +10,11 @@ import { splitCommands } from "../src/hold/play.ts";
 import { read } from "../src/hold/words.ts";
 import { inFight, openShip } from "../src/ship/game.ts";
 import type { Run } from "../src/ship/game.ts";
+import { shipPage } from "../src/ship/page-of.ts";
 import { play, summarize } from "../src/ship/play.ts";
-import { screenOf } from "../src/ship/screen.ts";
 import { begun } from "../src/ship/store.ts";
 import type { Line } from "../src/ship/store.ts";
+import { tell } from "../src/ship/tell.ts";
 import { offersOn } from "../src/ship/words.ts";
 import { keepApart } from "./apart.ts";
 
@@ -48,7 +49,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
       kept = done.kept;
       if (fighting && inFight(kept.run) === null) fights++;
       // Each screen takes a moment, and those within one turn differ little: every turn's first, and every page between fights.
-      if (!fighting || key === "end") expect([...done.lines.flatMap((l) => l.happened), screenOf(g, kept, false)].join("\n")).not.toMatch(/undefined|NaN|\bnull\b|\[object/);
+      if (!fighting || key === "end") expect([...done.lines.flatMap((l) => l.happened), tell(shipPage(g, kept))].join("\n")).not.toMatch(/undefined|NaN|\bnull\b|\[object/);
     }
     expect(lost).toEqual([]);
     expect(summarize(g, { game: "broadside", seed, difficulty: "hard", knows: "all" }, kept.run, lines.length, 0)).toMatchObject({ result: kept.run.end, encounters: { length: fights } });

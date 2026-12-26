@@ -7,8 +7,8 @@ import { twin } from "../../sim/test/broadside-twin.ts";
 import { splitCommands } from "../src/hold/play.ts";
 import { openShip } from "../src/ship/game.ts";
 import type { Fight, Run, Ship } from "../src/ship/game.ts";
+import { shipPage } from "../src/ship/page-of.ts";
 import { play } from "../src/ship/play.ts";
-import { screenOf } from "../src/ship/screen.ts";
 import { begun, stepped } from "../src/ship/store.ts";
 import { look, weigh } from "../src/ship/tools.ts";
 
@@ -51,7 +51,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("the tools of a ru
       expect(other.fight).not.toEqual(run.fight);
       // The screen names the used cards in the order in which they went, and that is no secret.
       const page = { ...other, fight: { ...other.fight, pile: run.fight!["pile"] } as Fight };
-      expect(screenOf(g, begun(page), false)).toBe(screenOf(g, begun(run), false));
+      expect(shipPage(g, begun(page))).toEqual(shipPage(g, begun(run)));
       expect(await look(g, other, typed)).toEqual(await look(g, run, typed));
     }
   }, 120_000);

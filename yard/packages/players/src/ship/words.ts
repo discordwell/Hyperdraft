@@ -5,7 +5,7 @@ import { idOf, read } from "../hold/words.ts";
 import type { Offer, Read } from "../hold/words.ts";
 import { cardName, inFight, partName } from "./game.ts";
 import type { Cell, Fight, Happening, Key, Run, RunSeen, Seen, Ship, Stop } from "./game.ts";
-import type { Heading, Spot } from "./page.ts";
+import type { Heading, ShipAct, Spot } from "./page.ts";
 import { placeIs, spacesAre } from "./say.ts";
 import { UNDO } from "./store.ts";
 import type { Kept } from "./store.ts";
@@ -14,7 +14,7 @@ import type { Kept } from "./store.ts";
  * An offer with what the list may join: `words` is `head` and `tail`, and those of one head that come to the same stand in one line.
  * `id`: what the page's data calls it. It is one command, and never comes to mean another act: what gives a thing back has another one than what takes it.
  */
-export type Choice = Offer & { readonly id: string; readonly head: string; readonly tail: string };
+export type Choice = Offer & Pick<ShipAct, "who" | "where" | "along"> & { readonly id: string; readonly head: string; readonly tail: string };
 
 // ---------------------------------------------------------------------------
 // Places and names in a fight.
@@ -47,7 +47,7 @@ export const bayName = (g: Ship, b: number): string => g.fight.ROAD.bays[b] ?? "
 export const partOfHer = (g: Ship, part: number | string): string => (typeof part === "number" ? bayName(g, part) : part);
 
 /** What a key of the hand or of a ship is called, in two halves, and what else is understood. */
-type Said = { readonly head: string; readonly tail: string; readonly also?: readonly string[] };
+type Said = { readonly head: string; readonly tail: string; readonly also?: readonly string[] } & Pick<ShipAct, "where" | "along">;
 const SIDES = ["ahead", "to starboard", "astern", "to port"], OUT = ["", "1 space out", "2 spaces out", "3 spaces out"];
 
 function cardSaid(g: Ship, name: string, target: readonly string[], v: Seen, names: Names, k: Key): Said {
@@ -69,20 +69,22 @@ function sendSaid(g: Ship, target: readonly string[], v: Seen, names: Names, k: 
   const [to = "", more = ""] = target;
   if (to === "him") return { head: "to ", tail: `his ${/^\d$/.test(more) ? bayName(g, Number(more)) : more}`, also: [`at his ${/^\d$/.test(more) ? bayName(g, Number(more)) : more}`] };
   if (/^b\d$/.test(to)) return { head: "aboard at ", tail: bayName(g, Number(to[1])), also: [`home at ${bayName(g, Number(to[1]))}`, `aboard ${bayName(g, Number(to[1]))}`, `home to ${bayName(g, Number(to[1]))}`] };
-  if (/^c-?\d/.test(to)) return { head: "to ", tail: place(v, k.to!.cell!), also: [`at ${place(v, k.to!.cell!)}`] };
+  if (/^c-?\d/.test(to)) return { head: "to ", tail: place(v, k.to!.cell!), also: [`at ${place(v, k.to!.cell!)}`], where: spotOf(v, k.to!.cell!) };
   if (/^c-?\d/.test(more)) {
     const cell = more.slice(1).split(",").map(Number) as unknown as Cell, what = to[0] === "r" ? `the rubble at ${place(v, k.to?.cell ?? cell)}` : names(to);
-    return { head: `takes ${what} to `, tail: place(v, cell), also: to[0] === "r" ? [] : [`takes ${to} to ${place(v, cell)}`] };
+    return { head: `takes ${what} to `, tail: place(v, cell), also: to[0] === "r" ? [] : [`takes ${to} to ${place(v, cell)}`], where: spotOf(v, cell), along: what };
   }
   return { head: more === "pull" ? "pulls " : "to ", tail: names(to), also: [`${more === "pull" ? "pulls" : "to"} ${to}`] };
 }
 
+/** The orders that a card of the hand or a ship that is out is given: it is the second part of their keys. */
+const ACTORS: ReadonlySet<string> = new Set(["card", "send", "twice", "load"]);
 /** All orders of this turn. Every space that a ship can be sent to is understood, and only those are listed that the page marks when the ship is picked. */
 function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
   const names = namesIn(g, v), marked = new Set(g.fight.worth(f).map((w) => w.key)), first = new Map<string, string>();
   for (const c of v.hand) if (!first.has(c.id)) first.set(c.id, c.uid);
   const nth = (uid: string, id: string): number => v.hand.filter((c) => c.id === id).findIndex((c) => c.uid === uid) + 1;
-  const make = (key: string, said: Said, listed = true): Choice => ({ key, id: idOf(key), words: `${said.head}${said.tail}`, head: said.head, tail: said.tail, also: said.also ?? [], listed });
+  const make = (key: string, said: Said, listed = true): Choice => ({ key, id: idOf(key), words: `${said.head}${said.tail}`, also: [], ...said, listed, ...(ACTORS.has(key.split(":")[0]!) && !/^load:\d$/.test(key) ? { who: key.split(":")[1]! } : {}) });
   const all = g.fight.legal(f).map((k): Choice => {
     const [verb = "", who = "", ...target] = k.key.split(":");
     if (verb === "end") return make(k.key, { head: "End turn", tail: "", also: ["end the turn", "end"] });
@@ -97,7 +99,7 @@ function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
     if (verb === "send") {
       const said = sendSaid(g, target, v, names, k), name = names(who), kind = name.slice(0, name.lastIndexOf(" ")), one = v.ships.filter((q) => q.mine && names(q.id).startsWith(`${kind} s`)).length === 1;
       const says = [`${said.head}${said.tail}`, ...(said.also ?? [])], also = says.flatMap((x) => [`${name} ${x}`, `${who} ${x}`, `send ${name} ${x}`, `send ${who} ${x}`, ...(one ? [`${kind} ${x}`, `send ${kind} ${x}`] : [])]);
-      return make(k.key, { head: `${name} ${said.head}`, tail: said.tail, also }, !/^c-?\d/.test(target[0] ?? "") && target.length < 2 || target[0] === "him" || target[1] === "pull" || marked.has(k.key));
+      return make(k.key, { ...said, head: `${name} ${said.head}`, also }, !/^c-?\d/.test(target[0] ?? "") && target.length < 2 || target[0] === "him" || target[1] === "pull" || marked.has(k.key));
     }
     return make(k.key, { head: k.text ?? k.key, tail: "", also: k.undo === undefined ? [] : [k.undo] });
   });

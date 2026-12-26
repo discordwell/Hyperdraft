@@ -16,10 +16,11 @@ import { splitCommands } from "../src/hold/play.ts";
 import { GAME, openShip } from "../src/ship/game.ts";
 import type { Ship } from "../src/ship/game.ts";
 import type { Knows } from "../src/hold/store.ts";
+import { shipPage } from "../src/ship/page-of.ts";
 import { play, summarize } from "../src/ship/play.ts";
-import { screenOf } from "../src/ship/screen.ts";
 import { begun, create, load, record, refuse } from "../src/ship/store.ts";
 import type { Kept, Meta } from "../src/ship/store.ts";
+import { tell } from "../src/ship/tell.ts";
 import { FILES, StoreError } from "../src/store.ts";
 
 const USAGE = `usage:
@@ -62,7 +63,7 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
   throw e;
 });
 
-const print = (g: Ship, kept: Kept, line: number, all: boolean) => out(screenOf(g, kept, all, line));
+const print = (g: Ship, kept: Kept, line: number, all: boolean) => out(tell(shipPage(g, kept, { line, all })));
 
 function cmdNew(a: Args, g: Ship): void {
   const typed = a.values.get("--seed"), seed = Number(typed), knows = a.values.get("--knows") ?? "all", difficulty = a.flags.has("--hard") ? "hard" : "regular";
