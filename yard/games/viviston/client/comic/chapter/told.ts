@@ -12,7 +12,7 @@ import type { Ledger, Told } from "./ledger.ts";
 import { drawnFor, pageOf } from "./page.ts";
 import { tell } from "./tell.ts";
 
-const TALOK = "infernalCourse";
+const TALOK = "talok";
 export const pageFor = (told: Told): Page => pageOf(told, told.last === undefined || told.last === null || told.last === TALOK);
 /** The page of the act that has just ended; it is remembered with the run, and its words with this device. */
 export function actEnds({ ledger, end }: Act): Page {

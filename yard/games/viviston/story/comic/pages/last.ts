@@ -12,7 +12,7 @@ export type Last = {
   readonly lights: number;
 };
 const WON: Readonly<Record<string, Panel>> = {
-  infernalCourse: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-pod" }, sees: "A pod, very small, very far away. In it, his arms folded, sits Talok.", says: [{ who: "Talok", text: "I hate humans.", at: [430, 1150], to: [[640, 1290]] }] },
+  talok: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-pod" }, sees: "A pod, very small, very far away. In it, his arms folded, sits Talok.", says: [{ who: "Talok", text: "I hate humans.", at: [430, 1150], to: [[640, 1290]] }] },
   everythingInItsPlace: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-provost" }, sees: "The Provost, tall, gray and out of breath, with one bag, before Brock Johnson.", says: [{ who: "The Provost", text: "My people came here. Is there room for one more?", at: [256, 1126], to: [[384, 1196]], wide: 360 }, { who: "Brock Johnson", text: "Have you eaten?", at: [890, 1180], to: [[812, 1326]] }] },
   appeal: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-appeal" }, sees: "The long white house, its door shut.", says: [{ who: "From the house", kind: "court", text: "The Court finds for the ship.", at: [600, 1140], wide: 460 }] },
 };

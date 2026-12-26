@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { BEATS } from "../story/comic/beats.ts";
+import { arrival } from "../story/comic/pages/arrival.ts";
+import { lastPage } from "../story/comic/pages/last.ts";
 import { factsOf } from "../client/comic/chapter/facts.ts";
 import { EMPTY, type Ledger, noted } from "../client/comic/chapter/ledger.ts";
 import { drawnFor, pageOf } from "../client/comic/chapter/page.ts";
@@ -48,5 +50,17 @@ describe("the comic of a run", () => {
     expect(told.beats.at(-1)?.id).toBe("bossFair");
     expect(page.panels[0]!.id).toBe("act1-0");
     expect(page.panels.some((p) => p.id.endsWith("waits"))).toBe(true);
+  });
+
+  // Talok's group got another name in a merge, and his page, his part of the arrival and his end were gone without a word (found 2026-12-26).
+  it("every boss that a run can have is awaited on a page, and the last ones come to the city and have an end", () => {
+    const wanting: string[] = [], bosses = new Map<string, number>();
+    for (let seed = 1; seed <= 60; seed++) engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "regular" : "hard", variant: null }, engine.profiles.fresh)).bosses.forEach((id, i) => bosses.set(id, i + 1));
+    for (const [id, act] of bosses) {
+      if (act > 1 && !pageOf({ act: act - 1, day: 9, beats: [], form: 0, lights: 20, waits: { id, slots: {} } }).panels.some((p) => p.id.endsWith("waits"))) wanting.push(`${id} is not awaited`);
+      if (act === 3 && !arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship: id })[1]!.panels.some((p) => p.id === "A2.5")) wanting.push(`${id} does not come to the city`);
+      if (act === 3 && lastPage({ how: "won", lights: 40, flagship: id }).panels.length < 2) wanting.push(`${id} has no end`);
+    }
+    expect(wanting).toEqual([]);
   });
 });

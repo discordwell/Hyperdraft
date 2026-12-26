@@ -35,7 +35,7 @@ export function arrival({ cargo, lights, flagship, back = [] }: Arrival): readon
     appeal: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-appeal", lays: back.slice(0, 3).map((kind, i) => ({ put: `ship:${kind}`, at: [0.66 + i * 0.135, 0.34], w: 0.11, dark: true })) }, sees: "A long white house in the sky, its door shut, and beside it open niches with ships in them that she knows. She gets up from the field under it, and people run.", says: [{ who: WHO.court, kind: "court", text: ARRIVED.appeal, at: [330, 1200], wide: 440 }] },
     talok: { id: "A2.5", box: [48, 914, 1104, 638], picture: { of: "arrive-talok" }, sees: "Low over the field, out of its own dust, comes a long dark red ship with a clan to its left and right. In front, at an open hatch, his legs crossed, sits Talok with a radio.", says: [{ who: WHO.talok, text: brings === "none" ? ARRIVED.talok.without : ARRIVED.talok.with, at: [308, 1010], to: [[498, 1150]], wide: 400 }] },
   };
-  const which = flagship === "everythingInItsPlace" ? "absolute" : flagship === "appeal" ? "appeal" : flagship === "infernalCourse" ? "talok" : null;
+  const which = flagship === "everythingInItsPlace" ? "absolute" : flagship === "appeal" ? "appeal" : flagship === "talok" ? "talok" : null;
   return [
     {
       id: "A1", comes: "settles",

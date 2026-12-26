@@ -98,7 +98,7 @@ export const WAITS: Readonly<Record<string, { readonly sees: string; readonly sa
   glasshouse: { sees: "Eight plates in eight different paints, three by three, and one empty frame.", says: ["C", "Who's that one for?"] },
   everythingInItsPlace: { sees: "The stars stop along a straight line. In the dark below it one square is lit." },
   appeal: { sees: "Three empty niches. On a small plate before the last stands: {foe}.", says: ["S", "We know that name."] },
-  infernalCourse: { sees: "Drawings of her hands lie on Talok's table, numbered. {a} has a circle around it." },
+  talok: { sees: "Drawings of her hands lie on Talok's table, numbered. {a} has a circle around it." },
 };
 /** Said by Talok on a small panel of its own after act 2, where he is not the last one. */
 export const NOT_HIS = { sees: "Talok sits with his legs crossed and packs bars of money into a box.", says: "Not my problem anymore." } as const;
