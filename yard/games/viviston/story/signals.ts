@@ -232,7 +232,7 @@ export const SIGNALS = {
     after: "knocking",
     needs: "claire",
     back: { when: "act", at: ["fight", "hard"], who: "The Court", line: "The Court, which wants Claire back." },
-    picture: "A white ship of the Court with its door open, and a long gangway out of it with nobody on it.",
+    picture: "A white ship of the Court with its door open and a long gangway down to you. Claire stands at your end of it with her mop.",
     says: ["The Court asks for its princess Claire back.", "It has named a price, and it will pay it."],
     choices: [
       { id: "over", label: "Hand her over", price: [{ v: "off", id: "claire" }], gain: [{ v: "containers", n: 5 }, { v: "next", how: "unseen" }] },
