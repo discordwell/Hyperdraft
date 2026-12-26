@@ -131,6 +131,8 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   arrive: { title: "Calls", line: "It calls as many more foes into the fight as the number beside it." },
   // A foe's mend too, drawn as the fight screen draws it (client/table.tsx `partsOf`).
   health: { title: "Health", line: "As a foe's move: it gets back that much health, never above its most. Beside a foe that sleeps, waits or is on its way: the health it comes with." },
+  // Over a foe its line says he, she or it, so no one line is every foe's (packages/wiki build-entries.ts `signsOf`).
+  waits: { title: "Just in", line: "It just came in, so it does nothing this turn." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
