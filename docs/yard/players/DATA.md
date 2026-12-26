@@ -72,4 +72,8 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
 you end the turn now) stands in `run` and `at` as data, and [`yard/packages/players/src/hold/page.ts`](../../../yard/packages/players/src/hold/page.ts)
 names each. Its `acts` are all there are: `alike` marks those the text leaves out, and one with `undoes` takes back the last act.
 
-Put It Down and PONDEROUS have sessions of their own and no `--json` yet.
+**Put It Down** too, `node packages/players/bin/put-it-down-session.ts`. What only this game has (who sits where on the lid and
+on which slope he slides, both ends with their rungs, who is still behind the doors, the lift, what ending the turn would break) is
+named in [`yard/packages/players/src/pid/page.ts`](../../../yard/packages/players/src/pid/page.ts). `tried` has what a key or a pull would do, without `--does`.
+
+PONDEROUS has a session of its own and no `--json` yet.
